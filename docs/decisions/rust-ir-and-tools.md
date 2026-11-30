@@ -152,6 +152,13 @@ dialect implements `OpSpec` and `TypeSpec` and registers. The IR, parser,
 printer and verifier then do not change; the test dialect in
 `crates/monk-ir/tests/toy.rs` shows it.
 
+In the Mojo port, which has no trait objects, each spec is a struct of thin
+function pointers, one per question that funk's trait asks, and each is given
+the op's name, so one family's file serves each of its ops; a default method
+becomes a default function that a `with_*` builder replaces
+(ADR-2026-11-30-1717). Rejected: a closed union of every op, since a new
+dialect would then change the IR.
+
 ### Dialect prefixes
 
 Every dialect but the core writes its ops, types and attributes as `name.word`,
