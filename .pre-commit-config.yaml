@@ -172,7 +172,7 @@ repos:
         language: unsupported_script
         files: \.mojo$
       - id: mojo-build
-        name: The package src/monk builds with warnings as errors
+        name: Each package in src/ builds with warnings as errors
         entry: scripts/check-mojo.sh build
         language: unsupported_script
         stages: [pre-commit]

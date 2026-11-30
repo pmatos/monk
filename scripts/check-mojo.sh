@@ -5,7 +5,7 @@
 #
 # format FILE...  formats each FILE in place; pre-commit fails the hook when
 #                 a file changes
-# build           precompiles the package src/monk with warnings as errors
+# build           precompiles each package in src/ with warnings as errors
 # test            runs every tests/mojo/test_*.mojo, MOJO_TEST_JOBS (4) at a
 #                 time, with warnings as errors
 set -euo pipefail
@@ -30,7 +30,11 @@ case "$1" in
         [[ $# -eq 1 ]] || usage
         tmp=$(mktemp -d)
         trap 'rm -rf "$tmp"' EXIT
-        "${mojo[@]}" precompile --Werror -o "$tmp/monk.mojoc" src/monk
+        for pkg in src/*/; do
+            pkg=${pkg%/}
+            echo "== $pkg"
+            "${mojo[@]}" precompile --Werror -I src -o "$tmp/$(basename "$pkg").mojoc" "$pkg"
+        done
         ;;
     test)
         [[ $# -eq 1 ]] || usage
