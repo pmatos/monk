@@ -1,0 +1,110 @@
+"""Calls: `call` (`lean/Koan/Core/Ops.lean`, `Op.decode` in
+`lean/Koan/Core/Text.lean`, `Op.symbolRefs` and `Op.Valid` in
+`lean/Koan/Core/Validation.lean`): the port of funk's `dialects/core/call.rs`.
+
+`call` has one attribute, its callee's symbol (H3,
+ADR-2026-10-29-2012), as in `%s: i32 = call @sum %ten @6`, and any number
+of operands and results of core types, none included
+(ADR-2026-10-29-2008). It decodes at any types, so a call that does not
+match its callee still parses; validation rejects it. The callee may be
+any function of the module, the caller itself included.
+"""
+
+from monk_ir.dialects.core.common import type_list
+from monk_ir.dialects.core.types import core_type
+from monk_ir.effects import Effects
+from monk_ir.ir.attr import SYM, Type
+from monk_ir.registry.spec import OpContext, OpShape, OpSpec, OpTypes
+from monk_ir.text.chars import print_symbol
+
+
+def callee(op: OpTypes) raises -> String:
+    """The callee of a call: its one attribute, a symbol."""
+    if len(op.attrs) == 1 and op.attrs[0].kind() == SYM:
+        return op.attrs[0].text()
+    raise Error("call takes one attribute, its callee's symbol, such as @f")
+
+
+def foreign(tys: List[Type]) -> Optional[Type]:
+    """The first type of `tys` that is not a core type."""
+    for t in tys:
+        if not core_type(t):
+            return t.copy()
+    return None
+
+
+def decode(name: String, op: OpTypes) raises -> OpShape:
+    """`%r: i32 = call @f %a, %b`."""
+    var f = callee(op)
+    if case .Some(t) = foreign(op.operands):
+        raise Error(String("call passes values of core types, not ", t))
+    if case .Some(t) = foreign(op.results):
+        raise Error(String("call defines values of core types, not ", t))
+    var shape = OpShape()
+    shape.symbols.append(f^)
+    return shape^
+
+
+def check(name: String, cx: OpContext, op: OpTypes) raises:
+    """The callee's signature is what the call passes and defines: `call f
+    ts rs` is valid when `ctx.symbols f = some ⟨ts, rs⟩`. A callee that
+    names no function breaks this rule too, as it does in the spec."""
+    var f = callee(op)
+    var passes = type_list(op.operands)
+    var defines = type_list(op.results)
+    var sym = print_symbol(f)
+    if case .Some(t) = cx.symbols.func_type(f):
+        if t.params == op.operands and t.results == op.results:
+            return
+        raise Error(
+            String(
+                "call ",
+                sym,
+                " passes ",
+                passes,
+                " and defines ",
+                defines,
+                ", but ",
+                sym,
+                " takes ",
+                type_list(t.params),
+                " and returns ",
+                type_list(t.results),
+            )
+        )
+    raise Error(
+        String(
+            "call ",
+            sym,
+            " passes ",
+            passes,
+            " and defines ",
+            defines,
+            ", but no function is named ",
+            sym,
+        )
+    )
+
+
+def effects(name: String, op: OpTypes) -> Effects:
+    """Empty: `call`'s own rule only runs its callee. A call has its
+    callee's effects too, which `Summaries` adds (`Core.Op.effects`,
+    `SymbolTable.opEffects`)."""
+    return Effects.pure()
+
+
+def call_target(name: String, op: OpTypes) -> Optional[String]:
+    """`call @f` calls `@f`, as `Core.Op.callTarget?` says."""
+    try:
+        return callee(op)
+    except:
+        return None
+
+
+def call() -> OpSpec:
+    """`call`: it calls its callee, and has its callee's effects."""
+    return (
+        OpSpec("call", decode, effects)
+        .with_check(check)
+        .with_callee(call_target)
+    )
