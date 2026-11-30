@@ -1,0 +1,15 @@
+# Tests of results.koan: functions with no result, one and several. Each
+# test is differential: koan-ref and native code run it, and the native
+# result must refine koan-ref's, value by value. several returns three
+# values, more than the two registers that hold results natively, so
+# natively they go in a result area that the caller provides
+# (ADR-2026-10-30-1232).
+tests = [
+  { func = "@none" },
+  { func = "@one", args = ["-7"] },
+  { func = "@one", args = ["127"] },
+  { func = "@several", args = ["1", "2"] },
+  { func = "@several", args = ["127", "-32768"] },
+  { func = "@several", args = ["-1", "32767"] },
+  { func = "@unused", args = ["3"] },
+]

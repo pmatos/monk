@@ -1,0 +1,43 @@
+name = "koanspec"
+defaultTargets = ["koanspec", "KoanSpecSite"]
+
+[[require]]
+name = "koan"
+path = "../../lean"
+
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso"
+rev = "v4.36.0"
+
+# KoanSpec renders the sources of `koan` with includeLiterate, so it is rebuilt
+# whenever one of them changes, not only when their compiled form does.
+[[input_dir]]
+name = "koanSources"
+path = "../../lean/Koan"
+text = true
+
+[[lean_lib]]
+name = "KoanSpec"
+needs = ["koanSources"]
+
+# The cases of ADR citations, which KoanSpecSite's tests read with include_str and
+# the adr-citations hook's tests also read (ADR-2026-11-05-1709).
+[[input_file]]
+name = "citationCases"
+path = "KoanSpecSite/citation-cases.json"
+text = true
+
+# The appendix of ADRs and the links of ADR citations, which koanspec adds to the
+# document when it renders it
+# (docs/decisions/spec-site.md#the-adr-appendix-and-its-citations). Its tests run
+# when it builds.
+[[lean_lib]]
+name = "KoanSpecSite"
+globs = ["KoanSpecSite.*"]
+needs = ["citationCases"]
+
+[[lean_exe]]
+name = "koanspec"
+root = "KoanSpecMain"
+supportInterpreter = true

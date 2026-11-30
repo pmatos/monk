@@ -1,0 +1,204 @@
+import VersoManual
+import Koan.Text.ReadAccepted
+import Koan.Text.Decode
+import KoanSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+/-!
+The readable blocks of the section on what the grammar accepts, which
+renders `Koan.Text.ReadAccepted` (ADR-2026-11-05-2012). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "What the grammar accepts: readable blocks" =>
+
+:::moduleDocs (fingerprint := "2279017062315124756")
+:::
+
+:::readable Koan.Succ.Writable (fingerprint := "2349923445729808114")
+*Definition: a successor that can be written.* A
+{ref "The-koan-specification--Abstract-syntax--Modules___-functions___-blocks-and-ops"}[successor]
+_can be written_ when its label is a name, and so is each value that it
+passes. These are the names that the printer writes after `^` and `%`.
+:::
+
+:::readable Koan.Location.InLimits (pin := Koan.Location.numbers) (pin := Koan.Location.refs) (pin := Koan.Location.limit) (fingerprint := "15166212430343834675")
+*Definition: a location within the limits.* A
+{ref "The-koan-specification--Abstract-syntax--Locations"}[location] is
+_within the limits_ when each of the numbers it holds is below $`2^{32}`:
+the lines and columns of a source range, or the location references that
+a $`\mathsf{callsite}`, $`\mathsf{fused}` or $`\mathsf{derived}` location
+is built from. Every implementation holds these numbers in 32 bits.
+:::
+
+:::readable Koan.Text.SDef.Writable (pin := Koan.Attr.IsType) (fingerprint := "8971040775343629022")
+*Definition: a definition as read that can be written.* A
+{ref "The-koan-specification--Text-format--Reading-the-grammar"}[definition as read],
+$`\mathit{sdef}`, _can be written_ when its value's name is a name, and
+its type is
+{ref "The-koan-specification--Text-format--Grammar"}[written as a type]: a
+word, or a word applied to attributes, that can be written.
+:::
+
+:::readable Koan.Text.SOp.Writable Koan.Text.SRegion.WritableList Koan.Text.SBlock.WritableList Koan.Text.SOp.WritableList (pin := Koan.Succ.Writable) (pin := Koan.Location.limit) (pin := Koan.Text.operandTypes) (fingerprint := "5305011853860511717")
+*Definition: ops, regions and blocks as read that can be written.* These
+conditions are on the
+{ref "The-koan-specification--Text-format--Reading-the-grammar"}[tree]
+that the grammar reads, at any depth. An op as read, $`\mathit{sop}`, _can
+be written_ when:
+
+* each of its results can be written;
+* its name is a word;
+* each of its attributes can be
+  {ref "The-koan-specification--Text-format--Grammar"}[written];
+* each of its successors can be written: its label is a name, and so is
+  each value it passes;
+* its regions can be written;
+* its location reference is below $`2^{32}`.
+
+A list of regions can be written when each region that names a kind names
+it by a word, and the blocks of each region can. A list of blocks can be
+written when, for each block, its label is a name,
+each of its arguments can be written, and its ops can. A list of ops can
+be written when each of its ops can. The four are defined together, since
+an op holds regions, which hold blocks, which hold ops.
+
+An op's operands are not in the list: decoding finds each of them among
+the definitions of its function, whose names are names, and rejects one
+that is not there.
+:::
+
+:::readable Koan.Text.SItem.Writable Koan.Text.SBody.Writable Koan.Text.SItem.WritableList Koan.Text.SItem.writable_iff Koan.Text.SItem.writableList_iff Koan.Text.SModule.Writable (pin := Koan.LocTable.InLimits) (pin := Koan.Location.limit) (pin := Koan.Text.decodeItem) (fingerprint := "13972952533725426863")
+*Definition: items and modules as read that can be written.* An item as
+read can be written when each of its parameters can be written, each of its
+result types is written as a type, each of its attributes, its own and
+those of its parameters and results, can be written, it holds one list of
+attributes for each parameter and one for each result but the last, and
+its body can be written. The body of
+an item as read can be written when it holds blocks that can be written,
+or when it holds a dialect set whose names are words and items each of
+which can be written, at any depth. A module as read can be written when
+each name of its dialect set is a word, each of its items can be written,
+and every number of its
+{ref "The-koan-specification--Abstract-syntax--Locations"}[location table],
+each key and each number of each location, is below $`2^{32}`.
+
+Nothing is asked of an item's kind or symbol: decoding accepts only a
+`func`, a `module` without attributes, an `aggregate`, a `global`, an
+`extern` item, and an item of a dialect's kind, whatever their symbol.
+:::
+
+:::readable Koan.Text.TokensWritable.tail Koan.Text.TokensWritable.value Koan.Text.TokensWritable.label Koan.Text.TokensWritable.word Koan.Text.TokensWritable.locRef Koan.Text.TokensWritable.float (pin := Koan.Text.TokensWritable) (pin := Koan.Text.Tok.Writable) (pin := Koan.Location.limit) (fingerprint := "4543736379337661507")
+*Lemmas: what a list of tokens that can be written says of its first
+token.* For every token $`t`, position and list of tokens
+$`\mathit{ts}`, when the list $`t` followed by $`\mathit{ts}` can be
+{ref "The-koan-specification--Text-format--What-the-lexer-accepts"}[written]:
+
+* $`\mathit{ts}` can be written;
+* when $`t` is a value $`\mathsf{value}~x` or a label
+  $`\mathsf{label}~x`, $`x` is a name;
+* when $`t` is a word $`\mathsf{word}~w`, $`w` is a word;
+* when $`t` is a location reference $`\mathsf{locref}~r`, $`r < 2^{32}`;
+* when $`t` is a float literal $`\mathsf{float}~l`, $`l` can be written.
+
+These are the only facts about tokens that the readers below need: each
+reader takes a name, a word, a reference or a float literal from the token
+it reads.
+:::
+
+:::readable Koan.Text.fail_ne_ok (pin := Koan.Text.fail) (fingerprint := "13630989793337773753")
+*Lemma: a reader that fails reads nothing.* For every list of tokens and
+what was expected, the failure of a reader is an error, never a result.
+It closes the cases of the proofs below in which a reader fails.
+:::
+
+:::readable Koan.Text.ReadsWritable (fingerprint := "10845754250301409125")
+*Definition: a reader that gives a property on tokens that can be
+written.* A reader $`\mathit{read}` _gives_ $`P` _on_ $`\mathit{ts}`
+when, if $`\mathit{ts}` can be written and $`\mathit{read}` reads $`a`
+from $`\mathit{ts}`, leaving the tokens $`r`, then $`P` holds of $`a` and
+$`r` can be written:
+
+$$`\begin{aligned} & \mathrm{writable}(\mathit{ts}) \wedge \mathit{read}(\mathit{ts}) = \mathsf{ok}(a, r) \\ & \quad \implies P(a) \wedge \mathrm{writable}(r) \end{aligned}`
+
+for every $`a` and $`r`. Here $`\mathsf{ok}(a, r)` is the result of a
+reader that reads $`a` and leaves $`r`. The tokens that a reader leaves
+are always a suffix of $`\mathit{ts}`, so they can be written too; but a
+reader's definition records only that there are no more of them than in
+$`\mathit{ts}`, which is what shows that the parser ends, not that they
+are a suffix of it. So the definition asks for it, and each lemma below
+shows it.
+:::
+
+:::readable Koan.Text.expect_writable Koan.Text.keyword_writable Koan.Text.readMore_writable (pin := Koan.Text.expect) (pin := Koan.Text.keyword) (pin := Koan.Text.readMore) (fingerprint := "11507417996499425576")
+*Lemmas: the basic readers.* For every list of tokens $`\mathit{ts}`:
+
+* for every token $`t` and what was expected, the reader of the one token
+  $`t` gives, on $`\mathit{ts}`, the property that always holds: it reads
+  only $`t`, and leaves the rest;
+* for every word, so does the reader of that keyword;
+* for every reader $`\mathit{item}` and property $`P` such that
+  $`\mathit{item}` gives $`P` on every list of tokens, the reader of the
+  rest of a list, which reads a comma and an element with
+  $`\mathit{item}` as long as a comma follows, gives on $`\mathit{ts}`
+  that $`P` holds of each element it reads.
+:::
+
+:::readable Koan.Text.readAttr_writable Koan.Text.readType_writable Koan.Text.readAttrs_writable (pin := Koan.Text.readAttr) (pin := Koan.Text.readAttrArgs) (pin := Koan.Text.readMoreAttrArgs) (pin := Koan.Text.readType) (pin := Koan.Text.readAttrs) (pin := Koan.Attr.Writable) (pin := Koan.Attr.AllWritable) (pin := Koan.Attr.IsType) (fingerprint := "7401378803965643507")
+*Theorems: attributes and types as read can be written.* For every list of
+tokens:
+
+* the reader of an
+  {ref "The-koan-specification--Text-format--Reading-the-grammar"}[attribute]
+  gives, on it, that the attribute it reads can be written: each of its
+  words, and the head of each applied word, at any depth, is a word, and
+  each float literal in it can be written;
+* the reader of the arguments of an applied attribute, after its `(`, and
+  the reader of the arguments after the first, give that each argument
+  they read can be written;
+* the reader of a type gives that the type it reads is written as a type:
+  a word, or a word applied to attributes, that can be written;
+* the reader of the attributes of an op or an item gives that each
+  attribute it reads can be written.
+
+The first three readers call one another, so the first two facts are
+proved together, by induction that follows the readers' own recursion.
+Each word comes from a word token, which is a word, and each float literal
+from a float literal token, which can be written.
+:::
+
+:::readable Koan.Text.readDefType_writable Koan.Text.readDef_writable Koan.Text.readDefs_writable (pin := Koan.Text.readDefType) (pin := Koan.Text.readDef) (pin := Koan.Text.readDefs) (pin := Koan.Text.SDef.Writable) (fingerprint := "8839374219571983770")
+*Theorems: definitions as read can be written.* For every list of tokens:
+
+* for every name $`x` and position, the reader of the `:` and the type of a
+  definition of $`x` gives that the definition it reads is of $`x`, and
+  that its type is written as a type;
+* the reader of a definition gives that the definition it reads can be
+  written: its value is a name, since it comes from a value token, and its
+  type is written as a type;
+* the reader of one or more definitions, separated by commas, gives that
+  each of them can be written.
+:::
+
+:::readable Koan.Text.readSuccArgs_writable Koan.Text.readSucc_writable Koan.Text.readMoreOperands_writable Koan.Text.readOperands_writable Koan.Text.readOpLoc_writable Koan.Text.readKind_writable (pin := Koan.Text.readSuccArgs) (pin := Koan.Text.readSucc) (pin := Koan.Text.readMoreOperands) (pin := Koan.Text.readOperands) (pin := Koan.Text.readOpLoc) (pin := Koan.Succ.Writable) (pin := Koan.Location.limit) (pin := Koan.Text.operandTypes) (fingerprint := "11700052482854514186")
+*Theorems: successors, an op's location reference and a region's kind as
+read can be written.* For every list of tokens:
+
+* the reader of the values that a successor passes, after its `(`, gives
+  that each of them is a name: each comes from a value token;
+* the reader of a successor gives that the successor can be written: its
+  label comes from a label token;
+* the reader of the operands after the first, then the successors, and the
+  reader of an op's operands and successors, give that each successor
+  they read can be written;
+* the reader of an op's location reference gives that the reference is
+  below $`2^{32}`: it comes from a location reference token;
+* the reader of a region's kind gives that the kind, when there is one, is
+  a word: it comes from a word token.
+
+Nothing is said of the operands: decoding finds each of them among the
+definitions of its function.
+:::

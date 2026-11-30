@@ -1,0 +1,54 @@
+import VersoManual
+import Koan.Sum.RunLaws
+import KoanSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+/-!
+The readable blocks of the section on the runs of a sum, op by op, which
+renders `Koan.Sum.RunLaws` (ADR-2026-11-05-2012). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Runs of a sum, op by op: readable blocks" =>
+
+:::moduleDocs (fingerprint := "4837889794908890601")
+:::
+
+:::readable Koan.Dialect.sum.mapsDenote (fingerprint := "4704658857767233498")
+*Theorem: a morphism maps a sum's semantics.* Let $`\varphi` be a monad
+morphism from $`m` to $`n`. If $`\varphi` maps the base's semantics in
+$`m` to its semantics in $`n`, op by op, and maps the extension's so too,
+then it maps the sum's: a base op's results are mapped to the sum's types,
+and a morphism keeps mapping. So the tree of a run of the sum, which the
+modes walk, has the sum's run with memory as its set when each side's tree
+has its side's.
+:::
+
+:::readable Koan.Dialect.sum.opLiftsSetM_inl (fingerprint := "14058556821695190382")
+*Theorem: a tied base op is tied in the sum.* An op of the base that runs
+with memory by its rule in the set monad and keeps the memories does so in
+the sum, wherever a run names the sum's memories: mapping its results to the
+sum's types commutes with lifting it into the state layer.
+:::
+
+:::readable Koan.FinitelyMany.map Koan.Dialect.sum.opsFinite (fingerprint := "6399487032032923604")
+*Theorems: a sum's ops have finitely many outcomes.* Mapping the results of
+a computation with memory keeps finitely many outcomes. So when each op of
+the base has finitely many outcomes with memory, where the run names the
+base's memories as the sum does, and each op of the extension does, each op
+of the sum that runs by its own rule does.
+:::
+
+:::readable Koan.Dialect.sum.opsIgnoreMemory (fingerprint := "7376654779038020414")
+*Theorem: a sum's ops ignore the memories where they touch none.* A base
+op's effects in the sum are its own, with each memory renamed to the sum's
+name for it, so a base op that declares no memory effect in the sum
+declares none in the base; and mapping the results keeps a computation that
+ignores the memories. So when each op of the base ignores
+the memories where it declares no memory effect, where the run names the
+base's memories as the sum does, and each op of the extension does, each
+op of the sum that runs by its own rule does.
+:::

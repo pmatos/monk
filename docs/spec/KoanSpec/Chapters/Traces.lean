@@ -1,0 +1,138 @@
+import VersoManual
+import Koan
+import KoanSpecSite.ReadableElab
+import KoanSpec.ReadableDocs
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on traces of the koan specification, which `KoanSpec.lean`
+includes after the chapter on memory. It is a document of its own so that
+the chapter on memory keeps within the file-size budget
+(ADR-2026-10-28-0724). Each section renders one module of `lean/Koan`.
+-/
+
+#doc (Manual) "Traces" =>
+
+The events that a run shows to the world outside it, the layer in which a
+run shows them, and refinement of the traced runs of functions for every
+world (ADR-2026-11-09-1540), what the world sees, the core's events, what
+an external call lets escape and the core's rule for one, and the core's
+traced runs, on which refined arguments and congruence in the callee hold.
+
+{includeReadable "." Koan.Execution.Trace "Traces of events" KoanSpec.Execution.Trace (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMonad "The traced layer" KoanSpec.Execution.TraceMonad (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceRuns "Traced runs" KoanSpec.Execution.TraceRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceWorld "The world and escaped memory" KoanSpec.Execution.TraceWorld (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceScript "Scripted worlds" KoanSpec.Execution.TraceScript (level := 1)}
+
+{includeReadable "." Koan.Execution.Observe "Pointers under a renaming" KoanSpec.Execution.Observe (level := 1)}
+
+{includeReadable "." Koan.Core.Observe "The pointers of the core's values" KoanSpec.Core.Observe (level := 1)}
+
+{includeReadable "." Koan.Execution.ObserveEnd "The end of a return" KoanSpec.Execution.ObserveEnd (level := 1)}
+
+{includeReadable "." Koan.Execution.ObserveEndLaws "Laws of the end of a return" KoanSpec.Execution.ObserveEndLaws (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceDialect "A dialect's traced runs" KoanSpec.Execution.TraceDialect (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceLift "Traced runs of a dialect with no event" KoanSpec.Execution.TraceLift (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceRefine "Refinement over the traced runs of a dialect with no event" KoanSpec.Execution.TraceRefine (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceObligations "Monotonicity in the traced layer" KoanSpec.Execution.TraceObligations (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceObligationLaws "Ops monotone in the traced layer" KoanSpec.Execution.TraceObligationLaws (level := 1)}
+
+{includeReadable "." Koan.Execution.TracePaths "Paths of the interpreter in the traced layer" KoanSpec.Execution.TracePaths (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceStepWays "The ways a traced step goes on" KoanSpec.Execution.TraceStepWays (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceStepPaths "A traced run of ops, one step at a time" KoanSpec.Execution.TraceStepPaths (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallSource "A traced call of the target, followed back" KoanSpec.Execution.TraceCallSource (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceOpsRefine "A traced run of ops on refined environments and states" KoanSpec.Execution.TraceOpsRefine (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceArgs "Refined arguments over traced runs: returns, UB and each budget" KoanSpec.Execution.TraceArgs (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceSteps "The first steps of a marked trace" KoanSpec.Execution.TraceSteps (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceFinite "Ops of finitely many outcomes, given the world's answers" KoanSpec.Execution.TraceFinite (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceKonig "Divergence of a traced run, by König's lemma" KoanSpec.Execution.TraceKonig (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceChain "Calls between two steps" KoanSpec.Execution.TraceChain (level := 1)}
+
+{includeReadable "." Koan.Execution.TracePace "The fuel of a return" KoanSpec.Execution.TracePace (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCut "Truncated paths and cuts" KoanSpec.Execution.TraceCut (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceTruncate "Truncating a traced run" KoanSpec.Execution.TraceTruncate (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceFiniteRuns "Finitely many traces at one budget" KoanSpec.Execution.TraceFiniteRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceDiverge "Refined arguments over traced runs, divergence included" KoanSpec.Execution.TraceDiverge (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceAhead "More fuel, in the traced layer" KoanSpec.Execution.TraceAhead (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceBlackBox "Two modules in the traced layer, compared call by call" KoanSpec.Execution.TraceBlackBox (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceBranch "Streams of acts and branches of moves" KoanSpec.Execution.TraceBranch (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallPace "A callee's return, paced" KoanSpec.Execution.TraceCallPace (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMoves "Configurations and their moves" KoanSpec.Execution.TraceMoves (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceGuard "Guards: the source path that a proof of refinement picks" KoanSpec.Execution.TraceGuard (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallsAllowed "Every return and UB of the target, allowed, call by call" KoanSpec.Execution.TraceCallsAllowed (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceArgsFrom "Refined arguments over traced runs from a given traced state" KoanSpec.Execution.TraceArgsFrom (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceReplace "Congruence in the callee over traced runs: returns and UB" KoanSpec.Execution.TraceReplace (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMoveCases "How a run goes on by moves" KoanSpec.Execution.TraceMoveCases (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMoveFinite "Finitely many moves" KoanSpec.Execution.TraceMoveFinite (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceGood "A stream at unboundedly many budgets" KoanSpec.Execution.TraceGood (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMoveSel "The pigeonhole step" KoanSpec.Execution.TraceMoveSel (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceTargetBranch "The target's branch" KoanSpec.Execution.TraceTargetBranch (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceShowsObs "Streams and outcomes that diverge" KoanSpec.Execution.TraceShowsObs (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceFollow "The source follows the target" KoanSpec.Execution.TraceFollow (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceFollowStep "One move of the source" KoanSpec.Execution.TraceFollowStep (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCalleeDiverge "Divergence across black boxes" KoanSpec.Execution.TraceCalleeDiverge (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceReplaceDiverge "Congruence in the callee over traced runs, divergence included" KoanSpec.Execution.TraceReplaceDiverge (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceLiftFrom "Traced runs from a traced state, for a dialect that lifts its semantics with memory" KoanSpec.Execution.TraceLiftFrom (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceSeen "What the world sees" KoanSpec.Execution.TraceSeen (level := 1)}
+
+{includeReadable "." Koan.Core.Event "The core's events" KoanSpec.Core.Event (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEscape "What an external call lets escape" KoanSpec.Execution.TraceEscape (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEscapeLaws "What an external call lets escape is the closure" KoanSpec.Execution.TraceEscapeLaws (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceWorldRefine "What the world gives, on refined traced states" KoanSpec.Execution.TraceWorldRefine (level := 1)}
+
+{includeReadable "." Koan.Core.ExtCallRule "The core's traced external-call rule" KoanSpec.Core.ExtCallRule (level := 1)}
+
+{includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
+
+{includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}

@@ -1,0 +1,386 @@
+# Must-reject texts of load (pmatos/funk#231). It takes one pointer operand
+# and defines an integer, a pointer (stage 4d-2b) or a float (pmatos/funk#264); its attributes are its ordering and align(A),
+# in that order, separated by spaces. Every ordering decodes, and
+# validation accepts only nonatomic (ADR-2026-11-09-1542); an alignment
+# decodes when it is not negative, and validation accepts a power of two no
+# larger than 16777215, the data layout's bound, as for alloca. A pointer
+# of a memory that the module does not declare is rejected by validation,
+# as for every pointer type.
+
+[[reject]]
+verdict = "validation-error"
+rule = "load is nonatomic in M1: the ordering seq_cst decodes and is rejected"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load seq_cst %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load is nonatomic in M1: the ordering acquire decodes and is rejected"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load acquire %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load is nonatomic in M1: the ordering monotonic decodes and is rejected"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load monotonic align(4) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load is nonatomic in M1: the ordering unordered decodes and is rejected"
+text = '''
+func @f(%p: ptr) -> i32 {
+^e:
+  %v: i32 = load unordered %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load is nonatomic in M1: the ordering release decodes and is rejected"
+text = '''
+func @f(%p: ptr) -> i32 {
+^e:
+  %v: i32 = load release %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load is nonatomic in M1: the ordering acq_rel decodes and is rejected"
+text = '''
+func @f(%p: ptr) -> i32 {
+^e:
+  %v: i32 = load acq_rel %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load aligns to a power of two of units: align(3) is not one"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic align(3) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load aligns to a power of two of units: align(0) is not one"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic align(0) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load aligns to at most 16777215 units, as the data layout does: align(16777216), 2^24, is above it"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic align(16777216) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load aligns to at most 16777215 units: align(2^70) is above it, though a power of two"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic align(1180591620717411303424) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load writes its ordering: a load with none does not decode"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load's ordering is one of seven words: relaxed does not decode"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load relaxed %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load's alignment is not negative: align(-4) does not decode"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic align(-4) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load writes its ordering before align(A): align first does not decode"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load align(4) nonatomic %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a load of a float is nonatomic in M1: the ordering acquire on an f32 decodes and is rejected"
+text = '''
+func @f(%p: ptr) -> f32 {
+^e:
+  %v: f32 = load acquire %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a load of a float aligns to a power of two of units: align(6) on an f64 is rejected"
+text = '''
+func @f(%p: ptr) -> f64 {
+^e:
+  %v: f64 = load nonatomic align(6) %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a load of a float loads a valid format: float(1, 4) has too few exponent bits"
+text = '''
+func @f(%p: ptr) -> i32 {
+^e:
+  %v: float(1, 4) = load nonatomic %p @0
+  %w: i32 = const 0 @0
+  ret %w @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load takes a pointer: a float operand does not decode"
+text = '''
+func @f(%x: f32) -> f32 {
+^e:
+  %v: f32 = load nonatomic %x @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load takes a pointer: an integer operand does not decode"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic %k @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "load takes one pointer: two operands do not decode"
+text = '''
+func @f(%p: ptr, %k: i64) -> i32 {
+^e:
+  %v: i32 = load nonatomic %p, %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "no pointer of an undeclared memory reaches a load: its definition, here a parameter of ptr(1) without memory 1 in the layout, is rejected"
+text = '''
+func @f(%p: ptr(1)) -> i32 {
+^e:
+  %v: i32 = load nonatomic %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "load loads a valid integer type: an i0 that it defines is rejected, though the function's types are valid"
+text = '''
+func @f(%p: ptr) -> i32 {
+^e:
+  %v: i0 = load nonatomic %p @0
+  %c: i32 = const 0 @0
+  ret %c @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a load of a pointer of an undeclared memory is rejected: its result of ptr(2) names memory 2, which the layout does not declare"
+text = '''
+func @f(%p: ptr) -> i8 {
+^e:
+  %q: ptr(2) = load nonatomic %p @0
+  %v: i8 = const 0 @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a load of a pointer is nonatomic in M1: the ordering acquire decodes and is rejected"
+text = '''
+func @f(%p: ptr) -> ptr {
+^e:
+  %q: ptr = load acquire %p @0
+  ret %q @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a load of a pointer aligns to a power of two: align(6) is rejected"
+text = '''
+func @f(%p: ptr) -> ptr {
+^e:
+  %q: ptr = load nonatomic align(6) %p @0
+  ret %q @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
