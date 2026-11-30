@@ -211,6 +211,13 @@ a depth-first walk. When the grammar fails, the rest of the text is still read,
 and an error in its characters or tokens wins
 ([rust-ir-and-tools-monk.md](rust-ir-and-tools-monk.md#report-format)).
 
+In the Mojo port, a type cannot hold itself, so `Attr` keeps its tree as one
+list of nodes, a function's `Body` keeps its nested regions in one list and a
+`Module` its nested modules in another, each indexed from its owner
+(ADR-2026-11-30-1649; the human ruled that trees live in arenas on
+2026-11-30, pmatos/monk#1). Rejected: one arena for the whole module, since
+attributes and types are built and compared away from any module.
+
 `monk` runs on its main thread, with no large reserved stack. A panic exits with
 status 2. On 256 KiB threads, `tests/deep.rs` parses, verifies, clones,
 compares, hashes, debug-formats and drops a million levels of attributes and of
