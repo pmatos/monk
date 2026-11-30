@@ -1,0 +1,2 @@
+# koan text has LF line ends only: its parser rejects a carriage return.
+*.koan text eol=lf

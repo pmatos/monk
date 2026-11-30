@@ -1,0 +1,43 @@
+# Tests of sub-i1.koan: sub at i1, with each set of its
+# flags, on every pair of boundary bit patterns: 0, 1, -1, the signed
+# minimum and the signed maximum, or false and true at i1. A broken
+# flag gives poison (pmatos/funk#14).
+# Each test without expect is differential: koan-ref and native code run
+# it, and the native result must refine koan-ref's; where koan-ref returns
+# poison, any value of the type does.
+tests = [
+  { func = "@sub", args = ["false", "false"] },
+  { func = "@sub", args = ["false", "true"] },
+  { func = "@sub", args = ["true", "false"] },
+  { func = "@sub", args = ["true", "true"] },
+  { func = "@sub_nuw", args = ["false", "false"] },
+  { func = "@sub_nuw", args = ["false", "true"] },
+  { func = "@sub_nuw", args = ["true", "false"] },
+  { func = "@sub_nuw", args = ["true", "true"] },
+  { func = "@sub_nsw", args = ["false", "false"] },
+  { func = "@sub_nsw", args = ["false", "true"] },
+  { func = "@sub_nsw", args = ["true", "false"] },
+  { func = "@sub_nsw", args = ["true", "true"] },
+  { func = "@sub_nuw_nsw", args = ["false", "false"] },
+  { func = "@sub_nuw_nsw", args = ["false", "true"] },
+  { func = "@sub_nuw_nsw", args = ["true", "false"] },
+  { func = "@sub_nuw_nsw", args = ["true", "true"] },
+  # Interpreter-only tests: koan-ref alone runs each, and must give the
+  # result it states (the coverage matrix, ADR-2026-11-03-0557).
+  { func = "@sub", args = ["false", "false"], expect = ["false"] },
+  { func = "@sub_nuw", args = ["false", "false"], expect = ["false"] },
+  { func = "@sub_nsw", args = ["false", "false"], expect = ["false"] },
+  { func = "@sub_nuw_nsw", args = ["false", "false"], expect = ["false"] },
+  { func = "@sub", args = ["false", "true"], expect = ["true"] },
+  { func = "@sub_nuw", args = ["false", "true"], expect = ["poison"] },
+  { func = "@sub_nsw", args = ["false", "true"], expect = ["poison"] },
+  { func = "@sub_nuw_nsw", args = ["false", "true"], expect = ["poison"] },
+  { func = "@sub", args = ["true", "false"], expect = ["true"] },
+  { func = "@sub_nuw", args = ["true", "false"], expect = ["true"] },
+  { func = "@sub_nsw", args = ["true", "false"], expect = ["true"] },
+  { func = "@sub_nuw_nsw", args = ["true", "false"], expect = ["true"] },
+  { func = "@sub", args = ["true", "true"], expect = ["false"] },
+  { func = "@sub_nuw", args = ["true", "true"], expect = ["false"] },
+  { func = "@sub_nsw", args = ["true", "true"], expect = ["false"] },
+  { func = "@sub_nuw_nsw", args = ["true", "true"], expect = ["false"] },
+]

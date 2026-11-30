@@ -1,0 +1,500 @@
+"""The cells of the coverage matrix (ADR-2026-11-03-0557).
+
+The cell set follows the core dialect's op instances, `Op` in
+`lean/Koan/Core/Ops.lean`, as `lean/Koan/Core/Text.lean` writes them: an op,
+its flag set or predicate, and its width. `add`, `sub` and `mul` take the
+flag sets of `decodeWrap`, `sdiv` and `udiv` those of `decodeExact`, and
+`icmp` each predicate of `Pred.all`. A constant's value and a callee are
+attributes but not cells, and the other ops have no attributes. A flag or
+predicate that the spec does not give an op is not a cell. `poison`, which
+has neither operands nor attributes, is a cell at each width of its result
+(ADR-2026-11-03-0557).
+
+- An op at a width is a cell for each width of the matrix's side.
+- A width change, `zext`, `sext` or `trunc`, is a cell for each pair of
+  widths from `iM` to `iN` that the spec allows: `M < N`, or `N < M` for
+  `trunc`.
+- A float constant, `fcmp` with each predicate of `FPred.all`, and each
+  op of float arithmetic, `fadd`, `fsub`, `fmul`, `fdiv`, `sqrt` and `fma`
+  with `round(rne)` and `frem`, `fmod`, `fneg` and `fabs` with no
+  attribute, is a cell at each float format of the matrix's side: `f32`
+  and `f64` for differential tests, which the backend lowers, and `f16`,
+  `bf16`, `f32`, `f64` and `f128` for interpreter-only tests (pmatos/funk#229, pmatos/funk#310,
+  ADR-2026-11-03-0557).
+- Each of those ops but the constant has a cell for each fast-math flag,
+  `nnan`, `ninf` and `nsz`, at each float format of the side: an op that
+  carries flags exercises the cell of each flag it carries, and not the
+  cell of the op without flags. A float op counts per flag, where an
+  integer op counts per flag set, by the human's ruling of 2026-11-13 on
+  pmatos/funk#355 (pmatos/funk#242, ADR-2026-11-03-0557). `contract` and `reassoc` are not cells,
+  since validation rejects them.
+- A conversion is a cell for each pair of types it converts between at
+  the side's float formats: `bitcast` from each format to the integer of
+  its width, and from that integer to the format (pmatos/funk#241); `sitofp` and
+  `uitofp`, with `round(rne)`, from each width of the side to each of its
+  float formats (pmatos/funk#241); `fpext`, with no attribute, and `fptrunc`, with
+  `round(rne)`, from each float format of the side to each other that it
+  takes: `fpext` to a format with at least as many exponent bits and as
+  many mantissa bits, and `fptrunc` to every other (pmatos/funk#241, the human's
+  ruling of 2026-11-12 on pmatos/funk#354); `fptosi` and `fptoui`, with no attribute,
+  from each float format of the side to each of its widths
+  (`conversion_cells.py`, pmatos/funk#241).
+- The pointer offset `ptradd` is a cell for each width of its integer,
+  the stack allocation `alloca` for each width of the integer type it
+  allocates, whatever its kind, count and alignment, and `load` and
+  `store` for each width of the integer they load and store, whatever
+  their ordering and alignment, at the side's pointer widths: every width
+  of the side, since the backend lowers pointers (stage 5 of pmatos/funk#231). `alloca`,
+  `load` and `store` of a pointer, of any memory, are one cell more each,
+  `ptr`, on the sides that have pointer cells, and of each float format
+  of the side's formats in memory (`pointer_cells.py`, pmatos/funk#264).
+- `br`, and each successor of `cond_br`, passes nothing, or values of a
+  width or float format. `ret` returns no value, one, or several; a `call`
+  gives no result, one, or several; and so does the function that a test
+  runs, `func`. One value or several are cells at each width and float
+  format of the side (ADR-2026-11-03-0557). `unreachable` passes nothing,
+  so it is one cell.
+- The ops of the `gpu` dialect are a cell for each dimension, at `i32`,
+  on a side that has them, the interpreter-only one (`gpu_cells.py`, pmatos/funk#406),
+  and `gpu.work_group_alloca` a cell for each type it allocates, as
+  `alloca` (stage 3 of pmatos/funk#212), its floats included (pmatos/funk#432).
+- The field address `fieldaddr` is a cell for each width of its index,
+  and one with no index, at the side's field widths, on both sides, since
+  the backend lowers it as address arithmetic (`pointer_cells.py`, pmatos/funk#236).
+- The address of a global `globaladdr` is one cell, on both sides, since
+  the backend lowers it as an address relative to `%rip`
+  (`pointer_cells.py`, pmatos/funk#237).
+- The address of a function `funcaddr` is one cell, on the
+  interpreter-only side until the backend lowers it (`pointer_cells.py`,
+  pmatos/funk#235).
+- `memcpy`, `memmove` and `memset` are a cell for each width of their
+  length, at the side's pointer widths, on both sides, since the backend
+  lowers them to monk's own runtime routines (`copy_cells.py`, pmatos/funk#234).
+- `ptr_expose` and `ptr_from_int` are a cell for each width of their
+  integer, at the side's address widths, on both sides, since the
+  backend lowers them as moves in a memory of 64-bit pointers
+  (`address_cells.py`, pmatos/funk#232).
+"""
+
+from typing import Any
+
+from address_cells import ADDRESS_OPS, address_cell, addresses_table
+from cell_types import Cell, CellError, Row, Table
+from conversion_cells import (
+    CONVERSIONS,
+    FLOAT_CONVERSIONS,
+    FLOAT_TO_INT,
+    INT_TO_FLOAT,
+    ROUND,
+    bitcast,
+    conversion,
+    float_conversion,
+    float_to_int,
+    int_to_float,
+    is_float,
+)
+from copy_cells import MEM_OPS, copies_table, copy_cell
+from gpu_cells import (
+    GPU,
+    GPU_MEMORY,
+    GPU_OPS,
+    GPU_WIDTH,
+    WORK_GROUP_ALLOCA,
+    gpu_cell,
+    gpu_cells,
+    work_group_cell,
+)
+from koantext import Op
+from pointer_cells import (
+    FIELD_ADDR,
+    FUNC_ADDR,
+    FUNCTIONS,
+    GLOBAL_ADDR,
+    GLOBALS,
+    POINTER,
+    POINTER_OPS,
+    field_address,
+    field_table,
+    item_address,
+    item_table,
+    pointer_cell,
+)
+from refine import bits_of
+
+DIFFERENTIAL = (1, 8, 16, 32, 64, 128)
+INTERPRETER = (1, 7, 8, 16, 32, 33, 64, 128)
+FLOAT_DIFFERENTIAL = ("f32", "f64")
+FLOAT_INTERPRETER = ("f16", "bf16", "f32", "f64", "f128")
+# The widths of `ptradd`'s integer, of `alloca`'s type, of `load`'s result
+# and of `store`'s value on each side (pmatos/funk#231).
+POINTER_DIFFERENTIAL = DIFFERENTIAL
+POINTER_INTERPRETER = INTERPRETER
+# The widths of `fieldaddr`'s index on each side: the backend lowers an
+# index of every width it lowers (stage 4 of pmatos/funk#236).
+FIELD_DIFFERENTIAL = DIFFERENTIAL
+FIELD_INTERPRETER = INTERPRETER
+
+WRAP = ("", "nuw", "nsw", "nuw nsw")
+EXACT = ("", "exact")
+PREDS = ("eq", "ne", "slt", "sle", "sgt", "sge", "ult", "ule", "ugt", "uge")
+FPREDS = (
+    "oeq",
+    "one",
+    "olt",
+    "ole",
+    "ogt",
+    "oge",
+    "ord",
+    "ueq",
+    "une",
+    "ult",
+    "ule",
+    "ugt",
+    "uge",
+    "uno",
+)
+
+# The ops at a width, in the order of `Op`, with the attributes that are
+# cells: a flag set or a predicate.
+AT_WIDTH = {
+    "const": ("",),
+    "add": WRAP,
+    "sub": WRAP,
+    "mul": WRAP,
+    "sdiv": EXACT,
+    "udiv": EXACT,
+    "srem": ("",),
+    "urem": ("",),
+    "and": ("",),
+    "or": ("",),
+    "xor": ("",),
+    "shl": ("",),
+    "lshr": ("",),
+    "ashr": ("",),
+    "icmp": PREDS,
+    "select": ("",),
+    "freeze": ("",),
+    "poison": ("",),
+}
+# The float ops at a format, in the order of `Op`, with the attributes
+# that are cells.
+AT_FORMAT = {
+    "const": ("",),
+    "fcmp": FPREDS,
+    "fadd": ROUND,
+    "fsub": ROUND,
+    "fmul": ROUND,
+    "fdiv": ROUND,
+    "frem": ("",),
+    "fmod": ("",),
+    "fneg": ("",),
+    "fabs": ("",),
+    "sqrt": ROUND,
+    "fma": ROUND,
+}
+# The fast-math flags, in the order the text writes them (`FastMath.attrs`):
+# each of the first three is a cell of every float op but the constant, and
+# validation rejects the reserved words (pmatos/funk#242).
+FAST_MATH = ("nnan", "ninf", "nsz")
+RESERVED = ("contract", "reassoc")
+FLAGGED = tuple(op for op in AT_FORMAT if op != "const")
+# The rows of the float ops: each op's attributes, then a row for each flag.
+FLOAT_ROWS = {
+    op: attrs + (FAST_MATH if op in FLAGGED else ()) for op, attrs in AT_FORMAT.items()
+}
+CASTS = ("zext", "sext", "trunc")
+NOTHING, PASSED, ONE, SEVERAL = "nothing", "values", "one", "several"
+# The rows of passed and returned values: an op, and what it passes,
+# returns or gives.
+VALUES = (
+    ("br", (NOTHING, PASSED)),
+    ("cond_br", (NOTHING, PASSED)),
+    ("ret", (NOTHING, ONE, SEVERAL)),
+    ("unreachable", (NOTHING,)),
+    ("call", (NOTHING, ONE, SEVERAL)),
+    ("func", (NOTHING, ONE, SEVERAL)),
+)
+OPS = (
+    *AT_WIDTH,
+    *FLAGGED,
+    *CASTS,
+    *CONVERSIONS,
+    *INT_TO_FLOAT,
+    *FLOAT_CONVERSIONS,
+    *FLOAT_TO_INT,
+    *POINTER_OPS,
+    FIELD_ADDR,
+    GLOBAL_ADDR,
+    FUNC_ADDR,
+    *(op for op, _ in VALUES if op != "func"),
+)
+
+
+def ty(w: int) -> str:
+    return f"i{w}"
+
+
+def catalog(
+    widths: tuple[int, ...],
+    formats: tuple[str, ...] = (),
+    offsets: tuple[int, ...] = (),
+    gpu: bool = False,
+    memory: tuple[str, ...] = (),
+    fields: tuple[int, ...] = (),
+    copies: bool = False,
+    addresses: tuple[int, ...] = (),
+    global_addrs: bool = False,
+    func_addrs: bool = False,
+) -> tuple[Table, ...]:
+    """One side's taxonomy, expanded once for enumeration and display.
+
+    Rows retain their labels even with no applicable cells. Traversing
+    tables, rows and non-None entries preserves the cell order used in gap
+    diagnostics. Presentation consumes these keys, never reconstructs them.
+    """
+    integers = tuple(map(ty, widths))
+    tables = []
+    for kind, ops, columns in (
+        ("ops", AT_WIDTH, integers),
+        ("floats", FLOAT_ROWS, formats),
+    ):
+        tables.append(
+            Table(
+                kind,
+                columns,
+                tuple(
+                    Row(op, a, tuple(Cell(kind, op, a, t) for t in columns))
+                    for op, attrs in ops.items()
+                    for a in attrs
+                ),
+            )
+        )
+    tables.extend(
+        [
+            Table(
+                "casts",
+                integers,
+                tuple(
+                    Row(
+                        op,
+                        ty(m),
+                        tuple(
+                            Cell("casts", op, ty(m), ty(n))
+                            if allowed(op, m, n)
+                            else None
+                            for n in widths
+                        ),
+                    )
+                    for op in CASTS
+                    for m in widths
+                ),
+            ),
+            Table(
+                "bitcasts",
+                ("",),
+                tuple(
+                    Row("bitcast", a, (Cell("conversions", "bitcast", a, b),))
+                    for f in formats
+                    for a, b in ((f, bits_type(f)), (bits_type(f), f))
+                ),
+            ),
+            Table(
+                "int_to_float",
+                formats,
+                tuple(
+                    Row(op, a, tuple(Cell("conversions", op, a, b) for b in formats))
+                    for op in INT_TO_FLOAT
+                    for a in integers
+                ),
+            ),
+            Table(
+                "float_conversions",
+                formats,
+                tuple(
+                    Row(
+                        "",
+                        a,
+                        tuple(
+                            Cell("conversions", conversion(a, b), a, b)
+                            if a != b
+                            else None
+                            for b in formats
+                        ),
+                    )
+                    for a in formats
+                ),
+            ),
+            Table(
+                "float_to_int",
+                integers,
+                tuple(
+                    Row(op, a, tuple(Cell("conversions", op, a, b) for b in integers))
+                    for op in FLOAT_TO_INT
+                    for a in formats
+                ),
+            ),
+        ]
+    )
+    # The columns of an allocation, a load and a store: each integer, any
+    # pointer and each float format in memory.
+    elements = (*map(ty, offsets), POINTER, *memory)
+    if offsets:
+        tables.append(
+            Table(
+                "pointers",
+                elements,
+                tuple(
+                    Row(
+                        op,
+                        "",
+                        tuple(
+                            None
+                            if op == "ptradd" and (t == POINTER or t in memory)
+                            else Cell("pointers", op, "", t)
+                            for t in elements
+                        ),
+                    )
+                    for op in POINTER_OPS
+                ),
+            )
+        )
+    columns = ("", *integers, *formats)
+    tables.append(
+        Table(
+            "values",
+            columns,
+            tuple(
+                Row(
+                    op,
+                    k,
+                    tuple(
+                        Cell("values", op, k, t)
+                        if (k == NOTHING) == (t == "")
+                        else None
+                        for t in columns
+                    ),
+                )
+                for op, kinds in VALUES
+                for k in kinds
+            ),
+        )
+    )
+    if gpu:
+        rows = tuple(Row(op, d, (cell,)) for op, d, cell in gpu_cells())
+        tables.append(Table(GPU, (GPU_WIDTH,), rows))
+        row = Row(
+            WORK_GROUP_ALLOCA,
+            "",
+            tuple(Cell(GPU_MEMORY, WORK_GROUP_ALLOCA, "", t) for t in elements),
+        )
+        tables.append(Table(GPU_MEMORY, elements, (row,)))
+    if fields:
+        tables.append(field_table(tuple(map(ty, fields))))
+    if global_addrs:
+        tables.append(item_table(GLOBALS, GLOBAL_ADDR))
+    if func_addrs:
+        tables.append(item_table(FUNCTIONS, FUNC_ADDR))
+    if copies:
+        tables.append(copies_table(tuple(map(ty, offsets))))
+    if addresses:
+        tables.append(addresses_table(tuple(map(ty, addresses))))
+    return tuple(tables)
+
+
+def cells(*args: Any, **kwargs: Any) -> list[Cell]:
+    """Every actual cell of one side, in catalog order. It takes `catalog`'s
+    arguments."""
+    return [
+        cell
+        for table in catalog(*args, **kwargs)
+        for row in table.rows
+        for cell in row.entries
+        if cell is not None
+    ]
+
+
+def float_flags(op: Op) -> tuple[tuple[str, ...], str]:
+    """The fast-math flags at the front of a float op's attributes, in the
+    order `splitFlags` reads them, and its other attributes. A reserved word,
+    or a flag out of order or twice, is not a cell."""
+    flags, rest = [], list(op.attrs)
+    order = (*FAST_MATH, *RESERVED)
+    while rest and rest[0] in order:
+        if flags and order.index(rest[0]) <= order.index(flags[-1]):
+            raise CellError(f"{op.name} {' '.join(op.attrs)} is not a cell")
+        flags.append(rest.pop(0))
+    if any(f in RESERVED for f in flags):
+        raise CellError(f"{op.name} {' '.join(flags)} is not valid, so not a cell")
+    return tuple(flags), " ".join(rest)
+
+
+def bits_type(f: str) -> str:
+    """The integer type of the width of the float type `f`."""
+    return ty(bits_of(f)[0])
+
+
+def allowed(op: str, m: int, n: int) -> bool:
+    """Whether the spec has the width change `op` from `iM` to `iN`."""
+    return n < m if op == "trunc" else m < n
+
+
+def results(op: str, types: tuple[str, ...]) -> set[Cell]:
+    """The cells of values that `op` passes, returns or gives."""
+    if not types:
+        return {Cell("values", op, NOTHING, "")}
+    if op in ("br", "cond_br"):
+        row = PASSED
+    else:
+        row = ONE if len(types) == 1 else SEVERAL
+    return {Cell("values", op, row, t) for t in types}
+
+
+def of_op(op: Op) -> set[Cell]:
+    """The cells that an op exercises, at any width. An op that neither
+    the core dialect nor `gpu` has, or an attribute that is not a cell, is
+    an error."""
+    if op.name == "bitcast":
+        return {bitcast(op)}
+    if op.name in INT_TO_FLOAT:
+        return {int_to_float(op)}
+    if op.name in FLOAT_CONVERSIONS:
+        return {float_conversion(op)}
+    if op.name in FLOAT_TO_INT:
+        return {float_to_int(op)}
+    if op.name in POINTER_OPS:
+        return {pointer_cell(op)}
+    if op.name == FIELD_ADDR:
+        return {field_address(op)}
+    if op.name in (GLOBAL_ADDR, FUNC_ADDR):
+        return {item_address(op)}
+    if op.name in MEM_OPS:
+        return {copy_cell(op)}
+    if op.name in ADDRESS_OPS:
+        return {address_cell(op)}
+    if op.name in GPU_OPS:
+        return {gpu_cell(op)}
+    if op.name == WORK_GROUP_ALLOCA:
+        return {work_group_cell(op)}
+    if op.name in AT_FORMAT and (op.name != "const" or is_float(op.results[0])):
+        flags, attr = float_flags(op) if op.name in FLAGGED else ((), "")
+        if attr not in AT_FORMAT[op.name]:
+            raise CellError(f"{op.name} {attr} is not a cell")
+        typed = op.operands if op.name == "fcmp" else op.results
+        return {Cell("floats", op.name, a, typed[0]) for a in flags or (attr,)}
+    if op.name in AT_WIDTH:
+        attr = "" if op.name == "const" else " ".join(op.attrs)
+        if attr not in AT_WIDTH[op.name]:
+            raise CellError(f"{op.name} {attr} is not a cell")
+        typed = op.operands if op.name == "icmp" else op.results
+        return {Cell("ops", op.name, attr, typed[0])}
+    if op.attrs and op.name != "call":
+        raise CellError(f"{op.name} {' '.join(op.attrs)} is not a cell")
+    if op.name in CASTS:
+        return {Cell("casts", op.name, op.operands[0], op.results[0])}
+    if op.name in ("br", "cond_br"):
+        return set().union(*(results(op.name, s) for s in op.successors))
+    if op.name in ("ret", "unreachable"):
+        return results(op.name, op.operands)
+    if op.name == "call":
+        return results("call", op.results)
+    raise CellError(f"{op.name} is not an op of the core dialect or gpu")

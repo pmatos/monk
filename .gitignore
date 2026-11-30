@@ -1,1 +1,9 @@
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/worktrees/
+__pycache__/
+.ruff_cache/
+.lake/
+_out/
+target/
 /.venv/

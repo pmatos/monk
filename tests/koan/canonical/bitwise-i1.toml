@@ -1,0 +1,33 @@
+# Tests of bitwise-i1.koan: and, or and xor at i1 on every pair of
+# boundary bit patterns: 0, 1, -1, the signed minimum and the signed
+# maximum, or false and true at i1 (pmatos/funk#15).
+# Each test without expect is differential: koan-ref and native code
+# run it, and the native result must equal koan-ref's.
+tests = [
+  { func = "@and", args = ["false", "false"] },
+  { func = "@and", args = ["false", "true"] },
+  { func = "@and", args = ["true", "false"] },
+  { func = "@and", args = ["true", "true"] },
+  { func = "@or", args = ["false", "false"] },
+  { func = "@or", args = ["false", "true"] },
+  { func = "@or", args = ["true", "false"] },
+  { func = "@or", args = ["true", "true"] },
+  { func = "@xor", args = ["false", "false"] },
+  { func = "@xor", args = ["false", "true"] },
+  { func = "@xor", args = ["true", "false"] },
+  { func = "@xor", args = ["true", "true"] },
+  # Interpreter-only tests: koan-ref alone runs each, and must give the
+  # result it states (the coverage matrix, ADR-2026-11-03-0557).
+  { func = "@and", args = ["false", "false"], expect = ["false"] },
+  { func = "@or", args = ["false", "false"], expect = ["false"] },
+  { func = "@xor", args = ["false", "false"], expect = ["false"] },
+  { func = "@and", args = ["false", "true"], expect = ["false"] },
+  { func = "@or", args = ["false", "true"], expect = ["true"] },
+  { func = "@xor", args = ["false", "true"], expect = ["true"] },
+  { func = "@and", args = ["true", "false"], expect = ["false"] },
+  { func = "@or", args = ["true", "false"], expect = ["true"] },
+  { func = "@xor", args = ["true", "false"], expect = ["true"] },
+  { func = "@and", args = ["true", "true"], expect = ["true"] },
+  { func = "@or", args = ["true", "true"], expect = ["true"] },
+  { func = "@xor", args = ["true", "true"], expect = ["false"] },
+]

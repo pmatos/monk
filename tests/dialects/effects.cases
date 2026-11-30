@@ -1,0 +1,1404 @@
+Cases for the effects of each op instance of the dialects in tree, the core
+and `gpu`, shared by two tests:
+`lean/KoanTest/EffectCases.lean` and `crates/monk-ir/tests/effects.rs`.
+Each case starts with a line of three equals signs, its name and the
+effects of the op it pins: the first op of the entry block of `@f`. The
+effects are `pure`, or a comma-separated list in this order: `reads(M)`,
+`writes(M)`, `allocates(M)`, `may-ub`, `may-poison`, `observable` and
+`control`, where `M` is `*` for every memory, or the memories joined by `+`.
+The cases cover every core op, each flag set of `add`, `sub` and `mul`, and
+`exact` on `sdiv` and `udiv`: the attributes that change an op's set; and
+every op of `gpu`: a question's set is empty, and `gpu.work_group_alloca`
+allocates in its result's memory, as `alloca` does. `memcpy` and `memmove`
+read and write the memory of their pointers, a `gpu` memory included, and
+`memset` writes the memory of its pointer. `ptr_expose` and `ptr_from_int`
+read the memory of their pointer and allocate in it.
+
+=== const pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = const 1 @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== const-f64 pure
+func @f(%a: i8, %b: i8, %c: i1) -> f64 {
+^entry:
+  %r: f64 = const 0xfff0000000000001 @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== poison may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = poison @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== add pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = add %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== add-nuw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = add nuw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== add-nsw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = add nsw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== add-nuw-nsw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = add nuw nsw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sub pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = sub %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sub-nuw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = sub nuw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sub-nsw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = sub nsw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sub-nuw-nsw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = sub nuw nsw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== mul pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = mul %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== mul-nuw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = mul nuw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== mul-nsw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = mul nsw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== mul-nuw-nsw may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = mul nuw nsw %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== freeze pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = freeze %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== and pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = and %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== or pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = or %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== xor pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = xor %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== shl may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = shl %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== lshr may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = lshr %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ashr may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = ashr %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== zext pure
+func @f(%a: i8, %b: i8, %c: i1) -> i16 {
+^entry:
+  %r: i16 = zext %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sext pure
+func @f(%a: i8, %b: i8, %c: i1) -> i16 {
+^entry:
+  %r: i16 = sext %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== trunc pure
+func @f(%a: i8, %b: i8, %c: i1) -> i1 {
+^entry:
+  %r: i1 = trunc %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sdiv may-ub
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = sdiv %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sdiv-exact may-ub,may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = sdiv exact %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== udiv may-ub
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = udiv %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== udiv-exact may-ub,may-poison
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = udiv exact %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== srem may-ub
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = srem %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== urem may-ub
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = urem %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== icmp pure
+func @f(%a: i8, %b: i8, %c: i1) -> i1 {
+^entry:
+  %r: i1 = icmp eq %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fcmp pure
+func @f(%a: f32, %b: f32, %c: i1) -> i1 {
+^entry:
+  %r: i1 = fcmp ult %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fadd pure
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fadd round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fsub pure
+func @f(%a: f64, %b: f64, %c: i1) -> f64 {
+^entry:
+  %r: f64 = fsub round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fmul pure
+func @f(%a: f16, %b: f16, %c: i1) -> f16 {
+^entry:
+  %r: f16 = fmul round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fdiv pure
+func @f(%a: bf16, %b: bf16, %c: i1) -> bf16 {
+^entry:
+  %r: bf16 = fdiv round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== frem pure
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = frem %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fmod pure
+func @f(%a: f64, %b: f64, %c: i1) -> f64 {
+^entry:
+  %r: f64 = fmod %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fneg pure
+func @f(%a: f128, %b: f128, %c: i1) -> f128 {
+^entry:
+  %r: f128 = fneg %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fabs pure
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fabs %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sqrt pure
+func @f(%a: f64, %b: f64, %c: i1) -> f64 {
+^entry:
+  %r: f64 = sqrt round(rne) %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fma pure
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fma round(rne) %a, %b, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== bitcast-to-bits pure
+func @f(%a: f32, %b: f32, %c: i1) -> i32 {
+^entry:
+  %r: i32 = bitcast %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== bitcast-of-bits pure
+func @f(%a: i64, %b: i64, %c: i1) -> f64 {
+^entry:
+  %r: f64 = bitcast %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sitofp pure
+func @f(%a: i32, %b: i32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = sitofp round(rne) %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== uitofp pure
+func @f(%a: i128, %b: i128, %c: i1) -> f64 {
+^entry:
+  %r: f64 = uitofp round(rne) %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fpext pure
+func @f(%a: f32, %b: f32, %c: i1) -> f64 {
+^entry:
+  %r: f64 = fpext %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fptrunc pure
+func @f(%a: f64, %b: f64, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fptrunc round(rne) %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fptosi may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> i32 {
+^entry:
+  %r: i32 = fptosi %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fptoui may-poison
+func @f(%a: f64, %b: f64, %c: i1) -> i128 {
+^entry:
+  %r: i128 = fptoui %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== select pure
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = select %c, %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== br control
+func @f(%a: i8) -> i8 {
+^entry:
+  br ^next @0
+^next:
+  ret %a @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== cond_br may-ub,control
+func @f(%a: i8, %b: i8, %c: i1) -> i8 {
+^entry:
+  cond_br %c, ^yes, ^no @0
+^yes:
+  ret %a @0
+^no:
+  ret %b @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ret control
+func @f(%a: i8) -> i8 {
+^entry:
+  ret %a @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== unreachable may-ub,control
+func @f(%a: i8) -> i8 {
+^entry:
+  unreachable @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== call pure
+func @f(%a: i8) -> i8 {
+^entry:
+  %r: i8 = call @g %a @0
+  ret %r @0
+}
+
+func @g(%x: i8) -> i8 {
+^entry:
+  ret %x @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ptradd pure
+func @f(%a: ptr, %b: i64, %c: i1) -> ptr {
+^entry:
+  %r: ptr = ptradd %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ptradd-memory-1 pure
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%a: ptr(1), %b: i8, %c: i1) -> ptr(1) {
+^entry:
+  %r: ptr(1) = ptradd %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fieldaddr pure
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, ptr) {
+}
+
+func @f(%a: ptr, %b: i64, %c: i1) -> ptr {
+^entry:
+  %r: ptr = fieldaddr @pair 1 %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fieldaddr-element-memory-1 pure
+layout memory(1, unit(16), pointer(32), little)
+
+aggregate @row() memory(1) size(8) align(1) field(0, i16, 8) {
+}
+
+func @f(%a: ptr(1), %b: i8, %c: i1) -> ptr(1) {
+^entry:
+  %r: ptr(1) = fieldaddr @row 0 %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== globaladdr pure
+global @msg() size(8) align(1) const units(104, 105, 0) {
+}
+
+func @f(%a: i8, %b: i8, %c: i1) -> ptr {
+^entry:
+  %r: ptr = globaladdr @msg @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== globaladdr-memory-1 pure
+layout memory(1, unit(16), pointer(32), little)
+
+global @cell() memory(1) size(2) align(2) {
+}
+
+func @f(%a: i8, %b: i8, %c: i1) -> ptr(1) {
+^entry:
+  %r: ptr(1) = globaladdr @cell @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== funcaddr pure
+func @f(%a: i8, %b: i8, %c: i1) -> ptr {
+^entry:
+  %r: ptr = funcaddr @f @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== alloca allocates(0)
+func @f(%a: i8, %b: i8, %c: i1) -> ptr {
+^entry:
+  %r: ptr = alloca stack i32 4 @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== alloca-memory-1 allocates(1)
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%a: i8, %b: i8, %c: i1) -> ptr(1) {
+^entry:
+  %r: ptr(1) = alloca stack i8 12 align(4) @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== load reads(0),may-ub,may-poison
+func @f(%p: ptr, %b: i8, %c: i1) -> i32 {
+^entry:
+  %r: i32 = load nonatomic %p @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== load-memory-1 reads(1),may-ub,may-poison
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %b: i8, %c: i1) -> i8 {
+^entry:
+  %r: i8 = load nonatomic align(4) %p @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== store writes(0),may-ub
+func @f(%p: ptr, %b: i8, %c: i1) -> i8 {
+^entry:
+  store nonatomic %b, %p @0
+  ret %b @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== store-memory-1 writes(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %b: i8, %c: i1) -> i8 {
+^entry:
+  store nonatomic align(4) %b, %p @0
+  ret %b @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== load-pointer reads(0),may-ub,may-poison
+func @f(%p: ptr, %b: i8, %c: i1) -> ptr {
+^entry:
+  %r: ptr = load nonatomic %p @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== load-pointer-memory-1 reads(1),may-ub,may-poison
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %b: i8, %c: i1) -> ptr {
+^entry:
+  %r: ptr = load nonatomic align(4) %p @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== store-pointer writes(0),may-ub
+func @f(%p: ptr, %b: i8, %c: i1) -> i8 {
+^entry:
+  store nonatomic %p, %p @0
+  ret %b @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== store-pointer-memory-1 writes(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %q: ptr, %c: i1) -> i1 {
+^entry:
+  store nonatomic align(4) %q, %p @0
+  ret %c @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== load-float reads(0),may-ub,may-poison
+func @f(%p: ptr, %b: i8, %c: i1) -> f32 {
+^entry:
+  %r: f32 = load nonatomic %p @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== load-float-memory-1 reads(1),may-ub,may-poison
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %b: i8, %c: i1) -> f64 {
+^entry:
+  %r: f64 = load nonatomic align(2) %p @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== store-float writes(0),may-ub
+func @f(%p: ptr, %h: f16, %c: i1) -> i1 {
+^entry:
+  store nonatomic %h, %p @0
+  ret %c @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== store-float-memory-1 writes(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %g: f128, %c: i1) -> i1 {
+^entry:
+  store nonatomic align(8) %g, %p @0
+  ret %c @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== memcpy reads(0),writes(0),may-ub
+func @f(%p: ptr, %q: ptr, %n: i64) -> i64 {
+^entry:
+  memcpy nonatomic %p, %q, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== memmove reads(0),writes(0),may-ub
+func @f(%p: ptr, %q: ptr, %n: i8) -> i8 {
+^entry:
+  memmove nonatomic %p, %q, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== memcpy-memory-1 reads(1),writes(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %q: ptr(1), %n: i32) -> i32 {
+^entry:
+  memcpy nonatomic %p, %q, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== memmove-memory-1 reads(1),writes(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %q: ptr(1), %n: i1) -> i1 {
+^entry:
+  memmove nonatomic %p, %q, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== memset writes(0),may-ub
+func @f(%p: ptr, %v: i8, %n: i64) -> i64 {
+^entry:
+  memset nonatomic %p, %v, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== memset-memory-1 writes(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1), %v: i16, %n: i1) -> i1 {
+^entry:
+  memset nonatomic %p, %v, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ptr_expose reads(0),allocates(0),may-ub
+func @f(%p: ptr) -> i64 {
+^entry:
+  %a: i64 = ptr_expose %p @0
+  ret %a @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ptr_expose-memory-1 reads(1),allocates(1),may-ub
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%p: ptr(1)) -> i32 {
+^entry:
+  %a: i32 = ptr_expose %p @0
+  ret %a @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ptr_from_int reads(0),allocates(0)
+func @f(%a: i64) -> ptr {
+^entry:
+  %q: ptr = ptr_from_int %a @0
+  ret %q @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== ptr_from_int-memory-1 reads(1),allocates(1)
+layout memory(1, unit(16), pointer(32), little)
+
+func @f(%a: i32) -> ptr(1) {
+^entry:
+  %q: ptr(1) = ptr_from_int %a @0
+  ret %q @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== alloca-float allocates(0)
+func @f(%a: i8, %b: i8, %c: i1) -> ptr {
+^entry:
+  %p: ptr = alloca stack bf16 3 @0
+  ret %p @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fcmp-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> i1 {
+^entry:
+  %r: i1 = fcmp nnan olt %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fcmp-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> i1 {
+^entry:
+  %r: i1 = fcmp ninf olt %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fadd-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fadd nnan round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fadd-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fadd ninf round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fsub-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fsub nnan round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fsub-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fsub ninf round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fmul-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fmul nnan round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fmul-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fmul ninf round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fdiv-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fdiv nnan round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fdiv-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fdiv ninf round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fneg-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fneg nnan %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fneg-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fneg ninf %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fabs-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fabs nnan %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fabs-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fabs ninf %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sqrt-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = sqrt nnan round(rne) %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== sqrt-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = sqrt ninf round(rne) %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fma-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fma nnan round(rne) %a, %b, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fma-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fma ninf round(rne) %a, %b, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fadd-nsz pure
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fadd nsz round(rne) %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fneg-nsz pure
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fneg nsz %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== frem-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = frem nnan %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fmod-nnan may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fmod nnan %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== frem-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = frem ninf %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== fmod-ninf may-poison
+func @f(%a: f32, %b: f32, %c: i1) -> f32 {
+^entry:
+  %r: f32 = fmod ninf %a, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-work-item-id pure
+dialects gpu
+
+func @f(%a: i8, %b: i8, %c: i1) -> i32 {
+^entry:
+  %r: i32 = gpu.work_item_id gpu.x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-work-group-id pure
+dialects gpu
+
+func @f(%a: i8, %b: i8, %c: i1) -> i32 {
+^entry:
+  %r: i32 = gpu.work_group_id gpu.y @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-work-group-size pure
+dialects gpu
+
+func @f(%a: i8, %b: i8, %c: i1) -> i32 {
+^entry:
+  %r: i32 = gpu.work_group_size gpu.z @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-num-work-groups pure
+dialects gpu
+
+func @f(%a: i8, %b: i8, %c: i1) -> i32 {
+^entry:
+  %r: i32 = gpu.num_work_groups gpu.x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-memcpy reads(3),writes(3),may-ub
+dialects gpu
+
+layout memory(3, unit(16), pointer(32), little)
+
+func @f(%p: ptr(3), %q: ptr(3), %n: i32) -> i32 {
+^entry:
+  memcpy nonatomic %p, %q, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-memset writes(3),may-ub
+dialects gpu
+
+layout memory(3, unit(16), pointer(32), little)
+
+func @f(%p: ptr(3), %v: i16, %n: i32) -> i32 {
+^entry:
+  memset nonatomic %p, %v, %n @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== gpu-work-group-alloca allocates(3)
+dialects gpu
+
+layout memory(3, unit(16), pointer(32), little)
+
+func @f(%a: i8, %b: i8, %c: i1) -> ptr(3) {
+^entry:
+  %r: ptr(3) = gpu.work_group_alloca i32 64 align(4) @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}

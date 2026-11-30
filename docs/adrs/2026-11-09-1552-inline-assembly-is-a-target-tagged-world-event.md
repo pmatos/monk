@@ -1,0 +1,45 @@
+# Inline assembly is an op tagged with its target, answered by the world, and an event only when its effect set says observable
+
+Status: accepted
+Tier: direction; area: semantics
+
+## Decision
+
+- **Shape.** An op tagged with its target, holding a template, constraints,
+  operands, results, clobbers and an explicit effect set
+  (ADR-2026-11-09-1541). A module for another target rejects it.
+- **The effect set decides.** With observable, running the block is an event
+  of the trace (ADR-2026-11-09-1540), as GCC's `asm volatile` is. Without it,
+  the block adds no event, as GCC's plain `asm`, and passes may delete, merge
+  or move it within its declared reads and writes.
+- **The answer.** The world answers a block with its results and the writes
+  its effects allow: an observable block in trace order, and one without
+  observable by the block, its operands and the contents of the memories it
+  declares it reads. `koan-ref` takes the answer from the test's script.
+- **In M1:** the spec, the parser, printer and verifier on both sides, and
+  `koan-ref`. Until M4 the naive backend rejects inline assembly with a
+  diagnostic.
+
+[semantics-m1-design.md](../decisions/semantics-m1-design.md) states each
+rule. The human ruled this on 2026-11-09, on pmatos/funk#220, and on 2026-11-11 on pmatos/funk#251
+(the effect set decides) and on pmatos/funk#299 (the answer depends on the memory read).
+
+## Why
+
+The Linux kernel (M5) and the system headers of C and C++ (M4) need inline
+assembly, and the spec cannot know what a block does. G0 forbids anything that
+makes koan CPU-only, so the block names its target and the world answers it.
+Keying an unobservable block on the memory it reads stops a pass from hoisting
+a block that reads changing memory out of a loop.
+
+## Rejected alternatives
+
+- **The backend emits it in M1.** GCC constraint handling would join the IR
+  milestone.
+- **A reserved hook only, shaped in M4.** The format would not be settled when
+  M1 claims the IR is complete.
+- **Every block is an event.** Observable would mean nothing for a block, and
+  passes could never remove one that only computes.
+- **Key an unobservable block by the block and its operands only.** A block
+  that reads changing memory would have to be marked observable, which is
+  surprising and makes a common kind of block run worse.
