@@ -12,7 +12,14 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from suite_summary import cargo_test, harness, lean_counts, main, strip_lean
+from suite_summary import (
+    cargo_test,
+    harness,
+    lean_counts,
+    main,
+    mojo_test,
+    strip_lean,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 RUST = re.search(
@@ -39,6 +46,18 @@ running 1 test
 test src/lib.rs - f (line 3) ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+"""
+
+
+MOJO = """\
+Running 3 tests for tests/mojo/test_cli.mojo
+    pass [ 0.005 ] a
+--------
+Summary [ 0.026 ] 3 tests run: 3 passed , 0 failed , 0 skipped
+Running 2 tests for tests/mojo/test_streams.mojo
+    FAIL [ 0.003 ] b
+--------
+Summary [ 1.728 ] 2 tests run: 1 passed , 1 failed , 0 skipped
 """
 
 
@@ -88,6 +107,23 @@ class Summary(unittest.TestCase):
         status, out = self.run_main("cargo-test", str(log), "101")
         self.assertEqual(status, 0)
         self.assertIn("cargo test exited with status 101.", out)
+
+    def test_mojo_test_sums_every_file(self):
+        self.assertEqual(mojo_test(MOJO), [2, 5, 4, 1, 0])
+        self.assertIsNone(mojo_test("error: use of unknown declaration\n"))
+
+    def test_mojo_test_writes_the_summary(self):
+        log = self.tmp / "mojo.log"
+        log.write_text(MOJO, encoding="utf-8")
+        status, out = self.run_main("mojo-test", str(log), "1")
+        self.assertEqual(status, 0)
+        self.assertIn(
+            "Mojo tests: 2 test files, 5 tests run, 4 passed, 1 failed, 0 skipped\n",
+            out,
+        )
+        self.assertIn("The Mojo tests exited with status 1.", out)
+        log.write_text("nothing\n", encoding="utf-8")
+        self.assertEqual(self.run_main("mojo-test", str(log), "0")[0], 1)
 
     def test_strip_lean_blanks_comments_and_literals(self):
         src = (

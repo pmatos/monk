@@ -4,10 +4,12 @@
 # nodes that refer to each other by index.
 from std.testing import assert_equal, TestSuite
 
+
 __union Attr:
     case int(Int)
     case text(String)
     case list(List[Int])
+
 
 def show(arena: List[Attr], at: Int) -> String:
     match arena[at]:
@@ -21,10 +23,12 @@ def show(arena: List[Attr], at: Int) -> String:
                 out += show(arena, i) + ","
             return out + "]"
 
+
 def test_arena() raises:
     var arena: List[Attr] = [Attr.int(1), Attr.text("a")]
     arena.append(Attr.list([0, 1]))
     assert_equal(show(arena, 2), "[1,a,]")
+
 
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
