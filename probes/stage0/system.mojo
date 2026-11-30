@@ -10,8 +10,10 @@ from std.testing import assert_equal, assert_true, TestSuite
 
 comptime DIR = "/tmp/monk-probe-system"
 
+
 def quote(s: String) -> String:
     return "'" + s.replace("'", "'\\''") + "'"
+
 
 def run_capture(
     prog: String, args: List[String], out_path: String, err_path: String
@@ -24,9 +26,11 @@ def run_capture(
     var st = p.wait()
     return st.exit_code.value() if st.exit_code else -1
 
+
 def setup() raises:
     if not exists(DIR):
         mkdir(DIR)
+
 
 def test_tool_failure_is_captured() raises:
     setup()
@@ -40,11 +44,13 @@ def test_tool_failure_is_captured() raises:
     assert_equal(code, 1)
     assert_true("can't open" in open(d + "/err", "r").read())
 
+
 def test_missing_tool_is_127() raises:
     setup()
     var d = String(DIR)
     var code = run_capture("monk-no-such-tool", [], d + "/out", d + "/err")
     assert_equal(code, 127)
+
 
 def test_rename() raises:
     setup()
@@ -57,6 +63,7 @@ def test_rename() raises:
     )
     assert_equal(rc, 0)
     assert_true(exists(dst))
+
 
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

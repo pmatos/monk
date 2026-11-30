@@ -10,6 +10,8 @@ which CI's `pre-commit run --verbose` shows in the log.
 Usage: python3 -I scripts/suite_summary.py COMMAND ARGS...
   cargo-test LOG STATUS     the counts in what `cargo test` printed to LOG
                             before it exited with STATUS
+  mojo-test LOG STATUS      the counts in what monk's Mojo test files
+                            printed to LOG before the run exited with STATUS
   lean DIR                  the checks that building the Lean package in
                             DIR ran, by library
   harness LOG STATUS FIXTURE
@@ -30,6 +32,9 @@ from pathlib import Path
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 CARGO_RESULT = re.compile(
     r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.MULTILINE
+)
+MOJO_RESULT = re.compile(
+    r"(\d+) tests run: (\d+) passed , (\d+) failed , (\d+) skipped", re.MULTILINE
 )
 HARNESS_RESULT = re.compile(
     r"^(\d+) checks: (\d+) passed, (\d+) failed, (\d+) invalid$", re.MULTILINE
@@ -82,6 +87,15 @@ def cargo_test(text: str) -> list[int] | None:
         return None
     passed, failed, ignored = (sum(int(r[i]) for r in found) for i in range(3))
     return [len(found), passed + failed, passed, failed, ignored]
+
+
+def mojo_test(text: str) -> list[int] | None:
+    """Test files (one per summary line of Mojo's TestSuite), tests run,
+    passed, failed and skipped, summed over those lines."""
+    found = MOJO_RESULT.findall(ANSI.sub("", text))
+    if not found:
+        return None
+    return [len(found), *(sum(int(r[i]) for r in found) for i in range(4))]
 
 
 def strip_lean(src: str) -> str:
@@ -154,6 +168,15 @@ def main(argv: list[str]) -> int:
             write("Rust tests (cargo test)", header, [], note or "No test ran.")
             return 0 if note else 1
         write("Rust tests (cargo test)", header, [counts], note)
+        return 0
+    if command == "mojo-test" and len(args) == 2:
+        counts = mojo_test(Path(args[0]).read_text(encoding="utf-8", errors="replace"))
+        header = ["test files", "tests run", "passed", "failed", "skipped"]
+        note = exited("The Mojo tests", args[1])
+        if counts is None:
+            write("Mojo tests", header, [], note or "No test ran.")
+            return 0 if note else 1
+        write("Mojo tests", header, [counts], note)
         return 0
     if command == "lean" and len(args) == 1:
         header = ["library", *LEAN_CHECKS]

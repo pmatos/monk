@@ -5,6 +5,7 @@ __union Op:
     case add(Int)
     case nop()
 
+
 def eval(op: Op) -> Int:
     match op:
         case .const(v):
@@ -12,6 +13,7 @@ def eval(op: Op) -> Int:
         case .nop():
             return 0
     return -1
+
 
 def main() raises:
     print(eval(Op.nop()))

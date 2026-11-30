@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Runs one Mojo check over monk: format, build or test. The pre-commit hooks
+# mojo-format, mojo-build and mojo-test call it, locally and in CI.
+# pyproject.toml pins the Mojo nightly, and uv installs it on first use.
+#
+# format FILE...  formats each FILE in place; pre-commit fails the hook when
+#                 a file changes
+# build           precompiles the package src/monk with warnings as errors
+# test            runs every tests/mojo/test_*.mojo, MOJO_TEST_JOBS (4) at a
+#                 time, with warnings as errors
+set -euo pipefail
+
+usage() {
+    echo "Usage: $0 format FILE... | build | test" >&2
+    exit 2
+}
+
+[[ $# -ge 1 ]] || usage
+cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)"
+
+mojo=(uv run --locked --group mojo mojo)
+
+case "$1" in
+    format)
+        shift
+        [[ $# -gt 0 ]] || exit 0
+        exec "${mojo[@]}" format --quiet "$@"
+        ;;
+    build)
+        [[ $# -eq 1 ]] || usage
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        "${mojo[@]}" precompile --Werror -o "$tmp/monk.mojoc" src/monk
+        ;;
+    test)
+        [[ $# -eq 1 ]] || usage
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        mapfile -t files < <(git ls-files 'tests/mojo/test_*.mojo')
+        if [[ ${#files[@]} -eq 0 ]]; then
+            echo "check-mojo: no test file in tests/mojo/" >&2
+            exit 1
+        fi
+        # Resolve the environment once, so that the parallel runs only read it.
+        "${mojo[@]}" --version
+        # Each run compiles its file, which takes memory: run a few at once.
+        jobs=${MOJO_TEST_JOBS:-4}
+        status=0
+        for f in "${files[@]}"; do
+            while [[ $(jobs -rp | wc -l) -ge $jobs ]]; do
+                wait -n || true
+            done
+            log="$tmp/$(basename "$f").log"
+            ("${mojo[@]}" run --Werror -I src "$f" >"$log" 2>&1 ||
+                echo "check-mojo: $f exited with status $?" >>"$log") &
+        done
+        wait
+        for f in "${files[@]}"; do
+            cat "$tmp/$(basename "$f").log"
+        done >"$tmp/all.log"
+        cat "$tmp/all.log"
+        if grep -q '^check-mojo: .* exited with status' "$tmp/all.log"; then
+            status=1
+        fi
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            # In CI, the counts also go to the job summary (ADR-2026-11-05-1408).
+            if ! python3 -I scripts/suite_summary.py mojo-test "$tmp/all.log" "$status"; then
+                status=$((status ? status : 1))
+            fi
+        fi
+        exit "$status"
+        ;;
+    *) usage ;;
+esac

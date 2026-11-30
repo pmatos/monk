@@ -78,6 +78,12 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx --no-build pre-commit@4.6.2 run rust-speed-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-placeholders --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-unsafe --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-code-test --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run check-added-large-files --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run check-case-conflict --all-files --verbose --show-diff-on-failure
@@ -204,7 +210,7 @@ jobs:
           key: ${{ steps.lean-build.outputs.cache-primary-key }}${{ github.sha }}
 
   mojo:
-    name: Mojo probes
+    name: Mojo suite
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -224,6 +230,12 @@ jobs:
           valgrind --version
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run mojo-probes --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-format --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-build --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-test --all-files --verbose --show-diff-on-failure
 
   # The required status check (ADR-2026-10-28-0725). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled
