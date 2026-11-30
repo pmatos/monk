@@ -9,10 +9,11 @@ items, which may be modules in turn. A Mojo type cannot hold itself, so a
 """
 
 from std.collections import Dict
+from std.hash import Hasher
 
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Attr, Type
-from monk_ir.ir.body import BLOCK, Block, Body, Def
+from monk_ir.ir.body import BLOCK, OP, Block, Body, Def
 from monk_ir.ir.extern_decl import Extern, attrs_of
 from monk_ir.ir.globals import Global
 from monk_ir.ir.layout import MemLayout
@@ -294,7 +295,7 @@ struct NestedModule(Copyable, Equatable, Movable):
         self.items = List[Item]()
 
 
-struct Module(Copyable, Equatable, Movable):
+struct Module(Copyable, Equatable, Hashable, Movable):
     """A module: its dialect set, its data layout, its items, then its
     location table. A module is a symbol table over its own items; a nested
     module has a symbol table of its own."""
@@ -385,6 +386,33 @@ struct Module(Copyable, Equatable, Movable):
     def symbols(self) -> SymbolTable:
         """The symbol table of this module's own items."""
         return SymbolTable(self.items, self.nested)
+
+    def __hash__[H: Hasher](self, mut hasher: H):
+        """Hashes what equal modules share, as funk's derived `Hash` hashes
+        equal modules alike: each table's dialect set and the symbols of its
+        items, and the labels and op names of each function's body, at any
+        depth. The walk keeps its path on the heap and the key grows with
+        the module, so a deep module hashes without recursing."""
+        var key = String()
+        for t in self.tables():
+            for d in self.dialects_of(t):
+                key += d
+                key += "\n"
+            for item in self.items_of(t):
+                key += item_name(item, self.nested)
+                key += "\n"
+                match item:
+                    case .func(f):
+                        for p in f.body.parts():
+                            if p.kind == BLOCK:
+                                key += f.body.block_at(p.region, p.block).label
+                                key += "\n"
+                            elif p.kind == OP:
+                                key += f.body.op_at(p).name
+                                key += "\n"
+                    case _:
+                        pass
+        hasher.update(key.as_bytes())
 
     def __eq__(self, other: Module) -> Bool:
         """Whether the two modules are the same, wherever their nested

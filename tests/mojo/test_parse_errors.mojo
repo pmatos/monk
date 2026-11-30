@@ -1,0 +1,443 @@
+"""Texts that follow the grammar but do not decode, and texts that break
+the grammar or the lexical rules, are parse errors with a position
+(ADR-2026-10-29-2014; `lean/Koan/Text/Grammar.lean`, "Reading a text").
+The port of funk's `crates/funk-ir/tests/parse_errors.rs`."""
+
+from std.testing import assert_equal, assert_true, TestSuite
+
+from common import one_func, parse_err, parse_ok
+from monk_ir.dialects.core.dialect import core_registry
+from monk_ir.text.chars import is_escaped
+from monk_ir.text.errors import ParseError, TextPos
+from monk_ir.text.parse import parse_bytes
+from monk_ir.text.printer import print_module
+
+
+def func(ops: List[String]) -> String:
+    """A function `@f(%a: i32) -> i32` whose entry block holds `ops`, one
+    per line from line 3."""
+    var body = String()
+    for o in ops:
+        body += String("  ", o, "\n")
+    return one_func(String("func @f(%a: i32) -> i32 {\n^entry:\n", body, "}\n"))
+
+
+def rejected_at(text: String, line: Int, col: Int, needle: String) raises:
+    """Asserts that `text` is rejected at `line:col` for a reason that
+    holds `needle`."""
+    var e = parse_err(text)
+    assert_true(e.pos == TextPos(line, col), String(e, "\n", text))
+    assert_true(needle in e.reason, String(e, " lacks ", needle, "\n", text))
+
+
+def quoted(s: String) -> String:
+    """A module whose one function's symbol is the string `s`, quoted."""
+    return one_func(String('func @"', s, '"() {\n^e:\n  ret @0\n}\n'))
+
+
+def test_a_number_out_of_range_is_rejected_at_the_number() raises:
+    rejected_at(func(["ret %a @4294967296"]), 3, 11, "out of range")
+    _ = parse_ok(
+        "func @f() {\n^e:\n  ret @4294967295\n}\n\nlocs {\n"
+        + "  @4294967295 = unknown\n}\n"
+    )
+    rejected_at("locs {\n  @4294967296 = unknown\n}\n", 2, 4, "out of range")
+    rejected_at(
+        'locs {\n  @0 = "f":4294967296:1 to 1:1\n}\n',
+        2,
+        12,
+        "line 4294967296 is out of range",
+    )
+    rejected_at(
+        'locs {\n  @0 = "f":1:1 to 1:99999999999999999999\n}\n',
+        2,
+        21,
+        "column",
+    )
+    rejected_at(
+        one_func("func @f(%a: i16777216) {\n^e:\n  ret @0\n}\n"),
+        1,
+        13,
+        "above the limit",
+    )
+    _ = parse_ok(one_func("func @f(%a: i16777215) {\n^e:\n  ret @0\n}\n"))
+
+
+def test_a_string_or_symbol_not_in_its_one_spelling_is_rejected() raises:
+    rejected_at(
+        one_func('func @"sum"() {\n^e:\n  ret @0\n}\n'),
+        1,
+        6,
+        "is written @sum",
+    )
+    var cases: List[Tuple[String, String]] = [
+        ("\\u{41}", "written as itself"),
+        ("\\u{9}", "is written '\\t'"),
+        ("\\u{a}", "is written '\\n'"),
+        ("\\u{001}", "leading zero"),
+        ("\\u{1F}", "lowercase hexadecimal"),
+        ("\\u{}", "lowercase hexadecimal"),
+        ("\\u{d800}", "not a Unicode scalar value"),
+        ("\\u{110000}", "not a Unicode scalar value"),
+        ("\\x41", "a string escape is"),
+        ("\\r", "a string escape is"),
+    ]
+    for c in cases:
+        rejected_at(quoted(c[0]), 1, 8, c[1])
+    rejected_at(quoted("a\tb"), 1, 9, "U+0009 must be escaped")
+    rejected_at(quoted(chr(0x202E)), 1, 8, "U+202E must be escaped")
+    rejected_at(quoted(chr(0x85)), 1, 8, "U+0085 must be escaped")
+    rejected_at('locs {\n  @0 = name("open\n', 2, 18, "must be escaped")
+    rejected_at('locs {\n  @0 = name("open', 2, 13, "not closed")
+    _ = parse_ok(quoted('\\u{0}\\u{7f}\\u{2028}\\u{e007f}\\\\\\"'))
+
+
+def test_an_item_of_an_unknown_kind_is_rejected() raises:
+    rejected_at(
+        one_func("struct @g() {\n}\n"), 1, 1, "unknown item kind struct"
+    )
+    rejected_at(
+        one_func("func @f() inline {\n^e:\n  ret @0\n}\n"),
+        1,
+        11,
+        "no attributes",
+    )
+    rejected_at(
+        one_func("func @f() {\n  func @g() {\n  }\n}\n"),
+        2,
+        3,
+        "blocks, not items",
+    )
+
+
+def test_nested_modules_round_trip() raises:
+    """The texts of `lean/KoanTest/Parse.lean`'s nested modules
+    (ADR-2026-11-10-1510)."""
+    var canonical = one_func(
+        "module @dev() {\n  dialects toy, gpu\n\n  func @k() {\n  ^e:\n"
+        + "    ret @0\n  }\n\n"
+        + "  module @inner() {\n    func @j() {\n    ^e:\n      ret @0\n"
+        + "    }\n\n  }\n\n}\n\n"
+        + "module @none() {\n}\n"
+    )
+    assert_equal(print_module(parse_ok(canonical)), canonical)
+    var cases: List[Tuple[String, String]] = [
+        (
+            "module @m() { dialects toy module @n() { } }\n",
+            "module @m() {\n  dialects toy\n\n  module @n() {\n  }\n\n}\n",
+        ),
+        (
+            "module @m() { dialects toy }\n",
+            "module @m() {\n  dialects toy\n\n}\n",
+        ),
+    ]
+    for c in cases:
+        assert_equal(print_module(parse_ok(one_func(c[0]))), one_func(c[1]))
+
+
+def test_a_func_whose_body_holds_a_dialect_set_is_rejected() raises:
+    rejected_at(
+        one_func("func @f() {\n  dialects toy\n}\n"), 1, 1, "not a dialect set"
+    )
+
+
+def test_a_module_item_with_a_header_or_blocks_is_rejected() raises:
+    var cases: List[Tuple[String, Int, Int, String]] = [
+        ("module @m(%a: i8) {\n}\n", 1, 11, "a module has no parameters"),
+        ("module @m() -> i8 {\n}\n", 1, 16, "a module has no results"),
+        ("module @m() inline {\n}\n", 1, 13, "a module has no attributes"),
+        (
+            "module @m() {\n^e:\n  ret @0\n}\n",
+            1,
+            1,
+            "holds items, not blocks",
+        ),
+        ("module @m() {\n  dialects\n}\n", 3, 1, "the name of a dialect"),
+        (
+            "module @m() {\n  struct @g() {\n  }\n}\n",
+            2,
+            3,
+            "unknown item kind struct",
+        ),
+    ]
+    for c in cases:
+        rejected_at(one_func(c[0]), c[1], c[2], c[3])
+
+
+def test_a_type_that_does_not_decode_is_rejected() raises:
+    var cases: List[Tuple[String, String]] = [
+        ("i032", "leading zero"),
+        ("i00", "leading zero"),
+        ("u8", "not a type"),
+        ("index", "not a type"),
+        ("i32(1)", "not a type"),
+        ("i", "not a type"),
+    ]
+    for c in cases:
+        rejected_at(
+            one_func(String("func @f(%a: ", c[0], ") {\n^e:\n  ret @0\n}\n")),
+            1,
+            13,
+            c[1],
+        )
+    rejected_at(
+        one_func("func @f() -> f8 {\n^e:\n  ret @0\n}\n"), 1, 14, "not a type"
+    )
+    rejected_at(func(["%c: i8x = const 1 @0", "ret %a @0"]), 3, 7, "not a type")
+    _ = parse_ok(one_func("func @f(%a: i0, %p: ptr) {\n^e:\n  ret @0\n}\n"))
+
+
+def test_a_value_defined_twice_is_rejected_at_its_second_definition() raises:
+    rejected_at(
+        func(["%a: i32 = const 1 @0", "ret %a @0"]), 3, 3, "%a is defined twice"
+    )
+    rejected_at(
+        func(["%b: i32 = const 1 @0", "%b: i32 = const 2 @0", "ret %b @0"]),
+        4,
+        3,
+        "%b",
+    )
+    rejected_at(
+        one_func("func @f(%a: i8, %a: i8) {\n^e:\n  ret @0\n}\n"),
+        1,
+        17,
+        "%a is defined twice",
+    )
+    var blocks = "func @f(%a: i8) {\n^e:\n  ret @0\n^b(%a: i8):\n  ret @0\n}\n"
+    rejected_at(one_func(blocks), 4, 4, "%a is defined twice")
+
+
+def test_an_operand_that_the_function_does_not_define_is_rejected() raises:
+    rejected_at(
+        func(["%c: i32 = add %a, %nope @0", "ret %c @0"]),
+        3,
+        21,
+        "%nope is not defined in @f",
+    )
+    var two = (
+        "func @g(%x: i32) {\n^e:\n  ret @0\n}\n\nfunc @h() -> i32 {\n^e:\n"
+        + "  ret %x @0\n}\n"
+    )
+    rejected_at(one_func(two), 8, 7, "%x is not defined in @h")
+
+
+def test_a_symbol_in_a_parse_error_is_spelled_canonically() raises:
+    var symbol = String('@"a\\nb\\u{1b}[31m\\u{202e}x"')
+    var text = one_func(String("func ", symbol, "() {\n^e:\n  ret %x @0\n}\n"))
+    var e = parse_err(text)
+    assert_true(
+        e.reason.endswith(String("is not defined in ", symbol)), String(e)
+    )
+    for cp in e.reason.codepoints():
+        assert_true(not is_escaped(cp.to_u32()), String(e))
+    rejected_at(
+        one_func('func @"1"() {\n^e:\n  ret %x @0\n}\n'),
+        3,
+        7,
+        '%x is not defined in @"1"',
+    )
+
+
+def test_an_op_that_does_not_decode_is_rejected_at_its_name() raises:
+    var cases: List[Tuple[String, String]] = [
+        (
+            "%c: i32 = add %a, %b @0",
+            "add takes two operands of one integer type",
+        ),
+        ("%c: i32 = add %a @0", "add takes two operands"),
+        ("%c: i32 = add %a, %a, %a @0", "add takes two operands"),
+        ("%c: i64 = add %a, %a @0", "add takes two operands"),
+        ("%c: i32 = add nsw nuw %a, %a @0", "nuw before nsw"),
+        ("%c: i1 = const 1 @0", "an i1 constant is written true or false"),
+        ("%c: i1 = const -1 @0", "an i1 constant is written true or false"),
+        ("%c: i8 = const 128 @0", "the constant 128 does not fit i8"),
+        ("%c: i8 = const -129 @0", "does not fit i8"),
+        ("%c: i8 = const true @0", "true is an i1 constant"),
+        ("%c: i8 = const @0", "one attribute"),
+        ("%c: i8 = const 1 2 @0", "one attribute"),
+        ('%c: i8 = const "1" @0', "an integer"),
+        ("%c: i8 = const 1 %a @0", "no operands"),
+        ("%c: ptr = const 1 @0", "an integer"),
+        ("%c: i8, %d: i8 = const 1 @0", "one value"),
+        ("%c: i8 = ret @0", "ret defines no values"),
+        ("ret nsw %a @0", "ret takes no attributes"),
+        ("%c: i32 = addi %a, %a @0", "unknown op addi"),
+        ("%c: i8 = toy.mix %a @0", "unknown op toy.mix"),
+    ]
+    for c in cases:
+        var op = c[0]
+        var b: String
+        if "%b" in op:
+            b = "%b: i64 = const 0 @0"
+        else:
+            b = "%z: i1 = const true @0"
+        var eq = op.find("=")
+        var col = eq.value() + 5 if eq else 3
+        rejected_at(func([b, op, "ret %a @0"]), 4, col, c[1])
+    rejected_at(
+        func(["%c: i8 = const 99999999999999999999999999999999999999999 @0"]),
+        3,
+        12,
+        "does not fit",
+    )
+    _ = parse_ok(
+        func(
+            [
+                (
+                    "%c: i16777215 = const"
+                    " 99999999999999999999999999999999999999999 @0"
+                ),
+                "ret %a @0",
+            ]
+        )
+    )
+
+
+def test_hidden_characters_are_rejected_outside_strings_even_in_comments() raises:
+    var seven = (
+        "func @seven() -> i32 {\n^entry:\n  %c: i32 = const 7 @0\n"
+        + "  ret %c @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+    )
+    rejected_at(
+        seven.replace("\n", "\r\n"),
+        1,
+        23,
+        "U+000D is not allowed outside strings",
+    )
+    rejected_at(String(chr(0xFEFF), seven), 1, 1, "U+FEFF")
+    rejected_at(
+        String("// ", chr(0x202E), " reversed\n", seven), 1, 4, "U+202E"
+    )
+    rejected_at(String("// ", chr(0x2066), "\n", seven), 1, 4, "U+2066")
+    rejected_at(
+        seven.replace("@0\n  ret", String("@0 // ", chr(0x200E), "\n  ret")),
+        3,
+        27,
+        "U+200E",
+    )
+    rejected_at(
+        seven.replace("^entry:", String("^entry:", chr(0x2028))), 2, 8, "U+2028"
+    )
+    rejected_at(
+        seven.replace("^entry:", String("^entry:", chr(0x85))), 2, 8, "U+0085"
+    )
+    rejected_at(
+        seven.replace("^entry:", String("^entry:", chr(0x0B))), 2, 8, "U+000B"
+    )
+    _ = parse_ok(
+        seven.replace(
+            "^entry:", String('^entry: // "quotes", \\ and ', chr(0xE9), "\t")
+        )
+    )
+    _ = parse_ok(seven.replace("@0\n  ret", "@0\n\tret"))
+
+
+def test_tokens_must_not_run_into_name_characters() raises:
+    rejected_at(func(["ret %a @1x"]), 3, 11, "must not run into")
+    rejected_at(
+        func(["%c: i32 = const 1.5x @0", "ret %c @0"]),
+        3,
+        19,
+        "must not run into",
+    )
+    rejected_at(
+        func(["%c: i32 = const 1.e5 @0", "ret %c @0"]),
+        3,
+        19,
+        "must not run into",
+    )
+    rejected_at(func(["%c: i32 = const 1.5 @0", "ret %c @0"]), 3, 13, "not 1.5")
+    rejected_at(
+        func(["%c: i32 = const 1abc @0", "ret %c @0"]),
+        3,
+        19,
+        "must not run into",
+    )
+    rejected_at(
+        func(["%c: i32 = const 007 @0", "ret %c @0"]), 3, 19, "leading zeros"
+    )
+    rejected_at(func(["ret %a @01"]), 3, 11, "must not run into")
+    rejected_at(
+        func(["%c: i32 = const -0 @0", "ret %c @0"]),
+        3,
+        19,
+        "-0 is not an integer",
+    )
+    rejected_at(
+        func(["%c: i32 = const - 1 @0", "ret %c @0"]), 3, 19, "negative number"
+    )
+    rejected_at(
+        func(["% c: i32 = const 1 @0"]),
+        3,
+        3,
+        "% must be followed by a value name",
+    )
+    rejected_at(func(["ret %a @ 0"]), 3, 10, "@ must be followed")
+    rejected_at(func(["ret %a @0 #"]), 3, 13, "unexpected character U+0023")
+    rejected_at(func(["ret %a @0 /"]), 3, 13, "unexpected character U+002F")
+    _ = parse_ok(func(["%c: i32 = const-1 @0", "ret %c @0"]))
+
+
+def test_text_that_breaks_the_grammar_is_rejected() raises:
+    rejected_at("", 1, 1, "the location table")
+    rejected_at("locs {\n}\nfunc", 3, 1, "the end of the text")
+    rejected_at(func(["ret %a"]), 4, 1, "location reference")
+    rejected_at(
+        one_func("func @f() {\n^e():\n  ret @0\n}\n"), 2, 4, "value definition"
+    )
+    rejected_at(
+        one_func("func @f() {\n^e:\n  ret ^x() @0\n}\n"),
+        3,
+        10,
+        "a value passed to the successor",
+    )
+    rejected_at(
+        one_func("func @f() {\n^e:\n  ret ^x, %a @0\n}\n"), 3, 11, "a successor"
+    )
+    rejected_at(one_func("func f() {\n}\n"), 1, 6, "symbol")
+    rejected_at(
+        one_func("func @f() {\n^e:\n  %x = const 1 @0\n}\n"),
+        3,
+        6,
+        ": and the value's type",
+    )
+    rejected_at("locs {\n  @0 = somewhere\n}\n", 2, 8, "not a kind of location")
+    rejected_at('locs {\n  @0 = "f":-1:1 to 1:1\n}\n', 2, 12, "a line")
+    rejected_at("locs {\n  @0 = name(x)\n}\n", 2, 13, "the name, as a string")
+    rejected_at("locs {\n  @0 = fused(@1 @2)\n}\n", 2, 17, ")")
+
+
+def test_an_error_of_an_earlier_phase_wins_wherever_it_stands() raises:
+    """The parser reads tokens as the grammar needs them, and still reports
+    the first error of the earliest phase: tokens, then the grammar, then
+    decoding (`docs/decisions/rust-ir-and-tools-monk.md#report-format`)."""
+    var tokens_after_grammar = "func {\n}\n\nlocs {\n}\n%"
+    rejected_at(tokens_after_grammar, 6, 1, "% must be followed")
+    rejected_at("locs {\n}\n%", 3, 1, "% must be followed")
+    var grammar_after_decoding = "func @f() {\n^e:\n  bogus @0\n}\n\nlocs {\n"
+    rejected_at(grammar_after_decoding, 7, 1, "an entry")
+
+
+def bytes_err(bytes: List[Byte]) -> Optional[ParseError]:
+    """The parse error of `bytes`, or `None` if they parse."""
+    try:
+        _ = parse_bytes(bytes, core_registry())
+    except e:
+        return e^
+    return None
+
+
+def test_bytes_that_are_not_utf8_are_rejected_where_they_start() raises:
+    var bytes = List[Byte]()
+    bytes.extend(String('locs {\n  @0 = name("a').as_bytes())
+    bytes.append(0xFF)
+    bytes.extend(String('b")\n}\n').as_bytes())
+    var got = bytes_err(bytes)
+    assert_true(Bool(got), "bytes that are not UTF-8 parsed")
+    ref e = got.value()
+    assert_true(e.pos == TextPos(2, 15), String(e))
+    assert_true("not UTF-8" in e.reason, String(e))
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()
