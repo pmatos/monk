@@ -5,6 +5,18 @@ default_stages: [pre-commit, commit-msg, pre-push]
 minimum_pre_commit_version: 4.4.0
 
 repos:
+  - repo: local
+    hooks:
+      # Stage 0 of the port (#1): the pinned Mojo compiler does what the
+      # port needs. It needs uv, GNU as and valgrind.
+      - id: mojo-probes
+        name: The pinned Mojo compiler passes the port's probes
+        entry: scripts/check-mojo-probes.sh
+        language: unsupported_script
+        stages: [pre-commit]
+        pass_filenames: false
+        files: ^(probes/|scripts/check-mojo-probes\.sh$|pyproject\.toml$|uv\.lock$)
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
