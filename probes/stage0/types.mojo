@@ -63,27 +63,26 @@ def test_dict_order() raises:
         keys += k + ","
     assert_equal(keys, "zeta,alpha,mid,beta,")
 
-# recursive data: List[Self] is rejected, so children go through ArcPointer
-from std.memory import ArcPointer
-
+# Recursive data: a struct cannot hold itself, not even through
+# ArcPointer, so a tree lives in an arena, a list of nodes that refer to
+# each other by index.
 @fieldwise_init
 struct Node(Copyable, Movable):
     var label: String
-    var children: List[ArcPointer[Node]]
+    var children: List[Int]
 
-def depth(n: Node) -> Int:
+def depth(arena: List[Node], at: Int) -> Int:
     var d = 0
-    for ref c in n.children:
-        d = max(d, depth(c[]))
+    for c in arena[at].children:
+        d = max(d, depth(arena, c))
     return d + 1
 
 def test_recursive() raises:
-    var leaf = ArcPointer(Node("leaf", []))
-    var mid = ArcPointer(Node("mid", [leaf]))
-    var root = Node("root", [mid, leaf])
-    assert_equal(depth(root), 3)
-    mid[].label = "changed"
-    assert_equal(root.children[0][].label, "changed")
+    var arena: List[Node] = [Node("leaf", []), Node("mid", [0])]
+    arena.append(Node("root", [1, 0]))
+    assert_equal(depth(arena, 2), 3)
+    arena[1].label = "changed"
+    assert_equal(arena[arena[2].children[0]].label, "changed")
 
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

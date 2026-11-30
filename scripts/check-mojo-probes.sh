@@ -12,14 +12,16 @@ cd "$repo_root"
 mojo=(uv run --locked --group mojo mojo)
 "${mojo[@]}" --version
 
-for probe in ints enum match system; do
+for probe in ints enum match system types; do
     echo "== probes/stage0/$probe.mojo"
     "${mojo[@]}" run --Werror probes/stage0/$probe.mojo
 done
-# Mojo 1.2.0 warns, wrongly, that the recursion in depth() never ends, so
-# this probe runs without --Werror.
-echo "== probes/stage0/types.mojo"
-"${mojo[@]}" run probes/stage0/types.mojo
+
+echo "== probes/stage0/enum_missing_case.mojo, which --Werror must reject"
+if "${mojo[@]}" run --Werror probes/stage0/enum_missing_case.mojo >/dev/null 2>&1; then
+    echo "a match that misses a case compiled under --Werror" >&2
+    exit 1
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
