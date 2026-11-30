@@ -1,0 +1,14 @@
+[project]
+name = "monk"
+version = "0.1.0"
+description = "A compiler toolchain"
+requires-python = ">=3.12"
+dependencies = []
+
+# The Mojo compiler that monk builds with, pinned to a stable release
+# (#1, stage 0). A bump edits this pin and uv.lock together.
+[dependency-groups]
+mojo = ["mojo==1.2.0"]
+
+[tool.uv]
+package = false

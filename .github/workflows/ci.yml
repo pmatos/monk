@@ -74,12 +74,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: uvx pre-commit@4.6.2 run zizmor --all-files --verbose --show-diff-on-failure
 
+  mojo:
+    name: Mojo probes
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install the assembler and valgrind
+        run: |
+          missing=()
+          command -v as >/dev/null || missing+=(binutils)
+          command -v valgrind >/dev/null || missing+=(valgrind)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends "${missing[@]}"
+          fi
+          as --version
+          valgrind --version
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mojo-probes --all-files --verbose --show-diff-on-failure
+
   # The required status check (ADR-2026-10-28-0725). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled
   # or was skipped fails it.
   pre-commit:
     name: pre-commit
-    needs: [static]
+    needs: [static, mojo]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     steps:
