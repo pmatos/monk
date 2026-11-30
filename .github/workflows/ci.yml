@@ -1,0 +1,91 @@
+# Runs every pre-commit hook on every tracked file, the same checks as the
+# local hooks, in one job per suite, so that each suite is its own check.
+# Each step runs one hook by id with --verbose, so the log shows what it ran.
+# The job pre-commit is the required status check: it passes only when every
+# suite passed.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PRE_COMMIT_COLOR: always
+
+# In each job, every hook's step runs even when one before it failed.
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-26.04
+    steps:
+      # Two commits deep: on a pull request, HEAD^1 is the base of the merge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-static-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-added-large-files --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-case-conflict --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-executables-have-shebangs --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-json --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-merge-conflict --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-shebang-scripts-are-executable --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-symlinks --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-toml --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run check-yaml --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run detect-private-key --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run end-of-file-fixer --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run mixed-line-ending --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run trailing-whitespace --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run typos --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run shellcheck --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run actionlint --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        env:
+          # Enables zizmor's online audits (e.g. known-vulnerable actions).
+          GH_TOKEN: ${{ github.token }}
+        run: uvx pre-commit@4.6.2 run zizmor --all-files --verbose --show-diff-on-failure
+
+  # The required status check (ADR-2026-10-28-0725). It always runs, and
+  # passes only when every suite passed: a suite that failed, was cancelled
+  # or was skipped fails it.
+  pre-commit:
+    name: pre-commit
+    needs: [static]
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check that every suite passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
