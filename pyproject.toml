@@ -5,10 +5,32 @@ description = "A compiler toolchain"
 requires-python = ">=3.12"
 dependencies = []
 
-# The Mojo compiler that monk builds with, pinned to a stable release
-# (#1, stage 0). A bump edits this pin and uv.lock together.
+# The Mojo compiler that monk builds with, pinned to one nightly build of
+# 1.3.0, so that CI meets Mojo's bugs and fixes as they land (#1). A bump
+# edits this pin and uv.lock together.
 [dependency-groups]
-mojo = ["mojo==1.2.0"]
+# The other packages are the ones that mojo pins to the same build. uv takes
+# a package from the nightly index only when the project names it.
+mojo = [
+  "mojo==1.3.0.dev2026113005",
+  "mojo-compiler",
+  "mojo-compiler-mojo-libs",
+  "mojo-lldb-libs",
+  "mblack",
+]
 
 [tool.uv]
 package = false
+
+# Modular's nightly index, used only for the Mojo packages.
+[[tool.uv.index]]
+name = "modular-nightly"
+url = "https://whl.modular.com/nightly/simple/"
+explicit = true
+
+[tool.uv.sources]
+mojo = { index = "modular-nightly" }
+mojo-compiler = { index = "modular-nightly" }
+mojo-compiler-mojo-libs = { index = "modular-nightly" }
+mojo-lldb-libs = { index = "modular-nightly" }
+mblack = { index = "modular-nightly" }

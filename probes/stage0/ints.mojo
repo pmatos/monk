@@ -28,7 +28,7 @@ def test_overflow_manual() raises:
     var s = a + 1
     assert_true(s < a)
     var hi = UInt128(UInt64(1 << 40)) * UInt128(UInt64(1 << 30))
-    assert_true(hi > UInt128(UInt64.MAX))
+    assert_true(hi > UInt128(UInt64.max))
 
 def test_div_rem() raises:
     assert_equal(Int64(-7) // 2, -4)   # floor division
