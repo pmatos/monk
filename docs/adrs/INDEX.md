@@ -107,6 +107,7 @@ The last column is what holds now: the ADR and every ADR that its
 | ADR | Area | Subject | Holds now |
 | --- | --- | --- | --- |
 | [ADR-2026-11-30-1649](2026-11-30-1649-monk-s-ir-keeps-nested-trees-in-lists-indexed-from-their-owner.md) | [rust-ir-and-tools](../decisions/rust-ir-and-tools.md) | monk's IR keeps nested trees in lists, indexed from their owner | this ADR |
+| [ADR-2026-11-30-1717](2026-11-30-1717-a-dialect-s-rules-are-structs-of-thin-function-pointers.md) | [rust-ir-and-tools](../decisions/rust-ir-and-tools.md) | A dialect's rules are structs of thin function pointers | this ADR |
 
 ## Removed
 

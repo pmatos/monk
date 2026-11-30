@@ -274,15 +274,6 @@ def is_global(item: Item) -> Bool:
             return False
 
 
-def func_type_of(item: Item) -> Optional[FuncType]:
-    """The type of the function that `item` is, if it is one."""
-    match item:
-        case .func(f):
-            return f.func_type()
-        case _:
-            return None
-
-
 @fieldwise_init
 struct NestedModule(Copyable, Equatable, Movable):
     """A module nested in another, as an item of kind `module`
@@ -430,28 +421,33 @@ struct Module(Copyable, Equatable, Movable):
 
 
 struct SymbolTable(Copyable, Movable):
-    """The items of one symbol table, by symbol, as indices into its items.
-    When two items share a symbol, which validation rejects, the first
-    function wins, or else the first item; the first aggregate's layout is
-    the symbol's layout, and the first global the symbol's global."""
+    """The items of one symbol table, by symbol. When two items share a
+    symbol, which validation rejects, the first function wins, or else the
+    first item; the first aggregate's layout is the symbol's layout, and the
+    first global the symbol's global. The table keeps its own copies of the
+    function types, layouts and globals that dialects' rules read, so a rule
+    needs no reference into the module."""
 
     var map: Dict[String, Int]
-    """The item that each symbol names."""
-    var layouts: Dict[String, Int]
+    """The index of the item that each symbol names."""
+    var funcs: Dict[String, FuncType]
+    """The type of the function that each symbol names."""
+    var layouts: Dict[String, Aggregate]
     """The aggregate's layout that each symbol names."""
-    var globals: Dict[String, Int]
+    var globals: Dict[String, Global]
     """The global that each symbol names."""
 
     def __init__(out self, items: List[Item], nested: List[NestedModule]):
         """The symbol table of `items`: those of a module, or of a module
         nested in one, whose nested modules are in `nested`. A symbol names
         its first function, as `SymbolTable.symbols` in
-        `lean/Koan/Validation/Scope.lean` does, and otherwise its first
-        item; its layout is its first aggregate's and its global its first
+        `lean/Koan/Validation/Scope.lean` does, and otherwise its first item;
+        its layout is its first aggregate's and its global its first
         global."""
         self.map = Dict[String, Int]()
-        self.layouts = Dict[String, Int]()
-        self.globals = Dict[String, Int]()
+        self.funcs = Dict[String, FuncType]()
+        self.layouts = Dict[String, Aggregate]()
+        self.globals = Dict[String, Global]()
         for i in range(len(items)):
             var name = item_name(items[i], nested)
             var first = self.map.get(name)
@@ -459,28 +455,33 @@ struct SymbolTable(Copyable, Movable):
                 self.map[name] = i
             elif not is_func(items[first.value()]) and is_func(items[i]):
                 self.map[name] = i
-            if is_aggregate(items[i]) and name not in self.layouts:
-                self.layouts[name] = i
-            if is_global(items[i]) and name not in self.globals:
-                self.globals[name] = i
+            match items[i]:
+                case .func(f):
+                    if name not in self.funcs:
+                        self.funcs[name] = f.func_type()
+                case .aggregate(a):
+                    if name not in self.layouts:
+                        self.layouts[name] = a.copy()
+                case .global_(g):
+                    if name not in self.globals:
+                        self.globals[name] = g.copy()
+                case _:
+                    pass
 
     def get(self, name: String) -> Optional[Int]:
         """The index of the item that `name` names."""
         return self.map.get(name)
 
-    def layout(self, name: String) -> Optional[Int]:
-        """The index of the aggregate's layout that `name` names: the first
-        with that symbol, whatever other item shares it."""
+    def layout(self, name: String) -> Optional[Aggregate]:
+        """The aggregate's layout that `name` names: the first with that
+        symbol, whatever other item shares it."""
         return self.layouts.get(name)
 
-    def global_(self, name: String) -> Optional[Int]:
-        """The index of the global that `name` names: the first with that
-        symbol, whatever other item shares it."""
+    def global_(self, name: String) -> Optional[Global]:
+        """The global that `name` names: the first with that symbol,
+        whatever other item shares it."""
         return self.globals.get(name)
 
-    def func_type(self, items: List[Item], name: String) -> Optional[FuncType]:
-        """The type of the function that `name` names in `items`."""
-        var i = self.get(name)
-        if not i:
-            return None
-        return func_type_of(items[i.value()])
+    def func_type(self, name: String) -> Optional[FuncType]:
+        """The type of the function that `name` names."""
+        return self.funcs.get(name)
