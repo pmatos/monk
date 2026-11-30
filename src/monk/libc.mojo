@@ -13,6 +13,8 @@ comptime EINTR = 4
 comptime EBADF = 9
 comptime EPIPE = 32
 comptime F_GETFD = 1
+comptime F_DUPFD_CLOEXEC = 1030
+comptime FD_CLOEXEC = 1
 comptime O_RDWR = 2
 
 
@@ -57,18 +59,30 @@ def read(fd: Int, mut buf: List[Byte]) -> Int:
 
 
 def dup(fd: Int) -> Int:
-    """A duplicate of the descriptor `fd`, or minus its errno."""
-    # Safe: dup takes and returns plain integers.
-    var n = external_call["dup", c_int](c_int(fd))
+    """A duplicate of the descriptor `fd`, numbered 3 or more and closed on
+    exec, as Rust's `try_clone_to_owned` makes it for funk; or minus its
+    errno."""
+    # Safe: fcntl with F_DUPFD_CLOEXEC takes and returns plain integers.
+    var n = external_call["fcntl", c_int](
+        c_int(fd), c_int(F_DUPFD_CLOEXEC), c_int(3)
+    )
     if n < 0:
         return -errno()
     return Int(n)
 
 
+def is_cloexec(fd: Int) -> Bool:
+    """Whether the open descriptor `fd` is closed on exec."""
+    # Safe: fcntl with F_GETFD takes and returns plain integers. Every call
+    # passes three, as one declaration of fcntl serves them all.
+    var n = external_call["fcntl", c_int](c_int(fd), c_int(F_GETFD), c_int(0))
+    return n >= 0 and (Int(n) & FD_CLOEXEC) != 0
+
+
 def is_open(fd: Int) -> Bool:
     """Whether the descriptor `fd` is open."""
     # Safe: fcntl with F_GETFD takes and returns plain integers.
-    var n = external_call["fcntl", c_int](c_int(fd), c_int(F_GETFD))
+    var n = external_call["fcntl", c_int](c_int(fd), c_int(F_GETFD), c_int(0))
     return n >= 0 or errno() != EBADF
 
 

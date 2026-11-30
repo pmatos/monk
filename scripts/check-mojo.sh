@@ -6,8 +6,8 @@
 # format FILE...  formats each FILE in place; pre-commit fails the hook when
 #                 a file changes
 # build           precompiles the package src/monk with warnings as errors
-# test            runs every tests/mojo/test_*.mojo, in parallel, with
-#                 warnings as errors
+# test            runs every tests/mojo/test_*.mojo, MOJO_TEST_JOBS (4) at a
+#                 time, with warnings as errors
 set -euo pipefail
 
 usage() {
@@ -43,8 +43,13 @@ case "$1" in
         fi
         # Resolve the environment once, so that the parallel runs only read it.
         "${mojo[@]}" --version
+        # Each run compiles its file, which takes memory: run a few at once.
+        jobs=${MOJO_TEST_JOBS:-4}
         status=0
         for f in "${files[@]}"; do
+            while [[ $(jobs -rp | wc -l) -ge $jobs ]]; do
+                wait -n || true
+            done
             log="$tmp/$(basename "$f").log"
             ("${mojo[@]}" run --Werror -I src "$f" >"$log" 2>&1 ||
                 echo "check-mojo: $f exited with status $?" >>"$log") &

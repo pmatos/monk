@@ -2,7 +2,7 @@
 
 from std.testing import assert_equal, assert_false, assert_true, TestSuite
 
-from monk.libc import EBADF, close, is_open, open_dev_null
+from monk.libc import EBADF, close, dup, is_cloexec, is_open, open_dev_null
 from monk.streams import Output, os_error, read_fd
 
 
@@ -34,6 +34,16 @@ def test_dev_null_takes_every_write() raises:
     var raw = Output(fd, False)
     assert_equal(raw.write("unbuffered"), 0)
     assert_equal(len(raw.pending), 0)
+    close(fd)
+
+
+def test_a_duplicate_is_above_2_and_closed_on_exec() raises:
+    var fd = open_dev_null()
+    var d = dup(fd)
+    assert_true(d >= 3)
+    assert_true(d != fd)
+    assert_true(is_cloexec(d))
+    close(d)
     close(fd)
 
 
