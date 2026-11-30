@@ -15,7 +15,7 @@ monk calls it `Integer`.
 
 from std.bit import count_leading_zeros
 
-from monk_ir.decimal import cmp_pow2
+from monk_ir.ir.decimal import cmp_pow2
 
 comptime LOG2_10_LOW: UInt128 = 108_852
 """A lower bound on log2(10) = 3.32192809..., as a multiple of 2^-15."""

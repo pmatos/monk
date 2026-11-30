@@ -1,13 +1,13 @@
-"""Tests of monk_ir.int, monk_ir.decimal and monk_ir.ntt: the tests of
+"""Tests of monk_ir.ir.int, monk_ir.ir.decimal and monk_ir.ir.ntt: the tests of
 funk's `ir/int.rs`, `ir/int/decimal.rs` and `ir/int/ntt.rs`."""
 
 from std.testing import assert_equal, assert_false, assert_true, TestSuite
 from std.time import perf_counter_ns
 
-from monk_ir.decimal import cmp_pow2, pow2_digits
-from monk_ir.int import Integer, Nat, below_pow2_by_length
-from monk_ir.ntt import EPS, GENERATOR, P, add, mul, pow, reduce, square, sub
-from monk_ir.rng import Rng
+from monk_ir.ir.decimal import cmp_pow2, pow2_digits
+from monk_ir.ir.int import Integer, Nat, below_pow2_by_length
+from monk_ir.ir.ntt import EPS, GENERATOR, P, add, mul, pow, reduce, square, sub
+from monk_ir.generate.rng import Rng
 
 
 def repeat(s: String, n: Int) -> String:
