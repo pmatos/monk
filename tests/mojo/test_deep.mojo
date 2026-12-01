@@ -9,8 +9,9 @@ funk runs each test on a thread with a 256 KiB stack, and also hashes and
 debug-formats each module. The standard library of Mojo starts no thread
 of a given stack size, so the tests run on the main thread, whose stack
 the shell's `ulimit -s` sets: a binary built from this file passes under
-`ulimit -s 256`. monk's `Module` hashes its canonical text; it has no
-debug form, Rust's `{:?}`, so that check has no port."""
+`ulimit -s 256`. monk's `Module` hashes a key whose size grows with the
+module, not with its depth. It has no debug form, Rust's `{:?}`, so that
+check has no port."""
 
 from std.testing import assert_equal, assert_true, TestSuite
 
