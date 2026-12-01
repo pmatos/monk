@@ -17,10 +17,10 @@ more than 64 digits, or whose exponent is more than 9999 in magnitude: no
 spelling has them.
 """
 
-from std.os import abort
 
 from monk_ir.dialects.core.float_text_big import Big
 from monk_ir.ir.names import is_float_lit
+from monk_sys.panic import panic
 
 comptime MAX_DIGITS: Int = 64
 """The bounds that the reader checks before reading a decimal: the most
@@ -98,7 +98,7 @@ struct Format(Copyable, ImplicitlyCopyable, Movable):
         var qr = at_q[0].div_rem(at_q[1])
         var whole = qr[0].to_u128()
         if not whole:
-            abort("a quotient below 2^(m + 2)")
+            panic("a quotient below 2^(m + 2)")
         var mant = whole.value()
         var order = qr[1].shl(1).cmp(at_q[1])
         if order > 0:

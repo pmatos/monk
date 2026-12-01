@@ -7,7 +7,7 @@ AT&T syntax writes every register with `%`, so a symbol never reads as a
 register, whatever its name.
 """
 
-from std.os import abort
+from monk_sys.panic import panic
 
 
 @fieldwise_init
@@ -63,7 +63,7 @@ struct Reg(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             return names[2]
         if bits == 64:
             return names[3]
-        abort(String("no ", bits, "-bit register"))
+        panic(String("no ", bits, "-bit register"))
 
     def q(self) -> String:
         """The register's 64-bit name."""
