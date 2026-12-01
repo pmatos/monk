@@ -20,9 +20,9 @@ Tier: direction; area: semantics
   host code is out of M1, and M1's results are not a model of a whole kernel.
 - **Terminal.** It has no lowering to core and no native backend in M1
   (ADR-2026-11-09-1544).
-- **What the G0 checks show with it.** Generic code in `monk-ir` and
+- **What the G0 checks show with it.** Generic code in `monk_ir` and
   `lean/Koan` loads it with no change but its registration. A host module with
-  a device module round-trips byte for byte across Rust and Lean, and both
+  a device module round-trips byte for byte across Mojo and Lean, and both
   sides validate it alike, must-reject cases included. Its kernels run in
   `koan-ref` one work-item at a time, and `monk` and `koan-ref` agree on its
   corpus. The generic results are restated for a dialect set that includes

@@ -12,9 +12,9 @@ Every pull request runs generated programs on `koan-ref` and as native code
 `scripts/check-random-programs.sh`, runs seeds 0 to 499, the regression seeds
 and 500 random texts for `koan-ref fmt`.
 
-`generate::program` makes a module of the backend's widths and argument vectors,
-often at boundary values. Its functions are random, bounded (`bounded.rs`),
-planted to end in UB or out of fuel, or float functions (`floats.rs`).
+`generate.program` makes a module of the backend's widths and argument vectors,
+often at boundary values. Its functions are random, bounded (`bounded.mojo`),
+planted to end in UB or out of fuel, or float functions (`floats.mojo`).
 Arguments hold no `poison`, since each one multiplies native runs.
 
 A generated run is judged differently from a corpus test:
@@ -49,7 +49,7 @@ code is right; if one appears, it is the stack's limit, not a miscompile
 
 ### Float functions
 
-Each program also has one or two float functions (`floats.rs`, pmatos/funk#219), at
+Each program also has one or two float functions (`floats.mojo`, pmatos/funk#219), at
 `f32` or `f64`. A float function is one block: a chain of one to five ops
 that may give a NaN (the arithmetic ops, `fpext` and `fptrunc`), each on the
 value before it, so every value reaches `ret`. It may also return an earlier
@@ -75,7 +75,9 @@ Pull requests run fixed seeds, so that a local pass predicts a CI pass. Only a
 nightly workflow draws fresh ones. The human ruled this on 2026-11-08, in pmatos/funk#165
 (ADR-2026-11-08-2116, ADR-2026-11-05-1408).
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage, and
-`.github/workflows/nightly.yml` runs them.
+`.github/workflows/nightly.yml` runs them. In monk none of the three is on
+`main` yet: [#16](https://github.com/pmatos/monk/issues/16) brings them back,
+as [#15](https://github.com/pmatos/monk/issues/15) brings back `koan-random`.
 
 A failure prints the seeds to replay and fails the workflow. Nothing files an
 issue. Each failure's seed joins `scripts/harness/regression_seeds.txt`, which
@@ -87,17 +89,21 @@ unrelated pull request (ADR-2026-11-08-2116).
 
 ## Fuzzing
 
-`fuzz/` is a crate outside the workspace with the targets `parse` and `verify`,
-since `cargo-fuzz` needs a nightly compiler and the workspace pins a stable one.
-Their checks are in `monk_ir::fuzz`, which the property tests also call. The
-`koan-fuzz` hook, `scripts/check-fuzz.sh`, runs each target for 10 minutes on the
-pinned nightly compiler, with no sanitizer. `monk-ir` forbids unsafe code, so a
-sanitizer has little to find, and a panic ends the run without one. There is no
-Lean fuzzer: the human ruled that on 2026-11-08 (pmatos/funk#165).
+The parser and the verifier are to be fuzzed nightly, with the targets `parse` and
+`verify`. Their checks are in `monk_ir.fuzz`, which the property tests also
+call. There is no Lean fuzzer: the human ruled that on 2026-11-08
+(pmatos/funk#165).
 
-Rejected: Address Sanitizer, which ran about one input per 3 seconds, where
-the run without it took 2 million in 11 seconds. Memory errors in a
-dependency's unsafe code go unnoticed.
+monk does not fuzz yet. funk ran cargo-fuzz, but Mojo has no coverage
+instrumentation, so libFuzzer cannot drive it (stage 0 of
+[#1](https://github.com/pmatos/monk/issues/1)). The human ruled on 2026-11-30
+(#1) that AFL++ in QEMU mode, which needs no instrumentation, replaces
+cargo-fuzz in the nightly job, and #16 brings it. Rejected: a Python mutation
+fuzzer, and dropping fuzzing. Until then, `scripts/check-fuzz.sh` is funk's
+cargo-fuzz script and runs nothing of monk's.
+
+Rejected in funk, for cargo-fuzz: Address Sanitizer, which ran about one input
+per 3 seconds, where the run without it took 2 million in 11 seconds.
 
 Every input the fuzzers keep goes through `koan-ref fmt`, as do the random texts.
 It must print a canonical form or report a parse error at a position. An exit
@@ -110,16 +116,16 @@ rejected text in `tests/koan/reject/fuzz.toml`, a valid module in
 
 The round trip is also fuzzed over well-formed modules, a larger set than valid
 ones (ADR-2026-10-29-2014). The human decided this in triage on 2026-11-05
-(pmatos/funk#146): in Rust and across languages, with `koan-ref fmt` reprinting each text
+(pmatos/funk#146): in Mojo and across languages, with `koan-ref fmt` reprinting each text
 without `koan-ref validate` accepting it first.
 
-`generate::wellformed::module` makes them from a valid module of
-`generate::module`. `Dialects::Core` puts regions on core ops, and
-`Dialects::CoreAndToy` adds the test op `toy.any`, the only op with string and
-applied attributes. `crates/monk-ir/tests/wellformed.rs` checks both directions
+`generate.wellformed.modules.module` makes them from a valid module of
+`generate.valid.module`. `Dialects.CORE` puts regions on core ops, and
+`Dialects.CORE_AND_TOY` adds the test op `toy.any`, the only op with string and
+applied attributes. `tests/mojo/test_wellformed.mojo` checks both directions
 on the first 600 modules of each kind, and that each shape of pmatos/funk#146 is in at
 least a tenth of them. `koan-ref fmt --check` must reprint the first 600
 core-dialect modules byte for byte, and nothing validates them. `koan-ref`
 cannot read string attributes, applied attributes or other dialects, so only
-Rust fuzzes those, and Lean proves the round trip for every lawful dialect
+monk fuzzes those, and Lean proves the round trip for every lawful dialect
 (`printThenParse`).

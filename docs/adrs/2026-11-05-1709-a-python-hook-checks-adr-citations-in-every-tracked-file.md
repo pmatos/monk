@@ -28,7 +28,7 @@ The human decided this on 2026-11-05, in pmatos/funk#44.
 ## Why
 
 The spec build checks citations only in the spec's own sources. A citation in
-`AGENTS.md`, the roadmap, a workflow, the hook config or Rust and Python code
+`AGENTS.md`, the roadmap, a workflow, the hook config or Mojo and Python code
 was not checked, so renaming or deleting an ADR left them pointing at nothing.
 The spec's appendix had rejected a second checker because two definitions of a
 citation could disagree; the shared table of cases keeps them in step.

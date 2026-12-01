@@ -20,10 +20,10 @@ runs directly and that proofs unfold case by case.
 
 It is the only interpreter: a test oracle for development and CI, run as
 `koan-ref`. It never ships inside a compiler. Lean holds the semantics, the
-interpreter and its own `.koan` parser and printer. Rust holds the whole
+interpreter and its own `.koan` parser and printer. Mojo holds the whole
 toolchain: the IR library, verifier, passes, backends and driver. There is no
-Rust interpreter in M0. One may come later only as a copy tested against Lean,
-never as the definition (ADR-2026-10-29-2009). Hand-written Rust, such as the
+Mojo interpreter in M0. One may come later only as a copy tested against Lean,
+never as the definition (ADR-2026-10-29-2009). Hand-written Mojo, such as the
 backend, is checked against this interpreter, so its speed bounds how much the
 harness can test.
 

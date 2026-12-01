@@ -42,14 +42,14 @@ takes the units of one pointer of `@s`'s memory. A valid global names a
 declared memory and a power-of-two alignment, gives units that fit its
 memory's unit, takes addresses of globals of its own table only, and has
 an initializer no larger than its size. The spec, `koan-ref fmt` and
-`validate`, and `monk-ir` read, print and check globals, a run starts
+`validate`, and `monk_ir` read, print and check globals, a run starts
 with them, and the op `globaladdr` gives a global's address (below); the
 backend places them in `.rodata`, `.data` or `.bss` and lowers the op
 (#49 stage 3,
 [x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md#globals)).
 The words `global` and `const` are ADR-2026-11-09-1546's: the human ruled
 on 2026-11-20 (#49 Q4) that a global keeps them, and that the G0 check, on
-the Lean and the Rust side, lists both with `align` among the words generic
+the Lean and the Mojo side, lists both with `align` among the words generic
 code shares with the core, since the core's text writes them too
 (`alloca`'s kind `global`, the op `const`). Rejected: `data` and
 `constant`, which stage 1 shipped so that no check changed, but which are

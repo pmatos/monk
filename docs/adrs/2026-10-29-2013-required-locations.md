@@ -6,7 +6,7 @@ Tier: direction; area: text-format
 ## Decision
 
 - Every op has a location field. The field always exists; `unknown` is a valid
-  value. The `monk-ir` builder requires one, the verifier checks that every op
+  value. The `monk_ir` builder requires one, the verifier checks that every op
   has one, and every pass gives each op it creates a location.
 - A location is `unknown` or one of these kinds: a source range, a name,
   `callsite(callee at caller)`, `fused(a, b)` or `derived(op)`.

@@ -3,7 +3,7 @@
 This page continues semantics-effects.md with how a call carries the effects
 of the function it calls. It is the record: when this page and an ADR
 disagree, the page wins, and the ADR is fixed or deleted (ADR-2026-11-09-1610).
-How Rust computes the summaries is on semantics-effects.md#in-rust.
+How monk computes the summaries is on semantics-effects.md#in-mojo.
 
 ## Function summaries
 
@@ -41,9 +41,9 @@ A call carries its callee's effects through a summary (ADR-2026-11-09-1541):
   (`Module.memOps_notUB`, `Module.memOps_clean`). `lean/KoanTest/G0Effects.lean`
   restates them for every dialect. Rejected: keeping them over runs in the set
   monad under the tie, which no dialect with a memory op meets.
-- The spec's walk and Rust's pass keep their work on the heap, so a long
+- The spec's walk and monk's pass keep their work on the heap, so a long
   chain of calls takes no stack per call. The spec finds the functions a call
-  reaches by a walk that keeps its work in lists, and Rust takes one pass over
+  reaches by a walk that keeps its work in lists, and monk takes one pass over
   the call graph's strongly connected components.
 
 Memory and observable effects join through calls like the others.

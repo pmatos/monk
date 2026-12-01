@@ -5,10 +5,18 @@ owner/repo for every `gh` and GitHub MCP call.
 
 ## The port to Mojo
 
-Monk is being ported from funk to Mojo, and
-[#1](https://github.com/pmatos/monk/issues/1) tracks it. Until it is done,
-what this file says about Rust, `crates/`, `rustup` and the Rust hooks
-describes funk's toolchain, at the tag `funk-frozen` of pmatos/funk.
+Monk is funk ported to Mojo, and [#1](https://github.com/pmatos/monk/issues/1)
+tracks the port. The human ruled on 2026-11-30 that funk is frozen at the tag
+`funk-frozen` of pmatos/funk, that its Rust code is ported to Mojo, and that
+the IR is named koan. monk's code is Mojo: the packages `monk_ir`, `monk_x86_64`, `monk_sys` and
+`monk` in `src/`, with the entry point `src/main.mojo` and the tests in
+`tests/mojo/`. `pyproject.toml` and `uv.lock` pin a Mojo 1.3.0 nightly, run as
+`uv run --locked --group mojo mojo`
+([docs/decisions/rust-ir-and-tools.md](docs/decisions/rust-ir-and-tools.md)). The Lean in `lean/` and the spec in `docs/spec/` came across verbatim.
+
+The comparison with funk runs locally, not in CI, and monk's code and CI do not
+reference funk's repository: the human ruled so on 2026-12-01. A link to a
+record of funk's, such as `pmatos/funk#N` or a removed ADR's row, stays.
 
 ## How this project is built
 
@@ -132,15 +140,14 @@ Run `./scripts/ensure-hooks.sh` before anything else in a clone. Claude's
 commands until it succeeds. Start agents in another worktree with
 `./scripts/agent-session.sh --worktree <path> <agent-command> [args...]`.
 
-- Prerequisites: `pre-commit`, `elan` (the `koan-spec` hook), `rustup`
-  (the `rust-fmt`, `rust-clippy` and `rust-test` hooks; it installs the
-  toolchain that `rust-toolchain.toml` pins), GNU binutils (`as` and
-  `ld`) on an x86-64 Linux host, which `monk build` runs in the
-  `rust-test` hook, glibc's development files (`libc.so`; `libc6-dev` on
+- Prerequisites: `pre-commit`, `elan` (the `koan-spec` hook), uv (the
+  `mojo-*` hooks; it installs the Mojo nightly that `pyproject.toml` and
+  `uv.lock` pin), GNU binutils (`as` and `ld`) on an x86-64 Linux host,
+  which `monk build` runs in the `mojo-test` hook, glibc's development files (`libc.so`; `libc6-dev` on
   Debian and Ubuntu), which `monk build` links a program that calls C
   with, valgrind (the `mojo-speed` hook), and `gcc`, `make` and `git`
-  with access to github.com, with which the `koan-harness` hook builds
-  Berkeley TestFloat once, at pinned commits, into `~/.cache`.
+  with access to github.com, with which the `koan-harness` hook builds Berkeley TestFloat once, at pinned commits, into
+  `~/.cache`.
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
@@ -148,9 +155,9 @@ commands until it succeeds. Start agents in another worktree with
   `pre-commit run --all-files --hook-stage pre-push`. It runs the fast hooks
   on every file in under a minute: formatting, lint, the file-size budget, the
   ADR and citation checks and the Python tests. It needs `pre-commit` and
-  `rustup`, not elan, binutils or valgrind. A fixer that changes a file fails
+  uv, not elan, binutils or valgrind. A fixer that changes a file fails
   the run: commit the fix and run it again.
-- A slow hook, one that builds Lean, runs `cargo test`, counts instructions
+- A slow hook, one that builds Lean, builds or tests monk, counts instructions
   under valgrind or runs the harness, sets `stages: [pre-commit]`, so the
   smoke test skips it. CI runs every hook on every file, one job per suite
   (ADR-2026-11-05-1408), and a full local `pre-commit run --all-files` is not
@@ -174,13 +181,15 @@ keep a small entry point, and update imports, links and callers. Never minify,
 cram or shorten names to fit. Only generated or vendored files may be excluded,
 through the hook's `exclude` pattern.
 
-## Unsafe Rust
+## Unsafe Mojo
 
-`unsafe_code = "forbid"` applies to the whole workspace, and the workspace has
-no unsafe code. Any unsafe Rust needs a Verus proof, and lowering `forbid`
-needs a human ruling and an edit of ADR-2026-11-03-0808 in place. The first
-unsafe code restores the Verus tooling from the tag `verus-tooling-m0` instead
-of rebuilding it (ADR-2026-11-09-1603).
+Unsafe code is allowed only in `src/monk_sys/libc.mojo`, the one module that
+wraps libc. There, `external_call` and a buffer's `unsafe_ptr` are allowed,
+and every `external_call` has a comment starting `# Safe:` just above it
+that says why the call is safe. The `mojo-unsafe` hook rejects every other
+unsafe word in `src/` and `tests/`. Allowing more needs a human ruling and
+an edit of ADR-2026-11-03-0808 in place. The `mojo-placeholders` hook rejects
+placeholders and debug prints.
 
 ## Working safely
 

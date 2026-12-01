@@ -7,7 +7,7 @@ Tier: direction; area: validation
 
 - **An op instance states its regions' kinds.** `DialectSignature` has
   `regionKinds : d.Op → List String`, empty by default; `OpShape` has
-  `regions` in Rust. A kind is a word of a dialect, never the core's kind:
+  `regions` in Mojo. A kind is a word of a dialect, never the core's kind:
   a region of the core's kind inside an op would be structured control flow
   (H6), which M1 leaves out.
 - **A dialect registers kinds, each with a rule.** `DialectValidation` has
@@ -15,8 +15,8 @@ Tier: direction; area: validation
   `DecidableDialectValidation` decides it. The rule sees the region and the
   host function through a `DialectView` and a `FuncContext`, as `validFunc`
   does (ADR-2026-11-09-2257). It says how values are scoped in a region of
-  its kind, which ops end its blocks and where its successors go. In Rust a
-  dialect registers a `RegionKindSpec` with `Dialect::region_kind`, under
+  its kind, which ops end its blocks and where its successors go. In Mojo a
+  dialect registers a `RegionKindSpec` with `Dialect.region_kind`, under
   its prefix (ADR-2026-10-30-1146), and a kind of the core is rejected.
 - **Valid regions** (`Func.RegionsValid`): an op owns one region per kind
   its op instance states, in order; each kind is registered; each region

@@ -7,7 +7,7 @@ Tier: direction; area: semantics
 
 - Every text the grammar accepts is read at any depth, and the IR holds any
   depth. The spec has no depth rule.
-- Every tool, in Rust and in Lean (`monk-ir`, `monk`, `koan-ref`), handles any
+- Every tool, in Mojo and in Lean (`monk_ir`, `monk`, `koan-ref`), handles any
   depth without a stack overflow, on a small stack too. Memory bounds how
   deep a text can go, not the stack. No tool relies on a large reserved
   stack.
@@ -17,7 +17,7 @@ Tier: direction; area: semantics
 The human ruled this on 2026-10-30 (pmatos/funk#36): "There's no point in introducing a
 random nesting limit." [semantics.md](../decisions/semantics.md) states what
 holds, and [rust-ir-and-tools.md](../decisions/rust-ir-and-tools.md#nesting)
-how `monk-ir` keeps its walks off the stack.
+how `monk_ir` keeps its walks off the stack.
 
 ## Why
 
@@ -31,7 +31,7 @@ levels.
 ## Rejected alternatives
 
 - **A nesting limit in the spec,** like N3: texts nested deeper than N
-  levels become parse errors, in Rust and Lean alike. It changes the text
+  levels become parse errors, in Mojo and Lean alike. It changes the text
   format, which the ruling rejects.
 - **A limit in the implementation, reported as a resource error.** `monk`
   and `koan-ref` would disagree on deep texts.

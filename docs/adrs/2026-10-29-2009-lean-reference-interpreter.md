@@ -11,8 +11,8 @@ Tier: direction; area: semantics
   its own that stands for non-termination.
 - **The only interpreter.** It is a test oracle for development and CI, run
   as `koan-ref`, and never ships inside a compiler. Lean holds the semantics,
-  the interpreter and its own `.koan` parser and printer; Rust holds the
-  whole toolchain. A Rust evaluator may come later only as a copy tested
+  the interpreter and its own `.koan` parser and printer; Mojo holds the
+  whole toolchain. A Mojo evaluator may come later only as a copy tested
   against Lean, never as the definition.
 - **Its own calculus, in LeanMLIR's shape.** No dependency on LeanMLIR, but
   its typeclass shape (`TyDenote`, `DialectSignature`,

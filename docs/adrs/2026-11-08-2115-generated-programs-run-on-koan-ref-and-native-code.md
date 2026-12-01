@@ -5,7 +5,7 @@ Tier: direction; area: testing-and-harness
 
 ## Decision
 
-- `generate::program` makes a program: a module of the backend's widths, and
+- `generate.program` makes a program: a module of the backend's widths, and
   argument vectors for each function, often at boundary values. Its functions
   are random, bounded ones that iterate and then end, ones planted to end in
   UB or out of fuel, and float functions at `f32` and `f64` whose NaN results

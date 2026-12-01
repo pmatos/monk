@@ -6,7 +6,7 @@ Tier: direction; area: text-format
 ## Decision
 
 - **The term.** A region holds its kind: `Region.kind : Option Name` in Lean,
-  `Region::kind: Option<String>` in Rust. No kind is the core's kind, a
+  `Region.kind: Optional[String]` in Mojo. No kind is the core's kind, a
   control-flow graph of blocks whose ops run in order (ADR-2026-10-29-2005).
   A dialect's kind is a word of that dialect, such as `toy.graph`.
 - **Spelling.** A region of an op writes its kind as a word right after its

@@ -12,21 +12,34 @@ as its own job in `.github/workflows/ci.yml` (ADR-2026-11-05-1408). Each job is
 its own check. The suites run in parallel, so a run takes as long as its slowest
 job. The human asked for this on 2026-11-05, in pmatos/funk#148: one CI job per suite, each
 its own check, with each suite's counts in the job summary and in the log. The
-four jobs are:
+three jobs are:
 
 - `static`, "Static checks". Its hooks include `file-size-budget`, `adr-ids`,
   `g0` and `ci-hooks`. They also include `typos`, `ruff-check`, `shellcheck`,
   `actionlint` and `zizmor`. Only the `zizmor` step holds `GH_TOKEN`.
-- `rust`, "Rust suite". It holds `rust-fmt`, `rust-clippy` and `rust-test`.
-  It installs rustup, the pinned Rust toolchain and GNU binutils. The Mojo
-  suite holds `mojo-speed`, and the `static` job `mojo-speed-test`.
+  It also holds `mojo-speed-test`, `mojo-placeholders`, `mojo-unsafe`,
+  `mojo-code-test`, `koan-harness-test` and `coverage-matrix`.
 - `lean`, "Lean suite". It holds `koan-spec` and `koan-ref-test`. It installs elan
   and the pinned Lean toolchain. It restores the Verso build and is the one job
   that saves it.
-- `cross`, "Cross-language suite". It holds `koan-round-trip`, `koan-harness`,
-  `koan-random`, `koan-harness-test` and `coverage-matrix`. It installs both
-  toolchains, binutils, `gcc` and `make`, and builds `lean/` again,
-  beside the `lean` job. `koan-harness` builds Berkeley TestFloat with them ([testing-and-harness-float-references.md](testing-and-harness-float-references.md#the-testfloat-check)).
+- `mojo`, "Mojo suite". It holds `mojo-probes`, `mojo-format`, `mojo-build`,
+  `mojo-test` and `mojo-speed`. It installs uv, GNU binutils and valgrind,
+  and uv installs the pinned Mojo (ADR-2026-10-30-1030).
+
+funk had a fourth job, `cross`, "Cross-language suite", with `koan-round-trip`,
+`koan-harness` and `koan-random`, which run monk beside `koan-ref`. It
+installed both toolchains, binutils, `gcc` and `make`, and built `lean/`
+again; `koan-harness` built Berkeley TestFloat with them
+([testing-and-harness-float-references.md](testing-and-harness-float-references.md#the-testfloat-check)).
+[#15](https://github.com/pmatos/monk/issues/15) brings these hooks back to monk.
+
+No job compares monk with funk. The human ruled on 2026-12-01, in
+[#1](https://github.com/pmatos/monk/issues/1) and
+[#7](https://github.com/pmatos/monk/issues/7), that the comparison with funk
+runs locally, not in CI, and that monk's code and CI do not reference funk's
+repository. Links to funk's records, such as `pmatos/funk#N`, stay. Rejected:
+a CI job that builds funk on every pull request, which took about 90 minutes
+locally.
 
 `conventional-pre-commit`, a `commit-msg` hook, runs in `pr-title.yml` instead
 ([process.md](process.md#how-a-change-reaches-main)).
@@ -69,15 +82,18 @@ So a new hook needs a step in one job of `ci.yml`. A new job needs a place in
 the gate's `needs`. The lists above name some of each job's hooks. `ci.yml`
 holds every step.
 
-`lean/` is built twice per run, and toolchains are restored in more than one
-job, so a run uses more runner minutes than one job did. On a pull request both
-builds start from `main`'s ([Lean builds](#lean-builds)). `--verbose` makes the
-logs long: they hold the output of `cargo test`, the Lean build and the harness.
+Each job installs its own toolchain, so a run uses more runner minutes than
+one job did. On a pull request the Lean build starts from `main`'s
+([Lean builds](#lean-builds)). `--verbose` makes the logs long: they hold the
+output of the Mojo tests and the Lean build.
 
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage.
 `.github/workflows/nightly.yml` runs them daily and on request, and no pull
 request runs them (ADR-2026-11-08-2116). Pull requests run fixed seeds, so a
-local run of `koan-random` gives CI's result.
+local run of `koan-random` gives CI's result. None of these is on monk's
+`main` yet: [#16](https://github.com/pmatos/monk/issues/16) brings back the
+nightly workflow, with fuzzing by AFL++ in QEMU mode in place of cargo-fuzz,
+which the human ruled on 2026-11-30 (#1).
 
 ## The smoke test before a push
 
@@ -88,20 +104,19 @@ this, does it matter?" They then ruled: "Maybe locally we should just run a
 smoke test to catch the most obvious issues and then let CI do what its meant
 to do."
 
-The smoke test is one command:
-`pre-commit run --all-files --hook-stage pre-push`. The config sets
-`default_stages: [pre-commit, commit-msg, pre-push]`, so every hook joins the
-`pre-push` stage unless it sets its own `stages`. The slow hooks set
-`stages: [pre-commit]`: a hook that builds Lean, runs `cargo test`, counts
-instructions under valgrind or runs the harness. They are `rust-test`,
-`mojo-speed`, `koan-spec`, `koan-ref-test`, `koan-round-trip`, `koan-harness` and
-`koan-random`. A new hook follows the same rule. `koan-random-nightly` and `koan-fuzz` stay in the `manual` stage.
+The smoke test is one command: `pre-commit run --all-files --hook-stage
+pre-push`. The config sets `default_stages: [pre-commit, commit-msg, pre-push]`,
+so every hook joins the `pre-push` stage unless it sets its own `stages`. The
+slow hooks set `stages: [pre-commit]`: a hook that builds Lean, builds or tests
+monk, counts instructions under valgrind or runs the harness. They are
+`koan-spec`, `koan-ref-test`, `mojo-probes`, `mojo-build`, `mojo-test` and
+`mojo-speed`, `koan-round-trip`, `koan-harness` and `koan-random`. A new hook follows the same rule. `koan-random-nightly` and
+`koan-fuzz` stay in the `manual` stage.
 
-So the smoke test runs every hook of the `static` job, `rust-fmt`,
-`rust-clippy`, `mojo-speed-test`, `koan-harness-test` and `coverage-matrix`. It
-needs `pre-commit` and `rustup`, not elan, binutils or valgrind. Measured on
-2026-11-12 on a 24-core machine: 38 hooks in 38 s, of which `koan-harness-test`
-took 19 s, and `rust-clippy` took 3 s from a clean target directory.
+So the smoke test runs every hook of the `static` job and `mojo-format`. It
+needs `pre-commit` and uv, which installs the pinned Mojo for `mojo-format`,
+not elan, binutils or valgrind. Measured in funk on 2026-11-12 on a 24-core
+machine: 38 hooks in 38 s, of which `koan-harness-test` took 19 s.
 `conventional-pre-commit` is a `commit-msg` hook: it checks each commit message
 as it is written, and CI's `PR title` check is the gate.
 
@@ -115,7 +130,7 @@ every file, and a pull request still merges only when every required check is
 green on its final head. No check is bypassed: no `--no-verify`, no `SKIP=`.
 
 Rejected: a full `pre-commit run --all-files` before every push. It took 20
-minutes or more, for the Rust tests, the Lean suite, the harness and the spec
+minutes or more in funk, for the Rust tests, the Lean suite, the harness and the spec
 build, and CI runs them again on every push. Rejected: a script that lists the
 smoke hooks' ids. The list would live apart from `.pre-commit-config.yaml` and
 drift from it, where a hook's stage sits beside the hook.
@@ -127,17 +142,17 @@ to the job summary through `scripts/suite_summary.py` (ADR-2026-11-05-1408).
 They also print the counts to the log. Without the variable, the scripts run as
 before. The hooks that report this way, and what they count:
 
-- `rust-test`: test runs (one per `test result:` line of `cargo test`), tests
-  run, passed, failed and ignored.
+- `mojo-test`: test files (one per summary line of Mojo's `TestSuite`), tests
+  run, passed, failed and skipped.
 - `koan-ref-test`: for each Lean library, the `#guard`, `#guard_msgs`, `theorem`
   and `example` commands that building `lean/` checked, counted in the sources
   without comments and literals; the canonical texts reprinted, the
   non-canonical texts printed as their canonical sibling, and the texts that
   `koan-ref validate` accepts.
-- `koan-round-trip`: the texts that Rust printed, from `tests/koan/` and from the
-  generator, each reprinted and accepted.
-- `koan-harness`: the harness's checks, passed, failed and invalid, and its
-  check on the invalid-verdict fixture.
+- `koan-round-trip`: the texts that monk printed,
+  from `tests/koan/` and from the generator, each reprinted and accepted.
+- `koan-harness`: the harness's checks, passed,
+  failed and invalid, and its check on the invalid-verdict fixture.
 - `ci-hooks`: the hooks of each job.
 
 ### The Python test runner
@@ -179,15 +194,15 @@ tests that passed.
 ## Caches
 
 Each job that has hooks with environments caches `~/.cache/pre-commit` under its
-own key, since it installs only its own hooks' (ADR-2026-11-05-1408). The `rust`
-job saves the Rust toolchain, and `cross` restores it.
+own key, since it installs only its own hooks' (ADR-2026-11-05-1408). The `mojo`
+job has no cache step.
 
-`cross` and `pages.yml` copy the `lean` job's Lean setup steps. The copies are
-four steps, without the save. Comments say to change all the copies together.
+`pages.yml` copies the `lean` job's Lean setup steps. The copy is four steps,
+without the save. Comments say to change both together.
 
 ### Lean builds
 
-On a pull request, the `lean` and `cross` jobs restore `lean/.lake/build` and
+On a pull request, the `lean` job restores `lean/.lake/build` and
 `docs/spec/.lake/build` as `main` last built them, and Lake rebuilds what
 changed (ADR-2026-11-12-1430). A push to `main` restores neither and builds
 both packages from scratch, so every merge is checked from scratch. The human
@@ -201,8 +216,6 @@ approved this performance ticket on 2026-11-09, in pmatos/funk#275.
   a pull request gets the newest entry of `main` with the same toolchain and
   lakefiles, and a change to either builds from scratch. On `main` the step
   only looks the key up, with `lookup-only`, and the save step reuses its key.
-- `cross` runs the same step through a YAML anchor, `*lean-build`, so the two
-  cannot drift. It also downloads `docs/spec/`'s build, which it does not use.
 - A pull request never saves: GitHub scopes its entries to it, and they would
   fill the cache. `pages.yml` deploys and builds from scratch.
 
@@ -234,11 +247,12 @@ which would rebuild every test module when a file is added.
 
 ### Installer downloads
 
-CI caches each of its two installer downloads: `rustup-init` and `elan.tar.gz`.
-The human asked on 2026-11-05, in pmatos/funk#160, for the installer downloads to be
-cached, so that a run downloads one only on a cache miss. Each cache holds only
-the downloaded file in `RUNNER_TEMP`. The key is
-`<tool>-installer-<os>-<version>-<sha256>`, so a bump of either pin is a miss.
+CI caches its installer download, `elan.tar.gz`. funk's CI also cached
+`rustup-init`, which monk does not need. The human asked on 2026-11-05, in
+pmatos/funk#160, for the installer downloads to be cached, so that a run
+downloads it only on a cache miss. Each cache holds only the downloaded file in
+`RUNNER_TEMP`. The key is `<tool>-installer-<os>-<version>-<sha256>`, so a bump
+of a pin is a miss.
 
 The pins stay in the workflow, twice in each copy. They are in the `env` of the
 step `Restore the <tool> installer`, for the key, and of the step
@@ -247,7 +261,7 @@ step `Restore the <tool> installer`, for the key, and of the step
 Rejected: the pins in the job's `env`, read by both steps. Every later step of
 the job, the toolchain installs and the hooks included, would see them.
 
-`scripts/ci-install.sh rustup|elan` runs each install step. It downloads
+`scripts/ci-install.sh elan` runs the install step. It downloads
 the installer only when the restore step found no copy, with retries. It checks
 the file against its SHA-256 on every run, hit or miss, before using it. A
 cached file that fails fails the step on every run. That lasts until a bump
@@ -257,9 +271,8 @@ within its budget and holds one copy of each download command.
 Rejected: the download kept inline in each step. `ci.yml` would pass 20,000
 bytes.
 
-One job saves each cache: `rust` saves the rustup installer, and `lean` saves
-elan's. These are the jobs that already save the Rust and Lean toolchains.
-`cross` and `pages.yml` only restore, with `actions/cache/restore`. A save step
+One job saves the cache: `lean`, which already saves the Lean toolchain.
+`pages.yml` only restores, with `actions/cache/restore`. A save step
 runs only on a miss and only when its install step passed. So the cache holds
 only a file that passed its check. One saver per key means that two jobs of one
 run never race to save it. `pages.yml` deploys, so it never saves a cache.
@@ -268,8 +281,7 @@ Rejected: `actions/cache` in every job, restoring and saving at the end of the
 job. The jobs that share a key would race to save it, and `pages.yml` would
 save.
 
-A warm run downloads neither installer. A run after a bump, or the first on a
-pull request when `main` has no cache yet, downloads in each job that misses,
-`cross` included when it reaches the step before `rust` or `lean` has saved.
-The toolchain installs, `apt-get`, `uvx` and Lake's fetches are not cached this
+A warm run downloads no installer. A run after a bump, or the first on a pull
+request when `main` has no cache yet, downloads it. The toolchain installs,
+uv's install of Mojo, `apt-get`, `uvx` and Lake's fetches are not cached this
 way.
