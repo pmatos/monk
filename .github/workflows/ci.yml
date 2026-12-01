@@ -76,7 +76,7 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run coverage-matrix --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx --no-build pre-commit@4.6.2 run rust-speed-test --all-files --verbose --show-diff-on-failure
+        run: uvx --no-build pre-commit@4.6.2 run mojo-speed-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run mojo-placeholders --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
@@ -236,6 +236,8 @@ jobs:
         run: uvx pre-commit@4.6.2 run mojo-build --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run mojo-test --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx --no-build pre-commit@4.6.2 run mojo-speed --all-files --verbose --show-diff-on-failure
 
   # The required status check (ADR-2026-10-28-0725). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled

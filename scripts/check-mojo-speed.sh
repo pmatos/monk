@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Guards the speed of the Rust toolchain against regressions
-# (ADR-2026-11-09-1645). The pre-commit hook rust-speed calls it, locally and
-# in CI. It builds the release monk, generates large inputs into a temporary
+# Guards the speed of monk against regressions
+# (ADR-2026-11-09-1645). The pre-commit hook mojo-speed calls it, locally and
+# in CI. It builds monk for x86-64-v3, generates large inputs into a temporary
 # directory, counts the instructions that monk fmt --check, verify and build
 # run on each one under cachegrind, and compares them with
-# scripts/rust-speed-baseline.json through scripts/rust_speed.py. Instruction
+# scripts/mojo-speed-baseline.json through scripts/mojo_speed.py. Instruction
 # counts do not depend on the host's load. Children are not traced, so as and
 # ld are not counted.
 set -euo pipefail
@@ -17,25 +17,22 @@ fi
 repo_root=$(git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)
 cd "$repo_root"
 
-# shellcheck source=scripts/rust-env.sh
-source scripts/rust-env.sh
-
 if ! command -v valgrind >/dev/null; then
     echo "valgrind is not installed. Install it from your distribution." >&2
     exit 1
 fi
 
-rust_speed=(python3 -I "$repo_root/scripts/rust_speed.py")
-sizes=$("${rust_speed[@]}" sizes)
+mojo_speed=(python3 -I "$repo_root/scripts/mojo_speed.py")
+sizes=$("${mojo_speed[@]}" sizes)
 read -r adds blocks <<<"$sizes"
-
-cargo build --quiet --release --locked -p monk
-target_dir=$(cargo metadata --format-version 1 --no-deps --locked |
-    python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
-monk=$target_dir/release/monk
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# valgrind does not decode AVX-512, so the build targets x86-64-v3, which
+# every runner and most hosts have, whatever the host's own CPU.
+monk=$tmp/monk
+uv run --locked --group mojo mojo build --Werror --target-cpu x86-64-v3 \
+    -I src -o "$monk" src/main.mojo
 cd "$tmp"
 
 ending='}\n\nlocs {\n  @0 = unknown\n}\n'
@@ -82,7 +79,7 @@ if [[ -z "${GITHUB_ACTIONS:-}" ]]; then
     mode=(--advisory)
 fi
 status=0
-"${rust_speed[@]}" compare "${mode[@]}" <counts || status=$?
+"${mojo_speed[@]}" compare "${mode[@]}" <counts || status=$?
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     mapfile -t rows < <(awk '{ print $1 "_" $2 "=" $3 }' counts)
     python3 -I "$repo_root/scripts/suite_summary.py" counts "monk's instruction counts" \

@@ -1,9 +1,9 @@
 """Compares monk's instruction counts with the committed baseline (pmatos/funk#174).
 
-Usage: python3 -I scripts/rust_speed.py sizes
-       python3 -I scripts/rust_speed.py compare [--advisory] < MEASURED
+Usage: python3 -I scripts/mojo_speed.py sizes
+       python3 -I scripts/mojo_speed.py compare [--advisory] < MEASURED
 
-The baseline is scripts/rust-speed-baseline.json. sizes prints the input
+The baseline is scripts/mojo-speed-baseline.json. sizes prints the input
 sizes that it was measured at: adds and blocks. compare reads one
 "input command count" per line from standard input, prints every count
 against the baseline, and exits with 1 when any count is more than
@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-BASELINE = Path(__file__).with_name("rust-speed-baseline.json")
+BASELINE = Path(__file__).with_name("mojo-speed-baseline.json")
 COMMANDS = ("fmt", "verify", "build")
 INPUTS = ("adds", "blocks")
 MARGIN_PERCENT = 10
@@ -139,7 +139,7 @@ def main(argv: list[str]) -> int:
         if argv in (["compare"], ["compare", "--advisory"]):
             return compare(advisory=len(argv) == 2)
     except (BadFile, OSError, json.JSONDecodeError) as error:
-        print(f"rust_speed: {error}", file=sys.stderr)
+        print(f"mojo_speed: {error}", file=sys.stderr)
         return 2
     print(__doc__.split("\n\n")[1], file=sys.stderr)
     return 2

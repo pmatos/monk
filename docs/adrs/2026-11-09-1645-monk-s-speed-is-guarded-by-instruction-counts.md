@@ -5,9 +5,10 @@ Tier: direction; area: rust-ir-and-tools
 
 ## Decision
 
-The `rust-speed` hook runs [`check-rust-speed.sh`](../../scripts/check-rust-speed.sh).
-It builds the release `monk` and generates two inputs into a temporary
-directory, so that no large input is committed:
+The `mojo-speed` hook runs [`check-mojo-speed.sh`](../../scripts/check-mojo-speed.sh).
+It builds `monk` for `x86-64-v3`, whatever the host's CPU, since valgrind
+does not decode AVX-512. It generates two inputs into a temporary directory,
+so that no large input is committed:
 
 - `adds`: one function of 100,000 `add`s at `i32`, each using the one before.
 - `blocks`: one function of 20,000 blocks, each passing an `i32` to the next
@@ -18,7 +19,7 @@ It runs `monk fmt --check`, `monk verify` and `monk build` on each under
 not traced, so `as` and `ld` are not counted. A command that exits nonzero
 fails the hook, since a command that stops early counts too few instructions.
 
-[`rust-speed-baseline.json`](../../scripts/rust-speed-baseline.json) holds one
+[`mojo-speed-baseline.json`](../../scripts/mojo-speed-baseline.json) holds one
 count per input and command, the sizes, and the glibc and valgrind they were
 measured with. A count fails when `new * 100 > old * 110`. The hook takes the
 sizes from the baseline, so changing a size means re-measuring every count.

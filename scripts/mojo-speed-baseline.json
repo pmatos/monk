@@ -1,0 +1,21 @@
+{
+  "recorded_on": "arch-linux (local, until CI measures)",
+  "glibc": "glibc 2.44",
+  "valgrind": "valgrind-3.25.1",
+  "sizes": {
+    "adds": 100000,
+    "blocks": 20000
+  },
+  "instructions": {
+    "adds": {
+      "fmt": 3193622021,
+      "verify": 4594780917,
+      "build": 6767879543
+    },
+    "blocks": {
+      "fmt": 735511864,
+      "verify": 1119033153,
+      "build": 1626969341
+    }
+  }
+}

@@ -65,7 +65,7 @@ fi
 # (docs/decisions/testing-and-harness.md#lean-tests-and-the-checks-of-koan-ref).
 if ! command -v cargo >/dev/null && [[ ! -x "$HOME/.cargo/bin/cargo" ]]; then
     warning="Warning: cargo, from the Rust toolchain manager rustup, is not installed.
-The rust-fmt, rust-clippy, rust-test, rust-speed, koan-round-trip,
+The rust-fmt, rust-clippy, rust-test, koan-round-trip,
 koan-harness and koan-random hooks need it. A commit that changes the Rust
 crates, the Rust toolchain, tests/koan/ or lean/ runs one of them, and so does
 every full 'pre-commit run --all-files'. The smoke run before a push runs only
@@ -98,12 +98,12 @@ your system's package manager, or work on such a host."
     echo "$warning"
     echo "$warning" >&2
 fi
-# The rust-speed hook counts monk's instructions under cachegrind
+# The mojo-speed hook counts monk's instructions under cachegrind
 # (ADR-2026-11-09-1645).
 if ! command -v valgrind >/dev/null; then
     warning="Warning: valgrind is not on PATH.
-The rust-speed hook needs it. A commit that changes the Rust crates, the
-Cargo files or the Rust toolchain runs it, and so does every full
+The mojo-speed hook needs it. A commit that changes src/, pyproject.toml or
+uv.lock runs it, and so does every full
 'pre-commit run --all-files'. The smoke run before a push does not. Install
 valgrind with your system's package manager."
     echo "$warning"

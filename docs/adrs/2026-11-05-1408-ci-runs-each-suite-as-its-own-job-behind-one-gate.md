@@ -19,7 +19,7 @@ Tier: direction; area: process
   one job, and a new job a place in the gate's `needs`. The page lists each
   case it checks.
 - In CI, each test suite writes its counts to the job summary and to the log.
-  The `rust-speed` hook's counts can fail only in CI (ADR-2026-11-09-1645).
+  The `mojo-speed` hook's counts can fail only in CI (ADR-2026-11-09-1645).
 - Before a push, an agent runs the smoke test,
   `pre-commit run --all-files --hook-stage pre-push`, not every hook. The slow
   hooks set `stages: [pre-commit]`, so it skips them; CI runs them.
