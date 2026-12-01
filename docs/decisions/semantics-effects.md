@@ -48,12 +48,12 @@ operands escape when it runs. A pointer passed to a block that is not
 observable and may not write escaped memory does not escape
 (ADR-2026-11-09-1541).
 
-The human ruled on 2026-11-15, on pmatos/funk#309 (option A) and on pmatos/funk#240 (option A, and
+The human ruled on 2026-11-15, on pmatos/funk#309 (option A) and on #52 (option A, and
 the escape rule). Rejected: a pointer operand of any block escapes, which is
 simpler but makes observable the memory of a block whose declaration rules out
 writes to escaped memory. Rejected too: a block must declare a read through a
 pointer operand, with UB under default effects, so passes could delete a store
-that the block reads on real hardware. Rejected for pmatos/funk#240: an operand covers only
+that the block reads on real hardware. Rejected for #52: an operand covers only
 the allocation it points into, so passes could delete a store the block reads
 one pointer deeper; and only observable blocks make memory escape, though a
 block that may write escaped memory could store its operand there.
@@ -93,7 +93,7 @@ as it checks `Core.Op.poisonClass` (ADR-2026-11-03-0600). The sets
   defined values too (ADR-2026-11-09-1549), the pointer offset `ptradd`
   (ADR-2026-11-13-0251) and the field address `fieldAddr`, which move a
   pointer and keep its provenance, the address of a global
-  `globalAddr` (pmatos/funk#237) and the address of a function `funcAddr` (pmatos/funk#235). `call`'s own set is empty: its callee's
+  `globalAddr` (#49) and the address of a function `funcAddr` (#48). `call`'s own set is empty: its callee's
   summary carries its effects (ADR-2026-11-09-1541).
 - May produce poison: `poison`, the shifts, `add`, `sub` and `mul` with a
   flag, `sdiv` and `udiv` with `exact`, `fcmp` and the float arithmetic

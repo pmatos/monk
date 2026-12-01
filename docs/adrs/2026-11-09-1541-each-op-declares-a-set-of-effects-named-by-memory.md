@@ -44,7 +44,7 @@ Tier: direction; area: semantics
 for calls, states what holds,
 the obligations and the human's rulings: pmatos/funk#208 (2026-11-09), pmatos/funk#226, option B
 (2026-11-10), pmatos/funk#309, option A (2026-11-15: an assembly block's pointer
-operands), and pmatos/funk#240, option A (2026-11-15: what a pointer operand covers, and
+operands), and #52, option A (2026-11-15: what a pointer operand covers, and
 when it escapes). semantics-interpreter.md and semantics-refinement.md state
 the totality and monotonicity obligations, and semantics-m1-design.md says how
 M1's ops are classified.

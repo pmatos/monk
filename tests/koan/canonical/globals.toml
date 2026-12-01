@@ -2,9 +2,9 @@
 # sit beside a function, which runs on koan-ref and as native code as it
 # would without them. @table is a table of pointers to @msg, @counter has no
 # initializer, and @self points into itself. A run on koan-ref starts with
-# each global's allocation (pmatos/funk#237 stage 2a), so the four globals of memory 0
+# each global's allocation (#49 stage 2a), so the four globals of memory 0
 # take its ids 0 to 3, then its two functions' allocations take 4 and 5
-# (pmatos/funk#235 Q1), and @after_globals's alloca gets id 6. The address op
+# (#48 Q1), and @after_globals's alloca gets id 6. The address op
 # globaladdr has tests of its own, in globaladdr.koan, and since stage 3
 # native code holds the globals in .data, .rodata and .bss.
 # @after_globals returns a pointer, which native code returns as an

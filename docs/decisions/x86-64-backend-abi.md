@@ -203,7 +203,7 @@ return, and nothing unmarked. An `i1` marked `zext` is a C `_Bool`. With no
 marker, neither side may rely on the upper bits.
 
 Today the backend extends nothing at a marker. The text and the verifier
-accept markers on a function's own signature (pmatos/funk#239, stage 1). The backend
+accept markers on a function's own signature (#51, stage 1). The backend
 starts to extend at them in stage 5, when external declarations let monk
 code call C. Until then, no monk code relies on the upper bits, marked or
 not.

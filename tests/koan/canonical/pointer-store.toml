@@ -14,7 +14,7 @@
 # UB too. A poison pointer to load or store through is UB; a stored poison
 # pointer loads as poison. A load through the slot of a call that returned
 # is UB. koan-ref writes a pointer as ptr(A, O). A run starts memory 0 with
-# one allocation for each of the file's 18 functions (pmatos/funk#235 Q1), so its
+# one allocation for each of the file's 18 functions (#48 Q1), so its
 # first alloca there gets id 18. A test that returns an
 # integer value runs as native code too (stage 5 of pmatos/funk#231). A test that
 # returns a pointer stays interpreter-only, since native code returns an

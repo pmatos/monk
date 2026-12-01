@@ -16,7 +16,7 @@ Tier: direction; area: semantics
   data as units and relocations, as an assembler does. A run starts with the
   globals of its own function's table only, and a global's units past its
   initializer hold zeros; writing a constant global is UB when the write
-  runs, not a verifier error (the human's rulings of 2026-11-20 on pmatos/funk#237,
+  runs, not a verifier error (the human's rulings of 2026-11-20 on #49,
   Q1 to Q3).
 - **Linkage.** An `export` global is visible to code that monk did not
   compile and is observed at the end of a run. An `internal` global is

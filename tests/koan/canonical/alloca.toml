@@ -5,7 +5,7 @@
 # and its offset. Ids count the allocations of a memory in the order a run
 # makes them, freed ones included, so a second allocation, after a call's
 # stack allocations were freed or not, has the next id. A run starts memory
-# 0 with one allocation for each of the file's nine functions (pmatos/funk#235 Q1),
+# 0 with one allocation for each of the file's nine functions (#48 Q1),
 # ids 0 to 8, so its first alloca there gets id 9. Until loads and
 # stores (stage 4e of pmatos/funk#231) and the run's observations (pmatos/funk#233), a test sees
 # only the pointers that a run returns; that the frame frees each stack

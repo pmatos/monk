@@ -199,8 +199,8 @@ memory its meaning (ADR-2026-11-09-1542;
   the op until the run ends, whichever function of the device module ran
   the op. Each run of the op makes a new allocation, so an op in a loop or
   in a function called twice gives distinct blocks. The human ruled this
-  on 2026-11-16 (the rulings comment on pmatos/funk#177), to be revisited with
-  several work-items (pmatos/funk#414). Rejected: one block per op of the program, as
+  on 2026-11-16 (the rulings comment on #44), to be revisited with
+  several work-items (#93). Rejected: one block per op of the program, as
   a GPU's static work-group buffer is, which needs the op's identity in the
   run's state and matters only once work-items share it. A stack allocation of
   the same function is freed when its call returns. Rejected: a new kind of

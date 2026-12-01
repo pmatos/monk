@@ -180,7 +180,7 @@ whole-core guarantee keeps its statement
 ## Floats in memory
 
 A float is stored, loaded and allocated as the integer of its bits is,
-through the same ops (pmatos/funk#264; the human's rulings of 2026-11-10 on pmatos/funk#177 and
+through the same ops (pmatos/funk#264; the human's rulings of 2026-11-10 on #44 and
 of 2026-11-15 on pmatos/funk#397): `%p: ptr = alloca stack f64 2`,
 `store nonatomic %f, %p` with `%f` a float, and
 `%g: f32 = load nonatomic align(2) %q`. The Lean names the float forms

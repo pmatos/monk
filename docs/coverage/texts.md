@@ -264,13 +264,13 @@ The texts of the ops that turn pointers into integers and back,
 `ptr_expose` and `ptr_from_int` (pmatos/funk#232), are listed in
 [texts-addresses.md](texts-addresses.md).
 
-The texts of globals and `globaladdr` (pmatos/funk#237), and of `funcaddr` (pmatos/funk#235),
+The texts of globals and `globaladdr` (#49), and of `funcaddr` (#48),
 are listed in [texts-globals.md](texts-globals.md).
 
 The texts of the gpu dialect (pmatos/funk#212) are listed in
 [texts-gpu.md](texts-gpu.md).
 
-The texts of pmatos/funk#239's first stage test a function's signature: the
+The texts of #51's first stage test a function's signature: the
 extension markers `sext` and `zext` after a parameter's or a result's
 type, and `...` at the end of the parameters. `signatures` runs functions
 whose narrow integer parameters and results carry markers, and a call
@@ -279,7 +279,7 @@ holds a marker on `i32`, `i64`, `f32` and `ptr`, a marker that is not
 `sext` or `zext`, two markers, a variadic function, and the parse errors of
 attributes or `...` where only a func's signature may hold them.
 
-The texts of pmatos/funk#239's second stage test external declarations, the
+The texts of #51's second stage test external declarations, the
 functions that monk did not compile: an item of kind `extern` whose header
 is a function's and whose body is empty. `externs` declares functions with
 and without results, with markers and with `...`, one in a nested module,
@@ -288,4 +288,4 @@ beside a function that runs, since a declaration changes no run.
 `)` with no results, a parameter named twice, a type that does not
 decode, a marker that the core does not allow, an invalid type, a memory
 that the layout does not declare, a symbol named twice, and a call to a
-declaration, which waits for pmatos/funk#239's third stage.
+declaration, which waits for #51's third stage.

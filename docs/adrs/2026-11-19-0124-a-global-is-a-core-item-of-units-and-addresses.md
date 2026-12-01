@@ -25,15 +25,15 @@ Tier: direction; area: semantics
   initializer takes at most the size. A nested module's globals are its
   own.
 - **The words.** The item is `global` and the flag `const`, the words of
-  ADR-2026-11-09-1546, as the human ruled on 2026-11-20 (pmatos/funk#237 Q4). The
+  ADR-2026-11-09-1546, as the human ruled on 2026-11-20 (#49 Q4). The
   core's text writes them too (`alloca`'s kind `global`, the op `const`),
   so the G0 check lists both, with `align`, among the words generic code
   shares with the core, on the Lean and the Rust side.
 - **What it leaves to the run.** A global is still one allocation of
   kind `global` (ADR-2026-11-09-1546), apart from the kind `function`
-  that the human ruled for a function's address on 2026-11-19 (pmatos/funk#235).
+  that the human ruled for a function's address on 2026-11-19 (#48).
   Its allocation is one of the allocations a run starts with; `addr(@f)`
-  of a function comes in pmatos/funk#237's last stage.
+  of a function comes in #49's last stage.
 - **The address op.** `%p: ptr(N) = globaladdr @g` takes no operands and
   gives a pointer to the first unit of `@g`'s allocation, as an `addr(@g)`
   piece does. It is valid when `@g` names a global of the op's own table
@@ -53,5 +53,5 @@ the table keeps an item naming only items of its own table
   and overlaps to reject.
 - **A negative offset in `addr`:** no C address constant needs one.
 - **`addr` of a function now:** a function's address is an allocation
-  of kind `function` (pmatos/funk#235, ruled 2026-11-19, ADR-2026-11-23-0906), whose
-  value in an initializer pmatos/funk#237's last stage writes.
+  of kind `function` (#48, ruled 2026-11-19, ADR-2026-11-23-0906), whose
+  value in an initializer #49's last stage writes.

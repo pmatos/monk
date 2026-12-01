@@ -56,7 +56,7 @@ nested module may reuse a symbol of its parent's. A call names a function of
 its own table: never one of a nested module, of its parent, or a module. A
 call that names an external declaration does not validate yet, since the
 run has no rule for one: the symbols a call reads are the functions'
-(`SymbolTable.symbols`), and the human's ruling of 2026-11-21 on pmatos/funk#239 gives
+(`SymbolTable.symbols`), and the human's ruling of 2026-11-21 on #51 gives
 the external-call rule in a later stage.
 The rule of the dialect set, `Module.InDialectSet`, holds for each table
 against its own set (ADR-2026-11-10-1510).

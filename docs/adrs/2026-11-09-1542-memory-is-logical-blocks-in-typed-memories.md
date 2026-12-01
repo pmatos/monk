@@ -37,7 +37,7 @@ Tier: direction; area: semantics
   `nonatomic`. Allocations carry a kind: stack, global, heap or function.
   A function's address is an allocation of the kind function, with no
   units, which takes an address of its own when exposed (the human's
-  ruling of 2026-11-19 on pmatos/funk#235, Q1; ADR-2026-11-23-0906).
+  ruling of 2026-11-19 on #48, Q1; ADR-2026-11-23-0906).
 
 [semantics-m1-design.md](../decisions/semantics-m1-design.md) states each
 rule. The human ruled this on 2026-11-09, on pmatos/funk#206.

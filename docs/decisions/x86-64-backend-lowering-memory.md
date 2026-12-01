@@ -6,7 +6,7 @@ ops of pmatos/funk#231, `ptradd`, `alloca`, `load` and `store`, the field addres
 pmatos/funk#236, `fieldaddr`, the copies, moves and sets of pmatos/funk#234, `memcpy`,
 `memmove` and `memset`, the ops of pmatos/funk#232 that turn pointers into
 integers and back, `ptr_expose` and `ptr_from_int`, and the globals of
-pmatos/funk#237 with their address, `globaladdr`. It is the record: when
+#49 with their address, `globaladdr`. It is the record: when
 this page and an ADR disagree, the page wins, and the ADR is fixed or deleted
 (ADR-2026-11-09-1610). The ops' meaning is on
 [semantics-m1-memory.md](semantics-m1-memory.md),
@@ -115,15 +115,15 @@ not ask for.
 
 Each global of the module's own table is a symbol of the object file,
 spelled as a function's is (`abi::symbol`), after the code and the runtime
-helpers (`lower/globals.rs`, pmatos/funk#237 stage 3). A `const` global goes to
-`.rodata`, so a store to it faults, which the spec makes UB (pmatos/funk#237 Q2); a
+helpers (`lower/globals.rs`, #49 stage 3). A `const` global goes to
+`.rodata`, so a store to it faults, which the spec makes UB (#49 Q2); a
 writable global whose initializer gives only zero units to `.bss`; any
 other to `.data`. Each is aligned with `.balign` to its alignment, marked
 `.type @object` with its `.size`, and is `.globl` when it is `export`, a
 local symbol otherwise. Its initializer's units are bytes, an `addr(@g, K)`
 piece is the relocation `.quad g+K`, whose addend wraps at 64 bits as
 `ptradd`'s offset does, and the units past the initializer are zeros, as
-the human ruled on 2026-11-20 (pmatos/funk#237 Q1). Each process runs one function,
+the human ruled on 2026-11-20 (#49 Q1). Each process runs one function,
 so each run starts with the initial units. The executable is not
 position-independent, so the relocations are resolved when it links. A
 module with globals also defines the hidden table `__monk_globals`, which
@@ -135,7 +135,7 @@ result's slot. Validation makes `@g` a global of the op's own table and of
 memory `N`, and the backend reports the result unless it realises memory
 `N`, so every global that an op names is placed. A nested module's globals
 are left out with its functions, which `monk build` does not build, and a
-run holds its own table's globals only (pmatos/funk#237 Q3).
+run holds its own table's globals only (#49 Q3).
 
 A global of a memory that the backend does not realise, of wider units or
 32-bit pointers, is reported at the global, and so is one with an `addr`
@@ -147,7 +147,7 @@ past that is reported. Native code's addresses for globals are one address
 policy of the spec, as for every allocation, so a differential test
 returns what a global's address reaches, never the address
 (`tests/koan/canonical/globals-programs.koan`, `globaladdr.koan`). This is the
-agent's design for pmatos/funk#237 stage 3, not a ruling. The stage plan names memory
+agent's design for #49 stage 3, not a ruling. The stage plan names memory
 0; every memory of 8-bit units and 64-bit pointers is placed, since the
 backend realises each such memory as it realises memory 0, as the human
 ruled on 2026-11-15 (pmatos/funk#399). Rejected: `.data.rel.ro` for a constant global

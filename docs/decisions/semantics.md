@@ -90,7 +90,7 @@ concept with the spec's own definitions, such as `PoisonOr.poison` and
 the word among other text, such as a message, stays allowed. Both checks take
 `poison` from the dialect, as they take every op's name, and exempt one:
 `const`, with `global`, the flag and the kind that a global's generic text
-writes, as the human ruled on 2026-11-20 (pmatos/funk#237 Q4; semantics-m1-design.md).
+writes, as the human ruled on 2026-11-20 (#49 Q4; semantics-m1-design.md).
 `check_g0.py` also leaves out one attribute word, `align`, which the generic
 data layout line writes too, as the human ruled on 2026-11-14 (pmatos/funk#382;
 semantics-m1-stack.md). `scripts/test_check_g0.py` and `g0.rs` plant

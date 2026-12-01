@@ -5,7 +5,7 @@ says what `koan-ref run --world` takes and prints: a scripted world, and the
 trace and the end of each path as an observer sees them
 ([semantics-m1-trace.md](semantics-m1-trace.md),
 ADR-2026-11-09-1540). It is the record: when this page and an ADR disagree,
-the page wins, and the ADR is fixed or deleted (ADR-2026-11-09-1610). pmatos/funk#213,
+the page wins, and the ADR is fixed or deleted (ADR-2026-11-09-1610). #46,
 the harness judging memory and external calls by refinement, reads the
 format below; ADR-2026-11-22-1336 records how native runs report theirs
 ([testing-and-harness.md](testing-and-harness.md#native-runs-report-memory)).
@@ -49,7 +49,7 @@ before `choices`:
 ```
 
 - `trace` is the acts of the path, in order. The core and `gpu` show no
-  event, so it is `[]` today. pmatos/funk#239's external calls add the first event and
+  event, so it is `[]` today. #51's external calls add the first event and
   its spelling: the callee, its arguments and the reachable bytes, and the
   world's answer.
 - `escaped` lists the allocations that escaped, in the order they escaped,
@@ -126,7 +126,7 @@ standard output, and exit status 2. The core and `gpu` show no event, so
 the empty script fits every run and a script that answers an event fits
 none.
 
-What pmatos/funk#239 adds: the core's first event, an external call, so that a
+What #51 adds: the core's first event, an external call, so that a
 script's answers are read at their result types, the world's actions are
 applied, and `trace` and `escaped` fill. The spec's tests of answers in
 order and of writes into escaped memory are in `lean/KoanTest/WorldScript.lean`.

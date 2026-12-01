@@ -26,7 +26,7 @@
 # each back, and an element past the array is UB only when it is accessed
 # (pmatos/funk#236). It follows a table of pointers in a global's initializer from the
 # address that globaladdr gives, and a store to a constant global is UB
-# when it runs (pmatos/funk#237).
+# when it runs (#49).
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then

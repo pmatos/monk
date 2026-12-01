@@ -1,18 +1,18 @@
-# Tests of globaladdr.koan: the address of a global (pmatos/funk#237 stage 2b). A run
+# Tests of globaladdr.koan: the address of a global (#49 stage 2b). A run
 # starts with each global's allocation, in memory 0 in the table's order,
 # so @msg, @table, @counter and @pad take the ids 0 to 3, and globaladdr
 # gives a pointer to the first unit of each. @msg_unit reads @msg's
-# initializer unit by unit, then the zeros up to its size (pmatos/funk#237 Q1), and
+# initializer unit by unit, then the zeros up to its size (#49 Q1), and
 # one past its size is out of bounds. @table is a table of pointers to
 # globals, two into @msg and one to @counter, which @follow loads and
 # follows. @bump reads @counter through the table and writes it back
 # through its own address. @write_msg stores to @msg, a constant global:
-# the program is valid, and the store is UB when it runs (pmatos/funk#237 Q2).
+# the program is valid, and the store is UB when it runs (#49 Q2).
 # @read_past reads @pad's one unit and the zeros after it. Since stage 3
 # the backend places the globals and lowers globaladdr, so each test whose
 # run is not UB runs as native code too. @addresses returns three
 # addresses, the ids 0 to 2 on koan-ref, which the harness relates to the globals that native code
-# reports with --memory, and @table's units hold two of them (pmatos/funk#213 stage
+# reports with --memory, and @table's units hold two of them (#46 stage
 # 2).
 tests = [
   { func = "@msg_unit", args = ["0"] },

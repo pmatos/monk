@@ -87,7 +87,7 @@ side, the escaped lists matched by place, a dangling pointer of the source
 poison, and each matched pair of allocations agreeing on kind, alignment,
 size and liveness, each live unit refined. A pointer into a freed
 allocation is dangling. No id and no address is compared. A path that shows
-an event, which the harness judges from pmatos/funk#213's stage 3, or whose memory
+an event, which the harness judges from #46's stage 3, or whose memory
 `koan-ref` could not walk, makes the test invalid.
 
 A declared result names values only, so native code is judged against the
@@ -109,7 +109,7 @@ allocations are freed when it returns. `native_ends.py` judges it by the
 renaming of `ends.py`, its globals the target's allocations. A pointer of
 `koan-ref`'s into an allocation it lists, at offset `O`, is related to the
 global whose native address plus `O` is the native pointer's: a returned
-pointer by its value, as the human ruled on 2026-11-22 (pmatos/funk#213, Q2 A), and
+pointer by its value, as the human ruled on 2026-11-22 (#46, Q2 A), and
 a stored one by its eight units, little endian. The global must have the
 source's kind, size and liveness, an address that is a multiple of its
 alignment, and units that refine the source's, each byte equal to a unit
@@ -121,7 +121,7 @@ unless native code refines another outcome of the set. Rejected: comparing the a
 themselves, which the spec need not give as native code does.
 
 The spec's end does not count `export` globals among an observer's roots
-yet: pmatos/funk#237's stage 4 adds them, with the native report already in place.
+yet: #49's stage 4 adds them, with the native report already in place.
 `koan-ref`'s report names no global, so a root that no pointer reaches is
 related to the native global of its name once that stage names it; until
 then the tests of `globals-programs.koan` that write an `export` global are

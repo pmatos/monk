@@ -39,7 +39,7 @@ semantics-m1-trace.md.
   (`DialectTrace.ofMem`), so it lifts it (`LiftsMem`) by construction.
   `gpu` has this traced semantics.
 - **The core's traced semantics, op by op.** The core's is its own
-  (`Core.instDialectTrace`, pmatos/funk#239): its events are external calls
+  (`Core.instDialectTrace`, #51): its events are external calls
   (`Core.Event`), and each op runs by its rule with memory, lifted
   (`OpLiftsMem`), since under the human's ruling of 2026-11-21 an external
   call runs by a rule of its own, not an op's. So the core's ops meet the
@@ -119,7 +119,7 @@ semantics-m1-trace.md.
   (`Core.traceExtCall_finite`), so it meets the hypothesis of divergence
   as it is. How the engine carries the condition to whole runs, and the
   conditions of Q4 to Q6 on refined arguments and congruence in the
-  callee, are pmatos/funk#239's stage 3b-2b.
+  callee, are #51's stage 3b-2b.
 - **Refined arguments run in step.** On arguments that refine others, a
   function's traced runs and its runs on those others run the same ops at
   the same budget, with the same steps left after each return. So each
@@ -189,8 +189,8 @@ semantics-m1-trace.md.
   state lets escape. That takes the hypothesis to the traced one from every
   traced state (`Func.traceRunsFrom_isRefinedBy_of_memRunsFrom`), which the
   traced layer's own theorem asks. Once a run can make an external call
-  (pmatos/funk#239), the core's traced semantics no longer lifts its semantics with
+  (#51), the core's traced semantics no longer lifts its semantics with
   memory, the bridge no longer applies, and the hypothesis is over traced
-  runs from every traced state, as the human ruled on 2026-11-21, on pmatos/funk#239.
+  runs from every traced state, as the human ruled on 2026-11-21, on #51.
   Rejected: restate it over traced runs before then, which changes the
   statement of a pmatos/funk#384 guarantee.

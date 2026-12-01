@@ -1,10 +1,10 @@
-# Must-reject texts of the address of a global globaladdr (pmatos/funk#237,
+# Must-reject texts of the address of a global globaladdr (#49,
 # ADR-2026-11-09-1546). globaladdr writes one attribute, a global's symbol,
 # takes no operands and defines one pointer; any other shape does not
 # decode. Validation accepts it when its symbol names a global of its own
 # module, not of a module nested in it or holding it, and its result is a
 # pointer of the global's memory. A write through it to a constant global
-# is valid and UB when it runs (pmatos/funk#237 Q2), so the corpus tests it as a run,
+# is valid and UB when it runs (#49 Q2), so the corpus tests it as a run,
 # in canonical/globaladdr.toml.
 
 [[reject]]

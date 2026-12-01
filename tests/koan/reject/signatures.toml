@@ -1,4 +1,4 @@
-# Must-reject texts of a function's signature (pmatos/funk#239): the attributes
+# Must-reject texts of a function's signature (#51): the attributes
 # after a parameter's or a result's type, which the dialect of that type
 # reads, and `...` at the end of the parameters. The core accepts one
 # marker, sext or zext, on an integer narrower than 32 bits, and nothing

@@ -1,10 +1,10 @@
 # Tests of globaladdr-memories.koan: the address of a global in a memory of
-# 16-bit units with 32-bit pointers, and in a nested module (pmatos/funk#237 stage 2b).
+# 16-bit units with 32-bit pointers, and in a nested module (#49 stage 2b).
 # @wide is memory 1's allocation 0: its units are 65535 and 1, then its own
 # address plus 1, which takes two units, so a load of an i16 there reads a
 # pointer's unit and gives poison. @wide_self loads that pointer and reads
 # the unit it points to. @narrow is memory 0's allocation 0. A run holds
-# its own table's globals only (pmatos/funk#237 Q3): a run of @dev's functions holds
+# its own table's globals only (#49 Q3): a run of @dev's functions holds
 # only @cell, which is memory 1's allocation 0 there, and names it by its
 # own table. The backend realises neither memory 1 nor a nested module's
 # functions, so each test is interpreter-only.

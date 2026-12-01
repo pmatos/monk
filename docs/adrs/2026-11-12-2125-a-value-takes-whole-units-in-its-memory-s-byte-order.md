@@ -32,7 +32,7 @@ Tier: direction; area: semantics
 
 The human ruled odd widths, punned loads and the byte-order parameter on
 2026-11-11, on pmatos/funk#231. Floats in memory as their bit patterns are pmatos/funk#264's,
-filed on the human's ruling of 2026-11-10 on pmatos/funk#177.
+filed on the human's ruling of 2026-11-10 on #44.
 
 ## Why
 

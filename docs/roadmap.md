@@ -193,7 +193,7 @@ core to an IR that the M3 to M5 frontends can lower their sequential code to,
 with concurrency, exceptions and contracts arriving through hooks M1 leaves in
 the format (ADR-2026-11-09-1548): decided, in the spec (formal and readable),
 run by `koan-ref`, held by `monk-ir`, and checked by the differential harness.
-Epic: [pmatos/funk#177](https://github.com/pmatos/funk/issues/177).
+Epic: [#44](https://github.com/pmatos/monk/issues/44).
 
 **Scope.** Each item goes through every layer at once, as M0's op families
 did: its decision as an ADR, its rules in the spec (which are the Lean
@@ -243,7 +243,7 @@ of it.
 
 **Goal.** Grow the naive backend into a real one that handles real-world
 programs, on the IR that M1 settled (epic
-[pmatos/funk#164](https://github.com/pmatos/funk/issues/164)). We improve one piece at a
+[#43](https://github.com/pmatos/monk/issues/43)). We improve one piece at a
 time, checking each against the Lean interpreter before starting the next:
 
 1. **Real register allocation**, replacing spill-everything.
@@ -317,7 +317,7 @@ yet.
 **Goal.** A second backend that compiles koan to WebAssembly. It tests G0 on a
 target that is not x86-64 or arm64: a stack machine with structured control
 flow, several memories, and values owned by the host. Epic:
-[pmatos/funk#293](https://github.com/pmatos/funk/issues/293).
+[#65](https://github.com/pmatos/monk/issues/65).
 
 **Scope**, as the human ruled on 2026-11-11 (ADR-2026-11-11-1450):
 
@@ -325,7 +325,7 @@ flow, several memories, and values owned by the host. Epic:
 - Two targets: wasm32, with 32-bit pointers, and wasm64 (memory64), with
   64-bit pointers.
 - Host references such as `externref` and `funcref` are target extension
-  types, as in LLVM ([pmatos/funk#292](https://github.com/pmatos/funk/issues/292)).
+  types, as in LLVM ([#64](https://github.com/pmatos/monk/issues/64)).
 - The harness runs the output with wasmtime and checks that its results
   refine `koan-ref`'s, as it does for native code.
 
@@ -338,7 +338,7 @@ control flow included. Its order relative to M2 to M7 is not set.
 **Goal.** After an optimizer pass changes a function, an SMT solver checks
 that the new function refines the old one (S8). M9 runs after M2, whose passes
 it checks. The human split it out of M2 on 2026-11-12. Its decisions wait on
-[pmatos/funk#341](https://github.com/pmatos/funk/issues/341).
+[#90](https://github.com/pmatos/monk/issues/90).
 
 ## Decisions deferred past M0
 

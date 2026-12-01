@@ -183,7 +183,7 @@ A dialect registers kinds of item through the one grammar, as it registers
 ops, so a new kind needs no parser change (ADR-2026-11-09-1543). Rejected: a
 fixed list of kinds of item in the core, which makes every new kind a core
 change. The core registers none: `func` and `module` are its own terms
-(ADR-2026-11-10-1510). Globals (pmatos/funk#237) and external declarations (pmatos/funk#239) are
+(ADR-2026-11-10-1510). Globals (#49) and external declarations (#51) are
 to register their kinds through this hook.
 
 - **The term.** `Item.dialect` holds a `DialectItem`: what the item

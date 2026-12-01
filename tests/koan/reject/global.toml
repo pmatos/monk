@@ -364,7 +364,7 @@ locs {
 
 [[reject]]
 verdict = "validation-error"
-rule = "an initializer's address names a global, not a function (a function's address, ruled on pmatos/funk#235, waits for pmatos/funk#237's last stage)"
+rule = "an initializer's address names a global, not a function (a function's address, ruled on #48, waits for #49's last stage)"
 text = '''
 global @g() size(8) align(8) addr(@f) {
 }

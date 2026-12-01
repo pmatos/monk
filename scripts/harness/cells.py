@@ -63,10 +63,10 @@ has neither operands nor attributes, is a cell at each width of its result
   the backend lowers it as address arithmetic (`pointer_cells.py`, pmatos/funk#236).
 - The address of a global `globaladdr` is one cell, on both sides, since
   the backend lowers it as an address relative to `%rip`
-  (`pointer_cells.py`, pmatos/funk#237).
+  (`pointer_cells.py`, #49).
 - The address of a function `funcaddr` is one cell, on the
   interpreter-only side until the backend lowers it (`pointer_cells.py`,
-  pmatos/funk#235).
+  #48).
 - `memcpy`, `memmove` and `memset` are a cell for each width of their
   length, at the side's pointer widths, on both sides, since the backend
   lowers them to monk's own runtime routines (`copy_cells.py`, pmatos/funk#234).

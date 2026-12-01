@@ -20,7 +20,7 @@ lives under `scripts/harness/`, with its tests under the existing
 It was written in the same effort as the `koan-ref` code it checks, so a
 misreading of IEEE 754 shared by both would pass. It is a convenience: it
 does not meet the human's criterion of an independent reference, which
-TestFloat meets ([below](#the-testfloat-check); pmatos/funk#177, 2026-11-11).
+TestFloat meets ([below](#the-testfloat-check); #44, 2026-11-11).
 
 ## The TestFloat check
 
@@ -28,7 +28,7 @@ The human ruled on 2026-11-10 (pmatos/funk#229) that `koan-ref` is checked again
 Berkeley TestFloat's vectors at `f16` and `f128`, and that `bf16` has a
 named reference. On 2026-11-11 the human had the M1 review's actions put on
 pmatos/funk#229: `float_ref.py` does not meet this, and TestFloat is built or vendored at
-pinned commits for CI (pmatos/funk#177).
+pinned commits for CI (#44).
 
 `scripts/harness/testfloat.py`, which `scripts/check-harness.sh` runs after
 the harness under the `koan-harness` hook, fetches TestFloat 3 and SoftFloat

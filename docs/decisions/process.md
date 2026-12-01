@@ -88,7 +88,7 @@ can lower to. pmatos/funk#201 found that M1's scope did not deliver it.
 
 Vectors and structured control flow (H6) stay with the milestones that need them.
 S8 is M9, which runs after M2. M2's optimizer passes land checked by tests only.
-The human ruled both on 2026-11-12, in pmatos/funk#341 (ADR-2026-11-05-2255).
+The human ruled both on 2026-11-12, in #90 (ADR-2026-11-05-2255).
 
 The later milestones are:
 
@@ -106,10 +106,10 @@ Accepted ADRs, spike reports, issues and comments older than this numbering keep
 their wording. In them, M1 to M6 mean today's M2 to M7. Living docs use the new
 numbers: `docs/roadmap.md`, `README.md` and the spec's prose.
 
-Issue pmatos/funk#177 is the M1 epic, and the audit issues block it. Issue pmatos/funk#164 is the M2
-epic, and pmatos/funk#177 blocks it. The GitHub milestones follow the numbers.
+Issue #44 is the M1 epic, and the audit issues block it. Issue #43 is the M2
+epic, and #44 blocks it. The GitHub milestones follow the numbers.
 
-M8's epic is pmatos/funk#293. The human ruled on 2026-11-11, in pmatos/funk#292 and pmatos/funk#293, that the
+M8's epic is #65. The human ruled on 2026-11-11, in #64 and #65, that the
 WebAssembly backend is a new milestone. It targets the most recent WebAssembly
 version with its accepted proposals. Host references such as `externref` are
 target extension types, as LLVM's `TargetExtType`. wasmtime is approved as new

@@ -26,7 +26,7 @@ Tier: direction; area: semantics
   leaves the spelling to code that may name ops. A string that holds the word
   among other text stays allowed. Both checks leave out the words that a
   global's generic text writes, its kind `global` and its flag `const`,
-  though `const` names an op (the human's ruling of 2026-11-20, pmatos/funk#237 Q4);
+  though `const` names an op (the human's ruling of 2026-11-20, #49 Q4);
   `check_g0.py` also leaves out the attribute word `align`, which the
   generic data layout line writes too (the human's ruling of 2026-11-14,
   pmatos/funk#382). No other op's name is exempt.

@@ -10,15 +10,15 @@ and ADR-2026-10-29-2009 the run's rule for a call.
 
 ## External calls
 
-The human ruled on 2026-11-21, on pmatos/funk#239, how an external call runs. The
+The human ruled on 2026-11-21, on #51, how an external call runs. The
 spec states the core's events and its traced semantics op by op
 (`lean/Koan/Core/Event.lean`, `lean/Koan/Core/Trace.lean`), and the run
 hands a call to a declaration to the external-call rule
 (`lean/Koan/Execution/ExtCall.lean`), UB in the layers with no world. Until
-pmatos/funk#239's next stage, the core's traced external-call rule is still its rule
+#51's next stage, the core's traced external-call rule is still its rule
 with memory, lifted, so UB too, and validation still rejects a call to a
 declaration, so no valid module reaches it. The rule that shows the event
-and takes the world's answer is defined, not installed (below). pmatos/funk#239's
+and takes the world's answer is defined, not installed (below). #51's
 stage 3b-2b makes it the core's and states the conditions of poison
 handed to the world below; stage 3b-2c lets validation accept the call.
 
@@ -33,14 +33,14 @@ handed to the world below; stage 3b-2c lets validation accept the call.
   it; a poison of each result type is always one it can give. The rule
   has finitely many outcomes given the world's answers, and is monotone
   when both calls let escape the same allocations in the same order. It
-  is not yet the core's rule: pmatos/funk#239's stage 3b-2b installs it. The reading
+  is not yet the core's rule: #51's stage 3b-2b installs it. The reading
   of a reply is an agent's choice, made in stage 3b-2a, not a ruling.
   Rejected: read a bad handle as poison, which lets a reply that names no
   allocation stand for one that does.
 - **One `call` op.** When `call` names an external declaration, the run
   hands the call to a new external-call rule of the dialect, given the
   symbol, the arguments and the result types. In the traced layer the
-  core's rule shows the event and asks the world. An indirect call (pmatos/funk#235)
+  core's rule shows the event and asks the world. An indirect call (#48)
   whose pointer names a declaration reuses it. Rejected: a separate op,
   `call_extern`, valid only on a declaration.
 - **The layers with no world.** In the set-monad and memory layers an
@@ -64,7 +64,7 @@ handed to the world below; stage 3b-2c lets validation accept the call.
 - **Poison handed to the world, in the callee.** Congruence in the callee
   over traced runs gains the condition that refined arguments gains: the
   new module may not let escape what the old one did not. The human ruled
-  this on 2026-11-22, on pmatos/funk#239 (Q5). Rejected: keep the theorem
+  this on 2026-11-22, on #51 (Q5). Rejected: keep the theorem
   unconditional, and ask that the new callee hold no pointer wherever the
   old one returned or left poison.
 - **The condition binds the source path the proof picks.** The traced
@@ -88,7 +88,7 @@ handed to the world below; stage 3b-2c lets validation accept the call.
   refinement of values and acts is reflexive, the pairs of equal
   configurations form a guard, so equal arguments meet the condition. The
   engine of returns and UB (`Func.traceOps_tAllowed`) takes the source's step
-  from the guard. This form is an agent's choice, made in pmatos/funk#239's stage
+  from the guard. This form is an agent's choice, made in #51's stage
   3b-2b-1, not a ruling. Rejected: every source path that goes in step
   agrees at each external call, which fails for equal arguments when the
   source chooses, as `memcpy` with a poison length does. Stages 3b-2b-2
@@ -97,6 +97,6 @@ handed to the world below; stage 3b-2c lets validation accept the call.
 - **What "the same" escapes means.** The no-new-escape condition of Q4
   and Q5 compares the escaped lists as ordered lists: the same
   allocations, in the same order, since the world names each by its
-  place. The human ruled this on 2026-11-22, on pmatos/funk#239 (Q6). Rejected: the
+  place. The human ruled this on 2026-11-22, on #51 (Q6). Rejected: the
   same set of allocations plus a renaming of handles, which needs
   refinement of traces up to a permutation.

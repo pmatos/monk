@@ -30,8 +30,8 @@ Tier: direction; area: testing-and-harness
   an id that `koan-ref`'s memory never made make the test invalid, unless
   native code refines another outcome.
 
-The human ruled the option (pmatos/funk#213, Q1 B) and reading a returned address
-(pmatos/funk#213, Q2 A) on 2026-11-22.
+The human ruled the option (#46, Q1 B) and reading a returned address
+(#46, Q2 A) on 2026-11-22.
 
 ## Why
 
