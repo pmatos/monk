@@ -14,7 +14,7 @@ placeholders rejects:
 
 unsafe rejects every word that names unsafe code: any word holding
 "unsafe", the any and untracked origins, external_call, MLIR, rebind and
-manual allocation. In src/monk/libc.mojo, the one module that wraps libc,
+manual allocation. In src/monk_sys/libc.mojo, the one module that wraps libc,
 external_call and unsafe_ptr are allowed, and each external_call needs a
 comment that starts with "# Safe:" on the lines just above it.
 
@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 USAGE = "Usage: python3 -I scripts/check_mojo_code.py placeholders|unsafe [FILE...]"
-LIBC = "src/monk/libc.mojo"
+LIBC = "src/monk_sys/libc.mojo"
 LIBC_ALLOWED = {"external_call", "unsafe_ptr"}
 UNSAFE_WORD = re.compile(
     r"\b(\w*[Uu]nsafe\w*|\w*AnyOrigin|\w*UntrackedOrigin|external_call|"

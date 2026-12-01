@@ -1,8 +1,8 @@
-"""Tests of monk.streams and monk.libc."""
+"""Tests of monk.streams and monk_sys.libc."""
 
 from std.testing import assert_equal, assert_false, assert_true, TestSuite
 
-from monk.libc import EBADF, close, dup, is_cloexec, is_open, open_dev_null
+from monk_sys.libc import EBADF, close, dup, is_cloexec, is_open, open_dev_null
 from monk.streams import Output, os_error, read_fd
 
 

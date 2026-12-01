@@ -1,0 +1,265 @@
+"""The entry point of an executable that `monk build` links
+(`docs/decisions/x86-64-backend-executable.md#running-one-function`).
+
+It is one assembly file: the fixed runtime in `runtime.s` and `values.s`,
+which parses arguments and prints results at every width
+(`docs/decisions/x86-64-backend-executable.md#the-entry-file-and-its-runtime`),
+then what this module writes for the module being built. That is a wrapper
+for each function, which parses the function's arguments, calls it by the
+System V convention and prints each of its results, in order
+(ADR-2026-10-30-1232), and the table `__funk_functions`, which gives each
+function's name as koan writes it (`@f`, `@"a b"`), its number of
+parameters, its wrapper, the bytes of stack that a run of it needs with
+every call it makes (`lower/stack.mojo`), and whether it is unbounded:
+recursive, or with an `alloca` that may run more than once per call.
+The runtime finds a function in the table by the name on the command line,
+reserves that stack, or for an unbounded function up to the process's
+stack limit (`ulimit -s`), and calls the wrapper on it
+(`docs/decisions/x86-64-backend-executable.md#the-runs-stack`). The
+runtime is funk's, byte for byte, so its symbols keep funk's `__funk`
+prefix.
+"""
+
+from monk_ir.ir.attr import Type
+from monk_ir.ir.module import Func, Module
+from monk_ir.text.chars import print_symbol
+from monk_ir.verify.diagnostic import Diagnostic
+
+from monk_x86_64.abi import abi
+from monk_x86_64.abi.abi import Arg
+from monk_x86_64.abi.results import Area, Layout
+from monk_x86_64.asm import NO_EXEC_STACK, Asm, Mem, Reg
+from monk_x86_64.entry.memory_s import MEMORY_S
+from monk_x86_64.entry.runtime_s import RUNTIME_S
+from monk_x86_64.entry.values_s import VALUES_S
+from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
+from monk_x86_64.lower.cx import at
+from monk_x86_64.lower.module import funcs
+from monk_x86_64.lower.stack import Need, saturating_add, unsigned_abs
+from monk_x86_64.width import PAIR, Class, Ext, check, class_of, extend
+
+comptime LIBC = "\t.set\t.Lfunk_libc, 1\n"
+"""The line that goes before the entry's assembly when the program links
+with the C library: it turns on the runtime's `.ifdef .Lfunk_libc`
+parts, which flush the C library's streams and leave through its `exit`
+(`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`).
+Without it the runtime assembles as it always has."""
+
+comptime RUNTIME_STACK: UInt64 = 16 * 1024
+"""The stack that the runtime's routines need below a wrapper, with room to
+spare: the deepest of them uses less than 256 bytes, or, with the C
+library, what its `fflush(NULL)` needs when a long values line flushes
+the runtime's buffer."""
+
+comptime MOST_STACK: UInt64 = 1 << 62
+"""The largest figure in the table: no machine can map more, and the
+runtime adds a guard page to it without overflow."""
+
+
+def runtime() -> String:
+    """The runtime: the entry point `__funk_start` and the routines that the
+    wrappers call, among them those that read arguments and print results
+    at every width, `i128` included, in `values.s`, and the report of the
+    module's globals that `--memory` asks for, in `memory.s`."""
+    return String(RUNTIME_S, VALUES_S, MEMORY_S)
+
+
+def generate(m: Module, needs: List[Need]) raises List[Diagnostic] -> String:
+    """The entry point's assembly for `m`, with the complete stack needs
+    that lowering computed for its functions, in the same order. A function
+    whose results the wrappers cannot print is reported."""
+    var asm = Asm()
+    asm.raw(runtime())
+    asm.directive(".text")
+    var out = List[Diagnostic]()
+    var stacks = List[Tuple[UInt64, Int]]()
+    var all = funcs(m)
+    for i in range(min(len(all), len(needs))):
+        try:
+            var stack = wrapper(asm, i, all[i], needs[i].bytes)
+            stacks.append((stack, 1 if needs[i].unbounded else 0))
+        except d:
+            out.append(d^)
+    if len(out) > 0:
+        raise out^
+    asm.directive(".section\t.rodata")
+    asm.directive(".p2align\t3")
+    asm.label("__funk_functions")
+    asm.directive(String(".quad\t", len(all)))
+    var names = List[String](capacity=len(all))
+    for f in all:
+        names.append(print_symbol(f.name))
+    for i in range(min(len(all), len(stacks))):
+        asm.directive(
+            String(
+                ".quad\t.Lname",
+                i,
+                ", ",
+                names[i].byte_length(),
+                ", ",
+                len(all[i].params),
+                ", __funk_entry_",
+                i,
+                ", ",
+                stacks[i][0],
+                ", ",
+                stacks[i][1],
+            )
+        )
+    for i in range(len(names)):
+        asm.label(String(".Lname", i))
+        var bytes = names[i].as_bytes()
+        var start = 0
+        while start < len(bytes):
+            var line = String(".byte\t")
+            for k in range(start, min(start + 16, len(bytes))):
+                if k > start:
+                    line += ", "
+                line += String(bytes[k])
+            asm.directive(line)
+            start += 16
+    asm.raw(NO_EXEC_STACK)
+    return asm^.finish()
+
+
+def wrapper(
+    mut asm: Asm, i: Int, f: Func, need: UInt64
+) raises Diagnostic -> UInt64:
+    """The wrapper `__funk_entry_I` of the `i`-th function `f`, a run of
+    which needs `need` bytes below its return address, and the bytes of
+    stack that the wrapper needs to run it.
+
+    Lowering has already reported each parameter and each value whose width
+    the backend does not lower. The wrapper checks the signature again
+    because a function that never reaches a `ret`, which branches allow,
+    must still have results it can print.
+
+    Its frame holds a slot per eightbyte of an argument, two for an
+    `i128`, which after the call holds an eightbyte of a result instead,
+    and more slots when the results take more eightbytes than the
+    arguments. When the results go in memory it also holds the slot for the
+    result area's address and, at its bottom, the area
+    (ADR-2026-10-30-1232)."""
+    var entry: Optional[Int] = None
+    if len(f.body.blocks) > 0:
+        entry = 0
+    var param_types = List[Type](capacity=len(f.params))
+    for d in f.params:
+        param_types.append(d.ty.copy())
+    var params: List[UInt32]
+    var results: List[UInt32]
+    var layout: Layout
+    try:
+        params = widths(param_types)
+        results = widths(f.results)
+        layout = Layout.of_types(f.results)
+    except e:
+        raise at(f, entry, None, String(e))
+    var too_many = "the function has more values than a wrapper's frame holds"
+    var arg_slots = slots(param_types)
+    var out_slots = slots(f.results)
+    if not arg_slots or not out_slots:
+        raise at(f, entry, None, too_many)
+    var args = arg_slots.value()[0].copy()
+    var outs = out_slots.value()[0].copy()
+    var values = max(arg_slots.value()[1], out_slots.value()[1])
+    var address = values + 1
+    var base = size_for(values + layout.hidden_arguments())
+    if not base or Int(base.value()) + Int(layout.area()) > Int(Int32.max):
+        raise at(f, entry, None, too_many)
+    var size = base.value() + layout.area()
+    var area: Optional[Area] = None
+    if layout.in_memory():
+        var disp = displacement(address)
+        if not disp:
+            raise at(f, entry, None, too_many)
+        area = Area(Mem(disp.value()), Mem(-size))
+    asm.directive(".p2align\t4")
+    asm.label(String("__funk_entry_", i))
+    asm.comment(print_symbol(f.name))
+    prologue(asm, size)
+    for j in range(min(len(params), len(args))):
+        asm.ins("movl", String("$", j, ", %edi"))
+        asm.ins("movl", String("$", params[j], ", %esi"))
+        asm.ins("call", "__funk_rt_arg")
+        asm.ins("movq", String("%rax, ", args[j].slot))
+        if args[j].class_ == Class.Pair:
+            asm.ins("movq", String("%rdx, ", args[j].slot.high()))
+    var passed = List[Arg](capacity=len(args) + 1)
+    if area:
+        passed.append(Arg(area.value().address, Class.Int))
+    passed.extend(args.copy())
+    if area:
+        layout.pass_area(asm, area.value())
+    var outgoing: UInt64
+    var into = List[Mem]()
+    for o in outs:
+        into.extend(eightbytes(o))
+    try:
+        outgoing = abi.call(asm, f.name, passed)
+        layout.receive(asm, area, into)
+    except e:
+        raise at(f, entry, None, String(e))
+    # `__funk_rt_value` reads the high half of an `i128` from `%rdx`.
+    for j in range(min(len(results), len(outs))):
+        var w = results[j]
+        asm.ins("movq", String(outs[j].slot, ", ", Reg.Rdi.q()))
+        if w == PAIR:
+            asm.ins("movq", String(outs[j].slot.high(), ", ", Reg.Rdx.q()))
+        else:
+            extend(asm, Ext.Sign, w, Reg.Rdi)
+        asm.ins("movl", String("$", w, ", %esi"))
+        asm.ins("call", "__funk_rt_value")
+    epilogue(asm)
+    return stack_need(need, size, outgoing)
+
+
+def slots(types: List[Type]) -> Optional[Tuple[List[Arg], Int]]:
+    """The slots in a wrapper's frame of values of `types`, from
+    `-8(%rbp)` down, and how many slots they take: two for an `i128`, its
+    low half below, as in a function's frame
+    (`docs/decisions/x86-64-backend-lowering.md#lowering-i128`). The
+    arguments take these slots, and after the call the results take them
+    again."""
+    var used = 0
+    var out = List[Arg](capacity=len(types))
+    for t in types:
+        var class_ = class_of(t)
+        used += class_.words()
+        var disp = displacement(used)
+        if not disp:
+            return None
+        out.append(Arg(Mem(disp.value()), class_))
+    return (out^, used)
+
+
+def eightbytes(value: Arg) -> List[Mem]:
+    """The slot of each eightbyte of `value`, its low half first."""
+    if value.class_.words() == 2:
+        return [value.slot, value.slot.high()]
+    return [value.slot]
+
+
+def widths(types: List[Type]) raises -> List[UInt32]:
+    """The width of each of `types`, or raises why the backend does not
+    lower one."""
+    var out = List[UInt32](capacity=len(types))
+    for t in types:
+        out.append(check(t))
+    return out^
+
+
+def stack_need(need: UInt64, wrapper: Int32, outgoing: UInt64) -> UInt64:
+    """The bytes of stack that a wrapper with a frame of `wrapper` bytes and
+    `outgoing` bytes of argument space needs to call a function, a run of
+    which needs `need` bytes below its return address, rounded up to a page
+    and at most `MOST_STACK`. The call emitter supplies the outgoing
+    space, padding included. The wrapper's frame also holds a return
+    address and a saved `%rbp`."""
+    var bytes = saturating_add(need, 16)
+    bytes = saturating_add(bytes, unsigned_abs(wrapper))
+    bytes = saturating_add(bytes, outgoing)
+    bytes = saturating_add(bytes, RUNTIME_STACK)
+    bytes = min(bytes, MOST_STACK)
+    var page = unsigned_abs(PAGE)
+    return (bytes + page - 1) // page * page
