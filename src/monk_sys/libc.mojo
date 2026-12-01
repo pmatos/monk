@@ -285,6 +285,39 @@ def ignore_sigpipe():
     _ = external_call["signal", Int](c_int(SIGPIPE), SIG_IGN)
 
 
+comptime SIGILL = 4
+comptime SIGTRAP = 5
+comptime SIGABRT = 6
+
+
+def exit_two(sig: c_int):
+    """A signal handler that ends the process with exit status 2."""
+    # Safe: _exit takes a plain integer and is safe in a signal handler.
+    _ = external_call["_exit", NoneType](c_int(2))
+
+
+def exit_two_on_panic():
+    """Makes a panic end monk with exit status 2, as the `catch_unwind` in
+    funk's `main` does, instead of a signal (#28). Mojo's `abort`, which
+    the port's `expect` and `unreachable!` use, and its runtime's own
+    checks print their message and then trap, which raises SIGILL; libc's
+    `abort` raises SIGABRT. Each of those, and SIGTRAP, now exits 2."""
+    var handler: def(c_int) thin -> None = exit_two
+    for sig in [SIGILL, SIGTRAP, SIGABRT]:
+        # Safe: bsd_signal stores a pointer to exit_two, a function that
+        # lives as long as the program. bsd_signal is glibc's signal under
+        # another name: ignore_sigpipe declares signal with a handler of
+        # type Int, and one program may not declare it with two types.
+        _ = external_call["bsd_signal", Int](c_int(sig), handler)
+
+
+def raise_abort():
+    """Ends the process by SIGABRT, through libc's `abort`, which does not
+    return."""
+    # Safe: abort takes nothing.
+    external_call["abort", NoneType]()
+
+
 def run_shell(command: String) -> Int:
     """Runs `command` with `sh -c` and waits for it. Returns its exit
     status, or 128 plus the number of the signal that ended it, or -1 when

@@ -6,10 +6,10 @@ table gives the location each number stands for. References, lines and
 columns are below `2^32` (N3), so they are `UInt32`.
 """
 
-from std.os import abort
 
 from monk_ir.ir.attr import write_commas
 from monk_ir.text.chars import quote
+from monk_sys.panic import panic
 
 
 @fieldwise_init
@@ -146,7 +146,7 @@ struct LocTable(Copyable, Equatable, Movable):
         if len(self.entries) > 0:
             var last = self.entries[len(self.entries) - 1].key.value
             if last == UInt32.max:
-                abort("no location reference comes after @4294967295")
+                panic("no location reference comes after @4294967295")
             next = last + 1
         self.entries.append(LocEntry(LocRef(next), loc^))
         return LocRef(next)
