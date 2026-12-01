@@ -3,14 +3,18 @@ that fails. The port of funk's `registry/error.rs` and the errors of
 `registry/item_kind.rs`.
 """
 
-from monk_ir.text.chars import hex_lower, is_escaped
+from monk_ir.text.chars import hex_lower
+from monk_ir.text.debug_escapes import debug_escaped_ranges, is_debug_escaped
 
 
 def rust_debug(s: StringSpan) -> String:
     """`s` as Rust's `{:?}` writes a string, which funk's messages use:
     quoted, with `"` and `\\` escaped, the line feed, the carriage return
-    and the tab as `\\n`, `\\r` and `\\t`, and every other character that a
-    koan string escapes as `\\u{h}`."""
+    and the tab as `\\n`, `\\r` and `\\t`, the null as `\\0`, and every other
+    character that Rust's `Debug` escapes as `\\u{h}`: controls, private
+    use, unassigned code points, grapheme extenders, default ignorables and
+    white space other than the space."""
+    var ranges = debug_escaped_ranges()
     var out = String('"')
     for cp in s.codepoints():
         var n = cp.to_u32()
@@ -26,7 +30,7 @@ def rust_debug(s: StringSpan) -> String:
             out += "\\t"
         elif n == 0:
             out += "\\0"
-        elif is_escaped(n):
+        elif is_debug_escaped(n, ranges):
             out += String("\\u{", hex_lower(n), "}")
         else:
             out += String(cp)
