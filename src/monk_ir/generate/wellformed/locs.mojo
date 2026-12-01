@@ -8,7 +8,6 @@ or more references (`LocTable.Valid` in
 numbers are below `2^32`, which every `UInt32` is.
 """
 
-from std.os import abort
 
 from monk_ir.generate.draw import pick, range_loc, saturating_add, string
 from monk_ir.generate.rng import Rng
@@ -20,6 +19,7 @@ from monk_ir.ir.location import (
     Location,
     SourceRange,
 )
+from monk_sys.panic import panic
 
 
 def next_key(mut rng: Rng, t: LocTable) -> LocRef:
@@ -61,7 +61,7 @@ def bad_range(mut rng: Rng) -> Location:
         case .range(x):
             r = x.copy()
         case _:
-            abort(
+            panic(
                 "internal error: entered unreachable code: range gives a range"
             )
     var line = r.start_line if r.start_line > 2 else UInt32(2)

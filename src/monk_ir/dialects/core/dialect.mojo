@@ -27,7 +27,6 @@ adds the copy `memcpy`, the move `memmove` and the fill `memset`, and #232
 back. A later family adds a file and a line here.
 """
 
-from std.os import abort
 
 from monk_ir.dialects.core import (
     alloca,
@@ -57,6 +56,7 @@ from monk_ir.dialects.core import (
 )
 from monk_ir.dialects.core.types import core_types
 from monk_ir.registry.registry import CORE, Dialect, Registry
+from monk_sys.panic import panic
 
 comptime NAME = CORE
 """The core dialect's name."""
@@ -125,5 +125,5 @@ def core_registry() -> Registry:
     try:
         r.register(dialect())
     except e:
-        abort(String("the core dialect registers: ", e))
+        panic(String("the core dialect registers: ", e))
     return r^
