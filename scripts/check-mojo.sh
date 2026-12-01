@@ -40,6 +40,9 @@ case "$1" in
         [[ $# -eq 1 ]] || usage
         tmp=$(mktemp -d)
         trap 'rm -rf "$tmp"' EXIT
+        # The tests' own files, where Cargo's CARGO_TARGET_TMPDIR held funk's.
+        export MONK_TEST_TMP="$tmp/files"
+        mkdir "$MONK_TEST_TMP"
         mapfile -t files < <(git ls-files 'tests/mojo/test_*.mojo')
         if [[ ${#files[@]} -eq 0 ]]; then
             echo "check-mojo: no test file in tests/mojo/" >&2

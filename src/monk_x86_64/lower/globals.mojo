@@ -1,0 +1,296 @@
+"""Globals and their addresses: the data of a module's globals and
+`globaladdr` (`dialects/core/global_addr.mojo` in `monk_ir`;
+`docs/decisions/x86-64-backend-lowering-memory.md#globals`).
+
+Each global of the module's own table is a symbol of the object file,
+as a function is, with `abi.symbol`'s spelling: global when the global
+is `export`, local otherwise. A constant global goes to `.rodata`, so a
+store to it faults, a global whose initializer gives only zeros to
+`.bss`, and any other to `.data`, aligned to its alignment. Its
+initializer's units are bytes, an `addr(@g, K)` piece is the relocation
+`.quad g+K`, whose addend wraps at 64 bits as `ptradd` does, and the
+units past the initializer are zeros (#237 Q1). A nested module's
+globals are left out with its functions.
+
+`globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the
+op's own table, of the result's memory, and the driver reports the
+result where it is defined unless the backend realises that memory, so
+every global that an op names is placed here.
+
+A global of a memory that the backend does not realise is reported at
+the global, as is one that holds a pointer of such a memory. The small
+code model that `leaq` and calls relative to `%rip` assume keeps code
+and data within 2 GiB, so the globals, each with its alignment's
+padding, take at most 2^30 bytes, and the global past that is reported.
+
+A module with globals also gets the table `__funk_globals`, from which
+the runtime reports each global's address and units when the
+executable runs with `--memory`
+(`docs/decisions/x86-64-backend-executable.md#reporting-memory`). It
+is in the module's file because a global that is not `export` is a
+local symbol there. It is a hidden global symbol, and the entry file
+refers to it weakly, so a module without globals defines no data and
+reports an empty list.
+"""
+
+from monk_ir.ir.attr import SYM
+from monk_ir.ir.body import Op
+from monk_ir.ir.globals import EXPORTED, Global, InitPiece
+from monk_ir.ir.module import Module
+from monk_ir.text.chars import print_symbol
+from monk_ir.verify.diagnostic import Diagnostic
+
+from monk_x86_64.abi.abi import symbol
+from monk_x86_64.asm import Asm, Reg
+from monk_x86_64.lower.cx import Cx, Lower, Unlowered
+from monk_x86_64.lower.realise import realised
+
+comptime LIMIT: UInt64 = 1 << 30
+"""The most bytes that a module's globals take, their padding included."""
+
+comptime PER_LINE = 16
+"""How many units go on one `.byte` line."""
+
+
+def lowering(name: String) -> Optional[Lower]:
+    """The lowering of the op `name` if it is `globaladdr`."""
+    if name == "globaladdr":
+        return global_addr
+    return None
+
+
+def global_addr(mut cx: Cx, op: Op) raises Unlowered:
+    """`%p: ptr<N> = globaladdr @g`."""
+    if (
+        len(op.attrs) != 1
+        or op.attrs[0].kind() != SYM
+        or len(op.operands) != 0
+        or len(op.results) != 1
+    ):
+        raise Unlowered.why(
+            "globaladdr takes a global's symbol and defines a pointer"
+        )
+    ref p = op.results[0]
+    _ = cx.width(p.name)
+    cx.asm.ins("leaq", String(symbol(op.attrs[0].text()), "(%rip), %rax"))
+    cx.store(p.name, Reg.Rax)
+
+
+def data(m: Module, mut asm: Asm, mut out: List[Diagnostic]):
+    """Appends the data of each global of `m`'s own table to `asm`, in the
+    table's order, or reports at the global each one that the backend
+    cannot place."""
+    var table = m.symbols()
+    var total: UInt64 = 0
+    var placed = List[Global]()
+    for item in m.items:
+        match item:
+            case .global_(g):
+                var why = memory_why(m, g.memory)
+                for piece in g.init:
+                    match piece:
+                        case .addr(a):
+                            var target = table.global_(a.sym)
+                            if not target:
+                                continue
+                            var e = memory_why(m, target.value().memory)
+                            if e and not why:
+                                why = String(
+                                    "addr(",
+                                    print_symbol(a.sym),
+                                    ") holds a pointer of memory ",
+                                    target.value().memory,
+                                    ": ",
+                                    e.value(),
+                                )
+                        case _:
+                            pass
+                var padding: UInt64 = 0
+                if g.align > 0:
+                    padding = g.align - 1
+                var taken: Optional[UInt64] = None
+                if g.size <= UInt64.max - padding:
+                    var b = g.size + padding
+                    if total <= UInt64.max - b and total + b <= LIMIT:
+                        taken = total + b
+                if why:
+                    out.append(Diagnostic.at_func(g.name, why.value()))
+                elif not taken:
+                    out.append(
+                        Diagnostic.at_func(
+                            g.name,
+                            String(
+                                "the x86-64 backend places at most 2^30 bytes",
+                                " of globals, their alignment's padding",
+                                " included, and ",
+                                print_symbol(g.name),
+                                " takes ",
+                                g.size,
+                                " more and up to ",
+                                padding,
+                                " of padding, past the ",
+                                total,
+                                " already placed",
+                            ),
+                        )
+                    )
+                else:
+                    total = taken.value()
+                    global_(asm, g)
+                    placed.append(g.copy())
+            case _:
+                pass
+    if len(placed) > 0:
+        report_table(asm, placed)
+
+
+def report_table(mut asm: Asm, globals: List[Global]):
+    """The table `__funk_globals`: the number of globals, then for each its
+    report's text up to its address, that text's length, its address and
+    its size, then the texts."""
+    asm.directive(".section\t.rodata")
+    asm.directive(".p2align\t3")
+    asm.directive(".globl\t__funk_globals")
+    asm.directive(".hidden\t__funk_globals")
+    asm.directive(".type\t__funk_globals, @object")
+    asm.label("__funk_globals")
+    asm.directive(String(".quad\t", len(globals)))
+    var texts = List[String]()
+    for i in range(len(globals)):
+        texts.append(report_text(i, globals[i]))
+    for i in range(len(globals)):
+        asm.directive(
+            String(
+                ".quad\t.Lfunk_global_text",
+                i,
+                ", ",
+                texts[i].byte_length(),
+                ", ",
+                symbol(globals[i].name),
+                ", ",
+                globals[i].size,
+            )
+        )
+    for i in range(len(texts)):
+        asm.label(String(".Lfunk_global_text", i))
+        var bytes = texts[i].as_bytes()
+        var line = String()
+        for k in range(len(bytes)):
+            if k % PER_LINE != 0:
+                line += ", "
+            line += String(Int(bytes[k]))
+            if k % PER_LINE == PER_LINE - 1 or k == len(bytes) - 1:
+                asm.directive(String(".byte\t", line))
+                line = String()
+
+
+def report_text(i: Int, g: Global) -> String:
+    """The JSON text that goes before the address of the `i`-th global `g`
+    in the memory report: a comma after the first, then
+    `{"global":"NAME","memory":N,"address":"`."""
+    var comma = "" if i == 0 else ","
+    var name = json_escape(print_symbol(g.name))
+    return String(
+        comma,
+        '{"global":"',
+        name,
+        '","memory":',
+        g.memory,
+        ',"address":"',
+    )
+
+
+def json_escape(text: String) -> String:
+    """`text` as the inside of a JSON string."""
+    var out = String()
+    var digits = "0123456789abcdef"
+    for c in text.codepoint_slices():
+        if c == '"':
+            out += '\\"'
+        elif c == "\\":
+            out += "\\\\"
+        elif c.byte_length() == 1 and c.as_bytes()[0] < 0x20:
+            var b = Int(c.as_bytes()[0])
+            out += "\\u00"
+            out += String(digits[byte=b >> 4])
+            out += String(digits[byte=b & 15])
+        else:
+            out += c
+    return out^
+
+
+def memory_why(m: Module, n: UInt64) -> Optional[String]:
+    """Why the backend does not realise memory `n`, if it does not."""
+    if n > UInt64(UInt32.max):
+        return String("memory ", n, ", which the layout cannot declare")
+    try:
+        _ = realised(m.layout, UInt32(n))
+    except e:
+        return String(e)
+    return None
+
+
+def all_zero(g: Global) -> Bool:
+    """Whether every unit of `g`'s initializer is 0."""
+    for p in g.init:
+        match p:
+            case .units(us):
+                for u in us:
+                    if u.text != "0":
+                        return False
+            case .zeros(_):
+                pass
+            case .addr(_):
+                return False
+    return True
+
+
+def global_(mut asm: Asm, g: Global):
+    """The data of `g`, which the backend can place."""
+    var sym = symbol(g.name)
+    asm.comment(String("global ", print_symbol(g.name)))
+    var zero = all_zero(g)
+    var section: String
+    if g.constant:
+        section = ".section\t.rodata"
+    elif zero:
+        section = ".bss"
+    else:
+        section = ".data"
+    asm.directive(section)
+    if g.linkage == EXPORTED:
+        asm.directive(String(".globl\t", sym))
+    asm.directive(String(".type\t", sym, ", @object"))
+    asm.directive(String(".balign\t", g.align))
+    asm.label(sym)
+    var placed: UInt64 = 0
+    if not zero or g.constant:
+        for piece in g.init:
+            placed += emit(asm, piece)
+    # `as` warns on a count of 0, and a build fails on any warning.
+    if g.size > placed:
+        asm.directive(String(".zero\t", g.size - placed))
+    asm.directive(String(".size\t", sym, ", ", g.size))
+
+
+def emit(mut asm: Asm, piece: InitPiece) -> UInt64:
+    """Writes `piece` and returns how many bytes it takes."""
+    match piece:
+        case .units(us):
+            var line = String()
+            for k in range(len(us)):
+                if k % PER_LINE != 0:
+                    line += ", "
+                line += us[k].text
+                if k % PER_LINE == PER_LINE - 1 or k == len(us) - 1:
+                    asm.directive(String(".byte\t", line))
+                    line = String()
+            return UInt64(len(us))
+        case .zeros(n):
+            if n == 0:
+                return 0
+            asm.directive(String(".zero\t", n))
+            return n
+        case .addr(a):
+            asm.directive(String(".quad\t", symbol(a.sym), "+", a.offset))
+            return 8

@@ -1,0 +1,55 @@
+"""The two assembly files of a module: the port of funk's `lib.rs`'s
+`Program` and `compile`, and of `object_path`.
+
+`compile` lowers a valid module to two assembly files in GNU `as`'s
+AT&T syntax (`docs/decisions/x86-64-backend.md#assembly-and-linking`).
+The module's file holds one function per koan function, each a global
+symbol that follows the System V AMD64 calling convention
+(ADR-2026-10-30-1232), so C code can link to it, and the runtime helper of
+each op that calls one, under local symbols. The entry file holds the
+entry point of an executable that runs one function from the command line
+and prints its results
+(`docs/decisions/x86-64-backend-executable.md#running-one-function`), on
+a stack that covers every call it makes
+(`docs/decisions/x86-64-backend-executable.md#the-runs-stack`).
+
+Register allocation is the baseline: every value has a stack slot, and
+each op loads its operands and stores its results
+(`docs/decisions/x86-64-backend.md#frames-and-slots`). Anything the
+backend cannot lower is reported as a `Diagnostic` that carries the IR
+location of the op, or of the block for a parameter.
+"""
+
+from std.pathlib import Path
+
+from monk_ir.ir.module import Module
+from monk_ir.verify.diagnostic import Diagnostic
+
+from monk_x86_64.entry.entry import generate
+from monk_x86_64.lower import module as lower
+
+
+@fieldwise_init
+struct Program(Copyable, Equatable, Movable):
+    """The assembly of a module: the module's functions, and the entry point
+    of an executable that runs them."""
+
+    var module: String
+    """The module's functions: the text of the object file."""
+    var entry: String
+    """The runtime, a wrapper for each function and the table of
+    functions."""
+
+
+def compile(m: Module) raises List[Diagnostic] -> Program:
+    """Lowers `m`, which must be valid, or raises every part of it that the
+    backend cannot lower."""
+    var lowered = lower.module(m)
+    var entry = generate(m, lowered.needs)
+    return Program(lowered.text.copy(), entry^)
+
+
+def object_path(exe: Path) -> Path:
+    """The path of the object file that goes with the executable `exe`:
+    `exe` with `.o` added, so `out/add` gives `out/add.o`."""
+    return Path(String(exe, ".o"))

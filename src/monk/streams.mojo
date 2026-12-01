@@ -7,7 +7,7 @@ mode, is an error like any other. Standard output is buffered by line, and
 standard error is not buffered, as in Rust's standard library.
 """
 
-from monk.libc import EINTR, close, dup, read, strerror, write_all
+from monk_sys.libc import EINTR, close, dup, read, strerror, write_all
 
 comptime NEWLINE = Byte(10)
 

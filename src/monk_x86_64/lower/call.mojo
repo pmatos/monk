@@ -1,0 +1,76 @@
+"""Calls: `call` (`dialects/core/call.mojo` in `monk_ir`).
+
+Width checks and result storage live here. `abi.call` owns outgoing
+argument placement, symbol spelling and stack cleanup
+(`docs/decisions/x86-64-backend-abi.md#one-emitter-for-funk-calls`).
+Arguments and results move as their slots hold them, without extension
+(`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
+Every value lives in its slot, so nothing needs saving around the call.
+A call has any number of results, which `abi.results` lays out
+(ADR-2026-10-30-1232): when they go in memory, the call passes the
+address of its frame's result area first, and copies each result out of
+the area after it. An `i128` passes as two eightbytes
+(`docs/decisions/x86-64-backend-abi.md#arguments`), and comes back in
+two: alone in `%rdx:%rax`, and among other results in the area. An `f32`
+or `f64` passes and comes back in an SSE register
+(`docs/decisions/x86-64-backend-abi.md#floats-in-sse-registers`).
+
+`callee`, which the frame reads too, lives in `callee.mojo`.
+"""
+
+from monk_ir.ir.body import Op
+
+from monk_x86_64.abi import abi
+from monk_x86_64.abi.abi import Arg
+from monk_x86_64.abi.results import Area, Layout
+from monk_x86_64.asm import Mem
+from monk_x86_64.lower.callee import callee
+from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
+from monk_x86_64.width import Class
+
+
+def lowering(name: String) -> Optional[Lower]:
+    """The lowering of the op `name` if it is a call."""
+    if name == "call":
+        return call
+    return None
+
+
+def call(mut cx: Cx, op: Op) raises Unlowered:
+    """`%r, %s = call @f %a, %b`."""
+    var target = callee(op)
+    if not target:
+        raise Unlowered.why("call names its callee by one symbol")
+    var name = target.value()
+    var args = List[Arg](capacity=len(op.operands) + 1)
+    for x in op.operands:
+        var slot = cx.slot(x)
+        args.append(Arg(slot, cx.class_(x)))
+    var classes = List[Class](capacity=len(op.results))
+    var into = List[Mem](capacity=len(op.results))
+    for d in op.results:
+        classes.append(cx.class_(d.name))
+        into.extend(cx.eightbytes(d.name))
+    var layout: Layout
+    try:
+        layout = Layout.of_classes(classes)
+    except e:
+        raise why(e)
+    var area: Optional[Area] = None
+    if layout.in_memory():
+        area = cx.frame.result_area()
+        if not area:
+            raise Unlowered.why("the frame has no result area for the call")
+    # The area's address is the call's first argument, of one eightbyte.
+    if area:
+        args.insert(0, Arg(area.value().address, Class.Int))
+        layout.pass_area(cx.asm, area.value())
+    var outgoing: UInt64
+    try:
+        outgoing = abi.call(cx.asm, name, args)
+        layout.receive(cx.asm, area, into)
+    except e:
+        raise why(e)
+    var index = cx.callees[].get(name)
+    if index:
+        cx.stack.calls.append((index.value(), outgoing))

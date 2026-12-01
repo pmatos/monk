@@ -1,0 +1,184 @@
+"""How a monk function looks from outside (ADR-2026-10-30-1232): its symbol
+in the object file, where its arguments arrive and, in `results`, where its
+results go (ADR-2026-10-30-1232), by the System V AMD64 calling convention.
+An `i128` passes as two eightbytes
+(`docs/decisions/x86-64-backend-abi.md#arguments`), and an `f32` or `f64`
+in an SSE register
+(`docs/decisions/x86-64-backend-abi.md#floats-in-sse-registers`);
+`layout` says where each one goes. The port of funk's `abi.rs`.
+"""
+
+from monk_ir.ir.names import is_word
+
+from monk_x86_64.abi.layout import layout
+from monk_x86_64.abi.regs import arg_regs
+from monk_x86_64.asm import Asm, Mem
+from monk_x86_64.width import Class
+
+
+@fieldwise_init
+struct Arg(Copyable, Equatable, ImplicitlyCopyable, Movable):
+    """An argument of a monk call: the slot that holds it, relative to
+    `%rbp`, and its class: a pair for an `i128`, whose high half is in the
+    slot above (`Mem.high`), SSE for a float, and one INTEGER eightbyte for
+    any other value."""
+
+    var slot: Mem
+    """The slot that holds the argument, or its low half."""
+    var class_: Class
+    """The argument's class."""
+
+
+def receive(mut asm: Asm, args: List[Arg], hidden: Optional[Mem]) raises Int:
+    """Stores a function's incoming arguments in their frame slots after the
+    standard prologue has established `%rbp`. `args` gives the declared
+    parameters in order, each of its class. `hidden` is the slot
+    for the result-area address, when results return in memory; it arrives
+    first, in `%rdi`, and shifts the parameters along the shared layout.
+
+    Every eightbyte is stored as it arrives, without extension, low half
+    first for an `i128`. Stack arguments are read above the saved `%rbp`
+    and return address, through `%rax`; `%rsp` does not change.
+    Destination slots must be valid frame slots. An unencodable incoming
+    stack offset raises the zero-based index into `args` for the caller's
+    diagnostic; earlier stores remain in `asm`."""
+    var skip = 1 if hidden else 0
+    var arg_classes = List[Class](capacity=len(args))
+    for a in args:
+        arg_classes.append(a.class_)
+    var incoming = layout(passed(skip, arg_classes))
+    if hidden:
+        asm.ins("movq", String(arg_regs()[0].q(), ", ", hidden.value()))
+    for i in range(len(args)):
+        ref locs = incoming.args[i + skip]
+        var tos = [args[i].slot, args[i].slot.high()]
+        for k in range(min(len(locs), 2)):
+            var to = tos[k]
+            match locs[k]:
+                case .reg(r):
+                    asm.ins("movq", String(r.q(), ", ", to))
+                case .xmm(n):
+                    asm.ins("movq", String("%xmm", n, ", ", to))
+                case .stack(at):
+                    var off = stack_arg_offset(UInt(at))
+                    if not off:
+                        raise i
+                    asm.ins("movq", String(Mem(off.value()), ", %rax"))
+                    asm.ins("movq", String("%rax, ", to))
+
+
+def call(mut asm: Asm, callee: String, args: List[Arg]) raises -> UInt64:
+    """Emits a complete outgoing call to the monk function `callee`, given
+    its raw koan name and its arguments in parameter order. `%rsp` must be
+    16-byte aligned.
+
+    Arguments pass as their slots hold them, without extension, where
+    `layout` puts them: the eightbytes on the stack are pushed from the
+    top down, a hole of padding as a `subq`, then the registers are loaded.
+    When the results go in memory, the first argument is the address of the
+    result area, of one eightbyte (ADR-2026-10-30-1232). The call restores
+    `%rsp` and leaves the results where `results` puts them. The returned
+    byte count is its peak outgoing argument space, padding included, but
+    not the return address: entry stack reservation accounts for that
+    separately. A size error appends no assembly.
+
+    This owns placement and accounting for both koan calls and executable
+    entry code
+    (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-funk-calls`)."""
+    var classes = List[Class](capacity=len(args))
+    for a in args:
+        classes.append(a.class_)
+    var l = layout(classes)
+    var counted = outgoing_bytes(UInt(l.stack))
+    if not counted:
+        raise Error(
+            "the call passes more arguments on the stack than 2 GiB holds"
+        )
+    var bytes = counted.value()
+    var stack = List[Optional[Mem]](length=l.stack // 8, fill=None)
+    var regs = List[Tuple[String, Mem]]()
+    for i in range(len(args)):
+        ref locs = l.args[i]
+        var slots = [args[i].slot, args[i].slot.high()]
+        for k in range(min(len(locs), 2)):
+            var slot = slots[k]
+            match locs[k]:
+                case .stack(at):
+                    stack[at // 8] = slot
+                case .reg(r):
+                    regs.append((r.q(), slot))
+                case .xmm(n):
+                    regs.append((String("%xmm", n), slot))
+    var hole = 0
+    for j in range(len(stack) - 1, -1, -1):
+        if not stack[j]:
+            hole += 8
+            continue
+        if hole > 0:
+            asm.ins("subq", String("$", hole, ", %rsp"))
+            hole = 0
+        asm.ins("pushq", String(stack[j].value()))
+    for r in regs:
+        asm.ins("movq", String(r[1], ", ", r[0]))
+    asm.ins("call", symbol(callee))
+    if bytes > 0:
+        asm.ins("addq", String("$", bytes, ", %rsp"))
+    return UInt64(bytes)
+
+
+def passed(hidden: Int, args: List[Class]) -> List[Class]:
+    """The class of each argument of a call, in the order that `layout`
+    places them: `hidden` arguments of one INTEGER eightbyte first, which
+    is the address of the result area when the results go in memory
+    (`results.Layout.hidden_arguments`, ADR-2026-10-30-1232), then each
+    of `args`. The address takes `%rdi`, so an `i128` argument looks for
+    its pair of registers from `%rsi` on. The callee's prologue reads its
+    incoming arguments by this; `call` gets the address as its first
+    `Arg`."""
+    var out = List[Class](capacity=hidden + len(args))
+    for _ in range(hidden):
+        out.append(Class.Int)
+    for c in args:
+        out.append(c)
+    return out^
+
+
+def outgoing_bytes(bytes: UInt) -> Optional[Int32]:
+    """The padded outgoing area of `bytes` must fit the signed immediate of
+    `addq`."""
+    if bytes > UInt(Int32.max):
+        return None
+    return Int32(bytes)
+
+
+def stack_arg_offset(at: UInt) -> Optional[Int32]:
+    """The offset from `%rbp`, after the standard prologue, of the
+    eightbyte of an argument that the caller put `at` bytes above `%rsp`
+    at the call (`Loc.stack`). The return address is at `8(%rbp)`, and the
+    stack arguments start at `16(%rbp)`."""
+    if at > UInt(Int32.max) - 16:
+        return None
+    return Int32(at) + 16
+
+
+def symbol(name: String) -> String:
+    """The symbol of the koan function `name` in the object file.
+
+    A word that starts with a letter is its own symbol: letters, digits,
+    `_` and `.`, as koan writes it unquoted. Any other name becomes
+    `__funk_sym_` followed by its UTF-8 bytes in lower-case hexadecimal.
+    That includes every name that starts with `_`, which C reserves for its
+    implementation and which the toolchain uses: `ld` defines `_end` and
+    `__bss_start` itself, and `as` treats `_GLOBAL_OFFSET_TABLE_` apart.
+    So the mapping is one-to-one, no symbol it gives collides with the
+    toolchain's or with the runtime's `__funk` symbols, and GNU `as` and
+    the ELF symbol table take each one as it is. The prefix is funk's, so
+    that monk's assembly is funk's, byte for byte."""
+    if is_word(name) and not name.startswith("_"):
+        return name
+    var out = String("__funk_sym_")
+    var digits = "0123456789abcdef"
+    for b in name.as_bytes():
+        out += String(digits[byte=Int(b >> 4)])
+        out += String(digits[byte=Int(b & 15)])
+    return out^

@@ -97,7 +97,9 @@ class Unsafe(unittest.TestCase):
 
     def test_libc_exemption_is_one_file(self):
         src = 'var n = external_call["dup", Int](x)\n'
+        self.assertEqual(c.LIBC, "src/monk_sys/libc.mojo")
         self.assertEqual(lines(c.unsafe("src/monk/other.mojo", src)), [1])
+        self.assertEqual(lines(c.unsafe("src/monk/libc.mojo", src)), [1])
 
 
 class Repo(unittest.TestCase):
