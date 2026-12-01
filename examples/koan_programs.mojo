@@ -1,0 +1,71 @@
+"""Writes what the differential harness runs (pmatos/funk#165): for each
+seed, `programs/program-SEED.koan` and its runs,
+`programs/program-SEED.toml`, and a random text for `koan-ref fmt`,
+`texts/soup-SEED.koan`.
+
+The port of funk's example `fir_programs`.
+
+Usage: `koan_programs OUT_DIR FIRST COUNT [SEED...]`
+
+The seeds are FIRST to FIRST + COUNT - 1, and each SEED.
+"""
+
+from monk_ir.generate.program import program
+from monk_ir.generate.rng import Rng
+from monk_ir.generate.soup import random_bytes, token_soup
+from monk_ir.text.printer import print_module
+
+from files import args, fail, join, make_dir, parse_u64, write_file
+
+
+def seed(s: String) raises -> UInt64:
+    """`s` as a seed, or raises why it is not one."""
+    guard case .Some(n) = parse_u64(s) else:
+        raise Error(String(s, " is not a seed"))
+    return n
+
+
+def write_seed(programs: String, texts: String, s: UInt64) raises:
+    """Writes the program, its runs and the random text of the seed `s`."""
+    var rng = Rng(s)
+    var p = program(rng)
+    var stem = join(programs, String("program-", s))
+    write_file(stem + ".koan", print_module(p.module).as_bytes())
+    write_file(stem + ".toml", p.sidecar().as_bytes())
+    var soup_rng = Rng(s)
+    var text: List[Byte]
+    if soup_rng.one_in(2):
+        text = List[Byte](token_soup(soup_rng).as_bytes())
+    else:
+        text = random_bytes(soup_rng)
+    write_file(join(texts, String("soup-", s, ".koan")), Span(text))
+
+
+def run(argv: List[String]) raises:
+    """Writes the programs and texts, or raises the message of what stops
+    it."""
+    if len(argv) < 3:
+        raise Error("usage: koan_programs OUT_DIR FIRST COUNT [SEED...]")
+    var first = seed(argv[1])
+    var count = seed(argv[2])
+    var extra = List[UInt64]()
+    for i in range(3, len(argv)):
+        extra.append(seed(argv[i]))
+    var programs = join(argv[0], "programs")
+    var texts = join(argv[0], "texts")
+    make_dir(programs)
+    make_dir(texts)
+    var end = first + count if count <= UInt64.max - first else UInt64.max
+    var s = first
+    while s < end:
+        write_seed(programs, texts, s)
+        s += 1
+    for e in extra:
+        write_seed(programs, texts, e)
+
+
+def main():
+    try:
+        run(args())
+    except e:
+        fail("koan_programs", String(e))

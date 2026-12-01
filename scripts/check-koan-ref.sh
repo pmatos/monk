@@ -28,13 +28,15 @@
 #               a million entries and a fused location of a million
 #               references (pmatos/funk#136). check-koan-ref-run.sh checks koan-ref run,
 #               and check-koan-ref-world.sh koan-ref run --world.
-#   round-trip  Rust prints every text of tests/koan/ and modules from its
-#               generator; koan-ref parses and reprints each one, and the
-#               bytes must match. koan-ref validate accepts each one: the
-#               generator makes valid modules, which monk verify accepts.
-#               Rust also prints well-formed modules that validation
-#               mostly rejects (pmatos/funk#146); koan-ref fmt reprints each one, with
-#               no validation first, and the bytes must match.
+#   round-trip  monk prints every text of tests/koan/ and modules from its
+#               generator, through examples/koan_texts.mojo; koan-ref parses
+#               and reprints each one, and the bytes must match. koan-ref
+#               validate accepts each one: the generator makes valid modules,
+#               which monk verify accepts. monk also prints well-formed
+#               modules that validation mostly rejects
+#               (examples/koan_wellformed_texts.mojo, pmatos/funk#146);
+#               koan-ref fmt reprints each one, with no validation first, and
+#               the bytes must match.
 set -euo pipefail
 
 if [[ $# -ne 1 || ( "$1" != test && "$1" != round-trip ) ]]; then
@@ -45,13 +47,16 @@ fi
 repo_root=$(git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)
 cd "$repo_root"
 
-# koan-ref and cargo run code from this repository; keep CI tokens away.
+# koan-ref and the programs that print the texts run code from this
+# repository; keep CI tokens away.
 unset GH_TOKEN GITHUB_TOKEN
 
 if [[ "$1" == round-trip ]]; then
-    # Before the Lean build, so that a missing cargo fails at once.
-    # shellcheck source=scripts/rust-env.sh
-    source scripts/rust-env.sh
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    # Before the Lean build, so that a missing uv or Mojo fails at once.
+    scripts/build-monk.sh --example koan_texts "$work/koan_texts"
+    scripts/build-monk.sh --example koan_wellformed_texts "$work/koan_wellformed_texts"
 fi
 
 # The only way to run Lake here: under the guards of ADR-2026-10-29-2135.
@@ -324,11 +329,10 @@ case "$1" in
         exit "$status"
         ;;
     round-trip)
-        out=$(mktemp -d)
-        trap 'rm -rf "$out"' EXIT
-        cargo run --quiet --locked -p monk-ir --example koan_texts -- "$out"
+        out=$work/texts
+        "$work/koan_texts" "$out"
         if ! "$koan_ref" fmt --check "$out"/*.koan; then
-            echo "koan-ref does not print the texts above as Rust prints them" >&2
+            echo "koan-ref does not print the texts above as monk prints them" >&2
             exit 1
         fi
         if ! verdicts=$("$koan_ref" validate "$out"/*.koan); then
@@ -336,16 +340,16 @@ case "$1" in
             echo "koan-ref validate rejects the texts above, which monk verify accepts" >&2
             exit 1
         fi
-        cargo run --quiet --locked -p monk-ir --example koan_wellformed_texts -- "$out/wellformed"
+        "$work/koan_wellformed_texts" "$out/wellformed"
         if ! "$koan_ref" fmt --check "$out"/wellformed/*.koan; then
-            echo "koan-ref does not print the well-formed texts above as Rust prints them" >&2
+            echo "koan-ref does not print the well-formed texts above as monk prints them" >&2
             exit 1
         fi
         if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             texts=("$out"/*.koan)
             made=$(find "$out" -name 'generated-*.koan' | wc -l)
             wellformed=("$out"/wellformed/*.koan)
-            python3 -I scripts/suite_summary.py counts "Texts that Rust prints and Lean reprints" \
+            python3 -I scripts/suite_summary.py counts "Texts that monk prints and Lean reprints" \
                 "texts=${#texts[@]}" "from tests/koan/=$((${#texts[@]} - made))" \
                 "from the generator=$made" "reprinted byte for byte=${#texts[@]}" \
                 "accepted by koan-ref validate=${#texts[@]}" \

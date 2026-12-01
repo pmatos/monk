@@ -1,21 +1,36 @@
 #!/bin/sh
-# Builds the monk executable into the path given as the only argument.
+# Builds the monk executable into the path given as the last argument, or,
+# with --example NAME, the program examples/NAME.mojo: one of the programs
+# that print what the cross-language hooks check (scripts/check-koan-ref.sh,
+# check-harness.sh and check-random-programs.sh).
 #
 # The sources are the packages under src/ of the checkout that holds this
 # script, and its entry point, src/main.mojo; MONK_SRC names another
 # directory of them. uv runs from the checkout, or from MONK_PROJECT, the
-# directory of monk's pyproject.toml.
+# directory of monk's pyproject.toml. An example reads tests/koan/ of the
+# checkout, whose root it gets at build time as MONK_ROOT.
 set -eu
-if [ "$#" -ne 1 ]; then
-    echo "usage: $0 OUTPUT" >&2
+usage() {
+    echo "usage: $0 [--example NAME] OUTPUT" >&2
     exit 2
-fi
+}
 root=$(cd "$(dirname "$0")/.." && pwd)
 src=${MONK_SRC:-$root/src}
 project=${MONK_PROJECT:-$root}
+main=$src/main.mojo
+if [ "${1-}" = --example ]; then
+    [ "$#" -eq 3 ] || usage
+    case $2 in
+    "" | */* | .*) usage ;;
+    esac
+    main=$root/examples/$2.mojo
+    shift 2
+fi
+[ "$#" -eq 1 ] || usage
 case $1 in
 /*) output=$1 ;;
 *) output=$(pwd)/$1 ;;
 esac
 cd "$project"
-exec uv run --locked --group mojo mojo build --Werror -I "$src" -o "$output" "$src/main.mojo"
+exec uv run --locked --group mojo mojo build --Werror -I "$src" \
+    -D MONK_ROOT="$root" -o "$output" "$main"

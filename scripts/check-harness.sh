@@ -3,7 +3,8 @@
 # (pmatos/funk#13, docs/decisions/testing-and-harness.md#the-harness-program):
 # the one command for the whole corpus. The pre-commit hook koan-harness
 # calls it, locally and in CI. It builds koan-ref (build-spec.sh --lean) and
-# monk, has monk-ir's generator print its modules, and runs
+# monk (build-monk.sh), has monk_ir's generator print its modules through
+# examples/koan_texts.mojo, and runs
 # scripts/harness/main.py, which checks that monk verify and koan-ref validate
 # give every text the same verdict, and runs every test of the corpus on
 # koan-ref and as native code. Then scripts/harness/check_invalid.py runs the
@@ -26,30 +27,28 @@ fi
 repo_root=$(git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)
 cd "$repo_root"
 
-# koan-ref, cargo and native code run code from this repository; keep CI
+# koan-ref, monk and native code run code from this repository; keep CI
 # tokens away.
 unset GH_TOKEN GITHUB_TOKEN
 
-# Before the Lean build, so that a missing cargo or Python fails at once.
-# shellcheck source=scripts/rust-env.sh
-source scripts/rust-env.sh
+# Before the Lean build, so that a missing Python fails at once.
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
     echo "The harness needs Python 3.11 or later, for tomllib." >&2
     exit 1
 fi
 
 # The only way to run Lake here: under the guards of ADR-2026-10-29-2135.
-scripts/build-spec.sh --lean
-cargo build --quiet --locked -p monk
-target_dir=$(cargo metadata --format-version 1 --no-deps --locked |
-    python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
-
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cargo run --quiet --locked -p monk-ir --example koan_texts -- "$tmp/generated"
+monk=$tmp/monk
+
+scripts/build-spec.sh --lean
+scripts/build-monk.sh "$monk"
+scripts/build-monk.sh --example koan_texts "$tmp/koan_texts"
+"$tmp/koan_texts" "$tmp/generated"
 
 status=0
-harness=(python3 scripts/harness/main.py --monk "$target_dir/debug/monk"
+harness=(python3 scripts/harness/main.py --monk "$monk"
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref"
     --generated "$tmp/generated" tests/koan)
 if [[ -z "${GITHUB_STEP_SUMMARY:-}" ]]; then
@@ -58,7 +57,7 @@ else
     "${harness[@]}" | tee "$tmp/harness.out" || status=$?
 fi
 invalid=0
-python3 scripts/harness/check_invalid.py --monk "$target_dir/debug/monk" \
+python3 scripts/harness/check_invalid.py --monk "$monk" \
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" || invalid=$?
 testfloat=0
 python3 scripts/harness/testfloat.py \

@@ -108,6 +108,48 @@ repos:
         stages: [pre-commit]
         pass_filenames: false
         files: ^(lean/|tests/koan/|scripts/(build-spec|check-koan-ref(-run|-deep|-world)?)\.sh$)
+      # The programs of examples/ print the texts and programs that the next
+      # four hooks check; build-monk.sh builds them, and monk, with the
+      # pinned Mojo, which uv installs on first use.
+      - id: koan-round-trip
+        name: Lean reprints the texts that monk prints, byte for byte
+        entry: scripts/check-koan-ref.sh
+        args: [round-trip]
+        language: unsupported_script
+        stages: [pre-commit]
+        pass_filenames: false
+        files: ^(lean/|src/|examples/|tests/koan/|pyproject\.toml$|uv\.lock$|scripts/(build-spec|build-monk|check-koan-ref)\.sh$)
+      # The differential harness
+      # (docs/decisions/testing-and-harness.md#the-harness-program): monk verify
+      # and koan-ref validate give every text of tests/koan/ and every generated
+      # module the same verdict, and native code refines koan-ref on every
+      # test. It needs elan, uv, GNU as and ld, gcc and make.
+      - id: koan-harness
+        name: koan-ref and native code agree on the corpus (the differential harness)
+        entry: scripts/check-harness.sh
+        language: unsupported_script
+        stages: [pre-commit]
+        pass_filenames: false
+        files: ^(lean/|src/|examples/|tests/koan/|pyproject\.toml$|uv\.lock$|scripts/(build-spec\.sh$|build-monk\.sh$|check-harness\.sh$|harness/))
+      # Generated programs on koan-ref and as native code, and random texts
+      # through koan-ref fmt (ADR-2026-11-08-2115), on fixed seeds.
+      - id: koan-random
+        name: koan-ref and native code agree on generated programs
+        entry: scripts/check-random-programs.sh
+        language: unsupported_script
+        stages: [pre-commit]
+        pass_filenames: false
+        files: ^(lean/|src/|examples/|pyproject\.toml$|uv\.lock$|scripts/(build-spec\.sh$|build-monk\.sh$|check-random-programs\.sh$|harness/))
+      # The same script with fresh seeds. Only the nightly workflow runs it
+      # (ADR-2026-11-08-2116,
+      # docs/decisions/testing-and-harness-generated.md#fuzzing).
+      - id: koan-random-nightly
+        name: koan-ref and native code agree on fresh generated programs
+        entry: scripts/check-random-programs.sh --fresh 10000
+        language: unsupported_script
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
       - id: koan-harness-test
         name: The differential harness passes its tests
         entry: python scripts/run_unittests.py koan-harness-test -m unittest discover -s scripts/harness -p test_*.py
@@ -172,12 +214,12 @@ repos:
         language: unsupported_script
         files: \.mojo$
       - id: mojo-build
-        name: Each package in src/ builds with warnings as errors
+        name: Each package in src/, and each program of examples/, builds with warnings as errors
         entry: scripts/check-mojo.sh build
         language: unsupported_script
         stages: [pre-commit]
         pass_filenames: false
-        files: ^(src/|scripts/check-mojo\.sh$|pyproject\.toml$|uv\.lock$)
+        files: ^(src/|examples/|scripts/(check-mojo|build-monk)\.sh$|pyproject\.toml$|uv\.lock$)
       - id: mojo-test
         name: monk's Mojo tests pass
         entry: scripts/check-mojo.sh test
@@ -201,18 +243,18 @@ repos:
         name: monk's Mojo code holds no placeholder or debug print
         entry: python scripts/check_mojo_code.py placeholders
         language: python
-        files: ^(src|tests)/.*\.mojo$
+        files: ^(src|tests|examples)/.*\.mojo$
       - id: mojo-unsafe
         name: monk's Mojo code is safe, but where it wraps libc
         entry: python scripts/check_mojo_code.py unsafe
         language: python
-        files: ^(src|tests)/.*\.mojo$
+        files: ^(src|tests|examples)/.*\.mojo$
       - id: mojo-code-test
         name: The Mojo code checks pass their tests
         entry: python scripts/run_unittests.py mojo-code-test scripts/test_check_mojo_code.py
         language: python
         pass_filenames: false
-        files: ^((src|tests)/.*\.mojo|scripts/((test_)?check_mojo_code|run_unittests)\.py)$
+        files: ^((src|tests|examples)/.*\.mojo|scripts/((test_)?check_mojo_code|run_unittests)\.py)$
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
