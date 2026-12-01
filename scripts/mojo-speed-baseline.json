@@ -1,21 +1,21 @@
 {
-  "recorded_on": "arch-linux (local, until CI measures)",
-  "glibc": "glibc 2.44",
-  "valgrind": "valgrind-3.25.1",
+  "recorded_on": "ubuntu-26.04",
+  "glibc": "glibc 2.43",
+  "valgrind": "valgrind-3.26.0",
   "sizes": {
     "adds": 100000,
     "blocks": 20000
   },
   "instructions": {
     "adds": {
-      "fmt": 3193622021,
-      "verify": 4594780917,
-      "build": 6767879543
+      "fmt": 3186871049,
+      "verify": 4586457450,
+      "build": 6757693478
     },
     "blocks": {
-      "fmt": 735511864,
-      "verify": 1119033153,
-      "build": 1626969341
+      "fmt": 731058099,
+      "verify": 1113892000,
+      "build": 1621405529
     }
   }
 }
