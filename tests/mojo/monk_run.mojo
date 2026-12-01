@@ -10,7 +10,7 @@ plays the part of Cargo's `CARGO_TARGET_TMPDIR`.
 from std.os import getenv
 from std.testing import assert_equal
 
-from monk_sys.libc import run_shell
+from monk_sys.libc import getpid, run_shell
 
 comptime SEVEN = (
     "func @seven() -> i32 {\n^entry:\n  %c: i32 = const 7 @0\n  ret %c"
@@ -48,11 +48,13 @@ def monk_bin() raises -> String:
 
 
 def tmp_root() raises -> String:
-    """The directory that the tests write in."""
+    """The directory that the tests write in: one for each process under
+    `MONK_TEST_TMP`, since test files run side by side. Each helper makes
+    the directories that it writes in with `mkdir -p`."""
     var root = getenv("MONK_TEST_TMP")
     if root == "":
         raise Error("set MONK_TEST_TMP to a directory for the tests' files")
-    return root
+    return String(root, "/", getpid())
 
 
 def quote(s: StringSpan) -> String:

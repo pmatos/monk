@@ -11,7 +11,7 @@ the part of Cargo's `CARGO_TARGET_TMPDIR`.
 from std.os import getenv
 
 from monk_ir.ir.module import Module
-from monk_sys.libc import getpid, run_shell
+from monk_sys.libc import run_shell
 from monk_x86_64.build import BuildError, Outputs, build, build_program
 from monk_x86_64.files import read_file
 from monk_x86_64.program import Program
@@ -46,8 +46,7 @@ def run_limited(
     """Runs `exe` with `args` after `sh` sets each of `limits`, such as
     `-s 8192`, and gives what it wrote. The status is the exit status, or
     128 plus the number of the signal that ended the run."""
-    # One directory per process: test files run side by side.
-    var run = String(tmp_root(), "/x86-run-", getpid())
+    var run = String(tmp_root(), "/x86-run")
     shell(String("mkdir -p ", quote(run)))
     var out = String(run, "/stdout")
     var err = String(run, "/stderr")
