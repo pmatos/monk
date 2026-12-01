@@ -32,8 +32,10 @@ fi
 repo_root=$(git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)
 cd "$repo_root"
 
-# shellcheck source=scripts/rust-env.sh
-source scripts/rust-env.sh
+# koan-ref, monk and native code run code from this repository; keep CI
+# tokens away.
+unset GH_TOKEN GITHUB_TOKEN
+
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
     echo "The harness needs Python 3.11 or later, for tomllib." >&2
     exit 1
@@ -59,18 +61,17 @@ else
     mapfile -t extra < <(grep -Ev '^(#|$)' "$seeds_file" || true)
 fi
 
-scripts/build-spec.sh --lean
-cargo build --quiet --locked -p monk
-target_dir=$(cargo metadata --format-version 1 --no-deps --locked |
-    python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
-
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cargo run --quiet --locked -p monk-ir --example koan_programs -- \
-    "$tmp" "$first" "$count" "${extra[@]}"
+monk=$tmp/monk
+
+scripts/build-spec.sh --lean
+scripts/build-monk.sh "$monk"
+scripts/build-monk.sh --example koan_programs "$tmp/koan_programs"
+"$tmp/koan_programs" "$tmp" "$first" "$count" "${extra[@]}"
 
 status=0
-check=(python3 scripts/harness/programs.py --monk "$target_dir/debug/monk"
+check=(python3 scripts/harness/programs.py --monk "$monk"
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref"
     --programs "$tmp/programs" --texts "$tmp/texts")
 "${check[@]}" | tee "$tmp/out" || status=$?

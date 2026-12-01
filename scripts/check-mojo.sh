@@ -6,7 +6,8 @@
 # format FILE...  formats each FILE in place; pre-commit fails the hook when
 #                 a file changes
 # build           precompiles each package in src/, and builds the entry
-#                 point src/main.mojo, with warnings as errors
+#                 point src/main.mojo and each program of examples/, with
+#                 warnings as errors
 # test            runs every tests/mojo/test_*.mojo, MOJO_TEST_JOBS (4) at a
 #                 time, with warnings as errors
 set -euo pipefail
@@ -39,6 +40,10 @@ case "$1" in
         # A package may not hold main(), so the entry point is a file of its own.
         echo "== src/main.mojo"
         "${mojo[@]}" build --Werror -I src -o "$tmp/monk" src/main.mojo
+        for example in examples/koan_*.mojo; do
+            echo "== $example"
+            scripts/build-monk.sh --example "$(basename "$example" .mojo)" "$tmp/example"
+        done
         ;;
     test)
         [[ $# -eq 1 ]] || usage

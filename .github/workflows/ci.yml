@@ -169,8 +169,9 @@ jobs:
         run: elan toolchain install "$(cat lean/lean-toolchain)"
       # A pull request restores lean/ and docs/spec/ as main built them, and
       # Lake rebuilds what changed. main builds from scratch and saves
-      # (ADR-2026-11-12-1430).
-      - name: Restore the Lean builds from main
+      # (ADR-2026-11-12-1430). The cross job runs this step by its anchor.
+      - &lean-build
+        name: Restore the Lean builds from main
         id: lean-build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         env:
@@ -239,13 +240,70 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx --no-build pre-commit@4.6.2 run mojo-speed --all-files --verbose --show-diff-on-failure
 
+  # monk's programs against koan-ref: the round trip, the differential
+  # harness and generated programs. Each hook builds lean/ and monk itself;
+  # uv installs the pinned Mojo on first use.
+  cross:
+    name: Cross-language suite
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      # Copied from the lean job, which saves the elan installer; change
+      # both, and pages.yml, together.
+      - name: Restore the elan installer
+        id: elan-installer
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          ELAN_VERSION: v4.2.4
+          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+        with:
+          path: ${{ runner.temp }}/elan.tar.gz
+          key: elan-installer-${{ runner.os }}-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}
+      - name: Install elan
+        env:
+          ELAN_VERSION: v4.2.4
+          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+        run: scripts/ci-install.sh elan
+      - name: Restore the Lean toolchain and Verso build
+        id: lean-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan/toolchains
+            docs/spec/.lake/packages
+          key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
+      - name: Install the Lean toolchain
+        run: elan toolchain install "$(cat lean/lean-toolchain)"
+      # The lean job's step, by its YAML anchor.
+      - *lean-build
+      - name: Install the assembler, linker, C compiler and make
+        run: |
+          if ! command -v as >/dev/null || ! command -v ld >/dev/null ||
+            ! command -v gcc >/dev/null || ! command -v make >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends binutils gcc make
+          fi
+          as --version
+          ld --version
+          gcc --version
+          make --version
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run koan-round-trip --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run koan-harness --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
+        run: uvx --no-build pre-commit@4.6.2 run koan-random --all-files --verbose --show-diff-on-failure
+
   # The required status check (ADR-2026-10-28-0725). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled
   # or was skipped fails it. The ci-hooks hook checks that it needs every
   # other job.
   pre-commit:
     name: pre-commit
-    needs: [static, lean, mojo]
+    needs: [static, lean, mojo, cross]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     steps:
