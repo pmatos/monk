@@ -2,7 +2,7 @@ import { $, el } from "./dom.js";
 import { lineOf } from "./editor.js";
 
 const NODES = [
-  ["rust", "Rust verifier"],
+  ["monk", "monk verifier"],
   ["lean", "Lean validator"],
   ["round", "Round trip"],
   ["asm", "x86-64"],
@@ -61,14 +61,14 @@ function tool(name, report, lines, goto) {
 
 function roundTrip(r) {
   const words = {
-    same: "Lean reprints Rust's text byte for byte.",
-    differs: "Lean's text differs from Rust's.",
-    rejected: `Lean cannot reprint Rust's text: ${r.why}`,
+    same: "Lean reprints monk's text byte for byte.",
+    differs: "Lean's text differs from monk's.",
+    rejected: `Lean cannot reprint monk's text: ${r.why}`,
     skipped: `No round trip: ${r.why}.`,
   };
   const parts = [el("p", { class: `verdict r-${r.status}` }, words[r.status])];
   if (r.status === "differs") {
-    parts.push(el("pre", { class: "dump" }, `Rust\n${r.rust}\nLean\n${r.lean}`));
+    parts.push(el("pre", { class: "dump" }, `monk\n${r.monk}\nLean\n${r.lean}`));
   }
   return parts;
 }
@@ -81,7 +81,7 @@ export function renderChecks(a, lines, goto) {
     );
   }
   $("checks").replaceChildren(
-    ...tool("Rust", a.rust, lines, goto),
+    ...tool("monk", a.monk, lines, goto),
     ...tool("Lean", a.lean, lines, goto),
     ...roundTrip(a.roundTrip),
     ...notes,
@@ -91,7 +91,7 @@ export function renderChecks(a, lines, goto) {
 export function updateChain(chain, a) {
   const verdicts = { accepted: ["ok", "accepts"], "tool-error": ["warn", "no report"] };
   const accepts = (r) => verdicts[r.verdict] ?? ["bad", "rejects"];
-  chain.set("rust", ...accepts(a.rust));
+  chain.set("monk", ...accepts(a.monk));
   chain.set("lean", ...accepts(a.lean));
   const round = {
     same: ["ok", "same bytes"],
@@ -117,7 +117,7 @@ export function diagnosticMarks(a, lines) {
     }
   };
   add(a.assembly, "warn");
-  add(a.rust, "bad");
+  add(a.monk, "bad");
   add(a.lean, "bad");
   return marks;
 }

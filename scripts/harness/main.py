@@ -5,7 +5,7 @@ of `tests/koan/` on `koan-ref` and as native code from `monk build`.
 Usage: main.py --monk MONK --koan-ref KOAN_REF --generated DIR CORPUS
 
 It checks that `monk verify` and `koan-ref validate` accept every module of
-the corpus and every module in DIR, which holds what Rust printed (the
+the corpus and every module in DIR, which holds what monk printed (the
 `koan_texts` example): the corpus's texts and the generator's modules. It
 checks that they reject every must-reject text with the same verdict. Then
 it runs each test of the corpus, and reports each check as passed, failed
@@ -33,7 +33,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
         "--generated",
         required=True,
         type=Path,
-        help="a directory of .koan modules that Rust printed",
+        help="a directory of .koan modules that monk printed",
     )
     p.add_argument("corpus", type=Path, help="the corpus, tests/koan")
     return p.parse_args(argv)
@@ -54,7 +54,7 @@ def check(args: argparse.Namespace, work: Path, report: Report):
     made = sum(p.name.startswith("generated-") for p in generated)
     report.note(
         f"monk verify and koan-ref validate accept {passed} of the"
-        f" {len(generated)} modules that Rust printed: {made} from its"
+        f" {len(generated)} modules that monk printed: {made} from its"
         f" generator and {len(generated) - made} from the corpus"
     )
     for i, r in enumerate(c.rejects):

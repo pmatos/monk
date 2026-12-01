@@ -85,7 +85,7 @@ def check(fixture: Fixture, monk: str, koan_ref: str) -> str | None:
     why that does not show the invalid verdict, if it does not."""
     root = HERE / "fixtures" / fixture.directory
     with tempfile.TemporaryDirectory(prefix="koan-invalid.") as generated:
-        # The harness also checks the modules that Rust printed, and fails
+        # The harness also checks the modules that monk printed, and fails
         # when there are none. A fixture has none of its own, so its module
         # stands in.
         for module in (root / "canonical").glob("*.koan"):

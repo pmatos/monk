@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Installs rustup or elan in a CI setup step
+# Installs elan in a CI setup step
 # (docs/decisions/process-ci.md#installer-downloads).
-# Usage: scripts/ci-install.sh rustup|elan
-# The step's env pins the installer: RUSTUP_VERSION and RUSTUP_SHA256, or
-# ELAN_VERSION and ELAN_SHA256. The installer is downloaded to RUNNER_TEMP
-# only when the step before restored no copy from the cache, and its SHA-256
-# is checked in either case, before it is used, so a bad cached file fails
-# the step. The tool's directory is appended to GITHUB_PATH.
+# Usage: scripts/ci-install.sh elan
+# The step's env pins the installer: ELAN_VERSION and ELAN_SHA256. The
+# installer is downloaded to RUNNER_TEMP only when the step before restored
+# no copy from the cache, and its SHA-256 is checked in either case, before it
+# is used, so a bad cached file fails the step. The tool's directory is
+# appended to GITHUB_PATH.
 set -euo pipefail
 
 # Downloads URL to FILE unless FILE exists, then checks FILE against SHA256.
@@ -23,13 +23,6 @@ fetch() {
 }
 
 case "${1-}" in
-    rustup)
-        fetch "$RUNNER_TEMP/rustup-init" "$RUSTUP_SHA256" \
-            "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init"
-        chmod +x "$RUNNER_TEMP/rustup-init"
-        "$RUNNER_TEMP/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none
-        echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
-        ;;
     elan)
         fetch "$RUNNER_TEMP/elan.tar.gz" "$ELAN_SHA256" \
             "https://github.com/leanprover/elan/releases/download/$ELAN_VERSION/elan-x86_64-unknown-linux-gnu.tar.gz"
@@ -38,7 +31,7 @@ case "${1-}" in
         echo "$HOME/.elan/bin" >>"$GITHUB_PATH"
         ;;
     *)
-        echo "Usage: $0 rustup|elan" >&2
+        echo "Usage: $0 elan" >&2
         exit 2
         ;;
 esac

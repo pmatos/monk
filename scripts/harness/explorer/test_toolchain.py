@@ -96,11 +96,13 @@ class AnalyzeTest(Stand):
     def test_agreeing_tools_report_every_pane(self):
         a = toolchain(self).analyze(TEXT)
         self.assertIs(a["agreement"]["agree"], True)
+        self.assertEqual(a["monk"]["verdict"], "accepted")
+        self.assertEqual(a["lean"]["verdict"], "accepted")
         self.assertEqual(a["roundTrip"]["status"], "same")
         self.assertEqual(a["assembly"]["text"], "f:\n\tret\n")
         self.assertEqual(a["functions"], [{"name": "@f", "params": ["i8"]}])
 
-    def test_rust_and_lean_disagreeing_is_reported(self):
+    def test_monk_and_lean_disagreeing_is_reported(self):
         rejected = json.dumps(
             {
                 "verdict": "validation-error",
@@ -116,6 +118,8 @@ class AnalyzeTest(Stand):
         self.lean_script(reprint=TEXT + "\n")
         a = toolchain(self).analyze(TEXT)
         self.assertEqual(a["roundTrip"]["status"], "differs")
+        self.assertEqual(a["roundTrip"]["monk"], TEXT)
+        self.assertEqual(a["roundTrip"]["lean"], TEXT + "\n")
 
     def test_a_tool_that_gives_no_report_still_has_a_list_of_diagnostics(self):
         self.lean = self.script("koan-ref-silent", "pass\n")
@@ -134,6 +138,7 @@ class AnalyzeTest(Stand):
         self.monk_script(verify=rejected)
         self.lean_script(validate=rejected)
         a = toolchain(self).analyze("nope")
+        self.assertEqual(a["monk"]["verdict"], "parse-error")
         self.assertEqual(a["assembly"]["verdict"], "skipped")
         self.assertIs(a["agreement"]["agree"], True)
 

@@ -67,7 +67,7 @@ function edited() {
 }
 
 function validatorAlarm({ agree, why }) {
-  if (agree === false) return `Rust and Lean disagree. ${why}.`;
+  if (agree === false) return `monk and Lean disagree. ${why}.`;
   if (agree === null) return `A validator failed. ${why}.`;
   return null;
 }
@@ -81,9 +81,9 @@ function show(a) {
   if (a.assembly.verdict === "accepted") assembly.show(a.assembly.text);
   else assembly.message(assemblyMessage(a));
   $("format").disabled = !(a.format.verdict === "accepted" && !a.format.canonical);
-  runner.setFunctions(a.format.verdict === "accepted" ? a.functions : runner.functions, a.rust.verdict === "accepted" && a.lean.verdict === "accepted");
+  runner.setFunctions(a.format.verdict === "accepted" ? a.functions : runner.functions, a.monk.verdict === "accepted" && a.lean.verdict === "accepted");
   alarm("disagree", validatorAlarm(a.agreement));
-  alarm("round", a.roundTrip.status === "differs" ? "Lean does not reprint Rust's text byte for byte." : null);
+  alarm("round", a.roundTrip.status === "differs" ? "Lean does not reprint monk's text byte for byte." : null);
 }
 
 async function analyze() {
@@ -118,7 +118,7 @@ async function load(group, name) {
 }
 
 async function start() {
-  for (const id of ["rust", "lean", "round", "asm"]) chain.set(id, "idle", "checking");
+  for (const id of ["monk", "lean", "round", "asm"]) chain.set(id, "idle", "checking");
   chain.set("native", "idle", "press Run");
   const groups = await get("/api/examples");
   const select = $("example");

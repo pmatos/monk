@@ -8,8 +8,6 @@ GITHUB_STEP_SUMMARY names, and prints the same counts on standard output,
 which CI's `pre-commit run --verbose` shows in the log.
 
 Usage: python3 -I scripts/suite_summary.py COMMAND ARGS...
-  cargo-test LOG STATUS     the counts in what `cargo test` printed to LOG
-                            before it exited with STATUS
   mojo-test LOG STATUS      the counts in what monk's Mojo test files
                             printed to LOG before the run exited with STATUS
   lean DIR                  the checks that building the Lean package in
@@ -30,9 +28,6 @@ import sys
 from pathlib import Path
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-CARGO_RESULT = re.compile(
-    r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.MULTILINE
-)
 MOJO_RESULT = re.compile(
     r"(\d+) tests run: (\d+) passed , (\d+) failed , (\d+) skipped", re.MULTILINE
 )
@@ -76,17 +71,6 @@ def write(
         print(f"{title}: {label}" + ", ".join(f"{number(v)} {h}" for h, v in cells))
     if note:
         print(f"{title}: {note}")
-
-
-def cargo_test(text: str) -> list[int] | None:
-    """Test runs (one per `test result:` line), tests run, passed, failed
-    and ignored, summed over those lines. A crate's doc-tests can print two:
-    one for the merged doc-tests and one for those that run alone."""
-    found = CARGO_RESULT.findall(ANSI.sub("", text))
-    if not found:
-        return None
-    passed, failed, ignored = (sum(int(r[i]) for r in found) for i in range(3))
-    return [len(found), passed + failed, passed, failed, ignored]
 
 
 def mojo_test(text: str) -> list[int] | None:
@@ -160,15 +144,6 @@ def exited(what: str, status: str) -> str:
 
 def main(argv: list[str]) -> int:
     command, args = (argv[0], argv[1:]) if argv else ("", [])
-    if command == "cargo-test" and len(args) == 2:
-        counts = cargo_test(Path(args[0]).read_text(encoding="utf-8", errors="replace"))
-        header = ["test runs", "tests run", "passed", "failed", "ignored"]
-        note = exited("cargo test", args[1])
-        if counts is None:
-            write("Rust tests (cargo test)", header, [], note or "No test ran.")
-            return 0 if note else 1
-        write("Rust tests (cargo test)", header, [counts], note)
-        return 0
     if command == "mojo-test" and len(args) == 2:
         counts = mojo_test(Path(args[0]).read_text(encoding="utf-8", errors="replace"))
         header = ["test files", "tests run", "passed", "failed", "skipped"]
