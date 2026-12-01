@@ -20,7 +20,7 @@ its command line) and of G0's Lean tests must not:
   `LoadText.lean`, `StoreText.lean`, `RoundingText.lean` and
   `FloatOpText.lean`, but the shared words: `align`, which the data
   layout's generic grammar writes too, and `global` and `const`, a global's
-  item kind and flag (the human's ruling of 2026-11-20, pmatos/funk#237 Q4). The Rust
+  item kind and flag (the human's ruling of 2026-11-20, #49 Q4). The Rust
   side, `crates/monk-ir/tests/g0.rs`, checks the same words.
 
 The same holds of every other dialect in tree, so the same code must not
@@ -56,7 +56,7 @@ CORE_TEXT_PARTS = (
 )
 # The shared words: `align`, which the data layout line writes (the human's
 # ruling of 2026-11-14, pmatos/funk#382), and `global` and `const`, a global's item
-# kind and flag (the human's ruling of 2026-11-20, pmatos/funk#237 Q4).
+# kind and flag (the human's ruling of 2026-11-20, #49 Q4).
 SHARED_WORDS = frozenset({"align", "global", "const"})
 CORE_POISON = "lean/Koan/Core/Poison.lean"
 POISON_DEF = "def Op.poisonClass"

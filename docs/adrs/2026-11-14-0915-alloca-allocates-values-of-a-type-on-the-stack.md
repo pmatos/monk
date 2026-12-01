@@ -42,6 +42,6 @@ of the float's size.
 
 - **Commas between the attributes:** a second attribute grammar for one op.
 - **A count of units:** no type to give a default alignment.
-- **A run-time count:** it needs may-UB for a poison count (pmatos/funk#381).
+- **A run-time count:** it needs may-UB for a poison count (#92).
 - **A bound on the count:** it would not keep an allocation within a
   machine, since one `i16777215` takes 2 MiB.

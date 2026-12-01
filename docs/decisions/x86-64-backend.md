@@ -28,7 +28,7 @@ linear scan is the first. monk writes its own allocator rather than use
 and `monk-codegen`, and the driver `monk` depends on all of them. The human
 ruled this split on 2026-11-12. Rejected: keeping all backend code in the x86
 crate until a second target arrives, which was the M0 rule. Until M2's first
-ticket (pmatos/funk#319) lands, `monk-codegen` and `monk-opt` do not exist yet.
+ticket (#68) lands, `monk-codegen` and `monk-opt` do not exist yet.
 
 Its modules split by responsibility. `asm` writes assembly text. `width` says
 how a value lives in a register. `abi` says how a function looks from outside.
@@ -113,7 +113,7 @@ does the `i128` division, `fma` and remainder routines: a call to a routine of
 the entry file would link with the C library for nothing.
 
 The human ruled on 2026-11-11 (pmatos/funk#274) that M1 links with the host's shared
-glibc. A pinned static musl is filed as pmatos/funk#295. How the runtime starts and exits
+glibc. A pinned static musl is filed as #67. How the runtime starts and exits
 under glibc is on
 [x86-64-backend-executable.md](x86-64-backend-executable.md#the-entry-file-and-its-runtime).
 

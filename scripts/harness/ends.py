@@ -18,7 +18,7 @@ the source's side, shows the source's end in it, as `End.SeenUnder` does
 Ids are the runs' own labels and are never compared, and neither is an
 address. The target may reach more allocations than the source; only those
 the renaming reaches are compared. A path that shows events is not judged
-here yet: pmatos/funk#239 gives an external call its spelling. `native_ends` relates
+here yet: #51 gives an external call its spelling. `native_ends` relates
 a native run's addresses and globals to the source's end through the
 same renaming.
 """
@@ -229,7 +229,7 @@ def _count(items, noun: str) -> str:
 def unjudged(source: End, target: End) -> str | None:
     """Why the harness cannot judge the two ends, so the test proves
     nothing: koan-ref's walk of the memory ran out of steps, or a path shows
-    events, which the harness does not judge yet (pmatos/funk#213, stage 3)."""
+    events, which the harness does not judge yet (#46, stage 3)."""
     if source.memory is None:
         return "koan-ref's walk of the memory an observer reaches ran out of steps"
     if source.trace or target.trace:

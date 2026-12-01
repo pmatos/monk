@@ -27,13 +27,13 @@ Tier: direction; area: semantics
   every op takes a step, a callee gets the steps its caller has left and
   gives back the rest, and the recursion is well-founded on the budget. Fuel
   must not change what a program means, nor any result of `koan-ref`.
-- **A callee picked when the op runs** (pmatos/funk#235). The op's rule maps its
+- **A callee picked when the op runs** (#48). The op's rule maps its
   operands to a symbol, or is UB, given the module's test of which symbols
   take the call's types; the call then runs like a direct call on the
-  operands but the first (ruled 2026-11-19, pmatos/funk#235 Q2). Its step count is
+  operands but the first (ruled 2026-11-19, #48 Q2). Its step count is
   on the area page.
 - **A call to a declaration** goes to the external-call rule, a part of the
-  semantics of its own (ruled 2026-11-21, pmatos/funk#239 Q1).
+  semantics of its own (ruled 2026-11-21, #51 Q1).
 
 This is S7 of the koan v0 decision record, agreed on 2026-10-29 (pmatos/funk#5). The
 human chose koan's own calculus on 2026-10-29 (PR pmatos/funk#27), and ruled on
@@ -59,8 +59,8 @@ it. Lean is both. A Lean function must terminate, and koan programs may loop.
 - **Fuel in a state monad, or a call effect on the monad.** Fuel
   monotonicity would be about the wrong counter, and the set monad has no
   module.
-- **A separate op, `call_extern`,** which an indirect call (pmatos/funk#235) could
+- **A separate op, `call_extern`,** which an indirect call (#48) could
   not use.
 - **The interpreter resolving pointers itself, or a chain of fixed calls,**
-  for an indirect call (pmatos/funk#235 Q2): the first needs UB of the interpreter's
+  for an indirect call (#48 Q2): the first needs UB of the interpreter's
   own, the second makes an op's meaning depend on the whole table.

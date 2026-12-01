@@ -9,7 +9,7 @@ Tier: direction; area: semantics
   kind `function`: one per function of a table, in memory 0, with no
   units, made when a run starts and live for the whole run. A load or a
   store through it is UB. `ptr_expose` and comparison work as for data.
-  The human ruled this on 2026-11-19, on pmatos/funk#235 (Q1).
+  The human ruled this on 2026-11-19, on #48 (Q1).
 - **The run's start.** Memory 0 starts with the table's globals of memory
   0 (ADR-2026-11-19-0124), then one constant allocation, aligned to 1, for
   each function of the table, in the table's order.

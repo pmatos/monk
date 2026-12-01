@@ -85,8 +85,8 @@ changes, `fcmp`, the three ops of float arithmetic, the two bit casts, the
 two conversions from integers, `sitofp` and `uitofp`, the two conversions
 between formats, `fpext` and `fptrunc` (ADR-2026-11-09-1549), the pointer
 offset `ptradd` (ADR-2026-11-13-0251), the field address `fieldaddr`
-(pmatos/funk#236), the address of a global `globaladdr`, which has no operands (pmatos/funk#237),
-the address of a function `funcaddr`, which has none either (pmatos/funk#235),
+(pmatos/funk#236), the address of a global `globaladdr`, which has no operands (#49),
+the address of a function `funcaddr`, which has none either (#48),
 the two conversions to integers,
 `fptosi` and `fptoui`, the stack allocation `alloca`, which has no operands
 (ADR-2026-11-14-0915), `load`, which is UB on a poison pointer, as some

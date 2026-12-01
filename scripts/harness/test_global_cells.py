@@ -1,4 +1,4 @@
-"""Tests of the cell of the address of a global `globaladdr` (pmatos/funk#237)."""
+"""Tests of the cell of the address of a global `globaladdr` (#49)."""
 
 import unittest
 

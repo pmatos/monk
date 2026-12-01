@@ -27,13 +27,13 @@ a call's callee is not part of its cell. Its cells are at the side's field
 widths, `cells.FIELD_DIFFERENTIAL` and `cells.FIELD_INTERPRETER`: the
 backend lowers an index of each width it lowers (stage 4 of pmatos/funk#236).
 
-The address of a global `globaladdr` (pmatos/funk#237) is one cell, whatever its
+The address of a global `globaladdr` (#49) is one cell, whatever its
 global and its memory, as a call's callee is not part of its cell. Both
-sides have it: the backend lowers it as `leaq g(%rip)` (stage 3 of pmatos/funk#237).
+sides have it: the backend lowers it as `leaq g(%rip)` (stage 3 of #49).
 
-The address of a function `funcaddr` (pmatos/funk#235) is one cell too, whatever its
+The address of a function `funcaddr` (#48) is one cell too, whatever its
 function and its memory. Only the interpreter-only side has it until the
-backend lowers it (stage 4 of pmatos/funk#235).
+backend lowers it (stage 4 of #48).
 """
 
 from cell_types import Cell, CellError, Row, Table, is_pointer
@@ -44,10 +44,10 @@ POINTER_OPS = ("ptradd", "alloca", "load", "store")
 # The field address, and its table of cells (pmatos/funk#236).
 FIELD_ADDR = "fieldaddr"
 FIELDS = "fields"
-# The address of a global, and its table of one cell (pmatos/funk#237).
+# The address of a global, and its table of one cell (#49).
 GLOBAL_ADDR = "globaladdr"
 GLOBALS = "globals"
-# The address of a function, and its table of one cell (pmatos/funk#235).
+# The address of a function, and its table of one cell (#48).
 FUNC_ADDR = "funcaddr"
 FUNCTIONS = "functions"
 # The column of the pointer cells of `alloca`, `load` and `store`.

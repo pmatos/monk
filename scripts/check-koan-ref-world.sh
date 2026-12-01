@@ -103,7 +103,7 @@ fi
 # The memory an observer reaches is walked with no stack per allocation: a
 # chain of 10,000 work-group allocations, each holding a pointer into the
 # one before it, on a 256 KiB stack. The walk reaches them from the last.
-# Memory 0 starts with @chain's own allocation (pmatos/funk#235), so the work-group
+# Memory 0 starts with @chain's own allocation (#48), so the work-group
 # allocations take the ids from 1.
 n=10000
 {

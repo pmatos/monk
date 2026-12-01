@@ -45,17 +45,17 @@ an initializer no larger than its size. The spec, `koan-ref fmt` and
 `validate`, and `monk-ir` read, print and check globals, a run starts
 with them, and the op `globaladdr` gives a global's address (below); the
 backend places them in `.rodata`, `.data` or `.bss` and lowers the op
-(pmatos/funk#237 stage 3,
+(#49 stage 3,
 [x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md#globals)).
 The words `global` and `const` are ADR-2026-11-09-1546's: the human ruled
-on 2026-11-20 (pmatos/funk#237 Q4) that a global keeps them, and that the G0 check, on
+on 2026-11-20 (#49 Q4) that a global keeps them, and that the G0 check, on
 the Lean and the Rust side, lists both with `align` among the words generic
 code shares with the core, since the core's text writes them too
 (`alloca`'s kind `global`, the op `const`). Rejected: `data` and
 `constant`, which stage 1 shipped so that no check changed, but which are
 not what the ADR and its readers call a global. A global's allocation keeps
 the kind `global`; a function's address is an allocation of kind `function`
-(the human's ruling of 2026-11-19 on pmatos/funk#235), so `addr(@f)` waits until runs
+(the human's ruling of 2026-11-19 on #48), so `addr(@f)` waits until runs
 make those. Rejected:
 units and relocations at explicit offsets, two parts that must agree.
 
@@ -74,19 +74,19 @@ huge global, which validation accepts up to `2^64 - 1` units, builds all
 its units, as `alloca` of a huge count does.
 
 - A global's units past its initializer hold zeros when the run starts. The
-  human ruled this on 2026-11-20 (pmatos/funk#237 Q1). Rejected: poison, as fresh
+  human ruled this on 2026-11-20 (#49 Q1). Rejected: poison, as fresh
   memory holds, which would make a frontend spell out C's zeros and let
   `koan-ref` and `.bss` disagree; and an initializer that must cover the whole
   size, which the issue does not ask.
 - A write to a constant global is UB when it runs: its block is constant, and
   a store to a constant block faults, after the access's own faults and
   before a misaligned one. Copies, moves and fills reach it through the same
-  store. The human ruled this on 2026-11-20 (pmatos/funk#237 Q2). Rejected: the verifier
+  store. The human ruled this on 2026-11-20 (#49 Q2). Rejected: the verifier
   rejecting a store whose pointer is a constant global's address, which
   catches only the writes it can see.
 - A run holds the globals of its own function's table only: a host
   function's run holds the host's, and a kernel's run its device module's.
-  The human ruled this on 2026-11-20 (pmatos/funk#237 Q3). Rejected: every table's
+  The human ruled this on 2026-11-20 (#49 Q3). Rejected: every table's
   globals in every run, unused allocations that the run cannot name, which
   an observer of exposed or exported memory would still see.
 
@@ -101,7 +101,7 @@ the pmatos/funk#384 ones and their `CoreGpu` counterparts included, keep their
 statements: they hold for every record of the items. A function's address
 is another starting allocation, of the kind `function`, after the globals
 of memory 0 ([semantics-m1-functions.md](semantics-m1-functions.md)). This
-is the agent's design for pmatos/funk#237, not a ruling. Rejected: a start given to
+is the agent's design for #49, not a ruling. Rejected: a start given to
 each run as an argument, which would change the statements of the
 guarantees.
 
@@ -129,7 +129,7 @@ the op is never UB and never gives poison for every record, and its laws,
 and the pmatos/funk#384 guarantees, hold with no hypothesis on the record. A store
 through it to a constant global is UB when it runs (Q2 above). Validation
 and the run read a table's globals alike (`RunItems.ofTable_globalMem`).
-This is the agent's design for pmatos/funk#237 stage 2b, not a ruling. Rejected: a
+This is the agent's design for #49 stage 2b, not a ruling. Rejected: a
 poison result for a symbol the record does not place, which would make the
 op one that may give poison for some records, and so break the obligation
 that a pure op makes none for every record.

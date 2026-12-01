@@ -89,9 +89,9 @@ it with deep tail recursion in the corpus. A tail call's effects are those of a
 call, plus control. If the conditions or the promise meet a blocker in
 implementation, ADR-2026-11-09-1553 and this page are edited in place.
 
-The human placed proper tail calls (pmatos/funk#100) in M1 as an explicit marker on
+The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed it on
-2026-11-11, on pmatos/funk#100. Rejected: every call in tail position is proper, as in
+2026-11-11, on #42. Rejected: every call in tail position is proper, as in
 Scheme. Some cannot reuse the frame under System V, so the promise would fail
 silently or force an expensive convention on every call.
 
@@ -105,7 +105,7 @@ on every memory that can have escaped to them. Such a block may also read and
 write the allocation that a pointer operand points into and every allocation
 reachable from it through stored pointers. If a block may write escaped memory,
 as such a block may, its pointer operands escape when it runs. The human ruled
-on 2026-11-15 (pmatos/funk#309, pmatos/funk#240). Passes may rely on a declaration because of its
+on 2026-11-15 (pmatos/funk#309, #52). Passes may rely on a declaration because of its
 proof, and each new op costs one soundness proof per effect it leaves out
 (ADR-2026-11-09-1541).
 

@@ -7,7 +7,7 @@ not. The [README](../README.md#status) lists monk's milestones, and the
 M0 is done. Issue [pmatos/funk#5](https://github.com/pmatos/funk/issues/5) was its
 epic, and it closed on 2026-11-05 with every "Done when" item met. The
 [M0 audit](m0-audit.md) records the evidence. M1 has started, and issue
-[pmatos/funk#177](https://github.com/pmatos/funk/issues/177) is its epic. These parts
+[#44](https://github.com/pmatos/monk/issues/44) is its epic. These parts
 of monk are on `main`:
 
 - The decisions that M0 starts from, each recorded as an ADR.
@@ -190,5 +190,5 @@ of monk are on `main`:
   million ops, and `scripts/check-koan-ref-run.sh` checks `koan-ref run` on a
   loop and a recursion of a million steps.
 
-The open sub-issues of [pmatos/funk#177](https://github.com/pmatos/funk/issues/177) list
+The open sub-issues of [#44](https://github.com/pmatos/monk/issues/44) list
 the parts of M1 that do not exist yet.

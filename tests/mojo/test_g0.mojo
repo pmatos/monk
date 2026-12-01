@@ -277,7 +277,7 @@ def test_a_word_that_names_a_core_op_and_a_generic_term_is_a_core_word() raises:
 
 def test_the_shared_words_are_not_found_and_another_core_op_is() raises:
     """`const` names a core op and `global` an `alloca` kind, and generic
-    code writes them alone as a global's flag and kind (pmatos/funk#237
+    code writes them alone as a global's flag and kind (#49
     Q4): both stay core words, the scan passes them, and `poison` beside
     them is found all the same."""
     var words = core_words()

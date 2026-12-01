@@ -1,5 +1,5 @@
 # Tests of globals-programs.koan: programs over globals, on koan-ref and as
-# native code (pmatos/funk#237 stage 3). The backend places each global in .rodata,
+# native code (#49 stage 3). The backend places each global in .rodata,
 # .data or .bss, an addr piece is a relocation, and globaladdr is an
 # address relative to %rip. @pick follows @picks, a constant, exported
 # table of pointers into @nums at offsets 12, 4 and 0. @nth walks a list

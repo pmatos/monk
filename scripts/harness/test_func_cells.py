@@ -1,4 +1,4 @@
-"""Tests of the cell of the address of a function `funcaddr` (pmatos/funk#235)."""
+"""Tests of the cell of the address of a function `funcaddr` (#48)."""
 
 import unittest
 

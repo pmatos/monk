@@ -1,7 +1,7 @@
-# Tests of funcaddr.koan: the address of a function (pmatos/funk#235 stage 2). A
+# Tests of funcaddr.koan: the address of a function (#48 stage 2). A
 # function's address is an allocation of the kind function, in memory 0,
 # with no units, made when the run starts and live for the whole run (the
-# human's ruling of 2026-11-19 on pmatos/funk#235, Q1). A run starts memory 0 with
+# human's ruling of 2026-11-19 on #48, Q1). A run starts memory 0 with
 # the table's globals, @msg and @tbl at ids 0 and 1, then one allocation
 # for each function of the table in its order, so @inc is 2 and @dec 3.
 # @load_through, @store_through and @moved access a function's allocation,
@@ -13,7 +13,7 @@
 # in a global, and load the one at %i back; @same compares a loaded one
 # with @dec's by their exposed addresses. A run of @dev's function holds
 # its own table's function only, so @k is its memory 0's allocation 0.
-# The backend does not lower funcaddr yet (pmatos/funk#235 stage 4), and monk build
+# The backend does not lower funcaddr yet (#48 stage 4), and monk build
 # builds a module all or nothing, so every test is interpreter-only.
 tests = [
   { func = "@addresses", expect = ["ptr(2, 0)", "ptr(3, 0)"] },

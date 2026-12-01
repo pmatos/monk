@@ -1,4 +1,4 @@
-"""The address of a global `globaladdr` (pmatos/funk#237), on the texts of
+"""The address of a global `globaladdr` (#49), on the texts of
 `lean/KoanTest/GlobalAddr.lean`, so the two parsers read the same op and
 the two validators accept and reject the same uses: the op reads back and
 prints as itself, and validation checks that its symbol names a global of

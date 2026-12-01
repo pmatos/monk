@@ -48,7 +48,7 @@ observer can reach stays invisible, so a store to it can be removed
 Another dialect may add events of its own, such as a device's I/O, since
 observations already come from the dialect (ADR-2026-11-09-1540).
 
-The human ruled on 2026-11-20, on pmatos/funk#239, that an external call's event holds
+The human ruled on 2026-11-20, on #51, that an external call's event holds
 the units reachable from every allocation that escaped earlier, as well as
 those reachable from its pointer arguments: outside code can read memory
 that escaped earlier. Rejected: only the units reachable from its pointer
@@ -90,7 +90,7 @@ pointer operands escape. A pointer passed to an inline assembly block that is
 not observable and may not write escaped memory does not escape, though the
 block may read and write the allocation it points into and every allocation
 reachable from it through stored pointers (ADR-2026-11-09-1541,
-semantics-effects.md). The human ruled this escape rule on 2026-11-15, on pmatos/funk#240.
+semantics-effects.md). The human ruled this escape rule on 2026-11-15, on #52.
 Rejected: only observable blocks make memory escape, though such a block could
 store its operand in escaped memory, where outside code could read it.
 
@@ -141,7 +141,7 @@ These are pmatos/funk#233's choices of form, within the rules above.
   under which the world could tell source and target apart by an id.
 - **Who escapes what.** The layer gives the escape effect; the op that
   hands out an address escapes each allocation it reaches, so an external
-  call (pmatos/funk#239) escapes the closure of its pointer arguments and of the
+  call (#51) escapes the closure of its pointer arguments and of the
   allocations already escaped when it is made, since a pointer stored into
   escaped memory is handed out too, as in LLVM's capture tracking.
   It escapes them in an order fixed by the arguments and by where each
@@ -153,7 +153,7 @@ These are pmatos/funk#233's choices of form, within the rules above.
   its units, each allocation that joins the list being scanned in its
   turn (`TraceState.escapeCall`). The handles it gives are exactly those
   of the allocations the call reaches, and the allocations that had
-  escaped keep theirs. This order is an agent's choice, made in pmatos/funk#239's
+  escaped keep theirs. This order is an agent's choice, made in #51's
   stage 3b-2a, not a ruling, and it decides where the condition of Q6
   holds: a source that passes poison and a target that passes a pointer
   into an allocation that escaped memory reaches anyway let escape the
@@ -163,11 +163,11 @@ These are pmatos/funk#233's choices of form, within the rules above.
   That neither order gives equal lists wherever the same allocations
   escape is argued on paper, not checked in Lean; the tests pin the first
   case (`KoanTest.CoreExtCallRule`). Which order to keep goes to the human
-  before pmatos/funk#239's stage 3b-2b states the condition. Only a live allocation can
+  before #51's stage 3b-2b states the condition. Only a live allocation can
   escape: a dangling pointer is poison in the comparison, so it escapes
   nothing. The world's heap allocations are aligned to a power of
   two, as every allocation is (pmatos/funk#231).
-  The `export` globals (pmatos/funk#237) and `ptr.expose` (pmatos/funk#232) join the roots when
+  The `export` globals (#49) and `ptr.expose` (pmatos/funk#232) join the roots when
   they exist.
 - **The renaming.** One-to-one, partial, and closed under the live
   pointers of the allocations it relates, driven from the source's side
@@ -202,15 +202,15 @@ These are pmatos/funk#233's choices of form, within the rules above.
   is the call's results, each pointer named by its handle, with its
   actions (`TraceM.ask`). One event refines another of the same symbol
   whose arguments and units refine its own, poison by any value
-  (`Core.Event.IsRefinedBy`). The volatile accesses of pmatos/funk#238 and the
-  observable assembly blocks of pmatos/funk#240 add their constructors. Rejected: an
+  (`Core.Event.IsRefinedBy`). The volatile accesses of #50 and the
+  observable assembly blocks of #52 add their constructors. Rejected: an
   event that names allocation ids, which the world never sees.
 - **A sum's events.** A sum of dialects shows both sides' events, and its
   world answers each as its side does (`Koan.Sum.Trace`). So CoreGpu shows
   the core's events, since `gpu` has none. An external call goes to the
   base's external-call rule when its arguments and result types are all
   the base's, and to the other side's otherwise. This is an agent's
-  choice made in pmatos/funk#239's stage 3b, not a ruling. It changes nothing while
+  choice made in #51's stage 3b, not a ruling. It changes nothing while
   both rules are UB. Rejected: dispatch by the side that owns the
   declaration, since a declaration is an item of the module and belongs
   to no side.

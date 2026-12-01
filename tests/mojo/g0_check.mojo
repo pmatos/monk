@@ -262,7 +262,7 @@ def strings_written(ts: List[Tok]) -> List[String]:
 def shared_words() -> List[String]:
     """The core's words that generic code writes too: `global` and
     `const`, a global's item kind and flag (the human's ruling of
-    2026-11-20, pmatos/funk#237 Q4). Both are words of `core_words`:
+    2026-11-20, #49 Q4). Both are words of `core_words`:
     `const` an op and `global` a kind of `alloca`. `scripts/check_g0.py`
     leaves out `align` as well, which `core_words` does not hold."""
     return ["global", "const"]

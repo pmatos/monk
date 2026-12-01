@@ -1,14 +1,14 @@
 # Current decisions: semantics, M1 function addresses
 
 This page continues [semantics.md](semantics.md) with the address of a
-function and, from pmatos/funk#235's later stages, the call through a pointer. It is
+function and, from #48's later stages, the call through a pointer. It is
 the record: when this page and an ADR disagree, the page wins, and the ADR
 is fixed or deleted (ADR-2026-11-09-1610).
 
 ## What holds today
 
-pmatos/funk#235 is built in stages
-([the stage plan on the issue](https://github.com/pmatos/funk/issues/235)).
+#48 is built in stages
+([the stage plan on the issue](https://github.com/pmatos/monk/issues/48)).
 Stage 1 lets an op pick its callee when it runs
 ([semantics-interpreter.md](semantics-interpreter.md)). Stage 2 adds the
 value of a function's address and the op that gives it, `funcaddr`, to
@@ -22,7 +22,7 @@ A function's address is a pointer to an allocation of the kind `function`
 0, with no units, made when a run starts and live for the whole run. A load
 or a store through it, or through a pointer that `ptradd` moves from it,
 is out of bounds, so UB when it runs. Pointer comparison and `ptr_expose`
-work as for data. The human ruled this on 2026-11-19, on pmatos/funk#235 (Q1).
+work as for data. The human ruled this on 2026-11-19, on #48 (Q1).
 Rejected: the kind `global`, under which every later rule about globals
 must exclude functions by hand; a pointer with no provenance that carries
 the code address, which every program would see without exposure; and a
@@ -55,9 +55,9 @@ memory law (ADR-2026-11-23-0906).
 - **The run's start.** A run starts memory 0 with its table's globals of
   memory 0, in the table's order, then one allocation for each function of
   the table, in the table's order (`RunItems.ofTable`, `funcStart`). So
-  every global keeps the id that pmatos/funk#237 gave it, and an `addr(@g, K)`
+  every global keeps the id that #49 gave it, and an `addr(@g, K)`
   piece keeps its units. A run of a nested module's function holds that
-  module's functions only, as it holds its globals (pmatos/funk#237 Q3). Each block
+  module's functions only, as it holds its globals (#49 Q3). Each block
   is constant and aligned to 1 unit. A run's own allocations in memory 0
   take the ids after the functions', so a module of nine functions and no
   global gives its first `alloca` the id 9; the corpus's expected pointers

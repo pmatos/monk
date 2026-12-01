@@ -102,7 +102,7 @@ M1 has started, and M2 to M9 have not.
 | M8 | WebAssembly backend |
 | M9 | Per-compile refinement checks (S8) |
 
-Issue [pmatos/funk#177](https://github.com/pmatos/funk/issues/177) is the M1 epic. Its
+Issue [#44](https://github.com/pmatos/monk/issues/44) is the M1 epic. Its
 sub-issues track the work of M1, one issue for each piece. Issue
 [pmatos/funk#5](https://github.com/pmatos/funk/issues/5) was the M0 epic.
 [`docs/status.md`](docs/status.md) lists what is on `main` today.

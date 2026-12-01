@@ -101,7 +101,7 @@ an allocation may be given, and what the canonical layout is.
 Memory ops carry an `ordering` attribute. M1 accepts only `nonatomic`, so a
 concurrency model (S6) needs no format change. Allocations carry a kind: stack,
 global, heap through external calls, or function, the address of a function
-(the human's ruling of 2026-11-19 on pmatos/funk#235, Q1;
+(the human's ruling of 2026-11-19 on #48, Q1;
 [semantics-m1-functions.md](semantics-m1-functions.md)). Managed memory can be
 added as another kind later (ADR-2026-11-09-1542). The world may create and free heap
 allocations when it answers an external call (ADR-2026-11-09-1540).
@@ -181,7 +181,7 @@ which changes the dialect's structure where the versions with memory
 already cover every op.
 
 `fieldaddr`, which came after that ruling (ADR-2026-11-18-2041), and
-`globaladdr` (pmatos/funk#237) and `funcaddr` (pmatos/funk#235) touch no memory but read an
+`globaladdr` (#49) and `funcaddr` (#48) touch no memory but read an
 item of the run, which the
 set monad does not have, so the statements over the set monad leave them
 out too: they cover the ops that

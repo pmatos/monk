@@ -8,7 +8,7 @@
 # through poison and dangling pointers alike (Q1 B); another length through
 # them is UB, and so is a length past the allocation, however long. A run
 # starts memory 0 with one allocation for each of the file's 17 functions
-# (pmatos/funk#235 Q1), so its first alloca there gets id 17. A
+# (#48 Q1), so its first alloca there gets id 17. A
 # poison length chooses its value: an i1 over one unit is never UB, and an
 # i8 is UB where its value is. A length may be an integer of any width.
 # Tests that return pointers, pass poison ones or reach UB are

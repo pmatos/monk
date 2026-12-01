@@ -152,18 +152,18 @@ may give agrees on, never an address, since `koan-ref`'s canonical layout
 is one policy of many.
 
 The address of a global `globaladdr` has a table of its own too
-(`pointer_cells.GLOBALS`, pmatos/funk#237): one cell, whatever its global and its
+(`pointer_cells.GLOBALS`, #49): one cell, whatever its global and its
 memory. Both sides have it (`coverage.Side.global_addrs`), since the
-backend lowers it as an address relative to `%rip` (stage 3 of pmatos/funk#237): the
+backend lowers it as an address relative to `%rip` (stage 3 of #49): the
 interpreter-only side's is filled by `globaladdr.koan` and
 `globaladdr-memories.koan`, the differential side's by `globaladdr.koan` and
 `globals-programs.koan`, whose tests return what a global's address
 reaches, never the address.
 
 The address of a function `funcaddr` has a table of one cell too
-(`pointer_cells.FUNCTIONS`, pmatos/funk#235), on the interpreter-only side only
+(`pointer_cells.FUNCTIONS`, #48), on the interpreter-only side only
 (`coverage.Side.func_addrs`) until the backend lowers it (stage 4 of
-pmatos/funk#235): `funcaddr.koan` fills it.
+#48): `funcaddr.koan` fills it.
 
 A test exercises each op of the function it runs and of every function it calls,
 directly or through others. A function of a nested module, such as a kernel

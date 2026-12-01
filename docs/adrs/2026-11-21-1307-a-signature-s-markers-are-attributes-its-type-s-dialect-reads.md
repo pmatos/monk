@@ -21,7 +21,7 @@ Tier: direction; area: text-format
   `func` whose parameters end in `...` is not valid (ADR-2026-11-09-1548).
 - **Only a func or an extern.** An external declaration is an item of the
   core's kind `extern`, written as a function's header with an empty body:
-  `extern @printf(%fmt: ptr, ...) -> i32 {` and `}` (pmatos/funk#239). Another item
+  `extern @printf(%fmt: ptr, ...) -> i32 {` and `}` (#51). Another item
   whose parameter carries an attribute, whose parameters end in `...`, or
   whose result before a comma carries one does not decode. The attributes
   after the last result are that result's in a `func` or an `extern`, and
@@ -35,7 +35,7 @@ words out of generic code (ADR-2026-11-03-0600). Markers as generic
 attributes keep both: the parser, printer and round-trip proofs know no
 marker, and only the core's rule names `sext` and `zext`. A dialect with its
 own integer types can allow its own markers. External declarations reuse the
-same signature (pmatos/funk#239).
+same signature (#51).
 
 ## Rejected alternatives
 

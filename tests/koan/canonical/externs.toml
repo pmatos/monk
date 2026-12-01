@@ -1,4 +1,4 @@
-# Tests of externs.koan: external declarations (pmatos/funk#239), functions that
+# Tests of externs.koan: external declarations (#51), functions that
 # monk did not compile, named by a symbol and a signature with an empty
 # body (ADR-2026-11-09-1547). A declaration may end in `...`, and its
 # narrow integers may carry sext or zext. No function calls one yet, so a

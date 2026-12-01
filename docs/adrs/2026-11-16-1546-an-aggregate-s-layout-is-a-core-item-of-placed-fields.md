@@ -20,7 +20,7 @@ Tier: direction; area: semantics
   with another field.
 - **Reading.** A run gives every op's rule a record of its table's
   layouts, with each field's offset and element step (Q1 A). Every law holds
-  for every record, so a function's (pmatos/funk#235) or a global's (pmatos/funk#237) address is
+  for every record, so a function's (#48) or a global's (#49) address is
   a new field of it.
 
 ## Why

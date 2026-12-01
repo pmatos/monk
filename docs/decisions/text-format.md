@@ -212,7 +212,7 @@ a function's. An `extern` whose body is not empty does not decode. It is
 valid when its types are, each marker is one its type allows, and its
 types name memories that the data layout declares; it may end in `...`.
 A `call` that names one does not validate until the run has a rule for an
-external call (pmatos/funk#239). Rejected: a body of no blocks on a `func`, which
+external call (#51). Rejected: a body of no blocks on a `func`, which
 would make a declaration and a function with no blocks one text.
 
 ## The round trip

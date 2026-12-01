@@ -169,7 +169,7 @@ class Tests(unittest.TestCase):
 
     def test_a_global_sits_beside_the_core_words_it_shares(self):
         # `alloca`'s kind `global` and the op `const` are words of a
-        # function's ops, not items (pmatos/funk#237 Q4).
+        # function's ops, not items (#49 Q4).
         text = (
             "global @g() size(4) align(4) const units(1, 0, 0, 0) {\n}\n\n"
             "func @f() -> i32 {\n^e:\n  %p: ptr = alloca global i32 @0\n"

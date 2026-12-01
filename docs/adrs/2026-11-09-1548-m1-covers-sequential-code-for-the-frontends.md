@@ -41,7 +41,7 @@ through hooks M1 leaves in the format.
 that defines variadic functions, uses atomics or throws cannot be lowered until
 M4 or later.
 
-Each item in M1 goes through every layer, and the roadmap's M1 section and pmatos/funk#177
+Each item in M1 goes through every layer, and the roadmap's M1 section and #44
 list them. The human ruled this split on 2026-11-09, in pmatos/funk#201.
 
 ## Why

@@ -21,12 +21,12 @@ Tier: direction; area: process
   mean today's M2 to M7. Living docs (`docs/roadmap.md`, `README.md`, the
   spec's prose) use the new numbers, and the roadmap carries a note on the old
   ones.
-- **The epics follow.** pmatos/funk#177 is the M1 epic, and the audit issues block it.
-  pmatos/funk#164 is the M2 epic, and pmatos/funk#177 blocks it. The GitHub milestones are renamed
+- **The epics follow.** #44 is the M1 epic, and the audit issues block it.
+  #43 is the M2 epic, and #44 blocks it. The GitHub milestones are renamed
   to match.
 - **Out of M1:** concurrency (S6), exceptions and unwinding, vectors, contract
   ops and structured control flow (H6) stay with the milestones that need
-  them. S8 is M9, which runs after M2 (the human, 2026-11-12, in pmatos/funk#341).
+  them. S8 is M9, which runs after M2 (the human, 2026-11-12, in #90).
 
 The human ruled on 2026-11-05: "before we have a full x86 backend, we will
 need to have a complete IR spec. Getting the IR right is one of the most

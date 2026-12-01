@@ -25,9 +25,9 @@ Tier: direction; area: semantics
 If the conditions or the promise meet a blocker in implementation, this ADR
 and its page are edited in place.
 [semantics-m1-design.md](../decisions/semantics-m1-design.md) states each
-rule. The human placed proper tail calls (pmatos/funk#100) in M1 as an explicit marker on
+rule. The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed on
-2026-11-11, on pmatos/funk#100, that it stands.
+2026-11-11, on #42, that it stands.
 
 ## Why
 

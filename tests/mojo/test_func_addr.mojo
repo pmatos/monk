@@ -1,4 +1,4 @@
-"""The address of a function `funcaddr` (pmatos/funk#235), on the texts of
+"""The address of a function `funcaddr` (#48), on the texts of
 `lean/KoanTest/FuncAddr.lean`, so the two parsers read the same op and the
 two validators accept and reject the same uses: the op reads back and
 prints as itself, and validation checks that its symbol names a function of

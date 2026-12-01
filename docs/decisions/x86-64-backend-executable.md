@@ -31,8 +31,8 @@ pointer result with `koan-ref`'s
 ([x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md#pointers)).
 It relates a returned address to the global it falls in: the global whose
 native address plus `koan-ref`'s offset is that address, as the human ruled
-on 2026-11-22 (pmatos/funk#213, Q2 A). This contract is as the human ruled on
-2026-11-15 (pmatos/funk#399), and on 2026-11-22 (pmatos/funk#213, Q1 B) that the executable
+on 2026-11-22 (#46, Q2 A). This contract is as the human ruled on
+2026-11-15 (pmatos/funk#399), and on 2026-11-22 (#46, Q1 B) that the executable
 reports memory only when given `--memory`
 ([Reporting memory](#reporting-memory)). Rejected: refusing
 to build a module with a pointer parameter or result, since a module builds
@@ -166,7 +166,7 @@ placement or helper use from koan. The graph calculation stays iterative and
 uses saturating arithmetic.
 
 The figure counts nothing for a C function's own frames, only the runtime's
-16 KiB; pmatos/funk#239, which adds calls to C, decides what a C callee's stack counts.
+16 KiB; #51, which adds calls to C, decides what a C callee's stack counts.
 
 An `alloca` that runs at most once per call adds the most it moves `%rsp`,
 its bytes rounded up to 16 and its alignment above 16, to its function's

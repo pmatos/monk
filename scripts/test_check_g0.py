@@ -228,7 +228,7 @@ class Rules(unittest.TestCase):
 
     def test_the_shared_words_pass_and_another_core_op_does_not(self):
         # `global` and `const` are core words that a global's generic text
-        # writes too (the human's ruling of 2026-11-20, pmatos/funk#237 Q4), as is
+        # writes too (the human's ruling of 2026-11-20, #49 Q4), as is
         # `align`; `poison` stays a core word.
         core = CORE_TEXT_SAMPLE.replace(
             '"ret"', '"ret" | .const _ => "const" | .poison _ => "poison"'
@@ -400,7 +400,7 @@ class Repository(unittest.TestCase):
         self.assertIn("lean/KoanTest/G0/Regions.lean", generic_files())
 
     def test_the_core_words_hold_every_core_op(self):
-        # `const` is the one op name that generic code shares (pmatos/funk#237 Q4).
+        # `const` is the one op name that generic code shares (#49 Q4).
         self.assertLessEqual(set(CORE_OPS) - {"const"}, core_words())
         self.assertLessEqual(
             {

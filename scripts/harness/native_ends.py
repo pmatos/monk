@@ -12,7 +12,7 @@ The harness compares the two ends as `ends` does, by a one-to-one renaming
 built from koan-ref's side, with the target's allocations the globals. A
 pointer of koan-ref's into an allocation it lists, at offset O, is related
 to the native global whose address plus O is the native pointer's address,
-as the human ruled on 2026-11-22 (pmatos/funk#213, Q2). Only the run's own addresses
+as the human ruled on 2026-11-22 (#46, Q2). Only the run's own addresses
 are related to each other; none is compared with koan-ref's, since the spec
 gives addresses that native code need not (pmatos/funk#232). A global is compared with
 its source allocation unit by unit: a unit of bits as its byte, and the

@@ -1,9 +1,9 @@
-# Must-reject texts of external declarations (pmatos/funk#239), the functions that
+# Must-reject texts of external declarations (#51), the functions that
 # monk did not compile (ADR-2026-11-09-1547): a header as a func's, with
 # its markers and `...`, and an empty body. A declaration's markers obey
 # the core's rule as a func's do, and its types name memories that the
 # data layout declares. A call to a declaration does not validate yet: the
-# run has no rule for one, and stage 3 of pmatos/funk#239 gives it.
+# run has no rule for one, and stage 3 of #51 gives it.
 
 [[reject]]
 verdict = "parse-error"
@@ -185,7 +185,7 @@ locs {
 
 [[reject]]
 verdict = "validation-error"
-rule = "a call names a function: not an external declaration, until the run can call one (pmatos/funk#239)"
+rule = "a call names a function: not an external declaration, until the run can call one (#51)"
 text = '''
 extern @g(%a: i32) -> i32 {
 }

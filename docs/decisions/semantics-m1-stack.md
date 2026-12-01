@@ -15,7 +15,7 @@ default alignment is the type's natural alignment, and that the natural
 alignment of `iN` is the least power of two that is at least its units:
 `i8` 1, `i24` 4, `i32` 4, `i64` 8 and `i128` 16 in memory 0
 (`MemLayout.intAlign`). Rejected by that ruling: a count of units, with no
-type to give a default alignment; a run-time count in M1 (pmatos/funk#381); and
+type to give a default alignment; a run-time count in M1 (#92); and
 capping the natural alignment at the pointer's.
 
 - The attributes are the kind, the type, the count when it is not 1 and
@@ -66,7 +66,7 @@ capping the natural alignment at the pointer's.
   `scripts/check_g0.py`), since the data layout's generic grammar writes it
   too. The human ruled this on 2026-11-14 (pmatos/funk#382). It leaves out `global`
   too, which a global's generic text writes, as the human ruled on
-  2026-11-20 (pmatos/funk#237 Q4; semantics-m1-design.md). Rejected: reading only
+  2026-11-20 (#49 Q4; semantics-m1-design.md). Rejected: reading only
   `Text.lean` and `TypeText.lean`, which checks no `alloca` word.
 - It is never UB, its result is never poison, and its effect set is
   "allocates in memory `N`". It has no rule in the set monad, so the core

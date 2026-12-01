@@ -1,6 +1,6 @@
 # Tests of signatures.koan: functions whose parameters and results carry
 # the core's extension markers, sext and zext, on integers narrower than
-# 32 bits (pmatos/funk#239). A marker says how code outside monk extends the value
+# 32 bits (#51). A marker says how code outside monk extends the value
 # at a call, so it changes no run: widen adds its i8 to its i1 widened
 # with zext and doubles its i16, caller calls it, and last returns its
 # i1 marked sext. The canonical text keeps each marker after its type, a

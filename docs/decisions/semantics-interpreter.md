@@ -117,7 +117,7 @@ for runs in the set monad, step by step, through the path calculus of
 `Calls.lean` and `MemoryProgress.lean`, as in both monotonicity files and the
 memory refinement files (semantics-refinement.md). Deriving the set-monad
 theorems from the state-layer ones is one later refactor over fuel
-monotonicity, progress and refinement together, tracked by pmatos/funk#294. Rejected:
+monotonicity, progress and refinement together, tracked by #66. Rejected:
 deriving them for progress alone now, which would move the path calculus below
 `Calls.lean` and leave the three theorems following two patterns.
 
@@ -141,7 +141,7 @@ declaration whose signature accepts the call's operand and result types
 by its own rule does, and binds the values the rule gives, which must have
 the call's result types. The rule is a part of the semantics of its own,
 `DialectExtCall`, given the symbol, the arguments and the result types, so
-that an indirect call (pmatos/funk#235) whose pointer names a declaration can reuse it
+that an indirect call (#48) whose pointer names a declaration can reuse it
 with the symbol it picks when it runs. A symbol that names neither leaves
 the path stuck. In the layers with no world, the set monad, the tree of
 choices and the layer with memory over them, the rule is UB, for every
@@ -150,7 +150,7 @@ dialect, as a stand-in; in the traced layer each dialect gives it
 as a step: its obligations ask the rule in the traced layer to be monotone
 (`ExtTraceMonotone`), to have finitely many outcomes and to show one step,
 beside each op's (ADR-2026-10-29-2009). The human ruled this on 2026-11-21,
-on pmatos/funk#239 (Q1 and Q2). Rejected: a separate op, `call_extern`, valid only on a
+on #51 (Q1 and Q2). Rejected: a separate op, `call_extern`, valid only on a
 declaration, which an indirect call through a pointer to a declaration
 could not use.
 
@@ -158,17 +158,17 @@ could not use.
 set monad. The interpreter never reaches it. Where the spec counts which ops
 have rules, an op with a callee has them. A statement proved op by op must leave
 out the ops with a callee. M2's rewrite rules need the same exclusion, tracked
-by pmatos/funk#96 (ADR-2026-10-29-2006).
+by #41 (ADR-2026-10-29-2006).
 
 A dialect may instead mark an op's callee as picked when the op runs
-(`Callee.picked`, pmatos/funk#235). Its rule (`DialectDenote.pick`) maps the op's
+(`Callee.picked`, #48). Its rule (`DialectDenote.pick`) maps the op's
 operands, with the run's state, to the symbol to call, or is UB; the run gives
 it a test of which symbols name a function or an external declaration that
 takes the operands but the first and gives the op's results
 (`Module.callable`). The run then calls that symbol on the operands but the
 first, as it runs a direct call: the same frame, fuel rule and results, and
 an external declaration goes to the external-call rule. The human ruled this
-on 2026-11-19, on pmatos/funk#235 (Q2). Rejected: the interpreter resolving pointers
+on 2026-11-19, on #48 (Q2). Rejected: the interpreter resolving pointers
 itself, which needs UB of its own, and a chain of fixed calls, which makes an
 op's meaning depend on the whole table. The run's laws gain obligations for
 the rule: total, monotone, finitely many outcomes, one step in the traced
