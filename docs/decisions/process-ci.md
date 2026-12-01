@@ -17,9 +17,9 @@ four jobs are:
 - `static`, "Static checks". Its hooks include `file-size-budget`, `adr-ids`,
   `g0` and `ci-hooks`. They also include `typos`, `ruff-check`, `shellcheck`,
   `actionlint` and `zizmor`. Only the `zizmor` step holds `GH_TOKEN`.
-- `rust`, "Rust suite". It holds `rust-fmt`, `rust-clippy`, `rust-test`,
-  `rust-speed` and `rust-speed-test`. It installs rustup, the pinned Rust
-  toolchain, GNU binutils and valgrind.
+- `rust`, "Rust suite". It holds `rust-fmt`, `rust-clippy` and `rust-test`.
+  It installs rustup, the pinned Rust toolchain and GNU binutils. The Mojo
+  suite holds `mojo-speed`, and the `static` job `mojo-speed-test`.
 - `lean`, "Lean suite". It holds `koan-spec` and `koan-ref-test`. It installs elan
   and the pinned Lean toolchain. It restores the Verso build and is the one job
   that saves it.
@@ -94,11 +94,11 @@ The smoke test is one command:
 `pre-push` stage unless it sets its own `stages`. The slow hooks set
 `stages: [pre-commit]`: a hook that builds Lean, runs `cargo test`, counts
 instructions under valgrind or runs the harness. They are `rust-test`,
-`rust-speed`, `koan-spec`, `koan-ref-test`, `koan-round-trip`, `koan-harness` and
+`mojo-speed`, `koan-spec`, `koan-ref-test`, `koan-round-trip`, `koan-harness` and
 `koan-random`. A new hook follows the same rule. `koan-random-nightly` and `koan-fuzz` stay in the `manual` stage.
 
 So the smoke test runs every hook of the `static` job, `rust-fmt`,
-`rust-clippy`, `rust-speed-test`, `koan-harness-test` and `coverage-matrix`. It
+`rust-clippy`, `mojo-speed-test`, `koan-harness-test` and `coverage-matrix`. It
 needs `pre-commit` and `rustup`, not elan, binutils or valgrind. Measured on
 2026-11-12 on a 24-core machine: 38 hooks in 38 s, of which `koan-harness-test`
 took 19 s, and `rust-clippy` took 3 s from a clean target directory.

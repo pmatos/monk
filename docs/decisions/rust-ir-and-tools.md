@@ -69,9 +69,10 @@ missing (ADR-2026-10-30-1030).
 
 ### The speed guard
 
-The `rust-speed` hook counts monk's instructions under cachegrind and compares
-them with `scripts/rust-speed-baseline.json` (ADR-2026-11-09-1645). It builds
-the release `monk` and generates two large inputs. It runs `monk fmt --check`,
+The `mojo-speed` hook counts monk's instructions under cachegrind and compares
+them with `scripts/mojo-speed-baseline.json` (ADR-2026-11-09-1645). It builds
+`monk` for `x86-64-v3`, since valgrind does not decode AVX-512, and
+generates two large inputs. It runs `monk fmt --check`,
 `monk verify` and `monk build` on each. A count fails when it is more than 10%
 above the baseline. The human ruled this guard on 2026-11-09 (pmatos/funk#174): a check
 that counts instructions, fails a PR more than about 10% over a baseline

@@ -138,7 +138,7 @@ commands until it succeeds. Start agents in another worktree with
   `ld`) on an x86-64 Linux host, which `monk build` runs in the
   `rust-test` hook, glibc's development files (`libc.so`; `libc6-dev` on
   Debian and Ubuntu), which `monk build` links a program that calls C
-  with, valgrind (the `rust-speed` hook), and `gcc`, `make` and `git`
+  with, valgrind (the `mojo-speed` hook), and `gcc`, `make` and `git`
   with access to github.com, with which the `koan-harness` hook builds
   Berkeley TestFloat once, at pinned commits, into `~/.cache`.
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
@@ -156,7 +156,7 @@ commands until it succeeds. Start agents in another worktree with
   (ADR-2026-11-05-1408), and a full local `pre-commit run --all-files` is not
   needed before a push. Run one slow hook by id when it helps. A PR merges
   only when every required check is green on its final head, and only CI can
-  fail `rust-speed` (ADR-2026-11-09-1645).
+  fail `mojo-speed` (ADR-2026-11-09-1645).
 - Every check lives in `.pre-commit-config.yaml`, which keeps local and CI one
   list. Add new linters and formatters there, not in a workflow, and give each
   new hook a step in one job of `.github/workflows/ci.yml`: the `ci-hooks`

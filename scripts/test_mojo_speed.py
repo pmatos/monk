@@ -1,4 +1,4 @@
-"""Tests for scripts/rust_speed.py. Run: python scripts/test_rust_speed.py"""
+"""Tests for scripts/mojo_speed.py. Run: python scripts/test_mojo_speed.py"""
 
 import contextlib
 import copy
@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from rust_speed import (
+from mojo_speed import (
     BASELINE as COMMITTED_BASELINE,
 )
-from rust_speed import (
+from mojo_speed import (
     BadFile,
     load_baseline,
     main,
@@ -67,7 +67,7 @@ class Compare(unittest.TestCase):
             path.write_text(json.dumps(baseline), encoding="utf-8")
             out = io.StringIO()
             with (
-                mock.patch("rust_speed.BASELINE", path),
+                mock.patch("mojo_speed.BASELINE", path),
                 mock.patch("sys.stdin", io.StringIO(measured)),
                 contextlib.redirect_stdout(out),
                 contextlib.redirect_stderr(out),
@@ -127,7 +127,7 @@ class Files(unittest.TestCase):
             path.write_text(json.dumps(BASELINE), encoding="utf-8")
             out = io.StringIO()
             with (
-                mock.patch("rust_speed.BASELINE", path),
+                mock.patch("mojo_speed.BASELINE", path),
                 contextlib.redirect_stdout(out),
             ):
                 status = main(["sizes"])

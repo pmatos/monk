@@ -223,11 +223,11 @@ Before you work in a clone, install `pre-commit` 4.4.0 or later, `elan`,
 `rustup`, GNU binutils on an x86-64 Linux host, valgrind, and Python 3.11
 or later. Four checks need elan: `koan-spec` builds the spec, `koan-ref-test`
 runs the Lean tests, `koan-round-trip` has Lean reprint what Rust prints,
-and `koan-harness` runs the differential harness. Six need rustup:
-`rust-fmt`, `rust-clippy`, `rust-test` and `rust-speed` check the Rust
-code, and `koan-round-trip` and `koan-harness` run it. `rust-test` and
-`koan-harness` build native code, so they need binutils, and `rust-speed`
-needs valgrind to count instructions. Then install the git hooks:
+and `koan-harness` runs the differential harness. Five need rustup:
+`rust-fmt`, `rust-clippy` and `rust-test` check the Rust code, and
+`koan-round-trip` and `koan-harness` run it. `rust-test` and
+`koan-harness` build native code, so they need binutils, and `mojo-speed`
+needs valgrind to count monk's instructions. Then install the git hooks:
 
 ```sh
 ./scripts/ensure-hooks.sh   # install the pre-commit and commit-msg hooks
