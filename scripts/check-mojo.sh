@@ -5,7 +5,8 @@
 #
 # format FILE...  formats each FILE in place; pre-commit fails the hook when
 #                 a file changes
-# build           precompiles each package in src/ with warnings as errors
+# build           precompiles each package in src/, and builds the entry
+#                 point src/main.mojo, with warnings as errors
 # test            runs every tests/mojo/test_*.mojo, MOJO_TEST_JOBS (4) at a
 #                 time, with warnings as errors
 set -euo pipefail
@@ -35,6 +36,9 @@ case "$1" in
             echo "== $pkg"
             "${mojo[@]}" precompile --Werror -I src -o "$tmp/$(basename "$pkg").mojoc" "$pkg"
         done
+        # A package may not hold main(), so the entry point is a file of its own.
+        echo "== src/main.mojo"
+        "${mojo[@]}" build --Werror -I src -o "$tmp/monk" src/main.mojo
         ;;
     test)
         [[ $# -eq 1 ]] || usage
@@ -43,6 +47,9 @@ case "$1" in
         # The tests' own files, where Cargo's CARGO_TARGET_TMPDIR held funk's.
         export MONK_TEST_TMP="$tmp/files"
         mkdir "$MONK_TEST_TMP"
+        # The driver's tests run the monk executable, as funk's ran Cargo's.
+        export MONK_BIN="$tmp/monk"
+        "${mojo[@]}" build --Werror -I src -o "$MONK_BIN" src/main.mojo
         mapfile -t files < <(git ls-files 'tests/mojo/test_*.mojo')
         if [[ ${#files[@]} -eq 0 ]]; then
             echo "check-mojo: no test file in tests/mojo/" >&2

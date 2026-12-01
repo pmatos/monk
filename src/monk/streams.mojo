@@ -7,14 +7,22 @@ mode, is an error like any other. Standard output is buffered by line, and
 standard error is not buffered, as in Rust's standard library.
 """
 
-from monk_sys.libc import EINTR, close, dup, read, strerror, write_all
+from monk_sys.libc import (
+    EINTR,
+    O_CLOEXEC,
+    O_RDONLY,
+    close,
+    dup,
+    open_path,
+    os_error,
+    read,
+    write_all,
+)
 
 comptime NEWLINE = Byte(10)
 
-
-def os_error(code: Int) -> String:
-    """The text of the errno `code`, as Rust prints an `io::Error`."""
-    return String(strerror(code), " (os error ", code, ")")
+comptime LINE_CAPACITY = 1024
+"""The size of the buffer of standard output, as Rust's `LineWriter` has it."""
 
 
 def read_fd(fd: Int) raises -> List[Byte]:
@@ -48,6 +56,21 @@ def read_stdin() raises -> List[Byte]:
         raise e^
 
 
+def read_file(path: String) raises -> List[Byte]:
+    """The bytes of the file `path`, as Rust's `fs::read` gives them.
+    Raises the text of the error that stops the read."""
+    var fd = open_path(path, O_RDONLY | O_CLOEXEC)
+    if fd < 0:
+        raise Error(os_error(-fd))
+    try:
+        var bytes = read_fd(fd)
+        close(fd)
+        return bytes^
+    except e:
+        close(fd)
+        raise e^
+
+
 struct Output(Movable):
     """A standard stream that monk writes, or the errno that keeps monk from
     using it, which every write then returns."""
@@ -67,22 +90,43 @@ struct Output(Movable):
 
     def write(mut self, data: Span[Byte, _]) -> Int:
         """Writes `data`. Returns 0, or the errno of the failed write. A
-        stream buffered by line passes on every line that `data` ends."""
+        stream buffered by line passes on, at once, every line that `data`
+        ends, and keeps the rest in a buffer of `LINE_CAPACITY` bytes, as
+        Rust's `LineWriter` does: a rest too large for the buffer is passed
+        on at once too."""
         if self.fd < 0:
             return -self.fd
         if not self.by_line:
             return write_all(self.fd, data)
-        self.pending.extend(data)
-        var end = len(self.pending)
-        while end > 0 and self.pending[end - 1] != NEWLINE:
+        var end = len(data)
+        while end > 0 and data[end - 1] != NEWLINE:
             end -= 1
-        if end == 0:
-            return 0
-        var e = write_all(self.fd, Span(self.pending)[:end])
-        if e != 0:
-            return e
-        var rest = List[Byte](Span(self.pending)[end:])
-        self.pending = rest^
+        if end > 0:
+            var e = self.flush()
+            if e != 0:
+                return e
+            e = write_all(self.fd, data[:end])
+            if e != 0:
+                return e
+            return self.buffer(data[end:])
+        var n = len(self.pending)
+        if n > 0 and self.pending[n - 1] == NEWLINE:
+            var e = self.flush()
+            if e != 0:
+                return e
+        return self.buffer(data)
+
+    def buffer(mut self, data: Span[Byte, _]) -> Int:
+        """Buffers `data`, which ends no line, as Rust's `BufWriter` does:
+        flushes the buffer first if `data` does not fit, and passes on at
+        once data that the buffer could not hold."""
+        if len(self.pending) + len(data) > LINE_CAPACITY:
+            var e = self.flush()
+            if e != 0:
+                return e
+        if len(data) >= LINE_CAPACITY:
+            return write_all(self.fd, data)
+        self.pending.extend(data)
         return 0
 
     def write(mut self, text: StringSpan) -> Int:
