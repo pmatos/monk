@@ -8,7 +8,9 @@
 # script, and its entry point, src/main.mojo; MONK_SRC names another
 # directory of them. uv runs from the checkout, or from MONK_PROJECT, the
 # directory of monk's pyproject.toml. An example reads tests/koan/ of the
-# checkout, whose root it gets at build time as MONK_ROOT.
+# checkout, whose root it gets at build time as MONK_ROOT. MONK_TARGET_CPU
+# names the CPU to compile for, in place of the host's: check-fuzz.sh builds
+# its targets for one that QEMU emulates.
 set -eu
 usage() {
     echo "usage: $0 [--example NAME] OUTPUT" >&2
@@ -32,5 +34,6 @@ case $1 in
 *) output=$(pwd)/$1 ;;
 esac
 cd "$project"
-exec uv run --locked --group mojo mojo build --Werror -I "$src" \
+exec uv run --locked --group mojo mojo build --Werror \
+    ${MONK_TARGET_CPU:+--target-cpu "$MONK_TARGET_CPU"} -I "$src" \
     -D MONK_ROOT="$root" -o "$output" "$main"
