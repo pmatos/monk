@@ -5,7 +5,8 @@
 Before `run`, it does what Rust's runtime does before funk's `main`: it
 opens `/dev/null` on each of the standard descriptors 0 to 2 that is
 closed (ADR-2026-11-09-1603), and ignores SIGPIPE, so that a write to a
-closed pipe fails with `EPIPE`. An argument that is not UTF-8 is a usage
+closed pipe fails with `EPIPE`. As funk's `main` catches a panic, a
+panic exits with status 2. An argument that is not UTF-8 is a usage
 error.
 """
 
@@ -16,7 +17,12 @@ from monk_ir.text.parse import utf8_valid_up_to
 from monk.args import os_debug, raw_args
 from monk.cli import USAGE
 from monk.driver import run
-from monk_sys.libc import ignore_sigpipe, is_open, open_dev_null
+from monk_sys.libc import (
+    exit_two_on_panic,
+    ignore_sigpipe,
+    is_open,
+    open_dev_null,
+)
 from monk.streams import stderr
 
 
@@ -51,6 +57,7 @@ def status_of(raw: List[List[Byte]]) -> Int:
 
 def main():
     """Runs monk and exits with its status."""
+    exit_two_on_panic()
     reopen_closed_streams()
     ignore_sigpipe()
     var status = status_of(raw_args())

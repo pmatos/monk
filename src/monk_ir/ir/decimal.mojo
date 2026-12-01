@@ -9,9 +9,9 @@ differs.
 """
 
 from std.bit import count_leading_zeros
-from std.os import abort
 
 from monk_ir.ir.ntt import P, square as ntt_square
+from monk_sys.panic import panic
 
 comptime BASE: UInt64 = 100_000
 """The limbs are base-10^5 digits. A square of `n` limbs then has
@@ -62,7 +62,7 @@ def square(x: List[UInt64]) -> List[UInt64]:
     """The square of the limbs `x`."""
     var largest = UInt128((BASE - 1) * (BASE - 1))
     if UInt128(len(x)) * largest >= UInt128(P):
-        abort(String(len(x), " limbs are too many to square exactly"))
+        panic(String(len(x), " limbs are too many to square exactly"))
     return carry(ntt_square(x))
 
 
