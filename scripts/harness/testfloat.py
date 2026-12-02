@@ -19,7 +19,8 @@ line is the totals, as `vectors=N failed=N exit=N`, which CI puts in the
 job's summary. `scripts/check-harness.sh` runs it after the harness.
 
 The cache is `$MONK_TESTFLOAT_CACHE`, or `monk/testfloat` under
-`$XDG_CACHE_HOME` or `~/.cache`. Git checks each fetched commit's hash.
+`$XDG_CACHE_HOME` or `~/.cache`. Git checks each fetched commit's hash
+(`pinned.py`).
 """
 
 import argparse
@@ -28,13 +29,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import testfloat_cases as tc
 import tools
+from pinned import fetch
 from refine import RETURN
 from sets import Outcomes
 
@@ -48,35 +49,11 @@ BATCH = 1000
 SHOWN = 5
 
 
-def git_env() -> dict[str, str]:
-    # A commit hook sets GIT_DIR, GIT_INDEX_FILE and others for this
-    # repository; the fetches below must not see them.
-    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-
-
 def cache_root() -> Path:
     if "MONK_TESTFLOAT_CACHE" in os.environ:
         return Path(os.environ["MONK_TESTFLOAT_CACHE"])
     base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
     return Path(base) / "monk" / "testfloat"
-
-
-def fetch(repo: str, commit: str, into: Path):
-    run = ["git", "-C", str(into)]
-    subprocess.run(["git", "init", "-q", str(into)], check=True, env=git_env())
-    for attempt in range(5):
-        if attempt:
-            time.sleep(10)
-        fetched = subprocess.run(
-            [*run, "fetch", "-q", "--depth", "1", URL.format(repo), commit],
-            check=False,
-            env=git_env(),
-        )
-        if fetched.returncode == 0:
-            break
-    else:
-        raise RuntimeError(f"cannot fetch {repo} at {commit}")
-    subprocess.run([*run, "checkout", "-q", commit], check=True, env=git_env())
 
 
 def provision() -> Path:
@@ -89,7 +66,7 @@ def provision() -> Path:
     with tempfile.TemporaryDirectory(dir=final.parent) as tmp:
         work = Path(tmp)
         for repo, commit in PINS.items():
-            fetch(repo, commit, work / repo)
+            fetch(URL.format(repo), commit, work / repo)
         soft = work / "berkeley-softfloat-3" / "build" / PLATFORM
         test = work / "berkeley-testfloat-3" / "build" / PLATFORM
         subprocess.run(["make", "-s", "-C", str(soft), "softfloat.a"], check=True)

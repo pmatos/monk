@@ -150,6 +150,16 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [manual]
+      # AFL++ in QEMU mode on monk's parser and verifier, and koan-ref fmt on
+      # every input it keeps. Only the nightly workflow runs it
+      # (docs/decisions/testing-and-harness-generated.md#fuzzing).
+      - id: koan-fuzz
+        name: monk's parser and verifier survive fuzzing
+        entry: scripts/check-fuzz.sh
+        language: unsupported_script
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
       - id: koan-harness-test
         name: The differential harness passes its tests
         entry: python scripts/run_unittests.py koan-harness-test -m unittest discover -s scripts/harness -p test_*.py
