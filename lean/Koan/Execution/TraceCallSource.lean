@@ -8,7 +8,7 @@ traced state that refines the source's, is a call of the source too: to the
 same symbol, with the same steps left for the callee, on arguments that the
 target's refine, after acts that the target's refine one by one, from a
 traced state that the target's refines. The callee that an op names is the
-same in both. The rule that picks a callee (#235), when it is monotone and
+same in both. The rule that picks a callee (#48), when it is monotone and
 the target can call each symbol that the source can, picks the same symbol
 in the source after acts that the target's refine, or hits UB after acts
 that the target's first show, refined.

@@ -269,7 +269,7 @@ open Lean in
 
 /-!
 A readable section hides the Lean of an item that defines nothing under the
-block of the declaration it belongs to (#181).
+block of the declaration it belongs to (pmatos/funk#181).
 -/
 
 private def cmd (kind : String) (defines : Array Lean.Name := #[]) : VersoLiterate.ModuleItem' :=

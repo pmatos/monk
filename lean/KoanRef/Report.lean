@@ -6,7 +6,7 @@ import KoanRef.Reach
 /-!
 What `koan-ref validate` reports on a file: one JSON object on one line, in the
 schema of `monk verify --json`
-(`docs/decisions/rust-ir-and-tools-monk.md#report-format`), so that #13
+(`docs/decisions/rust-ir-and-tools-monk.md#report-format`), so that pmatos/funk#13
 compares the two tools' verdicts with no translation.
 `docs/decisions/koan-ref-command-line.md#koan-ref-validate` records the schema.
 The object has the file, its verdict and its diagnostics:
@@ -136,7 +136,7 @@ allocation `A` it has provenance for and its offset `O`, and
 pointer has only once it is exposed (ADR-2026-11-09-1542). A run starts
 with its table's globals, which take a memory's first ids, so the pointer
 that the first `alloca` of a run gives in a memory with no global is
-`ptr(0, 0)` (#231). -/
+`ptr(0, 0)` (pmatos/funk#231). -/
 def valueText : DVal CoreDialect → String
   | ⟨.int w, v⟩ => match (v : PoisonOr (BitVec w)) with
     | .poison => "poison"

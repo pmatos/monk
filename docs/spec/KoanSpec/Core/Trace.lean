@@ -25,7 +25,7 @@ runs, exits and picks its callee by its rules with memory, lifted onto the
 memories of the traced state, and shows no event: an external call is not an op's rule. The
 core's external-call rule is, for now, its rule with memory, UB, lifted
 too, so the core's traced semantics lifts its semantics with memory; the
-next stage of #239 gives an external call its event and the world's
+next stage of #51 gives an external call its event and the world's
 answer.
 :::
 

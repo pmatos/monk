@@ -7,7 +7,7 @@ of choices, the monad that `koan-ref run` computes in. A fill writes copies
 of its value's unit: an `i8` filled over four bytes reads back as an `i32`
 of four equal bytes, a poison value writes poison units, and units past the
 length keep what they held. A length of 0 does nothing, whatever the
-pointer is (the human's rulings of 2026-11-18 on #234). A poison pointer
+pointer is (the human's rulings of 2026-11-18 on pmatos/funk#234). A poison pointer
 with another length is UB, and so is a length past the allocation: by
 `KoanRef.memSetFast`, which `koan-ref` runs, at once however long. In memory
 1, of 16-bit units, the value is an `i16` and the length counts those

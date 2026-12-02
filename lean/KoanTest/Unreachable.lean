@@ -1,7 +1,7 @@
 import KoanTest.Branch
 
 /-!
-Tests of `unreachable` (#228) on `KoanRef.runBytes`, which computes what
+Tests of `unreachable` (pmatos/funk#228) on `KoanRef.runBytes`, which computes what
 `koan-ref run` writes. A run that reaches it is immediate UB, with the
 reason `unreachable reached`, at every width; a run that does not reach it
 returns as it would without it; and a callee that reaches it is UB of its

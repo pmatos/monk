@@ -43,7 +43,7 @@ def globs (a g : String) : String :=
 -- A nested module holds globals of its own.
 #guard roundTrips (oneFunc "module @dev() {\n  global @g() size(1) align(1) units(1) {\n  }\n\n}\n")
 
--- The global's words are the core's too (#237 Q4): a global sits beside
+-- The global's words are the core's too (#49 Q4): a global sits beside
 -- `alloca` of the kind `kind` and the op `const` in one module.
 def beside (kind : String) : String :=
   oneFunc ("global @g() size(4) align(4) const units(1, 0, 0, 0) {\n}\n\n" ++
@@ -101,7 +101,7 @@ def beside (kind : String) : String :=
   ["the global is aligned to 16777216 units: an alignment is a power of two no larger than 16777215"]
 #guard checks (glob "size(8) align(8) addr(@h)")
   ["the initializer's address of @h names no global of its table"]
--- A function's address in an initializer waits on #235.
+-- A function's address in an initializer waits on #48.
 #guard checks (oneFunc "global @g() size(8) align(8) addr(@f) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
   ["the initializer's address of @f names no global of its table"]
 -- A global names only globals of its own table.

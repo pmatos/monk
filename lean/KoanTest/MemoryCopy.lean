@@ -1,7 +1,7 @@
 import Koan
 
 /-!
-Tests of the copy of units (#234) on memories of 8-bit units: a pointer
+Tests of the copy of units (pmatos/funk#234) on memories of 8-bit units: a pointer
 copied unit by unit keeps its fragments, and loads back as the same pointer;
 fresh units copied over bits leave poison; part of a pointer is copied as
 its fragments alone; overlapping ranges are copied from what the source

@@ -9,12 +9,12 @@ The core's values in memory. A value of `iN`, of `float<e,m>` or of
 memory's byte order, by the encodings of the section on values in units.
 A float is stored as its IEEE bit pattern, the integer of its `1 + e + m`
 bits, so it takes the units of `i(1+e+m)` and has that integer's encoding
-(#264). The module's data layout gives the width of `ptr<N>`'s pointers,
+(pmatos/funk#264). The module's data layout gives the width of `ptr<N>`'s pointers,
 from its entry for the memory `N`, so a pointer takes as many units of the
 memory it is stored in as that width needs.
 
-The core's loads and stores read and write integers, pointers (#231) and
-floats (#264). A pointer type whose memory the layout does not declare
+The core's loads and stores read and write integers, pointers (pmatos/funk#231) and
+floats (pmatos/funk#264). A pointer type whose memory the layout does not declare
 has no encoding here, and validation rejects it.
 
 The laws: an encoding takes the type's size, and decoding it gives the

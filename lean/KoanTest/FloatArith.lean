@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of the float arithmetic of #229 and #310 on `KoanRef.runBytes`, which
+Tests of the float arithmetic of pmatos/funk#229 and pmatos/funk#310 on `KoanRef.runBytes`, which
 computes what `koan-ref run` writes (ADR-2026-11-09-1549,
 ADR-2026-11-11-1801). Each op runs on its hard inputs in the corpus,
 `float-binary-T`, `float-unary-fma-T` and `float-rem-T`, against `scripts/harness/float_ref.py`; these check
@@ -40,7 +40,7 @@ def farith (op ty : String) (args : List String) (cs : List String := []) : RunR
 #guard farith "fneg" "f32" ["0.0"] == returns ["-0.0"]
 #guard farith "fabs" "f64" ["-1.5"] == returns ["1.5"]
 #guard farith "fma" "f32" ["1.0", "1.0", "1.0"] == returns ["2.0"]
--- #310's examples: `5.5 frem 2` is `-0.5`, and `5.5 fmod 2` is `1.5`.
+-- pmatos/funk#310's examples: `5.5 frem 2` is `-0.5`, and `5.5 fmod 2` is `1.5`.
 #guard farith "frem" "f64" ["5.5", "2.0"] == returns ["-0.5"]
 #guard farith "fmod" "f64" ["5.5", "2.0"] == returns ["1.5"]
 #guard farith "fmod" "f16" ["-4.0", "2.0"] == returns ["-0.0"]

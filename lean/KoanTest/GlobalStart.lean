@@ -1,10 +1,10 @@
 import KoanTest.Global
 
 /-!
-Tests of the memories a run starts with (#237): one allocation of kind
+Tests of the memories a run starts with (#49): one allocation of kind
 `global` for each global of the run's own table, in the memory of its
 number, with its alignment and constness, holding its initializer's units
-and then zeros up to its size (the human's ruling of 2026-11-20 on #237,
+and then zeros up to its size (the human's ruling of 2026-11-20 on #49,
 Q1); a store to a constant global's block faults, and a load reads it
 (Q2); a nested module's globals are its own table's, not the host's (Q3).
 -/
@@ -71,7 +71,7 @@ def globsIn (l : String) (gs : List String) : String :=
 -- A global of no units is an empty block.
 #guard startBlocks (glob "size(0) align(1)") 0 0 == some [(.global, 1, false, [])]
 -- A module with no global starts from no global's block: memory 0 holds
--- its function's block only (#235), and a module with no item starts from
+-- its function's block only (#48), and a module with no item starts from
 -- empty memories.
 #guard startBlocks (oneFunc "func @f() {\n^e:\n  ret @0\n}\n") 0 0 ==
   some [(.function, 1, true, [])]

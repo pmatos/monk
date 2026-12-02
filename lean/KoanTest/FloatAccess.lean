@@ -3,7 +3,7 @@ import Koan
 /-!
 Tests of the rules of `alloca` of floats, `loadFloat` and `storeFloat` with
 memory, run in the state layer over the tree of choices, the monad that
-`koan-ref run` computes in (#264). A float stored and loaded back is the
+`koan-ref run` computes in (pmatos/funk#264). A float stored and loaded back is the
 same float, a NaN's payload and sign included, at every aliased format and
 at `float<2,1>`, whose 4 bits take one byte with the top 4 bits zero. A
 float stored and loaded as the integer of its width gives its bits, and an

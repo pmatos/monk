@@ -33,7 +33,7 @@ a multiple of 0, so an allocation aligned to 0 fits only at 0.
 $`(k, \alpha, \vec{x}, \ell, y^?)` has an address, it takes
 $`\mathrm{ext}(b)` addresses from it: one for each of its units, and one
 for a function's allocation of no units, so that each function has an
-address of its own (the human's ruling of 2026-11-19 on #235, Q1):
+address of its own (the human's ruling of 2026-11-19 on #48, Q1):
 
 $$`\mathrm{ext}(b) = \begin{cases} \max(|\vec{x}|, 1) & \text{if } k = \mathsf{function} \\ |\vec{x}| & \text{otherwise} \end{cases}`
 :::
@@ -80,7 +80,7 @@ allows any address that fits, and a freed allocation also any aligned
 address between the bounds (the section on address policies). Every law
 holds at every bound, and a run exposes in a memory of $`P`-bit pointers
 with $`lo = 1` and $`hi = 2^P - 1` (the human's ruling of 2026-11-18 on
-#232, Q4): no
+pmatos/funk#232, Q4): no
 allocation is at 0, and the address one past its end is an address of the
 memory and not 0.
 :::
@@ -129,5 +129,5 @@ gives the allocation $`a` of $`M` is its canonical address,
 $`\mathrm{bump}_M(a)`, when that fits $`a`, and the lowest address that
 fits $`a` otherwise, or $`\bot` when none does. While every exposed
 allocation has its canonical address and the layout stays below $`hi`,
-the first one fits. `koan-ref` gives addresses so (#232).
+the first one fits. `koan-ref` gives addresses so (pmatos/funk#232).
 :::

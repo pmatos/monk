@@ -24,7 +24,7 @@ from that tree to the set monad carries their results to the spec's run.
 A morphism that also keeps choice and UB maps each op rule written once for
 any monad with those effects to the same rule in the other monad, so a
 dialect whose rules are written that way meets the theorem's condition op
-by op. The condition covers the rule that picks a callee (#235) as it covers
+by op. The condition covers the rule that picks a callee (#48) as it covers
 an op's meaning and a terminator's exit.
 -/
 

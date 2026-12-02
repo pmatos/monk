@@ -38,7 +38,7 @@ its own (ADR-2026-11-10-1510). The section on function summaries' laws
 proves the summary a fixpoint, the least one, and proves it sound: a
 function whose summary leaves out an effect does not have it.
 
-An op whose callee is picked when it runs (#235) may call any function, so
+An op whose callee is picked when it runs (#48) may call any function, so
 what a caller sees of it is every effect but control
 (ADR-2026-11-09-1541), until the spec says which functions a pointer can
 name.
@@ -111,7 +111,7 @@ def Operation.call? (o : Operation d) : Option Name :=
     | _ => none
 
 /-- An op in place calls a function that its rule picks when it runs: it is
-not a terminator, and its callee is picked (#235). -/
+not a terminator, and its callee is picked (#48). -/
 def Operation.picks (o : Operation d) : Bool :=
   !isTerminator o.op && callee? o.op == some .picked
 

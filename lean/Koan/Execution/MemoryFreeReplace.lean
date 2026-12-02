@@ -9,11 +9,11 @@ of the new callee from any memories runs out of fuel unless it diverges (the
 section on replacing a callee, with memory). For a callee whose effects
 include no memory read, write or allocation, finitely many argument vectors
 give that budget (the section on runs that touch no memory), as they do for
-runs in the set monad. The human ruled on #373, on 2026-11-13, that the
+runs in the set monad. The human ruled on pmatos/funk#373, on 2026-11-13, that the
 core's congruence keep this form for such a callee, and ask for the budget
 only of a callee that touches memory, until
 [#214](https://github.com/pmatos/funk/issues/214) removed the budget. Since
-#214, no budget is needed when every op of the dialect has finitely many
+pmatos/funk#214, no budget is needed when every op of the dialect has finitely many
 outcomes (the section on congruence in the callee with ops of finitely many
 outcomes). The core's congruence uses that in both its forms, with no
 finitely many argument vectors, and no longer uses this form. This form

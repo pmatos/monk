@@ -27,10 +27,10 @@ A call to an external declaration runs by the dialect's external-call rule
 types of each call that goes to it, on arguments that refine others and
 from traced states that refine others, where the two calls _agree_, each
 way it may end is allowed by a way it may end on those others. The
-agreement is the obligation's own condition: once #239's stage 3b-2b-3
+agreement is the obligation's own condition: once #51's stage 3b-2b-3
 installs the core's rule, the core's external calls are monotone only
 where both let escape the same allocations, in the same order (the
-human's rulings of 2026-11-21 and 2026-11-22 on #239, Q4 and Q6). By
+human's rulings of 2026-11-21 and 2026-11-22 on #51, Q4 and Q6). By
 default the calls always agree. A rule that is UB, as in a dialect whose
 ops show no event, meets it under every agreement. A guarded
 obligation can hold at every symbol, so it is asked at every symbol, not
@@ -46,7 +46,7 @@ the memories of the traced state (`DialectTrace.ofMem`). The lift keeps
 what escaped and shows nothing, so an op monotone with memory is monotone
 in the traced layer.
 
-The rule of an op whose callee is picked (#235) has its counterpart
+The rule of an op whose callee is picked (#48) has its counterpart
 (`OpTracePickMonotone`): it picks the same symbol in the source after acts
 that the target's refine, or the source hits UB after acts that the
 target first shows, refined.
@@ -233,7 +233,7 @@ def OpTraceMonotone [DialectDenote d (TraceM B σ)] (op : d.Op) : Prop :=
         (DialectDenote.exit (m := TraceM B σ) op args'))
 
 /-- In a semantics in the traced layer, the rule that picks the op's callee
-is monotone (#235): on operands that refine others, where the run can call
+is monotone (#48): on operands that refine others, where the run can call
 each symbol that `ok` accepts, what it picks refines what it picks on those
 others with `ok`, from traced states that refine others: UB, or the same
 symbol. -/
@@ -255,7 +255,7 @@ those types that refine others, from traced states that refine others, when
 the two calls agree, what it gives refines what it gives on those others.
 It is an obligation of its own, beside each op's, so that a dialect whose
 external calls show events can state the condition under which they are
-monotone (#239): once its rule is installed, the core's will agree when
+monotone (#51): once its rule is installed, the core's will agree when
 both let escape the same allocations, in the same order. By default the
 calls always agree. The obligation is asked at every symbol: one guarded by
 its agreement can hold at symbols the module does not declare too, so it is

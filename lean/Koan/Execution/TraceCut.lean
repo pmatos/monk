@@ -9,7 +9,7 @@ with less: a path of the shorter run is the longer path _cut_
 longer path _truncated_ (`TraceEnd.Truncated`), out of fuel after a marked
 trace that starts the longer path's. This module gives the two relations and
 how they go on after an op, after a call's frame is left, and after the
-rule that picks a callee (#235) shows its step.
+rule that picks a callee (#48) shows its step.
 -/
 
 namespace Koan

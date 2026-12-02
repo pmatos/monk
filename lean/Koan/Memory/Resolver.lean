@@ -6,12 +6,12 @@ import Koan.Memory.Policy
 Turning an integer back into a pointer takes an angelic choice among the
 live, exposed allocations of its memory that hold the address, the address
 one past an allocation's end included. A freed allocation never counts
-(the human's ruling of 2026-11-18 on #232, Q3). Two allocations can hold
+(the human's ruling of 2026-11-18 on pmatos/funk#232, Q3). Two allocations can hold
 one address: one may end where the next starts. The run makes the choice,
 and a step cannot look ahead at what the program does with the pointer, so
 the choice is stated outside the step: the run's _resolver_.
 
-A resolver is chosen per call (the human's ruling of 2026-11-20 on #232,
+A resolver is chosen per call (the human's ruling of 2026-11-20 on pmatos/funk#232,
 question A): the run counts, for each memory, the integers it turns back
 into pointers of it, and the memory's resolver sees that count, the places of the memory's blocks and the
 address, and proposes an allocation, or none. So each call may pick
@@ -31,7 +31,7 @@ not a rule of the spec. When no allocation holds the address, the pointer
 has no provenance, and an access through it is immediate UB.
 
 The integer is as wide as the memory's pointers (the human's ruling of
-2026-11-18 on #232, Q2), and the pointer's offset is the address less its
+2026-11-18 on pmatos/funk#232, Q2), and the pointer's offset is the address less its
 allocation's.
 -/
 

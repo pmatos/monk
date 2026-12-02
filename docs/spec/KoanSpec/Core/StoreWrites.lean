@@ -44,5 +44,5 @@ the units that memory 0 held. But the store from $`S_0` ends in $`S_1`,
 whose one unit holds 1 where $`S_0`'s held 0, so it writes memory 0, which
 the declaration left out. This is the counterpart for stores of the
 rejection of a load declared without a read, which the human asked for on
-2026-11-10, on #231.
+2026-11-10, on pmatos/funk#231.
 :::

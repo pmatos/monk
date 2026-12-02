@@ -1,7 +1,7 @@
 import KoanTest.Equiv
 
 /-!
-Pairs 3 and 4 of the equivalence experiment of #282, the pairs with the
+Pairs 3 and 4 of the equivalence experiment of #62, the pairs with the
 flag `nsw`. `KoanTest.Equiv` explains the method and lists the results.
 
 A flag makes an op give poison where it overflows, so each proof splits on

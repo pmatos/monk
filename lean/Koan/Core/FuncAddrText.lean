@@ -1,7 +1,7 @@
 import Koan.Core.Signature
 
 /-!
-How `funcAddr` is written (#235). Its one attribute is the symbol of the
+How `funcAddr` is written (#48). Its one attribute is the symbol of the
 function whose address it gives, as a call writes its callee's symbol; it
 takes no operands, and its memory is the memory of its pointer result:
 

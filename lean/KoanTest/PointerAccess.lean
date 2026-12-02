@@ -9,7 +9,7 @@ pointer, provenance and offset included, in memory 0 and in a memory of
 units and one of memory 1 two. A pointer load gives poison from fresh
 memory, from units of bits, from a pointer of another memory and from a
 pointer partly overwritten, and an integer load from a pointer's fragments
-gives poison (the human's rulings of 2026-11-11 on #231, Q3). The default
+gives poison (the human's rulings of 2026-11-11 on pmatos/funk#231, Q3). The default
 alignment of `ptr<M>` in memory `N` is its natural one there, and in memory
 `M` itself the alignment that `M`'s entry gives its pointers. A poison
 pointer, an access out of bounds, to a freed allocation, through a pointer

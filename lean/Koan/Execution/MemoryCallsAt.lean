@@ -6,7 +6,7 @@ import Koan.Execution.MemoryStepPaths
 A call with memory calls one symbol on some arguments, from some memories,
 with the steps the call leaves (`Func.MemCallsAt`): the callee that its op
 names, from the memories the op starts with, with the steps the op leaves,
-or the symbol that its rule picks (#235), from the memories that the rule
+or the symbol that its rule picks (#48), from the memories that the rule
 ends with, after one more step, the call's. These facts say how those steps
 change with the steps the op leaves, as `Koan.Execution.CallsAt` says in the
 set monad.

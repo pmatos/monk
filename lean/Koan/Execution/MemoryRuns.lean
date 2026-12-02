@@ -40,7 +40,7 @@ own, and an op that touches memory can sit beside tied ones. Lifting keeps
 choice, and UB, which ends a path in the set monad whatever follows it, so
 it maps a rule written once for any monad with those effects to the same
 rule in the layer: the core dialect ties those ops so. A dialect that lifts
-the set monad lifts the rule of each op whose callee is picked (#235) too.
+the set monad lifts the rule of each op whose callee is picked (#48) too.
 -/
 
 namespace Koan

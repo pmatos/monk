@@ -25,7 +25,7 @@ From the model come:
   format.
 
 The model computes each operation once for every format, and the first
-stage of #229 checked it at `f16`, `bf16`, `f128` and `float<2,1>` as well
+stage of pmatos/funk#229 checked it at `f16`, `bf16`, `f128` and `float<2,1>` as well
 as `f32` and `f64` (`KoanTest.FloatModel`). Every rule here also holds the
 model's choice of when a result is a NaN: `0/0`, `inf - inf`, `0 * inf`,
 the square root of a number below zero, and every operation with a NaN

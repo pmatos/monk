@@ -18,7 +18,7 @@ A copy of units is an access through both pointers, so it faults as they
 do, whatever `n` is: through a pointer with no provenance or into a freed
 allocation, it faults even for `n = 0`. Whether the ops that copy and move
 memory reach it for a zero length, and what they check before it, such as
-an overlap of their ranges, is for their rules to decide (#234); this
+an overlap of their ranges, is for their rules to decide (pmatos/funk#234); this
 section proves what the copy of units does on its own.
 
 In the state layer over the set monad a copy of units has one outcome from

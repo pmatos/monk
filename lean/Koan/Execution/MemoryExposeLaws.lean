@@ -25,7 +25,7 @@ address, and a new one has none. A computation with no memory exposes
 nothing, and mapping results and sequencing keep it. Allocating, freeing,
 loading and storing expose nothing in any memory, and exposing exposes
 nothing in any memory but its own. Exposing counts as allocating in its
-memory, as a declared effect (the human's ruling of 2026-11-20 on #232,
+memory, as a declared effect (the human's ruling of 2026-11-20 on pmatos/funk#232,
 question B): the op that exposes declares it.
 -/
 

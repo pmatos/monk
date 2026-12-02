@@ -60,7 +60,7 @@ $$`\mathrm{enc}_o(b) = \mathrm{place}_o(\mathrm{digits}_{\lceil w/u \rceil}(b)) 
 
 When $`w` is not a multiple of $`u`, the last digit holds bits past
 $`w`, and they are zero (ADR-2026-11-12-2125; the human ruled it on
-2026-11-11, on #231).
+2026-11-11, on pmatos/funk#231).
 :::
 
 :::readable Koan.Memory.decodeInt (fingerprint := "12041274582883233809")
@@ -73,7 +73,7 @@ and to $`\mathsf{poison}` otherwise. Cutting $`n` to its low $`w` bits
 ignores the bits past $`w`, whatever they hold: an $`\mathsf{i}1` decoded
 from the byte 0xFF is 1. A unit that is poison makes the value poison, and
 so does a pointer's fragment: a punned load gives poison (the human's
-ruling of 2026-11-11 on #231; ADR-2026-11-12-2125).
+ruling of 2026-11-11 on pmatos/funk#231; ADR-2026-11-12-2125).
 :::
 
 :::readable Koan.Memory.fragments (fingerprint := "14149121970387019166")

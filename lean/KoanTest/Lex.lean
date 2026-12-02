@@ -1,7 +1,7 @@
 import KoanTest.Print
 
 /-!
-Tests of the first step of #11's proof, `lex_print`: the lexer reads the
+Tests of the first step of pmatos/funk#11's proof, `lex_print`: the lexer reads the
 printed text of a module as exactly `Module.tokens`, then `eof`. The checks
 run it on modules whose names, strings and numbers need every spelling the
 printer has, and on each token's spelling alone. A module with a name that

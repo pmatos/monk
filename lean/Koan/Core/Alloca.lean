@@ -6,8 +6,8 @@ import Koan.Syntax.Layout
 /-!
 # Stack allocation rules
 
-This section gives `alloca` its rule (#231; the human's ruling of
-2026-11-14 on #378). `alloca` allocates room for a number of values of a
+This section gives `alloca` its rule (pmatos/funk#231; the human's ruling of
+2026-11-14 on pmatos/funk#378). `alloca` allocates room for a number of values of a
 type in the memory of its result, `ptr<N>`, and gives the pointer to the
 first unit of the allocation:
 
@@ -36,7 +36,7 @@ pointers, which is that power of two unless the entry writes `align(A)`. A
 float type `float<e,m>` takes the units of its `1 + e + m` bits, as the
 integer of its width does, and has that integer's natural alignment: the
 natural alignment of the float's size, as the human ruled on 2026-11-15
-(#397). In memory 0, `f16` and `bf16` have 2, `f32` 4, `f64` 8 and `f128`
+(pmatos/funk#397). In memory 0, `f16` and `bf16` have 2, `f32` 4, `f64` 8 and `f128`
 16.
 
 A field of any core type, an integer, a float or a pointer, in an

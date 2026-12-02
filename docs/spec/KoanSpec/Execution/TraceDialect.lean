@@ -60,7 +60,7 @@ numbers, $`\mu = \rho`.
 are its traced runs whose ends of returns compare addresses by the rule
 $`\mathsf{ignore}`: no address is compared at the end of a return, and an
 address is seen only through the integers a run shows. The human ruled this
-on 2026-11-20, on #233.
+on 2026-11-20, on pmatos/funk#233.
 
 *Theorem: erasing the steps.* Mapping each step to no act and each act to
 itself maps the traced run of a function to its run in the traced layer by

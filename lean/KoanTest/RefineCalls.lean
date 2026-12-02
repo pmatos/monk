@@ -2,7 +2,7 @@ import Koan.Core.MemoryCallRefine
 import KoanTest.RunsCalls
 
 /-!
-Tests of #20's two function-level refinement theorems, applied to valid
+Tests of pmatos/funk#20's two function-level refinement theorems, applied to valid
 modules with calls and recursion, which shows that their hypotheses can
 be met, and the axioms of their proofs.
 

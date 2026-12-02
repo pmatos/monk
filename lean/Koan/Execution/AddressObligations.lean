@@ -10,14 +10,14 @@ cannot tell an op that exposes from one that does nothing (the section on
 exposing in the state layer). Yet the address that an exposure gives
 depends on the addresses that earlier exposures gave, so a pass that drops
 or swaps exposures may change what later ones return. The human ruled on
-2026-11-20, on #232 (question B), that exposing counts as allocating in its
+2026-11-20, on pmatos/funk#232 (question B), that exposing counts as allocating in its
 memory, as a declared effect: an op that leaves an allocation in the memory
 `x` out of its declaration gives no allocation of `x` an address.
 
 The same holds of the count of integers turned back into pointers of a
 memory, which the run's resolver sees (the section on address resolvers):
 an op that leaves an allocation in `x` out of its declaration counts no
-rebuild in `x`. The human ruled on 2026-11-21, on #232, that the count
+rebuild in `x`. The human ruled on 2026-11-21, on pmatos/funk#232, that the count
 counts as allocating, as exposing does.
 
 So, beside the effect obligations (the section on effect obligations), a

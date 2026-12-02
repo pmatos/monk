@@ -37,7 +37,7 @@ section on the monotonicity of a sum and a lift).
 A dialect meets the obligation by being _lawful in its monotonicity_, the
 class below. The class asks for no semantics in the set monad, so a dialect
 whose ops touch memory can meet it. It also asks the rule of each op whose
-callee is picked (#235) to be monotone with memory (`OpMemPickMonotone`):
+callee is picked (#48) to be monotone with memory (`OpMemPickMonotone`):
 on operands and from memories that refine others, and when the run can
 call each symbol that it could, the rule picks a symbol that the rule on
 those others may pick, from memories that refine theirs, or those others
@@ -127,7 +127,7 @@ def OpMemMonotone [DialectDenote d (StateT σ SetM)] (op : d.Op) : Prop :=
         (DialectDenote.exit (m := StateT σ SetM) op args'))
 
 /-- In a semantics in the state layer, the rule that picks the op's callee
-is monotone (#235): on operands that refine others, from memories that
+is monotone (#48): on operands that refine others, from memories that
 refine others, and where the run can call each symbol that `ok` accepts,
 every way it may end is allowed by a way it may end on those others with
 `ok`: UB, or the same symbol with memories that the first's refine. -/

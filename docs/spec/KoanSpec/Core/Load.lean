@@ -54,7 +54,7 @@ $`e = \ell(\rho(N))`. In a monad with UB and the
 Decoding ignores the bits past $`W` in the last unit, so an
 $`\mathsf{i1}` loaded from `0xFF` is 1, and gives poison when a unit is
 poison or a pointer's fragment: fresh memory reads poison, and so does a
-punned load of a pointer (the human's rulings of 2026-11-11 on #231). The
+punned load of a pointer (the human's rulings of 2026-11-11 on pmatos/funk#231). The
 ordering $`o` does not change the rule: validation accepts only
 $`\mathsf{nonatomic}`.
 :::

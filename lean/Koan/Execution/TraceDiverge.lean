@@ -23,10 +23,10 @@ With the paths that run out of fuel allowed at each budget
 (`Koan.Execution.TraceArgs`), König's lemma (`Koan.Execution.TraceKonig`)
 gives divergence. So, for a dialect whose ops show events, in a module whose
 terminators and ops with no callee are monotone in the traced layer, and
-so are the rules of its ops whose callee is picked (#235), and its
+so are the rules of its ops whose callee is picked (#48), and its
 external-call rule at each other call, and whose ops and external calls
 each have finitely many outcomes given the world's answers (the
-hypothesis that the human ruled on 2026-11-20, on #233, in the form by
+hypothesis that the human ruled on 2026-11-20, on pmatos/funk#233, in the form by
 position of `Koan.Execution.TraceFinite`), the traced runs of a function on
 arguments that refine others, a poison by any value, refine its traced runs
 on those others: returns, UB, silent divergence and acts forever.

@@ -24,7 +24,7 @@ one question in one dimension and gives the answer as an `i32`:
 
 One more op allocates in work-group memory. Work-group memory is an
 ordinary memory of the host's data layout, any memory that it declares,
-with no number fixed (the human's ruling of 2026-11-16 on #212):
+with no number fixed (the human's ruling of 2026-11-16 on pmatos/funk#212):
 
 * `%p: ptr(3) = gpu.work_group_alloca i32 64` allocates room for 64 `i32` in
   the memory of its result, here memory 3, as `alloca` does, and gives the

@@ -76,7 +76,7 @@ stack,global,heap,function   \mathsf{stack} \mid \mathsf{global} \mid \mathsf{he
   `malloc`.
 * $`\mathsf{function}`: it is the address of a function, with no units,
   made when the run starts and live for the whole run (the human's ruling
-  of 2026-11-19 on #235, Q1).
+  of 2026-11-19 on #48, Q1).
 
 Managed memory can be added as another kind.
 :::
@@ -90,15 +90,15 @@ $`y^?`, a number given once it is exposed, or $`\bot`, and whether it is
 constant, $`c \in \{\mathsf{true}, \mathsf{false}\}`. Its size is $`|\vec{x}|`. The alignment
 counts units: it is what every address the block may be given is a
 multiple of, so that an op that accesses memory can check an access
-against it (#231). The ops that allocate give a power of two, as the human
+against it (pmatos/funk#231). The ops that allocate give a power of two, as the human
 ruled on 2026-11-11, and validation rejects any other. A freed block keeps
 its units, but no access may reach them. A block has no address until it
-is exposed, and then keeps the one it was given (#232;
+is exposed, and then keeps the one it was given (pmatos/funk#232;
 {ref "The-koan-specification--Memory--Addresses"}[addresses]). A constant
 block may be read and not written: a run starts with a constant global's
 block so (ADR-2026-11-09-1546), and a store to it faults, so writing a
 constant global is UB when the write runs (the human's ruling of
-2026-11-20 on #237, Q2). No op allocates a constant block. Below, a block
+2026-11-20 on #49, Q2). No op allocates a constant block. Below, a block
 whose address and constness do not matter is written $`(k, \alpha, \vec{x}, \ell)`.
 :::
 
@@ -120,7 +120,7 @@ allocations and its own unit width $`u`.
 :::readable Koan.Memory.Fault Koan.Memory.Fault.reason (fingerprint := "10032047221345245802")
 *Definition: a fault.* An access that fails is immediate UB, for one of
 five reasons (ADR-2026-11-09-1542; the human's rulings of 2026-11-11 on
-#231 for $`\mathsf{misaligned}` and of 2026-11-20 on #237 for
+pmatos/funk#231 for $`\mathsf{misaligned}` and of 2026-11-20 on #49 for
 $`\mathsf{constant}`):
 
 ```grammar Koan.Memory.Fault
@@ -231,7 +231,7 @@ A block has no address. Every address it may be given is a multiple of
 its alignment $`\alpha_b`, and the access's address is that plus $`o`. So
 the access is aligned at every address its block may be given exactly
 when $`\alpha` divides both, and that is what aligned means (the human's
-ruling of 2026-11-14 on #388; rejected: aligned at some address, under
+ruling of 2026-11-14 on pmatos/funk#388; rejected: aligned at some address, under
 which no pass or backend could rely on an alignment promise). An access through a pointer that names no
 block of $`M` is aligned: it faults with $`\mathsf{noProvenance}`.
 So an access aligned to 4 into a block aligned to 2 is misaligned, even
@@ -241,7 +241,7 @@ at offset 0, and one aligned to 1 is always aligned.
 :::readable Koan.Memory.Memory.loadAligned Koan.Memory.Memory.storeAligned (fingerprint := "13393143861382524237")
 *Definition: aligned loads and stores.* An op's load or store carries
 an alignment, and a misaligned access is immediate UB (the human's ruling
-of 2026-11-11 on #231). The aligned load of $`n` units through $`p`,
+of 2026-11-11 on pmatos/funk#231). The aligned load of $`n` units through $`p`,
 aligned to $`\alpha` units, is the plain load, which faults first; when
 the plain load succeeds, it gives its units if the access is aligned, and
 faults with $`\mathsf{misaligned}` if not. The aligned store of

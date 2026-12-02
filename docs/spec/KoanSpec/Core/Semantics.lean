@@ -197,5 +197,5 @@ obligations are those with memory.
 $`\mathrm{callee}(o) \ne \mathsf{picked}`: $`\mathsf{call}` names its
 callee, and no other core op calls a function. So every obligation on a
 rule that picks a callee holds of the core with nothing to check, and the
-core's guarantees keep their statements (#235).
+core's guarantees keep their statements (#48).
 :::

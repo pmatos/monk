@@ -31,7 +31,7 @@ pair for every such type, and `noConfusion` needs `T.ctorIdx`, so no inductive
 type could be declared without it. The check accepts the pair only in exactly
 the shape that Lean makes it, so the exemption trusts Lean's compiler and
 runtime to keep a constructor's index as its tag. The human ruled this on
-2026-11-26, in #511.
+2026-11-26, in pmatos/funk#511.
 
 It also fails when a source file in `lean/` is not imported, or belongs to a
 library that is not checked, so that every module of `lean/` is checked; when
@@ -129,7 +129,7 @@ axioms of native evaluation already found to hold. -/
 def untrusted (env : Environment) (natives : IO.Ref NameSet) (n : Name)
     (info : ConstantInfo) : CommandElabM (Option String) := do
   -- Lean's own `T.ctorIdx` and its `_impl`, exempt by the ruling of
-  -- 2026-11-26 (#511). Every other check still applies to them.
+  -- 2026-11-26 (pmatos/funk#511). Every other check still applies to them.
   let ctorIdx := isGeneratedCtorIdx env n
   if info.isUnsafe && !ctorIdx then return some "is unsafe"
   -- A `partial` definition is an opaque constant whose code is its

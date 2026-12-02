@@ -25,7 +25,7 @@ declaration, shows one step and spends one step of fuel, and the run goes
 on from ops whose chain is shorter than `W`. A
 call spends one step of fuel and starts the chain of its callee's entry
 block, one call longer; its callee returns, and the caller goes on. A call
-whose callee is picked (#235) shows the step of the rule that picks it and
+whose callee is picked (#48) shows the step of the rule that picks it and
 spends two steps of fuel, the rule's and the call's; the callee's chain
 then starts after a step, which is why `W` exceeds each chain by two.
 -/

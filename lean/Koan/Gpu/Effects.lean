@@ -13,7 +13,7 @@ poison trivially.
 
 `gpu` gives a declared memory its meaning, and has no memory of its own:
 work-group memory is a memory of the host's data layout, named by its
-number, as the core names it (the human's ruling of 2026-11-16 on #212).
+number, as the core names it (the human's ruling of 2026-11-16 on pmatos/funk#212).
 So its memories are the core's (`DialectMemOver`), and an allocation's
 effect names the core's memory of its result. The section on the dialect's
 execution rules proves these declarations sound, at every work-item

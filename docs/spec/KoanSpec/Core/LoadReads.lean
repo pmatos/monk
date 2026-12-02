@@ -45,5 +45,5 @@ one of the same allocations change nothing that the load gives. But
 $`S_1` is $`S_0` with its memory replaced by one of the same allocation:
 the load gives $`0` from $`S_0` and $`1` from $`S_1`, so it reads memory
 0, which the declaration left out. The human asked for this proof on
-2026-11-10, on #231.
+2026-11-10, on pmatos/funk#231.
 :::

@@ -2,7 +2,7 @@ import KoanTest.Modes
 import KoanTest.ValidateOps
 
 /-!
-Tests of #231's pointer offset `ptradd`. Its rule is checked on concrete
+Tests of pmatos/funk#231's pointer offset `ptradd`. Its rule is checked on concrete
 pointers in `Koan/Core/Pointer.lean`, and its laws are proved; these check
 it through `KoanRef.runBytes`, which computes what `koan-ref run` writes, and
 through validation. No argument names an allocation, so its only pointer

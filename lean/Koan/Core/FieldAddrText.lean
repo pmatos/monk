@@ -1,7 +1,7 @@
 import Koan.Core.Signature
 
 /-!
-How `fieldAddr` is written (#236). Its attributes are the symbol of the
+How `fieldAddr` is written (pmatos/funk#236). Its attributes are the symbol of the
 aggregate's layout that it reads and the number of the field, counted from
 0, as a call writes its callee's symbol; its operands are the pointer, and
 the index of an element after it when it takes one. Its memory is the

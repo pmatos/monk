@@ -54,7 +54,7 @@ with the spec's lexer and checked with `Core.Op.decode` (`KoanRef.readArg`,
 in `KoanRef.RunArgs`). `koan-ref` runs the spec's lexer as `argAttrP`, which lexes at most two tokens over the text's
 positions, with no stack per character (`argAttr_eq_argAttrP`). A value or
 an argument may also be `poison`, at any `iN` or float type, so that a run may start from
-poison, as the runs of `Core.FuncRuns` do (#123). A choice may not:
+poison, as the runs of `Core.FuncRuns` do (pmatos/funk#123). A choice may not:
 `freeze` chooses a value of its type.
 -/
 
@@ -162,7 +162,7 @@ end Fills
 `Gpu.exhaustiveNaN` and `Gpu.sampled`, the modes of the sum of the core and
 `gpu` at a work-item;
 the core's own modes, `Core.scripted`, `Core.exhaustive` and
-`Core.sampled`, are what it called before #212. The theorems here make Lean
+`Core.sampled`, are what it called before pmatos/funk#212. The theorems here make Lean
 compile calls of either as calls of
 `KoanRef.Machine`'s walks of the run
 (`docs/decisions/koan-ref-fast-paths.md#running`), which take no stack per step,
@@ -216,7 +216,7 @@ def runSampled {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) (M : Mod
   exact (Machine.sampled_eq M _ draw f args fuel g).symm
 
 /-- `Gpu.memTreeDenote`, with the sum's rules from `sumDenote`, whose moves of
-vectors take no stack per value (#405). -/
+vectors take no stack per value (pmatos/funk#405). -/
 @[instance_reducible] def gpuTreeDenote [Gpu.WorkItem] {N : Type} [DecidableEq N]
     (lay : N → MemLayout) (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
     DialectDenote CoreGpu (StateT (Memory.Memories N (unitsOf lay)) (ChoiceTree Core.Op)) :=

@@ -1,11 +1,11 @@
 import Koan
 
 /-!
-Tests of what an observer sees at a return (ADR-2026-11-09-1540, #233): the
+Tests of what an observer sees at a return (ADR-2026-11-09-1540, pmatos/funk#233): the
 returned values and the memory reachable from them and from what escaped,
 compared up to a one-to-one renaming of allocations, with a dangling pointer
 poison wherever the source has it, and their addresses not compared (the
-human's ruling of 2026-11-20 on #233); and the world's actions on escaped
+human's ruling of 2026-11-20 on pmatos/funk#233); and the world's actions on escaped
 memory. Each run here has one memory of bytes, and the core's values.
 -/
 

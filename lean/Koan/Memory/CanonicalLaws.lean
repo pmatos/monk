@@ -4,7 +4,7 @@ import Koan.Memory.AddressLaws
 # Canonical layout laws
 
 The canonical layout lays the allocations of a memory out in the order they
-were made (#232). The laws below say what that order gives:
+were made (pmatos/funk#232). The laws below say what that order gives:
 
 * Every canonical address is at least where its layout starts, and an
   allocation's canonical address is a multiple of its alignment when that
@@ -22,7 +22,7 @@ The canonical layout never gives an address twice, but the spec does not
 promise that. The last law is a witness: a memory in which an allocation
 was given the address 4 and freed, and the address 4 fits a later
 allocation, so that the later one may be given the same address (the
-human's ruling of 2026-11-10 on #232). No law may assume fresh addresses,
+human's ruling of 2026-11-10 on pmatos/funk#232). No law may assume fresh addresses,
 since native stack slots are reused.
 -/
 

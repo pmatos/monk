@@ -4,7 +4,7 @@ import Koan.Memory.Laws
 # Aligned access laws
 
 An op's load or store carries an alignment, and is immediate UB when it is
-misaligned (the human's ruling of 2026-11-11 on #231). The laws below say
+misaligned (the human's ruling of 2026-11-11 on pmatos/funk#231). The laws below say
 what an aligned access is, from the plain accesses of the previous section:
 
 * Whether an access is aligned depends only on the alignment of its block

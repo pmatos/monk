@@ -47,7 +47,7 @@ the target's callee starts on arguments of its parameter types, so the
 source's are of the source callee's, and the source's callee ends in a
 way that the black box allows.
 
-An op whose callee is picked (#235) runs its rule in both modules, on
+An op whose callee is picked (#48) runs its rule in both modules, on
 operands of which the target's refine the source's. When that rule is
 monotone and the target can call each symbol that the source can, the
 source's rule picks the symbol that the target's does, or is UB, so the
@@ -110,7 +110,7 @@ symbol names the same function in both, or a black box; the source
 declares each symbol that the target declares, for the same types; and the
 target can call each symbol that the source can, at the same types, so
 that an op whose rule picks its callee picks no less in the target
-(#235). -/
+(#48). -/
 def CallsRefined (M M' : Module d) (bound : Nat) : Prop :=
   (∀ s, M'.func? s = M.func? s ∨
     ∃ g g', M.func? s = some g ∧ M'.func? s = some g' ∧ BlackBox M M' bound g g') ∧

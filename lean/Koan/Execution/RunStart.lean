@@ -6,7 +6,7 @@ import Koan.Execution.MemoryObligations
 Each global is one allocation of kind `global`, live for the whole run
 (ADR-2026-11-09-1546), and each function is one allocation of kind
 `function`, in memory 0, live for the whole run, with no units (the human's
-ruling of 2026-11-19 on #235, Q1). So a run does not start from empty
+ruling of 2026-11-19 on #48, Q1). So a run does not start from empty
 memories: it starts from memories that already hold the allocations that
 the items of the run list (`RunItems.starts`), one for each global of its
 function's table, then one for each function of the table, outside every
@@ -17,7 +17,7 @@ them, in the table's order, before anything the run allocates. A run of a
 function of a table with functions `@f` and `@g` and no global of memory 0
 starts memory 0 with `@f`'s allocation, 0, and `@g`'s, 1, so the first
 `alloca` of memory 0 makes its allocation 2. A global's units are its initializer's, followed by zeros up
-to its size (the human's ruling of 2026-11-20 on #237, Q1). A constant
+to its size (the human's ruling of 2026-11-20 on #49, Q1). A constant
 global's block is constant, so a store to it faults: writing a constant
 global is UB when the write runs (Q2). A run holds the globals of its own
 table only (Q3), and the functions of its own table only, as an op names

@@ -51,7 +51,7 @@ decode, and neither does `frem round(rne) %a, %b` or
 `fadd round(rtz) %a, %b` decodes, with the mode `rtz`, and validation
 rejects it: the modes other than `rne` are hooks in the format, as the
 atomic orderings of a load are (the human's ruling of 2026-11-15 on
-#229). The operands and the result of an op of arithmetic
+pmatos/funk#229). The operands and the result of an op of arithmetic
 have one float type, a bit cast's integer has its float's width, a
 conversion from an integer takes an integer type and gives a float type,
 a conversion between formats takes a float type and gives a float type,

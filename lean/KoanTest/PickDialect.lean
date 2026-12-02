@@ -1,7 +1,7 @@
 import KoanTest.OverCore
 
 /-!
-A test-only dialect whose op picks its callee when it runs (#235, stage 1).
+A test-only dialect whose op picks its callee when it runs (#48, stage 1).
 No core op does yet, so this dialect is where the interpreter's case for a
 picked callee runs and is proved.
 

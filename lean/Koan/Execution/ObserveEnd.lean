@@ -9,7 +9,7 @@ At a return an observer sees (ADR-2026-11-09-1540):
 * the allocations that escaped to the world, in the order they escaped;
 * the live memory reachable from the returned pointers and from what
   escaped. The `export` globals join these roots when the module has them
-  (#237).
+  (#49).
 
 Two ends of a run are compared up to a one-to-one renaming of allocations.
 The end `s` of the source is refined by the end `t` of the target when some
@@ -38,7 +38,7 @@ How the end of a run compares the addresses of exposed allocations is a
 parameter of this section, an `AddrRule`, and every law holds for each rule
 that is reflexive and transitive. The spec compares none
 (`AddrRule.ignore`, `ObservedEnd`): an address is seen only through the
-integers a run shows. The human ruled this on 2026-11-20, on #233.
+integers a run shows. The human ruled this on 2026-11-20, on pmatos/funk#233.
 
 Refinement of the ends of runs is reflexive and transitive. When the source
 returns no pointer and nothing escaped, it is the refinement of the
@@ -51,7 +51,7 @@ namespace Koan
 open Memory
 
 /-- How the end of a run compares the addresses of two allocations that the
-renaming relates (#232): a reflexive and transitive relation on their
+renaming relates (pmatos/funk#232): a reflexive and transitive relation on their
 addresses, each `none` until the allocation is exposed. -/
 structure AddrRule where
   /-- The source's address is matched by the target's. -/
@@ -59,13 +59,13 @@ structure AddrRule where
   refl : ∀ a, rel a a
   trans : ∀ {a b c}, rel a b → rel b c → rel a c
 
-/-- `ignore`, the spec's rule (#233): the end of a run does not compare
+/-- `ignore`, the spec's rule (pmatos/funk#233): the end of a run does not compare
 addresses, as raw addresses are never compared (ADR-2026-11-09-1540), and
 only the integers a run shows carry them. -/
 def AddrRule.ignore : AddrRule := ⟨fun _ _ => True, fun _ => trivial, fun _ _ => trivial⟩
 
 /-- `same`: two allocations that the renaming relates have the same address,
-or neither has one, as refinement of blocks compares them (#232). -/
+or neither has one, as refinement of blocks compares them (pmatos/funk#232). -/
 def AddrRule.same : AddrRule := ⟨Eq, fun _ => rfl, Eq.trans⟩
 
 /-- `exposed`: two allocations that the renaming relates are both exposed or

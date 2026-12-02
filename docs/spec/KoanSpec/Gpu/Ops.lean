@@ -34,7 +34,7 @@ $$`\begin{array}{lcl} d & ::= & x \mid y \mid z \\ q & ::= & \mathsf{work\_item\
 The Lean spells the questions `workItemId`, `workGroupId`, `workGroupSize`
 and `numWorkGroups`. Work-group memory is not a memory of `gpu`'s own: it
 is any memory that the host's data layout declares, and the allocation op
-is what gives it its meaning (the human's ruling of 2026-11-16 on #212).
+is what gives it its meaning (the human's ruling of 2026-11-16 on pmatos/funk#212).
 :::
 
 :::readable Koan.GpuExt Koan.Gpu.instDialectName Koan.GpuDialect Koan.CoreGpu (fingerprint := "17248723304583209318")

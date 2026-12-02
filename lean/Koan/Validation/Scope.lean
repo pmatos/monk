@@ -241,9 +241,9 @@ theorem Item.mem_tablesIn {i : Item d} : ∀ {is : List (Item d)}, i ∈ is →
 What a dialect's op rules may look at: the module's symbol table, the
 result types of the enclosing function, the aggregates' layouts of the
 table, as the rule of an op sees them, for an op that names a layout, as
-the core's `fieldAddr` does (#236), and the memory of each global of the
+the core's `fieldAddr` does (pmatos/funk#236), and the memory of each global of the
 table, for an op that names a global, as the core's `globalAddr` does
-(#237).
+(#49).
 -/
 structure OpContext (d : Dialect) where
   symbols : Name → Option (FuncType d)
@@ -327,7 +327,7 @@ The rules a dialect adds to validation.
   the width of the integer, such as the core's `ptrExpose` and
   `ptrFromInt`. Validation checks that the layout gives each memory
   pointers of that width and does not mark it non-integral (the human's
-  rulings of 2026-11-11 on #231 and of 2026-11-18 on #232, Q2). An op that
+  rulings of 2026-11-11 on pmatos/funk#231 and of 2026-11-18 on pmatos/funk#232, Q2). An op that
   turns no pointer into an integer lists none, the default.
 * `validSigAttrs` says which attributes a parameter or a result of a
   function may carry after its type, read by the dialect of the type, such

@@ -10,7 +10,7 @@ those stay parameterized over the dialect. `scripts/check_g0.py` checks this
 file as it checks the other files of `KoanTest/G0/`.
 
 They restate the engine of congruence in the callee for a dialect whose ops
-show events, without divergence (stage 3c-1 of #233): more fuel keeps a
+show events, without divergence (stage 3c-1 of pmatos/funk#233): more fuel keeps a
 return and UB; every return and UB of the target's traced run, call by call,
 is allowed by the source's at some budget; refined arguments from a given
 traced state, in full, under the human's ruling of 2026-11-20 that each op

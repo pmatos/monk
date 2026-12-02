@@ -1,12 +1,12 @@
 /-!
 The check that Lean's float model works at formats other than binary32 and
 binary64, before koan's spec builds on it (ADR-2026-11-09-1549; the human's
-ruling of 2026-11-10 on #229). The model is `Float.Model.UnpackedFloat` in
+ruling of 2026-11-10 on pmatos/funk#229). The model is `Float.Model.UnpackedFloat` in
 Lean v4.36.0 (`src/Init/Data/Float/Model/`): each operation takes a
 `Format`, an exponent width and a mantissa width, unpacks bit patterns,
 computes and rounds to nearest even, and packs the result.
 
-This module runs each operation that #229 builds on, for the format
+This module runs each operation that pmatos/funk#229 builds on, for the format
 `float<e,m>` with `e` exponent bits and `m` explicit mantissa bits: unpack
 and pack, `add`, `sub`, `mul`, `div`, `fma`, `sqrt`, `neg`, `abs` and
 `compare`. It checks them on every input at
@@ -52,7 +52,7 @@ What the check found:
   and packing a NaN loses its payload, so a koan constant must keep its
   bits rather than go through the model.
 * `compare` needs its operands in canonical form, and `unpack` gives that.
-* The model has no remainder, so #229 does not build `frem`; #310 builds
+* The model has no remainder, so pmatos/funk#229 does not build `frem`; pmatos/funk#310 builds
   `frem` and `fmod` on koan's own remainder (`Koan.Core.FloatRem`), which
   `KoanTest.FloatRem` checks. It has no conversion between formats either,
   which ADR-2026-11-09-1549 already leaves to the spec.
@@ -60,7 +60,7 @@ What the check found:
   at some formats: it returns `+0` whenever `e < -(2^E + log₂ m)`, for `E`
   exponent bits, whatever the mantissa width. At `float<2,100>`, whose
   smallest subnormal is `2^-100`, it reads `10^-5` as `+0`; the last case
-  below pins that. #229 does not use it, since a constant is a bit
+  below pins that. pmatos/funk#229 does not use it, since a constant is a bit
   pattern, and at `f16`, `bf16`, `f32`, `f64` and `f128` the cut-off lies
   below half the smallest subnormal.
 * Rounding a result far below the format's range shifts its mantissa

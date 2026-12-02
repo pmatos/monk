@@ -31,7 +31,7 @@ of the end of a return hold for each such rule. Three rules are defined:
 
 The spec takes $`\mathsf{ignore}`: the end of a return does not compare
 addresses, and an address is seen only through the integers a run shows.
-The human ruled this on 2026-11-20, on #233. Rejected: $`\mathsf{same}`,
+The human ruled this on 2026-11-20, on pmatos/funk#233. Rejected: $`\mathsf{same}`,
 under which a pass could not move an exposed allocation.
 :::
 

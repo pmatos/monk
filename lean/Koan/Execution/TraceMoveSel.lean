@@ -8,7 +8,7 @@ A configuration whose run shows a stream at unboundedly many budgets
 configuration does too, with the stream after the move's acts and the
 deadlines less its steps (`TGood.move`). This is the pigeonhole step of
 divergence across a black box, under the hypothesis that the human ruled on
-2026-11-20, on #233: every op that runs by its own rule has finitely many
+2026-11-20, on pmatos/funk#233: every op that runs by its own rule has finitely many
 outcomes, given the world's answers.
 
 Take, for each number `m`, a path that sees the stream for `m` acts at a budget
@@ -19,7 +19,7 @@ above `m`. Each goes on by a first move (`TCfg.exh_succ`).
   (`TCfg.moves_finite`), so one is taken by infinitely many.
 * _Otherwise, from some `m` on, the first op calls a function and its callee
   returns._ The op calls one of finitely many functions, after the steps and
-  acts of the rule that picks it, if any (#235), from one of finitely many
+  acts of the rule that picks it, if any (#48), from one of finitely many
   traced states (`TCfg.calls_finite`), so one call is taken by infinitely
   many paths.
   * When the callee's returns show unboundedly many steps, the configuration

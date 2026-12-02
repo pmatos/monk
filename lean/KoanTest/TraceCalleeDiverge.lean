@@ -2,7 +2,7 @@ import KoanTest.TraceCalleeRefine
 
 /-!
 Tests of divergence across a replaced callee over the traced runs of a dialect
-with events (ADR-2026-11-09-1540, stage 3c-2 of #233), on the toy dialect with
+with events (ADR-2026-11-09-1540, stage 3c-2 of pmatos/funk#233), on the toy dialect with
 calls of `KoanTest.TraceCallDialect`. In `callModule`, replace the body of `@g`
 by the new one, which takes one step fewer and refines it
 (`KoanTest.TraceCalleeRefine`). Then:

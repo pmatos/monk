@@ -6,7 +6,7 @@ Tests of aggregates' layouts (ADR-2026-11-16-1546): their text, which reads
 back and prints as itself, and the attributes that do not decode; and the
 rules of a valid layout, in memory 0 and in a memory of 16-bit units, among
 them the spacing of a repeated field's elements (the human's ruling of
-2026-11-16 on #236); and the layouts as a run gives them to each op.
+2026-11-16 on pmatos/funk#236); and the layouts as a run gives them to each op.
 `crates/monk-ir/tests/aggregate.rs` checks the same texts, so the two
 parsers and the two validators agree on each.
 -/

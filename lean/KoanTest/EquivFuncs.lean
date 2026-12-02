@@ -2,7 +2,7 @@ import KoanTest.EquivSteps
 import KoanTest.Calls
 
 /-!
-The functions of the equivalence experiment of #282, and their runs.
+The functions of the equivalence experiment of #62, and their runs.
 
 Each function takes one `iN` argument `%x` and returns one `iN`:
 

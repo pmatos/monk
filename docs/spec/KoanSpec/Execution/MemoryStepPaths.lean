@@ -38,7 +38,7 @@ $`E`. Then:
   from $`S_1 = S`; or, when its callee is picked, the symbol its rule
   $`\mathrm{pick}_o(\vec{v})(S)` picks, on $`\vec{v}` but its first
   value, with $`n = n' + 1`, from the memories $`S_1` the rule ends with
-  (#235). Then the symbol names the function $`g` of $`M`, which the call
+  (#48). Then the symbol names the function $`g` of $`M`, which the call
   enters on $`\vec{a}`, and
   $`\mathrm{call}_M(n', g, E_g, b^*) \mathbin{@} S_1` hits UB or runs out
   of fuel, which the path does; or returns $`((\vec{w}, T), k)`, of the

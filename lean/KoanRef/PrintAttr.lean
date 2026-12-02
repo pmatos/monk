@@ -14,7 +14,7 @@ compile every later call of `Attr.print` as a call of `printAttr`
 
 This module imports `KoanRef.PrintInt`, so `printAttrs` is compiled after
 `printInt_eq_printDecimal` and writes integers with `printDecimal`, which
-splits long ones at powers of ten (#41,
+splits long ones at powers of ten (pmatos/funk#41,
 `docs/decisions/koan-ref-fast-paths.md#printing`).
 -/
 
@@ -75,7 +75,7 @@ decreasing_by
   all_goals simp only [attrFramesWeight, AttrFrame.weight, attrWeight, argsWeight]; omega
 
 /-- An attribute, or a type, in text: `Attr.print`, with no stack per level
-and in linear time apart from long integers (#41). -/
+and in linear time apart from long integers (pmatos/funk#41). -/
 def printAttr (a : Attr) : String := printAttrs "" [.attr a]
 
 /-- The arguments of an applied attribute after the first: the spec's

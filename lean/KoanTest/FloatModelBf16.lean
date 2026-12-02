@@ -3,7 +3,7 @@ import KoanTest.FloatModel
 /-!
 Known answers for Lean's float model at `bf16`, `float<8,7>`, on the hard
 inputs: ties, subnormals, `-0`, overflow to infinity and NaN operands
-(#229). Each expected bit pattern was computed apart from Lean's code,
+(pmatos/funk#229). Each expected bit pattern was computed apart from Lean's code,
 with exact rational arithmetic, and each case's comment says what the
 result is. The symbols: `u` is an ulp of 1, `2^-7`, and `h` is `u/2`;
 `s` is the smallest subnormal, `S` the largest subnormal, `n` the

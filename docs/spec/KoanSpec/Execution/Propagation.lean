@@ -114,7 +114,7 @@ sources.
 
 :::readable Koan.PickTotal (fingerprint := "16122915551134242191")
 *Definition: a total rule to pick a callee.* The rule of an op $`o` whose
-callee is picked (#235) is _total_ when, on every operand vector $`v^*` and
+callee is picked (#48) is _total_ when, on every operand vector $`v^*` and
 for every test $`\mathit{ok}` of the symbols the run can call,
 $`\mathrm{pick}_o(\mathit{ok}, v^*)` has some outcome: a symbol, or an
 effect such as UB.

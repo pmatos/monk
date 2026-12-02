@@ -3,13 +3,13 @@ import KoanTest.PointerOffset
 import KoanTest.ValidateOps
 
 /-!
-Tests of #237's address of a global `globaladdr`. Its rule is checked on
+Tests of #49's address of a global `globaladdr`. Its rule is checked on
 concrete records in `Koan/Core/GlobalAddr.lean`, and its laws are proved;
 these check it through validation and through `KoanRef.runBytes`, which
 computes what `koan-ref run` writes. A run starts with one allocation for
 each global of its function's table, so `globaladdr` gives a pointer to
 the first unit of one: its initializer reads back, then zeros up to its
-size (the human's ruling of 2026-11-20 on #237, Q1); a table of pointers
+size (the human's ruling of 2026-11-20 on #49, Q1); a table of pointers
 in an initializer is followed; and a store to a constant global is UB
 when it runs (Q2). A function of a nested module names and holds only its
 own table's globals (Q3). `crates/monk-ir/tests/global_addr.rs` checks the

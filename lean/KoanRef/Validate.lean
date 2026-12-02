@@ -8,7 +8,7 @@ import KoanRef.AttrWalk
 
 /-!
 `koan-ref validate` runs the spec's validation check, `Module.problems`, at
-any depth of nesting (#36). The check walks a function's nested blocks only
+any depth of nesting (pmatos/funk#36). The check walks a function's nested blocks only
 once, through `Func.allBlocks`, and the spec defines that walk by mutual
 recursion, once per level of regions and once per block of a list. Here,
 `allBlocks` lists the same blocks with an explicit stack of frames, in a
@@ -27,10 +27,10 @@ which takes no stack per level of nested modules.
 The rest of the check, `Func.problemsIn`, takes the list of blocks as an
 argument and walks only lists. `KoanRef.Dominance`, imported first, replaces
 it with a copy that decides dominance with a dominator tree built at most
-once per function, so the copies here call that one (#55). `moduleProblems`
+once per function, so the copies here call that one (pmatos/funk#55). `moduleProblems`
 checks the location table with `LocTable.problems`, which
 `KoanRef.LocTable`, imported first too, replaces with a check that takes no
-stack per entry of the table or per reference of a location (#136).
+stack per entry of the table or per reference of a location (pmatos/funk#136).
 
 The spec's instances `Decidable m.Valid` and `Decidable (f.Valid ctx)` are
 compiled before these theorems too, and `decide` inlines an instance as its

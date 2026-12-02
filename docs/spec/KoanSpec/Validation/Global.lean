@@ -40,7 +40,7 @@ is $`\ell`, when:
   unit width of $`n`, and each address names a global of $`gs`: an item
   names only items of its own table (ADR-2026-11-10-1510); a function's
   address, an allocation of kind `function` (the human's ruling of
-  2026-11-19 on #235), waits until runs make those allocations;
+  2026-11-19 on #48), waits until runs make those allocations;
 * its initializer takes no more units than its size.
 
 The units past the initializer are a run's question, not validation's. A

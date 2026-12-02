@@ -68,7 +68,7 @@ frees its call's stack allocations when the call returns.
 * Reads and allocates in memory `N`, and may-UB: `ptrExpose`, which
   exposes a pointer of `ptr<N>`. Its integer depends on the addresses of
   memory `N`, and exposing counts as allocating there, as a declared effect
-  (the human's ruling of 2026-11-20 on #232, question B): it gives an
+  (the human's ruling of 2026-11-20 on pmatos/funk#232, question B): it gives an
   allocation an address, which the addresses that later exposures get
   depend on. It is UB on a poison pointer and when no address may be
   given. On a defined pointer it gives a defined integer.
@@ -76,7 +76,7 @@ frees its call's stack allocations when the call returns.
   back into a pointer of `ptr<N>`. Its pointer depends on the addresses of
   memory `N`, and it counts the call in memory `N`, which the next call's
   pick may depend on. That count counts as allocating there, as a
-  declared effect (the human's ruling of 2026-11-21 on #232), so no pass
+  declared effect (the human's ruling of 2026-11-21 on pmatos/funk#232), so no pass
   may move or drop it across another op that turns an integer back into
   a pointer. It is never UB, and on a
   defined integer it gives a defined pointer.

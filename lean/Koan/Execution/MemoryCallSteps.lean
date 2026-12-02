@@ -21,7 +21,7 @@ how a run with memory ends):
   progress with calls, but each terminator keeps to its rules from any
   memories. A terminator whose exit goes to a successor names one that it
   has and gives no results, and one whose exit returns returns values of
-  the function's result types. An op whose callee is picked (#235) picks
+  the function's result types. An op whose callee is picked (#48) picks
   only symbols that the module can call, from any memories. A function
   that runs within its module,
   each of whose terminators is tied, runs within it with memory, at every
@@ -204,7 +204,7 @@ variable (unit) in
 /-- The ops of `f` run within the module `M` with memory: an op that calls
 a function that it names names a symbol of `M` whose type is the call's;
 the rule of an op whose callee is picked picks, from any memories, only
-symbols that `M` can call on its other operands for its results (#235);
+symbols that `M` can call on its other operands for its results (#48);
 from any memories, a terminator that goes to a successor
 names one that it has and gives no results, and a terminator that returns
 returns values of `f`'s result types. -/

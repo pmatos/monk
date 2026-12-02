@@ -1,7 +1,7 @@
 import KoanTest.Run
 
 /-!
-Tests of `koan-ref run` on long runs and deep calls (#47). `KoanRef.runBytes`
+Tests of `koan-ref run` on long runs and deep calls (pmatos/funk#47). `KoanRef.runBytes`
 calls the spec's `Gpu.scripted`, `Gpu.exhaustive`, `Gpu.exhaustiveNaN` and
 `Gpu.sampled`, and the `@[csimp]` theorems before it in `KoanRef.Run` make it
 run `KoanRef.runGpuScripted`, `KoanRef.runGpuExhaustive`,

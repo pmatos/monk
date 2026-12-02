@@ -7,8 +7,8 @@ Tests of the interpreter and of `koan-ref run`
 which computes what `koan-ref run` writes and its exit status: each kind of
 result, the widths 1, 7, 8, 33, 64, 128 and 16777215, several results and none,
 fuel, each stuck case that a text reaches, calls without end, `poison`
-arguments (#123), and argument errors, among them a comment of a million
-characters (#135), with the axioms of `argAttr_eq_argAttrP`, which reads an
+arguments (pmatos/funk#123), and argument errors, among them a comment of a million
+characters (pmatos/funk#135), with the axioms of `argAttr_eq_argAttrP`, which reads an
 argument over positions. Most of these runs make no choice, in scripted mode
 with no choices, the default; `KoanTest.Modes` tests the modes on runs that
 choose.
@@ -124,8 +124,8 @@ def body (header : String) (lines : List String) : String :=
 /-! # Calls without end
 
 A function that calls itself without end runs out of fuel, in either mode: each
-call takes a step, and its callee runs on the steps that are left (#20). Before
-#20 gave `call` its meaning, `koan-ref` reported these runs as an error, an op
+call takes a step, and its callee runs on the steps that are left (pmatos/funk#20). Before
+pmatos/funk#20 gave `call` its meaning, `koan-ref` reported these runs as an error, an op
 without rules (`docs/decisions/koan-ref.md#an-op-without-rules`); no core op is
 without rules now. `KoanTest.Calls` tests calls that return. -/
 
@@ -167,7 +167,7 @@ def addI8 (a : String) : RunReport := runText (addAt "i8") "@f" ["1", a]
   runText (body "func @p(%x: ptr(1))" ["^e:", "  ret @0"]) "@p" [a] ==
     fails 2 ("koan-ref: " ++ shown a ++ " is not a value of type ptr(1)")
 -- An argument is lexed over positions, so a comment of a million characters
--- is no value, alone or after one (#135).
+-- is no value, alone or after one (pmatos/funk#135).
 #guard ["//", "// one", "1 2", "-", "//\x01", "// " ++ "".pushn 'x' 1000000,
     "1 // " ++ "".pushn 'x' 1000000].all
   fun a => addI8 a == fails 2 ("koan-ref: " ++ shown a ++ " is not a value of type i8")
@@ -180,7 +180,7 @@ info: 'KoanRef.argAttr_eq_argAttrP' depends on axioms: [propext, Classical.choic
 /-! # Poison arguments
 
 `poison` is an argument of any `iN`, spelled as the output spells a poison
-value (#123), and a run on it is the spec's run on a poison argument. It is
+value (pmatos/funk#123), and a run on it is the spec's run on a poison argument. It is
 an argument of a pointer type too, the only one, since no argument names
 an allocation. It is no choice: `freeze` chooses a value. -/
 

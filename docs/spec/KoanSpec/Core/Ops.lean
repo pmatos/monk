@@ -200,12 +200,12 @@ fpext,fptrunc \mathsf{fpext}_{e,m,e',m'} \mid \mathsf{fptrunc}_{e,m,e',m'}~r
   validation accepts only $`\mathsf{rne}`. The
   {ref "The-koan-specification--Validation--Core-rules"}[core rules] give
   every ordered pair of two formats to exactly one of the two (the human's
-  ruling of 2026-11-12 on #354). A number too large for the target gives
+  ruling of 2026-11-12 on pmatos/funk#354). A number too large for the target gives
   an infinity of its sign, one too small a zero of its sign, and a NaN any
   NaN of the target. Neither is ever UB, and a poison operand gives
   poison.
 
-*Pointer offsets* move a pointer within its memory (#231).
+*Pointer offsets* move a pointer within its memory (pmatos/funk#231).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -222,7 +222,7 @@ ptradd \mathsf{ptradd}_{N,W}
   poison.
 
 *Field addresses* move a pointer to a field of an aggregate's layout
-(#236).
+(pmatos/funk#236).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -242,7 +242,7 @@ fieldAddr \mathsf{fieldaddr}_{N}~s~j \mid \mathsf{fieldaddr}_{N,W}~s~j
   (ADR-2026-11-18-2041). It is never UB, and a poison operand gives
   poison.
 
-*Addresses of globals* give a pointer to a global (#237).
+*Addresses of globals* give a pointer to a global (#49).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -254,7 +254,7 @@ globalAddr \mathsf{globaladdr}_{N}~s
   $`\mathsf{ptr}\langle N \rangle` to the first unit of the global $`s`.
   It is never UB and never gives poison.
 
-*Addresses of functions* give a pointer to a function (#235).
+*Addresses of functions* give a pointer to a function (#48).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -265,10 +265,10 @@ funcAddr \mathsf{funcaddr}_{N}~f
 * $`\mathsf{funcaddr}_{N}~f` gives a pointer of
   $`\mathsf{ptr}\langle N \rangle` to the function $`f`: to its
   allocation, which has no units (the human's ruling of 2026-11-19 on
-  #235). It is never UB and never gives poison.
+  #48). It is never UB and never gives poison.
 
-*Stack allocation* makes room in a memory for the current call (#231; the
-human's ruling of 2026-11-14 on #378).
+*Stack allocation* makes room in a memory for the current call (pmatos/funk#231; the
+human's ruling of 2026-11-14 on pmatos/funk#378).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -287,10 +287,10 @@ alloca \mathsf{alloca}_{N}~k~t~c~a
   {ref "The-koan-specification--Validation--Core-rules"}[core rules]
   accept only the kind $`\mathsf{stack}`, a count of at least 1, an
   alignment that is a power of two no larger than $`2^{24} - 1`, and a
-  valid type: an integer, a pointer or a float (#264); the count has no
+  valid type: an integer, a pointer or a float (pmatos/funk#264); the count has no
   bound (ADR-2026-11-14-0915).
 
-*Loads* read a value from memory (#231, #264).
+*Loads* read a value from memory (pmatos/funk#231, pmatos/funk#264).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -312,13 +312,13 @@ loadFloat \mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a
   a power of two no larger than $`2^{24} - 1`.
 * $`\mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a` (`loadPtr`)
   loads a pointer of memory $`M` in the same way. Only one such pointer's
-  fragments, in order, give it; other units give poison (#231, Q3).
+  fragments, in order, give it; other units give poison (pmatos/funk#231, Q3).
 * $`\mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a`
   (`loadFloat`) loads a float as $`\mathsf{load}_{N}~o~(1+e+m)~a` loads
   the integer of its width, and gives the float whose bit pattern that
   integer is: a NaN keeps its payload and sign.
 
-*Stores* write a value to memory (#231, #264).
+*Stores* write a value to memory (pmatos/funk#231, pmatos/funk#264).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -340,7 +340,7 @@ storeFloat \mathsf{store}_{N}~o~\mathsf{float}\langle e,m \rangle~a
   stores the integer of its bits.
 
 *Copies and moves* carry units from one place of a memory to another
-(#234; ADR-2026-11-09-1551; the human's rulings of 2026-11-18 on #234).
+(pmatos/funk#234; ADR-2026-11-09-1551; the human's rulings of 2026-11-18 on pmatos/funk#234).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -361,8 +361,8 @@ memCopy \mathsf{memcpy}_{N}~o~W \mid \mathsf{memmove}_{N}~o~W
 * $`\mathsf{memmove}_{N}~o~W` (the kind $`\mathsf{move}`) does the same,
   and allows any overlap: it writes what the source held before it began.
 
-*Fills* write copies of one unit (#234; the human's rulings of
-2026-11-18 and 2026-11-19 on #234).
+*Fills* write copies of one unit (pmatos/funk#234; the human's rulings of
+2026-11-18 and 2026-11-19 on pmatos/funk#234).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -381,7 +381,7 @@ The {ref "The-koan-specification--Validation--Core-rules"}[core rules]
 accept only the ordering $`\mathsf{nonatomic}`.
 
 *Pointers as integers* turn a pointer into the integer of its address and
-back (#232; ADR-2026-11-09-1542).
+back (pmatos/funk#232; ADR-2026-11-09-1542).
 
 ```grammar Koan.Core.Op
 \mathit{op}
@@ -401,7 +401,7 @@ The data layout asks that $`W` be the width of memory $`N`'s pointers,
 and that memory $`N` be integral.
 
 *Conversions to integers* give a float's number truncated toward zero as
-an integer (ADR-2026-11-09-1549; the human's ruling of 2026-11-12 on #354).
+an integer (ADR-2026-11-09-1549; the human's ruling of 2026-11-12 on pmatos/funk#354).
 
 ```grammar Koan.Core.Op
 \mathit{op}

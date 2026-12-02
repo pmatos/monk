@@ -11,12 +11,12 @@ with the spec's printer, `Module.print`; `run` reads them so too, and runs
 a function as one work-item of `gpu`. Its command line follows `monk`'s
 (`docs/decisions/koan-ref-command-line.md#shared-by-every-command`).
 
-koan has no nesting limit (#36), so `koan-ref` must give a verdict at any depth.
+koan has no nesting limit (pmatos/funk#36), so `koan-ref` must give a verdict at any depth.
 It runs implementations of the spec's functions that take no stack per level,
 each proved equal to its spec function and registered with `@[csimp]`
 (ADR-2026-10-30-1450). `Module.print` runs as `KoanRef.printModule`, in time
 linear in the text apart from the digits of long integers, which
-`KoanRef.printDecimal` splits at powers of ten (#41), and `Koan.parse` as
+`KoanRef.printDecimal` splits at powers of ten (pmatos/funk#41), and `Koan.parse` as
 `KoanRef.parse`, which lexes each token once, from the text's positions, as its
 readers reach it, lexes the whole text again only when they fail, to find a
 lexer error, and decodes with `KoanRef.decodeModule`

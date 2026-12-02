@@ -15,7 +15,7 @@ only items of its own table, as an op does (ADR-2026-11-10-1510). It takes
 the units of one pointer of `@s`'s memory in the global's memory, as a
 pointer stored there does (ADR-2026-11-12-2125). A function's address is
 an allocation of kind `function` (the human's ruling of 2026-11-19 on
-#235), so a function's address in an initializer waits until runs make
+#48), so a function's address in an initializer waits until runs make
 those allocations. The units past the initializer are the run's question,
 not validation's.
 -/

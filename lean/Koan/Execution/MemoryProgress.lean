@@ -25,7 +25,7 @@ path that returns, from which the caller goes on.
 Showing that no path is stuck needs nothing of the ops' semantics: an op
 that may end in many ways, from any memories, is never stuck in any of
 them. Progress needs each op that runs by its own rule, and the rule of each
-op whose callee is picked (#235), to have an outcome from the memories it
+op whose callee is picked (#48), to have an outcome from the memories it
 starts from, which a dialect lawful in its totality gives at every naming.
 -/
 

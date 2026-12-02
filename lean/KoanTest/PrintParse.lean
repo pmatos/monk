@@ -4,7 +4,7 @@ import KoanTest.Mixed
 import KoanTest.Lex
 
 /-!
-Tests of #11's round trip, `printThenParse`, and of what follows from it,
+Tests of pmatos/funk#11's round trip, `printThenParse`, and of what follows from it,
 applied to concrete modules. The spec's example module and the module of
 `@fact`, `@even` and `@odd` are valid, so each reads back from its printed
 text, and no other valid module prints as the example module does. A
