@@ -74,7 +74,7 @@ module's data layout and the items of the module's own table
 An observer sees what it returns. They are the
 {ref "The-koan-specification--Execution--Core-values"}[runs of a core function]
 whose observations are the lists of values returned, and the runs that the
-modes report. The equivalence experiment of #282 and congruence in the
+modes report. The equivalence experiment of #62 and congruence in the
 callee are about them.
 :::
 

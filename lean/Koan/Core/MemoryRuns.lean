@@ -45,7 +45,7 @@ and their own totality.
 The runs of a core function are its runs with memory at its module's
 layout, where each memory of the core is the module's memory of the same
 number: the runs that the modes report. The refinement of core functions and
-the equivalence experiment of #282 are about them.
+the equivalence experiment of #62 are about them.
 
 The three obligations of the section on fuel and progress hold of the runs
 with memory of core functions, on every argument vector of their parameter
@@ -80,7 +80,7 @@ callee that reaches no memory covers such callees. The theorems of the
 lawful class over the set monad do not apply to the core at all. Each new
 op that touches memory keeps every guarantee here holding, with its own
 rule with memory and its own proofs, as `alloca` does. The human ruled
-this on 2026-11-14, on #384
+this on 2026-11-14, on pmatos/funk#384
 (`docs/decisions/semantics-m1-memory.md#the-cores-guarantees`).
 
 `fieldAddr`, which came after that ruling (ADR-2026-11-18-2041), touches no
@@ -88,7 +88,7 @@ memory but reads an item of the run, which the set monad does not have, so
 the obligations over the set monad leave it out too: they cover the ops
 that touch no memory and read no item (`Core.Op.readsItems`). It keeps
 every guarantee here by its own rule with memory and its own proofs, and
-so does `globalAddr`, which came later still (#237) and reads where its
+so does `globalAddr`, which came later still (#49) and reads where its
 global starts.
 -/
 

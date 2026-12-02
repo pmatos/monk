@@ -2,7 +2,7 @@ import KoanTest.TraceCalleeDiverge
 
 /-!
 A test of divergence inside a replaced callee over the traced runs of a dialect
-with events (ADR-2026-11-09-1540, stage 3c-2b of #233), on the toy dialect
+with events (ADR-2026-11-09-1540, stage 3c-2b of pmatos/funk#233), on the toy dialect
 with calls of `KoanTest.TraceCallDialect`. In `ubModule`, the callee `@h` hits
 UB at once, and `@caller` calls it, then returns. Replace the body of `@h` by
 one that jumps back to itself forever, showing nothing:

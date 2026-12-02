@@ -10,7 +10,7 @@ those stay parameterized over the dialect. `scripts/check_g0.py` checks this
 file as it checks the other files of `KoanTest/G0/`.
 
 They restate the engine of congruence in the callee for a dialect whose ops
-show events, divergence included (stage 3c-2 of #233), under the human's
+show events, divergence included (stage 3c-2 of pmatos/funk#233), under the human's
 ruling of 2026-11-20 that each op has finitely many outcomes given the world's
 answers: the traced runs of a function refine across modules whose calls are
 refined, and replacing a callee's body by one that refines it refines every

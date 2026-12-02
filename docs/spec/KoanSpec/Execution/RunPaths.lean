@@ -52,7 +52,7 @@ $`a^*`, with $`n'` steps for the call: $`s` is the symbol that $`o` names,
 $`a^* = v^*` and $`n' = n`; or $`o`'s callee is picked, its rule
 $`\mathrm{pick}_o(\mathrm{callable}_M(\ldots), v^*)` may end with $`s`,
 $`a^*` is $`v^*` but its first value, and $`n = n' + 1`, one step for the
-call (#235). When the module has the function
+call (#48). When the module has the function
 $`g = \mathrm{lookup}_M(s)`, entering it, $`\mathrm{enter}_g(a^*)`,
 starts at the ops $`p^*` in the environment $`G`, and its run
 $`\mathrm{run}_M(n', g, G, p^*)` may end:

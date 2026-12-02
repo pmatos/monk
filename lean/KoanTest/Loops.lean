@@ -21,7 +21,7 @@ def lit (ty : String) (n : Nat) : String :=
 /-! # The spec's example
 
 `@sum` adds the integers from `0` up to, but not including, `%n`, and
-`@sum10` calls it on `10` (#20). -/
+`@sum10` calls it on `10` (pmatos/funk#20). -/
 
 /-- The spec's example module, as text. -/
 def sumText : String := Example.sumModule.print

@@ -25,7 +25,7 @@ valid core module, calls and recursion included.
 
 namespace Koan.Core
 
-/-- An op of the tracer subset of #10: `const`, `add` without flags, or
+/-- An op of the tracer subset of pmatos/funk#10: `const`, `add` without flags, or
 `ret`. -/
 def Op.InTracer : Op → Prop
   | .const _ _ => True

@@ -19,7 +19,7 @@ are seen at:
   computations with memory: moving values to the sum's types does, and so
   does crossing a lawful inclusion up.
 
-The rule that picks the callee of an op of a side (#235) is that side's
+The rule that picks the callee of an op of a side (#48) is that side's
 rule, on the same test of what the run can call, and gives a symbol, which
 no map changes, so it is monotone in the sum when it is in its side.
 

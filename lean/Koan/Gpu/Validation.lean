@@ -8,11 +8,11 @@ when it gives an `i32`, the width of every id and size of a work-item.
 `gpu.work_group_alloca` has the rules of `alloca` but its kind: it
 allocates at least one value, aligned to a power of two of units no larger
 than `MemLayout.limit`, and its type is a valid type: an integer, a pointer
-or a float, as for `alloca` (the human's ruling of 2026-11-18 on #432).
+or a float, as for `alloca` (the human's ruling of 2026-11-18 on pmatos/funk#432).
 Its result names its memory, and a pointer type that it allocates values of
 names one too (`Op.attrTypes`), so the module's data layout checks that the
 module has each, as for `alloca`: work-group memory is any memory that the
-host's data layout declares (the human's ruling of 2026-11-16 on #212). No
+host's data layout declares (the human's ruling of 2026-11-16 on pmatos/funk#212). No
 op of `gpu` refers to a symbol, and `gpu` adds no rule for a function, a region or an item:
 whether a function is a kernel is where it lives, in a device module whose
 dialect set names `gpu`, and the dialect-set rule already keeps every word

@@ -3,7 +3,7 @@ import Koan.Core.Store
 /-!
 # Rules of pointers as integers
 
-This section gives `ptrExpose` and `ptrFromInt` their rules (#232;
+This section gives `ptrExpose` and `ptrFromInt` their rules (pmatos/funk#232;
 ADR-2026-11-09-1542). Each works in the memory `N` of its pointer, whose
 pointers are `P` bits wide in the module's data layout, and reads the
 run's address policy or resolver for memory `N` from the items that the
@@ -15,7 +15,7 @@ run gives each op (the section on the items a run gives each op).
   address policy: the allocation's address plus the pointer's offset,
   wrapped at `P` bits, where an allocation with no address is given one.
   When no address may be given, it is immediate UB (the human's ruling of
-  2026-11-18 on #232, Q5);
+  2026-11-18 on pmatos/funk#232, Q5);
 * a poison pointer is immediate UB. Exposing a defined pointer may give
   its allocation an address, and memories that refine others have the
   same addresses, so a poison result that left the memories as they were
@@ -37,7 +37,7 @@ run gives each op (the section on the items a run gives each op).
   the address of an allocation.
 
 The integer is as wide as the memory's pointers in every valid module
-(the human's ruling of 2026-11-18 on #232, Q2): the module's data layout
+(the human's ruling of 2026-11-18 on pmatos/funk#232, Q2): the module's data layout
 checks it. `koan-ref run` runs a module without validating it, so the rules
 are total: an integer of another width is cut or padded with zeros to the
 pointer width, and the address to the op's width.

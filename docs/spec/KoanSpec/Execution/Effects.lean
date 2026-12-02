@@ -82,7 +82,7 @@ $`r_1, \dots, r_k`, as its
 * $`\mathrm{pick}_o(\mathit{ok}, v_1, \dots, v_n)` is a computation that
   ends with a symbol $`s`, the function that $`o` calls, or ends by an
   effect, such as immediate UB. The interpreter runs it only for an op whose
-  callee is picked when it runs (#235), and gives it the test
+  callee is picked when it runs (#48), and gives it the test
   $`\mathit{ok}`: $`\mathit{ok}(s)` holds when the module has a function,
   or an external declaration, with the symbol $`s`, that takes the values
   $`v_2, \dots, v_n` and gives the results $`r_1, \dots, r_k`.
@@ -99,7 +99,7 @@ LeanMLIR's (ADR-2026-10-29-2009).
 callee, $`\mathsf{fixed}~s` for the symbol $`s`, as $`\mathsf{call}~@g`
 names $`@g`; or its callee is $`\mathsf{picked}`: the op's rule picks the
 symbol when the op runs, from its operands, as a call through a pointer
-does (#235), and the op passes its operands but the first to the callee.
+does (#48), and the op passes its operands but the first to the callee.
 :::
 
 :::readable Koan.DialectCall (fingerprint := "11060951206005696493")
@@ -107,7 +107,7 @@ does (#235), and the op passes its operands but the first to the callee.
 ops call a function of the module: for an op $`o`, $`\mathrm{callee}(o)`
 is $`\mathsf{fixed}~s` when $`o` names the symbol $`s` of the function it
 calls, $`\mathsf{picked}` when the rule $`\mathrm{pick}_o` picks the
-symbol when $`o` runs, from its operands (#235, the human's ruling of
+symbol when $`o` runs, from its operands (#48, the human's ruling of
 2026-11-19), or nothing when $`o` calls none. An op whose callee is picked
 passes its operands but the first to the callee. In the core dialect,
 $`\mathsf{call}~s` names $`s`, no other op calls a function, and no op

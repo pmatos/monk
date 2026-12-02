@@ -3,8 +3,8 @@ import Koan.Core.Store
 /-!
 # Pointer load and store rules
 
-This section gives `loadPtr` and `storePtr` their rules (#231; the human's
-ruling of 2026-11-14 on #382). They load and store a value of `ptr<M>`
+This section gives `loadPtr` and `storePtr` their rules (pmatos/funk#231; the human's
+ruling of 2026-11-14 on pmatos/funk#382). They load and store a value of `ptr<M>`
 through a pointer of `ptr<N>`, in the memory `N`, as `load` and `store` do
 for an integer:
 
@@ -23,7 +23,7 @@ for an integer:
   fragments of one pointer of `M`, in order, give that pointer, and any
   other units give poison. So a load from fresh memory, from units of bits,
   from a pointer of another memory or from a pointer partly overwritten
-  gives poison (the human's rulings of 2026-11-11 on #231, Q3).
+  gives poison (the human's rulings of 2026-11-11 on pmatos/funk#231, Q3).
 
 Whether a store faults depends on the allocations, not on what their
 units hold, so a store reads no memory. The ordering does not change either

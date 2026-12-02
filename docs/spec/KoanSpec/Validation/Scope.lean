@@ -130,7 +130,7 @@ where $`g` is the first function of $`\mathrm{funcs}(T)` with the symbol
 $`s`. The symbol of a nested module, of an item of a dialect's kind, of
 an aggregate's layout, of a global or of an external declaration names no
 function, so no op refers to it as a callee: a call to an external
-declaration waits on the rule of an external call (#239).
+declaration waits on the rule of an external call (#51).
 :::
 
 :::readable Koan.Item.tables Koan.Item.tablesIn Koan.Module.table Koan.Module.tables (fingerprint := "17269527158047007032")
@@ -179,8 +179,8 @@ a table gives each symbol its first layout with that symbol, as a
 {ref "The-koan-specification--Memory--The-items-a-run-gives-each-op"}[run]
 does, and each symbol its first global with that symbol, as a run places
 it. The core dialect reads the first for $`\mathsf{call}`, the second
-for $`\mathsf{ret}`, the third for $`\mathsf{fieldaddr}` (#236) and the
-fourth for $`\mathsf{globaladdr}` (#237).
+for $`\mathsf{ret}`, the third for $`\mathsf{fieldaddr}` (pmatos/funk#236) and the
+fourth for $`\mathsf{globaladdr}` (#49).
 :::
 
 :::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "6808238908242162917")

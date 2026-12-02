@@ -1,7 +1,7 @@
 import KoanTest.Interpreter
 
 /-!
-Tests of #14's ops and of `koan-ref run`'s exhaustive and scripted modes
+Tests of pmatos/funk#14's ops and of `koan-ref run`'s exhaustive and scripted modes
 (`docs/decisions/koan-ref-command-line.md#scripted-and-exhaustive-modes`), on
 `KoanRef.runBytes`: `sub` and `mul`, the flags of `add`, `sub` and `mul` at
 several widths, poison that a broken flag gives and that propagates to the

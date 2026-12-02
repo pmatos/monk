@@ -2,14 +2,14 @@ import KoanTest.Div
 import KoanTest.Width
 
 /-!
-Tests of `poison`, the constant op of #122, on `KoanRef.runBytes`, which
+Tests of `poison`, the constant op of pmatos/funk#122, on `KoanRef.runBytes`, which
 computes what `koan-ref run` writes: its text, which round-trips; its
 result, the poison of its type, at every width of the corpus and at the
 widest type; and what each kind of op does with that poison. Ops that
 propagate poison give poison, `select` gives it only when it chooses it,
 `freeze` chooses a value for it, and a branch on it or a division by it is
 immediate UB. These tests need no `poison` argument, which `koan-ref run`
-also takes (#123): the op makes the poison (ADR-2026-10-29-2006).
+also takes (pmatos/funk#123): the op makes the poison (ADR-2026-10-29-2006).
 -/
 
 namespace KoanTest

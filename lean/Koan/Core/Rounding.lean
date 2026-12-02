@@ -12,7 +12,7 @@ toward positive infinity (roundTowardPositive); `rtn`, toward negative
 infinity (roundTowardNegative); and `rtz`, toward zero (roundTowardZero).
 
 M1's validation accepts only `rne`, the one mode that Lean's float model
-computes (the human's ruling of 2026-11-15 on #229). The other modes are
+computes (the human's ruling of 2026-11-15 on pmatos/funk#229). The other modes are
 hooks in the format: they decode, so a later milestone can give them a
 meaning with no change of the format, and validation rejects them until it
 does. A rule reads every mode as `rne`, since no valid module carries

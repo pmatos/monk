@@ -15,7 +15,7 @@ reads a bit pattern as a number, an infinity or a NaN, and
 `UnpackedFloat.compare` says how two of them compare, or that they are
 unordered because one is a NaN. So `-0` and `+0` are equal, every NaN is
 unordered with every value, itself included, and the payload and sign of a
-NaN do not matter. #229's first stage checked `compare` at formats other
+NaN do not matter. pmatos/funk#229's first stage checked `compare` at formats other
 than `f32` and `f64` (`KoanTest.FloatModel`).
 
 The `o` predicates are ordered: each is false when the operands are

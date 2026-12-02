@@ -50,7 +50,7 @@ $`L[\mathrm{addrs} := g, \mathrm{resolvers} := k]`. The resolvers $`k` are
 kept under $`g` when those runs never end in UB, or when the runs under
 $`g` end in UB under every resolver: the choice is angelic, so the spec
 keeps the resolvers that avoid UB when one does (the human's ruling of
-2026-11-20 on #232, question A).
+2026-11-20 on pmatos/funk#232, question A).
 :::
 
 :::readable Koan.Func.angelicBehaviour (fingerprint := "3891062271037454886")

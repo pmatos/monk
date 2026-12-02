@@ -4,7 +4,7 @@ import Koan.Core.EffectLaws
 # A load declared without a read
 
 The effects obligation rejects a declaration of `load` that leaves out the
-read of its memory (the human's ruling of 2026-11-10 on #231). The
+read of its memory (the human's ruling of 2026-11-10 on pmatos/funk#231). The
 declaration below gives every core op its set, but `load` only may-UB and
 may produce poison. Over the core's own semantics with memory, a `load` of
 an `i8` gives the value its unit holds: from a memory whose one allocation

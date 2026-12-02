@@ -143,9 +143,9 @@ whose result types are $`r^*`, or, when $`s` names no function of $`M`,
 when $`M`
 {ref "The-koan-specification--Execution--The-external-call-rule"}[declares]
 $`s` for those types. The run gives this test to the rule of an op whose
-callee is picked when it runs (#235), so that the rule can be UB on a
+callee is picked when it runs (#48), so that the rule can be UB on a
 symbol that names no function, or one of another signature, as the
-human's ruling of 2026-11-19 on #235 asks.
+human's ruling of 2026-11-19 on #48 asks.
 :::
 
 :::readable Koan.Func.runOps (pin := Koan.Module.callable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "14099705626094279349")
@@ -208,7 +208,7 @@ check that fails makes the path stuck:
    $`t^*` is the operand types of $`o` but the first. On a symbol $`s`,
    with no step left, $`n = 0`, run out of fuel; with $`n = n' + 1`, call
    $`s` on $`v^*` but its first value, as steps 5 and 6 call a fixed
-   symbol, with $`n'` steps, for the types $`t^*` (#235, the human's ruling
+   symbol, with $`n'` steps, for the types $`t^*` (#48, the human's ruling
    of 2026-11-19). The rule takes the op's step, as an op that runs by its
    own rule does, and the call one more.
 

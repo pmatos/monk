@@ -42,7 +42,7 @@ $$`lo \le z \;\land\; \alpha \mid z \;\land\; z + \mathrm{ext}(b) \le hi`
 No access reaches a freed allocation, and a live one may take its
 addresses, so a freed one takes room from none: a dangling pointer may be
 given the address of a live allocation, as a native stack slot is reused.
-The human ruled this on 2026-11-20 (#232).
+The human ruled this on 2026-11-20 (pmatos/funk#232).
 
 The fallback is the canonical address, or, when there is none, the first
 multiple $`\lceil lo \rceil_\alpha` of $`\alpha` from $`lo`, when it may be
@@ -56,7 +56,7 @@ which is none when no address may be given.
 :::readable Koan.Memory.addrHi Koan.Memory.noAddressReason (fingerprint := "17041647454500680883")
 *Definitions: the bounds of a run, and the UB of exhaustion.* A memory of
 $`P`-bit pointers gives addresses between $`lo = 1` and $`hi = 2^P - 1`
-(the human's ruling of 2026-11-18 on #232, Q4). When no address may be
+(the human's ruling of 2026-11-18 on pmatos/funk#232, Q4). When no address may be
 given, the run's UB gives the reason "an exposure that no address fits"
 (Q5).
 :::

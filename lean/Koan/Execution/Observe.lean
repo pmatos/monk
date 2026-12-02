@@ -15,7 +15,7 @@ A pointer of the source is seen in the target under a renaming as follows:
 * a pointer with no provenance is seen as itself;
 * a _dangling_ pointer, into an allocation of the source that is freed, is
   poison in the comparison, wherever the source has it (the human's rulings
-  of 2026-11-15 on #309 and #233): no program can use it without UB, so any
+  of 2026-11-15 on pmatos/funk#309 and pmatos/funk#233): no program can use it without UB, so any
   value of the target refines it;
 * any other pointer is seen with its allocation renamed and its offset kept.
   An allocation that the source never made is renamed too, to one that the

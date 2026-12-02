@@ -10,7 +10,7 @@ configuration has finitely many moves of at most two steps of fuel whose
 acts agree with an answer stream (`TCfg.moves_finite`): the outcomes of its
 first op or of its external call, the callee it may enter, and the returns
 of a callee with one step of fuel; and finitely many calls of a function
-of the module (`TCfg.calls_finite`). A call whose callee is picked (#235)
+of the module (`TCfg.calls_finite`). A call whose callee is picked (#48)
 calls one of finitely many symbols, after one of finitely many outcomes of
 its rule (`Func.TCallsAt.finite`).
 -/

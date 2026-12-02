@@ -16,7 +16,7 @@ many outcomes, with none, each from what holds with memory; that a
 dialect's semantics with memory, lifted, is a traced semantics that lifts
 it; and that a sum's values hold pointers when both sides' do. A dialect
 whose ops show events needs the theorems of the traced layer itself, which
-stages 3b and 3c of #233 give: the last section restates those of stage 3b,
+stages 3b and 3c of pmatos/funk#233 give: the last section restates those of stage 3b,
 for returns, UB, each budget and divergence, under the human's ruling of
 2026-11-20 that each op has finitely many outcomes given the world's
 answers; that a dialect with no event meets their obligation and that

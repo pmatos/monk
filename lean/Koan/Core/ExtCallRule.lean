@@ -7,14 +7,14 @@ import Koan.Execution.TraceFinite
 
 The run hands a call to an external declaration to the dialect's
 external-call rule (`Koan.Execution.ExtCall`, the human's ruling of
-2026-11-21 on #239, Q1). In the traced layer, where the world answers, the
+2026-11-21 on #51, Q1). In the traced layer, where the world answers, the
 core's rule for a call of the declaration `g` on the arguments `args` for
 results of the types `rs` runs in three parts, from the traced state `s`:
 
 * The call lets escape what it reaches (`TraceState.escapeCall`): the
   allocations of its pointer arguments, and every allocation that an
   escaped allocation points into, in an order fixed by positions (the
-  human's ruling of 2026-11-20 on #239).
+  human's ruling of 2026-11-20 on #51).
 * It shows its event, `call g args seen`, as the world sees it from the
   traced state it has reached (`Event.ofCall`), and asks the world
   (`TraceM.ask`). Every world counts, so the world may give any reply and
@@ -28,7 +28,7 @@ results of the types `rs` runs in three parts, from the traced state `s`:
 
 The memory numbered `n` is `μ n`, as for what the world sees. The core
 names its memories by number, and a sum numbers its memories as its base
-does, so #239's next stage is expected to install the rule with `μ` the
+does, so #51's next stage is expected to install the rule with `μ` the
 names that the run gives the core's memories, with no new parameter of
 the traced semantics; that stage checks it against the theorems, which
 take `μ` apart from those names.
@@ -46,14 +46,14 @@ Its laws, in the forms the traced layer's theorems use:
   each way the call may end on the others is allowed by a way it may end on
   the first, with the same reply and the same actions. The lists must be
   equal as lists, the same allocations in the same order, since the world
-  names each by its place (the human's ruling of 2026-11-22 on #239, Q6).
+  names each by its place (the human's ruling of 2026-11-22 on #51, Q6).
   Without that condition the rule is not monotone: where the source has
   poison and the target a pointer, the target lets escape an allocation
   that the source does not, and the world may write into it (Q4).
 
 This rule is not yet the core's. The core's traced semantics still runs an
 external call by its rule with memory, UB, lifted (`Koan.Core.Trace`), and
-validation rejects a call to a declaration. #239's next stage makes it the
+validation rejects a call to a declaration. #51's next stage makes it the
 core's rule, with the conditions of Q4 to Q6 on the theorems that use it.
 -/
 

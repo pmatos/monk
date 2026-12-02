@@ -3,7 +3,7 @@ import KoanTest.Modes
 import KoanTest.ValidateOps
 
 /-!
-Tests of `ptrExpose` and `ptrFromInt` (#232), written `ptr_expose` and
+Tests of `ptrExpose` and `ptrFromInt` (pmatos/funk#232), written `ptr_expose` and
 `ptr_from_int`: their text, their rules with memory and `koan-ref run` on
 whole functions, under the canonical layout and resolver that `koan-ref`
 follows. A pointer exposed and turned back accesses its allocation; an
@@ -14,8 +14,8 @@ not depend on the address, a round trip through an integer, gives the same
 result under every layout. Exposing a poison pointer is UB, and a poison
 integer gives a poison pointer, so an access through it is UB. Then the
 module's data layout: the integer is as wide as the memory's pointers, and
-the memory is integral (the human's rulings of 2026-11-18 on #232, Q2, and
-of 2026-11-11 on #231). Last, the axioms of the obligations that each op
+the memory is integral (the human's rulings of 2026-11-18 on pmatos/funk#232, Q2, and
+of 2026-11-11 on pmatos/funk#231). Last, the axioms of the obligations that each op
 meets.
 -/
 

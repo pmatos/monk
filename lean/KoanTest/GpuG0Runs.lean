@@ -3,7 +3,7 @@ import KoanTest.G0
 /-!
 G0's results on runs, refinement and congruence restated for a dialect set
 that includes `gpu` (ADR-2026-11-09-1545, stage 4 of the stage plan on
-#212), split from `KoanTest.GpuG0` by subject. Each statement applies the
+pmatos/funk#212), split from `KoanTest.GpuG0` by subject. Each statement applies the
 theorem of `KoanTest.G0` that states the result for every dialect, at the
 sum of the core and `gpu`, `CoreGpu`, or at the core as a base with `gpu`'s
 extension, `GpuExt`, at every work-item and wherever a run names the sum's

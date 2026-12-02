@@ -98,7 +98,7 @@ op names the dialect's memory $`x` as the run's memory $`\rho(x)`, whose
 entry $`\ell(\rho(x))` gives its unit width, its byte order, the width of
 its pointers and their alignment, so an op that loads or stores takes them
 from the memory it accesses. An op that names an item of its module by its
-symbol reads it from $`L` (the human's ruling of 2026-11-16 on #236).
+symbol reads it from $`L` (the human's ruling of 2026-11-16 on pmatos/funk#236).
 Wherever this specification says _wherever a run names its memories_, it
 means at every $`N`, $`\ell` and $`\rho`, and every $`L`: no obligation
 or guarantee asks anything of the items a run gives.

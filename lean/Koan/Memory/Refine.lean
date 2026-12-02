@@ -62,7 +62,7 @@ size, address and constness whose units, while it is live, refine its
 units one by one. No access reaches a freed block, so its units are not compared: a
 store to it before it is freed may be dropped. The address is compared
 whether or not the block is live, as the address that an exposed block
-was given is part of what a run has done (#232). -/
+was given is part of what a run has done (pmatos/funk#232). -/
 def Block.IsRefinedBy (b b' : Block u) : Prop :=
   b.kind = b'.kind ∧ b.align = b'.align ∧ b.live = b'.live ∧
     b.units.length = b'.units.length ∧ b.addr = b'.addr ∧ b.const = b'.const ∧

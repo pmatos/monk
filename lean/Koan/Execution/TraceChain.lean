@@ -19,7 +19,7 @@ op that runs by its own rule, or a call of an external declaration, which
 runs by the external-call rule and shows a step too. The chain depends only
 on the module, not on
 values: an op's callee is its symbol's function, and the callee starts at
-its entry block. An op whose rule picks its callee when it runs (#235) ends
+its entry block. An op whose rule picks its callee when it runs (#48) ends
 the chain: its rule shows a step before the call. So each list of ops
 starts a chain of a fixed length, or an endless one.
 
@@ -122,7 +122,7 @@ theorem Module.callHead?_call {o : Operation d} (os : List (Operation d)) {sym :
 omit [TyDenote d.Ty] [DecidableEq d.Ty] in
 /-- The chains of a module have a bound: some `W` exceeds the length of every
 chain by at least two, one for the op that ends the chain and one for a
-picked call that may start it (#235). -/
+picked call that may start it (#48). -/
 theorem Module.exists_callBound (M : Module d) :
     ∃ W, 0 < W ∧ ∀ os c, M.CallChain os c → c + 2 ≤ W := by
   have hg : ∀ g ∈ M.funcs, ∃ m, ∀ body c, g.blocks.head?.map (·.body) = some body →

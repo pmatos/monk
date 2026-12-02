@@ -33,7 +33,7 @@ $`\mathsf{load}` or a $`\mathsf{store}` writes
 core's rules]). A natural alignment, which an entry or an
 $`\mathsf{alloca}` that writes none takes, is not bound by it: in a memory
 with 1-bit units it can be $`2^{24}`. For an $`\mathsf{alloca}` the human
-ruled so on 2026-11-14 (#385), as an entry's pointers already were. The
+ruled so on 2026-11-14 (pmatos/funk#385), as an entry's pointers already were. The
 rejected alternative, rejecting an $`\mathsf{alloca}` whose natural
 alignment is above the limit, would need the data layout in the op's rule
 and would change the proofs over op validity.
@@ -50,7 +50,7 @@ $$`\dfrac{n \le 2^{24}-1 \qquad 1 \le u, p \le 2^{24}-1 \qquad \forall a' \in a^
 
 An entry whose order is $`\mathsf{big}` decodes, and is never valid in M1:
 no backend or harness yet uses a big-endian memory (the human's ruling of
-2026-11-11 on #231). A non-integral entry is valid; the ops that turn a
+2026-11-11 on pmatos/funk#231). A non-integral entry is valid; the ops that turn a
 pointer into an integer and back are rejected on such a memory
 (ADR-2026-11-12-1821).
 :::
@@ -117,7 +117,7 @@ $`u` units, and a repeated field of $`c` elements takes
 $$`\mathrm{extent}(F, u, a) = c \cdot \mathrm{roundup}(u, a)`
 
 units: each element is rounded up to its alignment (the human's ruling of
-2026-11-16 on #236). So four `i24` in memory 0, each 3 units aligned to 4,
+2026-11-16 on pmatos/funk#236). So four `i24` in memory 0, each 3 units aligned to 4,
 take 16 units. $`\mathrm{units}_{\ell,n}(F)` is the extent of $`F` at its
 shape, and 0 when its type may not be a field.
 :::

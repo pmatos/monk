@@ -23,7 +23,7 @@ valid module holds no other instance:
   (`docs/decisions/semantics-refinement.md#the-ops-a-run-reaches`);
 * the class gives the totality that progress with calls asks of every
   terminator and every op with no callee of the module, and of the rule of
-  every op whose callee is picked (#235), and the monotonicity of that rule
+  every op whose callee is picked (#48), and the monotonicity of that rule
   that refinement asks. A function of a
   module whose functions are all valid and run within the module has an
   outcome at every budget, on every argument vector, calls and recursion

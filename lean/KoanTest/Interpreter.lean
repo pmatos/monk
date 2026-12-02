@@ -6,7 +6,7 @@ core ops with rules, only the divisions and `cond_br` hit UB, which
 `KoanTest.Div` and `KoanTest.Branch` test. So a semantics written here for
 these tests, not koan's, gives the interpreter UB of its own: `addIsUB`, in
 which `add` is UB. Every other op keeps the core dialect's rules, and the
-jumps run `br`'s (#19). The runs are those of `koan-ref run`, in the tree
+jumps run `br`'s (pmatos/funk#19). The runs are those of `koan-ref run`, in the tree
 of choices, and are reported as it reports them, in scripted mode with no
 choices. Functions built here, not parsed, reach the stuck cases that no
 text that decodes can reach.

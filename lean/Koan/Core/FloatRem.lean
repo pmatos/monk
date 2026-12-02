@@ -3,7 +3,7 @@ import Koan.Prelude
 /-!
 # The remainders
 
-This section defines the remainder that `frem` and `fmod` compute (#310;
+This section defines the remainder that `frem` and `fmod` compute (pmatos/funk#310;
 the human's ruling of 2026-11-12). Both give `x - n * y` for operands `x`
 and `y`, with an integer `n` near the quotient `x / y`:
 
@@ -67,7 +67,7 @@ def remainder (nearest : Bool) (f : Format) : UnpackedFloat â†’ UnpackedFloat â†
 /-! # Tests
 
 `KoanTest.FloatRem` checks the remainder on the hard inputs at `f16`,
-`bf16`, `f64` and `f128`, the examples of #310 among them, and on every
+`bf16`, `f64` and `f128`, the examples of pmatos/funk#310 among them, and on every
 input at `float<2,1>`, against `scripts/harness/float_ref.py`. -/
 
 end Koan.Core

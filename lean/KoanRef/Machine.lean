@@ -8,7 +8,7 @@ choices, from the memories that hold the run's globals, and walks the tree
 spec's section on modes with memory). The spec's `Func.runOps` recurses once
 per op it runs, through the tree's `bind`, and a call runs its callee inside
 the caller's recursion, so the compiled interpreter takes stack for every step
-and for every level of calls (#47). This module is the machine that `koan-ref`
+and for every level of calls (pmatos/funk#47). This module is the machine that `koan-ref`
 runs instead (`docs/decisions/koan-ref-fast-paths.md#running`):
 `Machine.advance` takes the steps of a run in a loop whose recursive calls are
 all tail calls, and keeps each caller that waits for its callee on an explicit
@@ -19,7 +19,7 @@ per step.
 
 Each step of the machine is one case of `Func.runOps`'s definition. A call
 goes through a state of its own (`Cur.call`), on the arguments it passes;
-an op whose rule picks its callee (#235) first runs the rule (`Cur.pk`),
+an op whose rule picks its callee (#48) first runs the rule (`Cur.pk`),
 then calls the symbol it picks with a step fewer, as the spec does. It calls
 the dialect's rules as the spec does, and keeps the values that the run has
 defined in `KoanRef.Bindings`, in place of the spec's list `Env`, so that the
@@ -83,7 +83,7 @@ inductive Cur (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (ε σ : Type) 
   | ex (n : Nat) (f : Func d) (env : Bindings d) (o : Operation d)
       (args : HVector toType (sig o.op)) (t : ChoiceTree ε (Exit × σ))
   /-- The rule of the op `o`, on the operands `args`, picks its callee by the
-  tree `t`, with the state after it (#235); then the op calls it on the
+  tree `t`, with the state after it (#48); then the op calls it on the
   operands but the first. -/
   | pk (n : Nat) (f : Func d) (env : Bindings d) (o : Operation d) (os : List (Operation d))
       (args : HVector toType (sig o.op)) (t : ChoiceTree ε (Name × σ))

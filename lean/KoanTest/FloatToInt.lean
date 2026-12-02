@@ -1,9 +1,9 @@
 import KoanTest.Modes
 
 /-!
-Tests of #241's conversions from floats to integers, `fptosi` and
+Tests of pmatos/funk#241's conversions from floats to integers, `fptosi` and
 `fptoui`, on `KoanRef.runBytes`, which computes what `koan-ref run` writes
-(ADR-2026-11-09-1549; the human's ruling of 2026-11-12 on #354). The
+(ADR-2026-11-09-1549; the human's ruling of 2026-11-12 on pmatos/funk#354). The
 corpus, `float-fptosi-T`, `float-fptoui-T`, `float-fptosi-odd` and
 `float-fptoui-odd`, converts the boundary values of each format to each width against
 `scripts/harness/float_ref.py`; these check what it does not: that a

@@ -8,7 +8,7 @@ An external call hands its pointer arguments to code outside the module,
 which can also read memory that escaped earlier. So the call lets escape
 every live allocation that its pointer arguments reach, and every live
 allocation that a unit of an escaped allocation points into, again and
-again (the human's ruling of 2026-11-20 on #239). A pointer stored into
+again (the human's ruling of 2026-11-20 on #51). A pointer stored into
 escaped memory is handed out too, as in LLVM's capture tracking.
 
 The world names each escaped allocation by its handle, its place in the

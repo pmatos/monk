@@ -6,7 +6,7 @@ import Koan.Execution.Calls
 A valid function's run has an outcome at every budget, when every function
 of its module is valid and runs within the module, and every op that runs
 by its own rule, a terminator or an op with no callee, is total, and so is
-the rule of every op whose callee is picked (#235). The proof follows the
+the rule of every op whose callee is picked (#48). The proof follows the
 one for no stuck path (`Koan.Execution.Calls`), by induction on the budget,
 and finds a way on at each step: an op's outcome, which totality gives, or
 its callee's run, which the induction covers.

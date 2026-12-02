@@ -7,7 +7,7 @@ import Koan.Execution.TraceSeen
 A run of the core shows an ordered trace of events (ADR-2026-11-09-1540).
 The core has one kind of event so far, an _external call_: a call of a
 function that monk did not compile, an external declaration. The volatile
-accesses of #238 and the observable inline assembly of #240 add their own
+accesses of #50 and the observable inline assembly of #52 add their own
 kinds, each a constructor of the event type.
 
 An external call shows, as the world sees them (`Koan.Execution.TraceSeen`):
@@ -19,7 +19,7 @@ An external call shows, as the world sees them (`Koan.Execution.TraceSeen`):
 * the units of every escaped allocation, by handle, after the call has let
   escape each allocation that its pointer arguments, or the allocations
   that already escaped, reach, since outside code can read memory that
-  escaped earlier. The human ruled this on 2026-11-20, on #239.
+  escaped earlier. The human ruled this on 2026-11-20, on #51.
 
 The world answers it with the call's results, each pointer naming its
 allocation by its handle, and with its actions on escaped memory, which
@@ -28,13 +28,13 @@ allocation by its handle, and with its actions on escaped memory, which
 One event refines another when both call the same symbol, and the other's
 arguments and units refine its own one by one, poison by any value: the
 world answers what the target shows (the human's ruling of 2026-11-18 on
-#233). Traced states that refine each other show, for arguments that refine
+pmatos/funk#233). Traced states that refine each other show, for arguments that refine
 others, events that refine each other.
 
 The run hands a call to a declaration to the core's external-call rule,
-which shows this event (the human's ruling of 2026-11-21 on #239, Q1). That
+which shows this event (the human's ruling of 2026-11-21 on #51, Q1). That
 rule is defined (`Koan.Core.ExtCallRule`) but not yet installed: until
-#239's next stage makes it the core's, no run of the core shows an
+#51's next stage makes it the core's, no run of the core shows an
 event.
 -/
 

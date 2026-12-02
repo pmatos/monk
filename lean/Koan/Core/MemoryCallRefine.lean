@@ -26,15 +26,15 @@ second for a callee that reaches no memory:
   most one that ends, and `memCopy` and `memSet` at most one that ends for
   each length, of which a poison length chooses one of finitely many. So
   congruence with ops of finitely many outcomes applies
-  (#214, `docs/decisions/semantics-refinement.md#congruence-in-the-callee`);
+  (pmatos/funk#214, `docs/decisions/semantics-refinement.md#congruence-in-the-callee`);
 * with memory, for a callee that reaches no memory in the module where it
   runs, nor in the new one: no function that its run may reach declares a
   memory effect. Its runs then do not depend on the memories, so refinement
   with memory, from the memories a run starts with, is refinement from given
   memories,
   and the form from given memories applies. Like it, this form asks nothing
-  of the parameter types of `@g`, pointers included (#214). Before #214 it
-  asked that `@g` have no pointer parameter, as the human's ruling on #373
+  of the parameter types of `@g`, pointers included (pmatos/funk#214). Before pmatos/funk#214 it
+  asked that `@g` have no pointer parameter, as the human's ruling on pmatos/funk#373
   of 2026-11-13 set it
   (`docs/decisions/semantics-refinement.md#refinement-with-memory`).
 

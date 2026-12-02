@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #241's conversions from integers to floats, `sitofp` and
+Tests of pmatos/funk#241's conversions from integers to floats, `sitofp` and
 `uitofp`, on `KoanRef.runBytes`, which computes what `koan-ref run` writes
 (ADR-2026-11-09-1549). The corpus, `float-sitofp-T`, `float-uitofp-T` and
 `float-itofp-odd`, converts the boundary integers of each width to each

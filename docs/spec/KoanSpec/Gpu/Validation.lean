@@ -30,7 +30,7 @@ work-item. An allocation has the rules of `alloca` but its kind: it
 allocates at least one value, its alignment, when given, is a power of two
 no larger than the data layout's limit, and its type is a valid type: an
 integer, a pointer or a float, as for `alloca` (the human's ruling of
-2026-11-18 on #432):
+2026-11-18 on pmatos/funk#432):
 
 $$`\frac{N = 32}{C \vdash \mathsf{query}_N~q~d~\text{valid}} \qquad \frac{1 \le c \quad (a~\text{absent or a valid alignment}) \quad t~\text{valid}}{C \vdash \mathsf{alloc}_n~t~c~a~\text{valid}}`
 

@@ -53,7 +53,7 @@ of the run. A dialect whose ops touch no memory runs each op by its rule
 and keeps the memories, at every naming.
 
 A run also gives each op the items of its module that ops name by their
-symbols (the human's ruling of 2026-11-16 on #236): the section on the
+symbols (the human's ruling of 2026-11-16 on pmatos/funk#236): the section on the
 items a run gives. A dialect gives its semantics for every such record, so
 _wherever a run names its memories_ includes whatever items it gives, and
 every obligation below holds for each of them.
@@ -146,7 +146,7 @@ run names its memories: for the names `N` of a run's memories, the layout
 entry `lay y` of each memory `y` of the run, whose units are as wide as its
 entry says, the name `ρ x` that the run gives each memory `x` of the
 dialect, and the items `L` of its module that the run gives each op (the
-human's ruling of 2026-11-16 on #236). -/
+human's ruling of 2026-11-16 on pmatos/funk#236). -/
 class DialectMemDenote (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectEffects d] where
   /-- The semantics of each op, where the run names the dialect's memory `x`
   as `ρ x`, whose entry is `lay (ρ x)`, and gives the items `L`. -/

@@ -3,7 +3,7 @@ import KoanTest.PointerOffset
 import KoanTest.ValidateOps
 
 /-!
-Tests of #236's field address `fieldaddr`. Its rule is checked on concrete
+Tests of pmatos/funk#236's field address `fieldaddr`. Its rule is checked on concrete
 layouts in `Koan/Core/FieldAddr.lean`, and its laws are proved; these check
 it through validation and through `KoanRef.runBytes`, which computes what
 `koan-ref run` writes. A field of a struct and an element of an array are
@@ -11,7 +11,7 @@ stored through the addresses that `fieldaddr` gives and loaded back, in
 memory 0 and in a memory of 16-bit units, so each address is the field's
 offset, plus the index times the element's units rounded up to its
 alignment: the element 1 of an array of `i24` is 4 units in, not 3 (the
-human's ruling of 2026-11-16 on #236, Q2 B). An index out of the field's
+human's ruling of 2026-11-16 on pmatos/funk#236, Q2 B). An index out of the field's
 elements is an address, as `ptradd` gives one: an access through it is UB
 only when it leaves the allocation (Q3 A). A kernel of a nested module
 reads its own table's layouts. `crates/monk-ir/tests/field_addr.rs` checks

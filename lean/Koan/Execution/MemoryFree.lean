@@ -29,7 +29,7 @@ or of memories with other allocations. So the theorems on runs ask the
 dialect for it, of each op that runs by its own rule, a terminator or an op
 with no callee, and declares no memory effect: its ops _ignore the memories
 where they touch none_, and so does the rule that picks the callee of an op
-whose callee is picked (#235), when the op declares no memory effect. Such
+whose callee is picked (#48), when the op declares no memory effect. Such
 an op may call any function of the table, so a function that reaches one
 reaches no memory only when no op of the table touches memory. The core dialect meets it, since each of its ops
 that declares no memory effect runs by its rule in the set monad and keeps
@@ -85,7 +85,7 @@ variable {d : Dialect} [DialectSignature d] [DialectCall d] [DialectEffects d]
 memory: each function that its run may reach, itself included, declares no
 memory effect for any of its ops. A call that names no function of `t` adds
 nothing: its run is stuck there. An op whose callee is picked may call any
-function of `t` (#235), so when one of those functions has such an op, no
+function of `t` (#48), so when one of those functions has such an op, no
 function of `t` declares a memory effect for any of its ops. -/
 def SymbolTable.ReachesNoMemory (t : SymbolTable d) (s : Name) : Prop :=
   (∀ g ∈ t.reach [s] [], ∀ f, t.func? g = some f → ∀ o ∈ f.allOps,

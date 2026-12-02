@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #16's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
+Tests of pmatos/funk#16's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
 writes: `icmp` with each of its ten predicates, and `select`, at `i1`,
 `i7`, `i8`, `i33`, `i64`, `i128` and the widest type, on the boundary
 values `0`, `1`, all ones (`-1`), the signed minimum and the signed
@@ -10,7 +10,7 @@ Neither op is UB. `icmp` propagates poison; `select` gives poison for a
 poison condition and gives the value it chooses as it is, so a poison it
 does not choose does not matter. The tests of poison operands run the
 same rules through `runIn`, whose arguments may be `poison`, as
-`koan-ref run`'s may (#123), and others make poison with a broken flag.
+`koan-ref run`'s may (pmatos/funk#123), and others make poison with a broken flag.
 -/
 
 namespace KoanTest
@@ -91,7 +91,7 @@ def selectWidths : List (String × String × String) :=
 
 /-! # Poison
 
-`runIn` takes `poison` as an argument, as `koan-ref run` does (#123). -/
+`runIn` takes `poison` as an argument, as `koan-ref run` does (pmatos/funk#123). -/
 
 -- A poison operand of `icmp` gives poison, in either place.
 #guard Core.Pred.all.all fun p =>
@@ -147,7 +147,7 @@ and the `and` gives poison, which `false` does not allow. `and %c, %g`,
 with `%g = freeze %x`, is sound. `%x` is `add nsw %a, %b` at `i1`, where
 `true` is `-1`: it is `false` when `%a` and `%b` are both `false`, `true`
 when exactly one is `true`, and poison when both are `true`, since
-`-1 + -1` overflows. The tests run all eight inputs. #16's corpus stage
+`-1 + -1` overflows. The tests run all eight inputs. pmatos/funk#16's corpus stage
 tests this rewrite with the harness. -/
 
 /-- `@f(%c: i1, %a: i1, %b: i1) -> i1`, which runs `lines` on `%c` and

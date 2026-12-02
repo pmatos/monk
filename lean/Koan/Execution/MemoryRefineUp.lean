@@ -7,7 +7,7 @@ import Koan.Execution.MemoryOpRefine
 Let every call name the same function in both modules or a black box with
 memory. Let every op that runs by its own rule, a terminator or an op with
 no callee, be monotone with memory, and so the rule of every op whose
-callee is picked (#235), among the ops of the source module's functions
+callee is picked (#48), among the ops of the source module's functions
 and of the function that runs, and let the target call each symbol that
 the source can. Then every return and every UB of
 the target's run of ops, from an environment that refines the source's and

@@ -3,17 +3,17 @@ import Koan.Core.Store
 /-!
 # Fill rules
 
-This section gives `memSet` its rule (#234; ADR-2026-11-09-1551). A fill,
+This section gives `memSet` its rule (pmatos/funk#234; ADR-2026-11-09-1551). A fill,
 written `memset`, writes `len` copies of one unit of the memory `N`
 through a pointer of `ptr<N>`, where the unit is the value of an `iV` and
 `len` is the unsigned value of an `iW`. The module's data layout asks that
-`V` be the width of a unit of memory `N` (the human's ruling on #251:
+`V` be the width of a unit of memory `N` (the human's ruling on pmatos/funk#251:
 a fill writes one unit value, sized to the memory's unit). The rule takes
 the length first:
 
 * a length of 0 does nothing and gives no result, whatever the pointer is,
   poison, dangling or without provenance included (the human's ruling of
-  2026-11-18 on #234, Q1);
+  2026-11-18 on pmatos/funk#234, Q1);
 * otherwise a poison pointer is immediate UB: a pointer with no provenance
   in its place faults, so the UB is the op's own rule (the section on
   poison obligations with memory);
@@ -29,7 +29,7 @@ A poison length runs as some length: the rule chooses `W` bits, as
 `freeze` does, and runs with their unsigned value. So a poison length is
 UB wherever some length is, as a poison operand is UB wherever some value
 in its place is (ADR-2026-10-29-2006; the human's ruling of 2026-11-19 on
-#234), and otherwise it writes the units of some length. A choice keeps
+pmatos/funk#234), and otherwise it writes the units of some length. A choice keeps
 the memories and reads none.
 
 `koan-ref run` runs a module without validating it, so the rule is total:

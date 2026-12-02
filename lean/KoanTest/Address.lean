@@ -2,7 +2,7 @@ import Koan.Memory.CanonicalLaws
 import Koan.Memory.ExposeLaws
 
 /-!
-Tests of the addresses of exposed allocations (#232): which addresses fit
+Tests of the addresses of exposed allocations (pmatos/funk#232): which addresses fit
 an allocation, what exposing changes, and the canonical layout, with the
 fallbacks it takes when the canonical address does not fit.
 -/
@@ -15,7 +15,7 @@ open Koan.Memory
 address 4. -/
 def two : Memory 8 := (((Memory.empty.alloc .stack 4 4).2.expose 0 4).alloc .stack 4 4).2
 
-/-- The bounds that a run exposes with for `P`-bit pointers (#232, Q4): no
+/-- The bounds that a run exposes with for `P`-bit pointers (pmatos/funk#232, Q4): no
 allocation at 0, and every one ending below `2 ^ P`. -/
 def hi (P : Nat) : Nat := 2 ^ P - 1
 

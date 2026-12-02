@@ -122,7 +122,7 @@ fneg,fabs,sqrt   \mathsf{fneg} \mid \mathsf{fabs} \mid \mathsf{sqrt}~r
   $`\mathsf{frem}`, IEEE 754's remainder, $`n` is the quotient rounded to
   nearest, ties to even; for $`\mathsf{fmod}`, C's `fmod`, it is the
   quotient truncated. LLVM's `frem` is $`\mathsf{fmod}`, not
-  $`\mathsf{frem}` (#310).
+  $`\mathsf{frem}` (pmatos/funk#310).
 * $`\mathsf{fneg}` negates and $`\mathsf{fabs}` gives the absolute value;
   neither rounds. $`\mathsf{sqrt}` gives the square root, rounded with its
   mode.

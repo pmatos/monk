@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #229's float constants and `fcmp` on `KoanRef.runBytes`, which
+Tests of pmatos/funk#229's float constants and `fcmp` on `KoanRef.runBytes`, which
 computes what `koan-ref run` writes. A float argument, result or constant is
 the one float literal of its bits (ADR-2026-11-11-1438), and `poison` is an
 argument of every float type. `fcmp` runs with each of its fourteen

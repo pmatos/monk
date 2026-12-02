@@ -3,14 +3,14 @@ import KoanTest.Compare
 import KoanTest.ValidateOps
 
 /-!
-Tests of #19's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
+Tests of pmatos/funk#19's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
 writes: where `br` and `cond_br` go, at `i1`, `i7`, `i8`, `i33`, `i64`, `i128`
 and the widest type; a branch on poison, which is immediate UB with its reason
 and ends the run; a poison block argument, which arrives as poison; a branch on
 a frozen poison, which may go either way; and the forbidden rewrite of a
 `select` into a `cond_br` on the same condition. The tests of poison operands
 run the same rules through `runIn`, whose arguments may be `poison`, as
-`koan-ref run`'s may (#123), and others make poison with a broken flag.
+`koan-ref run`'s may (pmatos/funk#123), and others make poison with a broken flag.
 `KoanTest.Loops` tests loops. Every function that these tests run is valid, so
 its runs mean something (`docs/decisions/koan-ref-command-line.md#koan-ref-run`),
 but for one, whose successor ends without a terminator: UB ends its run first.

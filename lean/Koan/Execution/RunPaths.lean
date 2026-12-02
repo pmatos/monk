@@ -32,7 +32,7 @@ op, so that the proofs need not unfold the interpreter:
   callee leaves; or it calls an external declaration, which is UB in the
   set monad, a layer with no world (`Koan.Execution.ExtCall`). A call's
   callee is a fixed symbol, or one that the op's rule picks when it runs
-  (#235): that rule hits UB, or picks a symbol with no step left for the
+  (#48): that rule hits UB, or picks a symbol with no step left for the
   call, which runs out of fuel, or picks one that the run then calls as
   above, with one step less (`Func.CallsAt`).
 * A run with no fuel runs out of fuel, and a block with no op left is

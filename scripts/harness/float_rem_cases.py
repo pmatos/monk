@@ -103,7 +103,7 @@ HEAD = """import KoanTest.FloatModel
 import Koan.Core.FloatRem
 
 /-!
-Known answers for koan's remainder (#310), `Koan.Core.remainder`, which
+Known answers for koan's remainder (pmatos/funk#310), `Koan.Core.remainder`, which
 `frem` and `fmod` compute on Lean's float model: on the hard inputs at
 `f16`, `bf16`, `f64` and `f128`, and on every input at `float<2,1>`.
 Each expected bit pattern was computed apart from Lean's code, with exact

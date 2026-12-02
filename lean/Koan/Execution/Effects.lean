@@ -76,7 +76,7 @@ class DialectDenote (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
   picked when it runs, calls on the operands `args`. The run gives it the
   test `ok`: `ok s` holds when the module has a function, or an external
   declaration, with the symbol `s` that takes the values the call passes
-  and gives the call's results (#235). -/
+  and gives the call's results (#48). -/
   pick : (op : d.Op) → (Name → Bool) → HVector toType (sig op) → m Name
 
 /-!
@@ -106,7 +106,7 @@ the core dialect, `call @g` calls `@g`, and no other op calls a function:
 naming the callee of `call` is what gives `call` its meaning.
 
 An op may instead call a function that its rule picks when it runs, as a
-call through a pointer does (#235, the human's ruling of 2026-11-19, Q2).
+call through a pointer does (#48, the human's ruling of 2026-11-19, Q2).
 Its rule, `pick`, sees all of its operands and maps them to a symbol; by
 convention its first operand is the one that names the callee, and the rule
 is UB when that operand names no function, or one whose signature is not
@@ -122,7 +122,7 @@ op names does.
 /--
 The callee of an op that calls a function: a symbol that the op names, as
 `call @g` names `@g`, or one that the op's rule picks when it runs, from
-the op's operands, as a call through a pointer does (#235). An op whose
+the op's operands, as a call through a pointer does (#48). An op whose
 callee is picked passes its operands but the first to the callee.
 -/
 inductive Callee where

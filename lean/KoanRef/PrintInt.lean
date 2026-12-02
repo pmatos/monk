@@ -6,7 +6,7 @@ import Koan.Text.Lexical
 decimal digit at a time and divides the whole number by ten for each one,
 so it takes time quadratic in the number of digits. A core constant of type
 `i16777215` can have over five million digits, and `printInt` takes hours
-to write one (#41).
+to write one (pmatos/funk#41).
 
 `printDecimal` splits a number in two at a power of ten, writes the high
 part, then the low part with its leading zeros, and splits each part again

@@ -13,7 +13,7 @@ each op that calls a function names one of the module, of the right type.
   call's operand types as its parameter types, and the call's result types
   as its result types. A dialect's own validation rule for a call must ask
   this, as the core rule for `call` does.
-* An op whose callee is picked when it runs (#235) picks only symbols that
+* An op whose callee is picked when it runs (#48) picks only symbols that
   the module can call on its operands but the first, for its results
   (`Module.callable`): its rule is UB on any other.
 * A terminator that jumps names a successor that it has and gives no
@@ -66,7 +66,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-- The ops of `f` run within the module `M`: an op that calls a function
 that it names names a symbol of `M` whose type is the call's, its operand
 types and its result types; an op whose rule picks its callee picks only
-symbols that `M` can call on its other operands for its results (#235); a
+symbols that `M` can call on its other operands for its results (#48); a
 terminator that jumps names a
 successor that it has, and gives no results; and a terminator that returns
 returns values of `f`'s result types. -/

@@ -81,7 +81,7 @@ divides the first by the second, each rounded with its mode `r`. `frem`
 and `fmod` give the remainder of the first by the second, `x - n * y`,
 which is exact, so they do not round and have no mode: `frem`'s `n` is
 the quotient rounded to nearest, ties to even, IEEE 754's remainder, and
-`fmod`'s is the quotient truncated, C's `fmod` and LLVM's `frem` (#310).
+`fmod`'s is the quotient truncated, C's `fmod` and LLVM's `frem` (pmatos/funk#310).
 -/
 inductive FBin where
   | fadd (r : RoundingMode) | fsub (r : RoundingMode) | fmul (r : RoundingMode)

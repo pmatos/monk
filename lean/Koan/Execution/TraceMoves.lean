@@ -22,7 +22,7 @@ A configuration goes on to another by a _move_ (`TCfg.Move`):
 * a call whose callee returns at the budget `U`: the callee's marked trace,
   and `U + 1` steps of fuel.
 
-A call whose callee its rule picks (#235) makes the same three moves after
+A call whose callee its rule picks (#48) makes the same three moves after
 the rule: their marked traces start with the rule's, of one step, and they
 take one more step of fuel, the rule's (`δ`, the steps a call takes before
 its callee's, `Func.TCallsAt`). With only one step of fuel, the rule runs

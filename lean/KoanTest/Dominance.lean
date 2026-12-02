@@ -1,7 +1,7 @@
 import KoanTest.Validate
 
 /-!
-Tests of `koan-ref`'s dominator tree (#55). On graphs, its answers are the
+Tests of `koan-ref`'s dominator tree (pmatos/funk#55). On graphs, its answers are the
 spec's search's, `dominatesIn`, for every pair of labels: on graphs chosen
 for the cases the lifting must handle, on the shapes where lifting alone
 takes quadratic time, and on 330 graphs drawn at random. On all of them,

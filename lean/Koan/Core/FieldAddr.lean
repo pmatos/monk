@@ -5,7 +5,7 @@ import Koan.Execution.RunItems
 /-!
 # Field address rules
 
-This section gives `fieldAddr` its rule (#236). An aggregate's layout is an
+This section gives `fieldAddr` its rule (pmatos/funk#236). An aggregate's layout is an
 item of the module (ADR-2026-11-16-1546), and the run gives each op's rule
 the layouts of its function's table, each field placed: its offset and the
 units from one of its elements to the next, its type's units rounded up to
@@ -23,14 +23,14 @@ In memory 0, the field 1 of `aggregate @pair() memory(0) size(16) align(8)
 field(0, i64) field(8, ptr) {` is at offset 8, so `fieldAddr` moves a
 pointer to a `@pair` by 8 units; and the element 2 of `field(0, i24, 4)`
 is at offset 8, since each `i24` takes 3 units rounded up to its alignment
-of 4 (the human's ruling of 2026-11-16 on #236, Q2 B). Units are those of
+of 4 (the human's ruling of 2026-11-16 on pmatos/funk#236, Q2 B). Units are those of
 the layout's memory, whatever their width.
 
 The move is `ptradd`'s: it keeps the pointer's provenance, and the result
 may leave the bounds of the allocation, as an index outside the field's
 elements does. Only an access through the result must be in bounds, so
 one-past-the-end pointers and flexible array members work (the human's
-ruling of 2026-11-16 on #236, Q3 A). `fieldAddr` is never UB, and gives
+ruling of 2026-11-16 on pmatos/funk#236, Q3 A). `fieldAddr` is never UB, and gives
 poison only for a poison operand.
 
 Validation requires that `s` name a layout of the op's table in the

@@ -5,7 +5,7 @@ import Koan.Execution.RunPaths
 
 A run of ops that runs out of fuel with more fuel runs out of fuel with
 less: it takes the same path and runs out sooner, by the ways a step goes
-on (`Koan.Execution.RunPaths`). A call whose callee is picked (#235) and has
+on (`Koan.Execution.RunPaths`). A call whose callee is picked (#48) and has
 no step left for the call runs out of fuel after its rule.
 -/
 

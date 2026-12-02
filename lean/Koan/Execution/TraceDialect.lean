@@ -32,7 +32,7 @@ pointer. The core and CoreGpu have a traced semantics that lifts their
 semantics with memory (`Koan.Core.Trace`, `Koan.Gpu.Trace`), so their tests
 keep their results by this theorem and `End.isRefinedBy_iff_vals`.
 
-The rule of an op whose callee is picked (#235) runs after a step too, as
+The rule of an op whose callee is picked (#48) runs after a step too, as
 an op's own rule does; the call it then makes shows no step of its own.
 -/
 
@@ -123,7 +123,7 @@ def Func.traceRuns (M : Module d) (f : Func d) :
 /-- The spec's traced runs of the function `f`: its traced runs, where the
 end of each return compares no addresses (`AddrRule.ignore`). An address is
 seen only through the integers a run shows. The human ruled this on
-2026-11-20, on #233. -/
+2026-11-20, on pmatos/funk#233. -/
 abbrev Func.observedRuns (M : Module d) (f : Func d) :
     FuncTraceRuns (HVector toType (f.params.map (·.2))) (DialectTrace.Acts d)
       (ObservedEnd (unitsOf lay) μ (List (DVal d))) :=

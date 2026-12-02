@@ -2,10 +2,10 @@ import KoanTest.EquivFuncs
 import Std.Tactic.BVDecide
 
 /-!
-# Are two koan functions equivalent? An experiment in Lean (#282)
+# Are two koan functions equivalent? An experiment in Lean (#62)
 
 Before a tool that asks whether two koan functions mean the same thing is
-built, the human asked for an experiment (#282, ruling Q4): prove a few
+built, the human asked for an experiment (#62, ruling Q4): prove a few
 small pairs equivalent in Lean, against the semantics in `lean/Koan`, and
 report what it took before an automatic tactic such as `bv_decide` could
 finish each proof. This file and `KoanTest.EquivNsw` hold the results;
@@ -88,7 +88,7 @@ At every width; some statements need a width condition:
   `add nsw` to `mul nsw` holds (`addNsw_mulNsw_1`), the other way fails
   (`mulNsw_addNsw_fails_1`).
 
-The runs compared are the runs with memory of #231, at the module's layout
+The runs compared are the runs with memory of pmatos/funk#231, at the module's layout
 (`Core.funcRuns`). Each result holds at every layout and naming of the
 core's memories too (`add_shl_32_mem` and its siblings).
 

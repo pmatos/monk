@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #241's conversions between float formats, `fpext` and `fptrunc`,
+Tests of pmatos/funk#241's conversions between float formats, `fpext` and `fptrunc`,
 on `KoanRef.runBytes`, which computes what `koan-ref run` writes
 (ADR-2026-11-09-1549). The corpus, one module `float-OP-S-T` for each
 ordered pair of aliased formats, such as `float-fpext-f32-f64` and

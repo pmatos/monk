@@ -21,7 +21,7 @@ changes under it.
 *Definitions: a call.* The first op of a configuration calls $`g` of $`M`,
 after the marked trace $`t_0` and $`\delta` steps of fuel, when it names
 $`g`, with $`t_0` empty and $`\delta = 0`, or its rule picks $`g` after
-$`t_0`, with $`\delta = 1` (#235), and $`g` enters at the ops $`b` with the
+$`t_0`, with $`\delta = 1` (#48), and $`g` enters at the ops $`b` with the
 environment $`\rho_g` on the call's arguments. After the call returns $`\vec{w}` in the
 traced state $`s_1`, the configuration binds the results and goes on with
 the rest of its ops.

@@ -14,7 +14,7 @@ values uses them, so they are written once, over `PoisonOr (BitVec w)` and
 * An integer of `w` bits takes `⌈w / u⌉` units, its digits in base `2^u`.
   When `w` is not a multiple of `u`, its last unit has bits to spare: the
   encoding sets them to zero, and the decoding ignores them, whatever they
-  hold. The human ruled this on 2026-11-11, on #231.
+  hold. The human ruled this on 2026-11-11, on pmatos/funk#231.
 * A pointer of the memory `m` takes as many units as `m`'s pointer width
   needs, and each holds one of its fragments, with `m`. So a pointer copied
   unit by unit keeps its provenance (ADR-2026-11-09-1542), and a pointer of
@@ -24,13 +24,13 @@ values uses them, so they are written once, over `PoisonOr (BitVec w)` and
 * The memory's byte order places the units: `little` puts the least
   significant first, at the lowest offset, and `big` the most significant.
   The laws hold at every byte order, and M1's layouts admit only `little`
-  (the human's ruling of 2026-11-11 on #231).
+  (the human's ruling of 2026-11-11 on pmatos/funk#231).
 
 Decoding is defined for any units, so a load always has a value. Units that
 are not the encoding of a value of the type decode to poison: an integer
 from a unit that is poison or a pointer's fragment, and a pointer of `m`
 from anything but the fragments of one pointer of `m`, in order. So a
-punned load gives poison, as the human ruled on 2026-11-11, on #231, and a
+punned load gives poison, as the human ruled on 2026-11-11, on pmatos/funk#231, and a
 pointer that is partly overwritten is no longer a pointer. Units of the
 wrong number decode to poison too, though a load reads exactly the units of
 its type.

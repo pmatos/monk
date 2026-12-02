@@ -33,7 +33,7 @@ A zero and an infinity keep their sign, and a NaN is a NaN. So
   subnormal, is `+0`, since the tie goes to the even zero.
 
 The two ops share the rule and differ in the pairs of formats they take,
-which validation checks (the human's ruling of 2026-11-12 on #354):
+which validation checks (the human's ruling of 2026-11-12 on pmatos/funk#354):
 `fpext` takes a pair whose target has at least as many exponent bits and
 as many mantissa bits as the source, so that it holds every value of the
 source and never rounds, and `fptrunc`, which carries `round(rne)`, takes

@@ -32,7 +32,7 @@ A run also turns integers back into pointers under a resolver for each
 memory, which sees how many it has turned before, so each call may pick its
 own allocation (the section on address resolvers). That choice is angelic:
 the run picks whichever allocation keeps the program defined (the human's
-rulings of 2026-11-18 and 2026-11-20 on #232, Q3 and question A). A step
+rulings of 2026-11-18 and 2026-11-20 on pmatos/funk#232, Q3 and question A). A step
 cannot see what the program does later with the pointer, so the choice is
 made over whole runs: for each policy, the spec keeps the resolvers whose
 runs never end in UB, when there is one, and every resolver otherwise. The

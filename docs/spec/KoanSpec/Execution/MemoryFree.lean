@@ -35,7 +35,7 @@ that touches no memory once its memories are renamed touched none before.
 of a symbol table named by $`s` reaches no memory when every function that
 the walk from $`s` reaches, $`s`'s own included, declares no memory effect
 for any of its ops; and, when one of the functions it reaches has an op
-that picks its callee, which may call any function of the table (#235), no
+that picks its callee, which may call any function of the table (#48), no
 function of the table declares a memory effect for any of its ops. The
 walk follows only calls that name functions of the table: a call to any
 other symbol is stuck, so it reaches nothing.

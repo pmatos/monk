@@ -20,10 +20,10 @@ memory; this bridge takes it to the hypothesis that the traced layer's own
 theorem asks (`Func.traceRuns_replaceBody_isRefinedBy`). The core has
 events, the external calls, but none of its ops shows one, and no run makes
 an external call until the run hands a call to a declaration to the core's
-external-call rule (#239). So the bridge holds of the core and CoreGpu only
+external-call rule (#51). So the bridge holds of the core and CoreGpu only
 until then; congruence in the callee over traced runs then takes its
 hypothesis over traced runs from every traced state (the human's ruling of
-2026-11-21 on #239, Q3).
+2026-11-21 on #51, Q3).
 -/
 
 namespace Koan

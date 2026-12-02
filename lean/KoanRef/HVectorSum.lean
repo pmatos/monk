@@ -6,7 +6,7 @@ The sum's moves of a vector between the base's types and the sum's,
 `HVector.toSum` and `HVector.ofSum`, in loops of tail calls. The spec's take
 stack for each value, and the sum of the core and `gpu` moves the operands
 of every op of the core and the results of every op that gives any, so a
-`ret` of 100,000 values overflowed a 256 KiB stack (#405). `KoanRef.Run`
+`ret` of 100,000 values overflowed a 256 KiB stack (pmatos/funk#405). `KoanRef.Run`
 reaches these through `sumDenote`, a copy of the sum's rules compiled after
 them: the spec's instance, compiled before any theorem of `KoanRef`, still
 calls the spec's moves.

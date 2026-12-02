@@ -14,7 +14,7 @@ onto the memories of the traced state, and so is each core op's
 (`Koan.Core.Trace`), so each op of the sum lifts its rule with memory: no
 op shows an event, and the sum's traced semantics lifts its semantics with
 memory. Its external-call rule, the core's or `gpu`'s by the types of the
-call, is UB with memory, lifted, until #239's next stage gives the core's
+call, is UB with memory, lifted, until #51's next stage gives the core's
 its event. Its values hold the core's pointers, since `gpu` has no type of
 its own (`Koan.Sum.Pointers`).
 
@@ -35,7 +35,7 @@ both are proved by the traced layer's own theorems
 (`Koan.Execution.TraceDiverge`, `Koan.Execution.TraceReplaceDiverge`).
 Congruence in the callee keeps its hypothesis with memory, which the lift
 takes to the traced one (`Koan.Execution.TraceLiftFrom`), so that step
-lasts only while no run of the sum can make an external call (#239).
+lasts only while no run of the sum can make an external call (#51).
 -/
 
 namespace Koan.Gpu

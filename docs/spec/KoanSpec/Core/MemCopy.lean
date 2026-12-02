@@ -41,13 +41,13 @@ the length $`l`, in a monad with choice, UB and the
 the rule of a defined length of $`n` units is:
 
 * if $`n = 0`, nothing: no result, whatever $`p` and $`q` are, poison
-  included (the human's ruling of 2026-11-18 on #234, Q1);
+  included (the human's ruling of 2026-11-18 on pmatos/funk#234, Q1);
 * otherwise, if $`p` or $`q` is poison, immediate UB, for the reason "a
   copy or move through a poison pointer";
 * otherwise, for $`\mathsf{memcpy}` whose ranges
   {ref "The-koan-specification--Memory--Copy-and-move-rules"}[partly overlap],
   immediate UB, for the reason "a memcpy whose ranges partly overlap";
-  equal ranges are allowed (the human's ruling of 2026-11-18 on #234, Q2);
+  equal ranges are allowed (the human's ruling of 2026-11-18 on pmatos/funk#234, Q2);
 * otherwise the
   {ref "The-koan-specification--Memory--Copies-of-units-in-the-state-layer"}[copy of units]
   of $`n` units of $`\rho(N)` from $`q` to $`p`, each access aligned to

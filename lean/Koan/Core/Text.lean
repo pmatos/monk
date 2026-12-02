@@ -64,15 +64,15 @@ results, which are written where those values are defined.
   two formats decode; validation says which pairs each takes.
 * `ptradd` has no attributes. It takes a pointer and an integer of any
   width, and gives a pointer of the same memory:
-  `%q: ptr = ptradd %p, %k @1` (#231).
+  `%q: ptr = ptradd %p, %k @1` (pmatos/funk#231).
 * `fieldAddr` is written `fieldaddr`, with the symbol of its layout and
   the number of its field, and takes a pointer and, for an element of a
   repeated field, an index: `%q: ptr = fieldaddr @pair 1 %p @1` and
-  `%e: ptr = fieldaddr @row 0 %p, %k @1` (#236).
+  `%e: ptr = fieldaddr @row 0 %p, %k @1` (pmatos/funk#236).
 * `globalAddr` is written `globaladdr`, with the symbol of its global, and
-  takes no operands: `%p: ptr = globaladdr @msg @1` (#237).
+  takes no operands: `%p: ptr = globaladdr @msg @1` (#49).
 * `funcAddr` is written `funcaddr`, with the symbol of its function, and
-  takes no operands: `%p: ptr = funcaddr @f @1` (#235).
+  takes no operands: `%p: ptr = funcaddr @f @1` (#48).
 * `alloca` has its kind, the type it allocates, its count when it is not
   1, and `align(A)` when it gives an alignment, and gives a pointer of the
   memory it allocates in: `%p: ptr = alloca stack i32 4 @1`
@@ -95,7 +95,7 @@ results, which are written where those values are defined.
 * `ptrExpose` is written `ptr_expose` and `ptrFromInt` `ptr_from_int`.
   Neither has attributes: `ptr_expose` takes a pointer and gives an
   integer, `%a: i64 = ptr_expose %p @1`, and `ptr_from_int` takes an
-  integer and gives a pointer, `%q: ptr = ptr_from_int %a @1` (#232; the
+  integer and gives a pointer, `%q: ptr = ptr_from_int %a @1` (pmatos/funk#232; the
   human's ruling of 2026-11-18, Q1).
 * `fptosi` and `fptoui` have no attributes, since they truncate and do not
   round, and take a float of any format to an integer of any width:

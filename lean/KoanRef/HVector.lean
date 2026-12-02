@@ -5,7 +5,7 @@ Vectors of values built and read in loops of tail calls
 (`docs/decisions/koan-ref-fast-paths.md#wide-values`). The spec's
 `HVector.toDVals`, and a vector built by consing each value onto the vector of
 the values after it, take stack for each value, so a `ret` of thousands of
-values overflowed a 256 KiB stack (#405).
+values overflowed a 256 KiB stack (pmatos/funk#405).
 
 `toDValsFast` is `HVector.toDVals` with an accumulator, and
 `toDVals_eq_toDValsFast` makes Lean compile `koan-ref`'s calls of the spec's

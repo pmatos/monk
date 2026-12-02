@@ -2,7 +2,7 @@ import KoanTest.TraceDialect
 
 /-!
 A toy dialect with calls, for the tests of divergence across a replaced callee
-(ADR-2026-11-09-1540, stage 3c-2 of #233). Its op `emit` shows the event `0`
+(ADR-2026-11-09-1540, stage 3c-2 of pmatos/funk#233). Its op `emit` shows the event `0`
 to the world and gets any answer, `skip` does nothing, `call @g` calls the
 function `@g`, `br` jumps back to the function's first block, `ret`
 returns, and `ub` hits UB. Its ops are monotone in the traced layer and

@@ -34,10 +34,10 @@ memory, when its allocation is freed, or when the units it touches are not
 all inside the allocation (ADR-2026-11-09-1542). A block may also be
 _constant_: a run starts with a constant global's block so
 (ADR-2026-11-09-1546), and with each function's block, of the kind
-`function` and with no units (the human's ruling of 2026-11-19 on #235),
+`function` and with no units (the human's ruling of 2026-11-19 on #48),
 and a store to a constant block faults, so writing
 a constant global is UB when the write runs (the human's ruling of
-2026-11-20 on #237, Q2). An allocation that an op makes is never
+2026-11-20 on #49, Q2). An allocation that an op makes is never
 constant, and a load reaches a constant block as it reaches any other.
 Allocating and freeing never fault: the run frees a call's stack
 allocations when the call returns (ADR-2026-11-09-1548), and a heap
@@ -47,11 +47,11 @@ reaches these operations, are left to the ops that use them.
 A block records the alignment it was allocated with, in units: every address
 it may be given is a multiple of it. An op's access carries an alignment too,
 a promise that its address is a multiple of it, and a misaligned access is
-immediate UB (the human's ruling of 2026-11-11 on #231). Whether an access
+immediate UB (the human's ruling of 2026-11-11 on pmatos/funk#231). Whether an access
 is aligned never depends on the address an exposed block was given, so an
 _aligned access_ is one that is aligned at every address its
 block may be given: its alignment divides the block's and the pointer's
-offset (the human's ruling of 2026-11-14 on #388; rejected: aligned at some
+offset (the human's ruling of 2026-11-14 on pmatos/funk#388; rejected: aligned at some
 address, under which no pass or backend could rely on the promise). An
 aligned load or store faults as the plain one does, and when it
 does not, it faults as misaligned unless it is aligned. An alignment of 1
@@ -101,7 +101,7 @@ lives until the call that made it returns (ADR-2026-11-09-1548), a global
 for the whole run (ADR-2026-11-09-1546), a heap allocation comes from
 an external call, such as one to `malloc`, and a function's allocation,
 which has no units, is the address of a function, made when the run starts
-and live for the whole run (the human's ruling of 2026-11-19 on #235, Q1).
+and live for the whole run (the human's ruling of 2026-11-19 on #48, Q1).
 Managed memory can be added as another kind. -/
 inductive AllocKind where
   | stack
@@ -113,11 +113,11 @@ inductive AllocKind where
 /-- An allocation: its kind, its alignment, its units, whether it is still
 live, and its address once it is exposed. The alignment counts units:
 every address the block may be given is a multiple of it, so that an
-access can be checked against it (#231). The ops that allocate give a power
-of two, as the human ruled on 2026-11-11 on #231, and validation rejects
+access can be checked against it (pmatos/funk#231). The ops that allocate give a power
+of two, as the human ruled on 2026-11-11 on pmatos/funk#231, and validation rejects
 any other; the model itself takes any number. A freed block keeps its
 units, but no access may reach them. A block has no address until it is
-exposed, and then keeps the one it was given (#232; the section on
+exposed, and then keeps the one it was given (pmatos/funk#232; the section on
 addresses). A constant block may be read and not written: a store to it
 faults. -/
 structure Block (u : Nat) where

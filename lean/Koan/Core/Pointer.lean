@@ -3,7 +3,7 @@ import Koan.Core.Values
 /-!
 # Pointer offset rules
 
-This section gives `ptradd` its rule (#231). A pointer of the memory model
+This section gives `ptradd` its rule (pmatos/funk#231). A pointer of the memory model
 is the allocation it has provenance for, if any, and an offset into it, in
 the units of its memory (ADR-2026-11-09-1542). `ptradd` moves a pointer of
 `ptr<N>` by the integer that an `iW` holds, read as signed:

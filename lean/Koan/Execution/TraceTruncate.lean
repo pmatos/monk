@@ -31,7 +31,7 @@ returns in both runs, the caller goes on in both with the steps they leave,
 (`Koan.Execution.TracePace`). When the callee returns only in the longer run,
 the cut is in the callee: its truncated path shows all of the callee's acts
 at most when the callee spent its fuel on its steps. A call whose callee is
-picked (#235) takes two steps of fuel, after the step of its rule, and its
+picked (#48) takes two steps of fuel, after the step of its rule, and its
 callees in the two runs are `j` apart too; when the shorter run has no step
 left for the call, it runs out of fuel after the rule's step, which a
 longer path that returns has gone past with fewer than `j` steps left.

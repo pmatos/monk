@@ -231,7 +231,7 @@ inductive WUnit where
 allocation of handle `h`, from the offset `o`; create a heap allocation of
 `n` units aligned to `2 ^ k` in the memory numbered `m`, as every
 allocation's alignment is a power of two (the human's ruling of 2026-11-11
-on #231); or free the escaped allocation of handle `h`. -/
+on pmatos/funk#231); or free the escaped allocation of handle `h`. -/
 inductive WorldAct where
   | store (h o : Nat) (us : List WUnit)
   | alloc (m n k : Nat)

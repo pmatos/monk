@@ -14,15 +14,15 @@ state it is shown in:
   place of its id;
 * any other pointer is poison: it points into an allocation that the world
   cannot name, such as a dangling one, which is poison in the comparison of
-  two runs (ADR-2026-11-09-1540; the human's rulings of 2026-11-15 on #309
-  and #233).
+  two runs (ADR-2026-11-09-1540; the human's rulings of 2026-11-15 on pmatos/funk#309
+  and pmatos/funk#233).
 
 A unit is seen as the world writes one (`WUnit`): its bits, poison, or a
 fragment of a pointer as the world sees it. The world sees the units of
 each escaped allocation, by handle, while it is live, and none of one that
 is not. An external call shows them after it has let escape what it
 reaches, so the world sees every allocation that it can reach (the human's
-ruling of 2026-11-20 on #239).
+ruling of 2026-11-20 on #51).
 
 What the world sees is refined as values are: a poison unit by any unit.
 Traced states that refine each other let the same allocations escape, in

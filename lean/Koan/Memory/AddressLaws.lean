@@ -13,7 +13,7 @@ The laws below say what the addresses of the previous section are:
   allocation with an address ends.
 * The canonical layout is one of the assignments that the spec allows:
   the address it gives fits, and it gives one whenever any address fits
-  (#232). When the canonical address does not fit, it gives the lowest
+  (pmatos/funk#232). When the canonical address does not fit, it gives the lowest
   address that fits. So `koan-ref`, which runs it, makes one of the choices
   that the spec allows, and fails to give an address only where no address
   fits.

@@ -2,7 +2,7 @@ import Koan.Text.ReadModule
 import KoanTest.Lex
 
 /-!
-Tests of the grammar step of #11's proof, `readModule_tokens`: on a
+Tests of the grammar step of pmatos/funk#11's proof, `readModule_tokens`: on a
 module's tokens, then `eof`, at any positions, `readModule` gives the
 module's tree once its positions are erased. The checks read the tokens
 that the lexer gives for the printed text, and the same tokens at made-up

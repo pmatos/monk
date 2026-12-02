@@ -3,7 +3,7 @@ import KoanTest.ValidateOps
 
 /-!
 Tests of `call` on `KoanRef.runBytes`, which computes what `koan-ref run`
-writes (#20): direct recursion (factorial and Fibonacci), mutual recursion
+writes (pmatos/funk#20): direct recursion (factorial and Fibonacci), mutual recursion
 (even and odd), the spec's example module, calls with no result, one and
 several, and with many arguments of mixed widths, poison passed to a
 callee and returned by one, UB in a callee, and recursion that runs out
@@ -254,7 +254,7 @@ def poisonText : String := withFuncs ["func @id(%a: i8) -> i8 {
 #guard runValid poisonText "@frozen" ["true"] (mode := .scripted ["true"]) == returns ["true"] 1
 #guard runValid poisonText "@frozen" ["false"] (mode := .exhaustive 16) ==
   outcomes [ret ["false"]] 0
--- A poison argument, which `koan-ref run` takes too (#123): the first
+-- A poison argument, which `koan-ref run` takes too (pmatos/funk#123): the first
 -- function, `@id`, returns it.
 #guard runIn inferInstance poisonText ["poison"] == some (returns ["poison"])
 

@@ -4,7 +4,7 @@ import KoanTest.OverCore
 
 /-!
 Tests of refinement for a dialect whose ops are monotone only at valid op
-instances (#99, `docs/decisions/semantics-refinement.md#the-ops-a-run-reaches`).
+instances (pmatos/funk#99, `docs/decisions/semantics-refinement.md#the-ops-a-run-reaches`).
 
 The probe dialect has one op over the core dialect's integers, `id w` at
 `iN` with `N = w`, and no text format. It gives its operand back at
@@ -291,7 +291,7 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
 `CoreProbe` and a callee with no pointer parameter that reaches no memory
 before or after, wherever a run names the sum's memories, by the
 lawful class alone, with no bound, whatever the new body. The core's
-congruence kept this form, by the human's ruling on #373, until #214 gave
+congruence kept this form, by the human's ruling on pmatos/funk#373, until pmatos/funk#214 gave
 it one that asks no finitely many argument vectors. -/
 theorem coreProbe_replaceBody {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem CoreProbe → N) (L : RunItems) {M : Module CoreProbe} (hM : M.Valid)

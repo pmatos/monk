@@ -1,7 +1,7 @@
 import Koan.Core.Signature
 
 /-!
-How `ptrExpose` and `ptrFromInt` are written (#232; the human's ruling of
+How `ptrExpose` and `ptrFromInt` are written (pmatos/funk#232; the human's ruling of
 2026-11-18, Q1). They are written `ptr_expose` and `ptr_from_int`, bare
 words as every core op's name is (ADR-2026-11-09-1543), and have no
 attributes:

@@ -20,7 +20,7 @@ functions hold over its traced runs, from the theorems with memory
 They hold at every world (`FuncTraceRuns.isRefinedBy_iff_world`): a dialect
 whose ops show no event shows no act, so each world sees the same outcomes.
 A dialect whose ops show events needs the theorems of the traced layer
-itself, which stages 3b and 3c of #233 give.
+itself, which stages 3b and 3c of pmatos/funk#233 give.
 -/
 
 namespace Koan

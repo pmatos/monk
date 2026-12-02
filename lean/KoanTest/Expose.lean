@@ -1,7 +1,7 @@
 import Koan.Memory.PolicyLaws
 
 /-!
-Tests of exposing a pointer in the memories of a run (#232): the integer it
+Tests of exposing a pointer in the memories of a run (pmatos/funk#232): the integer it
 gives under the canonical layout and under other address policies, the
 fallback when a policy proposes an address that may not be given, a second
 exposure, the wrap at the pointer width, UB when no address fits, and the
