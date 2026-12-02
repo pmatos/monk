@@ -1,5 +1,5 @@
 """Addresses of functions that the text writes and reads back, whether or
-not validation accepts them (#235): `funcaddr` of a function of the module
+not validation accepts them (#48): `funcaddr` of a function of the module
 or of a symbol that names none, with a pointer result of memory 0 or of any
 other memory, in blocks at any depth, of the module's functions and of its
 nested modules'. The port of funk's `generate/wellformed/func_addr.rs`.

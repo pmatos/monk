@@ -7,7 +7,7 @@ An op that rounds writes its mode as one attribute, `round(MODE)`, with
 MODE one of `rounding_modes`, IEEE 754's five rounding-direction attributes.
 Every mode decodes, and validation accepts only `round(rne)`, round to
 nearest even: the other modes are hooks in the format (the human's ruling of
-2026-11-15 on #229). An op that does not round takes no attribute.
+2026-11-15 on pmatos/funk#229). An op that does not round takes no attribute.
 """
 
 from monk_ir.ir.attr import APP, WORD, Attr

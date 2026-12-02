@@ -1,5 +1,5 @@
 """Calls with more than six arguments, of mixed widths, and the spec's
-example module, run natively (#20): the port of funk's
+example module, run natively (pmatos/funk#20): the port of funk's
 `crates/funk/tests/call_args.rs`.
 
 The arguments past the sixth go on the stack (ADR-2026-10-30-1232), and no

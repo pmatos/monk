@@ -1,6 +1,6 @@
 """`add`, `sub` and `mul` with each set of their flags, and `freeze`, run
 natively at every width the backend lowers, on every pair of boundary values
-(#14): the port of funk's `crates/funk/tests/arith.rs`. Where a flag is
+(pmatos/funk#14): the port of funk's `crates/funk/tests/arith.rs`. Where a flag is
 broken the result is poison, which any value refines (ADR-2026-10-29-2008),
 so there a test asks only for a value of the type; everywhere else it asks
 for the exact result, wrapped. A frozen value is one value: every use of it

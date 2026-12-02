@@ -1,4 +1,4 @@
-"""Division at `i128` (#22) among several results, as a call's argument and
+"""Division at `i128` (pmatos/funk#22) among several results, as a call's argument and
 result, and in recursion, run natively and checked against Rust's `i128`
 and `u128` arithmetic; a module whose functions have the names of the
 helper's routines

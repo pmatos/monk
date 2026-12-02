@@ -4,25 +4,25 @@
 Its types are the integers `iN`, the floats `float<e,m>` and the pointers
 `ptr<N>`. Each op family lives in a file of its own and registers its ops in
 `dialect`: the tracer registers `const`, `add` and `ret`, the arithmetic
-family (#14) `sub`, `mul`, the flags of all three and `freeze`, the
-bitwise family (#15) `and`, `or`, `xor`, `shl`, `lshr` and `ashr`, the
-width changes (#17) `zext`, `sext` and `trunc`, the division family (#18)
+family (pmatos/funk#14) `sub`, `mul`, the flags of all three and `freeze`, the
+bitwise family (pmatos/funk#15) `and`, `or`, `xor`, `shl`, `lshr` and `ashr`, the
+width changes (pmatos/funk#17) `zext`, `sext` and `trunc`, the division family (pmatos/funk#18)
 `sdiv`, `udiv`, `srem`, `urem` and the flag `exact`, the comparison
-family (#16) `icmp` with its predicates and `select`, the branches (#19)
-`br` and `cond_br`, and the calls (#20) `call`. #122 adds the constant
-`poison` beside `const`, and #228 the terminator `unreachable` beside
-`ret`. #229 adds float constants to `const`, the float comparison `fcmp`,
+family (pmatos/funk#16) `icmp` with its predicates and `select`, the branches (pmatos/funk#19)
+`br` and `cond_br`, and the calls (pmatos/funk#20) `call`. pmatos/funk#122 adds the constant
+`poison` beside `const`, and pmatos/funk#228 the terminator `unreachable` beside
+`ret`. pmatos/funk#229 adds float constants to `const`, the float comparison `fcmp`,
 and the float arithmetic `fadd`, `fsub`, `fmul`, `fdiv`, `fneg`, `fabs`,
-`sqrt` and `fma`, #310 the remainders `frem` and `fmod`, and #242 their
-fast-math flags. #241 adds the bit cast `bitcast` between a float and an
+`sqrt` and `fma`, pmatos/funk#310 the remainders `frem` and `fmod`, and pmatos/funk#242 their
+fast-math flags. pmatos/funk#241 adds the bit cast `bitcast` between a float and an
 integer of its width, the conversions from integers to floats `sitofp` and
 `uitofp`, the conversions between float formats `fpext` and `fptrunc`, and
-the conversions from floats to integers `fptosi` and `fptoui`. #231 adds
+the conversions from floats to integers `fptosi` and `fptoui`. pmatos/funk#231 adds
 the pointer offset `ptradd`, the stack allocation `alloca`, the load
-`load` and the store `store`, and #264 loads, stores and allocations of
-floats. #236 adds the field address `fieldaddr`, #237 the address of a
-global `globaladdr`, and #235 the address of a function `funcaddr`. #234
-adds the copy `memcpy`, the move `memmove` and the fill `memset`, and #232
+`load` and the store `store`, and pmatos/funk#264 loads, stores and allocations of
+floats. pmatos/funk#236 adds the field address `fieldaddr`, #49 the address of a
+global `globaladdr`, and #48 the address of a function `funcaddr`. pmatos/funk#234
+adds the copy `memcpy`, the move `memmove` and the fill `memset`, and pmatos/funk#232
 `ptr_expose` and `ptr_from_int`, which turn pointers into integers and
 back. A later family adds a file and a line here.
 """

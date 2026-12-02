@@ -1,5 +1,5 @@
 """The port of funk's `crates/funk-x86-64/tests/bitwise.rs`: how the bitwise
-ops and shifts are lowered (#15): `and`, `or` and `xor` are one 64-bit
+ops and shifts are lowered (pmatos/funk#15): `and`, `or` and `xor` are one 64-bit
 instruction at every width; a shift zero-extends its amount, extends the
 value of a right shift as the shift reads it, and is one 64-bit shift by
 `%cl` (`docs/decisions/x86-64-backend.md#values-and-widths`,

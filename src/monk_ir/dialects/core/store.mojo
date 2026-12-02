@@ -1,13 +1,13 @@
 """Stores: `store` (`decodeStore` in `lean/Koan/Core/StoreText.lean`,
 `storeRule` in `lean/Koan/Core/Store.lean`, its rule in `Op.Valid` in
-`lean/Koan/Core/Validation.lean`; #231). The port of funk's
+`lean/Koan/Core/Validation.lean`; pmatos/funk#231). The port of funk's
 `dialects/core/store.rs`.
 
 `store ORDERING [align(A)] %v, %p` stores the `iW` `%v` through the
 pointer `%p` of `ptr<N>`, to memory `N`, and gives no result; a value of
-`ptr<M>` is stored as its fragments (`storePtr`; stage 4d-2b of #231),
+`ptr<M>` is stored as its fragments (`storePtr`; stage 4d-2b of pmatos/funk#231),
 and a value of `float<e,m>` as the integer of its `1 + e + m` bits
-(`storeFloat`, in `lean/Koan/Core/FloatAccess.lean`; #264). Its attributes
+(`storeFloat`, in `lean/Koan/Core/FloatAccess.lean`; pmatos/funk#264). Its attributes
 are those of a load (`access.mojo`): the ordering, then `align(A)` when the
 op gives an alignment (ADR-2026-11-14-2316). It has two operands, the
 integer, pointer or float value and then the pointer, and no result. Any

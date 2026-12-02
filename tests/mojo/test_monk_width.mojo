@@ -1,4 +1,4 @@
-"""`zext`, `sext` and `trunc` (#17): `monk verify`'s verdicts on width
+"""`zext`, `sext` and `trunc` (pmatos/funk#17): `monk verify`'s verdicts on width
 changes, and native runs at every pair of the widths the backend lowers
 that validation admits, on the boundary values of the operand's width. A
 value of `iM` is the low `M` bits of its slot, and the bits above are

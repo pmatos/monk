@@ -1,4 +1,4 @@
-"""`add`, `sub` and `mul` with their flags, and `freeze` (#14), through the
+"""`add`, `sub` and `mul` with their flags, and `freeze` (pmatos/funk#14), through the
 builder, the verifier, the parser and the printer (`Op.decode` in
 `lean/Koan/Core/Text.lean`). In text, a use that does not decode is a
 parse error at the op's name (ADR-2026-10-29-2014); in IR that a builder

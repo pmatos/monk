@@ -9,7 +9,7 @@ operand holds, read as signed by `sitofp` and as unsigned by `uitofp`,
 rounded to nearest even. Each rounds, so it has one attribute, its rounding
 mode `round(MODE)`, as the float arithmetic does (ADR-2026-11-11-1801). Every
 mode decodes, and validation accepts only `round(rne)`, the one mode M1 has
-(the human's ruling of 2026-11-15 on #229). Each is pure: it is never UB, its
+(the human's ruling of 2026-11-15 on pmatos/funk#229). Each is pure: it is never UB, its
 result is never a NaN, and it gives poison only for a poison operand.
 """
 

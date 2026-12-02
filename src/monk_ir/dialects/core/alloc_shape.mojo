@@ -11,8 +11,8 @@ not negative, written only when the op gives an alignment. Validation
 accepts a count of at least 1, an alignment that `check_align` accepts, and
 a valid type: an integer, a pointer, or a float, which takes the units of
 its bits. Both ops take a float: `alloca` by the human's ruling of
-2026-11-15 on #397 (#264), and `gpu.work_group_alloca` by that of 2026-11-18
-on #432.
+2026-11-15 on pmatos/funk#397 (pmatos/funk#264), and `gpu.work_group_alloca` by that of 2026-11-18
+on pmatos/funk#432.
 """
 
 from monk_ir.dialects.core.align import check_align, decode_align
@@ -190,7 +190,7 @@ def shape_decodes(attrs: List[Attr]) -> Bool:
 def check_work_group_shape(op: String, attrs: List[Attr]) raises:
     """The rules of a work-group allocation, the op `op` whose attributes are
     `attrs`: those of `alloca`'s shape, a float element included
-    (`Gpu.Op.Valid`; the human's ruling of 2026-11-18 on #432). Attributes
+    (`Gpu.Op.Valid`; the human's ruling of 2026-11-18 on pmatos/funk#432). Attributes
     that do not decode break no rule here: decoding reports them."""
     var p = shape(attrs)
     if p:

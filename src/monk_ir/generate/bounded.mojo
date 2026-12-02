@@ -1,4 +1,4 @@
-"""Functions of a generated program that iterate and then end (#165): the
+"""Functions of a generated program that iterate and then end (pmatos/funk#165): the
 port of funk's `generate/bounded.rs`, whose methods of the generator's
 `Body` that make ops are in `defined.mojo`.
 

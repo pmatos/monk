@@ -1,4 +1,4 @@
-"""How ops at `i128` are lowered (#21): each value is a pair of slots, its
+"""How ops at `i128` are lowered (pmatos/funk#21): each value is a pair of slots, its
 low half at the lower address, and each op works on a pair of registers
 (`docs/decisions/x86-64-backend-lowering.md#lowering-i128`); calls pass
 an `i128` in two registers or in 16 aligned bytes of the stack, and

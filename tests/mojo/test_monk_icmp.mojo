@@ -1,5 +1,5 @@
 """`icmp` with each of its ten predicates, run natively at every width the
-backend lowers (#16), on every pair of boundary values, among them pairs
+backend lowers (pmatos/funk#16), on every pair of boundary values, among them pairs
 that are in one order read as signed and in the other read as unsigned. A
 value of `iN` is the low `N` bits of its slot, and the bits above are
 unspecified (`docs/decisions/x86-64-backend.md#values-and-widths`), so each

@@ -1,4 +1,4 @@
-"""Float functions of a generated program (#219): the port of funk's
+"""Float functions of a generated program (pmatos/funk#219): the port of funk's
 `generate/floats.rs`.
 
 Each function computes at `f32` or `f64`, the formats that the backend

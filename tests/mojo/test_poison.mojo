@@ -1,4 +1,4 @@
-"""`poison` (#122), through the builder, the verifier, the parser and the
+"""`poison` (pmatos/funk#122), through the builder, the verifier, the parser and the
 printer (`Op.decode` in `lean/Koan/Core/Text.lean`). It has no
 attributes and no operands, so its name comes right before its
 location: `%p: i32 = poison @0`. In text, a use that does not decode is

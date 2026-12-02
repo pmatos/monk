@@ -1,4 +1,4 @@
-"""How `ret` and `call` move any number of results (#31,
+"""How `ret` and `call` move any number of results (pmatos/funk#31,
 ADR-2026-10-30-1232): one or two eightbytes in `%rax` and `%rdx`, more
 in a result area at the bottom of the caller's frame, whose address the
 call passes first, so that the callee's parameters move along by one. A

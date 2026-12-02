@@ -1,5 +1,5 @@
 """The pointer offset: `ptradd` (`decodePtrAdd` in `lean/Koan/Core/Text.lean`,
-`ptraddValue` in `lean/Koan/Core/Pointer.lean`; #231): the port of funk's
+`ptraddValue` in `lean/Koan/Core/Pointer.lean`; pmatos/funk#231): the port of funk's
 `dialects/core/pointer.rs`.
 
 `ptradd` takes a pointer of `ptr<N>` and an integer of any width, and

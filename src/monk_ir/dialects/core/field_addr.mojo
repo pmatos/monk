@@ -1,7 +1,7 @@
 """The field address: `fieldaddr` (`decodeFieldAddr` in
 `lean/Koan/Core/FieldAddrText.lean`, `fieldAddrValue` and `elemAddrValue` in
 `lean/Koan/Core/FieldAddr.lean`, `Op.Valid` in
-`lean/Koan/Core/Validation.lean`; #236): the port of funk's
+`lean/Koan/Core/Validation.lean`; pmatos/funk#236): the port of funk's
 `dialects/core/field_addr.rs`.
 
 `fieldaddr` has two attributes, the symbol of an aggregate's layout and the

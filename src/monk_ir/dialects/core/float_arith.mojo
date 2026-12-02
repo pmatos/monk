@@ -12,7 +12,7 @@ since their result is exact, and have none (ADR-2026-11-11-1801). So `fadd
 %a, %b`, `fadd round(up) %a, %b` and `frem round(rne) %a, %b` do not decode.
 Validation accepts only `round(rne)`, round to nearest even: the other modes
 are hooks in the format, so `fadd round(rtz) %a, %b` decodes and fails
-validation (the human's ruling of 2026-11-15 on #229). Each may carry the
+validation (the human's ruling of 2026-11-15 on pmatos/funk#229). Each may carry the
 fast-math flags before its other attributes (the `fast_math` module):
 validation rejects the reserved words `contract` and `reassoc`. Without
 `nnan` and `ninf` each is pure: it is never UB, a NaN result is a defined

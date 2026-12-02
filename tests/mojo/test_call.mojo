@@ -1,4 +1,4 @@
-"""`call` (#20): a call by symbol to any function of the module, the caller
+"""`call` (pmatos/funk#20): a call by symbol to any function of the module, the caller
 itself and mutual recursion included, with any number of arguments and
 results, none included (ADR-2026-10-29-2008). It goes through the core
 dialect's registry: the parser, the printer, the builder and the verifier

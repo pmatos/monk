@@ -1,5 +1,5 @@
 """Field addresses that the text writes and reads back, whether or not
-validation accepts them (#236): `fieldaddr` of a layout of the module or of
+validation accepts them (pmatos/funk#236): `fieldaddr` of a layout of the module or of
 a symbol that names none, a field of any number, a pointer of any memory,
 and an index of any width or none, in blocks at any depth, of the module's
 functions and of its nested modules'. The port of funk's

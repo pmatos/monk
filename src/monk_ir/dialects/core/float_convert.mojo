@@ -9,9 +9,9 @@ another, `float<e',m'>`: the same number, rounded to nearest even when the
 target does not hold it. `fpext` never rounds, so it has no attribute;
 `fptrunc` rounds, so it carries its rounding mode `round(MODE)`
 (ADR-2026-11-11-1801): every mode decodes, and validation accepts only
-`round(rne)`, the one mode M1 has (the human's ruling of 2026-11-15 on #229).
+`round(rne)`, the one mode M1 has (the human's ruling of 2026-11-15 on pmatos/funk#229).
 Any two formats decode, and validation says which pairs each takes (the
-human's ruling of 2026-11-12 on #354): `fpext` a target with at least as
+human's ruling of 2026-11-12 on pmatos/funk#354): `fpext` a target with at least as
 many exponent bits and as many mantissa bits as the source, other than the
 source itself, so that it holds every value of the source, and `fptrunc`
 every other pair of two formats, `bf16` to `f16` and `f16` to `bf16`

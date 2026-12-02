@@ -21,7 +21,7 @@ any width; any other shape is a parse error, as `Op.decode` in
 
 `%p: ptr(3) = gpu.work_group_alloca i32 64` allocates in work-group memory,
 any memory of the host's data layout (the human's ruling of 2026-11-16 on
-#212): it is written, validated and declares its effects as `alloca` does,
+pmatos/funk#212): it is written, validated and declares its effects as `alloca` does,
 without the kind, since its allocation lives for the whole run of the kernel
 (`Gpu.allocRule` in `lean/Koan/Gpu/Semantics.lean`). The dialect has no
 types of its own and no lowering to core or native backend: it is terminal

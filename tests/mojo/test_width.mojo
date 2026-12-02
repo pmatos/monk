@@ -1,4 +1,4 @@
-"""The width changes `zext`, `sext` and `trunc` (#17), through the builder,
+"""The width changes `zext`, `sext` and `trunc` (pmatos/funk#17), through the builder,
 the verifier, the parser and the printer (`decodeCast` in
 `lean/Koan/Core/Text.lean`, `Op.Valid` in `lean/Koan/Core/Validation.lean`).
 A use that does not decode, such as an attribute on `zext`, is a parse

@@ -1,4 +1,4 @@
-"""Functions and calls with any number of results (#31), run natively at
+"""Functions and calls with any number of results (pmatos/funk#31), run natively at
 every width the backend lowers: the port of funk's
 `crates/funk/tests/results.rs`. One or two results come back in `%rax` and
 `%rdx`, and more in a result area that the caller provides, whose address

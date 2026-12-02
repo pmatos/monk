@@ -1,7 +1,7 @@
 """Copies and moves: `memcpy` and `memmove` (`decodeMemCopy` in
 `lean/Koan/Core/MemCopyText.lean`, `memCopyRule` in
 `lean/Koan/Core/MemCopy.lean`, its rule in `Op.Valid` in
-`lean/Koan/Core/Validation.lean`; #234, ADR-2026-11-18-2131). The port of
+`lean/Koan/Core/Validation.lean`; pmatos/funk#234, ADR-2026-11-18-2131). The port of
 funk's `dialects/core/memcopy.rs`.
 
 `memcpy ORDERING %d, %s, %n` carries `%n` units of memory `N` from the
@@ -16,7 +16,7 @@ Validation accepts only the ordering `nonatomic`. The op reads and
 writes memory `N` and may be UB: on a poison pointer, an access out of
 bounds, to a freed allocation or without provenance, and, for `memcpy`,
 ranges that partly overlap, unless the length is 0, which does nothing
-(the human's rulings of 2026-11-18 on #234). It gives no result, so it
+(the human's rulings of 2026-11-18 on pmatos/funk#234). It gives no result, so it
 makes no poison.
 """
 

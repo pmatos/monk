@@ -1,4 +1,4 @@
-"""A generator of random well-formed modules that are not all valid (#146):
+"""A generator of random well-formed modules that are not all valid (pmatos/funk#146):
 the entry point of funk's `generate/wellformed.rs`.
 
 The round trip holds for every well-formed module (ADR-2026-10-29-2014,
@@ -29,13 +29,13 @@ read back:
   and pointer types, repeated or not (ADR-2026-11-16-1546);
 - field addresses, `fieldaddr`, of the module's layout or of a symbol that
   names none, of fields of any number, with or without an index
-  (`field_addr.mojo`, #236);
+  (`field_addr.mojo`, pmatos/funk#236);
 - addresses of globals, `globaladdr`, of the module's global or of a
   symbol that names none, with a pointer of any memory (`global_addr.mojo`,
-  #237);
+  #49);
 - addresses of functions, `funcaddr`, of the module's function or of a
   symbol that names none, with a pointer of any memory (`func_addr.mojo`,
-  #235);
+  #48);
 - globals of any numbers, flags and initializers (ADR-2026-11-09-1546),
   spelled as ADR-2026-11-19-0124 says.
 

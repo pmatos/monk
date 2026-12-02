@@ -16,7 +16,7 @@ alignment that is a power of two no larger than `LIMIT`, as the data
 layout's own alignments are, and a valid integer, pointer or float type; a
 pointer type names a memory that the data layout must declare
 (`OpSpec.attr_types`). A float takes the units of its bits, as the integer
-of its width does (#264). The count has no bound: an allocation larger than
+of its width does (pmatos/funk#264). The count has no bound: an allocation larger than
 a machine holds is a resource error at run time. The op is never UB and
 never gives poison: it allocates in its memory, and the frame of its call
 frees the allocation when the call returns.

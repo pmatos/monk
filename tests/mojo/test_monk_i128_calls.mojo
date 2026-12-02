@@ -1,4 +1,4 @@
-"""`i128` across calls and branches (#21), run natively and checked against
+"""`i128` across calls and branches (pmatos/funk#21), run natively and checked against
 Rust's `i128` arithmetic: the port of funk's
 `crates/funk/tests/i128_calls.rs`. An `i128` argument takes two registers
 when two are left, and otherwise 16 bytes of the stack, aligned to 16,

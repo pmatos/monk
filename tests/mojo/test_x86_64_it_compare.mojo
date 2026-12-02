@@ -1,5 +1,5 @@
 """The port of funk's `crates/funk-x86-64/tests/compare.rs`: how `icmp` and
-`select` are lowered (#16): `icmp` extends both operands from `N` bits as
+`select` are lowered (pmatos/funk#16): `icmp` extends both operands from `N` bits as
 its predicate reads them, then is one `cmpq` and one `setCC`
 (`docs/decisions/x86-64-backend.md#values-and-widths`); `select` tests bit
 0 of its condition and is one `cmovzq`, with no branch

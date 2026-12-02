@@ -94,7 +94,7 @@ def test_globals_read_back_as_written() raises:
 
 
 def test_a_global_sits_beside_the_core_words_it_shares() raises:
-    """The global's words are the core's too (#237 Q4): a global sits beside
+    """The global's words are the core's too (#49 Q4): a global sits beside
     `alloca`'s kind `global` and the op `const` in one module, and each
     reads back as itself (`beside` in `lean/KoanTest/Global.lean`)."""
     var text = one_func(

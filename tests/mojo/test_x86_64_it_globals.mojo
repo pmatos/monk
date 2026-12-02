@@ -1,4 +1,4 @@
-"""Globals and `globaladdr` as native code (#237 stage 3,
+"""Globals and `globaladdr` as native code (#49 stage 3,
 `docs/decisions/x86-64-backend-lowering-memory.md#globals`): each global
 of the module's own table goes to `.rodata`, `.data` or `.bss` with its
 alignment, an `addr` piece is a `.quad` relocation, and `globaladdr` is a

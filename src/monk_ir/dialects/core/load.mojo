@@ -1,14 +1,14 @@
 """Loads: `load` (`decodeLoad` in `lean/Koan/Core/LoadText.lean`, `loadRule`
 in `lean/Koan/Core/Load.lean`, its rule in `Op.Valid` in
-`lean/Koan/Core/Validation.lean`; #231). The port of funk's
+`lean/Koan/Core/Validation.lean`; pmatos/funk#231). The port of funk's
 `dialects/core/load.rs`.
 
 `%v: iW = load ORDERING [align(A)] %p` loads an `iW` through the pointer
 `%p` of `ptr<N>`, from memory `N`, `%r: ptr<M> = load ...` loads a
-pointer of memory `M` (`loadPtr`; stage 4d-2b of #231), and
+pointer of memory `M` (`loadPtr`; stage 4d-2b of pmatos/funk#231), and
 `%f: float<e,m> = load ...` loads a float as the integer of its
 `1 + e + m` bits (`loadFloat`, in `lean/Koan/Core/FloatAccess.lean`;
-#264). Its attributes are those of an access (`access.mojo`), in order: the
+pmatos/funk#264). Its attributes are those of an access (`access.mojo`), in order: the
 ordering, one of the words of `orderings`; and `align(A)`, with `A` not
 negative, written only when the op gives an alignment. It has one pointer
 operand and one integer, pointer or float result. Any other shape does

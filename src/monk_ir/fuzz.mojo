@@ -1,4 +1,4 @@
-"""What the fuzz targets and the property tests check of a text (#165,
+"""What the fuzz targets and the property tests check of a text (pmatos/funk#165,
 docs/decisions/testing-and-harness-generated.md#fuzzing). The port of
 funk's `fuzz.rs`."""
 

@@ -1,6 +1,6 @@
 """Fills: `memset` (`decodeMemSet` in `lean/Koan/Core/MemSetText.lean`,
 `memSetRule` in `lean/Koan/Core/MemSet.lean`, its rule in `Op.Valid` and
-`Op.unitWidths` in `lean/Koan/Core/Validation.lean`; #234,
+`Op.unitWidths` in `lean/Koan/Core/Validation.lean`; pmatos/funk#234,
 ADR-2026-11-18-2131). The port of funk's `dialects/core/memset.rs`.
 
 `memset ORDERING %d, %v, %n` writes `%n` copies of the unit `%v` through
@@ -16,7 +16,7 @@ the layout.
 Validation accepts only the ordering `nonatomic`. The op writes memory
 `N` and may be UB: on a poison pointer and an access out of bounds, to a
 freed allocation or without provenance, unless the length is 0, which
-does nothing (the human's ruling of 2026-11-18 on #234). It gives no
+does nothing (the human's ruling of 2026-11-18 on pmatos/funk#234). It gives no
 result, so it makes no poison.
 """
 

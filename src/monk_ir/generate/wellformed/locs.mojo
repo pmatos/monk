@@ -1,5 +1,5 @@
 """Location tables that validation rejects but the text writes and reads
-back (#146): the port of funk's `generate/wellformed/locs.rs`.
+back (pmatos/funk#146): the port of funk's `generate/wellformed/locs.rs`.
 
 A valid table has entries in increasing order of reference, each built only
 from entries before it, with well-formed ranges and fused locations of two

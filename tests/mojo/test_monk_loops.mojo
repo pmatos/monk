@@ -1,4 +1,4 @@
-"""Loops built from `br` and `cond_br` (#19), run natively at every width
+"""Loops built from `br` and `cond_br` (pmatos/funk#19), run natively at every width
 the backend lowers: the spec's `@sum` (`lean/Koan/Text/Example.lean`), an
 iterative factorial and Euclid's gcd. Each loop passes its state round as
 block arguments, so each trip is a parallel move

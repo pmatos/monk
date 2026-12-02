@@ -1,4 +1,4 @@
-"""Memory run natively (#231): `alloca`, `load`, `store` and `ptradd` in
+"""Memory run natively (pmatos/funk#231): `alloca`, `load`, `store` and `ptradd` in
 the default memory, and in another memory of bytes
 (`docs/decisions/x86-64-backend-lowering-memory.md`). A value stored and
 loaded back is itself at every width, an `i1` reads back as a byte of 0

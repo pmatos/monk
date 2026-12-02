@@ -1,5 +1,5 @@
 """How `ret`, `call` and the entry wrapper move an `i128` among several
-results (#21, #31). One `i128` alone comes back in `%rdx:%rax`; next to
+results (pmatos/funk#21, pmatos/funk#31). One `i128` alone comes back in `%rdx:%rax`; next to
 any other result it goes in the result area, at an offset that is a
 multiple of 16, its low half first (ADR-2026-10-30-1232). The area's
 address is the call's first argument, so an `i128` argument that would

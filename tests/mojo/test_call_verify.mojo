@@ -1,4 +1,4 @@
-"""The rules of `call` (#20) and how its text fails to decode.
+"""The rules of `call` (pmatos/funk#20) and how its text fails to decode.
 
 `call @f` decodes at any types, so a call that does not match its callee
 is a validation error: `call f ts rs` is valid when the module's symbol

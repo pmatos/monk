@@ -1,7 +1,7 @@
 """Pointers as integers: `ptr_expose` and `ptr_from_int` (`decodePtrExpose`
 and `decodePtrFromInt` in `lean/Koan/Core/PtrIntText.lean`, their rules in
 `lean/Koan/Core/PtrInt.lean`, and `Op.addrWidths` in
-`lean/Koan/Core/Validation.lean`; #232, ADR-2026-11-09-1542): the port of
+`lean/Koan/Core/Validation.lean`; pmatos/funk#232, ADR-2026-11-09-1542): the port of
 funk's `dialects/core/ptr_int.rs`.
 
 `%a: iW = ptr_expose %p` exposes the pointer `%p` of `ptr<N>` and defines its
@@ -12,7 +12,7 @@ and that memory `N` be integral (`OpSpec.addr_widths`), which the verifier
 checks with the rules of the layout.
 
 Each reads memory `N` and allocates in it: exposing counts as allocating
-(the human's ruling of 2026-11-20 on #232, question B), and so does turning
+(the human's ruling of 2026-11-20 on pmatos/funk#232, question B), and so does turning
 an integer back into a pointer (the human's ruling of 2026-11-21).
 `ptr_expose` may be UB, on a poison pointer and when no address may be
 given; `ptr_from_int` never is. On defined operands neither gives poison.

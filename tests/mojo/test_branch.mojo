@@ -1,4 +1,4 @@
-"""The branches `br` and `cond_br` (#19) through the builder, the parser,
+"""The branches `br` and `cond_br` (pmatos/funk#19) through the builder, the parser,
 the printer and the verifier (`Op.decode` in `lean/Koan/Core/Text.lean`).
 In text, a use that does not decode, such as a `cond_br` whose condition
 is not `i1`, is a parse error at the op's name (ADR-2026-10-29-2014); in

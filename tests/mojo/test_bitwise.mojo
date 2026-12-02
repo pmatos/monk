@@ -1,5 +1,5 @@
 """The bitwise ops `and`, `or` and `xor`, and the shifts `shl`, `lshr` and
-`ashr` (#15), through the builder, the verifier, the parser and the
+`ashr` (pmatos/funk#15), through the builder, the verifier, the parser and the
 printer (`plainBinOps` and `Op.decode` in `lean/Koan/Core/Text.lean`).
 In text, a use that does not decode is a parse error at the op's name
 (ADR-2026-10-29-2014); in IR that a builder made, it is a validation

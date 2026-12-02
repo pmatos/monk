@@ -1,6 +1,6 @@
 """Ops of a generated function that stay defined on defined operands: the
 methods that funk's `bounded.rs` adds to the generator's `Body` to make
-them (#165).
+them (pmatos/funk#165).
 """
 
 from monk_ir.dialects.core.compare import predicates

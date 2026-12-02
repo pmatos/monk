@@ -1,4 +1,4 @@
-"""`i128` among several results (#21, #31), run natively and checked
+"""`i128` among several results (pmatos/funk#21, pmatos/funk#31), run natively and checked
 against Rust's `i128` arithmetic: the port of funk's
 `crates/funk/tests/i128_results.rs`. A function returns its results as
 System V returns a structure (ADR-2026-10-30-1232): one `i128` alone in
