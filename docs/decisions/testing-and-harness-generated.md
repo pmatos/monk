@@ -87,17 +87,38 @@ unrelated pull request (ADR-2026-11-08-2116).
 
 ## Fuzzing
 
-`fuzz/` is a crate outside the workspace with the targets `parse` and `verify`,
-since `cargo-fuzz` needs a nightly compiler and the workspace pins a stable one.
-Their checks are in `monk_ir::fuzz`, which the property tests also call. The
-`koan-fuzz` hook, `scripts/check-fuzz.sh`, runs each target for 10 minutes on the
-pinned nightly compiler, with no sanitizer. `monk-ir` forbids unsafe code, so a
-sanitizer has little to find, and a panic ends the run without one. There is no
-Lean fuzzer: the human ruled that on 2026-11-08 (pmatos/funk#165).
+The human ruled on 2026-11-30 (pmatos/monk#1) that AFL++ in QEMU mode replaces
+`cargo-fuzz`. Mojo has no coverage instrumentation, so libFuzzer cannot drive
+it, and AFL++ runs any binary under QEMU. Rejected: a Python mutation fuzzer,
+and dropping fuzzing.
 
-Rejected: Address Sanitizer, which ran about one input per 3 seconds, where
-the run without it took 2 million in 11 seconds. Memory errors in a
-dependency's unsafe code go unnoticed.
+The targets are `examples/koan_fuzz_parse.mojo` and `koan_fuzz_verify.mojo`,
+the ports of funk's `parse` and `verify`. Each reads the file that AFL++
+writes and calls `parse_round_trips` or `verifies_without_panic` of
+`monk_ir.fuzz`, which the property tests also call, on the in-tree registry.
+A failed check aborts, and the targets do not set `exit_two_on_panic`, so a
+panic ends them by a signal. The `koan-fuzz` hook, `scripts/check-fuzz.sh`,
+runs each target for 10 minutes. There is no Lean fuzzer: the human ruled that
+on 2026-11-08 (pmatos/funk#165).
+
+`scripts/harness/afl.py` builds AFL++ v5.03c and its QEMU backend at pinned
+commits, once, into `~/.cache/monk/afl`; distributions' packages leave QEMU
+mode out. It builds the backend `afl-qemu-bridge`, QEMU 10.2, since
+`afl-qemu-trace`, QEMU 5.2, stops at the first AVX instruction of Mojo's
+runtime libraries. QEMU emulates AVX2 but not AVX-512, so the targets are
+built for `x86-64-v2` (`MONK_TARGET_CPU`). The bridge turns a guest's death
+by SIGILL, SIGSEGV or SIGFPE, a stack overflow among them, into exit status 1,
+and only SIGABRT comes through, so `AFL_CRASH_EXITCODE=1` counts that status as a crash. A
+target exits with 1 itself only when it cannot read its input.
+
+A run starts from the `.koan` files of `tests/koan/canonical/` and the
+inputs that earlier runs kept in `fuzz/corpus/TARGET/`, and keeps its new
+ones there. `fuzz/` is ignored by git, as funk's corpus was, so each nightly
+run starts from `tests/koan/canonical/`. funk's corpus, 8.6 MB of raw inputs
+that AFL++ could read as seeds, stays out of the repository: much of it is
+binary, which the text hooks reject. A crash or a hang, an input that runs for
+10 s, leaves its input in `fuzz/artifacts/TARGET/`, which the nightly
+workflow uploads.
 
 Every input the fuzzers keep goes through `koan-ref fmt`, as do the random texts.
 It must print a canonical form or report a parse error at a position. An exit

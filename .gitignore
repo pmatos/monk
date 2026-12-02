@@ -6,4 +6,6 @@ __pycache__/
 .lake/
 _out/
 target/
+# What scripts/check-fuzz.sh keeps: inputs, and what crashed the fuzzers.
+/fuzz/
 /.venv/

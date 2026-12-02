@@ -38,9 +38,10 @@ CI red with no change in the repository; and `proptest`, `serde_json` and
 `clap`, since monk needs little of each and every dependency brings
 supply-chain risk and lockfile churn.
 
-The fuzz targets are the exception, and they are outside the workspace. `fuzz/`
-is a crate of its own that runs on a pinned nightly, because `cargo-fuzz` needs
-one ([testing-and-harness-generated.md](testing-and-harness-generated.md#fuzzing)).
+funk's fuzz targets were the exception, outside the workspace: `fuzz/` was a
+crate of its own that ran on a pinned nightly, because `cargo-fuzz` needs one.
+monk's are Mojo programs that AFL++ runs under QEMU
+([testing-and-harness-generated.md](testing-and-harness-generated.md#fuzzing)).
 
 Three hooks check the Rust code: `rust-fmt` (`cargo fmt --all --check`),
 `rust-clippy` (`cargo clippy --workspace --all-targets --locked -- -D
