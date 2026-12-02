@@ -1,4 +1,4 @@
-"""Calls between the functions of a generated module (`call`, #20): the
+"""Calls between the functions of a generated module (`call`, pmatos/funk#20): the
 port of funk's `generate/calls.rs`.
 
 Every function's symbol and type are chosen before any body, so a call may

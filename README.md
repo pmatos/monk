@@ -118,12 +118,14 @@ Mojo. The hooks that run monk beside `koan-ref` came back with
 [#15](https://github.com/pmatos/monk/issues/15), and fuzzing came back with
 [#16](https://github.com/pmatos/monk/issues/16).
 
-## Issue numbers in the Lean code
+## Issue numbers
 
-The Lean code in `lean/` and the spec in `docs/spec/` came across from
-[funk](https://github.com/pmatos/funk) unchanged apart from the renames, so a
-reference such as `#231` there names funk's issue, pmatos/funk#231. Elsewhere,
-funk's issues are written `pmatos/funk#N`, and `#N` is monk's.
+monk writes an issue of [funk](https://github.com/pmatos/funk) as
+`pmatos/funk#N`, or by its monk number when it moved to monk, and `#N` is
+monk's issue. Two places keep funk's bare `#N`, which there names funk's issue.
+`lean/Koan/Core/Ops.lean` keeps it because the long form would put the file
+over the size budget. The runtime helpers in `src/monk_x86_64/lower/*_s.mojo`
+keep it because monk prints their comments in its assembly, as funk does.
 
 ## Repository layout
 

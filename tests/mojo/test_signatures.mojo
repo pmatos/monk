@@ -1,4 +1,4 @@
-"""A function's signature (#239): the attributes after a parameter's or a
+"""A function's signature (#51): the attributes after a parameter's or a
 result's type, which the dialect of that type reads, and `...` at the end
 of the parameters (ADR-2026-11-21-1307). The core allows one marker,
 `sext` or `zext`, on an integer narrower than 32 bits, and no koan

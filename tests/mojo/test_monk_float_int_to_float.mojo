@@ -1,5 +1,5 @@
 """`sitofp` and `uitofp` run natively from `i1`, `i8`, `i16`, `i32`, `i64`
-and `i128` to `f32` and `f64` (#241,
+and `i128` to `f32` and `f64` (pmatos/funk#241,
 `docs/decisions/x86-64-backend-lowering-floats.md#conversions-from-integers`):
 the port of funk's `crates/funk/tests/float_int_to_float.rs`. Each result
 is checked against the host's own conversion, Rust's `as` and Mojo's

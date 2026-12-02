@@ -1,4 +1,4 @@
-"""Every op that the backend lowers at `i128` (#21), run natively on values
+"""Every op that the backend lowers at `i128` (pmatos/funk#21), run natively on values
 that cross the 64-bit boundary and on the boundary bit patterns, and
 checked against Rust's `i128` and `u128` arithmetic: the port of funk's
 `crates/funk/tests/i128_ops.rs`. Where the source gives poison, from a

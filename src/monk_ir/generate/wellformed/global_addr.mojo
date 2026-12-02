@@ -1,5 +1,5 @@
 """Addresses of globals that the text writes and reads back, whether or not
-validation accepts them (#237): `globaladdr` of a global of the module or of
+validation accepts them (#49): `globaladdr` of a global of the module or of
 a symbol that names none, with a pointer result of any memory, in blocks at
 any depth, of the module's functions and of its nested modules'. The port of
 funk's `generate/wellformed/global_addr.rs`.

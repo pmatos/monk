@@ -1,5 +1,5 @@
 """The blocks of a generated function and the branches between them (`br`
-and `cond_br`, #19): the port of funk's `generate/blocks.rs`.
+and `cond_br`, pmatos/funk#19): the port of funk's `generate/blocks.rs`.
 
 A function has one block, or a chain of several: each block but the last
 ends in a branch to the next, so the entry reaches every block, as
@@ -7,7 +7,7 @@ validation requires (ADR-2026-10-30-0817). A `cond_br` also goes to any
 block but the entry: back to an earlier one or to itself, which makes a
 loop, or forward, past the next, which makes a join. The last block returns.
 A chain may also have a trap: a block after the last that ends in
-`unreachable` (#228), which one branch of the chain goes to, so some runs
+`unreachable` (pmatos/funk#228), which one branch of the chain goes to, so some runs
 reach it, which is UB, and others pass it by. Every block but the entry may
 take arguments, and each branch passes values of their types: values in
 scope, often the block's own arguments in another order, or new ones.

@@ -1,8 +1,8 @@
 """The port of funk's `crates/funk-x86-64/tests/arith.rs`: how `add`,
-`sub`, `mul` and `freeze` are lowered (#14): one 64-bit instruction at
+`sub`, `mul` and `freeze` are lowered (pmatos/funk#14): one 64-bit instruction at
 every width, the same with any flags, and `freeze` as a copy into its own
 slot (`docs/decisions/x86-64-backend.md#values-and-widths`,
-ADR-2026-10-30-2248); and `poison` (#122), as zero in its slot
+ADR-2026-10-30-2248); and `poison` (pmatos/funk#122), as zero in its slot
 (`docs/decisions/x86-64-backend.md#poison`)."""
 
 from std.testing import TestSuite

@@ -21,7 +21,7 @@ its width, since a slot's bits above a value's width are unspecified. An
 bytes, so such a length is UB, and the routine runs until it faults
 rather than copy the length's low half and return. A poison length is
 whatever bits the slot holds, one of the lengths that the spec chooses
-from (the human's ruling of 2026-11-19 on #234), and a poison `memset`
+from (the human's ruling of 2026-11-19 on pmatos/funk#234), and a poison `memset`
 value writes whatever byte it holds, which refines poison units. The
 ordering, `nonatomic` alone, needs no code.
 """

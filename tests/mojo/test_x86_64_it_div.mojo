@@ -1,5 +1,5 @@
 """The port of funk's `crates/funk-x86-64/tests/div.rs`: how `sdiv`, `udiv`,
-`srem` and `urem` are lowered (#18): one bare `idiv` or `div` of the op's
+`srem` and `urem` are lowered (pmatos/funk#18): one bare `idiv` or `div` of the op's
 own size, with no guard against a zero divisor or the signed minimum
 divided by `-1`, the same with `exact` as without
 (`docs/decisions/x86-64-backend-lowering.md#division`)."""

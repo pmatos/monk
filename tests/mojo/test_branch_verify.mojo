@@ -1,4 +1,4 @@
-"""The rules of the control-flow graph on `br` and `cond_br` (#19):
+"""The rules of the control-flow graph on `br` and `cond_br` (pmatos/funk#19):
 `Func.Valid`, `Func.OpValid` and `Func.SuccValid` in
 `lean/Koan/Validation/Rules.lean`, with dominance as
 `lean/Koan/Validation/Dominance.lean` defines it. Each broken rule is a

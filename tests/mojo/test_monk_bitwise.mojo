@@ -1,5 +1,5 @@
 """The bitwise ops `and`, `or` and `xor`, and the shifts `shl`, `lshr` and
-`ashr`, run natively at every width the backend lowers (#15): the port of
+`ashr`, run natively at every width the backend lowers (pmatos/funk#15): the port of
 funk's `crates/funk/tests/bitwise.rs`. The bitwise ops run on every pair
 of boundary values. The shifts run each boundary value by the amounts 0, 1
 and `N - 1`, which must give the exact result, and by `N`, `N + 1` and

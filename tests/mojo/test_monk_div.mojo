@@ -1,5 +1,5 @@
 """`sdiv` and `udiv` with and without `exact`, `srem` and `urem`, run
-natively at every width the backend lowers (#18), on dividends and divisors
+natively at every width the backend lowers (pmatos/funk#18), on dividends and divisors
 of both signs and the boundary values: the port of funk's
 `crates/funk/tests/div.rs`. A run whose result is UB in the spec, a zero
 divisor or the signed minimum divided by `-1`, is skipped: native code may

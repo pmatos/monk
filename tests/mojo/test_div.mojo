@@ -1,5 +1,5 @@
 """Division and remainder: `sdiv` and `udiv` with and without `exact`,
-`srem` and `urem` (#18), through the builder, the verifier, the parser
+`srem` and `urem` (pmatos/funk#18), through the builder, the verifier, the parser
 and the printer (`Op.decode` and `decodeExact` in
 `lean/Koan/Core/Text.lean`). In text, a use that does not decode is a
 parse error at the op's name (ADR-2026-10-29-2014); in IR that a builder

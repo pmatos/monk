@@ -1,7 +1,7 @@
 """The address of a global: `globaladdr` (`decodeGlobalAddr` in
 `lean/Koan/Core/GlobalAddrText.lean`, `globalAddrValue` in
 `lean/Koan/Core/GlobalAddr.lean`, `Op.Valid` in
-`lean/Koan/Core/Validation.lean`; #237): the port of funk's
+`lean/Koan/Core/Validation.lean`; #49): the port of funk's
 `dialects/core/global_addr.rs`.
 
 `globaladdr` has one attribute, the symbol of a global, and no operands, as

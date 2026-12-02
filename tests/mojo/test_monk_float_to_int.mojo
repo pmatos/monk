@@ -1,8 +1,8 @@
 """`fptosi` and `fptoui` run natively from `f32` and `f64` to `i1`, `i8`,
-`i16`, `i32`, `i64` and `i128` (#241,
+`i16`, `i32`, `i64` and `i128` (pmatos/funk#241,
 `docs/decisions/x86-64-backend-lowering-floats.md#conversions-to-integers`):
 the port of funk's `crates/funk/tests/float_to_int.rs`. Each truncates
-toward zero (the human's ruling of 2026-11-12 on #354).
+toward zero (the human's ruling of 2026-11-12 on pmatos/funk#354).
 
 Where the source gives an integer, the native result must be it: the
 host's `trunc` of the float, which is exact, read as an integer. Where the

@@ -1,5 +1,5 @@
-"""What the ops that give an item's address share, `globaladdr` (#237) and
-`funcaddr` (#235): one attribute, the item's symbol, no operands and one
+"""What the ops that give an item's address share, `globaladdr` (#49) and
+`funcaddr` (#48): one attribute, the item's symbol, no operands and one
 pointer result, of any memory (`decodeGlobalAddr` and `decodeFuncAddr`). The
 port of funk's `dialects/core/symbol_addr.rs`.
 """

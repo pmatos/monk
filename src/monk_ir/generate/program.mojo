@@ -1,4 +1,4 @@
-"""Programs that the differential harness runs (#165): the port of funk's
+"""Programs that the differential harness runs (pmatos/funk#165): the port of funk's
 `generate/program.rs`.
 
 A program is a module of `Widths.BACKEND`, so `monk build` accepts it, with
@@ -12,7 +12,7 @@ Some bounded functions are built to stay defined, and their runs must
 neither hit UB nor run out of fuel: the generator is a second opinion on
 `koan-ref` there. `planted.mojo` adds functions that must end one way, and
 `floats.mojo` float functions at `f32` and `f64`, whose NaN results the
-harness judges on the NaNs that `koan-ref` tries (#219).
+harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
 """
 
 from monk_ir.dialects.core.types import int_width

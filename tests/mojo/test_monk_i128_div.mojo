@@ -1,4 +1,4 @@
-"""Division at `i128` (#22): `sdiv` and `udiv`, each with and without
+"""Division at `i128` (pmatos/funk#22): `sdiv` and `udiv`, each with and without
 `exact`, `srem` and `urem`, run natively through the runtime helper
 (`docs/decisions/x86-64-backend-lowering.md#division-at-i128`) and checked
 against Rust's `i128` and `u128` arithmetic: the port of funk's

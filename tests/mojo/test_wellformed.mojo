@@ -1,4 +1,4 @@
-"""The round trips over well-formed modules that are not all valid (#146):
+"""The round trips over well-formed modules that are not all valid (pmatos/funk#146):
 `parse(print(m)) == m` and `print(parse(t)) == t` hold for every
 well-formed module (ADR-2026-10-29-2014), not only for the valid ones that
 `test_property.mojo` checks. The modules come from

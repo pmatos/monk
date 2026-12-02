@@ -1,4 +1,4 @@
-"""Calls between monk functions (#20), run natively at every width the
+"""Calls between monk functions (pmatos/funk#20), run natively at every width the
 backend lowers: direct recursion (factorial and Fibonacci), mutual
 recursion (even and odd), a call with no result, and callees whose names
 are not words. Recursion stays shallow: each input recurses at most 20

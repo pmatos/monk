@@ -1,7 +1,7 @@
 """A program whose object file references a symbol it does not define links
 with the host's C library, and one that does not stays static
 (`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`). koan
-cannot declare a C function yet (#239), so the program that calls one is
+cannot declare a C function yet (#51), so the program that calls one is
 the entry point of a compiled module with its function's assembly written
 by hand. The port of funk's `crates/funk-x86-64/tests/libc.rs`.
 """

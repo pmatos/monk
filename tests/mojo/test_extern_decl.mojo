@@ -4,7 +4,7 @@ declaration at the same place and the two validators give the same
 problems for each declaration: the text reads back and prints as itself, a
 header that does not decode is a parse error where it stops, and validation
 checks the markers, types and memories of the declaration. A call to a
-declaration stays rejected until the run can make one (#239), by both
+declaration stays rejected until the run can make one (#51), by both
 validators in their own words. The port of funk's
 `crates/funk-ir/tests/extern_decl.rs`."""
 
@@ -115,7 +115,7 @@ def test_validation_checks_markers_types_and_memories() raises:
 
 def test_a_call_to_a_declaration_is_rejected() raises:
     """A call to a declaration does not validate yet: the run cannot make one
-    until the external call rule (#239). Both validators reject it, but they
+    until the external call rule (#51). Both validators reject it, but they
     word a call's problems differently, so only the verdict is shared."""
     var text = one_func(
         "extern @g(%a: i32) -> i32 {\n}\n\nfunc @f(%a: i32) -> i32 {\n^e:\n "

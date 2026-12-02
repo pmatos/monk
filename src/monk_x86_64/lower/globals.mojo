@@ -9,7 +9,7 @@ store to it faults, a global whose initializer gives only zeros to
 `.bss`, and any other to `.data`, aligned to its alignment. Its
 initializer's units are bytes, an `addr(@g, K)` piece is the relocation
 `.quad g+K`, whose addend wraps at 64 bits as `ptradd` does, and the
-units past the initializer are zeros (#237 Q1). A nested module's
+units past the initializer are zeros (#49 Q1). A nested module's
 globals are left out with its functions.
 
 `globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the

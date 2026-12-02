@@ -1,4 +1,4 @@
-"""The float arithmetic runs natively at `f32` and `f64` (#229, #310,
+"""The float arithmetic runs natively at `f32` and `f64` (pmatos/funk#229, pmatos/funk#310,
 `docs/decisions/x86-64-backend-lowering-floats.md#float-arithmetic`): the
 port of funk's `crates/funk/tests/float_arith.rs`. `fadd`, `fsub`,
 `fmul`, `fdiv`, `frem`, `fmod`, `sqrt`, `fneg`, `fabs` and `fma`. Each
@@ -399,7 +399,7 @@ def test_fma_rounds_once_on_random_operands() raises:
 
 
 def test_the_remainder_s_examples_and_ties() raises:
-    """The examples of #310: `5.5 frem 2 = -0.5` and `5.5 fmod 2 = 1.5`, and
+    """The examples of pmatos/funk#310: `5.5 frem 2 = -0.5` and `5.5 fmod 2 = 1.5`, and
     quotients halfway between two integers, which go to the even one."""
     assert_equal(remainder(5.5, 2.0), -0.5)
     assert_equal(remainder(3.0, 2.0), -1.0)

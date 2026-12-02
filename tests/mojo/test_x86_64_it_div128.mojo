@@ -1,5 +1,5 @@
 """The port of funk's `crates/funk-x86-64/tests/div128.rs`: how `sdiv`,
-`udiv`, `srem` and `urem` are lowered at `i128` (#22): a call of a System
+`udiv`, `srem` and `urem` are lowered at `i128` (pmatos/funk#22): a call of a System
 V routine of the runtime helper, with the operands in `%rsi:%rdi` and
 `%rcx:%rdx` and the result in `%rdx:%rax`
 (`docs/decisions/x86-64-backend-lowering.md#division-at-i128`), and the

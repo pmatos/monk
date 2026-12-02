@@ -1,5 +1,5 @@
 """A generator of random valid modules, for property tests and for the
-cross-checks with the Lean side (#10, #13): the port of funk's
+cross-checks with the Lean side (pmatos/funk#10, pmatos/funk#13): the port of funk's
 `generate.rs`, whose draws are in `draw.mojo` and whose `Body` is in
 `body.mojo` and `define.mojo`.
 
@@ -18,16 +18,16 @@ branches `br` and `cond_br`, `ret`, `unreachable` in a trap block that a
 branch may go to, and `call` of any function of the module, the caller
 itself included, with any number of arguments and results (`calls.mojo`).
 Every value is an integer: the float types, float constants, `fcmp` and the
-float arithmetic (#229) are not generated. A division may be by zero, a run
+float arithmetic (pmatos/funk#229) are not generated. A division may be by zero, a run
 may reach `unreachable`, and a loop or a recursion may never end: that is UB
 or a run out of fuel, not invalid, and no check runs these modules. The
 generator is deterministic: one seed gives one module.
 
 `program.mojo` builds on it the programs that the differential harness runs
-(#165), and adds to them float functions (`floats.mojo`, #219).
+(pmatos/funk#165), and adds to them float functions (`floats.mojo`, pmatos/funk#219).
 
 `wellformed/` builds on it a generator of well-formed modules that are not
-all valid, for the round trips over that larger set (#146).
+all valid, for the round trips over that larger set (pmatos/funk#146).
 """
 
 from monk_ir.dialects.core.types import int_width
@@ -96,7 +96,7 @@ def declaration(first: Func, funcs: List[Callee]) -> Extern:
     it: the signature of the first function `first`, with its markers, under
     a symbol that no function has, and variadic when the module has two
     functions or more (ADR-2026-11-09-1547). No op calls it: a call to a
-    declaration waits on the external call rule (#239)."""
+    declaration waits on the external call rule (#51)."""
     var name = String(first.name, ".ext")
     while named(funcs, name):
         name += "x"

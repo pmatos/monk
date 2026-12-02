@@ -1,4 +1,4 @@
-"""Checks of the programs that the differential harness runs (#165): the
+"""Checks of the programs that the differential harness runs (pmatos/funk#165): the
 port of funk's `crates/funk-ir/tests/program.rs`."""
 
 from std.testing import TestSuite, assert_equal, assert_false, assert_true

@@ -1,6 +1,6 @@
 """The port of funk's crates/funk-x86-64/tests/call.rs.
 
-How `call` is lowered (#20): System V between monk functions
+How `call` is lowered (pmatos/funk#20): System V between monk functions
 (ADR-2026-10-30-1232), the arguments past the sixth pushed with padding
 to keep `%rsp` 16-byte aligned, no extension of any argument or result
 (`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`),

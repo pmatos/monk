@@ -6,7 +6,7 @@
 Each takes one value of a float type `float<e,m>`, of any format, and defines
 one value of an integer type `iN`, of any width: the number truncated toward
 zero, read as signed by `fptosi` and as unsigned by `fptoui` (the human's
-ruling of 2026-11-12 on #354). Truncation is what the ops mean, so neither
+ruling of 2026-11-12 on pmatos/funk#354). Truncation is what the ops mean, so neither
 rounds and neither has an attribute: `round(rne)` and every other mode do
 not decode. Validation has no rule for these ops beyond their signature. Each
 is never UB, and may produce poison: an integer that `iN` does not hold, an

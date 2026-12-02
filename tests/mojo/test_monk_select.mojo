@@ -1,4 +1,4 @@
-"""`select`, run natively at every width the backend lowers (#16): with
+"""`select`, run natively at every width the backend lowers (pmatos/funk#16): with
 each condition on every pair of boundary values, with a condition that an
 `icmp` computed, and with a condition whose slot holds bits above bit 0,
 which `select` must not read

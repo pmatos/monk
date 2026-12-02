@@ -1,5 +1,5 @@
 """`fpext` from `f32` to `f64` and `fptrunc` from `f64` to `f32` run
-natively (#241,
+natively (pmatos/funk#241,
 `docs/decisions/x86-64-backend-lowering-floats.md#conversions-between-formats`):
 the port of funk's `crates/funk/tests/float_convert.rs`. Each result is
 checked against the host's own conversion, Rust's `as` and Mojo's casts,

@@ -1,4 +1,4 @@
-"""Checks of the float functions of generated programs (#219): the port of
+"""Checks of the float functions of generated programs (pmatos/funk#219): the port of
 funk's `crates/funk-ir/tests/program_floats.rs`."""
 
 from std.collections import Dict

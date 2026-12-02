@@ -1,4 +1,4 @@
-"""The fast-math flags build and run natively at `f32` and `f64` (#242,
+"""The fast-math flags build and run natively at `f32` and `f64` (pmatos/funk#242,
 `docs/decisions/x86-64-backend-lowering-floats.md#fast-math-flags`): the
 port of funk's `crates/funk/tests/float_flags.rs`. The backend ignores
 `nnan`, `ninf` and `nsz`: an op without a flag refines the op with it

@@ -1,6 +1,6 @@
 """The port of funk's crates/funk-x86-64/tests/branch.rs.
 
-How `br` and `cond_br` are lowered (#19): blocks in the order of the
+How `br` and `cond_br` are lowered (pmatos/funk#19): blocks in the order of the
 body, each at its label, a jump unless the successor comes next
 (`docs/decisions/x86-64-backend-lowering.md#branches`), a test of bit 0
 of the condition (`docs/decisions/x86-64-backend.md#values-and-widths`),
@@ -288,7 +288,7 @@ def test_a_block_argument_of_a_width_the_backend_lacks_is_reported_once() raises
 
 
 def test_unreachable_is_ud2_and_nothing_falls_out_of_it() raises:
-    """`unreachable` (#228) is `ud2`, which traps: a run that reaches it is
+    """`unreachable` (pmatos/funk#228) is `ud2`, which traps: a run that reaches it is
     UB, and it stops there rather than run into the block placed after
     it."""
     var asm = lowered(

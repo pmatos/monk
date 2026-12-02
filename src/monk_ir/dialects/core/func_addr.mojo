@@ -1,12 +1,12 @@
 """The address of a function: `funcaddr` (`decodeFuncAddr` in
 `lean/Koan/Core/FuncAddrText.lean`, `funcAddrValue` in
 `lean/Koan/Core/FuncAddr.lean`, `Op.Valid` and `Op.symbolRefs` in
-`lean/Koan/Core/Validation.lean`; #235): the port of funk's
+`lean/Koan/Core/Validation.lean`; #48): the port of funk's
 `dialects/core/func_addr.rs`.
 
 `funcaddr` has one attribute, the symbol of a function, and no operands, as
 in `%p: ptr = funcaddr @f`, and defines a pointer to that function's
-allocation, which has no units (the human's ruling of 2026-11-19 on #235,
+allocation, which has no units (the human's ruling of 2026-11-19 on #48,
 Q1). Validation requires that the symbol name a function of the op's own
 table, as `call` names its callee, and that the result be a pointer of
 memory 0. It is pure: it is never UB, and its result is never poison.

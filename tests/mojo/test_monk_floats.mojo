@@ -1,4 +1,4 @@
-"""`f32` and `f64` run natively (#229): float constants, `fcmp` with each
+"""`f32` and `f64` run natively (pmatos/funk#229): float constants, `fcmp` with each
 of its fourteen predicates, and floats passed to and returned from
 functions in SSE registers
 (`docs/decisions/x86-64-backend-abi.md#floats-in-sse-registers`): the port

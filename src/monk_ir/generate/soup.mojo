@@ -1,7 +1,7 @@
 """Random texts for the parsers: tokens of koan in any order, and random
 bytes. The port of funk's `generate/soup.rs`. The property tests parse
 them, and `koan-ref fmt` reads them through the `koan_programs` example
-(#165).
+(pmatos/funk#165).
 """
 
 from monk_ir.generate.draw import pick

@@ -1,4 +1,4 @@
-"""`br` and `cond_br` (#19), run natively at every width the backend
+"""`br` and `cond_br` (pmatos/funk#19), run natively at every width the backend
 lowers: block arguments that swap, rotate and pass one value to several
 arguments on every trip round a loop, which the branch copies as one
 parallel move (`docs/decisions/x86-64-backend-lowering.md#block-arguments`),

@@ -1,4 +1,4 @@
-"""Functions of a generated program planted to end one way (#165): the port
+"""Functions of a generated program planted to end one way (pmatos/funk#165): the port
 of funk's `generate/planted.rs`.
 
 The generator says how these runs must end, so it is a second opinion on

@@ -23,11 +23,11 @@ An `i128` offset adds its low half, which is the same modulo 2^64.
 `load` and `store` move the value's units, `ceil(N / 8)` bytes for an
 `iN` and 8 for a pointer, with one move, or two for an `i128`. A store
 of an `i1` writes its byte as 0 or 1, the zero padding the human ruled
-on 2026-11-11 (#231, Q2); a load of an `i1` reads its byte, whose bits
+on 2026-11-11 (pmatos/funk#231, Q2); a load of an `i1` reads its byte, whose bits
 above bit 0 a value's bits above its width may be. An `f32` or `f64`
 moves its 4 or 8 bytes through `%xmm0` with `movss` or `movsd`, which
 copy the bits as they are, a NaN's sign and payload and a signalling
-NaN included (#264); a float of any other format is reported where it
+NaN included (pmatos/funk#264); a float of any other format is reported where it
 is defined, as at every other float op. Their `align(A)` and
 ordering need no code: x86-64 accesses any address, a misaligned access
 is UB in the spec, and M1's only ordering is `nonatomic`.

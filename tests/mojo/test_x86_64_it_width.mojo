@@ -1,5 +1,5 @@
 """The port of funk's `crates/funk-x86-64/tests/width.rs`: how `zext`,
-`sext` and `trunc` are lowered (#17): `zext` and `sext` extend their
+`sext` and `trunc` are lowered (pmatos/funk#17): `zext` and `sext` extend their
 operand from its width to 64 bits, by zero or by sign, and `trunc` is a
 copy (`docs/decisions/x86-64-backend.md#values-and-widths`)."""
 
