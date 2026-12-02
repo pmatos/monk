@@ -123,13 +123,13 @@ stored in one.
 
 P2, the shape of monk's public API, is decided at the start of M3, before Vow
 frontend work begins. It is a `human-ready` issue on M3's epic. Until then the
-Rust API may change freely, and M1 and M2 do not design for API stability
+Mojo API may change freely, and M1 and M2 do not design for API stability
 (ADR-2026-11-09-1554). The human ruled this on 2026-11-09, in pmatos/funk#204. M3's Vow
 frontend is the first user that builds on monk, so the first real user shapes
 the API.
 
 Rejected: deciding P2 in M1, with the IR contract. M1 settles the text format
-and the spec; the Rust API is a separate contract, and no user builds on it yet.
+and the spec; the Mojo API is a separate contract, and no user builds on it yet.
 
 ## How a change reaches main
 

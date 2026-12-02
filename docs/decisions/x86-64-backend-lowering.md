@@ -116,15 +116,15 @@ Other predicates are `cmpq` of the low halves and `sbbq` of the high ones, then
 128-bit subtraction, but not its zero flag. `select` tests bit 0 and uses one
 `cmovzq` per half.
 
-`zext` and `sext` extend the operand to 64 bits with `width::extend` and fill
+`zext` and `sext` extend the operand to 64 bits with `width.extend` and fill
 the high half with zero, or with `sarq $63` of the low one. `trunc` copies the
 low half. A branch passes an `i128` as two copies of its parallel move, so a
 swap of two `i128`s is two cycles. `ret` returns an `i128` in `%rdx:%rax`.
 
 Poison is not tracked per half. `freeze` copies both halves into its own two
 slots, which no other op writes, so every use of a frozen value sees the same
-128 bits. `crates/monk-x86-64/tests/pair.rs` pins each sequence, and
-`crates/monk/tests/i128_ops.rs` runs each op natively against Rust's `i128` and
+128 bits. `tests/mojo/test_x86_64_it_pair.mojo` pins each sequence, and
+`tests/mojo/test_monk_i128_ops.mojo` runs each op natively against Rust's `i128` and
 `u128` arithmetic.
 
 Rejected: the high half at the lower address, which would swap the halves of an
@@ -150,7 +150,7 @@ quotient is in `%rax`. The remainder is in `%rdx`, or in `%ah` at `i8`, which
 `movb %ah, %al` moves down.
 
 `i1` divides as `i8`, after both operands are extended to 64 bits with
-`width::extend`. Its defined cases are `false` by `true` for `sdiv` and `srem`,
+`width.extend`. Its defined cases are `false` by `true` for `sdiv` and `srem`,
 and either value by `true` for `udiv` and `urem`.
 
 No code tests the divisor or the dividend. A zero divisor traps, and so does the
@@ -171,8 +171,8 @@ x86-64 has no instruction that divides 128 bits by 128. At `i128`, each op
 calls one of `__monk_rt_sdiv128`, `__monk_rt_udiv128`, `__monk_rt_srem128` or
 `__monk_rt_urem128`, which share `__monk_rt_udivmod128` and
 `__monk_rt_magnitudes`. These are hand-written assembly in
-`crates/monk-x86-64/src/lower/div128.s`, held as text with `include_str!`.
-`lower::module` appends that file once to a module's assembly, after its
+`src/monk_x86_64/lower/div128_s.mojo`, held as a string.
+`lower.module` appends that text once to a module's assembly, after its
 functions, when a function of it divides at `i128`, and any other module's
 assembly is as before. So `OUTPUT.o` stands alone: C code that links it needs
 no runtime library.
@@ -204,7 +204,7 @@ A routine uses at most 24 bytes below its caller's `%rsp`: its return address,
 the sign that `__monk_rt_sdiv128` and `__monk_rt_srem128` push, and their call
 of a shared routine. The stack figure counts it
 ([x86-64-backend-executable.md](x86-64-backend-executable.md#the-figure)).
-`crates/monk-x86-64/tests/div128.rs` pins the call and where the helper goes.
+`tests/mojo/test_x86_64_it_div128.mojo` pins the call and where the helper goes.
 
 Rejected: the helper in the entry's runtime, or in a separate object or
 archive, which leaves `OUTPUT.o` an undefined symbol that C code would have to

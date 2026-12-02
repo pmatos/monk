@@ -30,8 +30,8 @@ instruction or routine gives.
 
 SSE2 has no fused multiply-add, and FMA3 is not in every x86-64. So `fma` loads
 its operands into `%xmm0` to `%xmm2` and calls `__monk_rt_fmaf` or
-`__monk_rt_fma`, hand-written in `crates/monk-x86-64/src/lower/fma.s`, which
-`lower::module` appends once as it appends `div128.s`. Each is a System V
+`__monk_rt_fma`, hand-written in `src/monk_x86_64/lower/fma_s.mojo`, which
+`lower.module` appends once as it appends `div128_s.mojo`'s. Each is a System V
 function of three floats that uses only caller-saved registers and 16 bytes of
 stack, within the 24 bytes that the stack figure counts for a helper.
 
@@ -42,7 +42,7 @@ and Melquiond, 2008). MXCSR is restored after. At `f64` it computes
 `a * b + c` exactly in 128-bit integers and rounds once, subnormals and
 overflow included. NaN and infinite operands, and zeros, take SSE's
 `a * b + c` or `a * b`, which is exact or correctly signed there.
-`crates/monk/tests/float_arith.rs` checks every op against the host's IEEE 754
+`tests/mojo/test_monk_float_arith.mojo` checks every op against the host's IEEE 754
 arithmetic.
 
 Rejected: FMA3's `vfmadd`, since a program that uses it fails on an x86-64
@@ -56,8 +56,8 @@ arithmetic at `f64`, which loses exactness near overflow and among subnormals.
 
 SSE has no remainder. So `frem` and `fmod` load their operands into `%xmm0` and
 `%xmm1` and call `__monk_rt_fremf`, `__monk_rt_frem`, `__monk_rt_fmodf` or
-`__monk_rt_fmod`, hand-written in `crates/monk-x86-64/src/lower/frem.s`, which
-`lower::module` appends once as it appends `fma.s` (pmatos/funk#310). Each routine moves
+`__monk_rt_fmod`, hand-written in `src/monk_x86_64/lower/frem_s.mojo`, which
+`lower.module` appends once as it appends `fma_s.mojo`'s (pmatos/funk#310). Each routine moves
 its operands through one pushed word onto the x87 stack and runs `fprem1`, IEEE
 754's remainder with the quotient rounded to nearest even, for `frem`, or
 `fprem`, C's `fmod` with the quotient truncated, for `fmod`. Each reduces the
@@ -69,7 +69,7 @@ precision control says, and the result is exact in the format, so the store to
 They give a NaN on `y = 0` or an infinite `x`, `x` itself on an infinite `y`,
 and a zero with `x`'s sign, as the spec does. A routine uses `%rax`, `%xmm0`,
 `%xmm1` and the x87 stack, which it leaves empty, and 16 bytes of stack.
-`crates/monk/tests/float_arith.rs` checks both against the host's arithmetic on
+`tests/mojo/test_monk_float_arith.mojo` checks both against the host's arithmetic on
 the hard values and on random operands, operands far apart and quotient ties
 among them.
 
@@ -84,7 +84,7 @@ The backend ignores `nnan`, `ninf` and `nsz`: it lowers a flagged op as the op
 without flags, and `fcmp` reads its predicate as its last attribute. That
 refines the flagged op, since an op without a flag refines the op with it
 (`lean/Koan/Core/FloatFlagLaws.lean`, ADR-2026-11-09-1549).
-`crates/monk/tests/float_flags.rs` checks each flagged op at `f32` and `f64`.
+`tests/mojo/test_monk_float_flags.mojo` checks each flagged op at `f32` and `f64`.
 Rejected: lowering a flag to faster code, which is M2's optimizer's work.
 
 ## Bit casts
@@ -95,7 +95,7 @@ integer is, and the bits of either above its width are unspecified, so no
 instruction converts: no SSE instruction runs, and a NaN's sign and payload,
 a signalling NaN's included, come through as they are, as koan's rule asks
 (ADR-2026-11-09-1549). An `f16`, `bf16` or `f128` side is reported where it is
-defined, as for every float op. `crates/monk/tests/float_bitcast.rs` checks
+defined, as for every float op. `tests/mojo/test_monk_float_bitcast.mojo` checks
 that both directions keep every bit of the hard values of `floats.rs`, NaNs
 included. Rejected:
 `movd` or `movq` between a general register and an SSE register, which moves
@@ -124,7 +124,7 @@ result is multiplied by the power of two the shifts took off. That product is
 exact unless it overflows `f32`, which only an unsigned `i128` near `2^128`
 does, and then it is the infinity that rounding to nearest gives. The code is
 inline, at local labels, and calls no routine.
-`crates/monk/tests/float_int_to_float.rs` checks each path against the host's
+`tests/mojo/test_monk_float_int_to_float.mojo` checks each path against the host's
 conversion on boundary values, ties and random values, with operands narrower
 than 64 bits truncated from `i64` values whose high bits are random. Rejected:
 a routine of a runtime helper for `i128`, as for `fma`, which the lowering
@@ -139,7 +139,7 @@ to nearest even, as `round(rne)` asks (pmatos/funk#241). Each reads its operand'
 keeps the sign of a zero and an infinity, honours subnormals, and gives an
 infinity or a zero of its sign past either end of `f32`; a NaN gives a quiet
 NaN, which koan's rule allows. Every other pair has an `f16`, `bf16` or `f128`
-side, reported where it is defined. `crates/monk/tests/float_convert.rs`
+side, reported where it is defined. `tests/mojo/test_monk_float_convert.mojo`
 checks both against the host's `as` on the edges and on random bits.
 
 ## Conversions to integers
@@ -165,7 +165,7 @@ above, across the halves with `shldq` as a shift at `i128` does. A number
 below `1` gives `0`, and `fptosi` negates the pair for a negative operand. An
 exponent past the width shifts by a count that the processor masks, and gives
 some value. The code is inline, at local labels, and calls no routine.
-`crates/monk/tests/float_to_int.rs` checks each path against the host's `trunc`
+`tests/mojo/test_monk_float_to_int.mojo` checks each path against the host's `trunc`
 on the edges of every width and on random values, and that every case the
 source makes poison prints a value of the type. Rejected: a routine of a
 runtime helper for `i128`, as `fma` has, where a short inline sequence does;

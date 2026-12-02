@@ -189,7 +189,7 @@ to register their kinds through this hook.
 - **The term.** `Item.dialect` holds a `DialectItem`: what the item
   production writes, its kind, symbol, parameters, results and attributes,
   with an empty body. Its attributes are the generic terms `Attr` of the
-  abstract syntax. In `monk-ir` it is `Item::Dialect`.
+  abstract syntax. In `monk_ir` it is the case `Item.dialect`.
 - **Text.** `kind @sym(params) -> results attrs {` and, on the next line,
   `}` at the item's indentation. A kind is a word of a dialect, a word with a
   `.`, such as `toy.cell`. Every reader decodes such an item, whichever
@@ -200,8 +200,8 @@ to register their kinds through this hook.
   `validItem`, with defaults of none and `False`, and
   `DecidableDialectValidation` decides it. The rule sees the item through a
   `DialectView` and the symbols of its table, as `validFunc` does, so it is
-  written once and holds in any sum. In Rust a dialect registers an
-  `ItemKindSpec` with `Dialect::item_kind`; registration puts each kind under
+  written once and holds in any sum. In Mojo a dialect registers an
+  `ItemKindSpec` with `Dialect.item_kind`; registration puts each kind under
   the dialect's prefix, as for ops, and rejects a kind of the core.
 - **A valid item** (`DialectItem.Valid`): its kind is a word of a dialect that
   the dialect registers, its parameters have distinct names, its types are

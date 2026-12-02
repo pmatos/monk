@@ -114,7 +114,7 @@ not ask for.
 ## Globals
 
 Each global of the module's own table is a symbol of the object file,
-spelled as a function's is (`abi::symbol`), after the code and the runtime
+spelled as a function's is (`abi.symbol`), after the code and the runtime
 helpers (`lower/globals.rs`, #49 stage 3). A `const` global goes to
 `.rodata`, so a store to it faults, which the spec makes UB (#49 Q2); a
 writable global whose initializer gives only zero units to `.bss`; any
@@ -200,7 +200,7 @@ library. The routines are local symbols with the `__monk_rt_` prefix, which
 no koan function's symbol has, so a module that also links glibc
 ([x86-64-backend.md](x86-64-backend.md#linking-with-the-host-c-library)) keeps
 glibc's `memcpy`, `memmove` and `memset` apart from monk's
-(`crates/monk-x86-64/tests/memops.rs`).
+(`tests/mojo/test_x86_64_memops.mojo`).
 
 Each is a System V function of the destination in `%rdi`, the source, or the
 `i8` value of `memset`, in `%rsi`, and the length in bytes in `%rdx`. Each

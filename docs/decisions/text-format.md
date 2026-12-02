@@ -19,7 +19,7 @@ stored. Nothing is renumbered. A module keeps the names its producer gave
 it. So diffs stay small, and diagnostics name values as the author wrote them
 (ADR-2026-10-29-2014).
 
-The text format is the interface between Lean and Rust. Rust prints a module.
+The text format is the interface between Lean and Mojo. Mojo prints a module.
 Lean parses and reprints it. The bytes must match (ADR-2026-10-29-2014).
 
 Every op of every dialect uses one grammar, so a new dialect needs no parser
@@ -51,7 +51,7 @@ names keep the order the text gives them: nothing sorts or merges them
 
 A valid module names each dialect once, by a word. Each name must be a
 dialect that the reader holds, other than the core (`names d` in Lean, a
-registered dialect in Rust), and every word of the module must name the core
+registered dialect in Mojo), and every word of the module must name the core
 or a dialect of its set: op names, attribute words and type words, at any
 depth. Both validators check this as `Module.InDialectSet`, in
 `lean/Koan/Validation/DialectSet.lean`. The rule reads words, which the
@@ -125,7 +125,7 @@ nothing there, so every M0 text is unchanged. A function's body is always of
 the core's kind and its text names none: a word after an item's `{` starts
 its items. Validation rejects a function whose body names a kind. A region
 that names a kind names it by a word, so that the round trip holds, and
-Rust's well-formed generator names kinds, so the cross-language round trip
+monk's well-formed generator names kinds, so the cross-language round trip
 covers them (ADR-2026-11-10-1530). An op may own regions only of the kinds
 its op instance states, and a kind's word joins the module's dialect set
 (ADR-2026-11-10-1941).
@@ -240,7 +240,7 @@ proves this as `validIsWellFormed`, for every dialect whose text meets the
 laws of `LawfulDialectText`. pmatos/funk#11 proves those laws for the core dialect
 (ADR-2026-10-29-2014).
 
-Round trips are tested within Rust and across Rust and Lean, including under
+Round trips are tested within Mojo and across Mojo and Lean, including under
 fuzzing. Lean proves that parsing a printed well-formed
 module gives it back, and that every module that `Koan.parse` gives is well
 formed, for every dialect whose text is lawful
@@ -268,7 +268,7 @@ A type mismatch or an undefined operand in text is a parse error. Its tests
 are parser tests, not verifier tests. An op that a
 builder or a pass made ill-typed is a validation error (ADR-2026-10-30-1146).
 
-Lean's and Rust's parsers must reject the same texts
+Lean's and Mojo's parsers must reject the same texts
 (ADR-2026-10-29-2014). Tests compare only whether a text is rejected, not the
 wording of the reason.
 
@@ -278,7 +278,7 @@ Every op has a location field. The field always exists, and `unknown` is a
 valid value (ADR-2026-10-29-2013). The human chose this on 2026-10-29 (H8 on
 pmatos/funk#5).
 
-An op cannot be built without a location. The `monk-ir` builder requires one,
+An op cannot be built without a location. The `monk_ir` builder requires one,
 and the verifier checks that every op has one. Every pass must give each op
 it creates a location (ADR-2026-10-29-2013). Rejected: an optional location,
 which a pass drops by accident with nothing to notice
@@ -319,6 +319,6 @@ end, which cannot write an empty range, and a `-` separator, which makes the
 lexer depend on context (ADR-2026-10-29-2013).
 
 The spec states this form in `lean/Koan/Syntax/Location.lean` and
-`lean/Koan/Text/Grammar.lean`. The Lean printer and `monk-ir` both print it,
+`lean/Koan/Text/Grammar.lean`. The Lean printer and `monk_ir` both print it,
 and `tests/koan/canonical/locations.koan` holds an empty range and a range with
 column 0.

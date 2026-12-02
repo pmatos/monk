@@ -17,7 +17,7 @@ and turning an integer back into a pointer one too, under an address
 resolver (`lean/Koan/Memory/Resolver.lean`, `ResolverLaws.lean` and
 `lean/Koan/Execution/MemoryFromAddrLaws.lean`). Stage 3 adds the core ops
 that use them, `ptr_expose` and `ptr_from_int` (the human's spelling of
-2026-11-18, Q1), to the spec, `koan-ref`, the Rust IR and verifier and
+2026-11-18, Q1), to the spec, `koan-ref`, monk's IR and verifier and
 the corpus (see "The ops" below). Stage 5 lowers both ops in the x86-64
 backend.
 The spec's memory chapter renders all of them.
@@ -84,7 +84,7 @@ declares that it allocates there (the human's ruling of 2026-11-20 on
 pmatos/funk#232, question B). `ptr_expose` declares it, and `LawfulDialectAddresses`
 states it for every op (semantics-effects.md). Rejected: a new
 declared effect, "exposes in memory m", which would add a field to every
-effect set, the Rust effects, the verifier and the function summaries.
+effect set, the Mojo effects, the verifier and the function summaries.
 Also rejected: adding the address to `Memory.allocs`, which would make
 exposing an allocation effect but narrow _no read_ under the same
 statement of `LawfulDialectEffects`. The end of a return does not compare
@@ -266,7 +266,7 @@ type, so an integer of any width reads back.
   Both read: their results depend on the addresses of the memory, which
   _no read_ lets differ.
 
-The Rust IR registers both ops (`crates/monk-ir/src/dialects/core/ptr_int.rs`)
+monk's IR registers both ops (`src/monk_ir/dialects/core/ptr_int.mojo`)
 with the same effects, and `monk verify` checks the width and the integral
 memory with the layout's rules. The x86-64 backend lowers both ops as moves, and
 the corpus runs each test that does not depend on an address as native

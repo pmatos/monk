@@ -33,7 +33,7 @@ The human ruled this on 2026-11-09, on pmatos/funk#202.
 ## Why
 
 G0 asks that koan reach hardware that M0 does not target. Ops and types were
-already data, in Rust's registry and Lean's classes; prefixed names, sums and
+already data, in monk's registry and Lean's classes; prefixed names, sums and
 registered kinds let a dialect add types, attributes and items as well, with
 no change to the core, the grammar or the parser. A declared set makes what a
 module may use checkable.

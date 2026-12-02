@@ -121,7 +121,7 @@ generator writes, and checks every expected result against `float_ref.py`
 again. A new hard input reaches every format,
 both tools and the coverage matrix by running the generator.
 
-`crates/monk/tests/float_arith.rs` checks each op natively against the host's
+`tests/mojo/test_monk_float_arith.mojo` checks each op natively against the host's
 arithmetic, and the runtime routines of `fma`, `frem` and `fmod` also on random
 operands ([x86-64-backend-lowering-floats.md](x86-64-backend-lowering-floats.md#float-arithmetic)).
 The host's `%` is C's `fmod`, and the test builds IEEE 754's remainder from it
@@ -161,7 +161,7 @@ case is interpreter-only with its expected result, poison included.
 generator writes, checks each expected result against the reference, and checks
 the reference against the host's `struct` at `f16`, `f32` and `f64` on the
 cases that binary64 holds exactly.
-`crates/monk/tests/float_int_to_float.rs` checks every path of the backend's
+`tests/mojo/test_monk_float_int_to_float.mojo` checks every path of the backend's
 lowering natively against the host's own conversion
 ([x86-64-backend-lowering-floats.md](x86-64-backend-lowering-floats.md#conversions-from-integers)).
 
@@ -186,7 +186,7 @@ is interpreter-only with its expected result. From `f32` to `f64` and from
 committed files are what the generator writes, checks each expected result
 against the reference, checks the reference against the host's `struct`
 between `f16`, `f32` and `f64`, and checks that the cases reach overflow,
-underflow and ties. `crates/monk/tests/float_convert.rs` checks the backend's
+underflow and ties. `tests/mojo/test_monk_float_convert.mojo` checks the backend's
 `cvtss2sd` and `cvtsd2ss` natively against the host's `as`
 ([x86-64-backend-lowering-floats.md](x86-64-backend-lowering-floats.md#conversions-between-formats)).
 
@@ -212,7 +212,7 @@ is interpreter-only with its expected result, poison included.
 generator writes, checks each expected result against the reference, checks the
 reference against the host's `struct` and `math.trunc` at `f16`, `f32` and
 `f64`, and checks that the cases reach both ends of each range.
-`crates/monk/tests/float_to_int.rs` checks every path of the backend's lowering
+`tests/mojo/test_monk_float_to_int.mojo` checks every path of the backend's lowering
 natively against the host's `trunc`, where the source gives an integer
 ([x86-64-backend-lowering-floats.md](x86-64-backend-lowering-floats.md#conversions-to-integers)).
 

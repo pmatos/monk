@@ -6,7 +6,7 @@ Tier: direction; area: semantics
 ## Decision
 
 - koan integer types are bitvectors `iN`, for `1 <= N <= 16,777,215`, which
-  is `2^24 - 1`. The IR (`monk-ir`) and the Lean interpreter accept every
+  is `2^24 - 1`. The IR (`monk_ir`) and the Lean interpreter accept every
   width in that range, and a wider type does not decode in either.
 - Signedness lives on ops, never on types: `sdiv` and `udiv`, `icmp slt` and
   `icmp ult`, and so on.

@@ -10,7 +10,7 @@ the ADRs in [`docs/adrs/`](docs/adrs/).
 ### The IR
 
 **monk**:
-The toolchain: the Rust library and tools that parse, verify, transform and
+The toolchain: the Mojo library and tools that parse, verify, transform and
 compile koan, checked against the Lean semantics.
 
 **koan**:
@@ -117,7 +117,7 @@ the same verdict on every text.
 The executable check, in the spec, that decides validation: it lists a
 module's problems, each a broken rule said in words with where it is, and
 the list is empty exactly when the module is valid. `koan-ref validate` runs
-it; `monk verify` is the Rust verifier that must agree with it.
+it; `monk verify` is the Mojo verifier that must agree with it.
 
 **well-formed module**:
 A module whose printed text says everything it holds, so that parsing the
@@ -156,7 +156,7 @@ A dialect other than the core dialect, such as one for a GPU or a quantum
 processor. Extension dialects are how koan reaches new hardware.
 
 **op registry**:
-The table through which `monk-ir` checks generic ops: each dialect registers
+The table through which `monk_ir` checks generic ops: each dialect registers
 its ops, and the verifier checks every op against its registration.
 _Avoid_: op enum
 
@@ -293,7 +293,7 @@ valid module the valid instances are enough
 The Lean interpreter that defines koan's semantics, built as the `koan-ref`
 executable. It is a test oracle for development and CI, and never ships inside
 a compiler.
-_Avoid_: emulator, simulator, Rust interpreter
+_Avoid_: emulator, simulator, Mojo interpreter
 
 **choice sequence**:
 The values that a run picks, in order, each time it freezes poison. Given one,

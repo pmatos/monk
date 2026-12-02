@@ -39,7 +39,7 @@ Integer arguments go in `%rdi`, `%rsi`, `%rdx`, `%rcx`, `%r8` and `%r9`, then on
 the stack, the first stack eightbyte at `8(%rsp)` on entry. A monk function
 reads only the low `N` bits of each `iN` argument (ADR-2026-10-30-1232).
 
-`abi::layout` (`crates/monk-x86-64/src/abi/layout.rs`) maps a call's arguments,
+`abi.layout` (`src/monk_x86_64/abi/layout.mojo`) maps a call's arguments,
 each of one or two eightbytes, to their places by System V's rules. An `i128`
 is two eightbytes of class INTEGER. It goes in two registers when two are free.
 Otherwise all of it goes on the stack, aligned to 16 bytes, and a register left
@@ -73,7 +73,7 @@ is not how C calls a function that takes an `__int128`.
 The backend follows System V's classes for `f32` and `f64`: an `f32` or `f64`
 eightbyte is of class SSE. An `f32` or `f64` argument takes the next of `%xmm0`
 to `%xmm7`, counted apart from the integer registers, or else the next
-eightbyte of the stack, in the order of the arguments. `abi::layout` places it
+eightbyte of the stack, in the order of the arguments. `abi.layout` places it
 with the others.
 
 Among the results, which keep one eightbyte per member, an SSE eightbyte comes
@@ -107,7 +107,7 @@ result area as the first argument, in `%rdi`, as C passes the address of a
 structure that it returns in memory. The call's own arguments follow it, so its
 fifth goes in `%r9`, and an `i128` argument looks for its pair from `%rsi` on.
 The layout reads the address first everywhere: the prologue builds its list
-with `abi::passed`, and `lower/call.rs` and the entry wrapper pass it as their
+with `abi.passed`, and `lower/call.mojo` and the entry wrapper pass it as their
 first `Arg`. The stack figure uses the outgoing bytes returned by the emitter.
 
 Each result is at the next offset that is a multiple of its alignment, and the
@@ -120,7 +120,7 @@ The entry wrapper is a caller like any other.
 
 An `iN` result is in the low `N` bits of its eightbyte, and the bits above are
 unspecified. The caller stores each eightbyte as it comes, with no extension.
-`crates/monk-x86-64/src/abi/results.rs` lays out and emits both sides: what
+`src/monk_x86_64/abi/results.mojo` lays out and emits both sides: what
 `ret` gives and what a caller receives. The lowering of `ret` and `call` and the
 entry wrapper all use it.
 
@@ -164,7 +164,7 @@ callee ignores the extension anyway. Also rejected: extending every argument to
 
 ## One emitter for monk calls
 
-`abi::call` is the one emitter of outgoing monk calls. It emits a complete call
+`abi.call` is the one emitter of outgoing monk calls. It emits a complete call
 from a koan function name and argument slots in parameter order. It owns
 register selection, reverse pushes, padding, symbol spelling and cleanup, and
 moves each slot's bits without extension. Koan call lowering and the entry
@@ -180,7 +180,7 @@ lowering collects argument slots before it emits, so a failed lookup cannot
 leave a call half written. The emitter is internal to the x86-64 crate.
 
 The wrapper's calls of the runtime and calls of the `i128` division and `fma`
-routines are plain `call`s, outside `abi::call`.
+routines are plain `call`s, outside `abi.call`.
 
 Rejected: a separate call layout with a cleanup choice, which gives callers a
 lifetime rule and an argument-count invariant; and a callback for result

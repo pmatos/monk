@@ -1,4 +1,4 @@
-# Only a dialect, and code that builds, lowers or runs its programs, name its ops; tests in Rust and Lean keep it so
+# Only a dialect, and code that builds, lowers or runs its programs, name its ops; tests in Mojo and Lean keep it so
 
 Status: accepted
 Tier: direction; area: semantics
@@ -7,9 +7,9 @@ Tier: direction; area: semantics
 
 - **Generic code** sees every op alike and must not know the ops of any
   dialect. It reaches them only through the registry (`OpSpec`, `TypeSpec`)
-  or the dialect's classes. It is: in Rust, all of `monk-ir`'s `src/` but
-  `src/dialects/`, the module generator (`src/generate.rs`,
-  `src/generate/`) and the unit tests; in Lean, all of `lean/Koan/` but
+  or the dialect's classes. It is: in Mojo, all of the package `src/monk_ir/` but
+  `src/monk_ir/dialects/` and the module generator
+  (`src/monk_ir/generate/`); in Lean, all of `lean/Koan/` but
   the dialects' directories, `lean/Koan/Core/` and `lean/Koan/Gpu/`, and the
   text chapter's example, `Koan/Text/Example.lean`;
   all of `lean/KoanRef/` but `koan-ref`'s command line (`Main`, `Report`,
@@ -33,7 +33,7 @@ Tier: direction; area: semantics
 - **Every op declares its poison class and effects.** The core lists each op
   by its constructor in `Core.Op.poisonClass` and `Core.Op.effects`, with no
   case for the rest, so a new core op does not build until it declares them.
-- **CI keeps the line.** `crates/monk-ir/tests/g0.rs` and
+- **CI keeps the line.** `tests/mojo/test_g0.mojo` and
   `scripts/check_g0.py` fail on per-op code in generic code, a word of the
   second dialect, `gpu`, included (ADR-2026-11-09-1545), and
   `lean/KoanTest/G0.lean` breaks when a generic definition or theorem narrows
@@ -53,7 +53,7 @@ stops a later change from reopening the door.
 ## Rejected alternatives
 
 - **Review by hand.** Not durable.
-- **One script for both languages.** The Rust test takes the core's words
+- **One script for both languages.** The Mojo test takes the core's words
   from its live registration; a script would need a copy.
 - **Lean theorems alone.** A generic definition could test an op's name as a
   string and keep every theorem true.

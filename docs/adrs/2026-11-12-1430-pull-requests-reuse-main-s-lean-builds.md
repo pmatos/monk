@@ -5,7 +5,7 @@ Tier: direction; area: process
 
 ## Decision
 
-- On a pull request, the `lean` and `cross` jobs of `ci.yml` restore
+- On a pull request, the `lean` job of `ci.yml` restores
   `lean/.lake/build` and `docs/spec/.lake/build` from the newest entry that
   `main` saved, and Lake rebuilds what changed. A pull request never saves.
 - A push to `main` restores neither, builds both packages from scratch and,

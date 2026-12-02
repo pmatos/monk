@@ -1,54 +1,57 @@
-# monk's Rust code is one Cargo workspace on a pinned stable toolchain, checked by pre-commit hooks
+# monk's code is Mojo packages under src/ on one pinned Mojo nightly, checked by pre-commit hooks
 
 Status: accepted
 Tier: direction; area: rust-ir-and-tools
 
 ## Decision
 
-- **One virtual workspace.** The root `Cargo.toml` lists the crates, all
-  under `crates/`. Edition 2024, resolver 3. Shared package fields and
-  lints live in `[workspace.package]` and `[workspace.lints]`;
-  `unsafe_code` is forbidden. `Cargo.lock` is committed.
-- **Shared koan texts live outside the crates**, in `tests/koan/`, so that
+- **Packages under `src/`.** `monk_ir` holds the IR, the text format, the
+  registry, the dialects, the verifier and the generators; `monk_x86_64`
+  the x86-64 backend; `monk_sys` the libc wrappers and the panic; `monk`
+  the driver. The entry point is `src/main.mojo`, outside the packages,
+  since a package may not hold `main()`. The tests are `tests/mojo/`.
+- **Shared koan texts live outside the packages**, in `tests/koan/`, so that
   the Lean side and the harness read the same files.
-- **No third-party crates.** JSON output, argument parsing, big integers
-  and the generator's random numbers are small modules of monk's own.
-  Dependabot watches the `cargo` ecosystem for the first one.
-- **One pin.** `rust-toolchain.toml` pins an exact stable release, with the
-  `minimal` profile and the `rustfmt`, `clippy` and `rust-analyzer`
-  components, so that every clone's editor gets a language server that
-  matches the pin. `rust-version` in the workspace is the pin's minor
-  release. No nightly and no floating `stable`. A bump is one PR that
-  changes the pin, fixes what the new lints find, and passes every check.
-- **Three hooks run the checks**, in `.pre-commit-config.yaml`:
-  `rust-fmt`, `rust-clippy` with `-D warnings`, and `rust-test`. Each calls
-  `scripts/check-rust.sh`, which fails when the cargo or rustc on `PATH` is
-  not the pinned release. Every commit that touches Rust runs the whole
-  test suite, so the tests stay fast.
-- **CI installs the pinned toolchain** in the `rust` job, one of the suite
-  jobs behind the `pre-commit` gate (ADR-2026-11-05-1408).
-  `scripts/ci-install.sh` installs rustup from a `rustup-init` checked
-  against the SHA-256 written in the workflow
-  ([process-ci.md](../decisions/process-ci.md#installer-downloads)), then
-  `rustup toolchain install` installs what `rust-toolchain.toml` names.
-  `scripts/ensure-hooks.sh` warns when cargo is missing.
+- **No third-party packages.** monk imports Mojo's standard library and its
+  own packages only. JSON output, argument parsing, big integers and the
+  generator's random numbers are small modules of monk's own.
+- **One pin.** `pyproject.toml` pins one nightly build of Mojo 1.3.0 in its
+  `mojo` dependency group, from Modular's nightly index, and `uv.lock`
+  holds every wheel with its hash. Every check runs the compiler as
+  `uv run --locked --group mojo mojo`, which installs the pin on first use.
+  No floating version. A bump is one PR that edits the pin and `uv.lock`
+  together, fixes what the new compiler finds, and passes every check.
+- **Hooks run the checks**, in `.pre-commit-config.yaml`: `mojo-format`,
+  `mojo-build`, which precompiles each package and builds `src/main.mojo`
+  with `--Werror`, and `mojo-test`, which runs every
+  `tests/mojo/test_*.mojo` with `--Werror`. Each calls
+  `scripts/check-mojo.sh`. Every commit that touches `src/` runs the whole
+  test suite, so the tests stay fast. `mojo-placeholders` and
+  `mojo-unsafe` check the code's words, as the human ruled on 2026-11-30
+  (#1; ADR-2026-11-03-0808 for the second), and `mojo-speed` its
+  instruction counts (ADR-2026-11-09-1645).
+- **CI runs them** in the `mojo` job, one of the suite jobs behind the
+  `pre-commit` gate (ADR-2026-11-05-1408). It installs uv, GNU binutils and
+  valgrind; uv installs the pinned Mojo.
 
-[rust-ir-and-tools.md](../decisions/rust-ir-and-tools.md#workspace-and-toolchain)
-gives the hooks' commands and files and the caches.
+[rust-ir-and-tools.md](../decisions/rust-ir-and-tools.md#packages-and-toolchain)
+gives the hooks' commands and files.
 
 ## Why
 
-The roadmap makes the whole toolchain Rust, with a backend and a
-differential harness to come, so one workspace keeps every crate on one
-toolchain and one lockfile. One file pins the toolchain and the lockfile
-pins every crate, so builds are reproducible. AGENTS.md puts every check in
-`.pre-commit-config.yaml`, so the Rust checks are hooks like any other.
+The human ruled on 2026-11-30, in [#1](https://github.com/pmatos/monk/issues/1),
+that funk is frozen and its Rust code is ported to Mojo, as monk. The human
+then asked for a nightly
+([#3](https://github.com/pmatos/monk/pull/3)), so that CI meets Mojo's bugs
+and fixes as they land. One file pins the compiler and the lockfile pins
+every wheel, so builds are reproducible. AGENTS.md puts every check in
+`.pre-commit-config.yaml`, so the Mojo checks are hooks like any other.
 
 ## Rejected alternatives
 
-- **A floating `stable` channel.** A new release's lints could turn CI red
-  with no change in the repository.
-- **`dtolnay/rust-toolchain` or another action.** A checksummed
-  `rustup-init` needs no third-party action.
-- **`proptest`, `serde_json` and `clap`.** Convenient, but monk needs little
-  of each, and every dependency brings supply-chain risk and lockfile churn.
+- **Mojo 1.2.0, the latest stable release**, which stage 0 of #1 tested:
+  the human asked for the nightly (#3).
+- **A floating version.** A new build could turn CI red with no change in
+  the repository.
+- **Third-party packages.** monk needs little of each, and every dependency
+  brings supply-chain risk and lockfile churn.

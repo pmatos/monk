@@ -12,7 +12,7 @@ is fixed or deleted (ADR-2026-11-09-1610).
 Stage 1 lets an op pick its callee when it runs
 ([semantics-interpreter.md](semantics-interpreter.md)). Stage 2 adds the
 value of a function's address and the op that gives it, `funcaddr`, to
-the spec, `koan-ref`, the Rust IR and verifier and the corpus. The call
+the spec, `koan-ref`, monk's IR and verifier and the corpus. The call
 through a pointer is stage 3, and native code stage 4.
 
 ## The value of a function's address
@@ -95,7 +95,7 @@ decodes, and validation rejects it.
   and two symbols get different allocations (`RunItems.ofTable_func_ne`).
 - **Effects.** Pure. Poison class: propagates, with no operand.
 
-The Rust IR registers the op (`crates/monk-ir/src/dialects/core/func_addr.rs`)
+monk's IR registers the op (`src/monk_ir/dialects/core/func_addr.mojo`)
 with the same effects and checks, and its well-formed generator writes it.
 The corpus runs it on `koan-ref` only (`tests/koan/canonical/funcaddr.koan`),
 since the backend does not lower it yet: `monk build` rejects it with "the

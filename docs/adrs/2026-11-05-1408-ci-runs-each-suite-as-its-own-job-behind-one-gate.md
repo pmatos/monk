@@ -7,7 +7,7 @@ Tier: direction; area: process
 
 - Every check is a hook of `.pre-commit-config.yaml`. CI runs each suite of
   hooks as its own job of `.github/workflows/ci.yml`, each its own check:
-  `static`, `rust`, `lean` and `cross`. The suites run in parallel.
+  `static`, `lean` and `mojo`. The suites run in parallel.
 - One step per hook, in one form:
   `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`.
   Each step runs even when one before it failed. No job sets `SKIP`.

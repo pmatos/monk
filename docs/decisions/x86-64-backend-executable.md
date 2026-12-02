@@ -93,11 +93,11 @@ entry file refers to weakly.
 ## The entry file and its runtime
 
 The entry file holds a runtime in assembly that needs no libc,
-`crates/monk-x86-64/src/entry/runtime.s` and `entry/values.s`, which follows it
+`src/monk_x86_64/entry/runtime_s.mojo` and `entry/values.s`, which follows it
 in the entry file, then `entry/memory.s`, the report of `--memory`. The value routines moved to `values.s` to keep `runtime.s`
 within the file-size budget. For each function the entry file adds a wrapper,
 and a table of the functions by their koan names. The wrapper parses the
-arguments, calls the function through `abi::call` and passes each result,
+arguments, calls the function through `abi.call` and passes each result,
 sign-extended from its width, to the printer. It parses an `i128` argument into
 two slots, and passes `%rdx`, an `i128` result's high half, to the printer.
 The runtime's routines that parse arguments and print results work on 128 bits
@@ -151,10 +151,10 @@ arguments, 16 KiB for the runtime, and the function's need. A function's need
 is 16 bytes for its own return address and saved `%rbp`, and its frame. To that
 it adds the largest, over its calls, of what the call pushes plus the callee's
 need. The callee is the first function of its symbol.
-`crates/monk-x86-64/src/lower/stack.rs` computes it from emitted call facts.
+`src/monk_x86_64/lower/stack.mojo` computes it from emitted call facts.
 
 The figure follows the lowering. `lower/call.rs` records each callee and the
-peak outgoing argument bytes returned by `abi::call`, including padding and
+peak outgoing argument bytes returned by `abi.call`, including padding and
 the result area's address. Lowering also records runtime-helper use while it
 emits ops and includes each required helper's assembly once. Any helper counts
 as a call that pushes no argument and needs `HELPER_STACK`, 24 bytes, the most

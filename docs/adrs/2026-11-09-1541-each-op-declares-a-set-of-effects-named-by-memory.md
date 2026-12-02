@@ -22,7 +22,7 @@ Tier: direction; area: semantics
   to a block that is not observable and may not write escaped memory does not
   escape.
 - **Declared by the dialect,** for its own ops and the memories it adds, in
-  Lean and in Rust's `OpSpec`. Rust's sets are checked against Lean's.
+  Lean and in Mojo's `OpSpec`. Mojo's sets are checked against Lean's.
 - **Proved sound.** For each effect an op leaves out, the spec proves the
   obligation: an op without a write to *m* keeps the units of *m*, one
   without may-UB never ends in UB, and so on. The obligations are stated
