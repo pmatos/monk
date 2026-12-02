@@ -14,7 +14,7 @@ point), with its references in
 In monk, the hooks that run `monk` beside `koan-ref`, `koan-round-trip`,
 `koan-harness` and `koan-random`, came back with
 [#15](https://github.com/pmatos/monk/issues/15), and `koan-random-nightly`
-runs in the nightly workflow. Fuzzing comes back with
+runs in the nightly workflow. Fuzzing came back with
 [#16](https://github.com/pmatos/monk/issues/16).
 
 ## How a test is judged
@@ -289,9 +289,8 @@ The human asked on 2026-11-08 for a local web app to write koan and see what it
 compiles to and means (pmatos/funk#216). The koan explorer is a local Python
 server over `monk` and `koan-ref`: the package `scripts/harness/explorer/`,
 started by `scripts/explorer.sh`. It imports the harness's modules, and the
-`koan-harness-test` hook runs its tests. `scripts/explorer.sh` still builds
-funk's Rust with cargo, so it does not start on monk yet. It has no dependencies
-and no build step.
+`koan-harness-test` hook runs its tests. It has no dependencies and no build
+step.
 
 It has no semantics of its own. It runs the tools and shows what they report. A
 verdict on a native run comes from `differential.evaluate`. A native run is
@@ -320,8 +319,9 @@ runs implementations proved equal to the spec's functions
 (ADR-2026-10-30-1450). No specific depth is an acceptance bar: the human ruled
 that on 2026-10-30, on pmatos/funk#47. Lean-side speed is a rough guide, not a gate: the
 human ruled on 2026-11-05 that about 10x of the Rust side on the same job is
-fine, and hours on a simple example is not
-([koan-ref.md](koan-ref.md#when-a-new-fast-path-is-allowed)). So the CPU-time
+fine, and hours on a simple example is not. In monk the comparison is with
+`monk` (the human's ruling of 2026-12-02, #111;
+[koan-ref.md](koan-ref.md#when-a-new-fast-path-is-allowed)). So the CPU-time
 limits of `scripts/check-koan-ref.sh` stop a hang or a clearly too slow case.
 
 `lake build` in `lean/` builds the spec library `Koan`, the library `KoanRef`, the

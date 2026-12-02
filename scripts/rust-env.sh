@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Sourced, from the repository root, by the scripts that run cargo:
-# check-rust.sh, check-fuzz.sh and explorer.sh
+# check-rust.sh and explorer.sh
 # (ADR-2026-10-30-1030).
 # It puts rustup's cargo on PATH and checks that cargo and rustc are the
 # version that rust-toolchain.toml pins.

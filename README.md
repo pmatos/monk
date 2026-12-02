@@ -115,7 +115,7 @@ Monk is the port to Mojo of funk, whose toolchain was Rust:
 tag [`funk-frozen`](https://github.com/pmatos/funk/tree/funk-frozen). The
 Lean and the spec came across verbatim, and the Rust code is rewritten in
 Mojo. The hooks that run monk beside `koan-ref` came back with
-[#15](https://github.com/pmatos/monk/issues/15), and fuzzing comes back with
+[#15](https://github.com/pmatos/monk/issues/15), and fuzzing came back with
 [#16](https://github.com/pmatos/monk/issues/16).
 
 ## Issue numbers in the Lean code
@@ -210,9 +210,8 @@ how the executable is run.
 The koan explorer is a local web app, in the manner of Compiler Explorer. Write
 koan and see whether monk and Lean accept it, its round trip, its x86-64
 assembly, the outcomes of a run on `koan-ref`, and whether native code refines
-them. It needs what the spec and monk need, and Python 3.11 or later.
-`scripts/explorer.sh` still builds funk's Rust with cargo, so it does not start
-on monk yet; once it is ported, it runs as:
+them. It needs what the spec and monk need, and Python 3.11 or later. To start
+it:
 
 ```sh
 ./scripts/explorer.sh                # build the tools and start the explorer

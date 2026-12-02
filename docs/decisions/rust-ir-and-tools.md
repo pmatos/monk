@@ -52,6 +52,10 @@ CI red with no change in the repository; and third-party packages, since monk
 needs little of each and every dependency brings supply-chain risk and
 lockfile churn.
 
+funk's fuzz targets ran on a pinned nightly of Rust, because `cargo-fuzz`
+needs one. monk's are Mojo programs on the same pin, which AFL++ runs under
+QEMU ([testing-and-harness-generated.md](testing-and-harness-generated.md#fuzzing)).
+
 Three hooks build and test the code, each through `scripts/check-mojo.sh`:
 `mojo-format` (`mojo format` on each staged `.mojo` file), `mojo-build`
 (`mojo precompile --Werror` on each package of `src/`, then

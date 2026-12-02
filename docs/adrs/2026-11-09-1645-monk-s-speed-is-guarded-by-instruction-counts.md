@@ -33,8 +33,9 @@ its body. A hook cannot read a PR body, so this is a rule for authors and
 reviewers; the JSON diff shows both numbers. The numbers to commit are the
 `measured` column of CI's table.
 
-Absolute per-op targets are decided at the start of M2. The Lean side's "up to
-10x the Rust side" rule is measured against this baseline.
+Absolute per-op targets are decided at the start of M2. The Lean side's "about
+10x" rule compares `koan-ref` with `monk`, as the human ruled on 2026-12-02
+(#111), and is measured against this baseline.
 
 ## Why
 

@@ -90,10 +90,11 @@ output of the Mojo tests and the Lean build.
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage.
 `.github/workflows/nightly.yml` runs them daily and on request, and no pull
 request runs them (ADR-2026-11-08-2116). Pull requests run fixed seeds, so a
-local run of `koan-random` gives CI's result. None of these is on monk's
-`main` yet: [#16](https://github.com/pmatos/monk/issues/16) brings back the
-nightly workflow, with fuzzing by AFL++ in QEMU mode in place of cargo-fuzz,
-which the human ruled on 2026-11-30 (#1).
+local run of `koan-random` gives CI's result. In monk,
+[#15](https://github.com/pmatos/monk/issues/15) brought back the nightly
+workflow, and [#16](https://github.com/pmatos/monk/issues/16) brought back its
+fuzzing, by AFL++ in QEMU mode in place of cargo-fuzz, which the human ruled
+on 2026-11-30 (#1).
 
 ## The smoke test before a push
 
