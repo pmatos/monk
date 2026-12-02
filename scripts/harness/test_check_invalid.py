@@ -20,7 +20,7 @@ ACCEPTED = (
 )
 NOTE = (
     "        monk verify and koan-ref validate accept 1 of the 1 modules that"
-    " Rust printed: 0 from its generator and 1 from the corpus"
+    " monk printed: 0 from its generator and 1 from the corpus"
 )
 SUMMARY = "4 checks: 3 passed, 0 failed, 1 invalid"
 REPORT = f"{ACCEPTED}\n{NOTE}\n{REJECT}\n{FROZEN}\n{SUMMARY}\n"

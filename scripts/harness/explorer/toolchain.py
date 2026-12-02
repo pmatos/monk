@@ -82,20 +82,20 @@ def report(cmd: list[str]) -> tuple[tools.Ran, dict]:
     return ran, obj
 
 
-def agreement(rust_ran: tools.Ran, lean_ran: tools.Ran) -> dict:
+def agreement(monk_ran: tools.Ran, lean_ran: tools.Ran) -> dict:
     """Whether the two validators give one verdict, and for a parse error one
     position, as the harness requires of a must-reject text."""
-    rust, lean = tools.verdict(rust_ran), tools.verdict(lean_ran)
-    if isinstance(rust, str) or isinstance(lean, str):
+    monk, lean = tools.verdict(monk_ran), tools.verdict(lean_ran)
+    if isinstance(monk, str) or isinstance(lean, str):
         why = "; ".join(
             f"{tool} {v}"
-            for tool, v in (("monk verify", rust), ("koan-ref validate", lean))
+            for tool, v in (("monk verify", monk), ("koan-ref validate", lean))
             if isinstance(v, str)
         )
         return {"agree": None, "why": why}
-    if rust.agrees(lean):
+    if monk.agrees(lean):
         return {"agree": True, "why": ""}
-    why = f"monk verify gives {rust.show()}, and koan-ref validate gives {lean.show()}"
+    why = f"monk verify gives {monk.show()}, and koan-ref validate gives {lean.show()}"
     return {"agree": False, "why": why}
 
 
@@ -124,16 +124,16 @@ class Toolchain:
         with workspace(text) as root:
             path = str(root / MODULE)
             _, fmt = report([self.monk, "fmt", "--json", path])
-            rust_ran, rust = report([self.monk, "verify", "--json", path])
+            monk_ran, monk = report([self.monk, "verify", "--json", path])
             lean_ran, lean = report([self.koan_ref, "validate", path])
             canonical = fmt.get("text") if fmt["verdict"] == ACCEPTED else None
             return {
                 "format": fmt,
-                "rust": rust,
+                "monk": monk,
                 "lean": lean,
-                "agreement": agreement(rust_ran, lean_ran),
+                "agreement": agreement(monk_ran, lean_ran),
                 "roundTrip": self._round_trip(root, canonical),
-                "assembly": self._assembly(path, rust),
+                "assembly": self._assembly(path, monk),
                 "functions": [] if canonical is None else functions(canonical),
             }
 
@@ -149,13 +149,13 @@ class Toolchain:
             return {
                 "status": "differs",
                 "why": "koan-ref does not reprint monk's text byte for byte",
-                "rust": canonical,
+                "monk": canonical,
                 "lean": ran.stdout,
             }
         return {"status": "same", "why": ""}
 
-    def _assembly(self, path: str, rust: dict) -> dict:
-        if rust["verdict"] != ACCEPTED:
+    def _assembly(self, path: str, monk: dict) -> dict:
+        if monk["verdict"] != ACCEPTED:
             return {"verdict": SKIPPED}
         return report([self.monk, "asm", "--json", path])[1]
 

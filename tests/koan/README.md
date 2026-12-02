@@ -1,6 +1,6 @@
 # koan test corpus
 
-Texts that both koan parsers read, `monk-ir` in Rust (pmatos/funk#9) and the Lean spec's
+Texts that both koan parsers read, `monk_ir` in Mojo (pmatos/funk#9) and the Lean spec's
 parser through `koan-ref` (pmatos/funk#10), and the tests that the differential harness
 runs on them (pmatos/funk#13). The format is decided in
 [ADR-2026-10-30-2050](../../docs/adrs/2026-10-30-2050-koan-test-corpus-format.md),
@@ -166,7 +166,7 @@ locs {
 
 - `scripts/check-harness.sh`, the differential harness and the
   `koan-harness` hook, runs everything above, and checks that both tools
-  accept every module of the Rust generator.
+  accept every module of monk's generator.
 - `scripts/harness/fuzz_to_corpus.py` adds an input that crashed a fuzzer,
   once the bug is fixed
   ([testing-and-harness-generated.md](../../docs/decisions/testing-and-harness-generated.md#fuzzing)).
@@ -174,8 +174,8 @@ locs {
   coverage matrix from the tests, an index and a page for each side, and
   fails when a committed page is stale or a cell has no test. Run it with `--write` after changing a
   test.
-- `crates/monk-ir/tests/corpus.rs` checks the canonical and non-canonical
-  texts in Rust, those of `llvm/` among the canonical ones.
+- `tests/mojo/test_corpus.mojo` checks the canonical and non-canonical
+  texts in Mojo, those of `llvm/` among the canonical ones.
 - `scripts/check-koan-ref.sh test` checks them, `llvm/` too, with `koan-ref fmt`,
   and that `koan-ref validate` accepts each one. It also runs functions of
   `add.koan`, `locations.koan`, `names.koan`, `results.koan`, `seven.koan`,
@@ -184,7 +184,7 @@ locs {
   `scripts/check-koan-ref-run.sh`, which it calls
   ([koan-ref-command-line.md](../../docs/decisions/koan-ref-command-line.md#koan-ref-run)).
   Editing one of those files means updating that table.
-  `scripts/check-koan-ref.sh round-trip` has Lean reprint what Rust prints from
+  `scripts/check-koan-ref.sh round-trip` has Lean reprint what monk prints from
   them, byte for byte
   ([testing-and-harness.md](../../docs/decisions/testing-and-harness.md#lean-tests-and-the-checks-of-koan-ref)).
 

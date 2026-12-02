@@ -1,11 +1,7 @@
-"""Tests for scripts/suite_summary.py, and for how scripts/check-rust.sh
-calls it, against fake cargo and rustc. Run: python scripts/test_suite_summary.py
-"""
+"""Tests for scripts/suite_summary.py. Run: python scripts/test_suite_summary.py"""
 
 import io
 import os
-import re
-import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -13,7 +9,6 @@ from pathlib import Path
 from unittest import mock
 
 from suite_summary import (
-    cargo_test,
     harness,
     lean_counts,
     main,
@@ -21,49 +16,16 @@ from suite_summary import (
     strip_lean,
 )
 
-REPO = Path(__file__).resolve().parent.parent
-RUST = re.search(
-    r'^channel = "(.*)"$', (REPO / "rust-toolchain.toml").read_text(), re.MULTILINE
-)[1]
-
-CARGO = """\
-running 3 tests
-test a ... ok
-test b ... ignored
-test c ... ok
-
-test result: \x1b[32mok\x1b[0m. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
-
-running 2 tests
-test d ... FAILED
-test e ... ok
-
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-   Doc-tests monk_ir
-
-running 1 test
-test src/lib.rs - f (line 3) ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
-"""
-
-
 MOJO = """\
 Running 3 tests for tests/mojo/test_cli.mojo
     pass [ 0.005 ] a
 --------
-Summary [ 0.026 ] 3 tests run: 3 passed , 0 failed , 0 skipped
+Summary [ 0.026 ] 3 tests run: \x1b[32m3 passed\x1b[0m , 0 failed , 0 skipped
 Running 2 tests for tests/mojo/test_streams.mojo
     FAIL [ 0.003 ] b
 --------
 Summary [ 1.728 ] 2 tests run: 1 passed , 1 failed , 0 skipped
 """
-
-
-def tool(path: Path, body: str) -> None:
-    path.write_text("#!/usr/bin/env bash\n" + body, encoding="utf-8")
-    path.chmod(0o755)
 
 
 class Summary(unittest.TestCase):
@@ -80,34 +42,6 @@ class Summary(unittest.TestCase):
             status = main(list(args))
         return status, out.getvalue()
 
-    def test_cargo_test_sums_every_target(self):
-        self.assertEqual(cargo_test(CARGO), [3, 5, 4, 1, 1])
-        self.assertIsNone(cargo_test("error[E0425]: cannot find value `x`\n"))
-
-    def test_cargo_test_writes_the_summary_and_the_log(self):
-        log = self.tmp / "cargo.log"
-        log.write_text(CARGO, encoding="utf-8")
-        status, out = self.run_main("cargo-test", str(log), "101")
-        self.assertEqual(status, 0)
-        self.assertIn(
-            "Rust tests (cargo test): 3 test runs, 5 tests run, 4 passed,"
-            " 1 failed, 1 ignored\n",
-            out,
-        )
-        text = self.summary.read_text(encoding="utf-8")
-        self.assertIn("### Rust tests (cargo test)\n", text)
-        self.assertIn("| Test runs | Tests run | Passed | Failed | Ignored |", text)
-        self.assertIn("| 3 | 5 | 4 | 1 | 1 |", text)
-        self.assertIn("cargo test exited with status 101.", text)
-
-    def test_a_passing_run_without_counts_fails(self):
-        log = self.tmp / "cargo.log"
-        log.write_text("nothing\n", encoding="utf-8")
-        self.assertEqual(self.run_main("cargo-test", str(log), "0")[0], 1)
-        status, out = self.run_main("cargo-test", str(log), "101")
-        self.assertEqual(status, 0)
-        self.assertIn("cargo test exited with status 101.", out)
-
     def test_mojo_test_sums_every_file(self):
         self.assertEqual(mojo_test(MOJO), [2, 5, 4, 1, 0])
         self.assertIsNone(mojo_test("error: use of unknown declaration\n"))
@@ -122,8 +56,18 @@ class Summary(unittest.TestCase):
             out,
         )
         self.assertIn("The Mojo tests exited with status 1.", out)
+        text = self.summary.read_text(encoding="utf-8")
+        self.assertIn("### Mojo tests\n", text)
+        self.assertIn("| Test files | Tests run | Passed | Failed | Skipped |", text)
+        self.assertIn("| 2 | 5 | 4 | 1 | 0 |", text)
+
+    def test_a_passing_run_without_counts_fails(self):
+        log = self.tmp / "mojo.log"
         log.write_text("nothing\n", encoding="utf-8")
         self.assertEqual(self.run_main("mojo-test", str(log), "0")[0], 1)
+        status, out = self.run_main("mojo-test", str(log), "1")
+        self.assertEqual(status, 0)
+        self.assertIn("The Mojo tests exited with status 1.", out)
 
     def test_strip_lean_blanks_comments_and_literals(self):
         src = (
@@ -208,58 +152,6 @@ class Summary(unittest.TestCase):
             self.assertEqual(main(["counts", "Title"]), 2)
             self.assertEqual(main(["lean"]), 2)
         self.assertFalse(self.summary.exists())
-
-
-class CheckRust(unittest.TestCase):
-    """check-rust.sh test writes the counts only when GITHUB_STEP_SUMMARY is
-    set, and exits with cargo's status either way."""
-
-    def setUp(self):
-        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.bin = self.tmp / "bin"
-        self.bin.mkdir()
-        (self.tmp / "out.txt").write_text(CARGO, encoding="utf-8")
-        tool(
-            self.bin / "cargo",
-            f'if [[ $1 == --version ]]; then echo "cargo {RUST} (fake)"; exit; fi\n'
-            'echo "$*" >>"$LOG/cargo"\ncat "$LOG/out.txt"\nexit "$STATUS"\n',
-        )
-        tool(self.bin / "rustc", f'echo "rustc {RUST} (fake)"\n')
-
-    def run_script(self, status: int, summary: Path | None):
-        env = {k: v for k, v in os.environ.items() if k != "GITHUB_STEP_SUMMARY"}
-        env.update(LOG=str(self.tmp), STATUS=str(status))
-        env["PATH"] = f"{self.bin}:{env['PATH']}"
-        if summary is not None:
-            env["GITHUB_STEP_SUMMARY"] = str(summary)
-        return subprocess.run(
-            ["bash", str(REPO / "scripts" / "check-rust.sh"), "test"],
-            check=False,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-
-    def test_in_ci_the_counts_go_to_the_summary(self):
-        summary = self.tmp / "summary.md"
-        for status in (0, 101):
-            done = self.run_script(status, summary)
-            self.assertEqual(done.returncode, status, done.stderr)
-            self.assertIn("test d ... FAILED\n", done.stdout)
-            self.assertIn("Rust tests (cargo test): 3 test runs,", done.stdout)
-        text = summary.read_text(encoding="utf-8")
-        self.assertEqual(text.count("| 3 | 5 | 4 | 1 | 1 |"), 2)
-        self.assertEqual(text.count("cargo test exited with status 101."), 1)
-        calls = (self.tmp / "cargo").read_text().splitlines()
-        self.assertEqual(calls, ["test --workspace --locked"] * 2)
-
-    def test_locally_it_runs_cargo_test_alone(self):
-        for status in (0, 101):
-            done = self.run_script(status, None)
-            self.assertEqual(done.returncode, status, done.stderr)
-            self.assertEqual(done.stdout, CARGO)
-        self.assertEqual(list(self.tmp.glob("*.md")), [])
 
 
 if __name__ == "__main__":
