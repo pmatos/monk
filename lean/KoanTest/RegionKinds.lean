@@ -2,7 +2,7 @@ import KoanTest.Mixed
 import KoanTest.Bit
 
 /-!
-Region kinds that a dialect registers (#230). A test dialect named `toy`
+Region kinds that a dialect registers (pmatos/funk#230). A test dialect named `toy`
 registers the kind `toy.graph`, whose rule asks that a region hold exactly
 one block, and has two ops: `toy.run`, which owns one region of the kind
 `toy.graph`, and `toy.free`, which owns one region of the kind `toy.free`,

@@ -2,7 +2,7 @@ import KoanTest.Parse
 import KoanTest.Mixed
 
 /-!
-Tests of #105's theorem, `parse_wellFormed`: every module that the parser
+Tests of pmatos/funk#105's theorem, `parse_wellFormed`: every module that the parser
 gives is well formed, so its printed form reads back as it
 (`parse_print_of_parse`), and printing what the parser reads is
 idempotent. The texts below are ones that the printer did not write: they

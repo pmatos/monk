@@ -10,7 +10,7 @@ least one goes on by a first move (`TCfg.exh_succ`):
 * an op that runs by its own rule, or a call of an external declaration,
   with one of its outcomes, or a call that enters its callee whose path
   runs out of fuel: a move of one step of fuel, or of two when the rule of
-  the call's op picks its callee (#235), after which the rest runs out of
+  the call's op picks its callee (#48), after which the rest runs out of
   fuel at as many steps fewer;
 * or a call whose callee returns: the configuration's first op calls a
   function of the module (`TCfg.Calls`), after the steps and acts of the
@@ -45,7 +45,7 @@ variable [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
 `M`, which it enters at the ops `body` with the environment `genv`, after
 `δ` steps of fuel of its own and the acts `t₀`, from the traced state `s₁`:
 none and from the configuration's state when the op names its callee, the
-step and acts of the rule that picks it otherwise (#235). -/
+step and acts of the rule that picks it otherwise (#48). -/
 def TCfg.Calls (M : Module d) (c : TCfg d Mem unit) (δ : Nat) (t₀ : List (Step A))
     (s₁ : TraceState Mem unit) (g : Func d) (body : List (Operation d)) (genv : Env d) : Prop :=
   ∃ o os, c.os = o :: os ∧ o.ownsCoreRegion = false ∧ isTerminator o.op = false ∧

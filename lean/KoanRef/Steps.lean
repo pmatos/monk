@@ -11,7 +11,7 @@ state layer over the tree of choices.
   the run does after the step through `afterExit`, `afterDenote`, `callAt`
   or `afterPick`, the spec's computation of the rest of the run after a
   terminator exits, after an op gives its results, at a call of a symbol on
-  some arguments, and after an op's rule picks its callee (#235); and
+  some arguments, and after an op's rule picks its callee (#48); and
   `callAt` through `afterExt` and `afterCall`, after an external call gives
   its values and after a callee returns.
 * A run depends on its environment only through what the environment

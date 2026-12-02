@@ -98,7 +98,7 @@ included. No budget is asked, whatever the parameter types of $`g`,
 pointers included, and whatever $`b` does to the memories: every core op
 has finitely many outcomes, so
 {ref "The-koan-specification--Memory--Congruence-in-the-callee-with-ops-of-finitely-many-outcomes"}[congruence with ops of finitely many outcomes]
-applies (#214). So every function of $`M` whose symbol is not $`s`, a caller
+applies (pmatos/funk#214). So every function of $`M` whose symbol is not $`s`, a caller
 of $`g` or not, is refined with memory by itself in $`M[s \leftarrow b]`.
 :::
 
@@ -121,8 +121,8 @@ parameter types of $`g`, pointers included. Since $`g` reaches no memory
 in either module, its
 {ref "The-koan-specification--Memory--Congruence-in-a-callee-that-touches-no-memory"}[runs from given memories are its runs with memory],
 so the hypothesis gives refinement from given memories and the theorem
-above applies (#214). Until #214 this form asked that $`g` have no pointer
-parameter, as the human ruled on #373 (2026-11-13). A core function
+above applies (pmatos/funk#214). Until pmatos/funk#214 this form asked that $`g` have no pointer
+parameter, as the human ruled on pmatos/funk#373 (2026-11-13). A core function
 reaches no memory when no function in its reach has an
 $`\mathsf{alloca}`, a load, a store, a copy, a move or a fill, the core
 ops that touch memory. Its hypothesis is refinement with memory, from the

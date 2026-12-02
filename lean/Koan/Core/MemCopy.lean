@@ -4,7 +4,7 @@ import Koan.Execution.MemoryCopyLaws
 /-!
 # Copy and move rules
 
-This section gives `memCopy` its rule (#234; ADR-2026-11-09-1551). A copy,
+This section gives `memCopy` its rule (pmatos/funk#234; ADR-2026-11-09-1551). A copy,
 written `memcpy`, and a move, written `memmove`, carry `len` units of the
 memory `N` from the source pointer to the destination pointer, both of
 `ptr<N>`, where `len` is the unsigned value of an `iW`. Each unit comes
@@ -13,7 +13,7 @@ pointer keeps its provenance. The rule takes the length first:
 
 * a length of 0 does nothing and gives no result, whatever the pointers
   are, poison, dangling or without provenance included (the human's
-  ruling of 2026-11-18 on #234, Q1);
+  ruling of 2026-11-18 on pmatos/funk#234, Q1);
 * otherwise a poison pointer is immediate UB: a pointer with no
   provenance in its place faults, so the UB is the op's own rule (the
   section on poison obligations with memory);
@@ -22,7 +22,7 @@ pointer keeps its provenance. The rule takes the length first:
   pointers with no provenance lie in no allocation, so their ranges never
   overlap, and the copy of units faults through them.
   Equal ranges are allowed, and so are disjoint ones (the human's ruling
-  of 2026-11-18 on #234, Q2). A move allows any overlap;
+  of 2026-11-18 on pmatos/funk#234, Q2). A move allows any overlap;
 * otherwise it is the copy of units of the section on copies of units in
   the state layer: a load of `len` units through the source, then a store
   of them through the destination, each an access aligned to one unit, so

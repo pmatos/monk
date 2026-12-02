@@ -2,7 +2,7 @@ import KoanTest.Run
 import KoanTest.TraceDialect
 
 /-!
-Tests of the external-call rule (#239, the human's rulings Q1 and Q2 of
+Tests of the external-call rule (#51, the human's rulings Q1 and Q2 of
 2026-11-21): which declarations accept a call, exactly or as a variadic
 prefix; `koan-ref run` on a call to a declaration, which is UB in the layers
 with no world, and stuck when no declaration of the call's types names the

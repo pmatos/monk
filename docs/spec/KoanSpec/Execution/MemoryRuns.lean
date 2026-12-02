@@ -119,7 +119,7 @@ of the run's table. A run of a module gives each memory its entry in the
 module's data layout, and each op the items of the module's own table, as
 `koan-ref`'s modes do. An observer sees what
 it returns, not the memories it ends with,
-until observations at the end of a run are designed (#233). So the runs
+until observations at the end of a run are designed (pmatos/funk#233). So the runs
 with memory of a function are runs in the sense of the
 {ref "The-koan-specification--Execution--Outcomes-and-behaviours"}[outcomes],
 and refinement, fuel monotonicity and progress speak of them.

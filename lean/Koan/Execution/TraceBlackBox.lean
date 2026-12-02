@@ -23,7 +23,7 @@ counterpart, in a traced layer of marked traces.
   both modules, or a traced black box, and the source declares each symbol
   that the target declares, so that a call to a declaration in the target
   is one in the source, and the target can call each symbol that the
-  source can, so that a monotone rule that picks a callee (#235) picks in
+  source can, so that a monotone rule that picks a callee (#48) picks in
   the source the symbol it picks in the target, or is UB
   (`TraceCallsRefined`).
 * _Allowed at some budget._ The two runs do not go in step: a black box's
@@ -266,7 +266,7 @@ variable (A Mem unit) in
 `M` does: each symbol names the same function in both, or a traced black
 box, and the source declares each symbol that the target declares, for the
 same types; and the target can call, for given types, each symbol that the
-source can, so that a rule that picks a callee (#235) may pick in the
+source can, so that a rule that picks a callee (#48) may pick in the
 target what it picks in the source. -/
 def TraceCallsRefined (M M' : Module d) : Prop :=
   (∀ s, M'.func? s = M.func? s ∨

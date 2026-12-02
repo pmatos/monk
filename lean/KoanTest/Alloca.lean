@@ -67,7 +67,7 @@ def twice : Option (Pointer × Pointer × Mems) := do
 
 -- The natural alignment of `iN` in memory 0 is the least power of two that
 -- is at least its units: 1 for `i1` and `i8`, 4 for `i24` and `i32`, 8 for
--- `i64` and 16 for `i128` (the human's ruling of 2026-11-14 on #378).
+-- `i64` and 16 for `i128` (the human's ruling of 2026-11-14 on pmatos/funk#378).
 #guard [1, 8, 24, 32, 64, 128].map (fun w =>
     (alloca .stack (.int w) 1 none 0 Memories.empty.enter).map fun r => shapes r.2 0) ==
   ([(1, 1), (1, 1), (3, 4), (4, 4), (8, 8), (16, 16)] : List (Nat × Nat)).map fun (u, a) =>

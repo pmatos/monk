@@ -1,9 +1,9 @@
 import Koan
 
 /-!
-Tests of the core's traced external-call rule (#239, stage 3b-2a): what a
+Tests of the core's traced external-call rule (#51, stage 3b-2a): what a
 call lets escape and in which order, how the world's reply is read back,
-and the examples of the human's rulings Q4 and Q6 on #239, under which the
+and the examples of the human's rulings Q4 and Q6 on #51, under which the
 rule is monotone only when both calls let escape the same allocations, in
 the same order.
 -/
@@ -161,7 +161,7 @@ example {s s' : TraceState Nat w} (hS : s ⊑ s') (hs : s.escaped = []) :
 /-! # It fits the traced layer -/
 
 /-- The rule, for the names `ρ` that a run gives the core's memories, is an
-external-call rule of the core's traced layer, as #239's next stage
+external-call rule of the core's traced layer, as #51's next stage
 installs it. -/
 example {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem CoreDialect → N) :
     DialectExtCall CoreDialect (TraceM (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay))) :=

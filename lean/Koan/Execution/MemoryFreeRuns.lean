@@ -11,7 +11,7 @@ the new callee from any memories runs out of fuel unless it diverges (the
 section on replacing a callee, with memory). A callee whose effects include
 no memory read, write or allocation needs none: its runs do not depend on
 the memories, so finitely many argument vectors give the budget, as they do
-for runs in the set monad. The human ruled so on #373 on 2026-11-13
+for runs in the set monad. The human ruled so on pmatos/funk#373 on 2026-11-13
 (`docs/decisions/semantics-refinement.md#refinement-with-memory`). Since
 [#214](https://github.com/pmatos/funk/issues/214), no budget is needed when
 every op has finitely many outcomes (the section on congruence in the

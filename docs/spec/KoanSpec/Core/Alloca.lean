@@ -28,7 +28,7 @@ $$`\mathrm{units}_{e,p}(\mathsf{i}W) = \lceil W / u_e \rceil \qquad \mathrm{unit
 where $`u_e` is the entry's unit width. For an integer or a float type it
 is the number of units that its
 {ref "The-koan-specification--Memory--The-core___s-values-in-memory"}[encoding]
-writes: a float takes the units of the integer of its width (#264).
+writes: a float takes the units of the integer of its width (pmatos/funk#264).
 :::
 
 :::readable Koan.Core.Ty.naturalAlign Koan.Core.Ty.naturalAlign_int Koan.Core.Ty.naturalAlign_float (pin := Koan.MemLayout.intAlign) (fingerprint := "15119272777342655932")
@@ -37,11 +37,11 @@ the type $`t` in the memory of the entry $`e` is the least power of two
 that is at least $`\mathrm{units}_{e,p}(t)`. For $`\mathsf{i}W` it is the
 natural alignment that the
 {ref "The-koan-specification--Abstract-syntax--Data-layouts"}[data layout]
-gives the integer, as the human ruled on 2026-11-14 (#378): in memory 0,
+gives the integer, as the human ruled on 2026-11-14 (pmatos/funk#378): in memory 0,
 $`\mathsf{i32}` is aligned to 4 units. For
 $`\mathsf{float}\langle e',m \rangle` it is that of
 $`\mathsf{i}(1+e'+m)`, the natural alignment of the float's size, as the
-human ruled on 2026-11-15 (#397): in memory 0, $`\mathsf{f16}` and
+human ruled on 2026-11-15 (pmatos/funk#397): in memory 0, $`\mathsf{f16}` and
 $`\mathsf{bf16}` are aligned to 2 units, $`\mathsf{f32}` to 4,
 $`\mathsf{f64}` to 8 and $`\mathsf{f128}` to 16.
 :::
@@ -81,7 +81,7 @@ which frees it when its call returns
 ({ref "The-koan-specification--Memory--The-memories-of-a-run"}[the memories of a run]).
 
 The count $`c`, and so $`n`, has no bound, as the human ruled on
-2026-11-14 (#382): an allocation larger than a machine holds is a resource
+2026-11-14 (pmatos/funk#382): an allocation larger than a machine holds is a resource
 error of the run, as a deep recursion is, and not a rule of the spec.
 :::
 

@@ -2,7 +2,7 @@ import KoanTest.TraceCallDialect
 
 /-!
 The callee of the tests of divergence across a replaced callee (stage 3c-2 of
-#233): `@g` of `KoanTest.TraceCallDialect`, which takes a step to `skip`, then
+pmatos/funk#233): `@g` of `KoanTest.TraceCallDialect`, which takes a step to `skip`, then
 returns, is refined by its new body, which returns at once, one step fewer.
 From every traced state, the new `@g` only returns, with no value, in the
 traced state it started from, after no act; the old one returns the same at

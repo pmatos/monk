@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #15's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
+Tests of pmatos/funk#15's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
 writes: `and`, `or`, `xor`, `shl`, `lshr` and `ashr` at `i1`, `i7`, `i8`,
 `i33`, `i64`, `i128` and the widest type, on the boundary values `0`, `1`,
 all ones (`-1`), the signed minimum and the signed maximum, and the shift
@@ -98,7 +98,7 @@ amount whose top bit is set, such as `-1`. -/
 
 /-! # Poison
 
-`runIn` takes `poison` as an argument, as `koan-ref run` does (#123). -/
+`runIn` takes `poison` as an argument, as `koan-ref run` does (pmatos/funk#123). -/
 
 -- A poison operand, in either place, gives poison.
 #guard ["and", "or", "xor", "shl", "lshr", "ashr"].all fun op =>

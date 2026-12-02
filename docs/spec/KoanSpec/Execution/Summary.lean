@@ -47,7 +47,7 @@ place $`o` _calls_ $`s`, $`\mathrm{call}(o) = s`, when it is not a
 terminator and its dialect gives it the callee $`\mathsf{fixed}~s`: the
 interpreter runs a terminator by its exit, whatever its callee. It _picks_
 its callee when it is not a terminator and its callee is
-$`\mathsf{picked}`: its rule names the callee only when it runs (#235). The function of a symbol
+$`\mathsf{picked}`: its rule names the callee only when it runs (#48). The function of a symbol
 table $`t` that $`s` names, $`t(s)`, is its first function with that
 symbol, as the interpreter finds a callee.
 :::

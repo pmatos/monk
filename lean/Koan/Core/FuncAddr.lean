@@ -5,9 +5,9 @@ import Koan.Execution.RunItems
 /-!
 # Function address rules
 
-This section gives `funcAddr` its rule (#235). A function's address is an
+This section gives `funcAddr` its rule (#48). A function's address is an
 allocation of the kind `function` (the human's ruling of 2026-11-19 on
-#235, Q1): a run starts with one allocation for each function of its
+#48, Q1): a run starts with one allocation for each function of its
 function's table, in memory 0, live for the whole run, with no units, and
 in memory 0 the functions take the ids after the globals of that memory,
 in the table's order (the section on the memories a run starts with). The

@@ -45,7 +45,7 @@ marked trace $`t` with $`F` steps of fuel:
 In the last three, the op calls the symbol after the marked trace $`t_0`
 and $`\delta` steps of fuel: with $`t_0` empty and $`\delta = 0` when it
 names its callee, and after its rule's trace and $`\delta = 1` when the rule
-picks it (#235); the move's marked trace is $`t_0` followed by the call's.
+picks it (#48); the move's marked trace is $`t_0` followed by the call's.
 :::
 
 :::readable Koan.TCfg.exh_zero Koan.Func.TCallsAt.ticks Koan.TCfg.Move.tStep Koan.TCfg.Move.ub Koan.TCfg.Move.callHead (fingerprint := "16199603443164365622")

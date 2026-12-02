@@ -19,7 +19,7 @@ does on them is allowed by what it does on the source's, since every op that
 runs by its own rule is monotone with memory. A call runs its callee in a
 frame, from the memories that its caller reached; a call to an external
 declaration is UB in both, since the source declares each symbol that the
-target does. An op whose callee is picked (#235) calls the same symbol in
+target does. An op whose callee is picked (#48) calls the same symbol in
 both, or the source's rule is UB, when that rule is monotone with memory
 and the target can call each symbol that the source can
 (`Func.MemCallsAt.source`). Each symbol
@@ -192,7 +192,7 @@ variable (Mem unit) in
 does: each symbol names the same function in both, or a black box with
 memory; the source declares each symbol that the target declares, for the
 same types; and the target can call each symbol that the source can, at
-the same types (#235). -/
+the same types (#48). -/
 def MemCallsRefined (M M' : Module d) : Prop :=
   (∀ s, M'.func? s = M.func? s ∨
     ∃ g g', M.func? s = some g ∧ M'.func? s = some g' ∧ MemBlackBox (Mem := Mem) (unit := unit)

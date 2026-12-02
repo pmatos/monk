@@ -9,7 +9,7 @@ import Koan.Memory.Encode
 An op may name an item of its module by its symbol, as `call` names a
 function. The run passes the module's items that ops read to every op's
 rule, beside each memory's layout entry (the human's ruling of 2026-11-16
-on #236, Q1 A). Today these are the aggregates' layouts of the table the
+on pmatos/funk#236, Q1 A). Today these are the aggregates' layouts of the table the
 run's function belongs to, each field placed: its offset, and the units
 from one of its elements to the next.
 
@@ -40,19 +40,19 @@ the table, in the table's order (the section on the memories a run starts
 with). Each lives in the memory of its number for the whole
 run, with the global's alignment, its constness, and its initializer's
 units followed by zeros up to its size (the human's ruling of 2026-11-20 on
-#237, Q1). A function's lives in memory 0 for the whole run, constant,
-aligned to 1, with no units (the human's ruling of 2026-11-19 on #235,
+#49, Q1). A function's lives in memory 0 for the whole run, constant,
+aligned to 1, with no units (the human's ruling of 2026-11-19 on #48,
 Q1). The record gives, for each global's symbol, its memory and its
-allocation's id there, which `globalAddr` reads (#237), and for each
+allocation's id there, which `globalAddr` reads (#49), and for each
 function's symbol its allocation's id in memory 0, which `funcAddr` reads
-(#235). A run holds the globals of its own function's table only (Q3):
+(#48). A run holds the globals of its own function's table only (Q3):
 a nested module's globals are its kernels', as an op of a table names only
 the items of that table.
 
 Every obligation and guarantee over the semantics with memory holds for
 every such record, with no hypothesis on it, so for every address policy.
-So the items that later ops name, such as the address of a function (#235)
-or of a global (#237), are new fields of this record, which the run fills
+So the items that later ops name, such as the address of a function (#48)
+or of a global (#49), are new fields of this record, which the run fills
 from its module, and the statements of those obligations and guarantees
 stay as they are.
 
@@ -90,7 +90,7 @@ structure LayoutPlace where
 data layout numbers `mem`: its kind, its alignment, whether it is
 constant, and its units in a memory whose units are `u` bits wide. A
 global's is one (ADR-2026-11-09-1546), and a function's is another, of the
-kind `function` (the human's ruling of 2026-11-19 on #235, Q1). -/
+kind `function` (the human's ruling of 2026-11-19 on #48, Q1). -/
 structure StartAlloc where
   mem : Nat
   kind : Memory.AllocKind
@@ -170,7 +170,7 @@ def InitPiece.startUnits (l : DataLayout) (gs : List Global) (n u : Nat) :
 whose globals are `gs`, in a module whose data layout is `l`: of the kind
 `global`, in its memory, with its alignment and constness, and its
 initializer's units followed by zeros up to its size (the human's ruling
-of 2026-11-20 on #237, Q1). An initializer longer than the size, which
+of 2026-11-20 on #49, Q1). An initializer longer than the size, which
 validation rejects, is cut to it. -/
 def Global.start (l : DataLayout) (gs : List Global) (g : Global) : StartAlloc :=
   { mem := g.mem, kind := .global, align := g.align, const := g.const,
@@ -179,7 +179,7 @@ def Global.start (l : DataLayout) (gs : List Global) (g : Global) : StartAlloc :
       us.take g.size ++ List.replicate (g.size - us.length) (.bits 0) }
 
 /-- The allocation that a run starts a function with (the human's ruling of
-2026-11-19 on #235, Q1): of the kind `function`, in memory 0, aligned to 1,
+2026-11-19 on #48, Q1): of the kind `function`, in memory 0, aligned to 1,
 constant, and with no units, so that every load and store through its
 address faults. -/
 def funcStart : StartAlloc :=

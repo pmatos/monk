@@ -29,7 +29,7 @@ memories dropped at the end of each path:
 $$`\mathrm{tree}^{\mathrm{mem}}_{M,f}(S_0, \vec{v}, k) = \mathrm{map}_{(r, S) \mapsto r}(\mathrm{run}_{M,f}(\vec{v}, k)(S_0))`
 
 It sees a return as its values; the modes that see each return at its
-end walk the tree that keeps the memories (#233). From
+end walk the tree that keeps the memories (pmatos/funk#233). From
 {ref "The-koan-specification--Memory--The-memories-a-run-starts-with"}[the memories a run starts with], this is the tree
 that the {ref "The-koan-specification--Execution--Exhaustive___-scripted-and-sampled-modes"}[modes]
 walk.

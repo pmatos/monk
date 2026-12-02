@@ -62,5 +62,5 @@ argument vectors of $`t^*`. So the parameter types of a core function with
 no pointer parameter have finitely many argument vectors, which the
 {ref "The-koan-specification--Memory--Congruence-in-a-callee-that-touches-no-memory"}[forms of congruence with finitely many argument vectors]
 ask. {ref "The-koan-specification--Memory--Congruence-in-a-core-callee"}[Congruence in a core callee]
-asks for none (#214).
+asks for none (pmatos/funk#214).
 :::

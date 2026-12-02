@@ -15,8 +15,8 @@ semantics runs each op by its rule with memory, lifted onto the memories of
 the traced state: no op shows an event. An external call is not an op's
 rule: the run hands a call to a declaration to the core's external-call
 rule (`Koan.Execution.ExtCall`), which is to show the event (the human's
-ruling of 2026-11-21 on #239, Q1). That rule is defined
-(`Koan.Core.ExtCallRule`) but not yet installed: until #239's next stage
+ruling of 2026-11-21 on #51, Q1). That rule is defined
+(`Koan.Core.ExtCallRule`) but not yet installed: until #51's next stage
 makes it the core's, the core's external-call rule is its rule with
 memory, UB, lifted, so the core's traced semantics lifts its semantics
 with memory, and its traced runs show no act, let nothing escape, and end
@@ -56,7 +56,7 @@ gives the traced one (`Koan.Execution.TraceLiftFrom`). That step needs the
 lift: once a run can make an external call, its traced semantics no longer
 lifts its semantics with memory, and the bridge no longer applies; the
 hypothesis is then over traced runs from every traced state (the human's
-ruling of 2026-11-21 on #239, Q3).
+ruling of 2026-11-21 on #51, Q3).
 -/
 
 namespace Koan

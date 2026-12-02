@@ -2,7 +2,7 @@ import KoanTest.FloatModel
 
 /-!
 The fused multiply-add of Lean's float model on every triple of inputs at
-`float<2,1>` (#229). `KoanTest.FloatModel` says how the bit patterns read
+`float<2,1>` (pmatos/funk#229). `KoanTest.FloatModel` says how the bit patterns read
 and how the expected results were computed. Each row below is one pair of
 `a` and `b`, in order from `a = 0, b = 0` to `a = 15, b = 15` with `b`
 changing fastest, and its column is `c`.

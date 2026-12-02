@@ -18,7 +18,7 @@ obligations do (`docs/decisions/semantics-interpreter.md#memory-and-progress-wit
 It looks only at what runs by the op's own rule, and speaks only of valid
 op instances, as the poison obligations do. An op with a callee goes on by
 its callee's run, and needs no rule of its own (ADR-2026-10-29-2006). An op
-whose callee is picked (#235) runs its rule that picks first, and the class
+whose callee is picked (#48) runs its rule that picks first, and the class
 asks that rule to have an outcome from any memories too (`MemPickTotal`).
 
 It holds as the obligation on may-UB does:
@@ -105,7 +105,7 @@ def MemTotal (op : d.Op) : Prop :=
   ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems),
     OwnRuleHas lay ρ L HasOutcome op
 
-/-- Total with memory, for the rule that picks a callee (#235): wherever a
+/-- Total with memory, for the rule that picks a callee (#48): wherever a
 run names the dialect's memories, on every operand vector and whatever the
 run says it can call, the rule has an outcome from any memories. -/
 def MemPickTotal (op : d.Op) : Prop :=

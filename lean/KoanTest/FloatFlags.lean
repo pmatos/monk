@@ -2,7 +2,7 @@ import KoanTest.FloatArith
 import KoanTest.ValidateOps
 
 /-!
-Tests of #242's fast-math flags on `KoanRef.runBytes`, which computes what
+Tests of pmatos/funk#242's fast-math flags on `KoanRef.runBytes`, which computes what
 `koan-ref run` writes, and on the validation check (ADR-2026-11-09-1549):
 `nnan` and `ninf` make a NaN or an infinite operand or result poison,
 with no choice made; `nsz` makes a zero result either zero; and

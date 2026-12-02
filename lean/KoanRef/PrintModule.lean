@@ -9,7 +9,7 @@ and cubic in the depth of regions. `printModule` keeps what is left to
 print on an explicit stack of frames and appends each piece of text to one
 accumulator: it takes no stack per level and runs in time linear in the
 text it writes, apart from the digits of long integers, which
-`printDecimal` writes (#41). Nested modules are frames too, so it takes no
+`printDecimal` writes (pmatos/funk#41). Nested modules are frames too, so it takes no
 stack per level of them either. The theorem `print_eq_printModule` proves the
 two equal, and `@[csimp]` makes Lean compile every later call of
 `Module.print` as a call of `printModule` (ADR-2026-10-30-1450).
@@ -185,7 +185,7 @@ decreasing_by
     omega
 
 /-- A module in text: `Module.print`, with no stack per level of regions
-and in linear time apart from long integers (#41). -/
+and in linear time apart from long integers (pmatos/funk#41). -/
 def printModule (m : Module d) : String :=
   printFrames (printDialects 0 m.dialects ++ printLayout m.layout)
     [.items 0 m.items, .str m.locs.print]

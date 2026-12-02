@@ -1,9 +1,9 @@
 import KoanTest.RefineCallsFrom
 
 /-!
-Tests of the core's traced runs (#233, stage 3a), and the axioms of their
+Tests of the core's traced runs (pmatos/funk#233, stage 3a), and the axioms of their
 proofs. No core op shows an event, and no run makes an external call yet
-(#239), so its traced semantics lifts its semantics with memory:
+(#51), so its traced semantics lifts its semantics with memory:
 
 * the traced behaviour of `@fact` is its behaviour with memory, each return
   seen at its end, with an empty trace;

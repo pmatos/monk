@@ -37,8 +37,8 @@ its own rule, a terminator or an op with no callee, wherever a run names
 the dialect's memories, gives no allocation of a memory $`x` an address and
 counts no integer turned back into a pointer of $`x`, for every $`x` in
 which it does not declare an allocation. Exposing counts as allocating in
-its memory (the human's ruling of 2026-11-20 on #232, question B), and
-so does the count (the human's ruling of 2026-11-21 on #232).
+its memory (the human's ruling of 2026-11-20 on pmatos/funk#232, question B), and
+so does the count (the human's ruling of 2026-11-21 on pmatos/funk#232).
 :::
 
 :::readable Koan.OwnRuleHas.addrs Koan.OwnRuleHas.keeps Koan.LawfulDialectAddresses.ofKeeps (fingerprint := "3522774975046974347")

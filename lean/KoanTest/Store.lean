@@ -11,8 +11,8 @@ the low units, in the memory's byte order; a wider load past what was
 stored reads the poison of fresh memory; and a store of poison makes its
 units poison. A poison pointer, an access out of bounds, to a freed
 allocation, through a pointer with no provenance, or misaligned at some
-address its block may get, is UB (the human's rulings of 2026-11-11 on #231
-and of 2026-11-14 on #388). Then the axioms of the obligations that `store`
+address its block may get, is UB (the human's rulings of 2026-11-11 on pmatos/funk#231
+and of 2026-11-14 on pmatos/funk#388). Then the axioms of the obligations that `store`
 meets with memory, and of the rejection of a store declared without a
 write.
 -/

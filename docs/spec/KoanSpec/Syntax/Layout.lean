@@ -33,7 +33,7 @@ $`\mathsf{little}` puts the least significant unit first, at the lowest
 offset, and $`\mathsf{big}` the most significant. The byte order is a
 parameter of how values are stored in units. M1 admits only
 $`\mathsf{little}`: validation rejects a memory whose order is
-$`\mathsf{big}` (the human's ruling of 2026-11-11 on #231).
+$`\mathsf{big}` (the human's ruling of 2026-11-11 on pmatos/funk#231).
 :::
 
 :::readable Koan.MemLayout (pin := Koan.MemLayout.attr) (fingerprint := "18210862122822304723")
@@ -132,7 +132,7 @@ $`e`, its width over the unit's, rounded up; a pointer takes the units of
 its width $`p`. The integer type $`\mathsf{i}N` takes $`N` bits, as many
 units as its encoding writes, and its natural alignment is the least power
 of two that is at least that number of units, as for pointers (the human's
-ruling of 2026-11-14 on #378). So in memory 0, whose unit is 8 bits,
+ruling of 2026-11-14 on pmatos/funk#378). So in memory 0, whose unit is 8 bits,
 $`\mathsf{i1}` and $`\mathsf{i8}` have the natural alignment 1,
 $`\mathsf{i24}` and $`\mathsf{i32}` 4, $`\mathsf{i64}` 8 and
 $`\mathsf{i128}` 16.

@@ -3,7 +3,7 @@ import KoanTest.TraceArgs
 /-!
 Tests of refined arguments over the traced runs of a dialect with events,
 divergence included (ADR-2026-11-09-1540, the human's ruling of 2026-11-20
-on #233):
+on pmatos/funk#233):
 
 * the toy emit dialect of `KoanTest.TraceDialect` has ops of finitely many
   outcomes, given the world's answers: the answer stream fixes `emit`'s

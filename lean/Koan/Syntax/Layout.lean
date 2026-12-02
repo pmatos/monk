@@ -144,7 +144,7 @@ def MemLayout.bitsUnits (e : MemLayout) (w : Nat) : Nat := (w + e.unit - 1) / e.
 /-- The natural alignment of the integer type `iN`, `N = w`, in the memory,
 in units: the least power of two that is at least the units it takes, as
 for pointers. In memory 0, `i8` has 1, `i24` 4, `i32` 4, `i64` 8 and
-`i128` 16 (the human's ruling of 2026-11-14 on #378). -/
+`i128` 16 (the human's ruling of 2026-11-14 on pmatos/funk#378). -/
 def MemLayout.intAlign (e : MemLayout) (w : Nat) : Nat := (e.bitsUnits w).nextPowerOfTwo
 
 /-- A pointer takes the units of its width. -/

@@ -217,7 +217,7 @@ def readArg : (t : Core.Ty) → String → Except String ⟦t⟧
 
 /-- One argument for each type of `ts`. It reads them in a loop of tail
 calls, with the values read so far in `acc`, the last first, so it takes no
-stack per argument (#405). -/
+stack per argument (pmatos/funk#405). -/
 def readArgs (ts : List Core.Ty) (as : List String) : Except String (HVector toType ts) :=
   go ts as [] rfl
 where

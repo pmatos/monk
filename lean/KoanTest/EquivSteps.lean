@@ -1,7 +1,7 @@
 import Koan
 
 /-!
-The unfolding lemmas of the equivalence experiment of #282, which
+The unfolding lemmas of the equivalence experiment of #62, which
 `KoanTest.Equiv` and `KoanTest.EquivNsw` use. They turn a question about the
 behaviour of two functions into a question about the values they return,
 which a bitvector tactic can then answer.

@@ -17,7 +17,7 @@ from its first op, from a given traced state:
   leaves the frame. When the callee returns, the caller goes on, with the
   steps that the callee leaves, from the traced state that the callee's
   return ends with, after the acts the callee showed. An op whose callee is
-  picked (#235) first runs the rule that picks it, which may hit UB, and
+  picked (#48) first runs the rule that picks it, which may hit UB, and
   then calls the symbol it picks, after the rule's acts and one more step;
   with no step left for the call, it runs out of fuel after those acts.
 * A run with no fuel runs out of fuel, and a block with no op left is

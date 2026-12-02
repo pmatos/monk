@@ -6,7 +6,7 @@ import Koan.Execution.TracePaths
 The run of ops in the traced layer, from a traced state, and the run of a
 callee's ops in a call's frame (`Func.traceOps`, `Func.traceCall`); the call
 that an op makes, to the callee it names or to the one its rule picks
-(`Func.TCallsAt`, #235); and every way in which a path of a run of ops goes
+(`Func.TCallsAt`, #48); and every way in which a path of a run of ops goes
 on from its first op (`Func.TStepPath`). `Koan.Execution.TraceStepPaths`
 proves that these are the paths of the run.
 -/
@@ -55,7 +55,7 @@ of the types `ts`, with `n'` steps left for the call, from the traced state
 `s₁`, after the acts `t₀`: a callee that `o` names, on its operands, from
 `s`, with the steps that `o` leaves, after no act; or one that its rule
 picks, on its operands but the first, from the traced state the rule ends
-with, after the acts it shows and one more step, the call's (#235). -/
+with, after the acts it shows and one more step, the call's (#48). -/
 inductive Func.TCallsAt (M : Module d) (o : Operation d) (args : HVector toType (sig o.op))
     (s : TraceState Mem unit) :
     Nat → Name → (ts : List d.Ty) → HVector toType ts → Nat → List B → TraceState Mem unit → Prop

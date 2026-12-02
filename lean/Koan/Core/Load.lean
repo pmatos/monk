@@ -3,7 +3,7 @@ import Koan.Core.Alloca
 /-!
 # Load rules
 
-This section gives `load` its rule (#231). `load` loads a value of `iW`
+This section gives `load` its rule (pmatos/funk#231). `load` loads a value of `iW`
 through a pointer of `ptr<N>`, from the memory `N`:
 
 * a poison pointer is immediate UB. Some defined pointer in its place
@@ -21,7 +21,7 @@ through a pointer of `ptr<N>`, from the memory `N`:
   number, cut to `W` bits, so the bits past `W` in the last unit are
   ignored, and any poison unit or pointer fragment among them gives poison.
   So a load from fresh memory gives poison, and so does a punned load of a
-  pointer's units (the human's rulings of 2026-11-11 on #231).
+  pointer's units (the human's rulings of 2026-11-11 on pmatos/funk#231).
 
 The ordering does not change the rule: M1's validation accepts only
 `nonatomic`. The rule needs the memory effect and the layout entry of the

@@ -44,7 +44,7 @@ it gives six operations of the memory model, each on a named memory:
 The alignment of a load or a store is the op's promise that its address
 is a multiple of $`\alpha`. A load or a store that faults, misaligned
 included, is immediate UB (ADR-2026-11-09-1542; the human's ruling of
-2026-11-11 on #231). An exposure when no address may be given is immediate UB too
-(the human's ruling of 2026-11-18 on #232, Q5). Turning an integer back
+2026-11-11 on pmatos/funk#231). An exposure when no address may be given is immediate UB too
+(the human's ruling of 2026-11-18 on pmatos/funk#232, Q5). Turning an integer back
 into a pointer never fails.
 :::

@@ -2,7 +2,7 @@ import KoanTest.Validate
 
 /-!
 Tests of the check of a location table at 1,000,000 entries, and of a fused
-location of 1,000,000 references (#136). Through `KoanTest.Validate`, this
+location of 1,000,000 references (pmatos/funk#136). Through `KoanTest.Validate`, this
 module imports `KoanRef.Fast`, as `koan-ref` does, so `LocTable.problems` runs
 as `KoanRef.locTableProblems`, which takes no stack per entry or reference.
 Most checks have errors at the start, in the middle and at the end: a

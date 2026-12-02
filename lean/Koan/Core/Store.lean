@@ -3,7 +3,7 @@ import Koan.Core.Load
 /-!
 # Store rules
 
-This section gives `store` its rule (#231). `store` stores a value of `iW`
+This section gives `store` its rule (pmatos/funk#231). `store` stores a value of `iW`
 through a pointer of `ptr<N>`, into the memory `N`, and gives no result:
 
 * a poison pointer is immediate UB, as for `load`: some defined pointer in
@@ -15,7 +15,7 @@ through a pointer of `ptr<N>`, into the memory `N`, and gives no result:
   alignment, or, when the op gives none, to the natural alignment of `iW`
   in memory `N`. The encoding of a value of `W` bits takes them rounded up
   to whole units, and sets the bits past `W` in the last unit to zero (the
-  human's ruling of 2026-11-11 on #231). The encoding of poison is as many
+  human's ruling of 2026-11-11 on pmatos/funk#231). The encoding of poison is as many
   poison units, so a store of poison is not UB: it makes those units
   poison, and a load of them gives poison again;
 * an access that faults is immediate UB, for the reason of its fault: out

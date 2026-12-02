@@ -23,7 +23,7 @@ maps the number $`c` of integers the run has turned back into pointers of
 that memory before, the places of the memory's blocks and an address $`z` to the
 allocation it proposes, $`k(c, \mathrm{places}(M), z)`, or to none. It
 sees the count, so each call may pick differently (the human's ruling of
-2026-11-20 on #232, question A). The canonical resolver, which `koan-ref`
+2026-11-20 on pmatos/funk#232, question A). The canonical resolver, which `koan-ref`
 follows, proposes none.
 :::
 
@@ -34,7 +34,7 @@ $`z` when it is live, has an address $`y`, and
 
 $$`y \le z \le y + |\vec{x}|`
 
-its end included (the human's ruling of 2026-11-18 on #232, Q3). A freed
+its end included (the human's ruling of 2026-11-18 on pmatos/funk#232, Q3). A freed
 allocation, or one with no address, holds none. The address $`z` is
 _within_ $`a` when $`a` holds both $`z` and $`z + 1`: it is the address of
 one of its units.

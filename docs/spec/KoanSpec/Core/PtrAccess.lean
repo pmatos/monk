@@ -62,6 +62,6 @@ An access that faults is UB for the reason of its fault. So a pointer
 stored and loaded back is the same pointer, its provenance and offset
 kept, while fresh memory, units of bits, the fragments of a pointer of
 another memory and a pointer partly overwritten all load as poison (the
-human's rulings of 2026-11-11 on #231, Q3). The ordering $`o` does not
+human's rulings of 2026-11-11 on pmatos/funk#231, Q3). The ordering $`o` does not
 change the rules: validation accepts only $`\mathsf{nonatomic}`.
 :::

@@ -24,7 +24,7 @@ wide, under the layout $`l`:
 $$`\mathrm{size}(\mathsf{i}N) = \lceil N / u \rceil \qquad \mathrm{size}(\mathsf{float}\langle e,m\rangle) = \lceil (1+e+m) / u \rceil \qquad \mathrm{size}(\mathsf{ptr}\langle N\rangle) = \lceil p_N / u \rceil`
 
 where $`p_N` is the width of the pointers of memory $`N` in $`l`'s entry
-for it. A float takes the size of the integer of its width (#264). A
+for it. A float takes the size of the integer of its width (pmatos/funk#264). A
 pointer type whose memory $`l` does not declare has no size.
 :::
 

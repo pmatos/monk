@@ -5,7 +5,7 @@ import Koan.Execution.TraceSteps
 # Ops of finitely many outcomes, given the world's answers
 
 Divergence of traced runs needs one trace of the source that serves every
-budget. The human ruled on 2026-11-20, on #233, that the traced layer's
+budget. The human ruled on 2026-11-20, on pmatos/funk#233, that the traced layer's
 theorems take a hypothesis for it: each op has finitely many outcomes, given
 the world's answers. The core's and CoreGpu's statements take no such
 hypothesis; they meet it.
@@ -35,7 +35,7 @@ A call to an external declaration runs by the dialect's external-call rule
 (`Koan.Execution.ExtCall`), so the hypothesis asks the same of it: every
 external call has finitely many outcomes, given the world's answers. A rule
 that is UB has one. So does the rule of an op whose callee is picked
-(#235), which runs before the call.
+(#48), which runs before the call.
 
 Two ways of building an op's semantics keep the hypothesis:
 
@@ -174,7 +174,7 @@ theorem TraceFinitelyMany.ub (r : String) :
 callee, has finitely many outcomes in the traced layer, given the world's
 answers, from each operands, as an op that is not a terminator and as a
 terminator; and so have the external-call rule, from each arguments, and the
-rule of each op whose callee is picked (#235). -/
+rule of each op whose callee is picked (#48). -/
 def OpsTraceFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectCall d]
     (E Ans σ : Type) [DialectDenote d (TraceM (Act E Ans) σ)]
     [DialectExtCall d (TraceM (Act E Ans) σ)] : Prop :=

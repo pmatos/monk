@@ -2,7 +2,7 @@ import Koan.Memory.ResolverLaws
 
 /-!
 Tests of turning an integer back into a pointer in the memories of a run
-(#232): the memory model's own pick, a resolver's proposal, a resolver that
+(pmatos/funk#232): the memory model's own pick, a resolver's proposal, a resolver that
 picks differently at each call, an address one past an allocation's end,
 freed and unexposed allocations, an address that no allocation holds, and
 a round trip through an exposure.
@@ -58,7 +58,7 @@ def perCall : Resolver := fun c _ _ => if c = 0 then some 0 else some 1
 
 -- Each call counts, and a resolver may pick differently at each one: two
 -- calls on the address 8 in the same memories give pointers of different
--- allocations, as question A of #232 asks.
+-- allocations, as question A of pmatos/funk#232 asks.
 #guard (two.fromAddr 0 perCall 64 8).2.rebuilds 0 == 1
 -- The count is per memory: a call in memory 1 leaves memory 0's count.
 #guard (two.fromAddr 1 perCall 64 8).2.rebuilds 0 == 0

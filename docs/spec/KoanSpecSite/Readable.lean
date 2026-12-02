@@ -162,7 +162,7 @@ readable block its Lean is hidden: itself, when it defines something.
 
 An item that defines nothing goes with the declaration before it, as an
 anonymous `instance`, an `example`, a `#guard`, an `infix`, an `export` or
-an `end` belongs to what it follows (#181). It goes with the declaration
+an `end` belongs to what it follows (pmatos/funk#181). It goes with the declaration
 after it instead when it is of one of the `leadingKinds`, such as
 `variable` and `namespace`, when module docs stand between it and the
 declaration before it, or when no declaration comes before it.

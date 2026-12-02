@@ -44,7 +44,7 @@ where $`t^*` is the operand types of $`o` but the first, and
 $`\mathrm{tail}(v^*)` is $`v^*` without its first value. An op that names
 its callee calls it on its operands with the steps it leaves; an op whose
 callee is picked calls the symbol its rule picks, on its operands but the
-first, after one more step, the call's (#235).
+first, after one more step, the call's (#48).
 
 *Theorems.* A call leaves its callee $`n'` steps with
 $`n' \le n \le n' + 1`. With $`j` more steps after the op, the same call

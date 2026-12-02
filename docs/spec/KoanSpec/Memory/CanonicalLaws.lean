@@ -57,5 +57,5 @@ freed allocation's address is never given to a later allocation:
 $$`\lnot\, \forall M, lo, hi, a < a', z.\ \mathrm{addr}_M(a) = z \land M[a]\ \text{freed} \implies \lnot\, \mathrm{fits}_M(a', z)`
 
 No law may assume fresh addresses, since native stack slots are reused
-(the human's ruling of 2026-11-10 on #232).
+(the human's ruling of 2026-11-10 on pmatos/funk#232).
 :::

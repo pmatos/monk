@@ -2,7 +2,7 @@ import KoanTest.Print
 
 /-!
 Tests of `KoanRef.printDecimal`, which `koan-ref` runs in place of the spec's
-`printInt` (#41). The checks compare it with core's `Int.repr`, which
+`printInt` (pmatos/funk#41). The checks compare it with core's `Int.repr`, which
 `printInt` calls, at the edges of the parts that it splits a number into:
 around each power of ten up to `10^300`, so around `10^18`, `10^36` and
 `10^72`, where a part is all zeros or all nines, and on numbers with up to

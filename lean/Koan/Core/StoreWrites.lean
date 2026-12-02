@@ -5,7 +5,7 @@ import Koan.Core.LoadReads
 
 The effects obligation rejects a declaration of `store` that leaves out the
 write of its memory, as it rejects a `load` declared without a read (the
-human's ruling of 2026-11-10 on #231). The declaration below gives every
+human's ruling of 2026-11-10 on pmatos/funk#231). The declaration below gives every
 core op its set, but `store` only may-UB. Over the core's own semantics
 with memory, a `store` of the `i8` `1` to a memory whose one allocation
 holds `0` ends with that allocation holding `1`. The unit it held before

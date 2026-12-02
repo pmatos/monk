@@ -33,7 +33,7 @@ of every other propagating op: an `add` that is UB on a poison operand does
 not meet it. A value that cannot be poison, such as a value of a dialect
 type with no poison, never triggers either clause.
 
-An op whose callee is picked when it runs (#235) first runs the rule that
+An op whose callee is picked when it runs (#48) first runs the rule that
 picks it, which is a rule of its own: the lawful class asks that rule to be
 total and monotone (`PickTotal`, `PickMonotone`), as it asks the rules of
 terminators and of ops with no callee.
@@ -195,7 +195,7 @@ def OpTotal (op : d.Op) : Prop :=
     (isTerminator op = false → ∃ e, DialectDenote.denote (m := SetM) op args e) ∧
     (isTerminator op = true → ∃ e, DialectDenote.exit (m := SetM) op args e)
 
-/-- Totality of the rule that picks a callee (#235): on every operand
+/-- Totality of the rule that picks a callee (#48): on every operand
 vector, and whatever the run says it can call, an op whose callee is picked
 has an outcome. -/
 def PickTotal (op : d.Op) : Prop :=
@@ -220,7 +220,7 @@ def OpMonotone (op : d.Op) : Prop :=
       (isTerminator op = true →
         SetM.IsRefinedBy Eq (DialectDenote.exit op args) (DialectDenote.exit op args'))
 
-/-- Monotonicity of the rule that picks a callee (#235): on operands that
+/-- Monotonicity of the rule that picks a callee (#48): on operands that
 refine `args` position by position, and where the run can call each symbol
 that `ok` accepts, every way an op whose callee is picked may end is
 allowed by a way it may end on `args` with `ok`: UB, or the same symbol.

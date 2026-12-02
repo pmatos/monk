@@ -13,7 +13,7 @@ sections on the sum and the lift of dialects lawful in their effects), and
 only its results change the type they are seen at. Mapping the results of
 a computation keeps an outcome, so an op that has an outcome from any
 memories in its side has one in the sum and in the lift. The rule that
-picks the callee of an op of a side (#235) is that side's rule, on the
+picks the callee of an op of a side (#48) is that side's rule, on the
 same test of what the run can call, so it has an outcome in the sum when it
 has one in its side. Neither needs a semantics in the set monad, so a side whose ops touch
 memory may take part.

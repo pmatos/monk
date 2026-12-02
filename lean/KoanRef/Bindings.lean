@@ -7,7 +7,7 @@ The values that `koan-ref run` has defined, by name
 environment, `Env`, is a list that every op and every jump puts values in front
 of, and `Env.value` looks a name up from the front, so an operand takes time
 for each value defined after it, and in a loop the list grows with the steps
-run (#47). `Bindings` gives every name the value that the spec's list gives it,
+run (pmatos/funk#47). `Bindings` gives every name the value that the spec's list gives it,
 in two parts:
 
 * `young`, a list of the latest values, the latest first, as in the spec.
@@ -27,7 +27,7 @@ logarithmic in its size. Each lookup pays before the next, the lookups of
 one op's operands too, so an op that reads many values bound long before
 moves `young` into `old` once its lookups have passed about `rent` times
 the length of `young`, and reads the rest from `old`
-(`docs/decisions/koan-ref-fast-paths.md#wide-values`, #413).
+(`docs/decisions/koan-ref-fast-paths.md#wide-values`, pmatos/funk#413).
 `rent` and `deep` are how `koan-ref` spends its time, not rules of koan: any
 values give the same results.
 
@@ -154,9 +154,9 @@ variable [DecidableEq d.Ty]
 type of `ts`, with `b` after their lookups, or why `Env.operands` is stuck
 on them. It walks the names in a loop of tail calls, with the values found
 so far in `acc`, the last first, and builds the vector at the end
-(`ofRev`), so it takes no stack per operand (#405). Each lookup pays before
+(`ofRev`), so it takes no stack per operand (pmatos/funk#405). Each lookup pays before
 the next, so an op that reads many values bound long before moves `young`
-into `old` once and reads the rest there (#413). -/
+into `old` once and reads the rest there (pmatos/funk#413). -/
 def args (b : Bindings d) (ts : List d.Ty) (xs : List Name) :
     Except Stuck (HVector toType ts × Bindings d) :=
   go b ts xs [] rfl
@@ -212,7 +212,7 @@ def zipParams : List (Name × d.Ty) → {ts : List d.Ty} → HVector toType ts �
 
 /-- `Func.enter`, with the parameters bound by `List.zipWith`, which Lean
 compiles as a loop (`List.zipWith_eq_zipWithTR`). The spec's `List.zip` is
-compiled before that theorem, and takes stack for each parameter (#405).
+compiled before that theorem, and takes stack for each parameter (pmatos/funk#405).
 The walks of `KoanRef.RunModes` enter the function that a run starts in
 with it. -/
 def enterFast (f : Func d) (args : List (DVal d)) : Except Stuck (List (Operation d) × Env d) := do

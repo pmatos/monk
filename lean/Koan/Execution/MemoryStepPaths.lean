@@ -39,7 +39,7 @@ the types `ts`, with `n'` steps left for the call, from the memories `S₁`:
 a callee that `o` names, on its operands, from `S`, with the steps that `o`
 leaves; or one that its rule picks, on its operands but the first, from the
 memories that the rule ends with, after one more step, the call's
-(#235). -/
+(#48). -/
 inductive Func.MemCallsAt (M : Module d) (o : Operation d) (args : HVector toType (sig o.op))
     (S : Memories Mem unit) :
     Nat → Name → (ts : List d.Ty) → HVector toType ts → Nat → Memories Mem unit → Prop

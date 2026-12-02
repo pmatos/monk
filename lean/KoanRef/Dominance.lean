@@ -3,7 +3,7 @@ import KoanRef.Dominance.Query
 
 /-!
 `koan-ref` checks a function with `KoanRef.problemsIn`, not with the spec's
-`Func.problemsIn` (#55). The spec decides each use whose definition is in
+`Func.problemsIn` (pmatos/funk#55). The spec decides each use whose definition is in
 another block with its own search of the function's graph, `dominatesIn`,
 so a function of `V` blocks with `U` such uses takes time in `O(U · V)`.
 `problemsIn` builds the function's dominator tree once, with

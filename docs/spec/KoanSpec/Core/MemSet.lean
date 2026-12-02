@@ -40,7 +40,7 @@ value $`v` and the length $`l`, in a monad with choice, UB and the
 the rule of a defined length of $`n` units is:
 
 * if $`n = 0`, nothing: no result, whatever $`p` is, poison included (the
-  human's ruling of 2026-11-18 on #234, Q1);
+  human's ruling of 2026-11-18 on pmatos/funk#234, Q1);
 * otherwise, if $`p` is poison, immediate UB, for the reason "a memset
   through a poison pointer";
 * otherwise the store through $`p` of $`n` copies of
@@ -52,7 +52,7 @@ the rule of a defined length of $`n` units is:
 For a defined $`l` the rule is that of $`n = \mathrm{unsigned}(l)`. For a
 poison $`l` it chooses $`W` bits $`b` and runs the rule of
 $`n = \mathrm{unsigned}(b)`: a poison length is UB wherever some length
-is (ADR-2026-10-29-2006; the human's ruling of 2026-11-19 on #234), and
+is (ADR-2026-10-29-2006; the human's ruling of 2026-11-19 on pmatos/funk#234), and
 otherwise writes the units of some length.
 :::
 

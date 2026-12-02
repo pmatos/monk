@@ -1,7 +1,7 @@
 import Koan.Core.Signature
 
 /-!
-How `globalAddr` is written (#237). Its one attribute is the symbol of the
+How `globalAddr` is written (#49). Its one attribute is the symbol of the
 global whose address it gives, as a call writes its callee's symbol; it
 takes no operands, and its memory is the memory of its pointer result:
 

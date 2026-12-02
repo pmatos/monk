@@ -7,7 +7,7 @@ The core dialect's part of validation: which core types are valid, which
 symbols core ops refer to, the rules of `ret` and `call`, which read the
 op's context, the width rules of `zext`, `sext` and `trunc`
 (ADR-2026-10-29-2006), the format rules of `fpext` and `fptrunc` (the
-human's ruling of 2026-11-12 on #354), the rule that no float op
+human's ruling of 2026-11-12 on pmatos/funk#354), the rule that no float op
 carries a reserved word, `contract` or `reassoc` (ADR-2026-11-09-1549),
 the rule that a float op that rounds rounds with the mode `rne`
 (ADR-2026-11-11-1801), the rules of `alloca` (ADR-2026-11-14-0915), the
@@ -15,10 +15,10 @@ rules of the loads and stores (ADR-2026-11-14-2316), the rule of a copy
 or a move, `memCopy`, and of a fill, `memSet` (ADR-2026-11-18-2131), the
 width that a fill asks of its memory's units, the width and the integral
 memory that `ptrExpose` and `ptrFromInt` ask of their memory's pointers
-(#232), the rule of `fieldAddr`,
-which reads the layouts of the op's table (#236), the rule of
-`globalAddr`, which reads the globals of the op's table (#237), the
-memory of `funcAddr` (#235), the
+(pmatos/funk#232), the rule of `fieldAddr`,
+which reads the layouts of the op's table (pmatos/funk#236), the rule of
+`globalAddr`, which reads the globals of the op's table (#49), the
+memory of `funcAddr` (#48), the
 units and alignment of a field of an aggregate's layout
 (ADR-2026-11-16-1546), and the extension markers that a parameter or a
 result may carry (ADR-2026-11-09-1547).
@@ -101,8 +101,8 @@ whose memories have the entries `lay`, and its alignment there, in units
 its bits, as `alloca` counts them, a float those of its `1 + e + m` bits,
 aligned to the least power of two that is at least those units, but a
 pointer of the memory `n` itself to the alignment that its entry gives its
-pointers. Every core type may be a field: floats are, now that #264 gives
-them their units (#236). -/
+pointers. Every core type may be a field: floats are, now that pmatos/funk#264 gives
+them their units (pmatos/funk#236). -/
 def Ty.fieldShape (lay : Nat → MemLayout) (n : Nat) : Ty → Option (Nat × Nat)
   | .int w => some ((lay n).bitsUnits w, pow2AtLeast ((lay n).bitsUnits w))
   | .ptr m =>
@@ -134,7 +134,7 @@ def _root_.Koan.LayoutRef.admits (l : LayoutRef) (i n : Nat) (indexed : Bool) : 
 /-- The memories whose units an op writes values of, each with the width of
 those values: a fill, `memSet`, writes values of `iV` in the units of its
 memory, so it asks that they be `V` bits wide (the human's ruling on
-#251: a fill writes one unit value, sized to the memory's unit). The
+pmatos/funk#251: a fill writes one unit value, sized to the memory's unit). The
 module's data layout checks it, as it checks the memories that types
 name. No other core op asks a width of a unit. -/
 def Op.unitWidths : Op → List (Nat × Nat)
@@ -144,8 +144,8 @@ def Op.unitWidths : Op → List (Nat × Nat)
 /-- The memories whose pointers an op turns into integers or back, each
 with the width of the integer: `ptrExpose` and `ptrFromInt` ask that it be
 the width of their memory's pointers (the human's ruling of 2026-11-18 on
-#232, Q2), and that the memory be integral (the human's ruling of
-2026-11-11 on #231). The module's data layout checks both. No other core
+pmatos/funk#232, Q2), and that the memory be integral (the human's ruling of
+2026-11-11 on pmatos/funk#231). The module's data layout checks both. No other core
 op turns a pointer into an integer. -/
 def Op.addrWidths : Op → List (Nat × Nat)
   | .ptrExpose n w | .ptrFromInt n w => [(n, w)]
@@ -196,17 +196,17 @@ The core rules of an op beyond its signature.
   `sitofp`, `uitofp` and `fptrunc`, rounds with the mode `rne`, round to
   nearest even, the one M1 accepts: the other modes are hooks in the
   format for a later milestone (ADR-2026-11-11-1801; the human's ruling
-  of 2026-11-15 on #229).
+  of 2026-11-15 on pmatos/funk#229).
 * `alloca` allocates on the stack, the one kind M1 accepts: `global` and
   `heap` are hooks in the format, which a later milestone may accept
   (ADR-2026-11-09-1542). It allocates at least one value, aligned to a
-  power of two of units (the human's ruling of 2026-11-11 on #231) no
+  power of two of units (the human's ruling of 2026-11-11 on pmatos/funk#231) no
   larger than `MemLayout.limit`, the data layout's rule for its own
   alignments (`MemLayout.ValidAlign`; the human's ruling of 2026-11-14 on
-  #382), and its type is a valid type: an integer, a pointer, as stage
-  4d-2b of #231 adds pointer loads and stores (the human's ruling of
-  2026-11-14 on #382), or a float, as #264 adds float loads and stores
-  (the human's ruling of 2026-11-15 on #397). Its count has no bound: an allocation larger than a
+  pmatos/funk#382), and its type is a valid type: an integer, a pointer, as stage
+  4d-2b of pmatos/funk#231 adds pointer loads and stores (the human's ruling of
+  2026-11-14 on pmatos/funk#382), or a float, as pmatos/funk#264 adds float loads and stores
+  (the human's ruling of 2026-11-15 on pmatos/funk#397). Its count has no bound: an allocation larger than a
   machine holds is a resource error at run time,
   as a deep recursion is, and not a rule of validation. Its result names
   its memory, and a pointer type that it allocates values of names one
@@ -234,17 +234,17 @@ The core rules of an op beyond its signature.
 * `fieldAddr s i n w` names a layout of an aggregate of its own table, `s`,
   whose memory is `n`, the memory of its pointer; `i` is one of that
   layout's fields, counted from 0; and it takes an index only for a
-  repeated field (#236). A field that is repeated may be named with no
+  repeated field (pmatos/funk#236). A field that is repeated may be named with no
   index, which gives its first element. The index's value is not checked:
   an element out of the field's range is an address, as for `ptradd`
-  (the human's ruling of 2026-11-16 on #236, Q3 A).
+  (the human's ruling of 2026-11-16 on pmatos/funk#236, Q3 A).
 * `globalAddr s n` names a global of its own table, `s`, whose memory is
-  `n`, the memory of its result (#237). An op names only the items of its
+  `n`, the memory of its result (#49). An op names only the items of its
   own table, as `call` does, so a function of a nested module names the
   globals of that module, and a function of its parent does not
   (ADR-2026-11-10-1510).
 * `funcAddr s n` gives a pointer of memory 0, `n = 0`: a function's
-  allocation is in memory 0 (the human's ruling of 2026-11-19 on #235,
+  allocation is in memory 0 (the human's ruling of 2026-11-19 on #48,
   Q1). It names a function of its own table, `s`, as `call` does: the
   generic rule checks each symbol that an op refers to.
 * `memCopy`, a copy or a move, has the ordering `nonatomic`. Its two

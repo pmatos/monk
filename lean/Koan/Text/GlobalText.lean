@@ -23,7 +23,7 @@ then `}` on the next line. Every number but a unit's is at most
 `2^64 - 1`. A unit is any natural number: validation bounds it by its
 memory's unit width. Every other attribute, and these in another order, do
 not decode, so each global has one spelling. The words `global` and
-`const` are ADR-2026-11-09-1546's, as the human ruled on 2026-11-20 (#237
+`const` are ADR-2026-11-09-1546's, as the human ruled on 2026-11-20 (#49
 Q4). The core's text writes them too, as `alloca`'s kind hook and as an
 op, so the G0 check lists them among the words generic code shares with
 the core.

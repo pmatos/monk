@@ -37,7 +37,7 @@ name,mem,size,align,fields \begin{array}{l} \{\mathsf{name}~s,~\mathsf{mem}~n, \
 A field is one value of the scalar type $`t` at the offset $`o`, or, when it
 has a count $`c`, a repeated field: an array of $`c` elements of $`t`. Each
 element is rounded up to the alignment of $`t` (the human's ruling of
-2026-11-16 on #236), so four `i24` in memory 0 take 16 units, not 12. In
+2026-11-16 on pmatos/funk#236), so four `i24` in memory 0 take 16 units, not 12. In
 text a layout is written `aggregate @s() memory(n) size(z) align(a)`, then
 `field(o, t)` or `field(o, t, c)` for each field, then `{` and `}` on the
 next line. $`\mathrm{types}(A)` is the types it states, one for each field.

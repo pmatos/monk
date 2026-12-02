@@ -3,7 +3,7 @@ import KoanTest.TraceDiverge
 /-!
 Tests of the engine of congruence in the callee over the traced runs of a
 dialect with events, without divergence (ADR-2026-11-09-1540, stage 3c-1 of
-#233), on the toy emit dialect of `KoanTest.TraceDialect`, whose op `emit`
+pmatos/funk#233), on the toy emit dialect of `KoanTest.TraceDialect`, whose op `emit`
 shows the event `0` to the world:
 
 * refined arguments from a given traced state: `outMain` of

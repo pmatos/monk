@@ -11,7 +11,7 @@ refines. The two runs need not go in step: a black box's two callees may take
 different numbers of steps.
 
 The proof follows the target move by move, under the hypothesis that the human
-ruled on 2026-11-20, on #233: every op that runs by its own rule has finitely
+ruled on 2026-11-20, on pmatos/funk#233: every op that runs by its own rule has finitely
 many outcomes, given the world's answers.
 
 * _The target's branch._ The target goes on by a move that infinitely many of

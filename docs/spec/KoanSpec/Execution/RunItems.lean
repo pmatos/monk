@@ -21,7 +21,7 @@ when the Lean changes under it.
 *Definition: the items a run gives each op.* An op may name an item of
 its module by its symbol, as `call` names a function. A run gives each
 op's rule the items that ops name, beside each memory's layout entry (the
-human's ruling of 2026-11-16 on #236). Today these are the
+human's ruling of 2026-11-16 on pmatos/funk#236). Today these are the
 {ref "The-koan-specification--Validation--The-data-layout___s-rules"}[aggregates' layouts]:
 $`L.\mathrm{layout}(s)` is the layout with the symbol $`s`, if there is
 one, given as its memory, its size, its alignment and its placed fields.
@@ -53,12 +53,12 @@ $`\alpha`, it is constant when $`c` is, and $`\vec{x}_u` are its units in
 a memory of $`u`-bit units. Each global of the run's table gives one
 ({ref "The-koan-specification--Memory--The-memories-a-run-starts-with"}[the memories a run starts with]),
 and each function another, of the kind `function` (the human's ruling of
-2026-11-19 on #235, Q1). With them, $`L.\mathrm{global}(s)` gives where
+2026-11-19 on #48, Q1). With them, $`L.\mathrm{global}(s)` gives where
 the global with the symbol $`s` starts, if there is one: its memory's
 number $`m` and its allocation's id in that memory, which
-$`\mathsf{globaladdr}` reads (#237), and $`L.\mathrm{func}(f)` where the
+$`\mathsf{globaladdr}` reads (#49), and $`L.\mathrm{func}(f)` where the
 function with the symbol $`f` starts, its allocation's id in memory 0,
-which $`\mathsf{funcaddr}` reads (#235); none unless the run says
+which $`\mathsf{funcaddr}` reads (#48); none unless the run says
 otherwise.
 
 The record is the same for every dialect: its numbers count units of a
@@ -67,7 +67,7 @@ dialect's types to read it, and a sum gives it to both its sides as it
 is. Every obligation and guarantee of the semantics with memory holds for
 every record $`L`, with no hypothesis on it, and so for every address
 policy. So an item that an op
-names, the address of a global (#237) or of a function (#235), is a new
+names, the address of a global (#49) or of a function (#48), is a new
 field of this record, and the statements of those obligations and
 guarantees stay as they are.
 :::
@@ -83,7 +83,7 @@ each of its fields in its own memory.
 A global $`g` of $`T` starts as the allocation of kind `global` in its
 memory $`n`, with its alignment and its constness. Its units are its
 initializer's pieces in order, cut to its size $`S`, then zeros up to
-$`S` (the human's ruling of 2026-11-20 on #237, Q1): $`\mathsf{units}(U,
+$`S` (the human's ruling of 2026-11-20 on #49, Q1): $`\mathsf{units}(U,
 \ldots)` gives each $`U` cut to $`u` bits, $`\mathsf{zeros}(N)` gives
 $`N` zeros, and $`\mathsf{addr}(@s, K)` gives the pointer to the global
 $`@s` of $`T` plus $`K` as a store of it writes it, $`\mathrm{encodePtr}`
@@ -96,7 +96,7 @@ units.
 
 A function of $`T` starts as the allocation of kind `function` in memory
 0, aligned to 1, constant, and with no units, so that every access through
-its address is out of bounds (the human's ruling of 2026-11-19 on #235,
+its address is out of bounds (the human's ruling of 2026-11-19 on #48,
 Q1).
 
 A run of a function of the symbol table $`T` gives each op the first
@@ -104,7 +104,7 @@ layout of $`T` with each symbol, placed, under the canonical policy and
 resolver, and starts with the allocation of each global of $`T`, in $`T`'s
 order, then with that of each function of $`T`, in $`T`'s order: the
 items of its own table, not those of a table nested in it or around it
-(the human's ruling of 2026-11-20 on #237, Q3). It places each global of
+(the human's ruling of 2026-11-20 on #49, Q3). It places each global of
 $`T` as an address in an initializer reads it: the first global of $`T`
 with a symbol, in its memory, at its place among the globals of $`T` in
 that memory. It places the first function of $`T` with a symbol $`f` in

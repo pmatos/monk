@@ -22,11 +22,11 @@ address given may always be given, whatever the policy proposes, and the
 canonical layout is the policy that proposes nothing. No address is given
 exactly when none may be: the memory has run out of addresses. The spec has
 no outcome for that, as allocating has none, so it is UB (the human's
-ruling of 2026-11-18 on #232, Q5).
+ruling of 2026-11-18 on pmatos/funk#232, Q5).
 
 Each memory's addresses run from `1` to `2 ^ P - 1`, where `P` is the width
 of its pointers in the data layout (the human's ruling of 2026-11-18 on
-#232, Q4). No allocation is at the address 0, and the address one past the
+pmatos/funk#232, Q4). No allocation is at the address 0, and the address one past the
 end of every allocation is an address of the memory, not 0.
 
 Exposing a pointer gives its allocation's address plus the pointer's offset,

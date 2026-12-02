@@ -9,7 +9,7 @@ _exposed_: from then on the allocation has an integer address, and an
 integer may be turned back into a pointer to it (ADR-2026-11-09-1542). Only
 exposed allocations have addresses. This section gives the memory model
 what it needs for that: which addresses an allocation may be given, giving
-it one, and the one canonical layout that `koan-ref` gives (#232). The ops
+it one, and the one canonical layout that `koan-ref` gives (pmatos/funk#232). The ops
 that expose a pointer and turn an integer back into one use them.
 
 Each memory has its own addresses, the numbers that its pointers can hold:
@@ -19,7 +19,7 @@ addresses from `x` to `x + n`, and the address `x + n` is one past its end.
 The model takes the range of addresses an allocation may take as two
 bounds, `lo` and `hi`: an allocation at `x` must have `lo ≤ x` and
 `x + n ≤ hi`. Every law below holds at every bound. A run exposes with
-`lo = 1` and `hi = 2 ^ P - 1` (the human's ruling of 2026-11-18 on #232,
+`lo = 1` and `hi = 2 ^ P - 1` (the human's ruling of 2026-11-18 on pmatos/funk#232,
 Q4; the section on address policies): no allocation is at 0, and the
 address one past every allocation's end is an address of the memory and
 not 0. The address
@@ -27,7 +27,7 @@ not 0. The address
 
 * `lo ≤ x` and `x + n ≤ hi`;
 * it is a multiple of the allocation's alignment, which every address it
-  may be given is (#231);
+  may be given is (pmatos/funk#231);
 * no other live allocation that has an address takes any address that this
   one would take.
 
@@ -36,14 +36,14 @@ address in range that is a multiple of its alignment (the section on
 address policies). A freed allocation is not compared, so its addresses
 may be given again: a later allocation may get exactly the
 address of one that was freed, as native stack slots are reused. No law may
-assume fresh addresses (the human's ruling of 2026-11-10 on #232). An
+assume fresh addresses (the human's ruling of 2026-11-10 on pmatos/funk#232). An
 allocation keeps the address it was given for as long as the run lasts,
 freed or not. An allocation of no units takes no address, so it may share
 its address with another allocation, as zero-sized objects may in LLVM and
 Rust; no op of M1 makes one, since `alloca` allocates at least one unit.
 A function's allocation is the exception: it has no units, yet takes one
 address, so that two functions exposed get different addresses, as C asks
-of two functions (the human's ruling of 2026-11-19 on #235, Q1). So where
+of two functions (the human's ruling of 2026-11-19 on #48, Q1). So where
 this section says the addresses an allocation takes, they are its
 _extent_: its units, and one address for a function's allocation of no
 units.
@@ -77,7 +77,7 @@ def alignUp (c al : Nat) : Nat := if al = 0 then c else (c + al - 1) / al * al
 /-- The addresses that the block `b` takes once it has an address: one for
 each of its units, and one for a function's allocation of no units, so that
 each function has an address of its own (the human's ruling of 2026-11-19
-on #235, Q1). -/
+on #48, Q1). -/
 def Block.extent (b : Block u) : Nat :=
   if b.kind = .function then max b.units.length 1 else b.units.length
 

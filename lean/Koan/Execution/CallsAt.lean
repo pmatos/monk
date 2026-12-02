@@ -4,7 +4,7 @@ import Koan.Execution.Propagation
 /-!
 # The callee of a call
 
-An op calls a function in one of two ways (#235): it names its callee, as
+An op calls a function in one of two ways (#48): it names its callee, as
 `call @g` names `@g`, or its rule picks the callee when it runs, as a call
 through a pointer does. Either way the run then calls one symbol on some
 arguments, with the steps the call leaves, exactly as it calls a named
@@ -53,7 +53,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 calls the symbol `s` on the arguments `cargs`, of the types `ts`, with `n'`
 steps left for the call: a callee that `o` names, on its operands, with the
 steps that `o` leaves; or one that its rule picks, on its operands but the
-first, after one more step, the call's (#235). -/
+first, after one more step, the call's (#48). -/
 inductive Func.CallsAt (M : Module d) (o : Operation d) (args : HVector toType (sig o.op)) :
     Nat → Name → (ts : List d.Ty) → HVector toType ts → Nat → Prop
   | fixed {n : Nat} {s : Name} : callee? o.op = some (.fixed s) →

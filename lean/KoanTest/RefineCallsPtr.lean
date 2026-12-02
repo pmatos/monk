@@ -5,7 +5,7 @@ Tests of congruence in the callee with memory for a callee with a pointer
 parameter, which has infinitely many argument vectors: `@pid` returns the
 pointer it is given, and `@pcall` calls it. Replacing the body of `@pid`
 with its own body refines `@pcall` with memory, with no budget, by the
-theorem from given memories (#214). Replacing it with a body with no blocks
+theorem from given memories (pmatos/funk#214). Replacing it with a body with no blocks
 does too, by the theorem whose hypothesis is refinement with memory, which
 asks nothing of the parameter types of `@pid` either.
 -/

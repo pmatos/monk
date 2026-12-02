@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of how `koan-ref run` looks names up (#47). It keeps the values that a run
+Tests of how `koan-ref run` looks names up (pmatos/funk#47). It keeps the values that a run
 has defined in `KoanRef.Bindings`, recent ones in a list and older ones in a map
 that lookups move them into
 (`docs/decisions/koan-ref-fast-paths.md#the-bindings-map`), and must give

@@ -29,7 +29,7 @@ ask that needs no memory: every core terminator and every core op with no
 callee is monotone, each by the obligation that its family proves, at every
 width. That is every core op but `call`, whose way to go on is its callee's
 run. The core's congruence asks for no finitely many argument vectors, in
-either form, since every core op has finitely many outcomes (#214).
+either form, since every core op has finitely many outcomes (pmatos/funk#214).
 
 The section also lists the argument vectors of a callee whose parameter
 types have finitely many values, which the general forms of congruence with

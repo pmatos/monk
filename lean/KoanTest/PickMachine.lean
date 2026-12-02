@@ -2,7 +2,7 @@ import KoanTest.PickDialect
 import KoanRef.MachineModes
 
 /-!
-`koan-ref`'s machine on the picking dialect of `KoanTest.PickDialect` (#235):
+`koan-ref`'s machine on the picking dialect of `KoanTest.PickDialect` (#48):
 the runs of `@main` that pick their callee, run by `KoanRef.Machine` in
 exhaustive mode, end as the spec's interpreter ends them. The machine's
 states for a rule that picks a callee and for a call (`Cur.pk`,

@@ -11,7 +11,7 @@ with the bits past the type's width ignored (an `i1` from `0xFF` is 1); a
 pointer's fragments decode to poison; and a poison pointer, an access out
 of bounds, to a freed allocation, through a pointer with no provenance, or
 misaligned at some address its block may get, is UB (the human's rulings
-of 2026-11-11 on #231 and of 2026-11-14 on #388). Memory 1 has 16-bit
+of 2026-11-11 on pmatos/funk#231 and of 2026-11-14 on pmatos/funk#388). Memory 1 has 16-bit
 units, so an `i32` takes two of them there. Then the axioms of the
 obligations that `load` meets with memory, and of the rejection of a load
 declared without a read.

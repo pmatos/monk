@@ -6,9 +6,9 @@ Tests of the runs of a function: the fuel that calls share
 (ADR-2026-10-29-2009), and the axioms of the proofs of fuel monotonicity,
 progress and the no-stuck obligation.
 
-`call @g` calls `@g` (#20). The runs below show that a call charges its
+`call @g` calls `@g` (pmatos/funk#20). The runs below show that a call charges its
 callee's steps to its caller's budget, so that a run that recurses without
-end runs out of fuel. Before #20, these tests gave `call` its callee with a
+end runs out of fuel. Before pmatos/funk#20, these tests gave `call` its callee with a
 semantics of their own; they now run `koan-ref run`'s, the spec's.
 `KoanTest.Calls` tests calls further.
 -/

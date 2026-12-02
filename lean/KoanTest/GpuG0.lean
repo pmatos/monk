@@ -2,7 +2,7 @@ import KoanTest.G0
 
 /-!
 G0's generic results restated for a dialect set that includes `gpu`
-(ADR-2026-11-09-1545, stage 4 of the stage plan on #212): the round trip,
+(ADR-2026-11-09-1545, stage 4 of the stage plan on pmatos/funk#212): the round trip,
 validation, region kinds and the obligations of effects, for the sum of
 the core and `gpu`, `CoreGpu`, and for the core as a base with `gpu`'s
 extension, `GpuExt`. Each statement applies the theorem of `KoanTest.G0`

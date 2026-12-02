@@ -1,7 +1,7 @@
 import Koan
 
 /-!
-Tests of the core's events (#239, stage 3a): what the world sees of values
+Tests of the core's events (#51, stage 3a): what the world sees of values
 and of escaped memory, how one event refines another, and that the sum of
 the core and `gpu` shows the core's events.
 -/

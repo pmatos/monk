@@ -2,7 +2,7 @@ import KoanTest.TraceDialect
 import KoanRef.RunArgs
 
 /-!
-Tests of scripted worlds (#233, stage 4): the answers to each event in
+Tests of scripted worlds (pmatos/funk#233, stage 4): the answers to each event in
 order, and the world's writes into escaped memory, and what `koan-ref run
 --world` reports. The core and `gpu` show no event yet, so the tests of a
 script with answers use the emit dialect of `KoanTest.TraceDialect` and a
@@ -164,7 +164,7 @@ def frags (p : String) : String :=
   "\"trace\":[],\"escaped\":[],\"memory\":[],\"choices\":0}", status := 0 }
 /-- The report of `@keep`: the pointer's allocation, then the one its units
 point into. Memory 0 starts with the allocations of `@dev`'s two
-functions, 0 and 1 (#235), so the kernel's are 2 and 3. -/
+functions, 0 and 1 (#48), so the kernel's are 2 and 3. -/
 def keepOut : String :=
   "{\"kind\":\"return\",\"values\":[\"ptr(3, 0)\"],\"trace\":[],\"escaped\":[]," ++
   "\"memory\":[{\"memory\":0,\"alloc\":3,\"kind\":\"global\",\"align\":8,\"size\":8," ++

@@ -3,14 +3,14 @@ import KoanTest.PtrInt
 import KoanTest.PointerOffset
 
 /-!
-Tests of #235's address of a function `funcaddr`. Its rule is checked on
+Tests of #48's address of a function `funcaddr`. Its rule is checked on
 concrete records in `Koan/Core/FuncAddr.lean`, and its laws are proved;
 these check it through validation, through the memories a run starts
 with, and through `KoanRef.runBytes`, which computes what `koan-ref run`
 writes. A function's address is an allocation of the kind `function`, one
 for each function of the run's own table, in memory 0, after the table's
 globals of memory 0, with no units, made when the run starts and live for
-the whole run (the human's ruling of 2026-11-19 on #235, Q1). So a load or
+the whole run (the human's ruling of 2026-11-19 on #48, Q1). So a load or
 a store through it is UB, exposing two functions' addresses gives two
 different integers, and a table of function pointers stored in memory
 loads back. `crates/monk-ir/tests/func_addr.rs` checks the same texts, so

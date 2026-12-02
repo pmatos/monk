@@ -1,14 +1,14 @@
 import KoanTest.Modes
 
 /-!
-Tests of #18's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
+Tests of pmatos/funk#18's ops on `KoanRef.runBytes`, which computes what `koan-ref run`
 writes: `sdiv`, `udiv`, `srem` and `urem`, with and without `exact`, at
 `i1`, `i7`, `i8`, `i33`, `i64`, `i128` and `i16777215`, with the boundary
 values; their immediate UB, each with its reason, which ends the run; the
 poison that `exact` and a poison dividend give; and a frozen divisor that
 may be zero, in both modes. The tests of poison operands run the same
 rules through `runIn`, whose arguments may be `poison`, as `koan-ref run`'s
-may (#123).
+may (pmatos/funk#123).
 -/
 
 namespace KoanTest

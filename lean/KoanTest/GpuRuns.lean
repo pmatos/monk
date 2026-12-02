@@ -1,7 +1,7 @@
 import KoanTest.Run
 
 /-!
-Tests of the runs of one work-item of `gpu` (ADR-2026-11-09-1545, #212's
+Tests of the runs of one work-item of `gpu` (ADR-2026-11-09-1545, pmatos/funk#212's
 second stage), on `KoanRef.runBytes`, which computes what `koan-ref run`
 reports. A run reads the sum of the core and `gpu`, names a kernel of a
 device module as `@dev::@k`, and takes the work-item as its input. The
@@ -9,10 +9,10 @@ kernels' memory ops run on the memories of the host's data layout, here a
 memory other than 0 with units of 16 bits and pointers of 32 bits, and one
 with units of 8 bits and pointers of 16 bits: `alloca`, `load`, `store` and
 `ptradd`, of integers and of pointers, as they run on the default memory
-(#231). `gpu.work_group_alloca` allocates in those memories for the whole
+(pmatos/funk#231). `gpu.work_group_alloca` allocates in those memories for the whole
 run of the kernel: its allocation outlives the call that made it, where a
 stack allocation does not, and the core's ops work on it unchanged
-(the human's ruling of 2026-11-16 on #212). The last checks pin the axioms
+(the human's ruling of 2026-11-16 on pmatos/funk#212). The last checks pin the axioms
 of the theorems of the sum.
 -/
 

@@ -86,8 +86,8 @@ $`\mathsf{ret}`'s the function's results.
 $`\mathsf{ptr\_expose}_N~W` and $`\mathsf{ptr\_from\_int}_N~W` turn
 pointers of memory $`N` into integers of $`\mathsf{i}W`, or back, so each
 asks that memory $`N`'s pointers be $`W` bits wide (the human's ruling of
-2026-11-18 on #232, Q2) and that memory $`N` be integral (the human's
-ruling of 2026-11-11 on #231):
+2026-11-18 on pmatos/funk#232, Q2) and that memory $`N` be integral (the human's
+ruling of 2026-11-11 on pmatos/funk#231):
 
 $$`\mathrm{opaddrs}(\mathsf{ptr\_expose}_N~W) = \mathrm{opaddrs}(\mathsf{ptr\_from\_int}_N~W) = ((N, W)) \qquad \mathrm{opaddrs}(\mathit{op}) = \epsilon \ \text{ for every other op}`
 
@@ -99,7 +99,7 @@ $`\mathsf{ptr}` into an $`\mathsf{i32}` is not valid where memory 0 has
 :::readable Koan.Core.Op.unitWidths (fingerprint := "3194944786455413766")
 *Definition: the unit widths a core op asks.* $`\mathsf{memset}_N~o~V~W`
 writes values of $`\mathsf{i}V` in the units of memory $`N`, so it asks
-that they be $`V` bits wide (the human's ruling on #251: a fill writes
+that they be $`V` bits wide (the human's ruling on pmatos/funk#251: a fill writes
 one unit value, sized to the memory's unit):
 
 $$`\mathrm{opunits}(\mathsf{memset}_N~o~V~W) = ((N, V)) \qquad \mathrm{opunits}(\mathit{op}) = \epsilon \ \text{ for every other op}`
@@ -131,7 +131,7 @@ that $`e` gives its pointers when $`M = n` and it writes one, and
 $`\mathrm{pow2}(u_P)` otherwise. A float type $`\mathsf{float}\langle e,m \rangle`
 takes the units of its $`1 + e + m` bits, as $`\mathsf{i}(1+e+m)` does:
 $`\mathrm{shape}(\mathsf{float}\langle e,m \rangle) = (u_{1+e+m},~\mathrm{pow2}(u_{1+e+m}))`.
-So every core type may be a field (#236). These are the units and the
+So every core type may be a field (pmatos/funk#236). These are the units and the
 alignment that $`\mathsf{alloca}` gives one value of a field's type.
 :::
 
@@ -169,7 +169,7 @@ An op that rounds rounds with the mode $`\mathsf{rne}`, the one M1
 accepts: the other
 {ref "The-koan-specification--Abstract-syntax--Rounding-modes"}[modes] are
 hooks in the format for a later milestone (ADR-2026-11-11-1801; the
-human's ruling of 2026-11-15 on #229). $`\mathrm{mode}(o)` is the mode of
+human's ruling of 2026-11-15 on pmatos/funk#229). $`\mathrm{mode}(o)` is the mode of
 $`\mathsf{fadd}`, $`\mathsf{fsub}`, $`\mathsf{fmul}`, $`\mathsf{fdiv}` and
 $`\mathsf{sqrt}`, and none for $`\mathsf{frem}`, $`\mathsf{fmod}`,
 $`\mathsf{fneg}` and $`\mathsf{fabs}`, which do not round.
@@ -215,7 +215,7 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
   so it never rounds; $`\mathsf{fptrunc}` rounds into a format that cannot
   hold every value of the source, with fewer exponent bits or fewer
   mantissa bits. So every ordered pair of two formats takes exactly one of
-  the two, as the human ruled on 2026-11-12 (#354): $`\mathsf{f32}` to
+  the two, as the human ruled on 2026-11-12 (pmatos/funk#354): $`\mathsf{f32}` to
   $`\mathsf{f64}` takes $`\mathsf{fpext}`, and $`\mathsf{f64}` to
   $`\mathsf{f32}` takes $`\mathsf{fptrunc}`, and so do $`\mathsf{bf16}` to
   $`\mathsf{f16}` and $`\mathsf{f16}` to $`\mathsf{bf16}`, since
@@ -227,15 +227,15 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
   one value, aligned, when it gives an alignment, to a
   {ref "The-koan-specification--Validation--The-data-layout___s-rules"}[valid alignment]:
   a power of two of units no larger than $`2^{24} - 1`, the data layout's
-  rule for its own alignments, as the human ruled on 2026-11-14 (#382), so
+  rule for its own alignments, as the human ruled on 2026-11-14 (pmatos/funk#382), so
   $`2^{23}` is the largest alignment it gives. One that gives none takes its
   type's natural alignment, which the bound does not cover, as the human
-  ruled on 2026-11-14 (#385). Its type is a valid type: an integer type
+  ruled on 2026-11-14 (pmatos/funk#385). Its type is a valid type: an integer type
   $`\mathsf{i}W`, a pointer type $`\mathsf{ptr}\langle M \rangle`, as
-  stage 4d-2b of #231 adds pointer loads and stores (the human's ruling of
-  2026-11-14 on #382), or a float type
-  $`\mathsf{float}\langle e,m \rangle`, as #264 adds float loads and
-  stores (the human's ruling of 2026-11-15 on #397). Its count has no bound: an allocation larger
+  stage 4d-2b of pmatos/funk#231 adds pointer loads and stores (the human's ruling of
+  2026-11-14 on pmatos/funk#382), or a float type
+  $`\mathsf{float}\langle e,m \rangle`, as pmatos/funk#264 adds float loads and
+  stores (the human's ruling of 2026-11-15 on pmatos/funk#397). Its count has no bound: an allocation larger
   than a machine holds is a resource error at run time, as a deep
   recursion is.
   Its result's type $`\mathsf{ptr}\langle N \rangle` names its memory,
@@ -279,15 +279,15 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
   type is: a valid format.
 * $`\mathsf{fieldaddr}` names a layout of its own table, of its pointer's
   memory, and one of that layout's fields, and takes an index only for a
-  repeated field (#236). The index's value is not checked: an element out
+  repeated field (pmatos/funk#236). The index's value is not checked: an element out
   of the field's range is an address, as for $`\mathsf{ptradd}` (the
-  human's ruling of 2026-11-16 on #236, Q3 A).
+  human's ruling of 2026-11-16 on pmatos/funk#236, Q3 A).
 * $`\mathsf{globaladdr}` names a global of its own table, the first with
-  its symbol, whose memory is that of its result (#237). An op names only
+  its symbol, whose memory is that of its result (#49). An op names only
   the items of its own table, as $`\mathsf{call}` does, so a function of a
   nested module names its own module's globals and not its parent's.
 * $`\mathsf{funcaddr}` gives a pointer of memory 0, where every
-  function's allocation is (the human's ruling of 2026-11-19 on #235). It
+  function's allocation is (the human's ruling of 2026-11-19 on #48). It
   refers to its function's symbol, so the general rules check that it
   names a function of its own table, as they check $`\mathsf{call}`'s.
 * $`\mathsf{memcpy}`, $`\mathsf{memmove}` and $`\mathsf{memset}` have the

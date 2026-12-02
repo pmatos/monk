@@ -36,5 +36,5 @@ named by its number.
 *Definition: the memories of `gpu`.* `gpu` names each memory of the core
 as the core does, and has no memory of its own: it gives a declared memory
 its meaning, work-group memory, through the op that allocates there (the
-human's ruling of 2026-11-16 on #212).
+human's ruling of 2026-11-16 on pmatos/funk#212).
 :::

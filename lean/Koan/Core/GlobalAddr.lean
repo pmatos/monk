@@ -5,7 +5,7 @@ import Koan.Execution.RunItems
 /-!
 # Global address rules
 
-This section gives `globalAddr` its rule (#237). Each global is one
+This section gives `globalAddr` its rule (#49). Each global is one
 allocation of kind `global`, live for the whole run (ADR-2026-11-09-1546):
 a run starts with one allocation for each global of its function's table,
 in the global's memory, and in each memory the globals of the table take
@@ -23,7 +23,7 @@ allocation 1, so `globalAddr "table" 0` gives the pointer of provenance 1
 at offset 0. A load or a store through it, or through a pointer that
 `ptradd` moves from it, reaches the global's units, and a store to a
 constant global faults: it is UB when it runs (the human's ruling of
-2026-11-20 on #237, Q2).
+2026-11-20 on #49, Q2).
 
 Validation requires that `s` name a global of the op's table in the memory
 `N` (the section on the core rules of an op), and a run of a valid module

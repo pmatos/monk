@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #17's width changes, `zext`, `sext` and `trunc`, on
+Tests of pmatos/funk#17's width changes, `zext`, `sext` and `trunc`, on
 `KoanRef.runBytes`, which computes what `koan-ref run` writes and its exit
 status: every valid pair of the widths 1, 7, 8, 16, 32, 33, 64 and 128, in
 both directions, at the boundary values `0`, `1`, `-1`, the signed minimum

@@ -33,7 +33,7 @@ steps left for the call, from the traced state $`s_1`, after the acts
 $`t_0`: the symbol that $`o` names, on $`\vec{v}`, with $`n' = n`, from
 $`s_1 = s`, after no act; or, when the callee of $`o` is picked, a symbol
 that its rule picks from $`s`, ending in $`s_1` after the acts $`t_0`, on
-$`\vec{v}` but its first value, with $`n = n' + 1` (#235).
+$`\vec{v}` but its first value, with $`n = n' + 1` (#48).
 
 *Theorems.* As for the
 {ref "The-koan-specification--Execution--The-callee-of-a-call"}[call of an op]

@@ -5,7 +5,7 @@ import Koan.Core.Values
 
 This section gives `fptosi` and `fptoui` their rule (ADR-2026-11-09-1549).
 Each takes a value of `float<e,m>` and gives a value of `iN`, for any
-format and any `N`. The human ruled on 2026-11-12, on #354, that both
+format and any `N`. The human ruled on 2026-11-12, on pmatos/funk#354, that both
 truncate toward zero: the fraction is cut off, so `2.7` gives `2` and
 `-2.7` gives `-2`. This is IEEE 754's `convertToIntegerTowardZero`
 (§5.8), C's `(int)x`, Rust's `as` and LLVM's `fptosi` and `fptoui`.
@@ -23,7 +23,7 @@ zero. Then
 * a zero of either sign gives `0`, and so does a number whose integer part
   is zero: `fptoui` of `-0.5` is `0`, since `-0.5` truncates to `0`;
 * an integer that `iN` does not hold, an infinity and a NaN give poison
-  (#241): `fptosi` of the `f32` value `2^31` to `i32` is poison, and so is
+  (pmatos/funk#241): `fptosi` of the `f32` value `2^31` to `i32` is poison, and so is
   `fptoui` of `-1.0`.
 
 The rule is koan's own in two more places: a poison operand gives poison

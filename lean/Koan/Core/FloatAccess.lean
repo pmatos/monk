@@ -3,7 +3,7 @@ import Koan.Core.PtrAccess
 /-!
 # Float load and store rules
 
-This section gives `loadFloat` and `storeFloat` their rules (#264). They
+This section gives `loadFloat` and `storeFloat` their rules (pmatos/funk#264). They
 load and store a value of `float<e,m>` through a pointer of `ptr<N>`, in
 the memory `N`, as `load` and `store` do for the integer of its
 `1 + e + m` bits, since a float is its IEEE bit pattern
@@ -14,7 +14,7 @@ the memory `N`, as `load` and `store` do for the integer of its
   take in memory `N`, aligned to the op's alignment, or, when the op gives
   none, to the natural alignment of the float's size in memory `N`: the
   least power of two that is at least its units, as for the integer of its
-  width (the human's ruling of 2026-11-15 on #397). An access that faults
+  width (the human's ruling of 2026-11-15 on pmatos/funk#397). An access that faults
   is immediate UB, for the reason of its fault;
 * a store writes the encoding of the float's bits in the byte order of
   memory `N`, with the bits past `1 + e + m` in the last unit zero, or as

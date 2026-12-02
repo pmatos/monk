@@ -6,7 +6,7 @@ layout declares each memory once, and each entry gives a unit and a pointer
 of at least one bit, an alignment that is a power of two, and numbers no
 larger than `2^24 - 1`. Its byte order is `little`: M1 admits no other,
 since no backend or harness yet uses a big-endian memory. A `big` entry is
-read, and validation rejects it (the human's ruling of 2026-11-11 on #231).
+read, and validation rejects it (the human's ruling of 2026-11-11 on pmatos/funk#231).
 
 A module has the memories that its layout declares, and memory 0 in any
 case. Every pointer type that the module states names one of them: a
@@ -31,7 +31,7 @@ is a multiple of its type's alignment, that alignment is no larger than the
 layout's, the field ends within the layout's size, and no two fields share
 a unit. A repeated field takes its count times the units of one element
 rounded up to the element's alignment (the human's ruling of 2026-11-16 on
-#236), so a field of four `i24` in memory 0 takes 16 units, not 12. A field
+pmatos/funk#236), so a field of four `i24` in memory 0 takes 16 units, not 12. A field
 that takes no units, such as a repeated field of no elements, which a C
 flexible array member is, shares a unit with no field.
 

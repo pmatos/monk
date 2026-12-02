@@ -90,7 +90,7 @@ stuck in $`M'`, and a stuck path asks nothing. And $`M'` can call each
 symbol that $`M` can, at the same types
 ($`\mathrm{callable}_M(t^*, r^*)(s) \implies \mathrm{callable}_{M'}(t^*, r^*)(s)`),
 so that the rule of an op that picks its callee, given what the target
-can call, picks in the target no less than in the source (#235). Here
+can call, picks in the target no less than in the source (#48). Here
 $`\mathrm{lookup}_M(s)` is the function that a call of $`s` runs in $`M`,
 as the
 {ref "The-koan-specification--Execution--The-interpreter"}[interpreter]

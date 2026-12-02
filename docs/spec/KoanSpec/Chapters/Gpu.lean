@@ -26,7 +26,7 @@ pointer types name the memories of its host's layout (ADR-2026-11-12-1821).
 Work-group memory is one of them, any memory that the layout declares:
 `gpu` owns no memory, and its op `gpu.work_group_alloca` gives a declared
 memory its meaning by allocating there for the whole run of the kernel (the
-human's ruling of 2026-11-16 on #212). `gpu` is terminal: it has no lowering to the core and no native backend
+human's ruling of 2026-11-16 on pmatos/funk#212). `gpu` is terminal: it has no lowering to the core and no native backend
 (ADR-2026-11-09-1544). In M1 a kernel runs one work-item at a time, with
 its ids given as inputs, and no op of `gpu` needs another work-item. This
 chapter gives its abstract syntax, text, rules and effects, the laws of its

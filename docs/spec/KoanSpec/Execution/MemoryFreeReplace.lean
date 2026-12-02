@@ -54,10 +54,10 @@ memory.
 It is the
 {ref "The-koan-specification--Memory--Replacing-a-callee___-with-memory"}[theorem on replacing a callee with memory],
 whose budget comes from the finitely many argument vectors, as for runs in
-the set monad. The human ruled on #373 on 2026-11-13 that the core's
+the set monad. The human ruled on pmatos/funk#373 on 2026-11-13 that the core's
 congruence take this form for a callee that touches no memory, and ask for
-the budget only of a callee that touches memory, until #214 removed the
-budget. Since #214, no budget is needed when every op has finitely many
+the budget only of a callee that touches memory, until pmatos/funk#214 removed the
+budget. Since pmatos/funk#214, no budget is needed when every op has finitely many
 outcomes:
 {ref "The-koan-specification--Memory--Congruence-in-the-callee-with-ops-of-finitely-many-outcomes"}[congruence with ops of finitely many outcomes],
 which the core uses in both its forms, with no finitely many argument
@@ -84,5 +84,5 @@ from given memories (above), so the hypothesis gives refinement from given
 memories, and
 {ref "The-koan-specification--Memory--Congruence-in-the-callee-with-ops-of-finitely-many-outcomes"}[congruence with ops of finitely many outcomes]
 applies. The core's congruence with memory is this theorem for the core
-dialect (#214).
+dialect (pmatos/funk#214).
 :::

@@ -1,7 +1,7 @@
 import KoanTest.Modes
 
 /-!
-Tests of #241's bit casts on `KoanRef.runBytes`, which computes what
+Tests of pmatos/funk#241's bit casts on `KoanRef.runBytes`, which computes what
 `koan-ref run` writes (ADR-2026-11-09-1549). The corpus, `float-bitcast-T`,
 casts the edges of each format both ways; these check what it does not:
 that a bit cast takes no choice, even to a NaN, in scripted and in

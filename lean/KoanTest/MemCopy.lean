@@ -8,7 +8,7 @@ destination, part of a pointer reads back as poison, and fresh units as
 poison. A move whose ranges overlap takes what the source held before it
 began, in either direction; a copy whose ranges partly overlap is UB, and
 one onto its own range is not. A length of 0 does nothing, whatever the
-pointers are (the human's rulings of 2026-11-18 on #234). A poison pointer
+pointers are (the human's rulings of 2026-11-18 on pmatos/funk#234). A poison pointer
 with another length is UB, and so is a length past the allocation, at
 once, however long. In memory 1, of 16-bit units, the length counts those
 units. A poison length chooses its value: over an allocation of one unit,

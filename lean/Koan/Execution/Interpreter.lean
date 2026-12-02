@@ -37,7 +37,7 @@ runs the entry block op by op:
   says, passes its operands to the callee, which the run looks up in the
   module by its symbol. The values that the callee returns are its
   results.
-* An op whose callee its dialect marks as picked when it runs (#235, the
+* An op whose callee its dialect marks as picked when it runs (#48, the
   human's ruling of 2026-11-19) first runs its rule that picks
   (`DialectDenote.pick`), which takes the op's step and gives a symbol, or
   UB; the run gives it the module's test of the symbols it can call
@@ -45,7 +45,7 @@ runs the entry block op by op:
   on its operands but the first, as a call of a fixed symbol does.
 * A call whose symbol names no function of the module, but an external
   declaration that accepts the call's types, runs by the external-call
-  rule (`Koan.Execution.ExtCall`), the human's ruling of 2026-11-21 on #239:
+  rule (`Koan.Execution.ExtCall`), the human's ruling of 2026-11-21 on #51:
   it takes one step, and the values that the rule gives, of the call's
   result types, are its results. In the layers with no world that rule is
   UB.
@@ -94,7 +94,7 @@ only values of the function's result types, which the dialect's own rule
 must ask, as the core rule for `ret` does. A third check holds the
 external-call rule: it may give only values of the call's result types.
 No obligation asks that yet, since the rule is UB in every layer for now;
-#239's next stage, which gives the core's rule values, must. One more
+#51's next stage, which gives the core's rule values, must. One more
 condition is no check of its own: a terminator that jumps gives no
 results. The interpreter binds none for it, while validation puts them in
 scope in the blocks that its block dominates, so a use of one would be
@@ -119,7 +119,7 @@ A path is lost only where an op or the external-call rule has no outcome.
 The totality obligation rules that out for every op that the interpreter
 runs by its own rule: a terminator, or an op that calls no function. No
 obligation asks it of the external-call rule yet: the rule is UB in every
-layer for now, which is an outcome, and #239's next stage must ask it of
+layer for now, which is an outcome, and #51's next stage must ask it of
 the rule it gives the core. An op that calls a function runs its callee,
 or the external-call rule, never its own semantics.
 
@@ -208,7 +208,7 @@ theorem Module.func?_none_of_calls {M M' : Module d} {P : Func d → Func d → 
 for results of the types `rs`: `s` names a function of `M` that takes
 `ts` and gives `rs`, or, when it names no function of `M`, an external
 declaration that accepts the call. The rule of an op whose callee is picked
-is given this test (#235). -/
+is given this test (#48). -/
 def Module.callable (M : Module d) (ts rs : List d.Ty) (s : Name) : Bool :=
   match M.func? s with
   | some g => g.params.map (·.2) == ts && g.results == rs

@@ -30,7 +30,7 @@ $`\mathsf{addr}~s~0` and `addr(@s, k)` for $`\mathsf{addr}~s~k` with
 $`k \neq 0`. For example
 `global @msg() size(8) align(1) const units(104, 105, 0) {` and `}`.
 The words `global` and `const` are ADR-2026-11-09-1546's, as the human
-ruled on 2026-11-20 (#237 Q4). The core's text writes them too, as
+ruled on 2026-11-20 (#49 Q4). The core's text writes them too, as
 `alloca`'s kind and as an op, so the G0 check lists them among the words
 that generic code shares with the core.
 :::

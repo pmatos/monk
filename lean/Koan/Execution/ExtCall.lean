@@ -9,8 +9,8 @@ compile, which the module names by a symbol and a signature, with no body
 to the _external-call rule_ instead, a part of the semantics of its own,
 beside the rules of ops, given the declaration's symbol, the call's
 arguments and its result types. The human ruled this on 2026-11-21, on
-#239 (Q1): one `call` op, and a call to a declaration goes to this rule.
-An indirect call (#235) whose pointer names a declaration reuses it, with
+#51 (Q1): one `call` op, and a call to a declaration goes to this rule.
+An indirect call (#48) whose pointer names a declaration reuses it, with
 the symbol it picks when it runs.
 
 The rule gives the call's results, each with its type. The run takes one
@@ -25,7 +25,7 @@ What the rule does depends on the layer:
   answer it. Every guarantee of those layers keeps its statement and
   stays true, but says nothing of code that calls outside the module: the
   guarantees over traced runs are the ones that cover external calls. The
-  human ruled this on 2026-11-21, on #239 (Q2). Rejected: any results and
+  human ruled this on 2026-11-21, on #51 (Q2). Rejected: any results and
   any memories, which give a call infinitely many outcomes, against the
   finiteness that congruence in the callee needs; and guarantees with
   memory that cover only modules that call no declaration.

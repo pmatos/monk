@@ -19,7 +19,7 @@ A field of an aggregate's layout (ADR-2026-11-09-1550): its offset, in
 units of the layout's memory, and its type, a scalar. A repeated field,
 `count = some c`, is an array of `c` elements of the type, each element
 rounded up to the type's alignment (the human's ruling of 2026-11-16 on
-#236); a field with `count = none` is one value of the type, and has no
+pmatos/funk#236); a field with `count = none` is one value of the type, and has no
 elements.
 -/
 structure Field (d : Dialect) where

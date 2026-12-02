@@ -17,15 +17,15 @@ storing, exposing, and turning an integer back into a pointer. A load or a
 store is an aligned access: it carries the alignment that the op promises,
 in units. An access that faults is
 immediate UB, for the reason of its fault, a misaligned access included
-(ADR-2026-11-09-1542; the human's ruling of 2026-11-11 on #231). Exposing a
+(ADR-2026-11-09-1542; the human's ruling of 2026-11-11 on pmatos/funk#231). Exposing a
 pointer turns it into an integer of the memory's pointer width, and gives
 its allocation an address if it has none, under the address policy that the
 op passes from its run (the section on address policies). When no address
-may be given, it is immediate UB (the human's ruling of 2026-11-18 on #232,
+may be given, it is immediate UB (the human's ruling of 2026-11-18 on pmatos/funk#232,
 Q5). Turning an integer back into a pointer picks an allocation that holds
 its address under the resolver that the op passes from its run, which sees
 how many integers the run has turned back into pointers before (the section
-on address resolvers; the human's ruling of 2026-11-20 on #232, question
+on address resolvers; the human's ruling of 2026-11-20 on pmatos/funk#232, question
 A). It never fails: with no allocation, the pointer has no provenance. The
 frames of calls are the frame effect's (the section on the frame
 effect), which an op never asks for. The state layer of the next section

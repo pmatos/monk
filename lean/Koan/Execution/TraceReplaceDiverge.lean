@@ -23,7 +23,7 @@ callee over traced runs (`Koan.Execution.TraceReplace`):
   so over its traced runs from the memories a run starts with
   (`Func.traceRuns_replaceBody_isRefinedBy`). It asks what refined arguments
   over traced runs asks: monotone ops, ops of finitely many outcomes given the
-  world's answers (the human's ruling of 2026-11-20, on #233), and transitive
+  world's answers (the human's ruling of 2026-11-20, on pmatos/funk#233), and transitive
   refinement of values and of events; and reflexive refinement of values.
 -/
 

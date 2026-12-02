@@ -3,7 +3,7 @@ import Koan.Validation.CheckModule
 /-!
 `koan-ref validate` checks a module's location table with the spec's
 `LocTable.problems`. Compiled in the spec, that check takes stack per entry
-of the table and per reference of a location (#136):
+of the table and per reference of a location (pmatos/funk#136):
 
 * `keys.zip keys.tail` runs core's `List.zip`, which core compiles before
   its `@[csimp]` theorem that makes `List.zipWith` a loop, so it recurses

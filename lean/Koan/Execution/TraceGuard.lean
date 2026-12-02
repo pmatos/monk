@@ -9,7 +9,7 @@ by op. At each op the source's monotone rule gives an outcome that allows
 the target's: an existential, so the source's path is the one the proof
 picks. An external call of the core is monotone only where the two calls
 let escape the same allocations, in the same order (the human's rulings of
-2026-11-21 and 2026-11-22 on #239, Q4 to Q6), and whether they do depends
+2026-11-21 and 2026-11-22 on #51, Q4 to Q6), and whether they do depends
 on that path. So the condition under which refinement holds binds the
 source's path, through a _guard_ (`TCfg.Guard`): a set of pairs of
 configurations, the source's and the target's, closed in three ways.
