@@ -92,8 +92,8 @@ LeanMLIR spike runs Lake outside both packages, and its report,
 
 The build needs `elan` on `PATH`, and the script adds `~/.elan/bin` when it is
 not there. `scripts/ensure-hooks.sh` warns when elan is missing and says how to
-install it. It does not fail. A commit that changes the Rust crates still needs
-elan, because the `koan-round-trip` hook builds `lean/`
+install it. It does not fail. A commit that changes `src/` needs elan too,
+because the `koan-round-trip` hook then builds `lean/`
 ([testing-and-harness.md](testing-and-harness.md#lean-tests-and-the-checks-of-koan-ref)).
 
 The `koan-spec` hook runs the script when a file under `lean/` or `docs/spec/`
@@ -105,7 +105,7 @@ clone or worktree.
 
 The `lean` job of `ci.yml` runs `koan-spec` (ADR-2026-11-05-1408). It installs
 elan and the pinned toolchain, and it is the one job that saves the Verso
-build. The `cross` job builds `lean/` again. CI caches the toolchain and
+build. CI caches the toolchain and
 `docs/spec/.lake/packages`, keyed on the toolchain file and the document's
 manifest. The cache is saved once Verso is built, even if
 a later hook fails. A cancelled run does not save it. On a pull request, CI
@@ -117,8 +117,7 @@ from its sources on every build.
 The elan tarball is cached too
 ([process-ci.md](process-ci.md#installer-downloads)). `scripts/ci-install.sh
 elan` downloads it only on a cache miss. It checks the file against its SHA-256
-on every run. The `lean` job saves that cache. `cross` and `pages.yml` only
-restore it.
+on every run. The `lean` job saves that cache. `pages.yml` only restores it.
 
 Rejected: `leanprover/lean-action`. A checksummed elan tarball needs no
 third-party action.
@@ -219,8 +218,9 @@ type that holds a list of itself writes its `Repr` instance by hand, since a
 derived one is `partial`.
 
 Any warning in `lean/` fails the build (ADR-2026-10-30-1452). The human ruled
-this on 2026-10-30, in pmatos/funk#52. The `koan-spec`, `koan-ref-test`, `koan-round-trip`
-and `koan-harness` hooks build `lean/` through the script, so each fails too.
+this on 2026-10-30, in pmatos/funk#52. The `koan-spec`, `koan-ref-test`,
+`koan-round-trip` and `koan-harness` hooks build `lean/`
+through the script, so each fails too.
 This catches a `sorry` inside an `example`, which the axiom check cannot see.
 It also fails on warnings unrelated to soundness, such as an unused variable
 or a deprecated name. Lean gives no warning for native evaluation, and it is

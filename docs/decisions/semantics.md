@@ -52,7 +52,7 @@ be, so a new dialect does not reopen them. Checks that a closed `enum` would
 give for free, such as an op's operand count, live in the registry and the
 verifier (ADR-2026-10-29-2016).
 
-`monk-ir` holds an op as generic data: results, name, attributes, operands,
+`monk_ir` holds an op as generic data: results, name, attributes, operands,
 successors, regions and a location. A registry checks it, and each dialect
 registers its ops there. Types are extensible the same way
 (ADR-2026-10-30-1146).
@@ -66,13 +66,13 @@ behaviour supplies its own behaviour model (ADR-2026-11-09-1322).
 
 Generic code sees every op alike and must not know the ops of any dialect. It
 reaches a dialect's ops only through the registry or the dialect's classes.
-Generic code is most of `monk-ir` and of the Lean spec. Code that builds, lowers
+Generic code is most of `monk_ir` and of the Lean spec. Code that builds, lowers
 or runs one dialect's programs may name its ops. That code is the dialect's own
 files, the x86-64 backend and the command lines of `monk` and `koan-ref`. It is
 also the tests and the corpus. The grammar's own words, such as `func`, are not
 per-op code (ADR-2026-11-03-0600).
 
-CI keeps this line. `crates/monk-ir/tests/g0.rs` and `scripts/check_g0.py` fail
+CI keeps this line. `tests/mojo/test_g0.mojo` and `scripts/check_g0.py` fail
 on per-op code in generic code, a word of the second dialect, `gpu`, as much
 as a core word; `lean/Koan/Gpu/` is a dialect's directory, as
 `lean/Koan/Core/` is. `lean/KoanTest/G0.lean` breaks when generic code
@@ -124,12 +124,12 @@ every branch (ADR-2026-10-29-2010). This is H1. Rejected: phi nodes, as in
 LLVM. Block arguments make a branch a jump that carries values, like a call, and
 need no rule that ties phis to predecessors.
 
-A function is a region isolated from above. Nothing in one function references
-a value of another function. Functions reach each other only by symbol. In
-Rust, ownership keeps functions apart, and the verifier checks isolation
-itself (ADR-2026-10-29-2011). This is H2. Rejected: values shared between
-functions, since then no function could be checked, changed or compiled
-without the others.
+A function is a region isolated from above. Nothing in one function references a
+value of another function. Functions reach each other only by symbol. The
+verifier checks isolation itself (ADR-2026-10-29-2011); how much Mojo's
+ownership adds to that, as Rust's did in funk, has not been checked. This is H2.
+Rejected: values shared between functions, since then no function could be
+checked, changed or compiled without the others.
 
 An op refers to a function or other global by symbol only, as in `call @f`.
 Constants are ordinary ops inside the function, not module-level values. The
@@ -145,7 +145,7 @@ items and function addresses (ADR-2026-11-09-1546, ADR-2026-11-09-1548) and
 `module` items (ADR-2026-11-09-1543).
 
 koan has no nesting limit. Every text the grammar accepts is read at any depth,
-and the IR holds any depth. Every tool, in Rust and in Lean, handles any depth
+and the IR holds any depth. Every tool, in Mojo and in Lean, handles any depth
 on a small stack. Memory bounds how deep a text
 can go, not the stack. No tool relies on a large reserved stack. The tests of
 each tool nest texts deeper than a recursive walk on a small stack could reach
@@ -153,7 +153,7 @@ each tool nest texts deeper than a recursive walk on a small stack could reach
 point in introducing a random nesting limit." Rejected: a nesting limit in the
 spec, which changes the text format, and a limit in each tool reported as a
 resource error, which would make `monk` and `koan-ref` disagree on deep texts.
-rust-ir-and-tools.md says how `monk-ir` keeps its walks off the stack.
+rust-ir-and-tools.md says how `monk_ir` keeps its walks off the stack.
 
 ## Integers and numbers
 
@@ -171,9 +171,9 @@ property of an operation, and one bit pattern is read both ways.
 
 An integer type `iN` has `1 <= N <= 16,777,215`, which is `2^24 - 1`:
 `maxWidth` in `lean/Koan/Core/Types.lean` and `MAX_WIDTH` in
-`crates/monk-ir/src/dialects/core/types.rs`. The IR
+`src/monk_ir/dialects/core/types.mojo`. The IR
 and the Lean interpreter accept every width in that range. A wider type does
-not decode, in Lean and in Rust alike. A frontend that needs a wider integer
+not decode, in Lean and in Mojo alike. A frontend that needs a wider integer
 has to split it (ADR-2026-10-29-2007). A float type `float<e,m>` is no wider
 than that in all, and semantics-floats.md says which formats the core takes
 (ADR-2026-11-09-1549).

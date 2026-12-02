@@ -283,30 +283,30 @@ dialects declare pure ops and are lawful in their effects, and so are their
 sums with the core. The probe test dialect declares every effect and is lawful
 in its effects, and so is its sum with the core.
 
-## In Rust
+## In Mojo
 
-`monk-ir` mirrors the class (ADR-2026-11-09-1541). `Effects`, in
-`crates/monk-ir/src/effects.rs`, has the fields of the Lean `Effects`, with
-memories named by strings. `OpSpec::effects` is required, so every op of
-every Rust dialect declares its set, the test dialects included.
-`Registry::effects` gives an op's set through the dialect that its prefix
+`monk_ir` mirrors the class (ADR-2026-11-09-1541). `Effects`, in
+`src/monk_ir/effects.mojo`, has the fields of the Lean `Effects`, with
+memories named by strings. `OpSpec.effects` is required, so every op of
+every Mojo dialect declares its set, the test dialects included.
+`Registry.effects` gives an op's set through the dialect that its prefix
 names, as a sum gives each op its own side's set (ADR-2026-10-30-1146). No
-registered dialect has a memory yet, so how Rust keeps each dialect's
+registered dialect has a memory yet, so how monk keeps each dialect's
 memories apart is left to the first dialect that adds one.
 
 `tests/dialects/effects.cases` pins the set of every core op, at each
 attribute that changes it. `lean/KoanTest/EffectCases.lean` and
-`crates/monk-ir/tests/effects.rs` read it, so the `koan-spec` and `rust-test`
-hooks check that Rust's sets equal `Core.Op.effects`, as the use-once cases
+`tests/mojo/test_effects.mojo` read it, so the `koan-spec` and `mojo-test`
+hooks check that monk's sets equal `Core.Op.effects`, as the use-once cases
 check the two validators (ADR-2026-11-09-2257).
 
-`Summaries`, in `crates/monk-ir/src/summary.rs`, gives each function of a
+`Summaries`, in `src/monk_ir/summary.mojo`, gives each function of a
 table its summary, and each op in place its effects with its callee's.
-`OpSpec::callee` names the function that an op calls, as `callee?` does in
-Lean. A summary is a set, so Rust keeps its memories sorted.
+`OpSpec.callee` names the function that an op calls, as `callee?` does in
+Lean. A summary is a set, so monk keeps its memories sorted.
 `tests/dialects/effect-summaries.cases` pins the summary of every function of
 its modules, nested ones included; `lean/KoanTest/SummaryCases.lean` and
-`crates/monk-ir/tests/summaries.rs` read it, so Rust's summaries equal
+`tests/mojo/test_summaries.mojo` read it, so monk's summaries equal
 `SymbolTable.summary` (ADR-2026-11-09-1541).
 
 The effect obligations do not see addresses. `LawfulDialectAddresses` states

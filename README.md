@@ -9,9 +9,10 @@ Two aims shape monk. First, monk's code will be checked against koan's formal
 definition. Second, agents build monk, and they are meant to use it.
 
 Monk is at an early stage. Today the repository holds koan's specification,
-written in Lean, and the decisions behind it. It also holds the first Rust
-code: a library that reads, prints and checks koan, a naive x86-64 backend,
-and a driver, `monk`, that compiles koan to an executable for x86-64 Linux.
+written in Lean, and the decisions behind it. It also holds monk's Mojo code,
+ported from funk's Rust: a library that reads, prints and checks koan, a naive
+x86-64 backend, and a driver, `monk`, that compiles koan to an executable for
+x86-64 Linux.
 See [`docs/status.md`](docs/status.md) for what exists and what does not.
 Agents should read [`AGENTS.md`](AGENTS.md) before they start a task.
 
@@ -44,9 +45,9 @@ The roadmap's ground rules also settle these points:
 
 - The semantics of koan lives in Lean, and only there. A Lean reference
   interpreter will serve as a test oracle. It never ships inside a compiler.
-- The toolchain is to be written in Rust. Each piece of Rust will be either
+- The toolchain is written in Mojo. Each piece of Mojo will be either
   generated from Lean or checked against it.
-- The koan text format is the interface between Lean and Rust. Both sides must
+- The koan text format is the interface between Lean and Mojo. Both sides must
   print a module as the same bytes.
 - A compiled program is correct when it refines its source: each of its
   observable behaviours is one the source allows.
@@ -109,11 +110,13 @@ sub-issues track the work of M1, one issue for each piece. Issue
 
 ## The port to Mojo
 
-Monk is being ported from funk, whose toolchain was Rust, to Mojo:
-[#1](https://github.com/pmatos/monk/issues/1) tracks it. Until the port is
-done, the sections below that describe Rust, `crates/` and `rustup` describe
-funk's toolchain, which lives at the tag
-[`funk-frozen`](https://github.com/pmatos/funk/tree/funk-frozen) of funk.
+Monk is the port to Mojo of funk, whose toolchain was Rust:
+[#1](https://github.com/pmatos/monk/issues/1) tracks it. funk is frozen at the
+tag [`funk-frozen`](https://github.com/pmatos/funk/tree/funk-frozen). The
+Lean and the spec came across verbatim, and the Rust code is rewritten in
+Mojo. The hooks that run monk beside `koan-ref` came back with
+[#15](https://github.com/pmatos/monk/issues/15), and fuzzing came back with
+[#16](https://github.com/pmatos/monk/issues/16).
 
 ## Issue numbers in the Lean code
 
@@ -133,11 +136,13 @@ funk's issues are written `pmatos/funk#N`, and `#N` is monk's.
 | `docs/adrs/` | The ADRs, one decision per file, and how to write one |
 | `docs/spikes/` | Spike reports |
 | `docs/agents/` | How agents use the issue tracker, the triage labels and the domain docs |
-| `crates/` | The Rust crates: `monk-ir`, the IR library, `monk-x86-64`, the x86-64 backend, and `monk`, the driver |
-| `tests/koan/` | The test corpus that the Rust and Lean sides share: canonical texts and their tests, inputs that format to them, must-reject texts, and cases ported from LLVM |
-| `Cargo.toml`, `Cargo.lock` | The Cargo workspace and its locked dependencies |
-| `rust-toolchain.toml` | The pinned Rust toolchain |
-| `scripts/` | Scripts for the spec build, the Rust checks, the differential harness and the koan explorer (`scripts/harness/`), the hooks and agent sessions |
+| `src/` | The Mojo packages: `monk_ir`, the IR library, `monk_x86_64`, the x86-64 backend, `monk_sys`, the libc wrappers and the panic, and `monk`, the driver, with its entry point `src/main.mojo` |
+| `tests/mojo/` | monk's Mojo tests |
+| `tests/koan/` | The test corpus that the Mojo and Lean sides share: canonical texts and their tests, inputs that format to them, must-reject texts, and cases ported from LLVM |
+| `tests/dialects/` | Cases that the Lean and Mojo tests both read |
+| `pyproject.toml`, `uv.lock` | The pinned Mojo nightly and its locked wheels |
+| `probes/` | The programs that checked, in stage 0 of the port, what the pinned Mojo can do |
+| `scripts/` | Scripts for the spec build, the Mojo checks, the differential harness and the koan explorer (`scripts/harness/`), the hooks and agent sessions |
 | `.github/` | The CI and Pages workflows, the ruleset for `main` and the Dependabot settings |
 | `.pre-commit-config.yaml` | Every check, for the local hooks and for CI |
 | `.claude/settings.json` | Claude Code settings, which install the git hooks when a session starts |
@@ -172,20 +177,23 @@ and each page names the commit it was built from.
 
 ## Build monk
 
-You need `rustup`, the Rust toolchain manager, to build monk. Install it as
-<https://rustup.rs> says. `monk build` and the tests also need GNU binutils
-(`as` and `ld`) on an x86-64 Linux machine. Then run, in a clone:
+You need [uv](https://docs.astral.sh/uv/) to build monk. `monk build` and the
+tests also need GNU binutils (`as` and `ld`) on an x86-64 Linux machine.
+Then run, in a clone:
 
 ```sh
-cargo build --release                          # build the crates and monk
-cargo test --workspace                         # run the tests
-./target/release/monk verify tests/koan/canonical/add.koan
-./target/release/monk build -o target/add tests/koan/canonical/add.koan
+mkdir -p target
+./scripts/build-monk.sh target/monk            # build monk
+./scripts/check-mojo.sh test                   # run the tests
+./target/monk verify tests/koan/canonical/add.koan
+./target/monk build -o target/add tests/koan/canonical/add.koan
 ./target/add @add3 1 2 3                       # prints {"values":["6"]}
 ```
 
-rustup installs the Rust version that `rust-toolchain.toml` pins the first
-time cargo runs. `monk fmt FILE` prints a file in its canonical form;
+uv installs the Mojo nightly that `pyproject.toml` and `uv.lock` pin the
+first time it runs. A built `monk` loads Mojo's runtime libraries from that
+install, so it runs only where Mojo is installed
+([#5](https://github.com/pmatos/monk/issues/5)). `monk fmt FILE` prints a file in its canonical form;
 `--check` lists the files that are not canonical, and `--write` rewrites
 them. `monk verify FILE` checks a file, and prints nothing when it is valid.
 `monk build -o OUTPUT FILE` compiles a file into the object file `OUTPUT.o`
@@ -200,9 +208,10 @@ how the executable is run.
 ## Explore koan in a browser
 
 The koan explorer is a local web app, in the manner of Compiler Explorer. Write
-koan and see whether Rust and Lean accept it, its round trip, its x86-64
+koan and see whether monk and Lean accept it, its round trip, its x86-64
 assembly, the outcomes of a run on `koan-ref`, and whether native code refines
-them. It needs what the spec and monk need, and Python 3.11 or later:
+them. It needs what the spec and monk need, and Python 3.11 or later. To start
+it:
 
 ```sh
 ./scripts/explorer.sh                # build the tools and start the explorer
@@ -219,15 +228,14 @@ A human sets the direction: the spec, the roadmap, and the calls only they can
 make. Agents do the rest: design, code, tests, docs, ADRs, reviews and pull
 requests. [`AGENTS.md`](AGENTS.md) gives the full rules.
 
-Before you work in a clone, install `pre-commit` 4.4.0 or later, `elan`,
-`rustup`, GNU binutils on an x86-64 Linux host, valgrind, and Python 3.11
-or later. Four checks need elan: `koan-spec` builds the spec, `koan-ref-test`
-runs the Lean tests, `koan-round-trip` has Lean reprint what Rust prints,
-and `koan-harness` runs the differential harness. Five need rustup:
-`rust-fmt`, `rust-clippy` and `rust-test` check the Rust code, and
-`koan-round-trip` and `koan-harness` run it. `rust-test` and
-`koan-harness` build native code, so they need binutils, and `mojo-speed`
-needs valgrind to count monk's instructions. Then install the git hooks:
+Before you work in a clone, install `pre-commit` 4.4.0 or later, `elan`, uv,
+GNU binutils on an x86-64 Linux host, valgrind, and Python 3.11 or later. Two
+checks need elan: `koan-spec` builds the spec, and `koan-ref-test` runs the
+Lean tests. The `mojo-*` checks need uv, which installs the pinned Mojo:
+`mojo-format`, `mojo-build` and `mojo-test` format, build and test the Mojo
+code, `mojo-placeholders` and `mojo-unsafe` check its words, and `mojo-probes`
+checks the pinned compiler. `mojo-test` builds native code, so it needs
+binutils, and `mojo-speed` needs valgrind to count monk's instructions. Then install the git hooks:
 
 ```sh
 ./scripts/ensure-hooks.sh   # install the pre-commit and commit-msg hooks

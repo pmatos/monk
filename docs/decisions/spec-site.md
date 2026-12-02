@@ -17,11 +17,11 @@ on 2026-10-29 (P1 on pmatos/funk#5). On 2026-11-05 the human said, on pmatos/fun
 shown verbatim.
 
 Rejected: a spec DSL in the style of Wasm's SpecTec, which would generate the
-Lean, the Rust verifier and the document. It is a larger tool than the spec
+Lean, the Mojo verifier and the document. It is a larger tool than the spec
 needs, and it stays open if the hand-written verifier starts to drift.
 
 No change to koan's semantics merges without its spec section, formal and
-readable. CI builds the document on every PR. The Rust verifier is hand-written
+readable. CI builds the document on every PR. The Mojo verifier is hand-written
 and tested against Lean. The differential harness catches drift between the
 two: `monk verify` and the Lean validation rules must agree on every corpus
 module.
@@ -287,9 +287,9 @@ The workflow restores the toolchain and `docs/spec/.lake/packages` from the
 cache that `ci.yml` saves, with the same key. It never saves a cache, and it
 builds `lean/` and `docs/spec/` from scratch: it restores no Lean build from
 `main` ([process-ci.md](process-ci.md#lean-builds)). The Lean
-setup steps exist in three copies: the `lean` and `cross` jobs and `pages.yml`
+setup steps exist in two copies: the `lean` job and `pages.yml`
 (ADR-2026-11-05-1408). The `pages.yml` copy has four steps and no save
-([process-ci.md](process-ci.md#caches)). Comments say to change all three
+([process-ci.md](process-ci.md#caches)). Comments say to change both
 together. If the keys drift, the deploy still works but builds Verso every
 time. The first deploy after a toolchain bump builds Verso too, when `ci.yml`
 on `main` has not yet saved the new cache.

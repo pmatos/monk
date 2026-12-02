@@ -20,16 +20,16 @@ Tier: direction; area: validation
   dialect, and takes a `DialectView d host`, which maps a host op or type to
   `d`'s, or to `none`. It reads the module's symbol table in a
   `FuncContext`. Validation calls it on every function, also one that breaks
-  other rules. In `monk-ir` a dialect registers a `FuncSpec` with
-  `Dialect::func_rule`, and `verify` runs every registered rule; ops and
+  other rules. In `monk_ir` a dialect registers a `FuncSpec` with
+  `Dialect.func_rule`, and `verify` runs every registered rule; ops and
   types are data there, so it needs no view. The core has no such rule.
   A rule pays for its own walk of the function, which must meet the
   no-nesting-limit rule (ADR-2026-10-30-1549) before a real dialect uses
-  one in `koan-ref`. `monk-ir` must come to run only the rules of a module's
+  one in `koan-ref`. `monk_ir` must come to run only the rules of a module's
   declared dialects, as the sum of that set does in Lean.
 - **No reason in Lean.** When a dialect's own rule fails, the check gives a
   fixed message with the op's index and block. It prints neither the type
-  nor the op instance. The Rust rule returns its reason. Both sides report a
+  nor the op instance. monk's rule returns its reason. Both sides report a
   broken function rule at the function's entry block, with its first op's
   location.
 - **Shared cases.** `tests/dialects/use-once.cases` is read by a use-once

@@ -7,7 +7,7 @@ Tier: direction; area: text-format
 
 - **The item.** A `module` item has a symbol, a dialect set and a list of
   items, in the order the text writes them: `Item.module name dialects items`
-  in the spec, `Item::Module` in `monk-ir`.
+  in the spec, `Item.module` in `monk_ir`.
 - **Header.** It is written `module @dev()`: the parentheses that every item
   writes, and no parameters, results or attributes.
 - **Body.** Its body is a module's text without the location table: the

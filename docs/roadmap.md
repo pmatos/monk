@@ -40,19 +40,21 @@ These hold across the whole roadmap. Each is, or will be, an ADR.
   drift. Decision P1 settles how: the spec is literate Lean, rendered with
   Verso. This holds in every milestone: no change to koan's semantics merges
   without its spec section, formal and readable.
-- **The toolchain is Rust.** The IR library, verifier, passes, backends and
-  driver are all Rust. There is no Rust interpreter in M0. A Rust evaluator may
-  come later if fuzzing throughput or the JIT needs one, and then only as a copy
-  tested against Lean, never as the definition.
-- **The text format is the interface between Lean and Rust.** Rust prints a
+- **The toolchain is Mojo.** The IR library, verifier, passes, backends and
+  driver are all Mojo, ported from funk's Rust: the human ruled on 2026-11-30
+  ([#1](https://github.com/pmatos/monk/issues/1)) that funk is frozen and its
+  Rust code is ported to Mojo, as monk. There is no Mojo interpreter. A Mojo
+  evaluator may come later if fuzzing throughput or the JIT needs one, and then
+  only as a copy tested against Lean, never as the definition.
+- **The text format is the interface between Lean and Mojo.** Mojo prints a
   module, Lean parses and reprints it, and the bytes must match. Within each
   side, `parse(print(m)) == m` for every well-formed module `m`, and
   `print(parse(t)) == t` for every text `t` printed from one. Every valid
   module is well formed. A text that does not decode, such as one with an
   undefined operand or a type mismatch, is a parse error with a location
   (ADR-2026-10-29-2014).
-- **Every piece of Rust is either generated from Lean or checked against it.**
-  Rewrite rules proven in Lean are emitted as Rust. Hand-written parts, such as
+- **Every piece of Mojo is either generated from Lean or checked against it.**
+  Rewrite rules proven in Lean are emitted as Mojo. Hand-written parts, such as
   backends, register allocation and scheduling, are checked by differential
   tests against the Lean interpreter now, and by per-compile refinement checks
   later.
@@ -192,12 +194,12 @@ it is decided, specified and checked first. M1 takes koan from M0's integer
 core to an IR that the M3 to M5 frontends can lower their sequential code to,
 with concurrency, exceptions and contracts arriving through hooks M1 leaves in
 the format (ADR-2026-11-09-1548): decided, in the spec (formal and readable),
-run by `koan-ref`, held by `monk-ir`, and checked by the differential harness.
+run by `koan-ref`, held by `monk_ir`, and checked by the differential harness.
 Epic: [#44](https://github.com/pmatos/monk/issues/44).
 
 **Scope.** Each item goes through every layer at once, as M0's op families
 did: its decision as an ADR, its rules in the spec (which are the Lean
-semantics), `koan-ref`, the Rust IR, verifier, parser and printer, the corpus,
+semantics), `koan-ref`, monk's IR, verifier, parser and printer, the corpus,
 and the naive backend, which lowers each new op the simplest correct way so
 that the harness checks it natively. Making that code good is M2's job.
 
@@ -234,7 +236,7 @@ them; M1 leaves
 hooks for the first three (ADR-2026-11-09-1548). S8 is M9, after M2.
 
 **Done when** every M1 decision is an accepted ADR; the spec covers each item,
-formal and readable; `koan-ref` runs it; the Rust tools agree with `koan-ref` on
+formal and readable; `koan-ref` runs it; monk's tools agree with `koan-ref` on
 the whole corpus and on random programs; native results from the naive backend
 refine `koan-ref`'s; the G0 checks pass with the second dialect; and CI runs all
 of it.
@@ -256,7 +258,7 @@ Calling conventions grow with the IR: aggregates, varargs and what the memory
 model brought in.
 
 **Optimizer track.** M2 also starts the mid-end, as a track that runs beside
-the backend work: rewrite rules proven in Lean and emitted as Rust matchers by
+the backend work: rewrite rules proven in Lean and emitted as Mojo matchers by
 a generator, a growing rule library, DCE and CSE, an aegraph view of pure ops
 (H7), and location propagation by the rewrite engine (H8). Each rule or pass is
 tested against `koan-ref` before it lands. S8 checks them per compile later, in
@@ -271,13 +273,13 @@ M9.
   corpus and on random programs. A formal model of x86 waits for later.
 - Register allocation starts as linear scan, behind an interface that lets
   other allocators be tried. monk writes its own allocator. The allocator,
-  scheduling and the optimizer live in generic crates, not in the x86 crate
-  (ADR-2026-10-30-1228).
+  scheduling and the optimizer live in generic packages, not in the x86
+  package (ADR-2026-10-30-1228).
 - CPU extensions come in through a `--cpu` flag, a few at a time. The default
   stays baseline x86-64.
 - Vectors and SIMD are not part of M2.
 - Nothing is called proven unless it is. A Lean proof of a pass covers the
-  transformation, not the hand-written Rust that performs it. In M2 that Rust
+  transformation, not the hand-written Mojo that performs it. In M2 that Mojo
   is checked by tests only. S8 checks it later, in M9.
 
 **Done when** the register-allocating backend has replaced spill-everything

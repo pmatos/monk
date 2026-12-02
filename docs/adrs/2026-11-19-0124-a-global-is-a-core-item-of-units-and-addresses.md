@@ -28,7 +28,7 @@ Tier: direction; area: semantics
   ADR-2026-11-09-1546, as the human ruled on 2026-11-20 (#49 Q4). The
   core's text writes them too (`alloca`'s kind `global`, the op `const`),
   so the G0 check lists both, with `align`, among the words generic code
-  shares with the core, on the Lean and the Rust side.
+  shares with the core, on the Lean and the Mojo side.
 - **What it leaves to the run.** A global is still one allocation of
   kind `global` (ADR-2026-11-09-1546), apart from the kind `function`
   that the human ruled for a function's address on 2026-11-19 (#48).

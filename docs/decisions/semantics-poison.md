@@ -261,7 +261,7 @@ changes the generic grammar.
   returns its one result, which meets the obligation of a result on operands
   with no poison. Rejected: class `exception`, which states a rule for poison
   operands, and `poison` has none; `propagates` asks more of it and holds.
-- `monk-ir` registers it beside `const` (`dialects/core/constant.rs`), and
+- `monk_ir` registers it beside `const` (`dialects/core/constant.mojo`), and
   both printers write the same bytes for it.
 - Native code may lower it to any value
   ([x86-64-backend.md](x86-64-backend.md#poison)).

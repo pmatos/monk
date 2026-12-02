@@ -8,9 +8,10 @@ Tier: direction; area: semantics
 - A function is a region **isolated from above**: nothing in one function
   references a value of another function.
 - Functions reach each other only by symbol (H3, ADR-2026-10-29-2012).
-- In Rust, ownership keeps functions apart: a pass that holds
-  `&mut Function` cannot touch another function. The verifier checks
-  isolation itself.
+- The verifier checks isolation itself. In funk, Rust's ownership also kept
+  functions apart: a pass that held `&mut Function` could not touch another
+  function. How much of that Mojo's ownership rules give has not been
+  checked (#1).
 - Modules and symbol tables must be able to nest (G0, ADR-2026-10-29-2016).
 
 This is H2 of the koan v0 decision record, agreed on 2026-10-29 (pmatos/funk#5).

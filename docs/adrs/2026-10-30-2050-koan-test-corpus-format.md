@@ -27,7 +27,7 @@ Tier: direction; area: testing-and-harness
 
 ## Why
 
-Every reader of the corpus (the Rust round trip, `koan-ref`'s checks and the
+Every reader of the corpus (monk's round trip, `koan-ref`'s checks and the
 differential harness) uses each module as it is, so it must stay canonical: a
 comment would break `print(parse(t)) == t`. So test metadata lives outside the
 `.koan` text. Some must-reject texts hold characters that the hooks keep out of

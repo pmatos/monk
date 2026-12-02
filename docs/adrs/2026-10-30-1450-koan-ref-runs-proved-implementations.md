@@ -40,7 +40,8 @@ of the Rust side is a rough guide, and hours on a simple example is not fine
 ([pmatos/funk#5](https://github.com/pmatos/funk/issues/5#issuecomment-6506908304)). On
 2026-11-09 the human ruled that `lean/KoanRef` stays (pmatos/funk#169): each fast path is
 proved equal to the spec, so keeping one costs no trust, and none can go
-without making `koan-ref` far slower.
+without making `koan-ref` far slower. On 2026-12-02 the human ruled that in
+monk the comparison is with `monk`, the Mojo port, on the same job (#111).
 
 ## Rejected alternatives
 

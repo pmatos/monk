@@ -219,7 +219,7 @@ The conversions of pmatos/funk#241, `bitcast`, `sitofp`, `uitofp`, `fpext`, `fpt
 
 ## What holds today
 
-pmatos/funk#229 built floating point in five stages. Today the spec, `koan-ref`, the Rust IR,
+pmatos/funk#229 built floating point in five stages. Today the spec, `koan-ref`, monk's IR,
 parser, printer and verifier have the float types, their values and their
 refinement, and the corpus holds them. They also have the comparison and the
 arithmetic above, the remainders of pmatos/funk#310, float constants, `bitcast` between a
@@ -288,7 +288,7 @@ TestFloat's `f32` vectors of `bf16` operands, rounded to odd and then to
 independent reference. TestFloat has no `fmod`, so `fmod` has only the
 corpus.
 
-The fast-math flags hold in the spec, `koan-ref`, the Rust IR, parser, printer,
+The fast-math flags hold in the spec, `koan-ref`, monk's IR, parser, printer,
 verifier and backend, and `reject/float-flags.toml` holds their must-reject
 texts. The corpus runs each float op with each flag at every aliased format, on
 cases that the flag decides, each differential at `f32` and `f64`, where native

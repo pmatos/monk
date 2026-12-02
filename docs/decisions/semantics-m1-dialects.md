@@ -63,9 +63,9 @@ The dialect is terminal. It has no lowering to core and no native backend in M1
 
 The G0 checks show these things with it (ADR-2026-11-09-1545):
 
-- Generic code in `monk-ir` and `lean/Koan` loads it with no change but its
+- Generic code in `monk_ir` and `lean/Koan` loads it with no change but its
   registration.
-- A host module with a device module round-trips byte for byte across Rust and
+- A host module with a device module round-trips byte for byte across Mojo and
   Lean, and both sides validate it the same way, must-reject cases included.
 - Its kernels run in `koan-ref` one work-item at a time, and `monk` and `koan-ref`
   agree on its corpus.
@@ -82,7 +82,7 @@ of one work-item, work-group memory, and the generic results restated
 (the stage plan on pmatos/funk#212). All four hold:
 
 - **Its ops.** The dialect is named `gpu`, and extends the core with no
-  types of its own (`lean/Koan/Gpu/`, `crates/monk-ir/src/dialects/gpu.rs`).
+  types of its own (`lean/Koan/Gpu/`, `src/monk_ir/dialects/gpu.mojo`).
   Four of its ops each ask the work-item one question in one dimension and
   give an `i32`: `gpu.work_item_id`, `gpu.work_group_id`,
   `gpu.work_group_size` and `gpu.num_work_groups`, written
@@ -128,7 +128,7 @@ of one work-item, work-group memory, and the generic results restated
   `Gpu.caller_isRefinedBy`; stage 4).
   Every module of a valid module's tables is valid (`Module.Valid.nest`).
   No core statement changed. `tests/dialects/effects.cases` pins the
-  effects of each op of `gpu`, on the Lean and the Rust side. Each op of
+  effects of each op of `gpu`, on the Lean and the Mojo side. Each op of
   the sum that runs by its own rule also ignores the memories where it
   declares no memory effect (`Gpu.opsIgnoreMemory`, from
   `Dialect.sum.opsIgnoreMemory` for every sum), as the congruence for a
@@ -141,7 +141,7 @@ of one work-item, work-group memory, and the generic results restated
   theorem or `koan-ref` path needed a change: each names its memory by the
   number of its pointer type and reads its entry from the layout.
 - **The tools.** `monk` reads the dialects in tree, the core and `gpu`
-  (`monk_ir::dialects::in_tree`, which the corpus tests and the fuzz targets
+  (`monk_ir.dialects.in_tree`, which the corpus tests and the fuzz targets
   read too), and `koan-ref fmt`, `koan-ref validate` and `koan-ref run` read
   the sum `CoreGpu`. `koan-ref run` names a kernel as `@dev::@k` and takes
   the work-item as options (koan-ref-command-line.md#kernels-and-the-work-item);
@@ -154,7 +154,7 @@ of one work-item, work-group memory, and the generic results restated
   that holds a device module as unsupported, which changes pmatos/funk#211's rule.
 - **The G0 checks.** Generic code changed only to register it: the
   dialect's own files, `monk`'s registry and `koan-ref`'s command line name
-  it. `scripts/check_g0.py` and `crates/monk-ir/tests/g0.rs` fail on a word
+  it. `scripts/check_g0.py` and `tests/mojo/test_g0.mojo` fail on a word
   of `gpu` in generic code, as on a core word (ADR-2026-11-03-0600). Its text
   is lawful and its words are its own (`Gpu.lawfulDialectText`,
   `Gpu.lawfulDialectName`), so the round trip holds for `CoreGpu` with no
@@ -162,7 +162,7 @@ of one work-item, work-group memory, and the generic results restated
   corpus holds a host module with a device module, which both tools accept
   and print byte for byte (`tests/koan/canonical/gpu-kernel.koan`), and
   must-reject cases at both stages (`tests/koan/reject/gpu.toml`);
-  `tests/dialects/gpu.cases` is read by the Lean and the Rust tests alike.
+  `tests/dialects/gpu.cases` is read by the Lean and the Mojo tests alike.
 
 The human ruled this on 2026-11-09, on pmatos/funk#202. Rejected: a small quantum-style
 dialect, which tests neither nested modules nor several memories; it remains a
@@ -190,7 +190,7 @@ memory its meaning (ADR-2026-11-09-1542;
   `alloca`'s is. The name and spelling are an
   implementation choice of stage 3, which the human may rule on: the name
   follows `gpu.work_group_*`, and the attributes reuse `alloca`'s reading
-  (`Gpu.decodeAlloc`; `crates/monk-ir/src/dialects/core/alloc_shape.rs`).
+  (`Gpu.decodeAlloc`; `src/monk_ir/dialects/core/alloc_shape.mojo`).
 - **Its lifetime with one work-item.** It allocates with the units and the
   alignment `alloca` would take in that memory, but with the kind `global`,
   the kind of an allocation that lives for the whole run (`Gpu.allocRule`).

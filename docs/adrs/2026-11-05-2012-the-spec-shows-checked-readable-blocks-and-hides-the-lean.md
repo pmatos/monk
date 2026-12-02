@@ -11,7 +11,7 @@ Tier: direction; area: spec-site
   Verso renders the document from `docs/spec/`, which adds no definition that
   the semantics depends on. The rendered document is not committed.
 - No change to koan's semantics merges without its spec section, formal and
-  readable. The Rust verifier is hand-written and tested against the Lean.
+  readable. The Mojo verifier is hand-written and tested against the Lean.
 - The default view is readable, in the WebAssembly spec's style. In place of
   each declaration it shows a readable block: prose for a capable newcomer,
   with KaTeX math and grammar boxes. The Lean of those declarations, with
@@ -43,7 +43,7 @@ block, keep them together. Verbatim Lean is hard for a newcomer to read.
 ## Rejected alternatives
 
 - **A spec DSL in the style of Wasm's SpecTec**, generating the Lean, the
-  Rust verifier and the document. It is a larger tool than the spec needs. It
+  Mojo verifier and the document. It is a larger tool than the spec needs. It
   stays open if the hand-written verifier starts to drift.
 - **Hiding the Lean without readable blocks.** Doc comments alone read like
   Lean.

@@ -8,6 +8,12 @@ Tier: direction; area: testing-and-harness
 The human ruled on 2026-11-08, in pmatos/funk#165, that pull requests run fixed seeds and
 that only a nightly job draws fresh ones.
 
+In monk, `koan-random` and the nightly workflow with `koan-random-nightly`
+came back with [#15](https://github.com/pmatos/monk/issues/15). Fuzzing came
+back with [#16](https://github.com/pmatos/monk/issues/16), by AFL++ in QEMU
+mode, which the human ruled on 2026-11-30, in
+[#1](https://github.com/pmatos/monk/issues/1), to replace cargo-fuzz.
+
 - `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage in
   `.pre-commit-config.yaml`. `.github/workflows/nightly.yml` runs them with
   `--hook-stage manual`, daily and on request. No pull request runs them.

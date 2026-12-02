@@ -12,23 +12,24 @@ the floats and
 [x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md) for
 pointers, memory and globals).
 
-## The crate
+## The package
 
 No target is built into the IR (ADR-2026-10-29-2016).
 
-The backend is the library `crates/monk-x86-64`. It holds only what is specific
-to x86-64. A later target is a crate of its own. What is not target-specific
-lives in generic crates: `monk-codegen` for machine code over virtual
-registers, the register allocators and scheduling, and `monk-opt` for the
+The backend is the package `src/monk_x86_64`. It holds only what is specific
+to x86-64. A later target is a package of its own. What is not target-specific
+lives in generic packages: `monk_codegen` for machine code over virtual
+registers, the register allocators and scheduling, and `monk_opt` for the
 optimization passes on koan. Register allocators sit behind one interface, and
 linear scan is the first. monk writes its own allocator rather than use
 `regalloc2` (ADR-2026-10-30-1228).
 
-`monk-ir` depends on no other monk crate. A target crate may depend on `monk-ir`
-and `monk-codegen`, and the driver `monk` depends on all of them. The human
-ruled this split on 2026-11-12. Rejected: keeping all backend code in the x86
-crate until a second target arrives, which was the M0 rule. Until M2's first
-ticket (#68) lands, `monk-codegen` and `monk-opt` do not exist yet.
+`monk_ir` depends on no other monk package but `monk_sys`. A target package may
+depend on `monk_ir`, `monk_sys` and `monk_codegen`, and the driver `monk`
+depends on all of them. The human ruled this split, into crates, on
+2026-11-12; the port keeps it with packages. Rejected: keeping all backend code
+in the x86 package until a second target arrives, which was the M0 rule. Until
+M2's first ticket (#68) lands, `monk_codegen` and `monk_opt` do not exist yet.
 
 Its modules split by responsibility. `asm` writes assembly text. `width` says
 how a value lives in a register. `abi` says how a function looks from outside.
@@ -36,22 +37,22 @@ how a value lives in a register. `abi` says how a function looks from outside.
 entry point. `tools` runs the assembler and the linker.
 
 `lower/` has one file per op family. Each file maps op names to lowering
-functions. A new family adds a file and one line in `lower/mod.rs`. An op with
+functions. A new family adds a file and one line in `lower/lowering.mojo`. An op with
 no lowering is reported at its location, never skipped.
 
-Diagnostics are `monk_ir::Diagnostic`s, located as the verifier locates them.
-The backend uses no third-party crates (ADR-2026-10-30-1228).
+Diagnostics are `monk_ir`'s `Diagnostic`s, located as the verifier locates
+them. The backend uses no third-party packages (ADR-2026-10-30-1228).
 
 ## Assembly and linking
 
 `monk build` needs GNU binutils on `PATH` on an x86-64 Linux host.
 `scripts/ensure-hooks.sh` warns unless the host is x86-64 Linux and `as` and
-`ld` are GNU binutils'. In CI, the `rust` and `cross` suite jobs install
-binutils (ADR-2026-11-05-1408).
+`ld` are GNU binutils'. In CI, the `mojo` suite job installs binutils
+(ADR-2026-11-05-1408).
 
 The backend writes GNU `as` assembly in AT&T syntax, as plain text. AT&T syntax
 writes every register with `%`, so no symbol reads as a register.
-`monk_x86_64::compile` returns this text, so a person or an agent can read what
+`monk_x86_64`'s `program.compile` returns this text, so a person or an agent can read what
 the backend wrote.
 
 Rejected: writing ELF directly, which needs an instruction encoder and an ELF
@@ -84,11 +85,18 @@ files go to a temporary directory, which monk removes.
 [rust-ir-and-tools-monk.md](rust-ir-and-tools-monk.md#monk-build) says how the
 outputs are moved into place.
 
+monk runs each tool as `/bin/sh -c 'exec TOOL ... </dev/null >OUT 2>ERR'`,
+with safe code only (`src/monk_x86_64/tools.mojo`): Mojo's `Process.run`
+cannot capture a child's output, and the shell's redirections can. A shell
+that cannot find the tool exits with 127. The human ruled this on 2026-11-30
+([#1](https://github.com/pmatos/monk/issues/1)). Rejected: `posix_spawn`
+through unsafe pointer code.
+
 A tool that prints is a tool that failed. If `as` or `ld` cannot run, exits
 with an error or prints anything, such as a warning, the build fails with the
 tool's words, a `tool-error`.
 
-GNU binutils is not pinned, unlike Rust and Lean. CI takes it from its runner
+GNU binutils is not pinned, unlike Mojo and Lean. CI takes it from its runner
 image, and its log shows both versions; a machine uses its distribution's. So a
 release that adds a warning, as 2.39 did for executable stacks, fails `monk
 build` until the backend's output avoids it, and a local pass may not predict
@@ -137,7 +145,7 @@ their operands' low `N` bits. So `add` at every width is one `addq`.
 Other ops first extend what they read, by sign or by zero as the op reads it.
 These are comparisons, `zext`, `sext`, the value of a right shift, and the
 amount of every shift. Each op family's lowering says which operands it
-extends and how. `width::extend` is the one place that knows the instructions.
+extends and how. `width.extend` is the one place that knows the instructions.
 A result printed or compared outside the backend, such as by the executable's
 entry point, is extended first.
 
@@ -151,7 +159,7 @@ C would still need one on entry. Also rejected: sized instructions everywhere,
 since `i1` has no register of its own and the rule for the bits above is still
 needed at calls.
 
-`width::check` accepts `i1`, `i8`, `i16`, `i32`, `i64`, `i128`, `f32`, `f64`
+`width.check` accepts `i1`, `i8`, `i16`, `i32`, `i64`, `i128`, `f32`, `f64`
 and pointers. Every other width or float format is reported as unsupported
 where its value is defined: a parameter at its function's entry block, a
 result at its op. So is a pointer of a memory whose layout the backend does
@@ -164,7 +172,7 @@ bits are its bits, and the bits above are unspecified, as for an `iN`. A float
 constant is written to its slot as an integer immediate of its bits.
 
 An `i128` is two eightbytes. Each half is 64 bits of the value, and no bit is
-unspecified. `width::words` gives it two eightbytes
+unspecified. `width.words` gives it two eightbytes
 ([x86-64-backend-lowering.md](x86-64-backend-lowering.md#lowering-i128)).
 
 ## Frames and slots
@@ -204,7 +212,7 @@ every op reads and writes memory.
 
 A frame of less than a page is one `subq`; frames are multiples of 16, so such
 a frame is at most 4080 bytes. A frame of 4096 bytes or more is probed.
-`frame::prologue` moves `%rsp` down a page at a time and touches each page with
+`frame.prologue` moves `%rsp` down a page at a time and touches each page with
 `orq $0, (%rsp)`. It counts pages in `%r11`, which carries no argument, then
 subtracts the rest, less than a page. A frame of exactly 4096 bytes is one
 probed page and no rest.
@@ -214,7 +222,7 @@ write below a frame, its return address or its padding and first stack
 argument, is at most 16 bytes below the frame and at most a page below the last
 access: the saved `%rbp` for a small frame, the lowest probe for a large one. A
 frame too large for its stack faults at the stack's end, instead of jumping
-past the guard region into other memory. `frame.rs` tests the prologue of a
+past the guard region into other memory. `tests/mojo/test_x86_64_frame.mojo` tests the prologue of a
 4096-byte frame, and the call tests walk the assembly of calls from frames of
 0 to 13, 500 to 530 and 1015 to 1030 values.
 
@@ -248,7 +256,7 @@ that runs twice may give other bits each time (ADR-2026-10-30-2248). Tests of
 
 The op `poison` writes zero into each eightbyte of its result's slot, with
 `movq $0`: one at `i1` to `i64`, two at `i128`
-(`crates/monk-x86-64/src/lower/constant.rs`). A fixed value keeps native runs
+(`src/monk_x86_64/lower/constant.mojo`). A fixed value keeps native runs
 reproducible: a `poison` that wrote nothing would give what the frame happened
 to hold, and a failure against `koan-ref` must reproduce. Zero is a value of
 every width with no masking. `freeze` uses no fixed value, since code cannot

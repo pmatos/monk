@@ -125,7 +125,7 @@ walk (see [validation-koan-ref.md](validation-koan-ref.md)).
 
 A dialect may add a rule over a whole function, for what no op can see alone,
 such as a value that must be used exactly once. In Lean it is `validFunc`, and
-`Func.Valid` requires it. In `monk-ir` a dialect registers a `FuncSpec`, and
+`Func.Valid` requires it. In `monk_ir` a dialect registers a `FuncSpec`, and
 `verify` runs every registered rule. The core dialect has no such rule
 (ADR-2026-11-09-2257).
 
@@ -141,7 +141,7 @@ into the spec (ADR-2026-11-09-2257).
 
 A broken function rule is reported at the function's entry block, with the
 location of its first op, by both validators. `tests/dialects/use-once.cases` holds the cases of a
-use-once toy dialect, which the Lean and Rust tests both read
+use-once toy dialect, which the Lean and Mojo tests both read
 (ADR-2026-11-09-2257).
 
 ## A base op in a sum of dialects
@@ -183,7 +183,7 @@ level (ADR-2026-11-10-1941).
 In a sum, a region of a kind that the base registers obeys the base's rule,
 and any other kind `e`'s rule. A dialect writes its kinds under its name, so
 each kind goes to the dialect that registers it. A lift registers `e`'s
-kinds. In `monk-ir`, a dialect registers a `RegionKindSpec`, under its
+kinds. In `monk_ir`, a dialect registers a `RegionKindSpec`, under its
 prefix (ADR-2026-11-10-1941).
 
 Rejected: the owning op's dialect judges its regions. A kind could not then be
@@ -192,7 +192,7 @@ shared between dialects (ADR-2026-11-10-1941).
 `tests/dialects/region-kinds.cases` holds the cases of a toy kind whose ops
 are unordered: one block, only the toy dialect's ops and no terminator, and
 uses of the block's results in any order or of the function's parameters.
-The Lean and Rust tests both read it, so the two validators agree on each
+The Lean and Mojo tests both read it, so the two validators agree on each
 case and both print each case as itself (ADR-2026-11-10-1941).
 
 ## How `koan-ref` runs the check

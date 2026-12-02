@@ -10,7 +10,7 @@ Tier: direction; area: text-format
 - The printer is the formatter: `monk fmt` prints a module in canonical form.
 - Value names, attributes and locations are stored in the IR and printed as
   stored. Nothing is renumbered.
-- The text format is the interface between Lean and Rust: Rust prints a
+- The text format is the interface between Lean and Mojo: Mojo prints a
   module, Lean parses and reprints it, and the bytes must match.
 - Every op of every dialect uses one grammar, so a new dialect needs no parser
   change (G0, ADR-2026-10-29-2016).
@@ -24,12 +24,12 @@ Tier: direction; area: text-format
   type that does not decode, a value defined twice, an operand that is not
   defined, or an op whose name, attributes and types do not decode, such as
   a type mismatch. Every other error is a validation error on a module that
-  parsed. Lean's and Rust's parsers reject the same texts.
+  parsed. Lean's and Mojo's parsers reject the same texts.
 - Text is koan's only format in v0.
 
 ## Why
 
-Two independent implementations, the Rust toolchain and the Lean semantics,
+Two independent implementations, the Mojo toolchain and the Lean semantics,
 read and write koan, and comparing bytes is the simplest check that they agree.
 Agents read, write and diff koan text, which is easiest when a module has one
 spelling, and a module that keeps its producer's names diffs small.

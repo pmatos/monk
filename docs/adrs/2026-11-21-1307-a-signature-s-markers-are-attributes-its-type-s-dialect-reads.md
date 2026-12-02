@@ -16,7 +16,7 @@ Tier: direction; area: text-format
 - **The dialect decides.** Validation asks the dialect of each parameter's or
   result's type whether it allows the attributes: `validSigAttrs` in
   `DialectValidation`, which allows none by default, and
-  `TypeSpec::sig_attrs` in `monk-ir`. The core allows one word, `sext` or
+  `TypeSpec.sig_attrs` in `monk_ir`. The core allows one word, `sext` or
   `zext`, on an integer narrower than 32 bits (ADR-2026-11-09-1547). A
   `func` whose parameters end in `...` is not valid (ADR-2026-11-09-1548).
 - **Only a func or an extern.** An external declaration is an item of the

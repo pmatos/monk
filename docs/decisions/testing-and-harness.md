@@ -11,6 +11,12 @@ programs and fuzzing) and
 point), with its references in
 [testing-and-harness-float-references.md](testing-and-harness-float-references.md).
 
+In monk, the hooks that run `monk` beside `koan-ref`, `koan-round-trip`,
+`koan-harness` and `koan-random`, came back with
+[#15](https://github.com/pmatos/monk/issues/15), and `koan-random-nightly`
+runs in the nightly workflow. Fuzzing came back with
+[#16](https://github.com/pmatos/monk/issues/16).
+
 ## How a test is judged
 
 The harness reports each test as passed, failed or invalid. An invalid test
@@ -197,7 +203,7 @@ exits with 1. A native crash is allowed, since UB in the set allows any result.
 report's layout, to the wording `the set holds UB` in `sets.py` or to the
 reason `sdiv by zero` must update `check_invalid.py`. The fixtures are corpora
 in the format of `tests/koan/`, so a change to that format must keep them valid.
-The round-trip hooks and `crates/monk-ir/tests/corpus.rs` read `tests/koan/`
+The round-trip hooks and `tests/mojo/test_corpus.mojo` read `tests/koan/`
 only, so only the harness's run on a fixture checks that both tools accept it.
 
 Rejected: an `invalid = "ub"` key that passes such a test, which would report
@@ -206,12 +212,12 @@ says that something did not pass, not which test or why.
 
 ## The harness program
 
-CI runs `koan-harness` and `koan-harness-test` as steps of its `cross` job
-(ADR-2026-11-05-1408).
+CI runs `koan-harness-test` as a step of its `static` job
+(ADR-2026-11-05-1408). `koan-harness` returns with #15.
 
 The differential harness is the Python package `scripts/harness/`. It uses the
 standard library only and needs Python 3.11 or later, for `tomllib`. It is a
-test tool, so the roadmap's rule that the toolchain is Rust does not bind it.
+test tool, so the roadmap's rule that the toolchain is Mojo does not bind it.
 It judges two implementations, so it shares no code with either.
 
 Rejected: a Rust crate in the workspace, which would need a JSON reader of its
@@ -280,10 +286,11 @@ the mismatch pmatos/funk#172 forbids.
 ## The koan explorer
 
 The human asked on 2026-11-08 for a local web app to write koan and see what it
-compiles to and means (pmatos/funk#216). The koan explorer is a local Python server over
-`monk` and `koan-ref`: the package `scripts/harness/explorer/`, started by
-`scripts/explorer.sh`. It imports the harness's modules, and the
-`koan-harness-test` hook runs its tests. It has no dependencies and no build step.
+compiles to and means (pmatos/funk#216). The koan explorer is a local Python
+server over `monk` and `koan-ref`: the package `scripts/harness/explorer/`,
+started by `scripts/explorer.sh`. It imports the harness's modules, and the
+`koan-harness-test` hook runs its tests. It has no dependencies and no build
+step.
 
 It has no semantics of its own. It runs the tools and shows what they report. A
 verdict on a native run comes from `differential.evaluate`. A native run is
@@ -302,8 +309,8 @@ the harness's judgement.
 
 ## Lean tests and the checks of koan-ref
 
-CI runs `koan-spec` and `koan-ref-test` as steps of its `lean` job. It runs
-`koan-round-trip` as a step of its `cross` job (ADR-2026-11-05-1408).
+CI runs `koan-spec` and `koan-ref-test` as steps of its `lean` job
+(ADR-2026-11-05-1408). `koan-round-trip` returns with #15.
 
 koan has no nesting limit: the human ruled on 2026-10-30 (pmatos/funk#36) that every tool,
 `koan-ref` included, gives a verdict on a text nested to any depth
@@ -312,8 +319,9 @@ runs implementations proved equal to the spec's functions
 (ADR-2026-10-30-1450). No specific depth is an acceptance bar: the human ruled
 that on 2026-10-30, on pmatos/funk#47. Lean-side speed is a rough guide, not a gate: the
 human ruled on 2026-11-05 that about 10x of the Rust side on the same job is
-fine, and hours on a simple example is not
-([koan-ref.md](koan-ref.md#when-a-new-fast-path-is-allowed)). So the CPU-time
+fine, and hours on a simple example is not. In monk the comparison is with
+`monk` (the human's ruling of 2026-12-02, #111;
+[koan-ref.md](koan-ref.md#when-a-new-fast-path-is-allowed)). So the CPU-time
 limits of `scripts/check-koan-ref.sh` stop a hang or a clearly too slow case.
 
 `lake build` in `lean/` builds the spec library `Koan`, the library `KoanRef`, the
@@ -323,7 +331,7 @@ tests. Unit tests are `#guard` checks in `lean/KoanTest/`.
 
 Tests over files run the built `koan-ref`, through `scripts/check-koan-ref.sh`. Its
 `test` mode checks the canonical and non-canonical texts. Its `round-trip` mode
-has Rust print every text of `tests/koan/` and the first 600 generated modules,
+has monk print every text of `tests/koan/` and the first 600 generated modules,
 and `koan-ref fmt --check` must find each canonical.
 
 `check-koan-ref.sh test` keeps its own table of `koan-ref run` results, which

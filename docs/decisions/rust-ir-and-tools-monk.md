@@ -71,16 +71,17 @@ changes this section, `koan-ref`'s report and the harness together, and says so.
 
 `--check` lists the files that are not canonical, and `--write` rewrites them.
 The printer never holds the whole canonical text, which for nested regions grows
-with the square of their depth (pmatos/funk#51). `monk_ir::text::write_module` writes a
-module's text to any `fmt::Write`, piece by piece. It stops at the sink's first
-error. `print`, `print_op` and `print_func` wrap it and return a `String`.
+with the square of their depth (pmatos/funk#51). `write_module`, in
+`src/monk_ir/text/stream.mojo`, writes a module's text to any `Sink`, piece by
+piece. It stops at the sink's first failure. `print_module`, `print_op` and
+`print_func`, in `text/printer.mojo`, return a `String`.
 
 `--check` compares as it prints, and fails at the first piece that differs.
 `--write` first checks the file the same way, so a canonical file is left alone.
 It then streams into its temporary file. Plain `fmt` streams to standard output.
 `fmt --json` gives `canonical` before `text`, so monk checks the file, then
 prints the text a second time. Memory is linear in the input, and
-`crates/monk/tests/fmt_check_memory.rs` gets a verdict with 256 MiB of data.
+`tests/mojo/test_fmt_check_memory.mojo` gets a verdict with 256 MiB of data.
 
 `--write` writes a new file next to the old one, readable only by its owner,
 under an unused name. It gives that file the old file's permissions, then renames
@@ -139,29 +140,30 @@ path and runs `as` and `ld`.
 
 ## Standard streams
 
-On Unix, monk reaches its standard streams only through
-`crates/monk/src/streams.rs`. It uses a `File` on a duplicate of descriptor 0,
-1 or 2, made by `try_clone_to_owned`, which is safe code. The reason is that
-the standard library's handles take `EBADF` for the end of the input and for a
-successful write, and a descriptor open in the wrong mode gives `EBADF` (pmatos/funk#104).
-New input and output goes through `streams`. Rejected: checking each
-descriptor's mode with `fcntl(F_GETFL)`, which needs unsafe code or a
-third-party crate.
+monk reaches its standard streams only through `src/monk/streams.mojo`. It
+reads and writes a duplicate of descriptor 0, 1 or 2, made by
+`fcntl(F_DUPFD_CLOEXEC)` through `monk_sys.libc`, so that `EBADF`, which a
+descriptor open in the wrong mode gives, is an error like any other
+(pmatos/funk#104). New input and output goes through `streams`. Rejected, in
+funk: checking each descriptor's mode with `fcntl(F_GETFL)`, which needed
+unsafe code there.
 
-Standard output is a `LineWriter`, and standard error is not buffered, as the
-standard library's are. A test checks that the lines of both come in order on
-one file. Rejected: a `BufWriter`, which would change how the two interleave.
-monk holds up to three more descriptors, so under an open-file limit below 6 it
-reports "Too many open files"; `koan-ref` fails below 12.
+Standard output is buffered by line, in a buffer of 1,024 bytes, as Rust's
+`LineWriter` buffers funk's, and standard error is not buffered.
+`tests/mojo/test_cli_it.mojo` checks that the lines of both come in order on
+one file. Rejected: a fully buffered standard output, which would change how
+the two interleave. monk holds up to three more descriptors, so under an
+open-file limit below 6 it reports "Too many open files"; `koan-ref` fails
+below 12.
 
 A stream that was closed at start-up is `/dev/null` (ADR-2026-11-09-1603).
-Before `main`, Rust's standard library opens `/dev/null` on each of descriptors
-0 to 2 that is closed, and monk does not look behind that. A closed standard
-input reads as an empty text, so `-` is a parse error with exit 1. A closed
-standard output or standard error takes monk's writes, and monk exits with its
-verdict. `koan-ref` exits with 2 when it needs a closed stream, so the two tools
-differ here. The harness never closes a standard stream, so it never compares
-them.
+Before it runs, `src/main.mojo` opens `/dev/null` on each of descriptors 0 to
+2 that is closed, as Rust's standard library did for funk, and monk does not
+look behind that. A closed standard input reads as an empty text, so `-` is a
+parse error with exit 1. A closed standard output or standard error takes
+monk's writes, and monk exits with its verdict. `koan-ref` exits with 2 when it
+needs a closed stream, so the two tools differ here. The harness never closes a
+standard stream, so it never compares them.
 
 A standard input monk cannot read is `cannot read standard input: ...`, an
 `io-error` with exit 2. A standard output it cannot write ends the run with
@@ -170,6 +172,8 @@ diagnostic it cannot write to standard error ends the run with exit 2 and no
 message. A run that writes nothing to a stream it cannot use exits as usual, as
 `koan-ref` does.
 
-Off Unix, monk keeps the standard library's handles: on Windows they write to a
-console as UTF-16, which a `File` would not do. A panic still prints through
-the standard library's standard error, and exits with 2.
+A panic writes its place and message to standard error, as a Rust panic did
+for funk, and exits with 2 (`src/monk_sys/panic.mojo`). A failed check of
+Mojo's runtime, such as the value of an empty `Optional`, also exits with 2,
+but Mojo writes its message on standard output
+([#37](https://github.com/pmatos/monk/issues/37)).

@@ -99,8 +99,8 @@ memory is its pointer's.
 
 - Its attributes, their validation and its default alignment are those of
   `load`, above: the same ordering words, `nonatomic` alone valid, and
-  `align(A)` valid as `alloca`'s is (`Core.Op.Valid`; the shared Rust
-  module `crates/monk-ir/src/dialects/core/access.rs`).
+  `align(A)` valid as `alloca`'s is (`Core.Op.Valid`; the shared Mojo
+  module `src/monk_ir/dialects/core/access.mojo`).
 - The value is an integer type or, as for `load`, a pointer or a float
   type (below).
 - A poison pointer is immediate UB, whatever the value, for the reason of
@@ -142,7 +142,7 @@ same ops (stage 4d-2b of pmatos/funk#231; the human's ruling of 2026-11-14 on pm
 Q2): `%p: ptr = alloca stack ptr 2`, `store nonatomic %q, %p` with `%q` a
 pointer, and `%r: ptr(1) = load nonatomic %p`. The Lean names the pointer
 forms `Op.loadPtr` and `Op.storePtr` (`lean/Koan/Core/PtrAccess.lean`); the
-text and the Rust IR tell them from the integer forms by the value's type.
+text and monk's IR tell them from the integer forms by the value's type.
 
 - A `ptr<M>` takes the units of `M`'s pointer width in the memory `N` it is
   stored in, each a fragment of the pointer with the memory `M`, in `N`'s
@@ -185,7 +185,7 @@ of 2026-11-15 on pmatos/funk#397): `%p: ptr = alloca stack f64 2`,
 `store nonatomic %f, %p` with `%f` a float, and
 `%g: f32 = load nonatomic align(2) %q`. The Lean names the float forms
 `Op.loadFloat` and `Op.storeFloat` (`lean/Koan/Core/FloatAccess.lean`); the
-text and the Rust IR tell them from the integer forms by the value's type.
+text and monk's IR tell them from the integer forms by the value's type.
 
 - A value of `float<e,m>` is its IEEE bit pattern
   (ADR-2026-11-09-1549), so it takes the units of `i(1+e+m)` in the memory

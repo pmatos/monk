@@ -212,7 +212,9 @@ More than linear time is not enough on its own. "Clearly too slow" means what
 the human's speed ruling of 2026-11-05 means by it: Lean-side speed is not a
 concern, about 10x of the Rust side on the same job is a rough guide, not a
 gate, and hours on a simple example is not fine
-([pmatos/funk#5](https://github.com/pmatos/funk/issues/5#issuecomment-6506908304)). Such a
+([pmatos/funk#5](https://github.com/pmatos/funk/issues/5#issuecomment-6506908304)). In monk,
+the comparison is with `monk` on the same job: the human ruled that on
+2026-12-02 (#111). Rejected: comparing with funk's frozen Rust. Such a
 case is raised to the human, and starting a fast path for speed is a new
 performance ticket, which needs the human first (ADR-2026-11-06-0744). The
 speed ruling does not cover memory, and no new fast path is admitted for memory
