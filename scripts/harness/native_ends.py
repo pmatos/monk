@@ -3,10 +3,8 @@
 
 Run with `--memory`, a built executable reports, after its values, every
 global of the module: its name, memory, address and units
-(docs/decisions/x86-64-backend-executable.md#reporting-memory). Native code
-calls nothing outside the module yet, so nothing escapes and its trace is
-empty, and its stack allocations are freed when the function returns: the
-observer can reach its globals and functions through pointers.
+(docs/decisions/x86-64-backend-executable.md#reporting-memory). With a scripted world, the native test process
+also reports the ordered handles that escaped to it and their final state.
 
 The harness compares the two ends as `ends` does, by a one-to-one renaming
 built from koan-ref's side. Globals supply their reported addresses and
@@ -28,6 +26,7 @@ import re
 from dataclasses import dataclass
 
 import ends
+from world_region import WorldRegion
 
 # The x86-64 backend realises memories of 8-bit units and 64-bit
 # little-endian pointers only, so a pointer takes 8 units, fragment I being
@@ -118,13 +117,42 @@ class Unrelated(Exception):
 
 
 class _Native(ends.Renaming):
-    def __init__(self, source: ends.End, allocations: tuple[Global | Function, ...]):
+    def __init__(
+        self, source: ends.End, allocations: tuple[Global | Function, ...], escaped
+    ):
         self.allocations = {(g.memory, i): g for i, g in enumerate(allocations)}
+        roots = []
+        for g in escaped:
+            if g.kind in ("global", "function"):
+                # The module object and memory report establish ownership of
+                # static addresses independently of the observer.
+                matches = [
+                    t
+                    for t, v in self.allocations.items()
+                    if v.kind == g.kind
+                    and v.memory == g.memory
+                    and v.address == g.address
+                    and len(v.units) == g.size
+                ]
+                if len(matches) != 1:
+                    raise Unrelated(f"escaped {g.name} has no unique module allocation")
+                t = matches[0]
+                v = self.allocations[t]
+                if not g.live or any(a != b for a, b in zip(v.units, g.units)):
+                    raise ValueError(
+                        f"escaped {g.name} disagrees with the final module report"
+                    )
+            else:
+                t = (g.memory, len(self.allocations))
+                self.allocations[t] = g
+            roots.append(t)
         memory = tuple(
-            ends.Alloc(g.memory, i, g.kind, 0, len(g.units), True)
+            ends.Alloc(g.memory, i, g.kind, g.align, g.size, g.live)
+            if isinstance(g, WorldRegion)
+            else ends.Alloc(g.memory, i, g.kind, 0, len(g.units), True)
             for (_, i), g in self.allocations.items()
         )
-        super().__init__(source, ends.End(memory=memory))
+        super().__init__(source, ends.End(escaped=tuple(roots), memory=memory))
         # Fragments whose pointer's allocation was not yet renamed.
         self.later = []
 
@@ -172,6 +200,8 @@ class _Native(ends.Renaming):
         if why is not None:
             return why
         g = self.allocations[t]
+        if isinstance(g, WorldRegion) and g.align != a.align:
+            return f"{name} has align {a.align}, and the target reports {g.align}"
         if a.align and g.address % a.align:
             return (
                 f"{name} has align {a.align}, and the target's {g.kind} {g.name}"
@@ -253,16 +283,24 @@ class _Native(ends.Renaming):
 
 
 def refined(
-    source: ends.End, want, allocations: tuple[Global | Function, ...], got, types
+    source: ends.End,
+    want,
+    allocations: tuple[Global | Function, ...],
+    got,
+    types,
+    *,
+    escaped=(),
 ) -> tuple[str, bool] | None:
     """Why the native run's end, its returned values `got` and the native
     `allocations`, does not refine koan-ref's end `source`, with the
     values `want`: the reason, and whether it makes the test invalid rather
     than failed. None when it refines. `types` are the result types; only
     pointer values and memory are compared here."""
-    r = _Native(source, allocations)
     try:
+        r = _Native(source, allocations, escaped)
         why = r.refined(want, got, types) or r.rest()
     except Unrelated as e:
         return f"{e}, so the test proves nothing", True
+    except ValueError as e:
+        return str(e), False
     return None if why is None else (why, False)
