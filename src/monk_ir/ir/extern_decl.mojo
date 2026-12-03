@@ -6,13 +6,7 @@ names by a symbol and a signature, with no body. The port of funk's
 
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Def
-
-
-def attrs_of(lists: List[List[Attr]], i: Int) -> List[Attr]:
-    """The attributes of the place at `i`: none past those held."""
-    if i < len(lists):
-        return lists[i].copy()
-    return List[Attr]()
+from monk_ir.ir.signature import attrs_of
 
 
 @fieldwise_init
