@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Exhaustive, scripted and sampled modes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14727886519814429249")
+:::moduleDocs (fingerprint := "2193138913817444354")
 :::
 
 :::readable Koan.ChoiceTree.Leaf Koan.ChoiceTree.Leaf.ev? (fingerprint := "2608553042100280289")
@@ -228,7 +228,7 @@ $`\mathsf{stuck}~s`, for some $`s`, exactly when its path end is
 $`\mathsf{stuck}~s` for some $`s`.
 :::
 
-:::readable Koan.Func.run_toSet (fingerprint := "12669971241207024244")
+:::readable Koan.Func.run_toSet (fingerprint := "4980611507864983772")
 *Theorem: a run in the tree of choices has the run in the set monad as
 its set.* Take any dialect, with what the
 {ref "The-koan-specification--Execution--The-interpreter"}[interpreter]
@@ -247,7 +247,7 @@ This is the theorem of the
 for the morphism from trees to sets.
 :::
 
-:::readable Koan.Func.explore_outcomes Koan.Func.explore_stuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (fingerprint := "11632504628043222856")
+:::readable Koan.Func.explore_outcomes Koan.Func.explore_stuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (fingerprint := "8401538847380137342")
 *Theorem: exhaustive mode gives exactly the outcomes of a run.* With the
 dialect and the hypothesis of the previous theorem, let $`R_k` be the run
 of $`f` in the set monad at fuel $`k`, and let exhaustive mode on the run's
@@ -266,7 +266,7 @@ speak of the run at one fuel budget, as the section on
 explains.
 :::
 
-:::readable Koan.Func.script_outcomes Koan.Func.script_stuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (fingerprint := "10253639526757362956")
+:::readable Koan.Func.script_outcomes Koan.Func.script_stuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (fingerprint := "4264619276899168025")
 *Theorem: on a sequence that fits, scripted mode gives an outcome of a
 run.* With the dialect and the hypothesis of the theorems above, let
 scripted mode on the run's tree, with any $`\mathrm{read}` and choice

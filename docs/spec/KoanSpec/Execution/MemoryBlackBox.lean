@@ -31,7 +31,7 @@ way the whole ends at $`N_0 + N + 1`, with $`k` more steps left on a
 return.
 :::
 
-:::readable Koan.Func.memCall_allowed (pin := Koan.Func.memCall) (fingerprint := "5513514817717469064")
+:::readable Koan.Func.memCall_allowed (pin := Koan.Func.memCall) (fingerprint := "18048790369321764984")
 *Theorem: leaving a frame keeps what is allowed.* When each path of the
 target callee's ops, from $`\mathrm{enter}(S')`, is allowed by the source's
 from $`\mathrm{enter}(S)`, each path of the target callee in its frame from
@@ -51,7 +51,7 @@ that picks its callee spends $`n - n' = 1` step for its call: with more fuel, th
 returns the same, with the same memories, and leaves more steps.
 :::
 
-:::readable Koan.FuncRuns.BoundedBy Koan.MemBlackBox Koan.MemCallsRefined Koan.MemCallsBounded (pin := Koan.Func.memRunsFrom) (fingerprint := "4888799117577615888")
+:::readable Koan.FuncRuns.BoundedBy Koan.MemBlackBox Koan.MemCallsRefined Koan.MemCallsBounded (pin := Koan.Func.memRunsFrom) (fingerprint := "3325093647915775283")
 *Definitions: bounded runs, black boxes with memory, and modules whose
 calls refine.* Runs $`f` are _bounded_ by the budget $`B` when, on each
 input, they diverge, or none of them with $`B` steps or more runs out of

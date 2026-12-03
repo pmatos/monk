@@ -154,3 +154,17 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Gpu.ScriptedRuns "Running a script on the core and GPU" KoanSpec.Gpu.ScriptedRuns (level := 1)}
 
 {includeReadable "." Koan.Gpu.ScriptedSound "Scripted paths in the observed semantics" KoanSpec.Gpu.ScriptedSound (level := 1)}
+
+{includeReadable "." Koan.Execution.Callback "Suspending a declaration for a callback" KoanSpec.Execution.Callback (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackWorld "Typed callback requests and grants" KoanSpec.Execution.CallbackWorld (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackTrace "Observing nested callbacks" KoanSpec.Execution.CallbackTrace (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackScript "Reading the world at a callback boundary" KoanSpec.Execution.CallbackScript (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackNesting "Nesting of callback trace prefixes" KoanSpec.Execution.CallbackNesting (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackSound "Scripted paths through callback bodies" KoanSpec.Execution.CallbackSound (level := 1)}
+
+{includeReadable "." Koan.Gpu.CallbackRun "Callback execution on the core and GPU" KoanSpec.Gpu.CallbackRun (level := 1)}

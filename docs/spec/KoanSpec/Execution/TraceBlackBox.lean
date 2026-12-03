@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Two modules in the traced layer, compared call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16959914970814311148")
+:::moduleDocs (fingerprint := "15212677822384123888")
 :::
 
 :::readable Koan.TraceEnd.withState Koan.Step.actsOf_append (fingerprint := "1818581789064780131")
@@ -26,7 +26,7 @@ $`s` becomes $`\mathsf{ret}~(\vec{w}, s)`.
 those of $`m'`.
 :::
 
-:::readable Koan.Func.traceFrom Koan.Func.traceFrom_ret_iff Koan.Func.traceFrom_ub_iff Koan.Func.traceFrom_exhausted_iff (fingerprint := "11132422467899048931")
+:::readable Koan.Func.traceFrom Koan.Func.traceFrom_ret_iff Koan.Func.traceFrom_ub_iff Koan.Func.traceFrom_exhausted_iff (fingerprint := "1704088236675140527")
 *Definition: traced runs from a given traced state.* The traced runs of
 $`f` in $`M` from given traced states run $`f` on each argument vector from
 each traced state $`s`, in a traced layer of marked traces, at each budget,
