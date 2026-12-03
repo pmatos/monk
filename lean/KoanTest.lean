@@ -1,3 +1,4 @@
+import KoanTest.AsmWorld
 import Koan
 import KoanRef
 import KoanRef.Main
@@ -87,6 +88,7 @@ import KoanTest.WorldScript
 import KoanTest.ObserveEnd
 import KoanTest.CoreTrace
 import KoanTest.CoreEvent
+import KoanTest.VolatileRule
 import KoanTest.CoreExtCallRule
 import KoanTest.CoreExtCallGuard
 import KoanTest.CoreExtCallReturn
