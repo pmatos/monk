@@ -107,22 +107,15 @@ def test_an_op_without_a_lowering_is_reported_at_the_op() raises:
     assert_true(ds[0].loc == Optional[LocRef](LocRef(0)), shown(ds))
 
 
-def test_a_declared_call_reports_the_missing_native_abi_at_the_op() raises:
+def test_a_declared_variadic_call_uses_the_c_symbol_and_one_vector_register() raises:
     var m = module(
         "extern @printf(%fmt: ptr, ...) -> i32 {\n}\n\n"
         "func @f(%fmt: ptr, %v: f64) -> i32 {\n^e:\n"
         "  %r: i32 = call @printf %fmt, %v @0\n  ret %r @0\n}\n\n"
         "locs {\n  @0 = unknown\n}\n"
     )
-    var ds = compile_err(m)
-    assert_equal(len(ds), 1, shown(ds))
-    assert_true(ds[0].func == String("f"), shown(ds))
-    assert_true(ds[0].op == Optional[Int](0), shown(ds))
-    assert_true(ds[0].loc == Optional(LocRef(0)), shown(ds))
-    assert_equal(
-        ds[0].message,
-        "the backend cannot lower a call to external declaration @printf",
-    )
+    var assembly = compiled(m).module
+    assert_true("\tmovl\t$1, %eax\n\tcall\tprintf\n" in assembly, assembly)
 
 
 def main() raises:

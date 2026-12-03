@@ -12,11 +12,10 @@ from monk_ir.ir.names import is_word
 
 from monk_x86_64.abi.layout import layout
 from monk_x86_64.abi.regs import arg_regs
-from monk_x86_64.asm import Asm, Mem
-from monk_x86_64.width import Class
+from monk_x86_64.asm import Asm, Mem, Reg
+from monk_x86_64.width import Class, MarkedInt
 
 
-@fieldwise_init
 struct Arg(Copyable, Equatable, ImplicitlyCopyable, Movable):
     """An argument of a monk call: the slot that holds it, relative to
     `%rbp`, and its class: a pair for an `i128`, whose high half is in the
@@ -27,6 +26,19 @@ struct Arg(Copyable, Equatable, ImplicitlyCopyable, Movable):
     """The slot that holds the argument, or its low half."""
     var class_: Class
     """The argument's class."""
+
+    var extension: Optional[MarkedInt]
+    """The extension a caller applies to this narrow fixed parameter."""
+
+    def __init__(
+        out self,
+        slot: Mem,
+        class_: Class,
+        extension: Optional[MarkedInt] = None,
+    ):
+        self.slot = slot
+        self.class_ = class_
+        self.extension = extension
 
 
 def receive(mut asm: Asm, args: List[Arg], hidden: Optional[Mem]) raises Int:
@@ -67,16 +79,20 @@ def receive(mut asm: Asm, args: List[Arg], hidden: Optional[Mem]) raises Int:
                     asm.ins("movq", String("%rax, ", to))
 
 
-def call(mut asm: Asm, callee: String, args: List[Arg]) raises -> UInt64:
+def call(
+    mut asm: Asm, callee: String, args: List[Arg], variadic: Bool = False
+) raises -> UInt64:
     """Call a koan function by its source name."""
-    return call_symbol(asm, symbol(callee), args)
+    return call_symbol(asm, symbol(callee), args, variadic)
 
 
-def call_symbol(mut asm: Asm, target: String, args: List[Arg]) raises -> UInt64:
+def call_symbol(
+    mut asm: Asm, target: String, args: List[Arg], variadic: Bool = False
+) raises -> UInt64:
     """Emits a complete outgoing call to the assembly symbol `target`,
     given its arguments in parameter order. `%rsp` must be 16-byte aligned.
 
-    Arguments pass as their slots hold them, without extension, where
+    Arguments pass with the extensions selected by the signature, where
     `layout` puts them: the eightbytes on the stack are pushed from the
     top down, a hole of padding as a `subq`, then the registers are loaded.
     When the results go in memory, the first argument is the address of the
@@ -84,7 +100,9 @@ def call_symbol(mut asm: Asm, target: String, args: List[Arg]) raises -> UInt64:
     `%rsp` and leaves the results where `results` puts them. The returned
     byte count is its peak outgoing argument space, padding included, but
     not the return address: entry stack reservation accounts for that
-    separately. A size error appends no assembly.
+    separately. For a variadic call, `%al` gives the number of SSE
+    registers actually used, including the fixed parameters. A size
+    error appends no assembly.
 
     This owns placement and accounting for both koan calls and executable
     entry code
@@ -99,8 +117,11 @@ def call_symbol(mut asm: Asm, target: String, args: List[Arg]) raises -> UInt64:
             "the call passes more arguments on the stack than 2 GiB holds"
         )
     var bytes = counted.value()
-    var stack = List[Optional[Mem]](length=l.stack // 8, fill=None)
-    var regs = List[Tuple[String, Mem]]()
+    var stack = List[Optional[Tuple[Mem, Optional[MarkedInt]]]](
+        length=l.stack // 8, fill=None
+    )
+    var regs = Asm()
+    var xmm_count: UInt8 = 0
     for i in range(len(args)):
         ref locs = l.args[i]
         var slots = [args[i].slot, args[i].slot.high()]
@@ -108,11 +129,14 @@ def call_symbol(mut asm: Asm, target: String, args: List[Arg]) raises -> UInt64:
             var slot = slots[k]
             match locs[k]:
                 case .stack(at):
-                    stack[at // 8] = slot
+                    stack[at // 8] = (slot, args[i].extension)
                 case .reg(r):
-                    regs.append((r.q(), slot))
+                    regs.ins("movq", String(slot, ", ", r.q()))
+                    if args[i].extension:
+                        args[i].extension.value().emit(regs, r)
                 case .xmm(n):
-                    regs.append((String("%xmm", n), slot))
+                    regs.ins("movq", String(slot, ", %xmm", n))
+                    xmm_count = n + 1
     var hole = 0
     for j in range(len(stack) - 1, -1, -1):
         if not stack[j]:
@@ -121,9 +145,16 @@ def call_symbol(mut asm: Asm, target: String, args: List[Arg]) raises -> UInt64:
         if hole > 0:
             asm.ins("subq", String("$", hole, ", %rsp"))
             hole = 0
-        asm.ins("pushq", String(stack[j].value()))
-    for r in regs:
-        asm.ins("movq", String(r[1], ", ", r[0]))
+        var arg = stack[j].value()
+        if arg[1]:
+            asm.ins("movq", String(arg[0], ", %rax"))
+            arg[1].value().emit(asm, Reg.Rax)
+            asm.ins("pushq", "%rax")
+        else:
+            asm.ins("pushq", String(arg[0]))
+    asm.raw(regs^.finish())
+    if variadic:
+        asm.ins("movl", String("$", xmm_count, ", %eax"))
     asm.ins("call", target)
     if bytes > 0:
         asm.ins("addq", String("$", bytes, ", %rsp"))

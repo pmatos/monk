@@ -3,7 +3,8 @@
 Width checks and result storage live here. `abi.call` owns outgoing
 argument placement, symbol spelling and stack cleanup
 (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-funk-calls`).
-Arguments and results move as their slots hold them, without extension
+Unmarked arguments pass as their slots hold them. Marked fixed arguments
+are extended before the call
 (`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
 Every value lives in its slot, so nothing needs saving around the call.
 A call has any number of results, which `abi.results` lays out
@@ -19,7 +20,6 @@ or `f64` passes and comes back in an SSE register
 """
 
 from monk_ir.ir.body import Op
-from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
@@ -27,7 +27,7 @@ from monk_x86_64.abi.results import Area, Layout
 from monk_x86_64.asm import Mem
 from monk_x86_64.lower.callee import callee
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
-from monk_x86_64.width import Class
+from monk_x86_64.width import Class, MarkedInt
 
 
 def lowering(name: String) -> Optional[Lower]:
@@ -43,18 +43,19 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not target:
         raise Unlowered.why("call names its callee by one symbol")
     var name = target.value()
-    var index = cx.callees[].get(name)
-    if not index:
-        raise Unlowered.why(
-            String(
-                "the backend cannot lower a call to external declaration ",
-                print_symbol(name),
-            )
-        )
+    var callees = cx.callees
+    var resolved = callees[].get(name)
+    if not resolved:
+        raise Unlowered.why("call names no definition or external declaration")
+    ref signature = resolved.value()
     var args = List[Arg](capacity=len(op.operands) + 1)
-    for x in op.operands:
+    for i in range(len(op.operands)):
+        ref x = op.operands[i]
         var slot = cx.slot(x)
-        args.append(Arg(slot, cx.class_(x)))
+        var extension: Optional[MarkedInt] = None
+        if i < len(signature.extensions):
+            extension = signature.extensions[i]
+        args.append(Arg(slot, cx.class_(x), extension))
     var classes = List[Class](capacity=len(op.results))
     var into = List[Mem](capacity=len(op.results))
     for d in op.results:
@@ -76,8 +77,12 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         layout.pass_area(cx.asm, area.value())
     var outgoing: UInt64
     try:
-        outgoing = abi.call(cx.asm, name, args)
+        outgoing = abi.call(cx.asm, name, args, signature.variadic)
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)
-    cx.stack.calls.append((index.value(), outgoing))
+    if signature.index:
+        cx.stack.calls.append((signature.index.value(), outgoing))
+    else:
+        cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
+        cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)

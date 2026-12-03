@@ -11,8 +11,8 @@ and `%rdx`, and each SSE eightbyte, an `f32` or an `f64`, in the next of
 go in a result area that the caller provides in its frame:
 it passes the area's address as the call's first argument, and the
 callee writes every result there and returns the address in `%rax`.
-An `i1` result is 0 or 1 in all of its eightbyte; every other result is
-in the low bits of its eightbyte, as a slot holds it. The caller stores
+A narrow integer result marked `sext` or `zext` is extended at return
+(ADR-2026-11-09-1547). An unmarked `i1` is 0 or 1 in its eightbyte. The caller stores
 each eightbyte in a slot as it comes
 (`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
 
@@ -21,10 +21,22 @@ here, so the convention has one definition.
 """
 
 from monk_ir.ir.attr import Type
+from monk_ir.ir.module import Func
 
 from monk_x86_64.abi.regs import RESULT_REG
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.width import Class, Ext, class_of, extend
+
+
+def result_extensions(f: Func) -> List[Optional[Ext]]:
+    """The extension of each result eightbyte through the last marked
+    result. An i128 occupies two places before the next result."""
+    var extensions = List[Optional[Ext]]()
+    for i in range(min(len(f.results), len(f.result_attrs))):
+        extensions.append(Ext.marker(f.result_attrs[i]))
+        if class_of(f.results[i]) == Class.Pair:
+            extensions.append(None)
+    return extensions^
 
 
 def result_regs() -> List[Reg]:
@@ -157,10 +169,12 @@ struct Layout(Copyable, Equatable, Movable):
         mut asm: Asm,
         address: Optional[Mem],
         from_: List[Tuple[Mem, UInt32]],
+        extensions: List[Optional[Ext]] = List[Optional[Ext]](),
     ) raises:
         """What `ret` does before the epilogue: puts each eightbyte of the
         results, read from its slot in `from_` with its value's width, where
-        it goes. An `i1` goes as 0 or 1 in all 64 bits. `address` is the
+        it goes. `extensions` gives the marked eightbytes of the signature.
+        An unmarked `i1` goes as 0 or 1 in all 64 bits. `address` is the
         slot in which the function keeps the address of its result area,
         which it returns in `%rax`."""
         self.count(len(from_))
@@ -183,7 +197,9 @@ struct Layout(Copyable, Equatable, Movable):
                 case .area(a):
                     at = a
             asm.ins("movq", String(slot, ", ", reg.q()))
-            if w == 1:
+            if i < len(extensions) and extensions[i]:
+                extend(asm, extensions[i].value(), w, reg)
+            elif w == 1:
                 extend(asm, Ext.Zero, 1, reg)
             if at:
                 asm.ins(
