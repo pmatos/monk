@@ -85,7 +85,7 @@ mutual
 attributes, its body, and the attributes of its parameters and results,
 one list for each parameter and for each result but the last. -/
 def SItem.Writable : SItem → Prop
-  | ⟨_, _, _, params, paramAttrs, _, results, resultAttrs, attrs, body⟩ =>
+  | ⟨_, _, _, params, paramAttrs, _, results, resultAttrs, attrs, body, _⟩ =>
     (∀ x ∈ params, x.Writable) ∧ (∀ r ∈ results, r.1.IsType) ∧ (∀ a ∈ attrs, a.1.Writable) ∧
       SBody.Writable body ∧ (∀ as ∈ paramAttrs, ∀ a ∈ as, a.1.Writable) ∧
       (∀ as ∈ resultAttrs, ∀ a ∈ as, a.1.Writable) ∧ paramAttrs.length = params.length ∧

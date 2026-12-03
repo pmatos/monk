@@ -124,11 +124,6 @@ def blockHead (n : Nat) (b : Block d) : String :=
   indent n ++ "^" ++ b.label ++
     (if b.params.isEmpty then "" else "(" ++ defsText b.params ++ ")") ++ ":\n"
 
-/-- The line of a function's header at indentation `n`, through its `{`. -/
-def funcHead (n : Nat) (f : Func d) : String :=
-  indent n ++ "func " ++ printSymbol f.name ++ "(" ++ f.printParams ++ ")" ++ f.printResults ++
-    " {\n"
-
 /-- An item of a dialect's kind at indentation `n`, with its line feed:
 `DialectItem.print`, compiled after `print_eq_printAttr`. -/
 def dialectItemText (n : Nat) (i : DialectItem d) : String :=
@@ -163,7 +158,7 @@ def printFrames (acc : String) : List (Frame d) → String
       (.blocks (n + 2) r.blocks :: .str (indent n ++ "}") :: .regions n rs :: fs)
   | .items _ [] :: fs => printFrames acc fs
   | .items n (.func f :: is) :: fs =>
-    printFrames (acc ++ funcHead n f)
+    printFrames (acc ++ f.printHead n)
       (.blocks n f.body.blocks :: .str (indent n ++ "}\n") :: .str "\n" :: .items n is :: fs)
   | .items n (.module name ds is' :: is) :: fs =>
     printFrames (acc ++ indent n ++ "module " ++ printSymbol name ++ "() {\n")
@@ -211,7 +206,7 @@ theorem printFrames_eq (acc : String) (fs : List (Frame d)) :
     simp only [Frame.text, Region.printList, List.map_cons, String.join_cons, String.append_assoc]
   | case10 acc n f is fs ih =>
     rw [ih]
-    simp only [Frame.text, Item.printList, Item.print, Func.print, funcHead,
+    simp only [Frame.text, Item.printList, Item.print, Func.print,
       List.map_cons, String.join_cons, String.append_assoc]
   | case11 acc n name ds is' is fs ih =>
     rw [ih]

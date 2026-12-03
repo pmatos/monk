@@ -169,6 +169,7 @@ import KoanSpec.Core.RoundingText
 import KoanSpec.Core.FloatOpText
 import KoanSpec.Core.FloatTextLaws
 import KoanSpec.Text.Lex
+import KoanSpec.Text.ReadTree
 import KoanSpec.Text.Read
 import KoanSpec.Text.ReadLocs
 import KoanSpec.Text.Decode
@@ -298,6 +299,7 @@ import KoanSpec.Execution.TraceLift
 import KoanSpec.Execution.TraceRefine
 import KoanSpec.Execution.TraceObligations
 import KoanSpec.Execution.TraceObligationLaws
+import KoanSpec.Execution.TraceMemPaths
 import KoanSpec.Execution.TracePaths
 import KoanSpec.Execution.TraceStepWays
 import KoanSpec.Execution.TraceStepPaths
@@ -340,6 +342,11 @@ import KoanSpec.Execution.TraceEscape
 import KoanSpec.Execution.TraceEscapeLaws
 import KoanSpec.Execution.TraceWorldRefine
 import KoanSpec.Core.Event
+import KoanSpec.Core.AsmBlock
+import KoanSpec.Core.AsmRequest
+import KoanSpec.Core.AsmReply
+import KoanSpec.Core.AsmWorld
+import KoanSpec.Core.AsmNoWorld
 import KoanSpec.Core.ExtCallRule
 import KoanSpec.Core.Trace
 import KoanSpec.Execution.MemoryEndModes
@@ -373,6 +380,7 @@ import KoanSpec.Gpu.WorkGroup
 import KoanSpec.Gpu.Runs
 import KoanSpec.Gpu.AddressLaws
 import KoanSpec.Gpu.Modes
+import KoanSpec.Gpu.TraceExtCall
 import KoanSpec.Gpu.Trace
 import KoanSpec.Gpu.EndModes
 import KoanSpec.Sum.RunLaws

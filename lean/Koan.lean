@@ -1,3 +1,4 @@
+import Koan.Core.AsmNoWorld
 import Koan.Prelude
 import Koan.Syntax.Dialect
 import Koan.Syntax.Location
@@ -217,6 +218,7 @@ import Koan.Execution.TraceLift
 import Koan.Execution.TraceRefine
 import Koan.Execution.TraceObligations
 import Koan.Execution.TraceObligationLaws
+import Koan.Execution.TraceMemPaths
 import Koan.Execution.TracePaths
 import Koan.Execution.TraceStepWays
 import Koan.Execution.TraceStepPaths
@@ -373,5 +375,6 @@ import Koan.Gpu.WorkGroup
 import Koan.Gpu.Runs
 import Koan.Gpu.AddressLaws
 import Koan.Gpu.Modes
+import Koan.Gpu.TraceExtCall
 import Koan.Gpu.Trace
 import Koan.Gpu.EndModes

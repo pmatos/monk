@@ -11,7 +11,7 @@ written without its `@`, as every name of a module is.
 
 namespace Koan
 
-/-- A global's linkage (ADR-2026-11-09-1546): `internal`, the default, is
+/-- Linkage of a function or global (ADR-2026-11-09-1540, ADR-2026-11-09-1546): `internal`, the default, is
 seen only by the module; `exported` is written `export`, and code that monk
 did not compile sees it too. Weak, common and visibility linkage wait for
 the C frontend. -/
@@ -21,9 +21,10 @@ inductive Linkage where
   deriving Repr, DecidableEq
 
 /-- A piece of a global's initializer (ADR-2026-11-09-1546), which fills the
-global's units in order from its first: units given one by one, each as the
-number its bits write; `n` zero units; or the address of the global `@s`
-plus `k` units, which takes the units of one pointer of `@s`'s memory. -/
+global's units in order. A piece gives individual units, `n` zero units, or
+the address of a global or defined function `@s` in the same symbol table
+plus `k` units. An address takes the units of one pointer to the target's
+memory, which is memory 0 for a function. -/
 inductive InitPiece where
   | units (us : List Nat)
   | zeros (n : Nat)

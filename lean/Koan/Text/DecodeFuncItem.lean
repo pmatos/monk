@@ -55,7 +55,7 @@ theorem Func.WellFormed.decodeFunc_eq {f : Func d} (hf : f.WellFormed) {sps : Li
     {srs : List (Attr × TextPos)} {sbs : List SBlock}
     (hp : sps.map SDef.erase = f.params.map defTree) (hr : srs.map (·.1) = f.results.map tyAttr)
     (hb : SBlock.eraseList sbs = Block.treeList f.body.blocks) :
-    Text.decodeFunc f.name sps srs sbs = .ok ⟨f.name, f.params, f.results, f.body, [], [], false⟩ := by
+    Text.decodeFunc f.name sps srs sbs = .ok ⟨f.name, f.params, f.results, f.body, [], [], false, .internal⟩ := by
   obtain ⟨sc₁, sc, e₁, e₂, hsc⟩ := hf.scope hp hb
   have hps : sps.mapM decodeDef = .ok f.params :=
     mapM_decodeDef hp fun y hy => hf.decodeTy_def (List.mem_append_left _ hy)
@@ -109,15 +109,15 @@ theorem Func.WellFormed.funcResultAttrs_eq {f : Func d} (hf : f.WellFormed)
 the function is well formed. -/
 theorem Func.WellFormed.decodeItem_eq {f : Func d} (hf : f.WellFormed) {si : SItem}
     (h : si.erase = f.tree) : Text.decodeItem si = .ok (.func f) := by
-  obtain ⟨hk, hn, hp, hpa, hv, hr, hra, ha, bs, hb, hbs⟩ := SItem.erase_eq_funcTree h
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ :=
+  obtain ⟨hk, hn, hp, hpa, hv, hr, hra, ha, hl, bs, hb, hbs⟩ := SItem.erase_eq_funcTree h
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ :=
     si
-  dsimp only at hk hn hp hpa hv hr hra ha hb
+  dsimp only at hk hn hp hpa hv hr hra ha hl hb
   subst hk hn hb
   rw [Text.decodeItem.eq_def]
   simp only [↓reduceIte, decodeFuncItem, hf.funcResultAttrs_eq hr hra ha, funcBlocks,
     ok_bind, pure_bind, hf.decodeFunc_eq hp hr hbs]
-  rw [hpa, Func.paramAttrsAll, trimAttrs_padAttrs hf.paramAttrs, hv]
+  rw [hpa, Func.paramAttrsAll, trimAttrs_padAttrs hf.paramAttrs, hv, hl]
   rfl
 
 /-- An external declaration decodes back from a tree that erases to its
@@ -125,17 +125,17 @@ tree, at any positions, when the function whose header it writes is well
 formed. -/
 theorem Extern.decodeItem_eq {e : Extern d} (he : e.func.WellFormed) {si : SItem}
     (h : si.erase = e.tree) : Text.decodeItem si = .ok (.extern e) := by
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ :=
     si
   have hk : kind = "extern" := by
     simp only [SItem.erase, Extern.tree, Func.tree, SItem.mk.injEq] at h
     exact h.1
   have h' : (SItem.mk "func" kindPos name params paramAttrs variadic results resultAttrs attrs
-      body).erase = e.func.tree := by
+      body linkage).erase = e.func.tree := by
     simp only [SItem.erase, Extern.tree, Func.tree, SItem.mk.injEq, true_and] at h ⊢
     exact h.2
-  obtain ⟨-, hn, hp, hpa, hv, hr, hra, ha, bs, hb, hbs⟩ := SItem.erase_eq_funcTree h'
-  dsimp only at hn hp hpa hv hr hra ha hb
+  obtain ⟨-, hn, hp, hpa, hv, hr, hra, ha, hl, bs, hb, hbs⟩ := SItem.erase_eq_funcTree h'
+  dsimp only at hn hp hpa hv hr hra ha hl hb
   subst hk hn hb
   obtain rfl : bs = [] := SBlock.eraseList_eq_nil hbs
   rw [Text.decodeItem.eq_def]

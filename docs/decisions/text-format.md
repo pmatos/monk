@@ -185,6 +185,10 @@ data layout without text.
 
 ## Signatures
 
+The human ruled on 2026-11-10 that functions default to internal linkage
+(#61, ADR-2026-11-09-1540). `func @f` uses that default. An exported
+definition puts `export` before its symbol, as in `func export @f`.
+
 A parameter or a result of a `func` carries attributes after its type, each
 after a space, and the parameters may end in `...`, after a comma when a
 parameter comes before: `func @f(%c: i8 sext, %n: i32) -> i8 zext {`,

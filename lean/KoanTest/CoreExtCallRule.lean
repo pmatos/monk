@@ -160,12 +160,14 @@ example {s s' : TraceState Nat w} (hS : s ⊑ s') (hs : s.escaped = []) :
 
 /-! # It fits the traced layer -/
 
-/-- The rule, for the names `ρ` that a run gives the core's memories, is an
-external-call rule of the core's traced layer, as #51's next stage
-installs it. -/
-example {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem CoreDialect → N) :
-    DialectExtCall CoreDialect (TraceM (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay))) :=
-  ⟨traceExtCall ρ⟩
+/-- The actual core instance dispatches declarations to the world using the
+run's names for its memories, independently of the observer's naming. -/
+example {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem CoreDialect → N)
+    (L : RunItems) :
+    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+    ∀ g args rs, DialectExtCall.extCall (m := TraceM (DialectTrace.Acts CoreDialect)
+      (TraceState N (unitsOf lay))) g args rs = traceExtCall ρ g args rs :=
+  fun _ _ _ => rfl
 
 /-! # Its laws -/
 

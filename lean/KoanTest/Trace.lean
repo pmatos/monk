@@ -1,9 +1,7 @@
 import Koan
 
 /-!
-Tests of traces and worlds with a toy event (ADR-2026-11-09-1540). The core
-dialect shows no event yet: the tickets that bring external calls, volatile
-accesses and inline assembly add its events. The toy event here holds a
+Tests of traces and worlds with a toy event (ADR-2026-11-09-1540). The toy event here holds a
 value, poison or a number, and the world answers it with a number. Each test
 builds a traced run, from a computation of the traced layer or one budget at
 a time with its marked traces, and checks what its traced behaviour holds

@@ -14,7 +14,12 @@ when the Lean changes under it.
 
 #doc (Manual) "A function's signature lexed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16068708743363997082")
+:::moduleDocs (fingerprint := "689441408235427752")
+:::
+
+:::readable Koan.Lexes.funcLinkage (fingerprint := "4133928443668827577")
+Lexing the prefix `export ` consumes its word and the following space.
+The internal prefix is empty and consumes no token.
 :::
 
 :::readable Koan.spells_withAttrs Koan.spells_ellipsis (pin := Koan.printAttrs) (fingerprint := "1529824693647792944")

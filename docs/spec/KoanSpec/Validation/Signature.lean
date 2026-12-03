@@ -35,7 +35,7 @@ A dialect allows no attribute by default. The core allows one word, `sext`
 or `zext`, after an integer type narrower than 32 bits.
 :::
 
-:::readable Koan.Extern.Valid (pin := Koan.Extern.func) (pin := Koan.Extern.types) (fingerprint := "2538154480836796909")
+:::readable Koan.Extern.Valid (pin := Koan.Extern.func) (pin := Koan.Extern.types) (fingerprint := "11423498940599562407")
 *Definition: a valid external declaration.* For every dialect with
 validation rules, an external declaration $`e` is valid when:
 

@@ -107,7 +107,7 @@ def test_the_helper_follows_the_functions_once() raises:
     var note = position(asm, ".note.GNU-stack")
     assert_true(last < helper and helper < note, asm)
     assert_false(".globl\t__funk_rt" in asm, asm)
-    assert_equal(asm.count("\t.globl\t"), 4, asm)
+    assert_equal(asm.count("\t.local\t"), 4, asm)
 
 
 def test_a_module_that_does_not_divide_at_i128_has_no_helper() raises:
@@ -138,7 +138,7 @@ def test_a_function_named_as_a_routine_keeps_a_symbol_of_its_own() raises:
     )
     var asm = lowered(funcs)
     var sym = "__funk_sym_5f5f66756e6b5f72745f73646976313238"
-    assert_true(String("\t.globl\t", sym, "\n") in asm, asm)
+    assert_true(String("\t.local\t", sym, "\n") in asm, asm)
     assert_equal(asm.count(String("\n", sym, ":\n")), 1, asm)
     assert_equal(asm.count("\n__funk_rt_sdiv128:\n"), 1, asm)
     assert_equal(asm.count("\tcall\t__funk_rt_sdiv128\n"), 1)

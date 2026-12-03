@@ -44,6 +44,6 @@ def Func.resultAttrsAll (f : Func d) : List (List Attr) :=
 /-- The function whose header an external declaration writes: its symbol
 and its signature, with a body of no blocks. -/
 def Extern.func (e : Extern d) : Func d :=
-  ⟨e.name, e.params, e.results, ⟨none, []⟩, e.paramAttrs, e.resultAttrs, e.variadic⟩
+  ⟨e.name, e.params, e.results, ⟨none, []⟩, e.paramAttrs, e.resultAttrs, e.variadic, .internal⟩
 
 end Koan

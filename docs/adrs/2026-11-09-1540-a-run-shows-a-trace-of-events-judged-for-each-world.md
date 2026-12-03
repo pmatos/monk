@@ -8,6 +8,11 @@ Tier: direction; area: semantics
 - **A trace of events.** A run shows an ordered trace of events: external
   calls, volatile accesses and observable inline assembly blocks
   (ADR-2026-11-09-1552). Another dialect may add events of its own.
+- **Volatile access tests.** The human ruled on 2026-12-03 that the
+  harness instruments its native test build around each real volatile move.
+  It supplies the same scripted load answers as `koan-ref` and compares the
+  order, projected locations and values of the accesses. The ordinary build
+  emits the moves without instrumentation. [Ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7379258253).
 - **How a run ends.** A return, UB or divergence. At a return an observer sees
   the returned values and the live memory of every `export` global, of what
   escaped and of what is reachable from them or from the returned pointers.
@@ -58,6 +63,10 @@ outside the module. Escape keeps dead stores removable without hiding what
 outside code can read.
 
 ## Rejected alternatives
+
+- **An external observer for ordinary native binaries.** The instrumented
+  test build can supply the scripted value at each real load and detect
+  missing, duplicated or reordered accesses with equal final memory.
 
 - **Exclude callbacks until the C frontend.** A comparator passed to
   `qsort` could then be replaced by `unreachable` under a false proof.

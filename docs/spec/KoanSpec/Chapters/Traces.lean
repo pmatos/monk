@@ -128,6 +128,15 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceSeen "What the world sees" KoanSpec.Execution.TraceSeen (level := 1)}
 
 {includeReadable "." Koan.Core.Event "The core's events" KoanSpec.Core.Event (level := 1)}
+{includeReadable "." Koan.Core.AsmBlock "The assembly block and its effect declaration" KoanSpec.Core.AsmBlock (level := 1)}
+
+{includeReadable "." Koan.Core.AsmRequest "What observable assembly shows" KoanSpec.Core.AsmRequest (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReply "Pointers in a keyed assembly answer" KoanSpec.Core.AsmReply (level := 1)}
+
+{includeReadable "." Koan.Core.AsmWorld "Assembly with a world" KoanSpec.Core.AsmWorld (level := 1)}
+
+{includeReadable "." Koan.Core.AsmNoWorld "Assembly without a supplied world" KoanSpec.Core.AsmNoWorld (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceEscape "What an external call lets escape" KoanSpec.Execution.TraceEscape (level := 1)}
 
@@ -137,6 +146,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.ExtCallRule "The core's traced external-call rule" KoanSpec.Core.ExtCallRule (level := 1)}
 
+{includeReadable "." Koan.Gpu.TraceExtCall "External calls of the core and GPU" KoanSpec.Gpu.TraceExtCall (level := 1)}
+
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first external call" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}

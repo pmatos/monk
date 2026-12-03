@@ -18,6 +18,10 @@ Tier: direction; area: semantics
   its effects allow: an observable block in trace order, and one without
   observable by the block, its operands and the contents of the memories it
   declares it reads. `koan-ref` takes the answer from the test's script.
+- **Without a world.** The set and memory interpreters represent the possible
+  answers for both forms. Each answer obeys the declared effects. Repeated
+  executions of an unobservable block with the same operands and read contents
+  receive the same answer within a run. The human ruled this on 2026-12-03 on #52.
 - **In M1:** the spec, the parser, printer and verifier on both sides, and
   `koan-ref`. Until M4 the naive backend rejects inline assembly with a
   diagnostic.
@@ -40,6 +44,9 @@ a block that reads changing memory out of a loop.
 
 - **Let the caller supply the target.** The same file could pass one validator
   and fail the other depending on which target each caller selected.
+- **Stand-in UB without a world.** An assembly block can have defined answers
+  in this interpretation, including distinct results for the same observable
+  block at different occurrences.
 - **The backend emits it in M1.** GCC constraint handling would join the IR
   milestone.
 - **A reserved hook only, shaped in M4.** The format would not be settled when

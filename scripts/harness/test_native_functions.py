@@ -1,0 +1,161 @@
+"""Function allocations from the linked ELF, including real pointer relocations."""
+
+import platform
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ends import Alloc, End
+from native_ends import Global
+from native_symbols import Executable
+from refine import FAILED, PASSED, RETURN, Outcome, Returned, refines
+from sets import member
+
+
+@unittest.skipUnless(
+    platform.system() == "Linux"
+    and platform.machine() == "x86_64"
+    and all(shutil.which(tool) for tool in ("as", "ld", "nm")),
+    "needs GNU binutils on x86-64 Linux",
+)
+class LinkedFunctions(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def assemble(self, name, text):
+        obj = self.root / name
+        subprocess.run(
+            ["as", "--64", "-o", obj], input=text.encode(), check=True, timeout=10
+        )
+        return obj
+
+    def build(self, second="__funk_sym_+3", entry_definition="", module_definition=""):
+        exe = self.root / "module"
+        obj = self.assemble(
+            "module.o",
+            f"""\
+.text
+.type first, @function
+first: ret
+.type __funk_sym_, @function
+__funk_sym_: ret
+.globl __funk_sym_636166c3a9
+.type __funk_sym_636166c3a9, @function
+__funk_sym_636166c3a9: ret
+.type __funk_rt_helper, @function
+__funk_rt_helper: ret
+{module_definition}
+.globl __funk_cli_alias
+.set __funk_cli_alias, first
+.data
+.globl observation
+observation: .quad table
+table: .quad first, {second}
+""",
+        )
+        # A separate entry object writes the relocated bytes for the judge.
+        entry = self.assemble(
+            "entry.o",
+            f"""\
+.text
+.type foreign, @function
+foreign: ret
+{entry_definition}
+.globl _start
+_start:
+    mov $1, %eax
+    mov $1, %edi
+    lea observation(%rip), %rsi
+    mov $24, %edx
+    syscall
+    mov $60, %eax
+    xor %edi, %edi
+    syscall
+""",
+        )
+        subprocess.run(["ld", "-o", exe, obj, entry], check=True, timeout=10)
+        return Executable(exe)
+
+    def judge_table(self, second):
+        exe = self.build(second)
+        data = subprocess.check_output([exe.path], timeout=10)
+        address = str(int.from_bytes(data[:8], "little"))
+        units = tuple(
+            f"frag(0, ptr({alloc}, {offset}), {i})"
+            for alloc, offset in ((1, 0), (2, 3))
+            for i in range(8)
+        )
+        source = End(
+            memory=(
+                Alloc(0, 0, "global", 1, 16, True, units),
+                Alloc(0, 1, "function", 1, 0, True),
+                Alloc(0, 2, "function", 1, 0, True),
+            )
+        )
+        native = Returned(
+            (address,), (Global("@table", 0, int(address), data[8:]),), exe
+        )
+        return refines(Outcome(RETURN, ("ptr(0, 0)",), end=source), native, ("ptr",))
+
+    def test_native_table_relocations_preserve_kind_offset_and_bijection(self):
+        self.assertEqual(self.judge_table("__funk_sym_+3").status, PASSED)
+        for wrong in ("table+3", "first+3", "__funk_rt_helper+3"):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.judge_table(wrong).status, FAILED)
+
+    def test_function_bases_are_lazy_and_shared_across_returns(self):
+        exe = self.build()
+        with patch(
+            "native_symbols.subprocess.check_output", wraps=subprocess.check_output
+        ) as nm:
+            scalar = Returned(("1",), (), exe)
+            self.assertEqual(
+                refines(Outcome(RETURN, ("1",)), scalar, ("i8",)).status, PASSED
+            )
+            nm.assert_not_called()
+            functions = {f.name: f.address for f in exe.functions}
+            self.assertEqual(
+                set(functions), {"first", "__funk_sym_", "__funk_sym_636166c3a9"}
+            )
+            end = End(memory=(Alloc(0, 7, "function", 1, 0, True),))
+            for offset in (-257, 4096, 2**63 - 1, -(2**63)):
+                value = (functions["first"] + offset + 2**63) % 2**64 - 2**63
+                ref = Outcome(RETURN, (f"ptr(7, {offset})",), end=end)
+                self.assertEqual(
+                    refines(ref, scalar.with_values((str(value),)), ("ptr",)).status,
+                    PASSED,
+                )
+            self.assertEqual(nm.call_count, 2)
+
+    def test_missing_and_ambiguous_linked_functions_are_reported(self):
+        exe = self.build(entry_definition=".type first, @function\nfirst: ret")
+        self.assertIn("multiple function definitions for first", exe.functions)
+        exe = self.build(
+            module_definition=".set duplicate, first\n.type duplicate, @function"
+        )
+        self.assertIn("shares a base", exe.functions)
+        exe = self.build()
+        self.assemble("module.o", ".text\n.type absent, @function\nabsent: ret\n")
+        self.assertIn("no definition for absent", exe.functions)
+
+    def test_missing_module_object_fails_the_test_and_names_the_artifact(self):
+        exe = self.build()
+        (self.root / "module.o").unlink()
+        ref = Outcome(
+            RETURN,
+            ("ptr(1, 0)",),
+            end=End(memory=(Alloc(0, 1, "function", 1, 0, True),)),
+        )
+        result = refines(ref, Returned(("123",), (), exe), ("ptr",))
+        self.assertEqual(result.status, FAILED)
+        self.assertIn("module.o", result.why)
+        # A tool failure stays visible even beside an otherwise valid outcome.
+        poison = Outcome(RETURN, ("poison",))
+        self.assertEqual(
+            member((poison, ref), Returned(("123",), (), exe), ("ptr",)), result
+        )

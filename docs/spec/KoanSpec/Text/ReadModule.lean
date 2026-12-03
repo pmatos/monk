@@ -63,7 +63,7 @@ kind is never read as a dialect set, a data layout or the location table. A list
 module, and at `}` in the body of an item.
 :::
 
-:::readable Koan.Item.reads Koan.Item.readsList (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Item.tree) (fingerprint := "10185920776564459736")
+:::readable Koan.Item.reads Koan.Item.readsList (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Item.tree) (fingerprint := "8448485656639385825")
 *Theorems: an item, and a list of items, read back.* For every dialect
 with a {ref "The-koan-specification--Text-format--Grammar"}[text format]:
 

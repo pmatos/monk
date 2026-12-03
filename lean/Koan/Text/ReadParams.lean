@@ -252,4 +252,22 @@ theorem results_read {R : List ((Attr × TextPos) × List (Attr × TextPos))}
     rw [map_eraseAt, List.getLast?_map, ← h₃]
     rcases R.getLast? with _ | r <;> rfl
 
+/-- The optional linkage word and the symbol read back for either linkage.
+Only a function definition may write the word. -/
+theorem readItemName_reads (k n : String) (l : Linkage) (allowed : l = .internal ∨ k = "func") :
+    Reads (readItemName k) id (n, l)
+      ((if l = .exported then [.word "export"] else []) ++ [.sym n]) (fun _ => True) := by
+  intro ts rest h _
+  cases l with
+  | internal =>
+    simp at h
+    take_tok h
+    exact ⟨_, _, rfl, rfl, h⟩
+  | exported =>
+    obtain rfl : k = "func" := allowed.resolve_left (by decide)
+    simp at h
+    take_tok h
+    take_tok h
+    exact ⟨_, _, rfl, rfl, h⟩
+
 end Koan.Text

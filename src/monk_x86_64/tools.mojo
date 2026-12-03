@@ -41,8 +41,10 @@ comptime ENTRY_SYMBOL = "__funk_start"
 """The runtime's entry point, as `entry/runtime_s.mojo` names it."""
 
 
-def assemble(source: String, object: String) raises:
-    """Assembles the file `source` into the object file `object`."""
+def assemble(
+    source: String, object: String, extra: Optional[String] = None
+) raises:
+    """Assemble one source, followed by `extra` when supplied, into `object`."""
     var argv: List[String] = [
         "as",
         "--64",
@@ -50,6 +52,8 @@ def assemble(source: String, object: String) raises:
         operand(object),
         operand(source),
     ]
+    if extra:
+        argv.append(operand(extra.value()))
     run("the assembler, as", argv, object)
 
 

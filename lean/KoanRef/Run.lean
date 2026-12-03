@@ -297,8 +297,8 @@ inductive Mode where
 `Gpu.exhaustiveNaNEnd` and `Gpu.sampledEnd`
 (`docs/decisions/koan-ref-run-end.md`). The machine sees a return of the
 values `vs` with the memories `S` at the end of its path as the end
-`⟨vs, S, []⟩`: nothing escapes, since neither the core nor `gpu` shows an
-event. The theorems below make Lean compile calls of those modes as calls of
+`⟨vs, S, []⟩`: this path returned in the memory layer, where a declaration call
+would have ended in UB. The theorems below make Lean compile calls of those modes as calls of
 the machine's walks, as the ones above do for the modes that see a return
 as its values.
 -/

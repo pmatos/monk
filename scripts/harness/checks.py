@@ -83,7 +83,7 @@ class Harness:
         for t in module.tests:
             self.test(module.path, t, types, exe, params.get(t.func))
 
-    def build(self, module: corpus.Module) -> Path | str:
+    def build(self, module: corpus.Module) -> tools.Executable | str:
         """The executable that `monk build` makes of a module, or why it
         made none."""
         self.builds += 1
@@ -107,7 +107,12 @@ class Harness:
         return j.status
 
     def test(
-        self, path: Path, t: corpus.Test, types: dict, exe: Path | str, params=None
+        self,
+        path: Path,
+        t: corpus.Test,
+        types: dict,
+        exe: tools.Executable | str,
+        params=None,
     ):
         """Run one test and emit its report; differential judgement owns its runs."""
         if t.expect is not None:
