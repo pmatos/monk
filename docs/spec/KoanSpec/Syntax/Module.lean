@@ -17,7 +17,7 @@ the Lean changes under it.
 
 #doc (Manual) "Modules, functions, blocks and ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1763512584219231002")
+:::moduleDocs (fingerprint := "4128071807100873509")
 :::
 
 :::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "9540653079869183190")
@@ -158,7 +158,7 @@ block, the first block of the function, and to pass one value of the right
 type for each of that block's arguments.
 :::
 
-:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "6522454394952581626")
+:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "16897772561268185454")
 *Definition: operations, blocks and regions.* An _operation_ is one use of
 an op in a block: it names the op's results, gives its op instance, names
 its operands, and holds its successors, regions and location reference. A
@@ -265,6 +265,10 @@ dialect's rule for the kind reads, and say what a function's header cannot.
 In text it is written `k @s(%x: t, …) -> t, … a … {`, then `}` on the next
 line. $`\mathrm{types}(i)` is the types it states: its parameters' types,
 then its results.
+:::
+
+:::readable Koan.acceptsCall Koan.acceptsCall_map (fingerprint := "18362184676079341512")
+*Definition and theorem.* A fixed declaration accepts the exact list of operand types. A variadic declaration accepts a list starting with its fixed parameter types, including the prefix alone. The result list must always match exactly. Mapping the operand, parameter and result types through the same function preserves both equality and the prefix relation.
 :::
 
 :::readable Koan.Extern Koan.Extern.types (pin := Koan.Extern.print) (fingerprint := "17446165168249229381")

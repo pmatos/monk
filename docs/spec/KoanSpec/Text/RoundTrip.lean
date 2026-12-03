@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Round trips: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3286574632852694156")
+:::moduleDocs (fingerprint := "7950717441220428973")
 :::
 
 :::readable Koan.Func.OpWellFormed (pin := Koan.Func.typeOf) (pin := Koan.DialectSignature) (pin := Koan.Location.limit) (fingerprint := "18370833757371018914")
@@ -161,7 +161,7 @@ attributes have the short form, and can be written since its types allow
 them.
 :::
 
-:::readable Koan.Func.Valid.wellFormed Koan.SymbolTable.Valid.itemsWellFormed Koan.MemLayout.Valid.inLimits Koan.validIsWellFormed (pin := Koan.Func.Valid) (pin := Koan.LocTable.Valid) (pin := Koan.Module.Valid) (pin := Koan.SymbolTable.Valid) (pin := Koan.Location.limit) (fingerprint := "1753049700392279209")
+:::readable Koan.Func.Valid.wellFormed Koan.SymbolTable.Valid.itemsWellFormed Koan.MemLayout.Valid.inLimits Koan.validIsWellFormed (pin := Koan.Func.Valid) (pin := Koan.LocTable.Valid) (pin := Koan.Module.Valid) (pin := Koan.SymbolTable.Valid) (pin := Koan.Location.limit) (fingerprint := "6795462279293366980")
 *Theorems: a valid function is well formed, and so is every valid module.*
 Let $`d` be a dialect with a signature, a text and validation rules, whose
 text is {ref "The-koan-specification--Text-format--Grammar"}[lawful]. Then:

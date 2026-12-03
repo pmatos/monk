@@ -6,13 +6,7 @@ names by a symbol and a signature, with no body. The port of funk's
 
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Def
-
-
-def attrs_of(lists: List[List[Attr]], i: Int) -> List[Attr]:
-    """The attributes of the place at `i`: none past those held."""
-    if i < len(lists):
-        return lists[i].copy()
-    return List[Attr]()
+from monk_ir.ir.signature import attrs_of
 
 
 @fieldwise_init
@@ -53,6 +47,18 @@ struct Extern(Copyable, Equatable, Movable):
     def result_attrs_of(self, i: Int) -> List[Attr]:
         """The attributes of the result at `i`: none past those held."""
         return attrs_of(self.result_attrs, i)
+
+    def accepts(self, operands: List[Type], results: List[Type]) -> Bool:
+        """An exact result list and fixed parameters, with extras after `...`.
+        """
+        if self.results != results or len(operands) < len(self.params):
+            return False
+        if not self.variadic and len(operands) != len(self.params):
+            return False
+        for i in range(len(self.params)):
+            if self.params[i].ty != operands[i]:
+                return False
+        return True
 
     def types(self) -> List[Type]:
         """Every type that the declaration states: its parameters' types,

@@ -107,7 +107,7 @@ operands and results are defined. The parser has no code for any op of any
 dialect beyond these functions.
 :::
 
-:::readable Koan.LawfulDialectText (pin := Koan.DialectSignature) (pin := Koan.DialectValidation) (fingerprint := "17539860785477662143")
+:::readable Koan.LawfulDialectText (pin := Koan.DialectSignature) (pin := Koan.DialectValidation) (fingerprint := "18188062703316973551")
 *Definition: a dialect whose text is lawful.* Let $`d` be a dialect with its
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[signature], which
 gives each op instance $`o` its operand types $`\mathrm{sig}(o)` and its

@@ -19,6 +19,7 @@ or `f64` passes and comes back in an SSE register
 """
 
 from monk_ir.ir.body import Op
+from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
@@ -42,6 +43,14 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not target:
         raise Unlowered.why("call names its callee by one symbol")
     var name = target.value()
+    var index = cx.callees[].get(name)
+    if not index:
+        raise Unlowered.why(
+            String(
+                "the backend cannot lower a call to external declaration ",
+                print_symbol(name),
+            )
+        )
     var args = List[Arg](capacity=len(op.operands) + 1)
     for x in op.operands:
         var slot = cx.slot(x)
@@ -71,6 +80,4 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)
-    var index = cx.callees[].get(name)
-    if index:
-        cx.stack.calls.append((index.value(), outgoing))
+    cx.stack.calls.append((index.value(), outgoing))

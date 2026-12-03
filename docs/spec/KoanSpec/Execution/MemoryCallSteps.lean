@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8571177093350580195")
+:::moduleDocs (fingerprint := "15899350413558196618")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -55,13 +55,12 @@ the interpreter checks them before it returns, whatever the ops do to the
 memories.
 :::
 
-:::readable Koan.Func.MemInModule (fingerprint := "8026871911213332303")
+:::readable Koan.Func.MemInModule (fingerprint := "7018455225161609770")
 *Definition: a function that runs within a module, with memory.* The ops
 of a function $`f` _run within the module $`M` with memory_ when, for every
 op $`o` of every block of $`f`:
 
-* if $`o` is not a terminator and calls the symbol $`s`, the symbol table
-  of $`M` gives $`s` the type of the call, as for a function that
+* if $`o` is not a terminator and calls the symbol $`s`, the module accepts its argument and result types for a definition or external declaration, as for a function that
   {ref "The-koan-specification--Execution--Progress-with-calls"}[runs within a module];
 * if $`o` is not a terminator and its callee is picked, every symbol $`s`
   that $`\mathrm{pick}_o` may give from any memories, on any operands, is

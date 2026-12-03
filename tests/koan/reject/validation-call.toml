@@ -1,13 +1,12 @@
 # Must-reject texts of pmatos/funk#20's op, call, that parse and break a rule of
-# validation. A call's callee is a function of the module, and the call
-# passes and receives the types of its callee's signature, any number of
-# each: as many arguments as the callee has parameters, each of its
-# parameter's type, and as many results as the callee returns, each of
-# its type (Op.symbolRefs and Op.Valid in lean/Koan/Core/Validation.lean).
+# validation. The cases here cover defined callees and unknown symbols. A call
+# of a definition passes the parameter types and defines the result types of
+# its signature (Op.symbolRefs and Op.Valid in lean/Koan/Core/Validation.lean).
+# Declarations, including variadic signatures, are covered in extern.toml.
 # A call decodes at any types, so a call that does not match its callee
 # is a validation error, not a parse error (ADR-2026-10-29-2014). A call
-# of a symbol that names no function breaks both rules, since no
-# signature is there for it to match, and its rule names both. A callee
+# to an unknown symbol breaks both rules: the table holds neither a
+# definition nor a declaration with a signature to match. A callee
 # may come before or after its caller, or be the caller itself.
 # reject/call.toml holds the texts of call that do not decode.
 

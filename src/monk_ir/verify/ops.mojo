@@ -237,7 +237,10 @@ def check_general(
     if place:
         check_place(f, b, i, shape, out)
     check_counts(f, b, i, shape, out)
-    for g in shape.symbols:
+    for index in range(len(shape.symbols)):
+        ref g = shape.symbols[index]
+        if index in shape.callee_refs and g in ocx.symbols.externs:
+            continue
         if not ocx.symbols.func_type(g):
             out.append(
                 Diagnostic.at_op(

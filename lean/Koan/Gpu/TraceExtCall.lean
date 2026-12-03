@@ -91,6 +91,48 @@ theorem extCall_iff (g : Name) (args : List (DVal CoreGpu)) (rs : List CoreGpu.T
   · rintro ⟨vs, a, s', hc, rfl⟩
     exact ⟨_, (TraceM.bind_apply _ _ _ _).2 (.inl ⟨_, _, _, _, hc, rfl, rfl⟩), rfl⟩
 
+/-- Every world reply admitted by the sum has the result types of the call. -/
+theorem extCall_types (g : Name) (args : List (DVal CoreGpu)) (rs : List CoreGpu.Ty)
+    (s s' : TraceState N (unitsOf lay)) (vs : List (DVal CoreGpu)) (tr : List (DialectTrace.Acts CoreGpu)) :
+    letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+    DialectExtCall.extCall (d := CoreGpu) (m := TraceM (DialectTrace.Acts CoreGpu) _) g args rs s
+      (.ok (vs, tr, s')) → vs.map (·.1) = rs := by
+  intro h
+  obtain ⟨vs₀, a, u, hc, he⟩ := (extCall_iff lay ρ L _ _ _ _ _).1 h
+  cases he
+  have ht := Core.traceExtCall_types _ hc
+  have hr := Dialect.sum.eq_map_of_mapM_getLeft (ExternalCall.coreTypes rs)
+  exact (show (vs₀.map (Dialect.sum.DVal.toSum (e := GpuExt))).map (·.1) =
+      (vs₀.map (·.1)).map (Sum.inl (β := Empty)) by simp only [List.map_map]; rfl).trans
+    ((congrArg (List.map (Sum.inl (β := Empty))) ht).trans hr.symm)
+
+/-- At every state the sum admits a typed result for a declaration. The core
+world can choose poison at each result type with no memory actions. -/
+theorem extCall_exists (g : Name) (args : List (DVal CoreGpu)) (rs : List CoreGpu.Ty)
+    (s : TraceState N (unitsOf lay)) :
+    letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+    ∃ vs tr s', DialectExtCall.extCall (d := CoreGpu) (m := TraceM (DialectTrace.Acts CoreGpu) _)
+      g args rs s (.ok (vs, tr, s')) ∧ vs.map (·.1) = rs := by
+  letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+  obtain ⟨vs, tr, s', hc⟩ := Core.traceExtCall_exists (fun n => ρ (.inl n)) g
+    (args.map coreVal) (rs.map coreTy) s
+  obtain ⟨_, _, _, _, _, _, he⟩ := (Core.traceExtCall_iff _).1 hc
+  cases he
+  have h := (extCall_iff lay ρ L g args rs s _).2 ⟨_, _, _, hc, rfl⟩
+  exact ⟨_, _, _, h, extCall_types lay ρ L _ _ _ _ _ _ _ h⟩
+
+/-- The sum inherits the external-call progress obligation at every work-item. -/
+theorem extCall_progress :
+    letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+    ExtTraceProgress CoreGpu (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay)) := by
+  letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+  constructor
+  · intro g args rs s
+    obtain ⟨vs, tr, s', h, _⟩ := extCall_exists lay ρ L g args rs s
+    exact ⟨_, h⟩
+  · intro g args rs s vs tr s'
+    exact extCall_types lay ρ L g args rs s s' vs tr
+
 omit [WorkItem] in
 theorem ExternalCall.coreVal_refines {x y : DVal CoreGpu} (h : x ⊑ y) : coreVal x ⊑ coreVal y := by
   obtain ⟨t, x⟩ := x
