@@ -261,6 +261,7 @@ import Koan.Execution.MemoryEndModes
 import Koan.Core.Observe
 import Koan.Core.Event
 import Koan.Core.ExtCallRule
+import Koan.Core.VolatileLaws
 import Koan.Core.Trace
 import Koan.Memory.Model
 import Koan.Memory.Ordering
