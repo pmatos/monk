@@ -77,7 +77,8 @@ rest of the run. -/
 theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
     (c : Cur d ε (Memories N unit)) (st : List (Frame d)) :
     (advance M fin c st).tree M fin = tree M fin c st := by
-  fun_induction advance M fin c st with
+  unfold advance
+  fun_induction pause M (fun vs _ S => fin vs S) c st with
   | case1 f env os S st =>
     show _ = endWith fin <$> kont M st (runAt (Func.runOps M 0 f env.toEnv os) S)
     rw [runOps_zero]; exact (kont_fuel M fin st S).symm

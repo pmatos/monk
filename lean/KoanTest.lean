@@ -85,6 +85,7 @@ import KoanTest.TraceCalleeRefine
 import KoanTest.TraceCalleeDiverge
 import KoanTest.TraceCalleeEnter
 import KoanTest.WorldScript
+import KoanTest.ScriptedCalls
 import KoanTest.ObserveEnd
 import KoanTest.CoreTrace
 import KoanTest.CoreEvent
