@@ -6,7 +6,7 @@ from pathlib import Path as FilePath
 from unittest.mock import patch
 
 import tools
-from corpus import Test
+from corpus import Test, parse_tests
 from execution import ProcessRuns
 from sets import BudgetExceeded, Outcomes, Path
 
@@ -60,6 +60,35 @@ class Execution(unittest.TestCase):
         out = '{"kind":"return","values":["7"],"choices":0}\n'
         with patch.object(tools, "run", return_value=tools.Ran(0, out, "")):
             self.assertIn("prints", self.runs.scripted(TEST.args, None))
+
+    def test_a_sidecar_supplies_the_same_world_for_every_choice_mode(self):
+        script = "answer ptr(0,0)\nalloc 0 1 1\nanswer 7"
+        [test], errors = parse_tests(
+            {"tests": [{"func": "@f", "world": script}]}, "m.koan"
+        )
+        self.assertEqual(errors, [])
+        runs = ProcessRuns("koan-ref", FilePath("m.koan"), test, "is not built")
+        files = []
+
+        def observe(cmd):
+            path = FilePath(cmd[cmd.index("--world") + 1])
+            files.append(path)
+            self.assertEqual(path.read_bytes(), script.encode())
+            return tools.Ran(2, "", "test response")
+
+        with patch.object(tools, "run", side_effect=observe):
+            runs.scripted((), ())
+            runs.exhaustive(())
+            runs.sampled((), 17)
+        self.assertEqual(len(files), 3)
+        self.assertTrue(all(not path.exists() for path in files))
+
+    def test_a_sidecar_world_is_text(self):
+        found, errors = parse_tests({"tests": [{"func": "@f", "world": []}]}, "m.koan")
+        self.assertEqual(found, [])
+        self.assertEqual(
+            errors, ["test 1: world is a string containing a koan-ref world script"]
+        )
 
     def test_a_kernel_s_work_item_goes_before_the_mode(self):
         test = Test(

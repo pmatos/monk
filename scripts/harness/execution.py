@@ -2,18 +2,33 @@
 
 Timeouts, native-only resource limits and JSON checks remain in `tools`.
 This adapter owns command spelling, file/function selection and fuel.
-Every run of koan-ref is at the empty scripted world, so that it reports
-the end of each return (docs/decisions/koan-ref-run-end.md), and every
+Every run of koan-ref uses the case's scripted world, empty by default,
+so that it reports the end of each return (docs/decisions/koan-ref-run-end.md), and every
 native run is given `--memory`, so that it reports the module's globals
 (docs/decisions/x86-64-backend-executable.md#reporting-memory).
 """
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import tools
 from corpus import Test
 from differential import Runs
+
+
+@contextmanager
+def world_file(script: str) -> Iterator[str]:
+    """The CLI reads a UTF-8 script from a path on every invocation."""
+    if not script:
+        yield os.devnull
+        return
+    with NamedTemporaryFile(mode="w", encoding="utf-8") as file:
+        file.write(script)
+        file.flush()
+        yield file.name
 
 
 class ProcessRuns(Runs):
@@ -33,22 +48,23 @@ class ProcessRuns(Runs):
         self.unavailable = None if isinstance(exe, Path) else exe
 
     def _reference(self, args: tuple[str, ...], *options: str) -> tools.Ran:
-        return tools.run(
-            [
-                self.koan_ref,
-                "run",
-                "--fuel",
-                str(self.test.fuel),
-                *self.test.work_item_options(),
-                *options,
-                "--world",
-                os.devnull,
-                "--",
-                str(self.path),
-                self.test.func,
-                *args,
-            ]
-        )
+        with world_file(self.test.world) as world:
+            return tools.run(
+                [
+                    self.koan_ref,
+                    "run",
+                    "--fuel",
+                    str(self.test.fuel),
+                    *self.test.work_item_options(),
+                    *options,
+                    "--world",
+                    world,
+                    "--",
+                    str(self.path),
+                    self.test.func,
+                    *args,
+                ]
+            )
 
     def exhaustive(self, args: tuple[str, ...], nans: tuple[str, ...] | None = None):
         budget = [] if self.bits is None else ["--choice-bits", str(self.bits)]

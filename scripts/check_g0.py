@@ -71,7 +71,7 @@ GPU_TEXT = "lean/Koan/Gpu/Text.lean"
 GPU_NAMES = {"Gpu", "GpuDialect", "GpuExt", "CoreGpu"}
 # koan-ref's command line: its entry point, its reports, and `koan-ref run` and
 # its arguments. It runs the core dialect, so it may name it.
-KOAN_REF_COMMAND_LINE = {"Main", "Report", "Run", "RunArgs"}
+KOAN_REF_COMMAND_LINE = {"Main", "Report", "Run", "RunArgs", "RunInput", "RunWorld"}
 # The text chapter's example is a module of the core dialect.
 CORE_EXAMPLE = "lean/Koan/Text/Example.lean"
 # Files that end with the core dialect's corollaries of their results.

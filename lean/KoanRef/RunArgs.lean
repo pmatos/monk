@@ -1,4 +1,4 @@
-import KoanRef.Run
+import KoanRef.RunWorld
 
 /-!
 The command line of `koan-ref run`
@@ -170,155 +170,6 @@ where
       else if options && a.startsWith "--" then .error s!"unknown option {shown a}"
       else go options o (a :: pos) rest
 
-/-! # Arguments of a function
-
-Arguments are spelled as constants are in text (`readArg`).
--/
-
-/-- The `const` op that the text `s` spells at the type `t`: the spec's
-lexer reads `s` as one token (`argAttr`, which `koan-ref` runs as
-`argAttrP`, over positions), `Core.Op.decode` reads that as a `const`, and
-the token is spelled exactly `s`, with nothing around it. -/
-def constOpOf (t : Core.Ty) (s : String) : Option Core.Op := do
-  let attr ← argAttr s
-  if attr.print != s then none
-  Core.Op.decode "const" [attr] [] [t]
-
-/-- The constant that the text `s` spells at the type `iN` (`constOpOf`). -/
-def constOf (w : Nat) (s : String) : Option (BitVec w) :=
-  match constOpOf (.int w) s with
-  | some (.const w' v) => if h : w' = w then some (h ▸ v) else none
-  | _ => none
-
-/-- The constant that the text `s` spells at the float type `float<e,m>`
-(`constOpOf`): the one float literal of its bits. -/
-def floatConstOf (e m : Nat) (s : String) : Option (BitVec (Core.floatWidth e m)) :=
-  match constOpOf (.float e m) s with
-  | some (.fconst e' m' v) => if h : e' = e ∧ m' = m then some (h.1 ▸ h.2 ▸ v) else none
-  | _ => none
-
-/-- An argument of type `t`: `poison` at any `iN`, any float type and any
-`ptr<N>`, or a constant of an `iN` or a float type, spelled as `valueText`
-spells it. At `ptr<N>`, `poison` is the only argument: no argument names
-an allocation, so no pointer argument has provenance for one. A pointer that
-`valueText` writes, `ptr(A, O)` or `ptr(none, O)`, is the one value of the
-output that is no argument. -/
-def readArg : (t : Core.Ty) → String → Except String ⟦t⟧
-  | .int w, "poison" => pure (.poison : PoisonOr (BitVec w))
-  | .int w, s => match constOf w s with
-    | some v => pure (.value v : PoisonOr (BitVec w))
-    | none => .error s!"{shown s} is not a value of type {tyText (.int w)}"
-  | .float e m, "poison" => pure (.poison : PoisonOr (BitVec (Core.floatWidth e m)))
-  | .float e m, s => match floatConstOf e m s with
-    | some v => pure (.value v : PoisonOr (BitVec (Core.floatWidth e m)))
-    | none => .error s!"{shown s} is not a value of type {tyText (.float e m)}"
-  | .ptr _, "poison" => pure (.poison : PoisonOr Memory.Pointer)
-  | .ptr n, s => .error s!"{shown s} is not a value of type {tyText (.ptr n)}"
-
-/-- One argument for each type of `ts`. It reads them in a loop of tail
-calls, with the values read so far in `acc`, the last first, so it takes no
-stack per argument (pmatos/funk#405). -/
-def readArgs (ts : List Core.Ty) (as : List String) : Except String (HVector toType ts) :=
-  go ts as [] rfl
-where
-  go : (rest : List Core.Ty) → List String → (acc : List ((t : Core.Ty) × ⟦t⟧)) →
-      (acc.map (·.1)).reverse ++ rest = ts → Except String (HVector toType ts)
-    | [], [], acc, h => pure (ofRev acc (by simpa using h))
-    | t :: rest, a :: as, acc, h => match readArg t a with
-      | .ok v => go rest as (⟨t, v⟩ :: acc) (by simpa using h)
-      | .error why => .error why
-    | rest, as, _, _ => .error s!"{as.length} arguments are given for {rest.length} parameters"
-
-/-- One argument for each type of `ts`, types of the sum of the core and
-`gpu`, which are the core's, read as `readArgs` reads them. -/
-def readGpuArgs (ts : List CoreGpu.Ty) (as : List String) : Except String (HVector toType ts) :=
-  go ts as [] rfl
-where
-  go : (rest : List CoreGpu.Ty) → List String → (acc : List ((t : CoreGpu.Ty) × ⟦t⟧)) →
-      (acc.map (·.1)).reverse ++ rest = ts → Except String (HVector toType ts)
-    | [], [], acc, h => pure (ofRev acc (by simpa using h))
-    | .inl t :: rest, a :: as, acc, h => match readArg t a with
-      | .ok v => go rest as (⟨.inl t, v⟩ :: acc)
-        (by rw [← h, List.map_cons, List.reverse_cons, List.append_assoc]; rfl)
-      | .error why => .error why
-    | .inr e :: _, _ :: _, _, _ => e.elim
-    | rest, as, _, _ => .error s!"{as.length} arguments are given for {rest.length} parameters"
-
-/-! # Scripted worlds -/
-
-/-- One answer of a scripted world, the answer to one event: its results,
-each spelled as `koan-ref run` spells a value, and the world's actions on
-escaped memory, in order. -/
-structure WorldAnswer where
-  results : List String
-  acts : List WorldAct
-  deriving DecidableEq, Repr
-
-/-- The words of a line, between spaces, tabs and a carriage return, so that
-a script with CRLF line ends reads as one with LF. -/
-def words (l : String) : List String :=
-  ((l.map fun c => if c == '\t' || c == '\r' then ' ' else c).splitOn " ").filter (!·.isEmpty)
-
-/-- A number spelled in ASCII decimal digits. -/
-def natWord (w : String) : Option Nat := if w.all Char.isDigit then w.toNat? else none
-
-/-- An integer spelled in ASCII decimal digits, after a `-` when it is
-negative. -/
-def intWord (w : String) : Option Int :=
-  if w.startsWith "-" then (natWord (w.drop 1).toString).map (- ·) else (natWord w).map Int.ofNat
-
-/-- A unit that the world writes: `0x` and hexadecimal digits for its bits,
-`poison`, or `frag(M,H,O,I)`, the fragment `I` of a pointer of the memory
-numbered `M` into the escaped allocation of handle `H`, or `none`, at the
-offset `O`. -/
-def wunitWord (w : String) : Option WUnit :=
-  if w == "poison" then some .poison
-  else if w.startsWith "0x" then (hexBits w).map .bits
-  else if w.startsWith "frag(" && w.endsWith ")" then
-    match ((w.drop 5).dropEnd 1).toString.splitOn "," with
-    | [m, h, o, i] => do
-      let h' ← if h == "none" then some none else (natWord h).map some
-      pure (.frag (← natWord m) h' (← intWord o) (← natWord i))
-    | _ => none
-  else none
-
-/-- The units of a `store`, read in a loop of tail calls, so that a line of
-many units takes no stack per unit. -/
-def wunitWords : List String → List WUnit → Option (List WUnit)
-  | [], acc => some acc.reverse
-  | w :: ws, acc => match wunitWord w with
-    | some u => wunitWords ws (u :: acc)
-    | none => none
-
-/-- The world's action that a line spells: `store H O U...`, `alloc M N K`
-or `free H`. -/
-def worldActWords : List String → Option WorldAct
-  | "store" :: h :: o :: us => do
-    pure (.store (← natWord h) (← natWord o) (← wunitWords us []))
-  | ["alloc", m, n, k] => do pure (.alloc (← natWord m) (← natWord n) (← natWord k))
-  | ["free", h] => do pure (.free (← natWord h))
-  | _ => none
-
-/-- The scripted world that a text spells, one line at a time: `answer`
-then the results of the next event's answer, each spelled as a value;
-then that answer's actions on escaped memory, one per line, in order. A
-line that is blank, or whose first word starts with `#`, says nothing. It
-reads the lines in a loop of tail calls, so it takes no stack per line. -/
-def readWorld (text : String) : Except String (List WorldAnswer) :=
-  go (text.splitOn "\n") 1 []
-where
-  go : List String → Nat → List WorldAnswer → Except String (List WorldAnswer)
-    | [], _, acc => .ok (acc.reverse.map fun a => { a with acts := a.acts.reverse })
-    | l :: ls, n, acc => match words l, acc with
-      | [], _ => go ls (n + 1) acc
-      | w :: ws, acc =>
-        if w.startsWith "#" then go ls (n + 1) acc
-        else if w == "answer" then go ls (n + 1) (⟨ws, []⟩ :: acc)
-        else match worldActWords (w :: ws), acc with
-          | some act, a :: acc => go ls (n + 1) ({ a with acts := act :: a.acts } :: acc)
-          | some _, [] => .error s!"line {n}: an action of the world comes before any answer"
-          | none, _ => .error s!"line {n}: {shown l} is not an answer or an action of the world"
-
 /-! # What `koan-ref run` reports on a file -/
 
 /-- What `koan-ref run` reports on the bytes of `file`: it runs the function
@@ -352,14 +203,6 @@ def runBytes (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
           exhaustiveNaNReport name b (Gpu.exhaustiveNaN n f vs fuel b nans)
         | .ok vs, .sampled s, none =>
           sampledReport name (Gpu.sampled draw n f vs fuel ⟨s.toUInt64⟩)
-        | .ok _, _, some (a :: as) => worldMisfit name (a :: as).length
-        | .ok vs, .scripted cs, some [] =>
-          scriptedReportWith endFields name (Gpu.scriptedEnd constOf n f vs fuel cs)
-        | .ok vs, .exhaustive b, some [] =>
-          exhaustiveReportWith endFields name b (Gpu.exhaustiveEnd n f vs fuel b)
-        | .ok vs, .exhaustiveNaN b nans, some [] =>
-          exhaustiveNaNReportWith endFields name b (Gpu.exhaustiveNaNEnd n f vs fuel b nans)
-        | .ok vs, .sampled s, some [] =>
-          sampledReportWith endFields name (Gpu.sampledEnd draw n f vs fuel ⟨s.toUInt64⟩)
+        | .ok vs, mode, some script => worldRun n f vs fuel script mode name
 
 end KoanRef

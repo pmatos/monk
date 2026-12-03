@@ -380,6 +380,11 @@ import KoanSpec.Gpu.EndModes
 import KoanSpec.Sum.RunLaws
 import KoanSpec.Sum.Pointers
 import KoanSpec.Sum.Trace
+import KoanSpec.Execution.ScriptTree
+import KoanSpec.Execution.ScriptTreeRuns
+import KoanSpec.Core.ScriptCall
+import KoanSpec.Gpu.ScriptedRuns
+import KoanSpec.Gpu.ScriptedSound
 import KoanSpec.Validation.Nest
 
 /-!
