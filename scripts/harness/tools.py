@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import ends
 import native_ends
+import report_json
 import trace_events
 from native_symbols import Executable
 from refine import FUEL_EXHAUSTED, RETURN, STUCK, UB, Outcome, OutOfStack, Returned
@@ -144,7 +145,7 @@ def one_json_line(text: str):
     if len(lines) != 1:
         return None
     try:
-        value = json.loads(lines[0])
+        value = report_json.loads(lines[0])
     except json.JSONDecodeError:
         return None
     return value if isinstance(value, dict) else None

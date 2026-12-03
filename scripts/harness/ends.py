@@ -27,6 +27,7 @@ from collections import deque
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 
+import report_json
 import trace_events
 import value_text
 
@@ -62,6 +63,15 @@ class End:
     trace: tuple = dataclass_field(default=(), hash=False)
     escaped: tuple[tuple[int, int], ...] = ()
     memory: tuple[Alloc, ...] | None = ()
+
+    def __eq__(self, other):
+        if not isinstance(other, End):
+            return NotImplemented
+        return (
+            self.escaped == other.escaped
+            and self.memory == other.memory
+            and report_json.equal(self.trace, other.trace)
+        )
 
 
 # The end of a return that shows no event, lets nothing escape and reaches

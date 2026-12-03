@@ -24,6 +24,7 @@ whose offset is koan-ref's address, makes the test invalid.
 import bisect
 import re
 from dataclasses import dataclass
+from itertools import pairwise
 
 import ends
 from world_region import WorldRegion
@@ -146,6 +147,22 @@ class _Native(ends.Renaming):
                 t = (g.memory, len(self.allocations))
                 self.allocations[t] = g
             roots.append(t)
+        if escaped:
+            # Distinct live allocations with storage cannot share bytes. A
+            # stack slot or a heap address can be reused after its lifetime.
+            spans = []
+            for v in self.allocations.values():
+                if isinstance(v, WorldRegion) and not v.live:
+                    continue
+                size = v.size if isinstance(v, WorldRegion) else len(v.units)
+                if size:
+                    spans.append((v.memory, v.address, v.address + size))
+            spans.sort()
+            for left, right in pairwise(spans):
+                if left[0] == right[0] and left[2] > right[1]:
+                    raise ValueError(
+                        f"live native allocations overlap at {right[1]:#x}"
+                    )
         memory = tuple(
             ends.Alloc(g.memory, i, g.kind, g.align, g.size, g.live)
             if isinstance(g, WorldRegion)
