@@ -67,7 +67,12 @@ def receive(mut asm: Asm, args: List[Arg], hidden: Optional[Mem]) raises Int:
                     asm.ins("movq", String("%rax, ", to))
 
 
-def call(mut asm: Asm, callee: String, args: List[Arg]) raises -> UInt64:
+def call(
+    mut asm: Asm,
+    callee: String,
+    args: List[Arg],
+    indirect: Optional[Mem] = None,
+) raises -> UInt64:
     """Emits a complete outgoing call to the monk function `callee`, given
     its raw koan name and its arguments in parameter order. `%rsp` must be
     16-byte aligned.
@@ -120,7 +125,11 @@ def call(mut asm: Asm, callee: String, args: List[Arg]) raises -> UInt64:
         asm.ins("pushq", String(stack[j].value()))
     for r in regs:
         asm.ins("movq", String(r[1], ", ", r[0]))
-    asm.ins("call", symbol(callee))
+    if indirect:
+        asm.ins("movq", String(indirect.value(), ", %r11"))
+        asm.ins("call", "*%r11")
+    else:
+        asm.ins("call", symbol(callee))
     if bytes > 0:
         asm.ins("addq", String("$", bytes, ", %rsp"))
     return UInt64(bytes)

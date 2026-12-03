@@ -58,6 +58,7 @@ Eight ops are exceptions, each with its own rule:
   matter, and the one chosen is given as it is.
 * `freeze`: poison gives an arbitrary but fixed value.
 * `cond_br`: a poison condition is immediate UB.
+* `callIndirect` raises UB on a poison selector. Its remaining operands pass unchanged to the callee.
 * `br`, `ret` and `call` pass values on as they are, poison included: to
   block arguments, to the caller, or to the callee and back.
 * `unreachable` has no operands, and reaching it is immediate UB.
@@ -108,7 +109,7 @@ def Op.poisonClass : Op → PoisonClass
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. | .fptosi .. | .fptoui .. | .alloca .. | .load .. | .store ..
   | .loadPtr .. | .storePtr .. | .loadFloat .. | .storeFloat .. | .memCopy .. | .memSet ..
   | .ptrFromInt .. => .propagates
-  | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. => .exception
+  | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. | .callIndirect .. => .exception
 
 /-- A core value is poison when it is the poison of its type: `iN`, a
 float type or a pointer type. -/

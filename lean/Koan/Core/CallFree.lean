@@ -17,14 +17,14 @@ import Koan.Execution.Jumps
 /-!
 # Every core function without calls
 
-A valid core function that has no `call` op runs only its own ops, so its
+A valid core function without direct or indirect calls runs only its own ops, so its
 runs need nothing of the other functions of its module. Two facts about
 its ops give the three obligations of the section on fuel and progress for
 its runs with memory, branches and loops included, on every argument
 vector of its parameter types, poison included (the section on core
 functions with memory):
 
-* _every core op but `call`, `alloca`, the loads and stores,
+* _every core op but the two call forms, `alloca`, the loads and stores,
   `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
   `ptrFromInt` is total_, by the obligations that each family proves of
   its ops, and `alloca`, the loads and stores, of an integer, a pointer or
@@ -48,7 +48,7 @@ namespace Koan.Core
 
 /-- The op is a `call`. -/
 def Op.isCall : Op → Bool
-  | .call .. => true
+  | .call .. | .callIndirect .. => true
   | _ => false
 
 /-- No op of the function is a `call`. -/
@@ -105,7 +105,7 @@ theorem Op.total : (op : Op) → op.isCall = false → op.touchesMemory = false 
   | .condBr, _, _, _ => condBr_total
   | .ret ts, _, _, _ => ret_total ts
   | .unreachable, _, _, _ => unreachable_total
-  | .call .., h, _, _ => nomatch h
+  | .call .., h, _, _ | .callIndirect .., h, _, _ => nomatch h
   | .alloca .., _, h, _ | .load .., _, h, _ | .store .., _, h, _ | .loadPtr .., _, h, _
   | .storePtr .., _, h, _ | .loadFloat .., _, h, _ | .storeFloat .., _, h, _
   | .memCopy .., _, h, _ | .memSet .., _, h, _ => nomatch h

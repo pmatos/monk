@@ -39,7 +39,7 @@ from std.memory import ArcPointer
 from monk_ir.dialects.core.types import PTR_KIND, core_type
 from monk_ir.ir.body import OP, ROOT, Part
 from monk_ir.ir.layout import MemLayout
-from monk_ir.ir.module import Func, Module
+from monk_ir.ir.module import Func, FuncType, Module
 from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_op
 from monk_ir.verify.diagnostic import Diagnostic
@@ -103,14 +103,17 @@ def module(m: Module) raises List[Diagnostic] -> Lowered:
     var used = helpers.unused()
     var all = funcs(m)
     var callees = Dict[String, Int]()
+    var signatures = List[FuncType](capacity=len(all))
     for i in range(len(all)):
+        signatures.append(all[i].func_type())
         if all[i].name not in callees:
             callees[all[i].name] = i
     var shared = ArcPointer(callees^)
+    var types = ArcPointer(signatures^)
     var places = ArcPointer(Places.of(m))
     asm.directive(".text")
     for i in range(len(all)):
-        var lowered = func(i, all[i], shared, m.layout, places, out)
+        var lowered = func(i, all[i], shared, types, m.layout, places, out)
         if lowered:
             var l = lowered.take()
             asm.raw(l.code)
@@ -129,6 +132,7 @@ def func(
     i: Int,
     f: Func,
     callees: ArcPointer[Dict[String, Int]],
+    signatures: ArcPointer[List[FuncType]],
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
@@ -152,6 +156,7 @@ def func(
         i,
         frame^,
         callees,
+        signatures,
         stack^,
         helpers.unused(),
         layout.copy(),

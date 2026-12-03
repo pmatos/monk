@@ -77,6 +77,8 @@ import Koan.Core.FloatToInt
 import Koan.Core.Control
 import Koan.Core.Branch
 import Koan.Core.Call
+import Koan.Core.IndirectCallLaws
+import Koan.Core.IndirectCall
 import Koan.Core.Semantics
 import Koan.Core.ArithLaws
 import Koan.Core.WrapLaws
@@ -155,6 +157,7 @@ import Koan.Execution.MemoryModes
 import Koan.Execution.NaNModes
 import Koan.Core.Lawful
 import Koan.Core.MemRules
+import Koan.Core.IndirectCallMemory
 import Koan.Execution.MemoryAllocLaws
 import Koan.Execution.MemoryLoadLaws
 import Koan.Execution.MemoryStoreLaws
@@ -309,6 +312,9 @@ import Koan.Core.MemSetText
 import Koan.Core.MemSetTextLaws
 import Koan.Core.FloatOpTextLaws
 import Koan.Core.TextLaws
+import Koan.Core.TextAttrLaws
+import Koan.Core.IndirectCallTextLaws
+import Koan.Core.IndirectCallText
 import Koan.Text.Example
 import Koan.Text.Tokens
 import Koan.Text.LexNumbers

@@ -1,0 +1,155 @@
+func @id_i1(%x: i1) -> i1 {
+^entry:
+  ret %x @0
+}
+
+func @pair_i1(%x: i1, %y: i1) -> i1, i1 {
+^entry:
+  ret %y, %x @0
+}
+
+func @i1(%x: i1, %y: i1) -> i1, i1 {
+^entry:
+  %id: ptr = funcaddr @id_i1 @0
+  %pair: ptr = funcaddr @pair_i1 @0
+  %one: i1 = call_indirect params(i1) results(i1) %id, %x @0
+  %a: i1, %b: i1 = call_indirect params(i1, i1) results(i1, i1) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_i8(%x: i8) -> i8 {
+^entry:
+  ret %x @0
+}
+
+func @pair_i8(%x: i8, %y: i8) -> i8, i8 {
+^entry:
+  ret %y, %x @0
+}
+
+func @i8(%x: i8, %y: i8) -> i8, i8 {
+^entry:
+  %id: ptr = funcaddr @id_i8 @0
+  %pair: ptr = funcaddr @pair_i8 @0
+  %one: i8 = call_indirect params(i8) results(i8) %id, %x @0
+  %a: i8, %b: i8 = call_indirect params(i8, i8) results(i8, i8) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_i16(%x: i16) -> i16 {
+^entry:
+  ret %x @0
+}
+
+func @pair_i16(%x: i16, %y: i16) -> i16, i16 {
+^entry:
+  ret %y, %x @0
+}
+
+func @i16(%x: i16, %y: i16) -> i16, i16 {
+^entry:
+  %id: ptr = funcaddr @id_i16 @0
+  %pair: ptr = funcaddr @pair_i16 @0
+  %one: i16 = call_indirect params(i16) results(i16) %id, %x @0
+  %a: i16, %b: i16 = call_indirect params(i16, i16) results(i16, i16) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_i32(%x: i32) -> i32 {
+^entry:
+  ret %x @0
+}
+
+func @pair_i32(%x: i32, %y: i32) -> i32, i32 {
+^entry:
+  ret %y, %x @0
+}
+
+func @i32(%x: i32, %y: i32) -> i32, i32 {
+^entry:
+  %id: ptr = funcaddr @id_i32 @0
+  %pair: ptr = funcaddr @pair_i32 @0
+  %one: i32 = call_indirect params(i32) results(i32) %id, %x @0
+  %a: i32, %b: i32 = call_indirect params(i32, i32) results(i32, i32) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_i64(%x: i64) -> i64 {
+^entry:
+  ret %x @0
+}
+
+func @pair_i64(%x: i64, %y: i64) -> i64, i64 {
+^entry:
+  ret %y, %x @0
+}
+
+func @i64(%x: i64, %y: i64) -> i64, i64 {
+^entry:
+  %id: ptr = funcaddr @id_i64 @0
+  %pair: ptr = funcaddr @pair_i64 @0
+  %one: i64 = call_indirect params(i64) results(i64) %id, %x @0
+  %a: i64, %b: i64 = call_indirect params(i64, i64) results(i64, i64) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_i128(%x: i128) -> i128 {
+^entry:
+  ret %x @0
+}
+
+func @pair_i128(%x: i128, %y: i128) -> i128, i128 {
+^entry:
+  ret %y, %x @0
+}
+
+func @i128(%x: i128, %y: i128) -> i128, i128 {
+^entry:
+  %id: ptr = funcaddr @id_i128 @0
+  %pair: ptr = funcaddr @pair_i128 @0
+  %one: i128 = call_indirect params(i128) results(i128) %id, %x @0
+  %a: i128, %b: i128 = call_indirect params(i128, i128) results(i128, i128) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_f32(%x: f32) -> f32 {
+^entry:
+  ret %x @0
+}
+
+func @pair_f32(%x: f32, %y: f32) -> f32, f32 {
+^entry:
+  ret %y, %x @0
+}
+
+func @f32(%x: f32, %y: f32) -> f32, f32 {
+^entry:
+  %id: ptr = funcaddr @id_f32 @0
+  %pair: ptr = funcaddr @pair_f32 @0
+  %one: f32 = call_indirect params(f32) results(f32) %id, %x @0
+  %a: f32, %b: f32 = call_indirect params(f32, f32) results(f32, f32) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+func @id_f64(%x: f64) -> f64 {
+^entry:
+  ret %x @0
+}
+
+func @pair_f64(%x: f64, %y: f64) -> f64, f64 {
+^entry:
+  ret %y, %x @0
+}
+
+func @f64(%x: f64, %y: f64) -> f64, f64 {
+^entry:
+  %id: ptr = funcaddr @id_f64 @0
+  %pair: ptr = funcaddr @pair_f64 @0
+  %one: f64 = call_indirect params(f64) results(f64) %id, %x @0
+  %a: f64, %b: f64 = call_indirect params(f64, f64) results(f64, f64) %pair, %one, %y @0
+  ret %a, %b @0
+}
+
+locs {
+  @0 = unknown
+}

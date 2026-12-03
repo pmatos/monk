@@ -239,6 +239,11 @@ WHAT = {
         cells.ONE: "gives one result",
         cells.SEVERAL: "gives several results",
     },
+    "call_indirect": {
+        cells.NOTHING: "gives no result",
+        cells.ONE: "gives one result",
+        cells.SEVERAL: "gives several results",
+    },
     "func": {
         cells.NOTHING: "returns no value",
         cells.ONE: "returns one value",

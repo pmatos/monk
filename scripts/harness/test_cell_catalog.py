@@ -119,7 +119,7 @@ class Catalog(unittest.TestCase):
             cells.cells(()),
             [
                 Cell("values", op, "nothing", "")
-                for op in ("br", "cond_br", "ret", "unreachable", "call", "func")
+                for op in ("br", "cond_br", "ret", "unreachable", "call", "call_indirect", "func")
             ],
         )
 

@@ -88,7 +88,7 @@ struct Frame(Copyable, Movable):
         var most: Int32 = 0
         for b in f.body.blocks:
             for op in b.ops:
-                if callee(op):
+                if op.name == "call_indirect" or callee(op):
                     var types = List[Type]()
                     for r in op.results:
                         types.append(r.ty.copy())

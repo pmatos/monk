@@ -56,17 +56,11 @@ effects. Each effect that a core op leaves out, it does not have:
   none, and read only the memory they declare (the section on pointers as
   integers obligations).
 
-So each op but `alloca`, the loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`,
-`memCopy`, `memSet`, `ptrExpose` and `ptrFromInt` is tied, and the first two obligations, stated over the semantics with
-memory, follow from what its rule does in the set monad; `alloca`,
-`fieldAddr`, `globalAddr` and `funcAddr` meet them by their rules with memory, a load declares both
-may-UB and may produce poison, so neither asks anything of it, and a
-store, `memCopy` and `memSet` declare may-UB and make no poison, since
-they give no result.
-
-`call` has no rule of its own, so the obligations leave it out: its meaning
-is its callee's run, and its effects are its callee's
-(ADR-2026-10-29-2006).
+An operation with its own rule inherits these obligations from the set
+model when it touches no memory and reads no module items. The other
+operations discharge them by their memory rules. Direct and indirect calls
+take their results and effects from their callees. An indirect call also
+declares may-UB because its pointer must select a compatible function.
 
 The obligations have teeth: the next section declares the core ops' effects
 with `sdiv` left without may-UB, and shows that the obligations reject that
@@ -251,7 +245,7 @@ theorem Op.makesNoPoison_all : (op : Op) → (Koan.effects (d := CoreDialect) op
       obtain ⟨b, he, _⟩ := (freeze_denote w a _).1 hr
       cases he
       exact not_any_of_ne fun h => nomatch h
-  | .call .., _ | .alloca .., _ | .store .., _ | .storePtr .., _ | .storeFloat .., _
+  | .call .., _ | .callIndirect .., _ | .alloca .., _ | .store .., _ | .storePtr .., _ | .storeFloat .., _
   | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _ | .globalAddr .., _ | .funcAddr .., _
   | .ptrExpose .., _ | .ptrFromInt .., _ =>
     fun _ _ _ _ hr => hr.elim
@@ -284,8 +278,8 @@ item of the run runs with memory by its rule in the set monad
 there; `alloca`, the loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy` and `memSet` meet each
 by their own rules with memory. -/
 theorem Core.lawfulDialectEffects : LawfulDialectEffects CoreDialect where
-  neverUB op _ _ h := Core.Op.memCases (P := fun op =>
-      (Koan.effects (d := CoreDialect) op).mayUB = false → NeverUB (d := CoreDialect) op) op
+  neverUB op _ own h := Core.Op.memCases (P := fun op =>
+      (Koan.effects (d := CoreDialect) op).mayUB = false → NeverUB (d := CoreDialect) op) op (Core.Op.notPicked_of_own own)
     (fun op hm hi h => NeverUB.ofLifts (Core.Op.liftsSetM op hm hi) (Core.Op.neverUB_all op h))
     (fun k t c a n _ => Core.alloca_neverUB k t c a n) (fun _ _ _ _ h => nomatch h)
     (fun _ _ _ _ h => nomatch h) (fun _ _ _ _ h => nomatch h) (fun _ _ _ _ h => nomatch h)
@@ -294,8 +288,8 @@ theorem Core.lawfulDialectEffects : LawfulDialectEffects CoreDialect where
     (fun s n _ => Core.funcAddr_neverUB s n)
     (fun _ _ _ _ h => nomatch h) (fun _ _ _ _ h => nomatch h) (fun _ _ h => nomatch h)
     (fun n w _ => Core.ptrFromInt_neverUB n w) h
-  makesNoPoison op _ _ h := Core.Op.memCases (P := fun op =>
-      (Koan.effects (d := CoreDialect) op).mayPoison = false → MakesNoPoison (d := CoreDialect) op) op
+  makesNoPoison op _ own h := Core.Op.memCases (P := fun op =>
+      (Koan.effects (d := CoreDialect) op).mayPoison = false → MakesNoPoison (d := CoreDialect) op) op (Core.Op.notPicked_of_own own)
     (fun op hm hi h => MakesNoPoison.ofLifts (Core.Op.liftsSetM op hm hi)
       (Core.Op.makesNoPoison_all op h))
     (fun k t c a n _ => Core.alloca_makesNoPoison k t c a n) (fun _ _ _ _ h => nomatch h)
@@ -309,9 +303,9 @@ theorem Core.lawfulDialectEffects : LawfulDialectEffects CoreDialect where
     (fun o v w n _ => Core.memSet_makesNoPoison o v w n)
     (fun n w _ => Core.ptrExpose_makesNoPoison n w) (fun n w _ => Core.ptrFromInt_makesNoPoison n w) h
   notControl := Core.Op.notControl_all
-  writesNot op _ _ _ _ lay ρ L x hx := Core.Op.memCases (P := fun op =>
+  writesNot op _ own _ _ lay ρ L x hx := Core.Op.memCases (P := fun op =>
       ¬ ((Koan.effects (d := CoreDialect) op).writes.map ρ).Has x →
-        OwnRuleHas lay ρ L (WritesNot x) (d := CoreDialect) op) op
+        OwnRuleHas lay ρ L (WritesNot x) (d := CoreDialect) op) op (Core.Op.notPicked_of_own own)
     (fun op hm hi _ => OwnRuleHas.ofLifts (Core.Op.liftsSetM op hm hi) lay ρ L fun c =>
         writesNot_lift x c)
     (fun k t c a n _ => Core.alloca_writesNot k t c a n lay ρ L x)
@@ -328,9 +322,9 @@ theorem Core.lawfulDialectEffects : LawfulDialectEffects CoreDialect where
     (fun o v w n hx => Core.memSet_writesNot o v w n lay ρ L x hx)
     (fun n w _ => Core.ptrExpose_writesNot n w lay ρ L x)
     (fun n w _ => Core.ptrFromInt_writesNot n w lay ρ L x) hx
-  readsNot op _ _ _ _ lay ρ L x hx := Core.Op.memCases (P := fun op =>
+  readsNot op _ own _ _ lay ρ L x hx := Core.Op.memCases (P := fun op =>
       ¬ ((Koan.effects (d := CoreDialect) op).reads.map ρ).Has x →
-        OwnRuleHas lay ρ L (ReadsNot x) (d := CoreDialect) op) op
+        OwnRuleHas lay ρ L (ReadsNot x) (d := CoreDialect) op) op (Core.Op.notPicked_of_own own)
     (fun op hm hi _ => OwnRuleHas.ofLifts (Core.Op.liftsSetM op hm hi) lay ρ L fun c =>
         readsNot_lift x c)
     (fun k t c a n _ => Core.alloca_readsNot k t c a n lay ρ L x)
@@ -347,9 +341,9 @@ theorem Core.lawfulDialectEffects : LawfulDialectEffects CoreDialect where
     (fun o v w n _ => Core.memSet_readsNot o v w n lay ρ L x)
     (fun n w hx => Core.ptrExpose_readsNot n w lay ρ L x hx)
     (fun n w hx => Core.ptrFromInt_readsNot n w lay ρ L x hx) hx
-  allocatesNot op _ _ _ _ lay ρ L x hx := Core.Op.memCases (P := fun op =>
+  allocatesNot op _ own _ _ lay ρ L x hx := Core.Op.memCases (P := fun op =>
       ¬ ((Koan.effects (d := CoreDialect) op).allocates.map ρ).Has x →
-        OwnRuleHas lay ρ L (AllocatesNot x) (d := CoreDialect) op) op
+        OwnRuleHas lay ρ L (AllocatesNot x) (d := CoreDialect) op) op (Core.Op.notPicked_of_own own)
     (fun op hm hi _ => OwnRuleHas.ofLifts (Core.Op.liftsSetM op hm hi) lay ρ L fun c =>
         allocatesNot_lift x c)
     (fun k t c a n hx => Core.alloca_allocatesNot k t c a n lay ρ L x hx)

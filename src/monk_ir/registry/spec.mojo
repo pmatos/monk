@@ -46,12 +46,30 @@ struct OpShape(Copyable, Equatable, Movable):
     """The kind of each region that the op owns, in order: each a region
     kind of a dialect, never the core's (`regionKinds`)."""
 
+    var picks_callee: Bool
+    """Whether the op selects a callee from its operands when it runs."""
+
     def __init__(out self):
         """The shape of an op that ends no block and refers to nothing."""
+        self.picks_callee = False
         self.terminator = False
         self.successors = 0
         self.symbols = List[String]()
         self.regions = List[String]()
+
+    def __init__(
+        out self,
+        terminator: Bool,
+        successors: Int,
+        var symbols: List[String],
+        var regions: List[String],
+    ):
+        """An operation with statically named references."""
+        self.terminator = terminator
+        self.successors = successors
+        self.symbols = symbols^
+        self.regions = regions^
+        self.picks_callee = False
 
 
 @fieldwise_init

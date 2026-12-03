@@ -10,7 +10,7 @@ valid op of a lawful dialect. An op that propagates poison must give only poison
 when an operand is poison, may be UB on a poison operand only where some
 value in its place would be UB too, and must return a result on some
 operands with no poison. Every op that runs by a rule of its own, which is
-every core op but `call`, must also be total, with some outcome on every
+every core op but the two call forms, must also be total, with some outcome on every
 operand vector, and monotone, so that refining its operands refines what it
 does. Each proof is about koan's execution rules, read in the set monad, so
 these sections cover the ops that touch no memory and read no item of the

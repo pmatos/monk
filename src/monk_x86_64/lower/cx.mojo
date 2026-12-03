@@ -14,7 +14,7 @@ from std.memory import ArcPointer
 from monk_ir.dialects.core.types import PTR_KIND, core_type
 from monk_ir.ir.body import Def, Op
 from monk_ir.ir.layout import MemLayout
-from monk_ir.ir.module import Func
+from monk_ir.ir.module import Func, FuncType
 from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.asm import Asm, Mem, Reg
@@ -79,6 +79,8 @@ struct Cx(Movable):
     var callees: ArcPointer[Dict[String, Int]]
     """First-definition symbol resolution, shared by all function
     lowerings."""
+    var signatures: ArcPointer[List[FuncType]]
+    """Signatures indexed by function number for the stack bound of an indirect call."""
     var stack: Function
     """Stack facts collected from emitted calls."""
     var helpers: List[Bool]
@@ -98,6 +100,7 @@ struct Cx(Movable):
         func: Int,
         var frame: Frame,
         callees: ArcPointer[Dict[String, Int]],
+        signatures: ArcPointer[List[FuncType]],
         var stack: Function,
         var helpers: List[Bool],
         var layout: List[MemLayout],
@@ -115,6 +118,7 @@ struct Cx(Movable):
         self.next = None
         self.locals = 0
         self.callees = callees
+        self.signatures = signatures
         self.stack = stack^
         self.helpers = helpers^
         self.layout = layout^

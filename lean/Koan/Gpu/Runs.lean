@@ -15,8 +15,9 @@ whole core with memory (`docs/decisions/semantics-m1-memory.md#the-cores-guarant
 at every work-item, and for the functions of every symbol table of a valid
 module: its own, and that of each module nested in it at any depth, such as a
 device module's kernels. A function of a nested table runs in the module of
-its table (`Module.nest`): a call names a function of that table, and its
-memories are those of the host's data layout.
+its table (`Module.nest`). A direct call names a function of that table.
+An indirect call resolves its pointer against the same table and checks the
+stated signature. The memories use the host's data layout.
 
 * _The sum is lawful in its effects, its totality, its monotonicity and its
   poison with memory_, since both sides are (the sections on sums), and
@@ -27,8 +28,9 @@ memories are those of the host's data layout.
   included. A valid function of the sum
   runs within its module: validation's rule for a core op in the sum is
   the core's rule over the symbols whose types are all the core's, so a
-  `call` names a function of the module of its type, and the core's
-  terminators keep to their rules. Every terminator is the core's, and is
+  direct call names a function of the module of its type. A successful
+  indirect selection also identifies a callable function of that module.
+  The core's terminators keep to their rules. Every terminator is the core's, and is
   tied to the set monad.
 * _Refined arguments_: on arguments that refine others, the runs with
   memory of every function of every module of the sum refine its runs on
@@ -71,12 +73,11 @@ theorem memMonotone_all :
   | .inl o, hc => Dialect.sum.memMonotone_inl (Core.Op.memMonotone_all o hc)
   | .inr o, _ => Op.memMonotone o
 
-omit [WorkItem] in
-/-- No op of the sum picks its callee: the core's ops name theirs, and no op
-of `gpu` calls. -/
-theorem callee_ne_picked : ∀ op : CoreGpu.Op, callee? op ≠ some .picked
-  | .inl op => Core.Op.callee_ne_picked op
-  | .inr _ => nofun
+/-- Only the core side picks a callee, using its memory-monotone resolver. -/
+theorem memPickMonotone_all :
+    ∀ op : CoreGpu.Op, callee? op = some .picked → MemPickMonotone op
+  | .inl op, hc => Dialect.sum.memPickMonotone_inl (Core.op_memPickMonotone op hc)
+  | .inr _, hc => nomatch hc
 
 /-- A valid function of the sum runs within its module: a `call` names a
 function of the module of its type, and the core's terminators keep to
@@ -131,7 +132,11 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
         exact (Dialect.sum.eq_map_of_mapM_getLeft hrs).symm
       · exact hvalid.elim
     · cases op <;> cases hT
-  picks _ _ o _ _ h := absurd h (callee_ne_picked o.op)
+  picks _ _ o _ _ hc args s picked := by
+    generalize o.op = op at hc args picked ⊢
+    cases op with
+    | inl op => exact Core.setPicked_callable op hc _ (HVector.ofSum args) s picked
+    | inr op => cases op <;> cases hc
 
 omit [WorkItem] in
 /-- Refinement of values of the sum is reflexive, since the core's is and
@@ -156,7 +161,7 @@ theorem memOpsMonotone (g : Func CoreGpu) :
     letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
     g.MemOpsMonotone N (unitsOf lay) :=
   fun _ _ o _ => ⟨fun hc => memMonotone_all o.op hc lay ρ L,
-    fun hc => absurd hc (callee_ne_picked o.op)⟩
+    fun hc => memPickMonotone_all o.op hc lay ρ L⟩
 
 /-- A valid function of the sum runs within its module with memory, wherever
 a run names the sum's memories: each of its terminators is the core's, and
@@ -168,7 +173,12 @@ theorem inModuleAt_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Vali
     · rw [ho] at hT
       exact Dialect.sum.opLiftsSetM_inl (Core.Op.liftsSetM_of_terminator hT)
     · rw [ho] at hT; cases op <;> cases hT)
-    fun _ _ o _ _ hc => absurd hc (callee_ne_picked o.op)
+    fun _ _ o _ _ hc args S s S' picked => by
+      generalize o.op = op at hc args picked ⊢
+      cases op with
+      | inl op =>
+        exact Core.picked_callable lay (ρ ∘ Sum.inl) L op hc _ (HVector.ofSum args) S s S' picked
+      | inr op => cases op <;> cases hc
 
 variable {M : Module CoreGpu} {t : SymbolTable CoreGpu} {f : Func CoreGpu}
 

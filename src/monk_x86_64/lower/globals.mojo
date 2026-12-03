@@ -53,14 +53,15 @@ comptime PER_LINE = 16
 
 
 def lowering(name: String) -> Optional[Lower]:
-    """The lowering of the op `name` if it is `globaladdr`."""
-    if name == "globaladdr":
-        return global_addr
+    """Both address operations materialize the assembly symbol of their item."""
+    if name == "globaladdr" or name == "funcaddr":
+        return symbol_addr
     return None
 
 
-def global_addr(mut cx: Cx, op: Op) raises Unlowered:
-    """`%p: ptr<N> = globaladdr @g`."""
+def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
+    """Materialize a data or code address relative to the instruction pointer.
+    """
     if (
         len(op.attrs) != 1
         or op.attrs[0].kind() != SYM
@@ -68,7 +69,7 @@ def global_addr(mut cx: Cx, op: Op) raises Unlowered:
         or len(op.results) != 1
     ):
         raise Unlowered.why(
-            "globaladdr takes a global's symbol and defines a pointer"
+            String(op.name, " takes a symbol and defines a pointer")
         )
     ref p = op.results[0]
     _ = cx.width(p.name)

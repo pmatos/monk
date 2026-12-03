@@ -62,7 +62,7 @@ theorem traceOpsMonotone (g : Func CoreDialect) :
   Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
     (fun g _ rs _ _ ha _ _ hs hesc =>
       traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
-      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩)
+      fun hc => op_memPickMonotone o.op hc lay ρ L⟩)
 
 /-- At fixed world answers every op, including a declaration call, has
 finitely many outcomes. -/

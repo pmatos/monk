@@ -13,7 +13,7 @@ any function of the module, the caller itself included.
 from monk_ir.dialects.core.common import type_list
 from monk_ir.dialects.core.types import core_type
 from monk_ir.effects import Effects
-from monk_ir.ir.attr import SYM, Type
+from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.registry.spec import OpContext, OpShape, OpSpec, OpTypes
 from monk_ir.text.chars import print_symbol
 
@@ -108,3 +108,54 @@ def call() -> OpSpec:
         .with_check(check)
         .with_callee(call_target)
     )
+
+
+def matches_types(
+    attribute: Attr, head: String, types: List[Type], start: Int
+) -> Bool:
+    if (
+        not attribute.is_app(head)
+        or attribute.arg_count() != len(types) - start
+    ):
+        return False
+    for i in range(start, len(types)):
+        ref ty = types[i]
+        if not core_type(ty):
+            return False
+        var item = attribute.arg(i - start)
+        if ty.args:
+            if not item.is_app(ty.name) or item.args() != ty.args.value():
+                return False
+        elif not item.is_word(ty.name):
+            return False
+    return True
+
+
+def decode_indirect(name: String, op: OpTypes) raises -> OpShape:
+    """The first operand supplies the callee and the attributes spell its signature.
+    """
+    if len(op.operands) == 0 or op.operands[0] != Type.word("ptr"):
+        raise Error("call_indirect requires a callee pointer of memory zero")
+    if (
+        len(op.attrs) != 2
+        or not matches_types(op.attrs[0], "params", op.operands, 1)
+        or not matches_types(op.attrs[1], "results", op.results, 0)
+    ):
+        raise Error(
+            "call_indirect signature must match its operands and results"
+        )
+    var shape = OpShape()
+    shape.picks_callee = True
+    return shape^
+
+
+def indirect_effects(name: String, op: OpTypes) -> Effects:
+    """A missing or incompatible function gives immediate UB in the pick rule.
+    """
+    var effects = Effects.pure()
+    effects.may_ub = True
+    return effects^
+
+
+def indirect() -> OpSpec:
+    return OpSpec("call_indirect", decode_indirect, indirect_effects)
