@@ -181,7 +181,7 @@ def applied : Module AttrDialect where
 
 -- A function with no blocks, `{ }`, reads as a body of no blocks.
 #guard match readModule (tokensAt applied) with
-  | .ok ⟨[], [], [_, ⟨_, _, "empty", [], [], some _, [], [], [], .blocks [], .internal⟩, _], _⟩ => true
+  | .ok ⟨[], [], [_, ⟨_, _, "empty", [], [], some _, [], [], [], .blocks [], none⟩, _], _⟩ => true
   | _ => false
 
 -- A type that is not written as a type does not read back, and neither

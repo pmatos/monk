@@ -239,6 +239,8 @@ class Reader:
         parameters and results with their markers and maybe `...`, then its
         empty body."""
         self.take("word")
+        if self.at("word") and self.peek().text == "nocallback":
+            self.take("word")
         self.header()
         self.take("{")
         self.take("}")

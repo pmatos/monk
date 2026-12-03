@@ -282,6 +282,8 @@ structure Extern (d : Dialect) where
   paramAttrs : List (List Attr) := []
   resultAttrs : List (List Attr) := []
   variadic : Bool := false
+  /-- The external callee promises to make no callback. -/
+  nocallback : Bool := false
 
 /-- Every type that an external declaration states: its parameters' types,
 then its results. -/

@@ -44,7 +44,7 @@ $$`\mathrm{ext}(g, \mathit{args}, \mathit{rs}) = \mathrm{ub}.`
 whatever the symbol, the arguments and the result types.
 :::
 
-:::readable Koan.Extern.accepts (pin := Koan.Extern) (fingerprint := "11829754293836463870")
+:::readable Koan.Extern.accepts (pin := Koan.Extern) (fingerprint := "17349100483979523580")
 *Definition: a declaration accepts a call.* An external declaration with
 the parameter types $`p_1, \dots, p_m` and the result types
 $`r'_1, \dots, r'_l` accepts a call on operands of the types

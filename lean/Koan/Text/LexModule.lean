@@ -177,11 +177,11 @@ end
 text. -/
 theorem Func.spells (n : Nat) (f : Func d) (hw : ∀ t ∈ f.tokens, t.Writable) :
     SpellsAny (f.print n).toList f.tokens := by
-  have hparams := f.spellsParams fun t ht => hw t (by simp [Func.tokens, ht])
-  have hresults := f.spellsResults fun t ht => hw t (by simp [Func.tokens, ht])
-  have hblocks := Block.spellsList n f.body.blocks fun t ht => hw t (by simp [Func.tokens, ht])
+  have hparams := f.spellsParams fun t ht => hw t (by simp [Func.tokens, Func.tokensFromName, ht])
+  have hresults := f.spellsResults fun t ht => hw t (by simp [Func.tokens, Func.tokensFromName, ht])
+  have hblocks := Block.spellsList n f.body.blocks fun t ht => hw t (by simp [Func.tokens, Func.tokensFromName, ht])
   intro cs us hl
-  simp only [Func.print, Func.printHead, Func.tokens, String.toList_append, String.reduceToList, toList_indent,
+  simp only [Func.print, Func.printHead, Func.tokens, Func.tokensFromName, String.toList_append, String.reduceToList, toList_indent,
     List.append_assoc, List.cons_append, List.nil_append]
   exact Lexes.spaces (Lexes.lit "func" ['f', 'u', 'n', 'c'] (boundary_space _) <| Lexes.space <|
     Lexes.funcLinkage f.linkage <|
@@ -194,13 +194,13 @@ theorem Func.spells (n : Nat) (f : Func d) (hw : ∀ t ∈ f.tokens, t.Writable)
 before any text. -/
 theorem Extern.spells (n : Nat) (e : Extern d) (hw : ∀ t ∈ e.tokens, t.Writable) :
     SpellsAny (e.print n).toList e.tokens := by
-  have hparams := e.func.spellsParams fun t ht => hw t (by simp [Extern.tokens, Func.tokens, ht])
-  have hresults := e.func.spellsResults fun t ht => hw t (by simp [Extern.tokens, Func.tokens, ht])
+  have hparams := e.func.spellsParams fun t ht => hw t (by simp [Extern.tokens, Func.tokensFromName, ht])
+  have hresults := e.func.spellsResults fun t ht => hw t (by simp [Extern.tokens, Func.tokensFromName, ht])
   intro cs us hl
-  simp only [Extern.print, Extern.tokens, Func.tokens, List.tail_cons, String.toList_append,
+  simp only [Extern.print, Extern.tokens, Func.tokensFromName, String.toList_append,
     String.reduceToList, toList_indent, List.append_assoc, List.cons_append, List.nil_append]
   exact Lexes.spaces (Lexes.lit "extern" ['e', 'x', 't', 'e', 'r', 'n'] (boundary_space _) <|
-    Lexes.space <| Lexes.sym _ (boundary_cons (by decide)) <| Lexes.lparen <|
+    Lexes.space <| Lexes.externNocallback e.nocallback <| Lexes.sym _ (boundary_cons (by decide)) <| Lexes.lparen <|
     hparams _ _ (boundary_cons (by decide)) <| Lexes.rparen <|
     hresults _ _ (boundary_space _) <| Lexes.space <| Lexes.lbrace <|
     Lexes.lf <| Lexes.spaces (Lexes.rbrace <| Lexes.lf hl) n) n

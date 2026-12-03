@@ -200,3 +200,47 @@ locs {
   @0 = unknown
 }
 '''
+
+[[reject]]
+verdict = "parse-error"
+rule = "a declaration has at most one nocallback marker"
+text = '''
+extern nocallback nocallback @wrong() {
+}
+
+locs {
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "only external declarations can promise nocallback"
+text = '''
+func nocallback @wrong() {
+}
+
+locs {
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "nocallback belongs to the declaration rather than a parameter"
+text = '''
+extern @wrong(%x: i8 nocallback) {
+}
+
+locs {
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "nocallback belongs to the declaration rather than a result"
+text = '''
+extern @wrong() -> i8 nocallback {
+}
+
+locs {
+}
+'''
