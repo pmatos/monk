@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The validation check: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13474287504918054475")
+:::moduleDocs (fingerprint := "6805831199315394505")
 :::
 
 :::readable Koan.DecidableDialectValidation (fingerprint := "11342399209187676676")
@@ -76,20 +76,20 @@ So a message holds no line break and no hidden character, whatever names
 the module uses.
 :::
 
-:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "12824656854520616031")
+:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "10651455255198311193")
 *Definition: what the check of a function looks up, and when it agrees with
-a context.* The check of a function asks four questions of its module:
+a context.* The check of a function looks up
 the function type of a symbol, $`\mathrm{symtab}(s)`, whether the location
 table has the reference $`r`, $`\mathrm{hasloc}(r)`, the layout of a
-symbol, $`\mathrm{layouts}(s)`, and the memory of the global of a symbol,
-$`\mathrm{globals}(s)`. A _lookup_ answers
-them; a module builds its lookup once, as hash tables, so that every
+symbol, $`\mathrm{layouts}(s)`, the memory of the global of a symbol,
+$`\mathrm{globals}(s)`, and the target of the enclosing module. A _lookup_ holds
+these answers; a module builds its lookup once, as hash tables, so that every
 question takes about constant time.
 
 A lookup _agrees_ with a
 {ref "The-koan-specification--Validation--The-general-rules"}[module context]
 $`C` when it gives the same symbol table, the same layouts and the same
-globals, and has exactly the references of $`C`:
+globals, gives the same target, and has exactly the references of $`C`:
 
 $$`\mathrm{symtab} = \mathrm{symtab}_C \qquad \mathrm{layouts} = \mathrm{layouts}_C \qquad \mathrm{globals} = \mathrm{globals}_C`
 

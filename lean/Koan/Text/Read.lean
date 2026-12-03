@@ -370,6 +370,15 @@ def readItemName (kind : String) : (ts : List Token) → Read (String × Linkage
     else fail (⟨.word "export", p⟩ :: tail) "the item's symbol"
   | ts => fail ts "the item's symbol"
 
+/-- The optional target header of a module. A word before an item symbol
+is left to the item reader. -/
+def readTarget (kind : String) (ts : List Token) : Option String × After ts :=
+  if kind = "module" then match ts with
+    | ⟨.word "target", _⟩ :: ⟨.str target, _⟩ :: rest =>
+      (some target, (After.here rest).next.next)
+    | xs => (none, .here xs)
+  else (none, .here ts)
+
 mutual
 /-- Reads items as long as a word follows. At the top of the module, the
 word `locs` starts the location table instead. -/
@@ -404,8 +413,9 @@ def readItem (kind : String) (p : TextPos) (ts : List Token) : Read SItem ts := 
   let (body, ⟨r₇, h₇⟩) ← (match r₆ with
     | ⟨.word w, p⟩ :: tl => do
       let (ds, ⟨r, hr⟩) ← readDialects (⟨.word w, p⟩ :: tl)
-      let (is, ⟨r', hr'⟩) ← readItems false r
-      pure (SBody.items ds is, ⟨r', Nat.le_trans hr' hr⟩)
+      let (target, ⟨rt, ht⟩) := readTarget kind r
+      let (is, ⟨r', hr'⟩) ← readItems false rt
+      pure (SBody.items ds is target, ⟨r', Nat.le_trans hr' (Nat.le_trans ht hr)⟩)
     | ts' => do
       let (bs, a) ← readBlocks ts'
       pure (SBody.blocks bs, a) : Read SBody r₆)

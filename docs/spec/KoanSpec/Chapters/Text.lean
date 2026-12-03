@@ -131,6 +131,8 @@ its own so that `KoanSpec.lean` keeps within the file-size budget
 
 {includeReadable "." Koan.Text.ReadTable "The location table read back" KoanSpec.Text.ReadTable (level := 1)}
 
+{includeReadable "." Koan.Text.ReadHeaders "Reading the module headers" KoanSpec.Text.ReadHeaders (level := 1)}
+
 {includeReadable "." Koan.Text.ReadModule "The module read back" KoanSpec.Text.ReadModule (level := 1)}
 
 {includeReadable "." Koan.Text.DecodeScope "The decoding step" KoanSpec.Text.DecodeScope (level := 1)}

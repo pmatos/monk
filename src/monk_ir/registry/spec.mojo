@@ -67,6 +67,17 @@ struct OpContext(Copyable, Movable):
     var results: List[Type]
     """The result types of the enclosing function."""
 
+    var target: Optional[String]
+    """The target declared by the symbol table containing the op."""
+
+    def __init__(
+        out self,
+        var symbols: SymbolTable,
+        var func: String,
+        var results: List[Type],
+    ):
+        self = Self(symbols^, func^, results^, None)
+
 
 @fieldwise_init
 struct FuncContext(Copyable, Movable):

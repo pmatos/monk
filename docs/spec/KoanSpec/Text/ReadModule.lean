@@ -14,31 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The module read back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13625783301444836968")
+:::moduleDocs (fingerprint := "14193849305695112918")
 :::
 
-:::readable Koan.readDialectName_reads Koan.readDialects_reads (pin := Koan.Text.readDialectName) (pin := Koan.Text.readDialects) (pin := Koan.dialectsTokens) (fingerprint := "15377837692738789044")
-*Theorems: a dialect set reads back.* The reader of a dialect's name reads
-the token $`\mathsf{word}~x` as $`x`, before any token. The reader of a
-dialect set reads the tokens of a set as the set, before any token but a
-comma and the word `dialects`: an empty set has no tokens, and the reader
-reads none, since what follows is not `dialects`; a set of names is
-`dialects`, its first name, and each other name after a comma, which the
-reader of a list reads until no comma follows.
-:::
-
-:::readable Koan.readLayout_reads (pin := Koan.Text.readLayout) (pin := Koan.layoutTokens) (fingerprint := "7155054197730730541")
-*Theorem: a data layout reads back.* The reader of a data layout reads the
-tokens of a layout as what its entries write, each at a position that
-erases to zero, before any token but a comma, `(` and the word `layout`:
-an empty layout has no tokens, and the reader reads none, since what
-follows is not `layout`; any other is `layout`, its first entry's type, and
-each other entry's type after a comma, which the reader of a list reads
-until no comma follows. An entry writes a type, so the reader of types
-reads it back.
-:::
-
-:::readable Koan.Item.kind Koan.Item.tokens_eq Koan.head_items Koan.isDialectWord_not_reserved Koan.Item.TypesWritable Koan.Item.TypesWritableList Koan.Item.typesWritableList_iff Koan.itemsEnd (pin := Koan.Item.tokens) (pin := Koan.Func.types) (pin := Koan.DialectItem.types) (fingerprint := "1279353211024011945")
+:::readable Koan.Item.kind Koan.Item.tokens_eq Koan.head_items Koan.isDialectWord_not_reserved Koan.Item.TypesWritable Koan.Item.TypesWritableList Koan.Item.typesWritableList_iff Koan.itemsEnd (pin := Koan.Item.tokens) (pin := Koan.Func.types) (pin := Koan.DialectItem.types) (fingerprint := "16153795567778782850")
 *Definitions: an item's kind, and the types it writes.* The kind of an
 item is `func` for a function, `module` for a nested module, `aggregate`
 for an aggregate's layout, `global` for a global, `extern` for an external
@@ -63,7 +42,7 @@ kind is never read as a dialect set, a data layout or the location table. A list
 module, and at `}` in the body of an item.
 :::
 
-:::readable Koan.Item.reads Koan.Item.readsList (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Item.tree) (fingerprint := "8448485656639385825")
+:::readable Koan.Item.reads Koan.Item.readsList (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Item.tree) (fingerprint := "3968303954267443810")
 *Theorems: an item, and a list of items, read back.* For every dialect
 with a {ref "The-koan-specification--Text-format--Grammar"}[text format]:
 
@@ -89,7 +68,7 @@ a word, read by the reader of a dialect set and the reader of items; then
 induction on the items.
 :::
 
-:::readable Koan.readModule_tokens (pin := Koan.Text.readModule) (pin := Koan.Module.tokens) (pin := Koan.Item.TypesWritable) (pin := Koan.LocTable.InLimits) (fingerprint := "2000257317291256629")
+:::readable Koan.readModule_tokens (pin := Koan.Text.readModule) (pin := Koan.Module.tokens) (pin := Koan.Item.TypesWritable) (pin := Koan.LocTable.InLimits) (fingerprint := "6727295020385294266")
 *Theorem: the grammar step reads a module's tokens as its tree.* For every
 dialect with a text format and every
 module $`m` such that:
@@ -118,7 +97,7 @@ right kind, and the two conditions cover them. Being within limits also
 bounds the location references, which no reader checks.
 :::
 
-:::readable Koan.Item.WellFormed.typesWritable Koan.Item.WellFormed.typesWritableList Koan.Module.WellFormed.readModule_tokens (pin := Koan.Module.WellFormed) (pin := Koan.Func.WellFormed) (pin := Koan.Item.WellFormed) (fingerprint := "17805998000694094698")
+:::readable Koan.Item.WellFormed.typesWritable Koan.Item.WellFormed.typesWritableList Koan.Module.WellFormed.readModule_tokens (pin := Koan.Module.WellFormed) (pin := Koan.Func.WellFormed) (pin := Koan.Item.WellFormed) (fingerprint := "12350501619023474860")
 *Theorem: the grammar step for a well-formed module.* For every dialect
 with signatures and a text format, every
 {ref "The-koan-specification--Text-format--Round-trips"}[well-formed]
@@ -131,7 +110,7 @@ table of a well-formed module is
 {ref "The-koan-specification--Abstract-syntax--Locations"}[within limits].
 :::
 
-:::readable Koan.Module.WellFormed.read_print (pin := Koan.Text.lex) (pin := Koan.Module.print) (fingerprint := "18188986405674043927")
+:::readable Koan.Module.WellFormed.read_print (pin := Koan.Text.lex) (pin := Koan.Module.print) (fingerprint := "16530580350352094967")
 *Theorem: the first two steps read a well-formed module's text as its
 tree.* For every dialect with signatures and a text format and every
 well-formed module $`m`, the

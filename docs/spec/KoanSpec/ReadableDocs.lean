@@ -74,6 +74,7 @@ import KoanSpec.Text.ReadOps
 import KoanSpec.Text.ReadBlocks
 import KoanSpec.Text.ReadFunc
 import KoanSpec.Text.ReadTable
+import KoanSpec.Text.ReadHeaders
 import KoanSpec.Text.ReadModule
 import KoanSpec.Text.DecodeScope
 import KoanSpec.Text.DecodeBlocks

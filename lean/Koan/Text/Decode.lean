@@ -174,9 +174,9 @@ def funcResultAttrs (results : List (Attr × TextPos)) (resultAttrs : List (List
 /-- The blocks of a func's body, at `kindPos`. An empty body is no
 blocks. -/
 def funcBlocks (kindPos : TextPos) : SBody → Except ParseError (List SBlock)
-  | .items (_ :: _) _ => errorAt kindPos "a func's body holds blocks, not a dialect set"
-  | .items [] (i :: _) => errorAt i.kindPos "a func's body holds blocks, not items"
-  | .items [] [] => pure []
+  | .items (_ :: _) _ _ => errorAt kindPos "a func's body holds blocks, not a dialect set"
+  | .items [] (i :: _) _ => errorAt i.kindPos "a func's body holds blocks, not items"
+  | .items [] [] _ => pure []
   | .blocks bs => pure bs
 
 /-- Decodes an item of kind `func`, at `kindPos`: its parameters and
@@ -316,7 +316,7 @@ def decodeItem : SItem → Except ParseError (Item d)
       match body with
       | .blocks [] => pure (.module name [] [])
       | .blocks (_ :: _) => errorAt kindPos "a module's body holds items, not blocks"
-      | .items ds is => do pure (.module name ds (← decodeItems is))
+      | .items ds is target => do pure (.module name ds (← decodeItems is) target)
     else if kind = "aggregate" then decodeAggregate kindPos name params results attrs body
     else if kind = "global" then decodeGlobal kindPos name params results attrs body
     else if isDialectWord kind then decodeDialectItem kind kindPos name params results attrs body
@@ -347,7 +347,7 @@ def decodeMemLayout : Attr × TextPos → Except ParseError MemLayout
 
 /-- Decodes a module. -/
 def decodeModule (m : SModule) : Except ParseError (Module d) := do
-  pure ⟨m.dialects, ← m.layout.mapM decodeMemLayout, ← m.items.mapM decodeItem, m.locs⟩
+  pure ⟨m.dialects, ← m.layout.mapM decodeMemLayout, ← m.items.mapM decodeItem, m.locs, m.target⟩
 
 end Koan.Text
 

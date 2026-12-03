@@ -27,6 +27,25 @@ declare. -/
 def undeclared (n : Nat) : String :=
   "a type names memory " ++ toString n ++ ", which the data layout does not declare"
 
+/-- Targets are quoted, ordered after the dialect set and before the layout,
+and scoped to the module that declares them. -/
+def targetScopes : String :=
+  "dialects toy\n\ntarget \"host\\\"cpu\"\n\nlayout " ++ mem1 ++ "\n\n" ++ oneFunc
+    ("module @device() {\n  target \"gpu\"\n\n  module @generic() {\n  }\n\n}\n\n" ++
+     "module @empty() {\n  target \"\"\n\n}\n")
+
+#guard roundTrips targetScopes
+#guard valid targetScopes
+#guard match parseCore targetScopes with
+  | .ok m =>
+    let targets := [some "host\"cpu", some "gpu", none, some ""]
+    m.tables.map (fun t => (t.context []).target) == targets &&
+      m.tables.map (fun t => (t.lookup {}).target) == targets
+  | .error _ => false
+-- A bare item kind still reaches decoding, where a dialect kind must contain a dot.
+#guard rejectedAt (oneFunc "target @f() {\n}\n") 1 1 "unknown item kind target"
+#guard roundTrips (oneFunc "toy.target @f() {\n}\n")
+
 /-! # The text -/
 
 #guard roundTrips (withLayout mem1 ptr1Func)
@@ -34,6 +53,12 @@ def undeclared (n : Nat) : String :=
   "memory(7, unit(8), pointer(64), big, nonintegral), " ++
   "memory(1, unit(8), pointer(32), little, align(2), nonintegral)") ptr1Func)
 #guard roundTrips ("dialects toy\n\n" ++ withLayout mem1 ptr1Func)
+
+-- A dialect's op rule sees the same target on either side of a sum.
+#guard
+  let ctx : OpContext CoreGpu := ⟨fun _ => none, [], fun _ => none, fun _ => none, some "gpu"⟩
+  ((Dialect.sum.baseContext (base := CoreDialect) (e := GpuExt) ctx).bind (·.target) == some "gpu") &&
+    (Dialect.sum.extContext (base := CoreDialect) (e := GpuExt) ctx).target == some "gpu"
 
 -- Entries that do not decode, at the position of the entry.
 #guard rejectedAt (withLayout "memory(1)" ptr1Func) 1 8 "not an entry of the data layout"

@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The sum of dialects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1438404083326865964")
+:::moduleDocs (fingerprint := "5512089125954791154")
 :::
 
 :::readable Koan.Dialect.over Koan.Dialect.sum (fingerprint := "16955901359127747737")
@@ -66,16 +66,16 @@ round. $`\uparrow` moves a vector of values of the base's types $`t^*` to
 the sum's types $`(\mathsf{inl}\ t)^*`, and $`\downarrow` moves it back.
 :::
 
-:::readable Koan.Dialect.sum.baseFuncType Koan.Dialect.sum.baseSymbols Koan.Dialect.sum.baseContext Koan.Dialect.sum.extContext (fingerprint := "11101310224545801085")
+:::readable Koan.Dialect.sum.baseFuncType Koan.Dialect.sum.baseSymbols Koan.Dialect.sum.baseContext Koan.Dialect.sum.extContext (fingerprint := "15972229517776716439")
 *Definition: the context that each side sees.* A function type of the sum
 is a function type of the base when all its types are the base's. The base
 sees the symbols whose types it can write, and no other. It sees the op
 context $`C` of the sum only when it can write the result types of $`C`:
 
-$$`\mathrm{base}(C) = (\mathrm{symtab}_C|_b,\ r^*,\ \mathrm{layouts}_C,\ \mathrm{globals}_C) \quad\text{when } \mathrm{results}_C = (\mathsf{inl}\ r)^*`
+$$`\mathrm{base}(C) = (\mathrm{symtab}_C|_b,\ r^*,\ \mathrm{layouts}_C,\ \mathrm{globals}_C,\ \mathrm{target}_C) \quad\text{when } \mathrm{results}_C = (\mathsf{inl}\ r)^*`
 
 and has no context otherwise. A layout and a global's memory name no
-type, so the base sees all the layouts and globals of $`C`. The extension $`e` sees all of $`C`, since
+type, so the base sees the layouts, globals, and target of $`C`. The extension $`e` sees all of $`C`, since
 its types are the sum's.
 :::
 

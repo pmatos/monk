@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lexing printed text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5669281883757608992")
+:::moduleDocs (fingerprint := "583294195108655897")
 :::
 
 :::readable Koan.Text.Tok.spell (pin := Koan.Text.printSymbol) (pin := Koan.printLocRef) (pin := Koan.Text.printInt) (pin := Koan.Text.quote) (pin := Nat.toDigits) (fingerprint := "16394345138968453936")
@@ -168,7 +168,7 @@ $`\texttt{->}` followed by the tokens of $`\mathrm{attr}(T_j)` and those
 of each attribute of $`B_j`, for each result, separated by $`\texttt{,}`.
 :::
 
-:::readable Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "9226776480419972425")
+:::readable Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "17957193515736511292")
 *Definition: the tokens of a function and of an item.* For every dialect
 with a text format, a function with symbol $`f`, parameters, results and
 blocks has the tokens:
@@ -193,7 +193,7 @@ where the tokens of a dialect set are those of a module's set, below, and
 the tokens of a list of items are the tokens of each item, in order.
 :::
 
-:::readable Koan.LocTable.tokens Koan.dialectsTokens Koan.layoutTokens Koan.Module.tokens (fingerprint := "5763078123646767415")
+:::readable Koan.LocTable.tokens Koan.dialectsTokens Koan.targetTokens Koan.layoutTokens Koan.Module.tokens (fingerprint := "17845488919829209947")
 *Definition: the tokens of the location table and of a module.* The
 location table with entries $`r_1 = \mathit{loc}_1, \dots, r_n = \mathit{loc}_n`
 has the tokens:
@@ -210,4 +210,6 @@ For every dialect with a text format, a module has the tokens of its
 dialect set, then those of its data layout, then those of each of its
 items, in order, then the tokens of its location table. This is the
 list that the lexer must read back from the printed module.
+The optional header adds the word `target` and one string token
+following the dialect set. Nested headers have the same ordering.
 :::

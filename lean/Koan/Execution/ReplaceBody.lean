@@ -40,7 +40,7 @@ def Item.replaceBody (s : Name) (b : Region d) : Item d → Item d
 /-- The module `M`, with the body `b` in place of the body of its function
 whose symbol is `s`: every other part of it is unchanged. -/
 def Module.replaceBody (M : Module d) (s : Name) (b : Region d) : Module d :=
-  ⟨M.dialects, M.layout, M.items.map (Item.replaceBody s b), M.locs⟩
+  { M with items := M.items.map (Item.replaceBody s b) }
 
 /-- Replacing a body keeps the module's external declarations. -/
 @[simp] theorem Module.declares_replaceBody [DecidableEq d.Ty] (M : Module d) (s : Name)

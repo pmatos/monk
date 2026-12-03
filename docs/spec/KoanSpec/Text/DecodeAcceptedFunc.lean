@@ -83,7 +83,7 @@ signature, validation rules and a text:
   its results, and can be written.
 :::
 
-:::readable Koan.decodeFuncItem_wellFormed (pin := Koan.Text.decodeFuncItem) (pin := Koan.Text.funcBlocks) (fingerprint := "1704742035286399940")
+:::readable Koan.decodeFuncItem_wellFormed (pin := Koan.Text.decodeFuncItem) (pin := Koan.Text.funcBlocks) (fingerprint := "3739422512795085645")
 *Theorem: a `func` decoded from a tree that can be written is well
 formed.* Let $`d` be a dialect with a signature, validation rules and a
 text, whose text is lawful. For every `func` as read whose parameters can
@@ -96,7 +96,7 @@ blocks, which can be written, or nothing, and the function is decoded from
 them, and takes the attributes of its parameters in the short form too.
 :::
 
-:::readable Koan.decodeFunc_nil_body Koan.decodeExternItem_wellFormed (pin := Koan.Text.decodeExternItem) (pin := Koan.Text.externResultAttrs) (fingerprint := "3468532538579027945")
+:::readable Koan.decodeFunc_nil_body Koan.decodeExternItem_wellFormed (pin := Koan.Text.decodeExternItem) (pin := Koan.Text.externResultAttrs) (fingerprint := "10968529505042634659")
 *Theorems: an external declaration decoded from a tree that can be written
 is well formed.* A function decoded with no blocks has a body of the
 core's kind with no blocks. So, for a dialect whose text is lawful, every

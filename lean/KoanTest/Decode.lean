@@ -42,7 +42,7 @@ block that holds `ops`, and the location table of `@0`. -/
 def sfunc (params : List SDef) (results : List (Attr × TextPos)) (label : Name)
     (ops : List SOp) : SModule :=
   ⟨[], [], [⟨"func", pos 1 1, "f", params, params.map fun _ => [], none, results,
-    results.dropLast.map fun _ => [], [], .blocks [⟨label, [], ops⟩], .internal⟩], [(0, .unknown)]⟩
+    results.dropLast.map fun _ => [], [], .blocks [⟨label, [], ops⟩], .internal⟩], [(0, .unknown)], none⟩
 
 /-- `inner` inside `n` levels of regions: the block of each region holds a
 `br` that owns the next region, as in `nested`. -/
@@ -95,7 +95,7 @@ def bushy : Module CoreDialect :=
   let br : Operation CoreDialect := ⟨[], .br, [], [], [region "a", region "b"], 0⟩
   let body : List (Block CoreDialect) :=
     [⟨"e", [], [c "y", br, c "z", ret ["x"]]⟩, ⟨"e2", [], [ret []]⟩]
-  ⟨[], [], [.func ⟨"f", [("x", .int 8)], [], ⟨none, body⟩, [], [], false, .internal⟩], [(0, .unknown)]⟩
+  ⟨[], [], [.func ⟨"f", [("x", .int 8)], [], ⟨none, body⟩, [], [], false, .internal⟩], [(0, .unknown)], none⟩
 
 -- Its text reads back in order through `KoanRef.parse`.
 #guard roundTrips bushy.print && (bushy.print.splitOn "^").length == 7
@@ -110,7 +110,7 @@ def flatTree (n : Nat) : SModule :=
 
 /-- The number of ops in the first block of the first function. -/
 def opCount : Except ParseError (Module CoreDialect) → Nat
-  | .ok ⟨_, _, [.func ⟨_, _, _, ⟨_, [⟨_, _, os⟩]⟩, _, _, _, _⟩], _⟩ => os.length
+  | .ok ⟨_, _, [.func ⟨_, _, _, ⟨_, [⟨_, _, os⟩]⟩, _, _, _, _⟩], _, none⟩ => os.length
   | _ => 0
 
 -- A block of 3,000,000 ops.

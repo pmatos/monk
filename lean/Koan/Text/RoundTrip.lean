@@ -108,7 +108,7 @@ global whose numbers are within the limit, or an external declaration whose
 header, a function's with no blocks, can. -/
 def Item.WellFormed : Item d → Prop
   | .func f => f.WellFormed
-  | .module _ ds is => (∀ x ∈ ds, isWord x) ∧ Item.WellFormedList is
+  | .module _ ds is _ => (∀ x ∈ ds, isWord x) ∧ Item.WellFormedList is
   | .dialect i => i.WellFormed
   | .aggregate a => a.WellFormed
   | .global g => g.InLimits
@@ -199,8 +199,8 @@ variable [DialectValidation d] [LawfulDialectText d]
 /-- A function valid in a context whose location references are those of a
 valid location table is well formed. -/
 theorem Func.Valid.wellFormed {locs : LocTable} {syms : Name → Option (FuncType d)}
-    {lts : Name → Option LayoutRef} {gms : Name → Option Nat} {f : Func d}
-    (hf : f.Valid ⟨syms, locs.map (·.1), lts, gms⟩) (hl : LocTable.Valid locs) : f.WellFormed := by
+    {lts : Name → Option LayoutRef} {gms : Name → Option Nat} {target : Option String} {f : Func d}
+    (hf : f.Valid ⟨syms, locs.map (·.1), lts, gms, target⟩) (hl : LocTable.Valid locs) : f.WellFormed := by
   have hdef : ∀ x t, f.typeOf x = some t → isName x := by
     intro x t ht
     unfold Func.typeOf at ht
@@ -210,7 +210,7 @@ theorem Func.Valid.wellFormed {locs : LocTable} {syms : Name → Option (FuncTyp
       have hx : (p.1 == x) = true := List.find?_some (p := fun y : Name × d.Ty => y.1 == x) hp
       rw [← beq_iff_eq.mp hx]
       exact hf.names p (List.mem_of_find?_eq_some hp)
-  have hgen : ∀ o ∈ f.allOps, f.RegionsValid ⟨syms, locs.map (·.1), lts, gms⟩ o ∧
+  have hgen : ∀ o ∈ f.allOps, f.RegionsValid ⟨syms, locs.map (·.1), lts, gms, target⟩ o ∧
       o.operands.map f.typeOf = (sig o.op).map some ∧ o.results.map (·.2) = returnTypes o.op ∧
       (∀ s ∈ o.succs, isName s.label ∧ ∀ a ∈ s.args, isName a) ∧ o.loc ∈ locs.map (·.1) := by
     intro o ho
@@ -288,12 +288,12 @@ valid in a data layout, and their globals' numbers are within the limit, in
 a module whose location table is valid. -/
 theorem SymbolTable.Valid.itemsWellFormed {locs : LocTable} (hl : LocTable.Valid locs)
     {l : DataLayout} :
-    ∀ (ds : List Name) (is : List (Item d)), SymbolTable.Valid (locs.map (·.1)) ⟨ds, is⟩ →
+    ∀ (ds : List Name) (is : List (Item d)) (target : Option String), SymbolTable.Valid (locs.map (·.1)) ⟨ds, is, target⟩ →
       (∀ u ∈ Item.tablesIn is, u.Valid (locs.map (·.1))) →
-      (∀ u ∈ (⟨ds, is⟩ : SymbolTable d) :: Item.tablesIn is, ∀ a ∈ u.aggregates, a.Valid l) →
-      (∀ u ∈ (⟨ds, is⟩ : SymbolTable d) :: Item.tablesIn is, ∀ g ∈ u.globals, g.InLimits) →
+      (∀ u ∈ (⟨ds, is, target⟩ : SymbolTable d) :: Item.tablesIn is, ∀ a ∈ u.aggregates, a.Valid l) →
+      (∀ u ∈ (⟨ds, is, target⟩ : SymbolTable d) :: Item.tablesIn is, ∀ g ∈ u.globals, g.InLimits) →
       ∀ i ∈ is, i.WellFormed
-  | _, is, ht, hn, hA, hG, i, hi => by
+  | _, is, _, ht, hn, hA, hG, i, hi => by
     cases i with
     | func f => exact Func.Valid.wellFormed (ht.funcs f (List.mem_filterMap.mpr ⟨_, hi, rfl⟩)) hl
     | dialect j =>
@@ -306,15 +306,15 @@ theorem SymbolTable.Valid.itemsWellFormed {locs : LocTable} (hl : LocTable.Valid
         LawfulDialectText.decodeTy_encode t (hv.types t h)⟩⟩
     | global g => exact hG _ (List.mem_cons_self ..) g (List.mem_filterMap.mpr ⟨_, hi, rfl⟩)
     | extern e => exact (ht.externs e (List.mem_filterMap.mpr ⟨_, hi, rfl⟩)).wellFormed
-    | module n ds' js =>
+    | module n ds' js target =>
       have hsub := Item.mem_tablesIn hi
       have hv := hn _ (hsub _ (List.mem_cons_self ..))
       rw [Item.WellFormed, Item.wellFormedList_iff]
-      exact ⟨hv.dialectNames, SymbolTable.Valid.itemsWellFormed hl ds' js hv
+      exact ⟨hv.dialectNames, SymbolTable.Valid.itemsWellFormed hl ds' js target hv
         (fun u hu => hn u (hsub u (List.mem_cons_of_mem _ hu)))
         (fun u hu => hA u (List.mem_cons_of_mem _ (hsub u hu)))
         fun u hu => hG u (List.mem_cons_of_mem _ (hsub u hu))⟩
-termination_by _ is => sizeOf is
+termination_by _ is _ => sizeOf is
 decreasing_by
   have := List.sizeOf_lt_of_mem hi
   simp only [Item.module.sizeOf_spec] at this
@@ -327,7 +327,7 @@ theorem MemLayout.Valid.inLimits {e : MemLayout} (h : e.Valid) : e.InLimits :=
 /-- Every valid module of a dialect with lawful text is well formed. -/
 theorem validIsWellFormed : ValidIsWellFormed (d := d) :=
   fun m hm => ⟨hm.dialectNames, fun e he => (hm.layout.entries e he).inLimits,
-    SymbolTable.Valid.itemsWellFormed hm.locs m.dialects m.items hm.table
+    SymbolTable.Valid.itemsWellFormed hm.locs m.dialects m.items m.target hm.table
       (fun u hu => hm.tables u (List.mem_cons_of_mem _ hu)) hm.aggregates
       (fun u hu g hg => (hm.globals u hu g hg).limits),
     hm.locs.2.1⟩

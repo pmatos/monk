@@ -61,7 +61,7 @@ location reference token, and its location is within the limits. So every
 number of the table is below $`2^{32}`.
 :::
 
-:::readable Koan.Text.readModule_writable (pin := Koan.Text.readModule) (pin := Koan.Text.SModule.Writable) (pin := Koan.Text.TokensWritable) (fingerprint := "3485938781440522531")
+:::readable Koan.Text.readModule_writable (pin := Koan.Text.readModule) (pin := Koan.Text.SModule.Writable) (pin := Koan.Text.TokensWritable) (fingerprint := "14956199500257565145")
 *Theorem: the grammar step.* For every list of tokens $`\mathit{ts}` that
 {ref "The-koan-specification--Text-format--What-the-lexer-accepts"}[can be written],
 and every module $`s` as read: when the

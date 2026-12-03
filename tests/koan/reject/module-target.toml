@@ -1,0 +1,33 @@
+[[reject]]
+verdict = "parse-error"
+rule = "a module has at most one target header"
+text = '''
+target "host"
+target "device"
+
+locs {
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "a target header precedes the data layout"
+text = '''
+layout memory(0, unit(8), pointer(64), little)
+target "host"
+
+locs {
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "a function body cannot declare a module target"
+text = '''
+func @f() {
+  target "host"
+}
+
+locs {
+}
+'''

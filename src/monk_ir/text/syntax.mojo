@@ -94,6 +94,7 @@ struct SItem(Copyable, Movable):
     blocks."""
     var at: BodyPos
     """Where the parts of the blocks stand."""
+    var target: Optional[String]
     var dialects: List[String]
     """The dialect set of a body of items."""
     var items: Int
@@ -116,13 +117,15 @@ struct SItem(Copyable, Movable):
         self.attrs = List[PosAttr]()
         self.blocks = Body()
         self.at = BodyPos()
+        self.target = None
         self.dialects = List[String]()
         self.items = NO_BODY
 
 
 struct SModule(Movable):
-    """`module ::= dialects? layout? item* locs`."""
+    """`module ::= dialects? target? layout? item* locs`."""
 
+    var target: Optional[String]
     var dialects: List[String]
     var layout: List[PosType]
     """Each entry of the data layout as written, with its position."""
@@ -133,6 +136,7 @@ struct SModule(Movable):
 
     def __init__(out self):
         """An empty module."""
+        self.target = None
         self.dialects = List[String]()
         self.layout = List[PosType]()
         self.items = List[SItem]()

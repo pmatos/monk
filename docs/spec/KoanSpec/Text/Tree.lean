@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The tree that the grammar reads: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4441491453671841375")
+:::moduleDocs (fingerprint := "3294637759444895269")
 :::
 
 :::readable Koan.TextPos.zero (pin := Koan.TextPos) (fingerprint := "5748794578666475686")
@@ -49,7 +49,7 @@ list is erased element by element. The four definitions call one another,
 as an op may hold regions.
 :::
 
-:::readable Koan.Text.SItem.erase Koan.Text.SBody.erase Koan.Text.SItem.eraseList (pin := Koan.Text.SItem) (pin := Koan.Text.SBody) (fingerprint := "11258022278153948652")
+:::readable Koan.Text.SItem.erase Koan.Text.SBody.erase Koan.Text.SItem.eraseList (pin := Koan.Text.SItem) (pin := Koan.Text.SBody) (fingerprint := "16332924526694569959")
 *Definitions: items and their bodies without positions, at any depth.*
 $`\mathrm{erase}` of an
 {ref "The-koan-specification--Text-format--Reading-the-grammar"}[item as written]
@@ -61,7 +61,7 @@ of blocks erases its blocks, and a body of items keeps its dialect set and
 erases its items.
 :::
 
-:::readable Koan.Text.SModule.erase (pin := Koan.Text.SModule) (fingerprint := "16520856312719892239")
+:::readable Koan.Text.SModule.erase (pin := Koan.Text.SModule) (fingerprint := "8331410590156832486")
 *Definition: a module as written, without positions.* $`\mathrm{erase}` of
 a module as written erases the position of each entry of its data layout,
 erases each of its items, and keeps its dialect set and its location table,
@@ -108,7 +108,7 @@ tree of a list is the tree of each element.
 each at $`p_0`.
 :::
 
-:::readable Koan.Func.tree Koan.moduleBody Koan.DialectItem.tree Koan.Extern.tree Koan.Item.tree Koan.Item.treeList Koan.Item.treeList_eq_map (pin := Koan.Func) (pin := Koan.Item) (pin := Koan.DialectText) (fingerprint := "1502786079617282136")
+:::readable Koan.Func.tree Koan.moduleBody Koan.DialectItem.tree Koan.Extern.tree Koan.Item.tree Koan.Item.treeList Koan.Item.treeList_eq_map (pin := Koan.Func) (pin := Koan.Item) (pin := Koan.DialectText) (fingerprint := "6195656672602033886")
 *Definitions: the tree of a function, and of an item.* The tree of a
 function $`f` is the item of kind `func`, at $`p_0`, with:
 
@@ -144,7 +144,7 @@ its body is no blocks, as the grammar reads an empty body. The trees of a
 list of items are the tree of each, in order.
 :::
 
-:::readable Koan.Module.tree (pin := Koan.Module) (fingerprint := "174609044824613763")
+:::readable Koan.Module.tree (pin := Koan.Module) (fingerprint := "16824099160238017788")
 *Definition: the tree of a module.* The tree of a module $`m`,
 $`\mathrm{tree}(m)`, holds its dialect set, what each entry of its data
 layout writes, at the zero position, the trees of its items, in order, and
@@ -228,7 +228,7 @@ of a function $`f`, then:
   $`f`.
 :::
 
-:::readable Koan.SModule.erase_eq_tree (fingerprint := "17798334477715195654")
+:::readable Koan.SModule.erase_eq_tree (fingerprint := "7356140491020376076")
 *Theorem: what a module that erases to a module's tree holds.* For every
 dialect with a text format, if a module as written $`s` erases to the tree
 of a module $`m`, then the dialect set of $`s` is that of $`m`, the entries

@@ -103,7 +103,7 @@ def SItem.erase : SItem → SItem
 /-- The body of an item without its positions. -/
 def SBody.erase : SBody → SBody
   | .blocks bs => .blocks (SBlock.eraseList bs)
-  | .items ds is => .items ds (SItem.eraseList is)
+  | .items ds is target => .items ds (SItem.eraseList is) target
 
 /-- Items without their positions. -/
 def SItem.eraseList : List SItem → List SItem
@@ -113,7 +113,7 @@ end
 
 /-- A module's tree without its positions. -/
 def SModule.erase (s : SModule) : SModule :=
-  ⟨s.dialects, s.layout.map eraseAt, SItem.eraseList s.items, s.locs⟩
+  ⟨s.dialects, s.layout.map eraseAt, SItem.eraseList s.items, s.locs, s.target⟩
 
 theorem SOp.eraseList_eq_map : ∀ os : List SOp, SOp.eraseList os = os.map SOp.erase
   | [] => rfl
@@ -175,8 +175,8 @@ def Func.tree (f : Func d) : SItem :=
 
 /-- The body of a nested module: its dialect set and its items, or no
 blocks when it has neither, as the grammar reads an empty body. -/
-def moduleBody (ds : List Name) (is : List SItem) : SBody :=
-  if ds.isEmpty ∧ is.isEmpty then .blocks [] else .items ds is
+def moduleBody (ds : List Name) (is : List SItem) (target : Option String) : SBody :=
+  if ds.isEmpty ∧ is.isEmpty ∧ target.isNone then .blocks [] else .items ds is target
 
 /-- The tree of an item of a dialect's kind: its kind, symbol, parameters,
 results and attributes, and an empty body, which the grammar reads as no
@@ -196,8 +196,8 @@ parameters, results or attributes, whose body is its dialect set and its
 items. -/
 def Item.tree : Item d → SItem
   | .func f => f.tree
-  | .module name ds is =>
-    ⟨"module", .zero, name, [], [], none, [], [], [], moduleBody ds (Item.treeList is), .internal⟩
+  | .module name ds is target =>
+    ⟨"module", .zero, name, [], [], none, [], [], [], moduleBody ds (Item.treeList is) target, .internal⟩
   | .dialect i => i.tree
   | .aggregate a => a.item.tree
   | .global g => (g.item (d := d)).tree
@@ -216,7 +216,7 @@ theorem Item.treeList_eq_map : ∀ is : List (Item d), Item.treeList is = is.map
 /-- The tree of a module: its dialect set, the attributes that write its
 layout's entries, its items' trees and its location table. -/
 def Module.tree (m : Module d) : SModule :=
-  ⟨m.dialects, m.layout.map (·.attr, .zero), m.items.map Item.tree, m.locs⟩
+  ⟨m.dialects, m.layout.map (·.attr, .zero), m.items.map Item.tree, m.locs, m.target⟩
 
 theorem Operation.treeList_eq_map :
     ∀ os : List (Operation d), Operation.treeList os = os.map Operation.tree
@@ -348,13 +348,13 @@ theorem SItem.erase_eq_funcTree {si : SItem} {f : Func d} (h : si.erase = f.tree
   · simpa [List.map_map, Function.comp_def, eraseAt, attrsTree] using congrArg (List.map Prod.fst) h₆
   · cases body with
     | blocks bs => exact ⟨bs, rfl, by simpa [SBody.erase] using h₇⟩
-    | items _ _ => simp [SBody.erase] at h₇
+    | items _ _ _ => simp [SBody.erase] at h₇
 
 /-- A module's tree, without positions, holds its dialect set, what its layout's
 entries write, its items' trees and its location table. -/
 theorem SModule.erase_eq_tree {s : SModule} {m : Module d} (h : s.erase = m.tree) :
     s.dialects = m.dialects ∧ s.layout.map Prod.fst = m.layout.map MemLayout.attr ∧
-      s.items.map SItem.erase = m.items.map Item.tree ∧ s.locs = m.locs := by
+      s.items.map SItem.erase = m.items.map Item.tree ∧ s.locs = m.locs ∧ s.target = m.target := by
   simp only [SModule.erase, Module.tree, SModule.mk.injEq, SItem.eraseList_eq_map] at h
   obtain ⟨h₁, h₂, h₃, h₄⟩ := h
   refine ⟨h₁, ?_, h₃, h₄⟩

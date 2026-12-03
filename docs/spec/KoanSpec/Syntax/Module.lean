@@ -17,7 +17,7 @@ the Lean changes under it.
 
 #doc (Manual) "Modules, functions, blocks and ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11091446030577358129")
+:::moduleDocs (fingerprint := "4985758417127145575")
 :::
 
 :::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "9540653079869183190")
@@ -158,7 +158,7 @@ block, the first block of the function, and to pass one value of the right
 type for each of that block's arguments.
 :::
 
-:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "6522454394952581626")
+:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "9055466966094036867")
 *Definition: operations, blocks and regions.* An _operation_ is one use of
 an op in a block: it names the op's results, gives its op instance, names
 its operands, and holds its successors, regions and location reference. A
@@ -290,7 +290,7 @@ then `}` on the next line. $`\mathrm{types}(e)` is the types it states: its
 parameters' types, then its results.
 :::
 
-:::readable Koan.Item Koan.Item.name Koan.Item.func? Koan.Item.func?_func Koan.Item.func?_module Koan.Item.func?_dialect Koan.Item.func?_aggregate Koan.Item.func?_global Koan.Item.func?_extern Koan.Item.dialect? Koan.Item.aggregate? Koan.Item.global? Koan.Item.extern? (fingerprint := "6511736334170029485")
+:::readable Koan.Item Koan.Item.name Koan.Item.func? Koan.Item.func?_func Koan.Item.func?_module Koan.Item.func?_dialect Koan.Item.func?_aggregate Koan.Item.func?_global Koan.Item.func?_extern Koan.Item.dialect? Koan.Item.aggregate? Koan.Item.global? Koan.Item.extern? (fingerprint := "5004715828385495902")
 *Definition: an item.* An item is one entry of a module: a function, a
 module nested in it (ADR-2026-11-10-1510), an item of a kind that a
 dialect registers (ADR-2026-11-09-1543), an aggregate's layout
@@ -300,7 +300,7 @@ declaration (ADR-2026-11-09-1547):
 ```grammar Koan.Item
 \mathit{item}
 func \mathsf{func}~\mathit{func}
-module \mathsf{module}~s~\mathit{name}^*~\mathit{item}^*
+module \mathsf{module}~s~\mathit{name}^*~\mathit{item}^*~s^?
 dialect \mathsf{dialect}~\mathit{ditem}
 aggregate \mathsf{aggregate}~\mathit{aggregate}
 global \mathsf{global}~\mathit{global}
@@ -310,7 +310,8 @@ extern \mathsf{extern}~\mathit{extern}
 A module is a table of symbols, and koan lets such tables nest, as a device
 module inside a host module does (ADR-2026-10-29-2016). A nested module
 $`\mathsf{module}~s~x^*~i^*` has the symbol $`s`, its own dialect set
-$`x^*` and its own items $`i^*`. Its set is its own, not its parent's, and
+$`x^*` and its own items $`i^*`. Its optional target belongs to that nested
+module. A module with no declaration has no target even inside a targeted module. Its set is its own, not its parent's, and
 so are its symbols: an op refers by symbol only to an item of its own
 table. In text it is written `module @s() { … }`, with its dialect set and
 its items between the braces.
@@ -326,7 +327,7 @@ and $`\mathrm{extern?}(i)` the declaration $`e` when $`i` is
 $`\mathsf{extern}~e`, each none otherwise.
 :::
 
-:::readable Koan.Module Koan.Module.funcs (pin := Koan.Module.Valid) (pin := Koan.Module.print) (pin := Koan.LocTable.print) (fingerprint := "5337667192644864061")
+:::readable Koan.Module Koan.Module.funcs (pin := Koan.Module.Valid) (pin := Koan.Module.print) (pin := Koan.LocTable.print) (fingerprint := "7738538034072153996")
 *Definition: a module.* A module is its dialect set, its
 {ref "The-koan-specification--Abstract-syntax--Data-layouts"}[data layout],
 its items, then its
@@ -334,7 +335,7 @@ its items, then its
 
 ```grammar Koan.Module
 \mathit{module}
-dialects,layout,items,locs \begin{array}{l} \{\mathsf{dialects}~\mathit{name}^*, \\ \enspace \mathsf{layout}~\mathit{entry}^*, \\ \enspace \mathsf{items}~\mathit{item}^*, \\ \enspace \mathsf{locs}~(r = \mathit{loc})^*\,\} \end{array}
+dialects,layout,items,locs,target \begin{array}{l} \{\mathsf{dialects}~\mathit{name}^*, \\ \enspace \mathsf{layout}~\mathit{entry}^*, \\ \enspace \mathsf{items}~\mathit{item}^*, \\ \enspace \mathsf{locs}~(r = \mathit{loc})^*, \\ \enspace \mathsf{target}~s^?\,\} \end{array}
 ```
 
 The dialect set names the dialects other than the core whose words the
@@ -344,7 +345,8 @@ module's memories (ADR-2026-11-12-1821). It is the module's, at the top: a
 nested module has none of its own, and the pointer types of its functions
 name the memories of the module that holds it. A module whose layout is
 empty has the default memory alone. In text, the dialect set comes first,
-when it names a dialect, then the layout, when it declares a memory, then
+when it names a dialect, then the optional quoted target, the layout when it
+declares a memory, then
 the items, and the table, `locs { … }`, ends the module. One table serves
 every item, however deeply it is nested.
 $`\mathrm{funcs}(M)` is the sequence of the functions of the module $`M`,

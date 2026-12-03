@@ -95,7 +95,7 @@ inductive DFrame (d : Dialect) where
   | items (done : List (Item d)) (todo : List SItem)
   /-- The nested module with this symbol and dialect set, whose items are
   those above. -/
-  | module (name : Name) (dialects : List Name)
+  | module (name : Name) (dialects : List Name) (target : Option String)
 
 mutual
 /-- A measure of an item as written that each step of `decodeLoop` lowers. -/
@@ -105,7 +105,7 @@ def sitemWeight : SItem → Nat
 /-- A measure of an item's body. -/
 def sbodyWeight : SBody → Nat
   | .blocks _ => 0
-  | .items _ is => sitemsWeight is + 1
+  | .items _ is _ => sitemsWeight is + 1
 
 /-- A measure of items as written. -/
 def sitemsWeight : List SItem → Nat
@@ -128,8 +128,8 @@ pushes its items, and the frame of the module below them. Every call to
 itself is a tail call, so it takes no stack per level of nested modules. -/
 def decodeLoop : List (DFrame d) → Except ParseError (List (Item d))
   | .items done [] :: [] => .ok done.reverse
-  | .items done [] :: .module name ds :: .items done' todo :: fs =>
-    decodeLoop (.items (.module name ds done.reverse :: done') todo :: fs)
+  | .items done [] :: .module name ds target :: .items done' todo :: fs =>
+    decodeLoop (.items (.module name ds done.reverse target :: done') todo :: fs)
   | .items done (⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs,
       body, linkage⟩ :: sis) :: fs =>
     if kind = "func" then
@@ -151,7 +151,7 @@ def decodeLoop : List (DFrame d) → Except ParseError (List (Item d))
         match body with
         | .blocks [] => decodeLoop (.items (.module name [] [] :: done) sis :: fs)
         | .blocks (_ :: _) => errorAt kindPos "a module's body holds items, not blocks"
-        | .items ds is => decodeLoop (.items [] is :: .module name ds :: .items done sis :: fs)
+        | .items ds is target => decodeLoop (.items [] is :: .module name ds target :: .items done sis :: fs)
     else if kind = "aggregate" then
       match Text.decodeAggregate kindPos name params results attrs body with
       | .ok i => decodeLoop (.items (i :: done) sis :: fs)
@@ -177,9 +177,9 @@ decreasing_by
 on by the spec's decoder. -/
 def dFinish : List (Item d) → List (DFrame d) → Except ParseError (List (Item d))
   | is, [] => .ok is
-  | is, .module name ds :: .items done todo :: fs => do
+  | is, .module name ds target :: .items done todo :: fs => do
     let more ← Text.decodeItems todo
-    dFinish ((.module name ds is :: done).reverse ++ more) fs
+    dFinish ((.module name ds is target :: done).reverse ++ more) fs
   | _, _ => .ok []
 
 /-- What `decodeLoop` computes from the frames `fs`, by the spec's decoder. -/
@@ -212,7 +212,7 @@ theorem decodeItem_mk (kind : String) (kindPos : TextPos) (name : String) (param
         match body with
         | .blocks [] => pure (.module name [] [])
         | .blocks (_ :: _) => errorAt kindPos "a module's body holds items, not blocks"
-        | .items ds is => do pure (.module name ds (← Text.decodeItems is))
+        | .items ds is target => do pure (.module name ds (← Text.decodeItems is) target)
       else if kind = "aggregate" then Text.decodeAggregate kindPos name params results attrs body
       else if kind = "global" then Text.decodeGlobal kindPos name params results attrs body
       else if isDialectWord kind then
@@ -238,7 +238,7 @@ theorem decodeLoop_eq (fs : List (DFrame d)) : decodeLoop fs = dRun fs := by
   | .items _ [] :: .items .. :: _, _, _, _ => rfl
   | .items _ [] :: .module .. :: [], _, _, _ => rfl
   | .items _ [] :: .module .. :: .module .. :: _, _, _, _ => rfl
-  | .items _ [] :: .module .. :: .items .. :: _, _, h, _ => exact (h _ _ _ _ _ _ rfl).elim
+  | .items _ [] :: .module .. :: .items .. :: _, _, h, _ => exact (h _ _ _ _ _ _ _ rfl).elim
   | .items _ (⟨_, _, _, _, _, _, _, _, _, _, _⟩ :: _) :: _, _, _, h =>
     exact (h _ _ _ _ _ _ _ _ _ _ _ _ _ _ rfl).elim
 
@@ -246,7 +246,7 @@ theorem decodeLoop_eq (fs : List (DFrame d)) : decodeLoop fs = dRun fs := by
 regions or of nested modules, and none per block or op. -/
 def decodeModule (m : SModule) : Except ParseError (Module d) := do
   pure ⟨m.dialects, ← m.layout.mapM Text.decodeMemLayout, ← decodeLoop [.items [] m.items],
-    m.locs⟩
+    m.locs, m.target⟩
 
 /-- `decodeModule` decodes as the spec's decoder does, errors included, so
 `koan-ref` runs it in place of `Text.decodeModule`. -/

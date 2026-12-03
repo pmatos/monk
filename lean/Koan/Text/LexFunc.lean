@@ -82,4 +82,17 @@ theorem Func.spellsResults (f : Func d) (hw : ∀ t ∈ f.resultsTokens, t.Writa
     simp only [String.toList_append, String.reduceToList, List.cons_append, List.nil_append]
     exact Lexes.space <| Lexes.arrow <| Lexes.space <| spells_commaSep heach _ _ hs hl
 
+/-- The target header quotes the complete target string, then writes a blank line. -/
+theorem spellsTarget (n : Nat) (target : Option String) :
+    SpellsAny (printTarget n target).toList (targetTokens target) := by
+  cases target with
+  | none => exact SpellsAny.nil
+  | some t =>
+    intro cs us hl
+    have quoted := Tok.spells (t := .str t) trivial
+    simp only [printTarget, targetTokens, String.toList_append, String.reduceToList,
+      toList_indent, List.append_assoc, List.cons_append, List.nil_append]
+    exact Lexes.spaces (Lexes.lit "target" ['t','a','r','g','e','t'] (boundary_space _) <|
+      Lexes.space <| quoted _ _ (boundary_cons (by decide)) <| Lexes.lf <| Lexes.lf hl) n
+
 end Koan

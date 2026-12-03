@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Decoding: readable blocks" =>
 
-:::moduleDocs (fingerprint := "572976101754151013")
+:::moduleDocs (fingerprint := "8902759466957858864")
 :::
 
 :::readable Koan.Text.Scope Koan.Text.decodeType Koan.Text.decodeDef Koan.Text.define (pin := Koan.DialectText) (fingerprint := "16024239719100958288")
@@ -72,7 +72,7 @@ attributes, the variadic flag and the linkage. Before that step the function
 has empty attribute lists, a fixed parameter list and internal linkage.
 :::
 
-:::readable Koan.Text.funcResultAttrs Koan.Text.funcBlocks Koan.Text.externResultAttrs Koan.Text.externResultAttrs_eq_ok Koan.Text.plainHeader (pin := Koan.trimAttrs) (fingerprint := "12774757107209205389")
+:::readable Koan.Text.funcResultAttrs Koan.Text.funcBlocks Koan.Text.externResultAttrs Koan.Text.externResultAttrs_eq_ok Koan.Text.plainHeader (pin := Koan.trimAttrs) (fingerprint := "17710482844650563228")
 *Definitions: the parts of an item's header.*
 
 * The attributes of a `func`'s results are those after each result's type,
@@ -94,7 +94,7 @@ has empty attribute lists, a fixed parameter list and internal linkage.
   such attribute, or at the `...`.
 :::
 
-:::readable Koan.Text.decodeFuncItem Koan.Text.decodeExternItem Koan.Text.moduleHeader Koan.Text.decodeDialectItem Koan.Text.decodeItem Koan.Text.decodeGlobal Koan.Text.decodeItems Koan.Text.decodeItems_eq_mapM Koan.Text.decodeMemLayout Koan.Text.decodeModule (fingerprint := "18220455673081708006")
+:::readable Koan.Text.decodeFuncItem Koan.Text.decodeExternItem Koan.Text.moduleHeader Koan.Text.decodeDialectItem Koan.Text.decodeItem Koan.Text.decodeGlobal Koan.Text.decodeItems Koan.Text.decodeItems_eq_mapM Koan.Text.decodeMemLayout Koan.Text.decodeModule (fingerprint := "14789071156087854430")
 *Definition: decoding an item and a module.* An item decodes as a function,
 as an external declaration (ADR-2026-11-09-1547), as a nested module
 (ADR-2026-11-10-1510), as an aggregate's layout (ADR-2026-11-16-1546), as a
@@ -143,7 +143,7 @@ names known dialects, and whether the module's words keep to it, is a rule
 of validation, and so is whether a dialect registers the kind of an item.
 :::
 
-:::readable Koan.Text.decodeField Koan.Text.decodeAggregate (pin := Koan.Field.decode) (pin := Koan.Aggregate.decodeNumber) (fingerprint := "11472317160882532706")
+:::readable Koan.Text.decodeField Koan.Text.decodeAggregate (pin := Koan.Field.decode) (pin := Koan.Aggregate.decodeNumber) (fingerprint := "3594145048686657438")
 *Definitions: decoding an aggregate's layout.* A field decodes as
 $`\mathrm{decode}` of its attribute says, or is an error at the attribute.
 An item of kind `aggregate` decodes when it has no parameters, no results,
@@ -155,7 +155,7 @@ at the first of the three that does not decode, and at the first field that
 does not.
 :::
 
-:::readable Koan.parse (pin := Koan.Text.lex) (pin := Koan.Text.readModule) (fingerprint := "2299644348887431769")
+:::readable Koan.parse (pin := Koan.Text.lex) (pin := Koan.Text.readModule) (fingerprint := "16854937684024547379")
 *Definition: the parser.* The parser of a dialect with a
 {ref "The-koan-specification--Text-format--Grammar"}[text] reads a text in
 three steps, and stops at the first error, with its position: it

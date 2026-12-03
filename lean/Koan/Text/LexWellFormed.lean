@@ -240,6 +240,10 @@ theorem tokens (hf : f.WellFormed) : ∀ t ∈ f.tokens, t.Writable := by
 
 end Func.WellFormed
 
+/-- Every string literal and the target keyword can be written. -/
+theorem targetTokens_writable (target : Option String) : ∀ t ∈ targetTokens target, t.Writable := by
+  cases target <;> simp [targetTokens, Tok.Writable] <;> decide
+
 /-- The tokens of a dialect set whose names are words can be written. -/
 theorem dialectsTokens_writable {ds : List Name} (h : ∀ x ∈ ds, isWord x) :
     ∀ t ∈ dialectsTokens ds, t.Writable := by
@@ -344,12 +348,13 @@ theorem Item.WellFormed.tokens : ∀ {i : Item d}, i.WellFormed → ∀ t ∈ i.
     · show isWord "extern" = true
       decide
     · exact Func.WellFormed.tokens h t (List.mem_of_mem_tail ht)
-  | .module _ _ is, h => by
+  | .module _ _ is target, h => by
     have his := Item.WellFormed.tokensList (is := is) h.2
     simp only [Item.tokens]
     split_writable
     · decide
     · exact dialectsTokens_writable h.1
+    · exact targetTokens_writable target
     · exact his
 
 /-- Every token of well-formed items can be written. -/
@@ -365,7 +370,7 @@ end
 theorem Module.WellFormed.tokens_writable {m : Module d} (h : m.WellFormed) :
     ∀ t ∈ m.tokens, t.Writable := by
   simp only [Module.tokens, List.forall_mem_append, List.forall_mem_flatMap]
-  exact ⟨⟨⟨dialectsTokens_writable h.dialects, layoutTokens_writable m.layout⟩,
+  exact ⟨⟨⟨⟨dialectsTokens_writable h.dialects, targetTokens_writable m.target⟩, layoutTokens_writable m.layout⟩,
     fun i hi => (h.items i hi).tokens⟩, h.locs.tokens⟩
 
 /-- The lexer reads the printed text of a well-formed module as its tokens. -/

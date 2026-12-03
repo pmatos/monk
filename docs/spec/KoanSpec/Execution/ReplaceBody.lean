@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7310827870981148909")
+:::moduleDocs (fingerprint := "17496902838610402198")
 :::
 
-:::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "14700138415222785493")
+:::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "11049383093511567150")
 *Definition: replacing the body of the function with a symbol.* For a
 symbol $`s` and a region $`b`, $`f[s \leftarrow b]` is the function $`f`
 with the body $`b` when the symbol of $`f` is $`s`, and $`f` unchanged
@@ -80,7 +80,7 @@ every function keeps its parameter and result types, and every external
 declaration stays.
 :::
 
-:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "12510356897461765517")
+:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "3037653537360403031")
 *Theorems: a replacement keeps the symbol table and the context of
 validation.* For every module $`M`, symbol $`s` and region $`b`, the
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]

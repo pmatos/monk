@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The canonical printer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "983722977333541307")
+:::moduleDocs (fingerprint := "14643392723568198858")
 :::
 
 :::readable Koan.Attr.print (pin := Koan.Text.quote) (pin := Koan.Text.printInt) (pin := Koan.Text.printSymbol) (fingerprint := "3349243247223217044")
@@ -113,7 +113,7 @@ returns nothing, and otherwise as ` -> ` and each result type followed by
 its attributes, separated by a comma and a space: ` -> i8 zext, i32`.
 :::
 
-:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "13031178804659629313")
+:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.printTarget Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "12784068360804627472")
 *Definition: a function, a dialect set, and items, in text.* A function at
 the indentation $`n`, with the symbol $`s` and the body $`b^*`, is written:
 
@@ -146,6 +146,8 @@ $`\mathrm{printsym}(s)`, `() {` and a line feed; then its dialect set and
 its items at the indentation $`n + 2`; then $`n` spaces, `}` and a line
 feed (ADR-2026-11-10-1510). Items at the indentation $`n` are each written,
 followed by an empty line.
+A declared target prints on its own line, using the string literal escapes.
+A blank line separates it from the layout or the first item.
 :::
 
 :::readable Koan.printLayout (pin := Koan.MemLayout.attr) (fingerprint := "13054108051526688285")
@@ -156,7 +158,7 @@ separated by `, `, then a line feed and an empty line. So
 memory 1.
 :::
 
-:::readable Koan.LocTable.print Koan.Module.print (fingerprint := "6239612890751509051")
+:::readable Koan.LocTable.print Koan.Module.print (fingerprint := "9550326205041226843")
 *Definition: the location table, and a module, in text.* The
 {ref "The-koan-specification--Abstract-syntax--Locations"}[location table]
 is written `locs {` and a line feed, then each entry $`r = \mathit{loc}`

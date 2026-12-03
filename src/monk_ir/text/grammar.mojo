@@ -238,9 +238,10 @@ struct Parser(Movable):
         self.advance()
 
     def module(mut self) raises ParseError -> SModule:
-        """`module ::= dialects? layout? item* locs`."""
+        """`module ::= dialects? target? layout? item* locs`."""
         var m = SModule()
         m.dialects = self.dialects()
+        m.target = self.target()
         m.layout = self.layout()
         while True:
             if self.is_word("locs"):
@@ -264,6 +265,21 @@ struct Parser(Movable):
                 if not self.eat(COMMA):
                     break
         return names^
+
+    def target(mut self) raises ParseError -> Optional[String]:
+        """An optional quoted target after the dialects. A kind named
+        `target` followed by an item symbol still reads as an item."""
+        if not self.is_word("target"):
+            return None
+        self.lexer.skip_blanks()
+        if self.lexer.peek() != Optional(UInt32(34)):
+            return None
+        self.advance()
+        if self.kind() != STR:
+            raise self.fail("a quoted module target")
+        var name = self.text()
+        self.advance()
+        return name^
 
     def layout(mut self) raises ParseError -> List[PosType]:
         """`layout ::= 'layout' type (',' type)*`, the data layout that
@@ -289,6 +305,8 @@ struct Parser(Movable):
             var it = item_head(self)
             if self.kind() == WORD:
                 it.dialects = self.dialects()
+                if it.kind == "module":
+                    it.target = self.target()
                 owners.append(it^)
                 lists.append(List[SItem]())
                 if self.kind() == WORD:

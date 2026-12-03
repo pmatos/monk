@@ -183,16 +183,17 @@ all with the module's one set of location references.
 -/
 
 /-- The lookup of a symbol table: its symbols, its layouts and its globals'
-memories, each as a hash table, and the references `held` of the module's
-location table. -/
+memories, each as a hash table, the references `held` of the module's
+location table, and the table's declared target. -/
 def SymbolTable.lookup (held : Std.HashSet LocRef) (t : SymbolTable d) : Lookup d :=
   let symbols := firsts (t.funcs.map fun f => (f.name, f.type))
   let layouts := firsts (t.aggregates.map fun a => (a.name, a.ref))
   let globals := firsts (t.globals.map fun g => (g.name, g.mem))
-  ⟨fun s => symbols[s]?, held.contains, fun s => layouts[s]?, fun s => globals[s]?⟩
+  ⟨fun s => symbols[s]?, held.contains, fun s => layouts[s]?, fun s => globals[s]?, t.target⟩
 
 theorem SymbolTable.lookup_agrees (keys : List LocRef) (t : SymbolTable d) :
     (t.lookup (Std.HashSet.ofList keys)).Agrees (t.context keys) where
+  target := rfl
   symbols := by
     funext s
     simp [SymbolTable.lookup, SymbolTable.context, SymbolTable.symbols, getElem?_firsts,
@@ -257,7 +258,7 @@ theorem Module.problems_eq_nil_iff (m : Module d) : m.problems = [] ↔ m.Valid 
 instance (m : Module d) : Decidable m.Valid := decidable_of_iff _ m.problems_eq_nil_iff
 
 instance (ctx : ModuleContext d) (f : Func d) : Decidable (f.Valid ctx) :=
-  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals⟩)
-    ⟨rfl, by simp, rfl, rfl⟩)
+  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.target⟩)
+    ⟨rfl, by simp, rfl, rfl, rfl⟩)
 
 end Koan

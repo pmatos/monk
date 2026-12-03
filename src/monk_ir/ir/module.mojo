@@ -305,9 +305,24 @@ struct NestedModule(Copyable, Equatable, Movable):
     var items: List[Item]
     """The module's items, in order."""
 
+    var target: Optional[String]
+    """The target declared by this module."""
+
+    def __init__(
+        out self,
+        var name: String,
+        var dialects: List[String],
+        var items: List[Item],
+    ):
+        self.name = name^
+        self.dialects = dialects^
+        self.items = items^
+        self.target = None
+
     def __init__(out self, var name: String):
         """A nested module with no dialect set and no items."""
         self.name = name^
+        self.target = None
         self.dialects = List[String]()
         self.items = List[Item]()
 
@@ -317,6 +332,8 @@ struct Module(Copyable, Equatable, Hashable, Movable):
     location table. A module is a symbol table over its own items; a nested
     module has a symbol table of its own."""
 
+    var target: Optional[String]
+    """The target declared by the root module."""
     var dialects: List[String]
     """The dialect set: the names of the dialects other than the core whose
     words the module writes, in the order the text writes them. Empty for a
@@ -335,6 +352,7 @@ struct Module(Copyable, Equatable, Hashable, Movable):
 
     def __init__(out self):
         """An empty module with an empty location table."""
+        self.target = None
         self.dialects = List[String]()
         self.layout = List[MemLayout]()
         self.items = List[Item]()
@@ -435,7 +453,8 @@ struct Module(Copyable, Equatable, Hashable, Movable):
         """Whether the two modules are the same, wherever their nested
         modules are kept in `nested`."""
         if (
-            self.dialects != other.dialects
+            self.target != other.target
+            or self.dialects != other.dialects
             or self.layout != other.layout
             or self.locs != other.locs
         ):
@@ -459,7 +478,11 @@ struct Module(Copyable, Equatable, Hashable, Movable):
                     continue
                 ref x = self.nested[am.value()]
                 ref y = other.nested[bm.value()]
-                if x.name != y.name or x.dialects != y.dialects:
+                if (
+                    x.name != y.name
+                    or x.target != y.target
+                    or x.dialects != y.dialects
+                ):
                     return False
                 todo.append((am.value(), bm.value()))
         return True
