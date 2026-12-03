@@ -1,5 +1,5 @@
 import Koan.Core.MemoryCallRefine
-import Koan.Core.Event
+import Koan.Core.ExtCallRule
 import Koan.Core.Observe
 import Koan.Execution.TraceRefine
 import Koan.Execution.TraceDiverge
@@ -9,62 +9,18 @@ import Koan.Execution.TraceLiftFrom
 /-!
 # The core's traced runs
 
-The core's events are its external calls (`Koan.Core.Event`), which the world
-answers with their results and its actions on escaped memory. Its traced
-semantics runs each op by its rule with memory, lifted onto the memories of
-the traced state: no op shows an event. An external call is not an op's
-rule: the run hands a call to a declaration to the core's external-call
-rule (`Koan.Execution.ExtCall`), which is to show the event (the human's
-ruling of 2026-11-21 on #51, Q1). That rule is defined
-(`Koan.Core.ExtCallRule`) but not yet installed: until #51's next stage
-makes it the core's, the core's external-call rule is its rule with
-memory, UB, lifted, so the core's traced semantics lifts its semantics
-with memory, and its traced runs show no act, let nothing escape, and end
-as its runs with memory, each return seen at its end
-(`Koan.Execution.TraceLift`).
-
-Two of the core's guarantees hold over its traced runs, the spec's, which
-compare no addresses at the end of a return (`Func.observedRuns`), and at
-every world, with no hypothesis beyond those they have with memory:
-
-* _refined arguments_: on arguments that refine others, a poison by any
-  value, the traced runs of every function of every core module refine its
-  traced runs on those others, the end of each return included, calls and
-  recursion included, wherever a run names the core's memories;
-* _congruence in the callee_: replacing the body of a function `@g` of a
-  valid core module with one under which `@g`, run in the new module from
-  given memories, refines `@g` in the old, refines every function of the
-  module over its traced runs, with no budget for the new `@g`: every core
-  op has finitely many outcomes.
-
-Its ops meet the obligation of the traced layer for a dialect that shows
-events (`Koan.Execution.TraceObligations`): each runs by its rule with
-memory, lifted, and is monotone with memory, and the lift onto the traced
-state keeps it; its external-call rule, UB, is monotone too. They also meet
-the hypothesis of that layer's divergence (`Koan.Execution.TraceFinite`):
-each has finitely many outcomes with memory, so finitely many given the
-world's answers, and an external call has one, UB.
-
-So both are proved by the traced layer's own theorems for a dialect that
-shows events: refined arguments by `Koan.Execution.TraceDiverge`, a proof
-that stays once the core shows events and its traced semantics is no longer
-this lift, and congruence in the callee by
-`Koan.Execution.TraceReplaceDiverge`. Congruence in the callee keeps its
-hypothesis with memory: since the core's traced semantics is the lift, a run
-from a traced state ends as the run from its memories, so that hypothesis
-gives the traced one (`Koan.Execution.TraceLiftFrom`). That step needs the
-lift: once a run can make an external call, its traced semantics no longer
-lifts its semantics with memory, and the bridge no longer applies; the
-hypothesis is then over traced runs from every traced state (the human's
-ruling of 2026-11-21 on #51, Q3).
+Ordinary ops lift their rules with memory. A call to a declaration runs
+`Core.traceExtCall`: the world sees the call and its reachable allocations,
+then supplies its reply and memory actions. Refinement uses the run's names
+for memories to compare the two lists of escaped allocations at each call.
+A guard selects a matching source path on which those lists agree in order.
+Replacing a callee compares its old and new traced runs on identical
+arguments and identical traced states, including what escaped before entry.
 -/
 
 namespace Koan
 
-/-- The core's traced semantics: its events are external calls, which the
-world answers with their results and its actions on escaped memory, and
-each op runs by its rule with memory, on the memories of the traced state,
-showing no event. -/
+/-- The core lifts ordinary ops and runs external calls in the world. -/
 instance Core.instDialectTrace : DialectTrace CoreDialect where
   Event := Core.Event
   Answer := Core.Reply × List WorldAct
@@ -74,17 +30,14 @@ instance Core.instDialectTrace : DialectTrace CoreDialect where
     { denote op args := TraceM.liftMem (DialectDenote.denote op args)
       exit op args := TraceM.liftMem (DialectDenote.exit op args)
       pick op ok args := TraceM.liftMem (DialectDenote.pick op ok args)
-      extCall g args rs := TraceM.liftMem
-        (DialectExtCall.extCall (m := StateT (Memory.Memories _ (unitsOf lay)) SetM) g args rs) }
+      extCall := Core.traceExtCall ρ }
 
-/-- The core's traced semantics lifts its semantics with memory: no op shows
-an event. -/
-instance Core.liftsMem : LiftsMem CoreDialect :=
-  ⟨fun lay ρ L => by
-    letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
-    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
-    exact ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩,
-   fun _ _ _ => fun _ _ _ => rfl⟩
+/-- Two calls give allocations the same handles after reaching from the
+arguments and earlier escapes. Handles are positions, so order matters. -/
+def ExtAgree.escaped {d : Dialect} [TyDenote d.Ty] [TyRefinement d.Ty] [TyPointers d.Ty]
+    {N : Type} [DecidableEq N] {w : N → Nat} (names : Nat → N) :
+    CallInputRel d (TraceState N w) := fun args s args' s' =>
+  (s.escapeCall names (HasPtrs.ptrs args)).escaped = (s'.escapeCall names (HasPtrs.ptrs args')).escaped
 
 /-- The world's default answer to a core event: no results and no actions. -/
 instance Core.instInhabitedAnswer : Inhabited (DialectTrace.Answer CoreDialect) := ⟨([], [])⟩
@@ -100,92 +53,89 @@ the core's memories: no op shows an event. -/
 theorem opLiftsMem (op : Op) : OpLiftsMem (d := CoreDialect) lay ρ L op :=
   fun _ => ⟨rfl, rfl, fun _ => rfl⟩
 
-/-- Every core function's ops that run by their own rule are monotone in the
-core's traced semantics, wherever a run names the core's memories: each
-runs by its rule with memory, lifted, and is monotone with memory, and the
-lift onto the traced state keeps it. -/
+/-- Ordinary ops inherit monotonicity from memory. At a declaration the
+guard supplies equal escaped lists for the call being compared. -/
 theorem traceOpsMonotone (g : Func CoreDialect) :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
-    g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay)) :=
-  Func.TraceOpsMonotone.ofLift lay ρ L (opLiftsMem lay ρ L) (fun _ _ _ => rfl)
-    fun _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
-      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩
+    g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay))
+      (ExtAgree.escaped (d := CoreDialect) ρ) :=
+  Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
+    (fun g _ rs _ _ ha _ _ hs hesc =>
+      traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
+      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩)
 
-/-- Every core op that runs by its own rule has finitely many outcomes in
-the core's traced semantics, given the world's answers, wherever a run names
-the core's memories: each runs by its rule with memory, lifted, and has
-finitely many outcomes with memory, and the lift onto the traced state
-keeps it. -/
+/-- At fixed world answers every op, including a declaration call, has
+finitely many outcomes. -/
 theorem opsTraceFinite :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     OpsTraceFinite CoreDialect (DialectTrace.Event CoreDialect) (DialectTrace.Answer CoreDialect)
       (TraceState N (unitsOf lay)) :=
-  OpsTraceFinite.ofLift lay ρ L (opLiftsMem lay ρ L) (fun _ _ _ => rfl) (opsFinite lay ρ L)
+  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (traceExtCall_finite ρ) (opsFinite lay ρ L)
 
-/-- Refined arguments over traced runs: on arguments that refine others, a
-poison by any value, the spec's traced runs of every function of every core
-module refine its traced runs on those others, the end of each return
-included, calls and recursion included, wherever a run names the core's
-memories. It is proved by the traced layer's own theorem for a dialect
-that shows events: the core's ops are monotone in the traced layer and have
-finitely many outcomes given the world's answers. -/
+/-- Refined arguments give refining observable runs when the entry guard
+can keep the two calls' escaped lists equal at each declaration. -/
 theorem trace_args_isRefinedBy (M : Module CoreDialect) (f : Func CoreDialect)
-    {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a') :
+    {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
+    (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
+      let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
+      f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M M
+        a.toDVals s a'.toDVals s) :
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
-  Func.traceRuns_isRefinedBy_of_args lay ρ L μ _ Ty.isRefinedBy_trans (opsTraceFinite lay ρ L)
-    (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f) h
+  Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ _ Ty.isRefinedBy_trans
+    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L (opsTraceFinite lay ρ L)
+      (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f)
+      h (TraceState.isRefinedBy_refl _) entry)
 
-/-- Refined arguments over traced runs, at every world: on arguments that
-refine others, each outcome that the spec's traced runs of a function of a
-core module show at a world on those others is allowed by an outcome of its
-traced runs on the first, which shows the same answers. -/
+/-- The guarded refined-argument theorem at every world. -/
 theorem trace_args_isRefinedBy_world (M : Module CoreDialect) (f : Func CoreDialect)
-    {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a') :
+    {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
+    (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
+      let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
+      f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M M
+        a.toDVals s a'.toDVals s) :
     ∀ w t, (traceObservable (f.observedRuns lay ρ L μ M a')).atWorld w t →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t :=
-  TBehaviour.isRefinedBy_iff_world.1 (trace_args_isRefinedBy lay ρ L μ M f h)
+  TBehaviour.isRefinedBy_iff_world.1 (trace_args_isRefinedBy lay ρ L μ M f h entry)
 
-/-- Congruence in the callee over traced runs: replacing the body of a
-function `@g` of a valid core module with one under which `@g`, run in the
-new module from given memories, refines `@g` in the old, refines every
-function of the module over the spec's traced runs, calls and recursion
-included, wherever a run names the core's memories. It asks for no budget,
-whatever the parameter types of `@g` and whatever its new body does to the
-memories: every core op has finitely many outcomes. It is proved by the
-traced layer's own theorem for a dialect that shows events, its hypothesis
-with memory taken to the traced one by the lift. -/
-theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) {g : Func CoreDialect}
-    (hg : g ∈ M.funcs) (b : Region CoreDialect)
-    (h : letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L;
-      g.memRunsFrom (Mem := N) (unit := unitsOf lay) M ⊑
-        (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
-          (M.replaceBody g.name b))
-    (hf : f ∈ M.funcs) :
+/-- Replacing a callee preserves guarded callers when the new callee refines
+the old at each identical argument vector and traced state. -/
+theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid)
+    {g : Func CoreDialect} (hg : g ∈ M.funcs) (b : Region CoreDialect)
+    (h : g.traceRunsFrom lay ρ L M ⊑
+      (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
+    (hf : f ∈ M.funcs)
+    (entries : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
+      ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
+        let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
+        f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M
+          (M.replaceBody g.name b) a.toDVals s a.toDVals s
+          (fun callee v t v' t' => callee.GuardedEntry (DialectTrace.Acts CoreDialect)
+            (ExtAgree.escaped (d := CoreDialect) ρ) M M v t v' t')) :
     f.observedRuns lay ρ L μ M ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ (M.replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ (opsTraceFinite lay ρ L)
     (fun g _ => traceOpsMonotone lay ρ L g) Ty.isRefinedBy_refl Ty.isRefinedBy_trans
-    Event.isRefinedBy_trans hM.symbolsUnique hg b
-    (fun p => Func.traceRunsFrom_isRefinedBy_of_memRunsFrom lay ρ L (h (p.1, p.2.mem))) hf
+    Event.isRefinedBy_trans hM.symbolsUnique hg b h hf entries
 
-/-- Congruence in the callee over traced runs, at every world: under the
-hypotheses of congruence in the callee from given memories, on every
-argument vector, each outcome that the new function's traced runs show at a
-world is allowed by an outcome of the old function's, which shows the same
-answers. -/
-theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid) {g : Func CoreDialect}
-    (hg : g ∈ M.funcs) (b : Region CoreDialect)
-    (h : letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L;
-      g.memRunsFrom (Mem := N) (unit := unitsOf lay) M ⊑
-        (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
-          (M.replaceBody g.name b))
-    (hf : f ∈ M.funcs) :
-    ∀ a w t, (traceObservable ((f.replaceBody g.name b).observedRuns lay ρ L μ
-        (M.replaceBody g.name b) a)).atWorld w t →
-      ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t :=
+/-- The guarded replacement theorem at every world. -/
+theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid)
+    {g : Func CoreDialect} (hg : g ∈ M.funcs) (b : Region CoreDialect)
+    (h : g.traceRunsFrom lay ρ L M ⊑
+      (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
+    (hf : f ∈ M.funcs)
+    (entries : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
+      ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
+        let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
+        f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M
+          (M.replaceBody g.name b) a.toDVals s a.toDVals s
+          (fun callee v t v' t' => callee.GuardedEntry (DialectTrace.Acts CoreDialect)
+            (ExtAgree.escaped (d := CoreDialect) ρ) M M v t v' t')) :
+    ∀ a w t', (traceObservable ((f.replaceBody g.name b).observedRuns lay ρ L μ
+        (M.replaceBody g.name b) a)).atWorld w t' →
+      ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t' :=
   FuncTraceRuns.isRefinedBy_iff_world.1
-    (trace_replaceBody_isRefinedBy_of_from lay ρ L μ hM hg b h hf)
+    (trace_replaceBody_isRefinedBy_of_from lay ρ L μ hM hg b h hf entries)
 
 end Core
 

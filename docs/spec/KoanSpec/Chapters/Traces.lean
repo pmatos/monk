@@ -137,6 +137,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.ExtCallRule "The core's traced external-call rule" KoanSpec.Core.ExtCallRule (level := 1)}
 
+{includeReadable "." Koan.Gpu.TraceExtCall "External calls of the core and GPU" KoanSpec.Gpu.TraceExtCall (level := 1)}
+
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first external call" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}

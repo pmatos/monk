@@ -16,18 +16,20 @@ ops and proves that refined arguments allow each return, each UB and each
 path out of fuel at its budget (`lean/Koan/Execution/TraceObligations.lean`
 to `TraceArgs.lean`), and, when its ops have finitely many outcomes given
 the world's answers, divergence too, so refined arguments in full
-(`TraceSteps.lean` to `TraceDiverge.lean`); the core and CoreGpu prove
-theirs that way. For congruence in the callee over the traced runs of such
+(`TraceSteps.lean` to `TraceDiverge.lean`) under unconditional op
+monotonicity. The core and CoreGpu use the guarded theorem from a traced
+state (`Func.traceRunsFrom_isRefinedBy_of_args`), then observe the end
+of each return. For congruence in the callee over the traced runs of such
 a dialect, the spec proves that replacing a callee's body by one that
 refines it makes the new module run each call as the old one does, and
 that each return and each UB of a caller in a module that does is allowed
 by the old (`TraceAhead.lean` to `TraceReplace.lean`), and, when its ops
 have finitely many outcomes given the world's answers, that each divergence
 is too, so congruence in the callee in full (`TraceBranch.lean` to
-`TraceReplaceDiverge.lean`). The core's and CoreGpu's refined arguments
-and congruence in the callee are proved by those engines
-(`TraceLiftFrom.lean` bridges the hypothesis with memory while their
-traced semantics lifts their semantics with memory, `LiftsMem`).
+`TraceReplaceDiverge.lean`). For the core and CoreGpu the guard pairs each external
+call with a source call that preserves the ordered list of escaped
+allocations. Congruence compares the two bodies from identical arguments
+and traced states.
 
 ## Refinement over traced runs
 
@@ -42,12 +44,10 @@ semantics-m1-trace.md.
   (`Core.instDialectTrace`, #51): its events are external calls
   (`Core.Event`), and each op runs by its rule with memory, lifted
   (`OpLiftsMem`), since under the human's ruling of 2026-11-21 an external
-  call runs by a rule of its own, not an op's. So the core's ops meet the
-  traced obligation and the hypothesis of divergence from their
-  monotonicity and finiteness with memory (`OpTraceMonotone.ofLift`,
-  `OpsTraceFinite.ofLift`). CoreGpu's is the sum of the core's and
-  `gpu`'s (`Dialect.sum.instDialectTrace`), which lifts its semantics with
-  memory when both sides do (`Dialect.sum.liftsMem`). Rejected: keep
+  call runs by a rule of its own, not an op's. The core's ordinary ops inherit monotonicity and finiteness
+  from memory. Declaration calls show an event and apply the world's
+  reply. The sum embeds that core event and the returned values since the
+  GPU dialect adds no types (`Gpu.extCall_iff`). Rejected: keep
   `DialectTrace.ofMem` for the core, whose events are none, so a run of the
   core could never show an external call.
 - **From memory to the end of a return.** Returned values that refine
@@ -58,24 +58,22 @@ semantics-m1-trace.md.
   the memories each run ends with included, gives refinement of its traced runs
   (`Func.traceRuns_isRefinedBy_of_from`), and refined arguments and
   congruence in the callee from given memories hold over its traced runs
-  and at every world (`Koan.Execution.TraceRefine`). The core and CoreGpu
-  state both over the spec's traced runs (`Func.observedRuns`), with no
-  hypothesis beyond those they have with memory. Rejected: keep the core's
+  and at every world (`Koan.Execution.TraceRefine`). For the core and CoreGpu,
+  every return and every UB other than the external-call stand-in has a
+  matching traced path with no acts (`Func.traceObservable_of_internalMemEnd`). Rejected: keep the core's
   guarantees over its runs with memory alone until the traced layer's own
   theorems exist, so the spec's traced runs would have none meanwhile.
 - **A dialect with events.** Its refined arguments and congruence in the
   callee are the traced layer's own theorems (pmatos/funk#233, stages 3b and 3c),
-  which prove the core's and CoreGpu's statements, unchanged. Refined
-  arguments needs nothing of the lift, so its proof stays once the core
-  shows events; congruence in the callee takes its hypothesis with memory
-  through the lift (below). Divergence needs one source trace at every
+  specialized in the core and CoreGpu to a guard that pairs the ordered
+  escaped lists and a callee hypothesis over traced states. Divergence needs one source trace at every
   budget. An op with infinitely many outcomes `c` can show, on a poison argument, an event
   that differs with each `c` and is refined by the target's, then take `c`
   silent steps and return. The target then falls silent after its event,
   and no source outcome allows it. So the generic theorems of stages 3b
   and 3c take a hypothesis: each op has finitely many outcomes given the
   world's answers, as congruence with memory takes `OpsFinite`. The core's
-  and CoreGpu's statements take no hypothesis: both meet it
+  and CoreGpu's statements discharge that finiteness hypothesis
   (`Core.opsTraceFinite`, `Gpu.opsTraceFinite`). The human ruled this on
   2026-11-20, on pmatos/funk#233. Rejected: change how stage 1 judges divergence
   (`traceObservable`), a definition already merged.
@@ -108,10 +106,9 @@ semantics-m1-trace.md.
   (`Core.traceOpsMonotone`, `Gpu.traceOpsMonotone`). Rejected: escaped
   lists related only by the renaming of allocations, which refined
   arguments do not need: both runs allocate the same ids, in step.
-- **The core's external-call rule, on its own.** The core's traced
-  external-call rule (`Core.traceExtCall`, defined but not yet the core's
-  rule) meets the obligation only under a condition: on arguments and
-  traced states that refine others, it is monotone when the two calls
+- **The core's external-call rule, on its own.** On arguments and traced states
+  that refine others, the core's rule (`Core.traceExtCall`) is monotone
+  when the two calls
   leave equal escaped lists, the same allocations in the same order
   (`Core.traceExtCall_isRefinedBy`), and not otherwise (Q4, Q6). It has an
   outcome from every traced state, gives values of the call's result
@@ -121,8 +118,9 @@ semantics-m1-trace.md.
   places the successful entries in a guard. The refinement theorem for
   two modules uses an agreeing call to establish a matching step, then
   selects a matching successor inside the guard. The same choice is made
-  at every configuration of an infinite branch. Specializing to one module gives guarded
-  refined arguments. Installing the core rule is #51's stage 3b-2b-3.
+  at every configuration of an infinite branch. Both the core and CoreGpu
+  instantiate this guard with `ExtAgree.escaped` using the run's names
+  for the memories of pointer arguments.
 - **Refined arguments run in step.** On arguments that refine others, a
   function's traced runs and its runs on those others run the same ops at
   the same budget, with the same steps left after each return. So each
@@ -185,17 +183,11 @@ semantics-m1-trace.md.
   at every budget, which cutting a callee down to a smaller budget breaks:
   each cut can cost `W` steps of fuel for each of the callee's steps, so the
   deadlines would grow at every move.
-- **The core's hypothesis, taken to traces.** The core and CoreGpu keep
-  their hypothesis of congruence in the callee with memory: `@g`, run from
-  given memories, refines the old `@g`. Their traced semantics lifts their
-  semantics with memory (`LiftsMem`): no op shows an event, and no run
-  makes an external call yet. So a traced run from a traced state shows no
-  act and ends as the run from its memories, each return keeping what that
-  state lets escape. That takes the hypothesis to the traced one from every
-  traced state (`Func.traceRunsFrom_isRefinedBy_of_memRunsFrom`), which the
-  traced layer's own theorem asks. Once a run can make an external call
-  (#51), the core's traced semantics no longer lifts its semantics with
-  memory, the bridge no longer applies, and the hypothesis is over traced
-  runs from every traced state, as the human ruled on 2026-11-21, on #51.
-  Rejected: restate it over traced runs before then, which changes the
-  statement of a pmatos/funk#384 guarantee.
+- **The core's hypothesis over traced runs.** Each callee entry can already
+  have escaped memory. Compare the new body with the old on the same
+  arguments from every traced state, including those escapes. The caller's
+  entry guard supplies ordered escape agreement along the chosen paths
+  and a guard for the old body at each replaced call. This is the human's
+  ruling of 2026-11-21 and 2026-11-22 on #51 (Q3–Q6). Rejected: a
+  hypothesis over memory runs alone, which cannot observe the callee's
+  interactions with the world.

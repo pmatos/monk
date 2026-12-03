@@ -298,6 +298,7 @@ import KoanSpec.Execution.TraceLift
 import KoanSpec.Execution.TraceRefine
 import KoanSpec.Execution.TraceObligations
 import KoanSpec.Execution.TraceObligationLaws
+import KoanSpec.Execution.TraceMemPaths
 import KoanSpec.Execution.TracePaths
 import KoanSpec.Execution.TraceStepWays
 import KoanSpec.Execution.TraceStepPaths
@@ -373,6 +374,7 @@ import KoanSpec.Gpu.WorkGroup
 import KoanSpec.Gpu.Runs
 import KoanSpec.Gpu.AddressLaws
 import KoanSpec.Gpu.Modes
+import KoanSpec.Gpu.TraceExtCall
 import KoanSpec.Gpu.Trace
 import KoanSpec.Gpu.EndModes
 import KoanSpec.Sum.RunLaws

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Ops of finitely many outcomes, given the world's answers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15029261761476163274")
+:::moduleDocs (fingerprint := "7268558929268674275")
 :::
 
 :::readable Koan.Act.Agrees Koan.Act.Agrees.of_prefix Koan.Act.agrees_append Koan.Act.Agrees.of_isRefinedPrefix (fingerprint := "2622790414986581090")
@@ -70,12 +70,9 @@ external call shows exactly one step, and ops and external calls with
 finitely many outcomes by the dialect's rules have finitely many there.
 :::
 
-:::readable Koan.OpsTraceFinite.ofLift Koan.OpsTraceFinite.ofMem (fingerprint := "11041702521009592402")
-*Theorem: ops that lift their rule have finitely many outcomes.* In a
-dialect whose ops each lift their rule with memory, and whose external-call
-rule is its rule with memory, UB, lifted, ops of finitely many outcomes
-with memory have finitely many in the traced layer, given the world's
-answers: the lift shows nothing and keeps what escaped, and UB is one
-outcome. In
-particular, in the traced semantics of a dialect whose ops show no event.
+:::readable Koan.OpsTraceFinite.ofOpLift Koan.OpsTraceFinite.ofLift Koan.OpsTraceFinite.ofMem (fingerprint := "8709140903512335999")
+*Finite branching.* When ordinary ops lift finite memory rules, their
+outcomes remain finite. The external-call rule supplies its own proof
+at fixed world answers. A dialect that lifts the external rule as well
+discharges this condition with its single UB outcome.
 :::

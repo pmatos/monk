@@ -1,6 +1,7 @@
 import Koan.Gpu.Modes
 import Koan.Gpu.Trace
 import Koan.Execution.MemoryEndModes
+import Koan.Execution.TraceMemPaths
 
 /-!
 # The modes of the core and `gpu` that see the end of a return
@@ -19,9 +20,10 @@ is the memory `n` of the run.
 Within its budget, exhaustive mode gives exactly the outcomes of the run
 with memory, each return seen at its end; scripted and sampled modes give
 one of them, and so does the walk that tries a few NaNs, all of them when
-no path made a NaN choice. Neither the core nor `gpu` shows an event yet,
-so a return or UB that a mode reports is an outcome of the spec's traced
-runs of the function (`Func.observedRuns`), with an empty trace.
+no path made a NaN choice. Every return and every UB other
+than the memory layer's external-call stand-in has a matching path in the
+spec's traced runs (`Func.observedRuns`) with an empty trace. Such a path
+finishes before it reaches any call to a declaration.
 -/
 
 namespace Koan.Gpu
@@ -132,15 +134,16 @@ theorem sampledEnd_memOutcomes {γ : Type} (draw : (w : Nat) → γ → BitVec w
   rw [Nat.zero_add] at h
   exact scriptedEnd_memOutcomes _ M f args fuel _ h ho
 
-/-- A return or UB of the run with memory at some fuel budget, each return
-seen at its end, is an outcome of the spec's traced runs of the function,
-with an empty trace: neither the core nor `gpu` shows an event. -/
+/-- Each return and each UB other than the external-call stand-in that a
+memory path reaches at some fuel budget is an outcome of the spec's traced
+runs of the function, with an empty trace and the same end at a return. -/
 theorem observedRuns_of_memEnd (M : Module CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) {fuel : Nat} {o : Outcome (RunEnd M)}
-    (ho : o ≠ .fuelExhausted)
+    (ho : o ≠ .fuelExhausted) (hinternal : o ≠ .ub extCallUB)
     (h : Run.outcomes (f.memEndRuns M.layout.entry memName M.runItems id AddrRule.ignore M args
       fuel) o) :
     traceObservable (f.observedRuns M.layout.entry memName M.runItems id M args) (.ofOutcome o) :=
-  Func.traceObservable_of_memEnd M.layout.entry memName M.runItems id AddrRule.ignore M f args ho h
+  Func.traceObservable_of_internalMemEnd M.layout.entry memName M.runItems
+    (opLiftsMem M.layout.entry memName M.runItems) id AddrRule.ignore M f args ho hinternal h
 
 end Koan.Gpu

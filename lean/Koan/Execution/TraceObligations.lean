@@ -27,8 +27,7 @@ A call to an external declaration runs by the dialect's external-call rule
 types of each call that goes to it, on arguments that refine others and
 from traced states that refine others, where the two calls _agree_, each
 way it may end is allowed by a way it may end on those others. The
-agreement is the obligation's own condition: once #51's stage 3b-2b-3
-installs the core's rule, the core's external calls are monotone only
+agreement is the obligation's own condition. The core's external calls are monotone only
 where both let escape the same allocations, in the same order (the
 human's rulings of 2026-11-21 and 2026-11-22 on #51, Q4 and Q6). By
 default the calls always agree. A rule that is UB, as in a dialect whose
