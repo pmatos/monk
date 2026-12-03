@@ -115,17 +115,19 @@ class OutOfStack:
 class Returned(tuple):
     """The values that native code returned and, as it reports them with
     `--memory`, each global of the module (`native_ends.Global`). A plain
-    tuple of values reports no global."""
+    tuple of values reports no global. The executable supplies function bases
+    if the reference observes a function."""
 
     memory: tuple = ()
 
-    def __new__(cls, values=(), memory=()):
+    def __new__(cls, values=(), memory=(), executable=None):
         r = super().__new__(cls, values)
         r.memory = tuple(memory)
+        r.executable = executable
         return r
 
     def with_values(self, values) -> "Returned":
-        return Returned(values, self.memory)
+        return Returned(values, self.memory, self.executable)
 
 
 def show_values(values) -> str:
@@ -153,7 +155,20 @@ def is_value(spelling: str, ty: str) -> bool:
     return -bound <= int(spelling) < bound
 
 
-def refines(ref: Outcome, native, types) -> Judgement:
+def native_allocations(native, outcomes) -> tuple | str:
+    """The native allocations needed by these returns, or a tool failure."""
+    globals_ = native.memory if isinstance(native, Returned) else ()
+    if any(
+        a.kind == "function" and a.live for o in outcomes for a in o.end.memory or ()
+    ):
+        if not isinstance(native, Returned) or native.executable is None:
+            return "no executable supplies native function bases"
+        functions = native.executable.functions
+        return functions if isinstance(functions, str) else globals_ + functions
+    return globals_
+
+
+def refines(ref: Outcome, native, types, *, allocations=None) -> Judgement:
     """Judges a differential test.
 
     `native` is the list of values that native code returns, or a string
@@ -163,7 +178,7 @@ def refines(ref: Outcome, native, types) -> Judgement:
     event and nothing escaped: a module that `monk build` builds calls
     nothing outside it, and a function's stack allocations are freed when
     it returns. A pointer result is an address, which `native_ends`
-    relates to a global through koan-ref's offset.
+    relates to a native allocation through koan-ref's offset.
     """
     if ref.kind == UB:
         return Judgement(INVALID, "UB allows any result, so the test proves nothing")
@@ -202,8 +217,11 @@ def refines(ref: Outcome, native, types) -> Judgement:
         elif got != want:
             return Judgement(FAILED, f"value {i} is {got}, not {want}")
         seen.append(got)
-    memory = native.memory if isinstance(native, Returned) else ()
-    found = native_ends.refined(ref.end, ref.values, memory, seen, types)
+    if allocations is None:
+        allocations = native_allocations(native, (ref,))
+    if isinstance(allocations, str):
+        return Judgement(FAILED, allocations)
+    found = native_ends.refined(ref.end, ref.values, allocations, seen, types)
     if found is None:
         return Judgement(PASSED)
     why, invalid = found

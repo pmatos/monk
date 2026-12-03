@@ -22,7 +22,7 @@ class ProcessRuns(Runs):
         koan_ref: str,
         path: Path,
         test: Test,
-        exe: Path | str,
+        exe: tools.Executable | str,
         bits: int | None = None,
     ):
         self.koan_ref = koan_ref
@@ -30,7 +30,7 @@ class ProcessRuns(Runs):
         self.test = test
         self.exe = exe
         self.bits = bits
-        self.unavailable = None if isinstance(exe, Path) else exe
+        self.unavailable = exe if isinstance(exe, str) else None
 
     def _reference(self, args: tuple[str, ...], *options: str) -> tools.Ran:
         return tools.run(
@@ -65,5 +65,5 @@ class ProcessRuns(Runs):
         return tools.path(self._reference(args, "--seed", str(seed)), world=True)
 
     def native(self, args: tuple[str, ...]):
-        ran = tools.run_native([str(self.exe), "--memory", self.test.func, *args])
-        return tools.native_values(ran, memory=True)
+        ran = tools.run_native([str(self.exe.path), "--memory", self.test.func, *args])
+        return tools.native_values(ran, memory=True, executable=self.exe)
