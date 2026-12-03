@@ -54,6 +54,7 @@ from monk_x86_64.lower.lowering import lowering
 from monk_x86_64.lower.looping import looping
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import ScriptedCalls, variadic_prefixes
 from monk_x86_64.lower.stack import Function, Need, needs
 from monk_x86_64.width import class_of
 
@@ -94,7 +95,9 @@ def funcs(m: Module) -> List[Func]:
     return out^
 
 
-def module(m: Module) raises List[Diagnostic] -> Lowered:
+def module(
+    m: Module, scripted: Bool = False
+) raises List[Diagnostic] -> Lowered:
     """The assembly of every function of `m`, followed by each runtime
     helper whose routine a function calls, or raises a diagnostic for each
     part that the backend cannot lower. `m` must be valid."""
@@ -109,9 +112,12 @@ def module(m: Module) raises List[Diagnostic] -> Lowered:
             callees[all[i].name] = i
     var shared = ArcPointer(callees^)
     var places = ArcPointer(Places.of(m))
+    var prefixes: Optional[ArcPointer[Dict[String, Int]]] = None
+    if scripted:
+        prefixes = ArcPointer(variadic_prefixes(m))
     asm.directive(".text")
     for i in range(len(all)):
-        var lowered = func(i, all[i], shared, m.layout, places, out)
+        var lowered = func(i, all[i], shared, m.layout, places, out, prefixes)
         if lowered:
             var l = lowered.take()
             asm.raw(l.code)
@@ -133,6 +139,7 @@ def func(
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
+    prefixes: Optional[ArcPointer[Dict[String, Int]]] = None,
 ) -> Optional[FuncCode]:
     """The code of the `i`-th function, `f`, and the size of its frame, or
     `None` when it has a part that the backend cannot lower, which goes to
@@ -149,6 +156,9 @@ def func(
         return None
     var stack = Function()
     stack.frame = frame.size()
+    var scripted: Optional[ScriptedCalls] = None
+    if prefixes:
+        scripted = ScriptedCalls(f, prefixes.value())
     var cx = Cx(
         i,
         frame^,
@@ -158,6 +168,7 @@ def func(
         layout.copy(),
         places,
         looping(f),
+        scripted^,
     )
     for b in f.body.blocks:
         if b.label not in cx.params:

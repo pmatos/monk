@@ -65,12 +65,15 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if area:
         args.insert(0, Arg(area.value().address, Class.Int))
         layout.pass_area(cx.asm, area.value())
+    var index = cx.callees[].get(name)
     var outgoing: UInt64
     try:
-        outgoing = abi.call(cx.asm, name, args)
+        var sym = abi.symbol(name)
+        if cx.scripted and not index:
+            sym = cx.scripted.value().symbol(name, op.operands)
+        outgoing = abi.call_symbol(cx.asm, sym, args)
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)
-    var index = cx.callees[].get(name)
     if index:
         cx.stack.calls.append((index.value(), outgoing))
