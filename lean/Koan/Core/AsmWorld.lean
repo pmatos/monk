@@ -57,13 +57,22 @@ theorem asmView_mem (ms : MemSet Nat) (s : TraceState N w) (args : List (DVal Co
     (asmView μ ms s args).mem = s.mem :=
   (asmReach_mem μ ms _ 0).trans (TraceState.escapePtrs_mem μ _ s)
 
+/-- A permitted destination must contain a mutable unit. An allocation
+made by this answer was live when made, even if a later action freed it. -/
+def asmWritable (writes : MemSet Nat) (mem : Memories N w) (allocatedHere : Bool)
+    (p : N × AllocId) : Bool :=
+  asmMayAccess μ writes p.1 && ((mem.mem p.1).blocks[p.2]?).any fun b =>
+    (allocatedHere || b.live) && !b.const && !b.units.isEmpty
+
 /-- Assembly contributes its pointer operands to the persistent escape list
-when it can expose them in an event or write them into escaped memory. -/
-def asmEscapes (effects : Effects Nat) (s : TraceState N w) : Bool :=
+when it can expose them in an event or can write a live, writable escaped
+allocation at some point in its response. The entry view's temporary
+operand handles cannot bootstrap their own escape. -/
+def asmEscapes (effects : Effects Nat) (start after : TraceState N w) (fresh : List (N × AllocId)) : Bool :=
   effects.observable || match effects.writes with
-    | .every => true
     | .these [] => false
-    | ms => s.escaped.any fun p => asmMayAccess μ ms p.1
+    | writes => start.escaped.any (asmWritable μ writes start.mem false) ||
+        fresh.any (asmWritable μ writes after.mem true)
 
 /-- The contents assembly may read, labelled by public handle for an event. -/
 def asmReadHandles (effects : Effects Nat) (s : TraceState N w) : List (Nat × List WUnit) :=
@@ -100,8 +109,8 @@ structure AsmKey (N : Type) where
 def AsmKey.Agrees (k l : AsmKey N) : Prop :=
   k.block = l.block ∧ k.results = l.results ∧ k.args = l.args ∧ k.reads.Perm l.reads
 
-/-- A raw pointer in a key keeps its program identity while its allocation
-is live. Observing a dangling pointer produces poison. -/
+/-- A pointer fragment in readable memory keeps its allocation identity
+while live. Observing a dangling stored fragment produces poison. -/
 def asmKeyUnit (s : TraceState N w) {u : Nat} : MemUnit u → WUnit
   | .bits b => .bits b.toNat
   | .poison => .poison
@@ -110,6 +119,9 @@ def asmKeyUnit (s : TraceState N w) {u : Nat} : MemUnit u → WUnit
     | some q => .frag n q.prov q.offset i
     | none => .poison
 
+/-- The key keeps each actual typed operand. A defined dangling pointer
+and a poison pointer have different result-poison obligations. Keeping a
+dangling operand in the key does not grant access to its dead allocation. -/
 def asmKey (b : AsmBlock) (rs : List Ty) (args : List (DVal CoreDialect))
     (view : TraceState N w) : AsmKey N :=
   let reads := view.escaped.filterMap fun (x, a) => do
@@ -117,19 +129,19 @@ def asmKey (b : AsmBlock) (rs : List Ty) (args : List (DVal CoreDialect))
     let block ← (view.mem.mem x).blocks[a]?
     guard block.live
     return (⟨x, a, block.units.map (asmKeyUnit μ view)⟩ : AsmRead N)
-  ⟨b, rs, HasPtrs.map (Renaming.ptr μ view.mem (fun _ a => some a)) args, reads⟩
+  ⟨b, rs, args, reads⟩
 
 /-- A write needs permission for its destination. Both allocation and free
 need allocation permission. The ordinary world action also checks liveness,
 bounds, heap ownership, constness and the handles in pointer fragments. -/
+def asmActionPermitted (effects : Effects Nat) (s : TraceState N w) : WorldAct → Bool
+  | .alloc n .. => asmMayAccess μ effects.allocates (μ n)
+  | .free h => (s.escaped[h]?).any fun p => asmMayAccess μ effects.allocates p.1
+  | .store h .. => (s.escaped[h]?).any fun p => asmMayAccess μ effects.writes p.1
+
 def applyAsmAction (effects : Effects Nat) (s : TraceState N w) (a : WorldAct) :
-    Option (TraceState N w) := do
-  let allowed ← match a with
-    | .alloc n .. => some (asmMayAccess μ effects.allocates (μ n))
-    | .free h => (s.escaped[h]?).map fun p => asmMayAccess μ effects.allocates p.1
-    | .store h .. => (s.escaped[h]?).map fun p => asmMayAccess μ effects.writes p.1
-  guard allowed
-  a.apply μ s
+    Option (TraceState N w) :=
+  if asmActionPermitted μ effects s a then a.apply μ s else none
 
 def asmPoisoned : DVal CoreDialect → Bool
   | ⟨.int _, .poison⟩ | ⟨.float _ _, .poison⟩ | ⟨.ptr _, .poison⟩ => true
@@ -145,8 +157,9 @@ def finishAsm (b : AsmBlock) (rs : List Ty) (args : List (DVal CoreDialect))
   let values ← readReply μ after rs reply
   guard (if args.any asmPoisoned then values.all asmPoisoned else
     b.decl.effects.mayPoison || !values.any asmPoisoned)
-  let persistent := s.escaped ++ after.escaped.drop view.escaped.length
-  let escaped := if asmEscapes μ b.decl.effects { after with escaped := persistent } then
+  let fresh := after.escaped.drop view.escaped.length
+  let persistent := s.escaped ++ fresh
+  let escaped := if asmEscapes μ b.decl.effects s after fresh then
     after.escaped else persistent
   return (values, {after with escaped})
 

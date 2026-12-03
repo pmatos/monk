@@ -50,9 +50,10 @@ structure AsmAnswer where
 variable {N : Type} [DecidableEq N] {w : N → Nat} (μ : Nat → N)
 
 /-- Resolve a reference into the current view, after the actions so far.
-A fresh index is available only after its allocation action. -/
+Existing IDs refer to the entry view. A fresh index becomes available after
+its allocation action. -/
 def AsmRef.handle (start : Nat) (s : TraceState N w) : AsmRef → Option Nat
-  | .existing n a => s.escaped.idxOf? (μ n, a)
+  | .existing n a => (s.escaped.idxOf? (μ n, a)).filter (· < start)
   | .fresh i => if start + i < s.escaped.length then some (start + i) else none
 
 def AsmRef.ptrHandle (start : Nat) (s : TraceState N w) (ref : Option AsmRef) :
