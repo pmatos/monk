@@ -207,7 +207,10 @@ def test_validation_checks_the_initializer() raises:
     )
     assert_messages(
         messages(glob("size(8) align(8) addr(@h)")),
-        ["the initializer's address of @h names no global of its table"],
+        [
+            "the initializer's address of @h names no global or defined"
+            " function of its table"
+        ],
     )
     assert_messages(
         messages(
@@ -216,7 +219,7 @@ def test_validation_checks_the_initializer() raises:
                 " {\n^e:\n  ret @0\n}\n"
             )
         ),
-        ["the initializer's address of @f names no global of its table"],
+        [],
     )
     assert_messages(
         messages(
@@ -225,7 +228,10 @@ def test_validation_checks_the_initializer() raises:
                 " @g() size(8) align(8) addr(@a) {\n  }\n\n}\n"
             )
         ),
-        ["the initializer's address of @a names no global of its table"],
+        [
+            "the initializer's address of @a names no global or defined"
+            " function of its table"
+        ],
     )
 
 

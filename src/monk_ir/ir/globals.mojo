@@ -28,12 +28,12 @@ global too."""
 
 @fieldwise_init
 struct AddrPiece(Copyable, Equatable, Movable):
-    """The address of a global, plus a number of units."""
+    """A global or defined function's address in this table, plus an offset."""
 
     var sym: String
-    """The global's symbol, without `@`."""
+    """The target's symbol, without `@`."""
     var offset: UInt64
-    """The units after the global's start."""
+    """The offset from the target's start, in units of its memory."""
 
 
 __union InitPiece(Copyable, Equatable, Movable):
@@ -44,7 +44,7 @@ __union InitPiece(Copyable, Equatable, Movable):
     case zeros(UInt64)
     """This many zero units."""
     case addr(AddrPiece)
-    """The address of a global plus some units."""
+    """An address and offset naming a global or defined function."""
 
 
 @fieldwise_init

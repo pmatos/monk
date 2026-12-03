@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The memories a run starts with: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12315763803174740127")
+:::moduleDocs (fingerprint := "13383745872556583800")
 :::
 
 :::readable Koan.StartAlloc.block Koan.Memory.Memories.place Koan.Memory.Memories.ofStarts Koan.RunItems.start (pin := Koan.Memory.Memories.empty) (fingerprint := "12791945417085548040")
@@ -43,7 +43,7 @@ memories. A dialect with no numbered memory starts from the empty
 memories, as every run did before globals.
 :::
 
-:::readable Koan.Memory.Memories.place_frames Koan.Memory.Memories.ofStarts_frames Koan.Memory.Memories.ofStarts_none Koan.RunItems.start_unnumbered Koan.RunItems.start_nil Koan.RunItems.start_withAddrs Koan.Global.start_units_length (fingerprint := "9790776053946193154")
+:::readable Koan.Memory.Memories.place_frames Koan.Memory.Memories.ofStarts_frames Koan.Memory.Memories.ofStarts_none Koan.RunItems.start_unnumbered Koan.RunItems.start_nil Koan.RunItems.start_withAddrs Koan.Global.start_units_length (fingerprint := "1675798741917751821")
 *Theorems: what the starting memories are.* Placing a block keeps the
 frames, so the starting memories have none: a run starts outside every
 call, and the interpreter enters the frame of the function it runs, which

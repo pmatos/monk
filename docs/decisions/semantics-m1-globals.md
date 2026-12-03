@@ -40,8 +40,8 @@ that order, and the initializer's pieces `units(U, ...)`, `zeros(N)`,
 `addr(@s)` and `addr(@s, K)`, which fill the units in order. An address
 takes the units of one pointer of `@s`'s memory. A valid global names a
 declared memory and a power-of-two alignment, gives units that fit its
-memory's unit, takes addresses of globals of its own table only, and has
-an initializer no larger than its size. The spec, `koan-ref fmt` and
+memory's unit, takes addresses of globals and defined functions of its own
+table, and has an initializer no larger than its size. The spec, `koan-ref fmt` and
 `validate`, and `monk_ir` read, print and check globals, a run starts
 with them, and the op `globaladdr` gives a global's address (below); the
 backend places them in `.rodata`, `.data` or `.bss` and lowers the op
@@ -55,8 +55,9 @@ code shares with the core, since the core's text writes them too
 `constant`, which stage 1 shipped so that no check changed, but which are
 not what the ADR and its readers call a global. A global's allocation keeps
 the kind `global`; a function's address is an allocation of kind `function`
-(the human's ruling of 2026-11-19 on #48), so `addr(@f)` waits until runs
-make those. Rejected:
+(the human's ruling of 2026-11-19 on #48), so `addr(@f, K)` stores a pointer
+to the same allocation as `funcaddr @f`, at offset `K` in memory 0.
+A declaration has no starting allocation. Rejected:
 units and relocations at explicit offsets, two parts that must agree.
 
 ## Globals in runs

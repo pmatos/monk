@@ -3,8 +3,8 @@
 `Global.problems` in `lean/Koan/Validation/CheckGlobal.lean` checks it:
 the module has its memory, its alignment is a power of two no larger than
 `LIMIT`, each unit of its initializer fits its memory's unit, each address
-names a global of its own table, and the initializer takes no more units
-than its size. An address takes the units of one pointer of its global's
+names a global or a defined function of its own table, and the initializer takes no more units
+than its size. An address takes the units of one pointer of the target's
 memory in the memory of the global that holds it. The numbers are
 `UInt64`, so every one is within the spec's limit. The port of funk's
 `verify/global.rs`.
@@ -31,6 +31,15 @@ def check(m: Module, t: Int, mut out: List[Diagnostic]):
                     named[g.name] = g.memory
             case _:
                 pass
+    if not named:
+        return
+    for item in items:
+        match item:
+            case .func(f):
+                if f.name not in named:
+                    named[f.name] = 0
+            case _:
+                pass
     for item in items:
         match item:
             case .global_(g):
@@ -54,7 +63,7 @@ def check_one(
     layout: List[MemLayout],
     mut out: List[Diagnostic],
 ):
-    """Checks one global, whose table's globals live in the memories
+    """Checks one global, whose initializer targets live in the memories
     `named`."""
     if not declared(layout, g.memory):
         out.append(
@@ -118,7 +127,10 @@ def check_one(
                             String(
                                 "the initializer's address of @",
                                 a.sym,
-                                " names no global of its table",
+                                (
+                                    " names no global or defined function of"
+                                    " its table"
+                                ),
                             ),
                         )
                     )

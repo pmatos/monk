@@ -15,15 +15,15 @@ Tier: direction; area: semantics
 - **The initializer.** Pieces fill the global's units in order from its
   first: `units(U, ...)` gives units one by one, `zeros(N)` gives `N` zero
   units, and `addr(@s)` or `addr(@s, K)`, `K` not 0, gives the address of
-  the global `@s` plus `K` units. An address takes the units of one
-  pointer of `@s`'s memory in the global's memory, as a stored pointer
-  does. A unit is any natural number; every other number is at most
-  `2^64 - 1`.
+  the global or defined function `@s` plus `K` units. An address takes the
+  units of one pointer of `@s`'s memory in the global's memory, as a
+  stored pointer does. A unit is any natural number. Every other number is
+  at most `2^64 - 1`.
 - **Validity.** The memory is declared, the alignment is a valid one
   (`MemLayout.ValidAlign`), each unit is below `2^U` for its memory's unit
-  width `U`, each `addr` names a global of the item's own table, and the
-  initializer takes at most the size. A nested module's globals are its
-  own.
+  width `U`, each `addr` names a global or defined function of the item's
+  own table, and the initializer takes at most the size. A nested module's
+  globals are its own.
 - **The words.** The item is `global` and the flag `const`, the words of
   ADR-2026-11-09-1546, as the human ruled on 2026-11-20 (#49 Q4). The
   core's text writes them too (`alloca`'s kind `global`, the op `const`),
@@ -32,8 +32,8 @@ Tier: direction; area: semantics
 - **What it leaves to the run.** A global is still one allocation of
   kind `global` (ADR-2026-11-09-1546), apart from the kind `function`
   that the human ruled for a function's address on 2026-11-19 (#48).
-  Its allocation is one of the allocations a run starts with; `addr(@f)`
-  of a function comes in #49's last stage.
+  Both kinds exist at the start of the run. A function's allocation is
+  in memory 0 (ADR-2026-11-23-0906).
 - **The address op.** `%p: ptr(N) = globaladdr @g` takes no operands and
   gives a pointer to the first unit of `@g`'s allocation, as an `addr(@g)`
   piece does. It is valid when `@g` names a global of the op's own table
@@ -52,6 +52,3 @@ the table keeps an item naming only items of its own table
 - **Units and relocations at explicit offsets:** two parts that must agree,
   and overlaps to reject.
 - **A negative offset in `addr`:** no C address constant needs one.
-- **`addr` of a function now:** a function's address is an allocation
-  of kind `function` (#48, ruled 2026-11-19, ADR-2026-11-23-0906), whose
-  value in an initializer #49's last stage writes.

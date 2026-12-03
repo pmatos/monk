@@ -7,10 +7,10 @@ as a function is, with `abi.symbol`'s spelling: global when the global
 is `export`, local otherwise. A constant global goes to `.rodata`, so a
 store to it faults, a global whose initializer gives only zeros to
 `.bss`, and any other to `.data`, aligned to its alignment. Its
-initializer's units are bytes, an `addr(@g, K)` piece is the relocation
-`.quad g+K`, whose addend wraps at 64 bits as `ptradd` does, and the
-units past the initializer are zeros (#49 Q1). A nested module's
-globals are left out with its functions.
+initializer's units are bytes. An `addr(@s, K)` piece for a global or
+defined function emits the relocation `.quad s+K`. Its addend wraps at
+64 bits as `ptradd` does, and the units past the initializer are zeros
+(#49 Q1). A nested module's globals are left out with its functions.
 
 `globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
@@ -91,15 +91,18 @@ def data(m: Module, mut asm: Asm, mut out: List[Diagnostic]):
                     match piece:
                         case .addr(a):
                             var target = table.global_(a.sym)
-                            if not target:
+                            var memory: UInt64 = 0
+                            if target:
+                                memory = target.value().memory
+                            elif a.sym not in table.funcs:
                                 continue
-                            var e = memory_why(m, target.value().memory)
+                            var e = memory_why(m, memory)
                             if e and not why:
                                 why = String(
                                     "addr(",
                                     print_symbol(a.sym),
                                     ") holds a pointer of memory ",
-                                    target.value().memory,
+                                    memory,
                                     ": ",
                                     e.value(),
                                 )

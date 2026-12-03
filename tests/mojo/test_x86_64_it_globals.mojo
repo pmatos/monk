@@ -266,6 +266,16 @@ def test_a_global_the_backend_cannot_place_is_reported_at_the_global() raises:
         "a pointer of memory 1",
     )
     reported_at(
+        (
+            "layout memory(0, unit(8), pointer(32), little), "
+            "memory(1, unit(8), pointer(64), little)\n\n"
+            "global @p() memory(1) size(4) align(4) addr(@f) {\n}\n\n"
+            + F_ONE
+        ),
+        "p",
+        "a pointer of memory 0",
+    )
+    reported_at(
         "global @big() size(1073741825) align(1) {\n}",
         "big",
         "at most 2^30 bytes",
