@@ -10,6 +10,7 @@ from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
+from monk_ir.generate import convert, flags
 from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
     SAFE_FUEL,
@@ -58,8 +59,8 @@ def test_programs_are_valid_and_deterministic() raises:
 
 def lowered(t: Type, func: String) -> Bool:
     """Whether the backend lowers `t`, a type of the function `func`: an
-    integer of one of its widths, a float in a float function, or a stack
-    address in a memory function."""
+    integer of one of its widths, a float in a float, conversion or flags
+    function, or a stack address in a memory function."""
     var w = int_width(t)
     if w:
         return w.value() in backend_widths()
@@ -67,10 +68,21 @@ def lowered(t: Type, func: String) -> Bool:
     if f:
         var e = f.value()[0]
         var m = f.value()[1]
-        return func.startswith(FLOAT_PREFIX) and (
-            (e == 8 and m == 23) or (e == 11 and m == 52)
-        )
+        return (
+            func.startswith(FLOAT_PREFIX)
+            or func == convert.TO_INT
+            or func == convert.FROM_INT
+            or func == flags.FUNCTION
+        ) and ((e == 8 and m == 23) or (e == 11 and m == 52))
     return func == MEMORY_FUNCTION and t == ptr_type(0)
+
+
+def stated_float(r: Run) -> Bool:
+    """Whether `r` runs a conversion or flags function with results that
+    the generator states."""
+    return r.func == print_symbol(
+        String(convert.TO_INT)
+    ) or r.func == print_symbol(String(flags.FUNCTION))
 
 
 def test_every_program_exercises_integer_and_pointer_stack_slots() raises:
@@ -410,7 +422,7 @@ def test_every_kind_of_ub_is_planted_beside_a_near_miss() raises:
                     )
                 )
         for r in p.runs:
-            if r.expect:
+            if r.expect and not stated_float(r):
                 match r.expect.value():
                     case .values(v):
                         near_misses += 1
