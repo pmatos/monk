@@ -3,7 +3,7 @@
 `lean/Koan/Core/Validation.lean`; pmatos/funk#231). The port of funk's
 `dialects/core/store.rs`.
 
-`store ORDERING [align(A)] %v, %p` stores the `iW` `%v` through the
+`store ORDERING [volatile] [align(A)] %v, %p` stores the `iW` `%v` through the
 pointer `%p` of `ptr<N>`, to memory `N`, and gives no result; a value of
 `ptr<M>` is stored as its fragments (`storePtr`; stage 4d-2b of pmatos/funk#231),
 and a value of `float<e,m>` as the integer of its `1 + e + m` bits
@@ -22,6 +22,9 @@ freed allocation, without provenance or misaligned). It reads no memory:
 whether it faults depends on the allocations, not on what their units
 hold. It gives no result, so it makes no poison; a poison value is stored
 as poison units.
+The optional `volatile` marker immediately follows the ordering. It adds
+the observable effect. A volatile load requests a typed value from the
+world; a volatile store reports the value written.
 """
 
 from monk_ir.dialects.core.access import Access
@@ -63,6 +66,7 @@ def store_access() -> Access:
         memory,
         effects,
         True,
+        allows_volatile=True,
     )
 
 
