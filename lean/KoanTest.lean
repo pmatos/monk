@@ -1,3 +1,4 @@
+import KoanTest.AsmWorld
 import Koan
 import KoanRef
 import KoanRef.Main
