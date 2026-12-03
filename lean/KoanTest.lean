@@ -90,6 +90,7 @@ import KoanTest.CoreTrace
 import KoanTest.CoreEvent
 import KoanTest.CoreExtCallRule
 import KoanTest.CoreExtCallGuard
+import KoanTest.TraceOperandGuard
 import KoanTest.CoreExtCallReturn
 import KoanTest.CoreExtCallFreeze
 import KoanTest.MemoryPoison

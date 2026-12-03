@@ -109,7 +109,7 @@ theorem Func.traceRuns_isRefinedBy_of_traceRunsFrom
 
 /-! # Replacing a callee's body -/
 
-variable {agree : CallInputRel d (TraceState N (unitsOf lay))}
+variable {agree : TraceAgree d (TraceState N (unitsOf lay))}
 
 omit [TyPointers d.Ty] in
 /-- At one input, replacing a callee that refines the old body on identical
