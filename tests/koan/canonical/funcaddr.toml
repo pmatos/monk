@@ -13,8 +13,8 @@
 # in a global, and load the one at %i back; @same compares a loaded one
 # with @dec's by their exposed addresses. A run of @dev's function holds
 # its own table's function only, so @k is its memory 0's allocation 0.
-# The backend does not lower funcaddr yet (#48 stage 4), and monk build
-# builds a module all or nothing, so every test is interpreter-only.
+# The fixed expectations check canonical allocation IDs and code-address
+# distances. Differential runs below relate each pointer to its linked symbol.
 tests = [
   { func = "@addresses", expect = ["ptr(2, 0)", "ptr(3, 0)"] },
   { func = "@load_through", expect = "ub" },
@@ -31,4 +31,12 @@ tests = [
   { func = "@same", args = ["1"], expect = ["true"] },
   { func = "@msg_byte", expect = ["104"] },
   { func = "@dev::@k", expect = ["ptr(0, 0)"] },
+  { func = "@addresses" },
+  { func = "@round_trip" },
+  { func = "@stack_table", args = ["0"] },
+  { func = "@stack_table", args = ["1"] },
+  { func = "@global_table", args = ["0"] },
+  { func = "@global_table", args = ["1"] },
+  { func = "@same", args = ["0"] },
+  { func = "@same", args = ["1"] },
 ]
