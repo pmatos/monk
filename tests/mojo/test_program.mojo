@@ -10,6 +10,7 @@ from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
+from monk_ir.generate import func_table
 from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
     SAFE_FUEL,
@@ -70,7 +71,9 @@ def lowered(t: Type, func: String) -> Bool:
         return func.startswith(FLOAT_PREFIX) and (
             (e == 8 and m == 23) or (e == 11 and m == 52)
         )
-    return func == MEMORY_FUNCTION and t == ptr_type(0)
+    return (
+        func == MEMORY_FUNCTION or func == func_table.FUNCTION
+    ) and t == ptr_type(0)
 
 
 def test_every_program_exercises_integer_and_pointer_stack_slots() raises:
@@ -292,6 +295,9 @@ def test_every_program_has_a_function_built_to_stay_defined() raises:
                 String("@", SAFE_PREFIX)
             ) or r.func.startswith(String('@"', SAFE_PREFIX))
             safe = safe or r.func == print_symbol(String(MEMORY_FUNCTION))
+            safe = safe or r.func == print_symbol(String(func_table.FUNCTION))
+            for t in func_table.targets():
+                safe = safe or r.func == print_symbol(t)
             assert_equal(r.defined, safe, String("seed ", seed, ": ", r.func))
             if safe:
                 assert_equal(

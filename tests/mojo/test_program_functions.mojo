@@ -1,0 +1,50 @@
+"""Checks of the function addresses in generated programs (#47): each
+program has `@functions.table`, which holds the addresses of both target
+functions, and a run for each entry of its table."""
+
+from std.testing import TestSuite, assert_equal, assert_true
+
+from monk_ir.generate import func_table
+from monk_ir.generate.program import program
+from monk_ir.generate.rng import Rng
+from monk_ir.text.chars import print_symbol
+from generated import funcs, top_ops
+
+comptime SEEDS = 200
+
+
+def test_the_table_holds_both_functions_in_either_order() raises:
+    var names = func_table.targets()
+    var swapped = 0
+    var symbol = print_symbol(String(func_table.FUNCTION))
+    for seed in range(SEEDS):
+        var rng = Rng(UInt64(seed))
+        var p = program(rng)
+        var taken = List[String]()
+        var found = 0
+        for f in funcs(p.module):
+            if f.name in names:
+                found += 1
+            if f.name != func_table.FUNCTION:
+                continue
+            for op in top_ops(f):
+                if op.name == "funcaddr":
+                    taken.append(op.attrs[0].text())
+        assert_equal(found, 2, String("seed ", seed))
+        assert_equal(len(taken), 2, String("seed ", seed))
+        assert_true(taken[0] != taken[1], String("seed ", seed))
+        assert_true(taken[0] in names and taken[1] in names)
+        if taken[0] == names[1]:
+            swapped += 1
+        var bits = List[Int]()
+        for r in p.runs:
+            if r.func == symbol:
+                assert_true(r.defined and not r.expect)
+                bits.append(Int(r.args[0]) & 1)
+        assert_equal(len(bits), 2, String("seed ", seed))
+        assert_true(bits[0] != bits[1], String("seed ", seed))
+    assert_true(swapped > SEEDS // 4 and swapped < 3 * SEEDS // 4)
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()

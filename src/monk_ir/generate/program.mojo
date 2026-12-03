@@ -13,11 +13,13 @@ neither hit UB nor run out of fuel: the generator is a second opinion on
 `koan-ref` there. `planted.mojo` adds functions that must end one way, and
 `floats.mojo` float functions at `f32` and `f64`, whose NaN results the
 harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
-`memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47).
+`memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47),
+and `func_table.mojo` one that loads a function's address from a stack table.
 """
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
+from monk_ir.generate import func_table
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
 from monk_ir.generate.floats import function as float_function
@@ -194,7 +196,9 @@ def program(mut rng: Rng) -> Program:
             True,
         )
     )
-    return Program(module^.func(memory^), runs^)
+    module = module^.func(memory^)
+    func_table.add(rng, module, runs, loc)
+    return Program(module^, runs^)
 
 
 def arguments(mut rng: Rng, f: Func) -> List[String]:

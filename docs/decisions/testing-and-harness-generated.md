@@ -62,6 +62,19 @@ returned `[-127, -127]` where `koan-ref` returned `[-128, -127]`.
 The sidecar marks this run as defined. Both tools must also reprint the
 exact runnable module byte for byte with `fmt --check`.
 
+### Function addresses
+
+Each program also has `@functions.table` (`func_table.mojo`, #47, #48). It
+stores the addresses of `@functions.first` and `@functions.second`, taken
+with `funcaddr`, into a stack table in an order that the seed chooses, and
+returns the entry at its argument's low bit. Two runs, one on each entry,
+and a run of each target are built to stay defined. The harness relates the
+pointer that native code returns to the function that `koan-ref` names. In
+a planted backend bug, `funcaddr` gave the symbol's address plus 16. All 32
+table runs of seeds 0 to 15 then failed. On seed 0, `koan-ref` returned
+`ptr(16, 0)` and native code an address of no function. Calls through a
+pointer wait for #48's indirect calls.
+
 ### Float functions
 
 Each program also has one or two float functions (`floats.mojo`, pmatos/funk#219), at
