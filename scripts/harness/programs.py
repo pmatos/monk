@@ -6,7 +6,7 @@ Usage: programs.py --koan-ref KOAN_REF [--monk MONK] [--programs DIR]
 
 `--programs DIR` holds what the `koan_programs` example wrote: for each seed,
 `program-SEED.koan` and the runs to make of it, `program-SEED.toml`. Both
-tools must accept each program and `monk build` must build it. A run with
+tools must accept and reprint each program, and `monk build` must build it. A run with
 `expect` must end that way on `koan-ref`. Any other run is judged as a
 differential test, unless it is interpreter-only: `koan-ref`'s report on it
 holds UB or a run out of fuel, or it chooses past the budget.
@@ -164,6 +164,13 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
     failed_before = h.report.counts[FAILED] + h.report.counts[INVALID]
     runs = read_runs(koan.with_suffix(".toml"), name, errors)
     if h.accepted(name, koan):
+        for tool in (h.monk, h.koan_ref):
+            ran = tools.run([tool, "fmt", "--check", str(koan)])
+            h.report.add(
+                PASSED if ran.status == 0 else FAILED,
+                f"{Path(tool).name} fmt --check {name}",
+                "" if ran.status == 0 else tools.failure(ran),
+            )
         text = koan.read_text(encoding="utf-8")
         types, params = corpus.result_types(text), corpus.param_types(text)
         exe = h.build(corpus.Module(name, koan, [t for t, _ in runs]))
