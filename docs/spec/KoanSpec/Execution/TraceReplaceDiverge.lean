@@ -14,26 +14,7 @@ changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs, divergence included: readable blocks" =>
 
-:::moduleDocs (fingerprint := "587016934338209597")
-:::
-
-:::readable Koan.Stream.IsRefinedBy.closed (fingerprint := "17030550585141538879")
-*Theorem.* A stream refined by a closed stream is closed.
-:::
-
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "12710137126908348690")
-*Theorem: refinement when calls are refined.* For a dialect whose ops show
-events, let $`M'` run each call in the traced layer as $`M` does, every
-terminator and every op with no callee of $`f` and of $`M`'s functions be
-monotone in the traced layer,
-the external-call rule at each of their calls included, and every op and every
-external call have finitely many outcomes given
-the world's answers. On arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by
-any value, and from traced states $`s \sqsubseteq s'`, the traced runs of
-$`f` in $`M'` from $`(\vec{v}', s')` refine those of $`f` in $`M` from
-$`(\vec{v}, s)`, the traced state each return ends in included. A return or
-UB is allowed call by call; a divergence, silent or with acts forever, by
-divergence across black boxes.
+:::moduleDocs (fingerprint := "2749137210849072818")
 :::
 
 :::readable Koan.Func.traceRuns_diverge_iff_from Koan.Func.traceRuns_reacts_iff_from Koan.Func.traceRuns_isRefinedBy_of_traceRunsFrom (fingerprint := "5187787292150347855")
@@ -46,19 +27,24 @@ refine others give traced runs, each return seen at its end,
 that refine theirs.
 :::
 
-:::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "3378572531582183888")
+:::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy_at Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "8380259681077061242")
 *Theorems: congruence in the callee, divergence included.* For a dialect
 whose ops show events, let the symbols of $`M` be unique, every terminator
 and every op with no callee of its functions be monotone in the traced
-layer,
-the external-call rule at each of their calls included, every op and every
+layer, and external calls be monotone under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and
 refinement of values be reflexive and transitive and refinement of events
 transitive. Replace the
 body of its function $`g` by $`b`, so that $`g`, run in the new module $`M'`
-from given traced states, refines $`g` in $`M`. Then every function $`f` of
+on the same arguments and from the same traced state, refines $`g` in $`M`. For any
+other function, require an entry guard on the input in question.
+The guard selects a pair of inputs at each replaced callee for which the
+old callee has its own guard in the old module. For the replaced function
+itself the hypothesis applies directly. Then every such function $`f` of
 $`M` is refined by its new version in $`M'`, over traced runs from given
-traced states and over traced runs, each return seen at its end: $`M'` runs
+traced states at each guarded input. Guarding all inputs gives whole-function
+refinement. Guarding each argument vector at the initial state suffices for
+traced runs with each return seen at its end: $`M'` runs
 each call as $`M` does, by replacing a callee's body, and refinement when
 calls are refined applies. A divergence of the new module, silent or with
 acts forever, is allowed by the old one even when the new callee takes a

@@ -235,12 +235,14 @@ import Koan.Execution.TraceDiverge
 import Koan.Execution.TraceAhead
 import Koan.Execution.TraceBlackBox
 import Koan.Execution.TraceCallsAllowed
+import Koan.Execution.TraceRunsFrom
 import Koan.Execution.TraceArgsFrom
 import Koan.Execution.TraceReplace
 import Koan.Execution.TraceBranch
 import Koan.Execution.TraceCallPace
 import Koan.Execution.TraceMoves
 import Koan.Execution.TraceGuard
+import Koan.Execution.TraceGuardCall
 import Koan.Execution.TraceMoveCases
 import Koan.Execution.TraceMoveFinite
 import Koan.Execution.TraceGood

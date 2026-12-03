@@ -27,39 +27,44 @@ open Koan Koan.Memory
 in the traced layer and have finitely many outcomes given the world's
 answers, its traced runs from a traced state in a target module whose calls
 refine the source's, on arguments that refine others, refine its traced runs
-in the source on those others from a traced state that it refines,
+in the source from a pair of entries in a guard for the external calls and black boxes,
 divergence included. -/
 theorem traceRunsFrom_isRefinedBy_of_calls (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M M' : Module d} {f : Func d}
+    (agree : CallInputRel d (TraceState N (unitsOf lay)))
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
-      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
+    (atCall : Func d → CallInputRel d (TraceState N (unitsOf lay)))
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
-      TraceCallsRefined (DialectTrace.Acts d) N (unitsOf lay) M M')
+      TraceCallsRefined (DialectTrace.Acts d) N (unitsOf lay) M M' atCall)
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
-      f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
-    {s s' : TraceState N (unitsOf lay)} (hs : s ⊑ s') :
+    {s s' : TraceState N (unitsOf lay)} (hs : s ⊑ s')
+    (entry : letI := DialectTrace.stepAt (d := d) lay ρ L
+      f.GuardedEntry (DialectTrace.Acts d) agree M M' a.toDVals s a'.toDVals s' atCall) :
     traceObservable (f.traceRunsFrom lay ρ L M (a, s)) ⊑
       traceObservable (f.traceRunsFrom lay ρ L M' (a', s')) :=
-  Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L hfin hmono hcalls hf ha hs
+  Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L hfin hmono hcalls hf ha hs entry
 
 /-- For every dialect whose ops show events, replacing the body of a function
 `@g` of a module whose symbols are unique with one under which `@g`, run in
 the new module from given traced states, refines `@g` in the old, refines
-every function of the module over its traced runs from given traced states,
+every function at an input whose caller and selected callee entries are guarded,
 divergence included. -/
-theorem traceRunsFrom_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
+theorem traceRunsFrom_replaceBody_isRefinedBy_at (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
+    (agree : CallInputRel d (TraceState N (unitsOf lay)))
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
-      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -67,10 +72,14 @@ theorem traceRunsFrom_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Dec
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
-    (hf : f ∈ M.funcs) :
-    f.traceRunsFrom lay ρ L M ⊑
-      (f.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b) :=
-  Func.traceRunsFrom_replaceBody_isRefinedBy lay ρ L hfin hmono hrefl htrans htransE hnd hg b h hf
+    (hf : f ∈ M.funcs) (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay))
+    (entry : letI := DialectTrace.stepAt (d := d) lay ρ L
+      f.name ≠ g.name → f.GuardedEntry (DialectTrace.Acts d) agree M (M.replaceBody g.name b)
+        p.1.toDVals p.2 p.1.toDVals p.2 (fun callee a s a' s' =>
+          callee.GuardedEntry (DialectTrace.Acts d) agree M M a s a' s')) :
+    traceObservable (f.traceRunsFrom lay ρ L M p) ⊑
+      traceObservable ((f.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b) p) :=
+  Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L hfin hmono hrefl htrans htransE hnd hg b h hf p entry
 
 /-- For every dialect whose ops show events, the same replacement refines every
 function of the module over its traced runs, each return seen at its end,

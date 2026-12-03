@@ -80,7 +80,9 @@ handed to the world below; stage 3b-2c lets validation accept the call.
   the source's and the target's, holding the pair the run starts from and
   closed under the source's choices. Where the source has a step that
   matches the target's, the guard has one; where the target enters a
-  callee both modules run, the guard pairs the two entries; and where the
+  callee both modules run, the guard pairs the two entries. At a changed
+  callee the selected inputs have an entry guard for the old body in the
+  old module. Where the
   target calls a declaration, the guard has a source call where the two
   agree, which shows that the source has a matching step. No clause says
   the source has a step, so the guard restates no conclusion. In one
@@ -91,9 +93,10 @@ handed to the world below; stage 3b-2c lets validation accept the call.
   from the guard. This form is an agent's choice, made in #51's stage
   3b-2b-1, not a ruling. Rejected: every source path that goes in step
   agrees at each external call, which fails for equal arguments when the
-  source chooses, as `memcpy` with a poison length does. Stages 3b-2b-2
-  and 3b-2b-3 thread the guard through divergence and congruence, then
-  install the core's rule.
+  source chooses, as `memcpy` with a poison length does. Stage 3b-2b-2 uses the same guard at every move of a diverging run
+  and at each selected callee entry. Congruence compares the old body on
+  the two guarded inputs, then applies Q3 on identical arguments and
+  traced state. Installing the core's external-call rule is stage 3b-2b-3.
 - **What "the same" escapes means.** The no-new-escape condition of Q4
   and Q5 compares the escaped lists as ordered lists: the same
   allocations, in the same order, since the world names each by its

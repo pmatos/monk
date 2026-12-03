@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Guards: the source path that a proof of refinement picks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4568231509757211059")
+:::moduleDocs (fingerprint := "9505160460563823870")
 :::
 
 :::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "12313725663274135856")
@@ -44,7 +44,7 @@ with the target's when both run the same ops of the same function, from
 an environment and a traced state that the target's refine.
 :::
 
-:::readable Koan.TCfg.Guard Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "9710727895223356310")
+:::readable Koan.TCfg.Guard Koan.TCfg.Guard.of_always Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "3380028643739354330")
 *Definition: a guard.* A guard of the source module $`M` and the target
 module $`M'`, under an agreement of two external calls, is a set $`G` of
 pairs of configurations, the source's first, closed in three ways:
@@ -57,24 +57,30 @@ pairs of configurations, the source's first, closed in three ways:
   calls it on arguments that the target's refine, with acts that the
   target's refine and from a traced state that the target's refines, the
   source has such a call whose entry into the callee is paired with the
-  target's in $`G`;
+  target's in $`G`. At a different callee the selected source call meets
+  the old callee's black-box entry condition;
 * when the target calls an external declaration, and the source calls it
   in the same way, the source has such a call where the two agree.
+
+The call clauses apply after the interpreter dispatches the operation as
+a call. An unknown symbol or mismatching declaration signature stops there.
 
 No clause says that the source has a step: each says only which of its
 steps to take.
 
 *Theorems.* Where two external calls always agree, the set of all pairs is
-a guard. In one module, under an agreement that every call has with
+a guard when all black boxes accept every entry. In one module, under an agreement that every call has with
 itself, the pairs of equal configurations form a guard, when the
 refinement of values and of acts is reflexive: the source takes the
 target's own step.
 :::
 
-:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "14422356112609162025")
-*Theorem: a callee, allowed.* A return or UB of a call's callee in the
-target, in its frame, is allowed at some budget by the source's callee in
-its frame, on arguments and from a traced state that the target's refine:
-the same function, when its run of ops from a frame entered is allowed
-(the induction) from the entry paired in a guard, or a traced black box.
+:::readable Koan.Func.GuardedEntry Koan.Func.GuardedEntry.always Koan.Func.GuardedEntry.replacementAlways (fingerprint := "11869407190312654384")
+*Definition.* A function has a guarded entry for two argument lists and
+traced states when some guard contains its two successful entries, each in
+its new stack frame. The guard can depend on the input pair.
+
+*Theorems.* If external calls always agree, all inputs admit the universal
+guard. In a caller of a replaced function the same guard also supplies an
+old-module guard for every selected callee input.
 :::

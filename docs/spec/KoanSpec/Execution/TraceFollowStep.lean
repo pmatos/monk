@@ -14,20 +14,24 @@ changes under it.
 
 #doc (Manual) "One move of the source: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8939561463414699466")
+:::moduleDocs (fingerprint := "17538711301680768894")
 :::
 
-:::readable Koan.TCfg.Follows.step (fingerprint := "8939561463414699466")
+:::readable Koan.TCfg.Follows.step (fingerprint := "17538711301680768894")
 *Theorem: the source follows a move.* Let every path of every op and
 of every external call show exactly
 one step, the target $`M'` run each call as the source $`M` does, by the same
 function or a traced black box, and the ops of $`M`'s functions that run by
-their own rule be monotone. Let the source configuration $`c` follow the
+their own rule be monotone. Take a guard closed under matching steps,
+external agreement and the black-box entry condition. Let the source configuration $`c` follow the
 target's $`c'`, which goes on by a move of the marked trace $`t'` to a
 configuration that shows the closed stream $`T_1` at every budget. Then $`c`
 allows $`\mathrm{acts}(t') \cdot T_1`, or goes on by a move of its own, of a
 marked trace $`t` with $`\mathrm{acts}(t) \sqsubseteq \mathrm{acts}(t')`, to a
-configuration that follows the target's.
+configuration that follows the target's in the same guard. At a declaration
+an agreeing source call establishes the existence of a matching step. If
+the call returns, the guard selects a matching successor in its relation.
+At a changed callee it supplies the black-box entry condition.
 
 By the target's move: an op by its own rule, or a call to a declaration by
 the external-call rule, is matched by the same op, by monotonicity, or

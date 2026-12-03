@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Two modules in the traced layer, compared call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15029430321517499368")
+:::moduleDocs (fingerprint := "16959914970814311148")
 :::
 
 :::readable Koan.TraceEnd.withState Koan.Step.actsOf_append (fingerprint := "1818581789064780131")
@@ -63,12 +63,12 @@ its frame from $`s'` is allowed by the source's in its frame from $`s`:
 leaving a frame keeps refinement of traced states.
 :::
 
-:::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "18347380276110341184")
+:::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "5834344312597478962")
 *Definitions: traced black boxes, and modules whose calls refine in the
 traced layer.* A _traced black box_ is a function $`g` of the source module
 $`M` and a function $`g'` of the target module $`M'` with the same
 parameter types, such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'`
-and from traced states $`s \sqsubseteq s'`,
+meeting the old callee's entry condition, and from traced states $`s \sqsubseteq s'`,
 
 $$`\mathrm{traceObservable}(g_M(\vec{v}, s)) \sqsubseteq \mathrm{traceObservable}(g'_{M'}(\vec{v}', s'))`
 
@@ -80,7 +80,7 @@ for the same types, and the target can call each symbol that the source
 can, at the same types.
 :::
 
-:::readable Koan.TraceCallsRefined.ext (pin := Koan.Module.func?_none_of_calls) (fingerprint := "171579896968507250")
+:::readable Koan.TraceCallsRefined.ext (pin := Koan.Module.func?_none_of_calls) (fingerprint := "6041211762203722199")
 *Theorem: a call to a declaration in the target is one in the source, in
 the traced layer.* When $`M'` runs each call in the traced layer as $`M`
 does, a symbol that names no function of $`M'` and that $`M'` declares for
@@ -88,11 +88,11 @@ the types of a call names no function of $`M`, and $`M` declares it for
 those types too: both run it by the same external-call rule.
 :::
 
-:::readable Koan.TraceBlackBox.sig Koan.TraceBlackBox.allowed (fingerprint := "3459059564926890831")
+:::readable Koan.TraceBlackBox.sig Koan.TraceBlackBox.allowed (fingerprint := "5267481530359718192")
 *Theorems: a black-box call, allowed.* A call that enters a black box's
 target passes arguments of the parameter types of its source. A return or
 UB of the target in its frame, called on arguments and from a traced state
-that refine the source's, is allowed by the source's callee in its frame,
+that refine the source's and meet its entry condition, is allowed by the source's callee in its frame,
 which starts: the black box's refinement gives UB of the source after acts
 that the target first shows, refined, or a return after acts that the
 target's refine, of values and a traced state that the target's refine.

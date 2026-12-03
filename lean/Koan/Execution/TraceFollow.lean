@@ -8,7 +8,7 @@ Congruence in the callee compares a source module with a target module that
 runs each call as the source does, or as a black box (`TraceCallsRefined`).
 A source configuration _follows_ a target configuration when both run the same
 ops of the same function, from an environment and a traced state that the
-target's refine, and the source's ops that run by their own rule are monotone
+target's refine. The pair belongs to the guard, and the source's ops that run by their own rule are monotone
 (`TCfg.Follows`).
 
 The source _allows_ a stream from a configuration when it hits UB after acts
@@ -56,14 +56,13 @@ variable (A) in
 /-- The source configuration `c` follows the target configuration `c'`: the same
 ops of the same function, from an environment and a traced state that the
 target's refine, the function's and the ops' that run by their own rule
-monotone. -/
-structure TCfg.Follows (c c' : TCfg d Mem unit) : Prop where
-  f : c.f = c'.f
-  os : c.os = c'.os
-  env : c.env.IsRefinedBy c'.env
-  s : c.s ⊑ c'.s
-  mono : c.f.TraceOpsMonotone (Step A) (TraceState Mem unit)
-  ops : TraceMonotoneOps (Step A) (TraceState Mem unit) c.os
+monotone under the external agreement, and the pair in the guard. -/
+structure TCfg.Follows (c c' : TCfg d Mem unit)
+    (agree : CallInputRel d (TraceState Mem unit))
+    (G : TCfg d Mem unit → TCfg d Mem unit → Prop) : Prop extends TCfg.Matched c c' where
+  mono : c.f.TraceOpsMonotone (Step A) (TraceState Mem unit) agree
+  ops : TraceMonotoneOps (Step A) (TraceState Mem unit) c.os agree
+  guarded : G c c'
 
 omit [TyRefinement d.Ty] in
 /-- UB after acts that a trace first shows, refined, allows the stream of that

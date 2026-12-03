@@ -14,25 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs: returns and UB: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18437250419230283251")
-:::
-
-:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "10356362215618384482")
-*Theorems: returns and UB from a traced state, call by call.* For a dialect
-whose ops show events, let the target module $`M'` run each call in the
-traced layer as the source $`M` does, and every terminator and every op
-with no callee of $`f` and of $`M`'s functions be monotone in the traced
-layer,
-the external-call rule at each of their calls included. On arguments
-$`\vec{v} \sqsubseteq \vec{v}'` and from traced states
-$`s \sqsubseteq s'`, each path of $`f`'s entry block's ops in its frame in
-$`M'` is allowed at some budget by $`f`'s in $`M`. So each
-$`\mathsf{ret}~t'~(\vec{w}', s_1')` of the traced runs of $`f` in $`M'`
-from $`s'` is allowed by UB after a refined prefix of $`t'`, or by some
-$`\mathsf{ret}~t~(\vec{w}, s_1)` in $`M` from $`s` with
-$`t \sqsubseteq t'`, $`\vec{w} \sqsubseteq \vec{w}'` and
-$`s_1 \sqsubseteq s_1'`; and each $`\mathsf{ub}~t'~r'` by UB after a
-refined prefix of $`t'`.
+:::moduleDocs (fingerprint := "11224112407596119886")
 :::
 
 :::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "5236948552675452376")
@@ -42,9 +24,12 @@ memories that hold $`L`'s starting allocations, with nothing escaped, its values
 the traced state it ends in; UB is UB after the same marked trace.
 :::
 
-:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "14290659202551334032")
-*Theorems: returns and UB of the traced runs.* Under the same hypotheses,
-on arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, each
+:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "925220656261715591")
+*Theorems: returns and UB of the traced runs.* Suppose calls in the target
+refine those in the source, with black boxes accepting every refining input
+pair. The operations of the caller and all source functions are monotone in
+the traced layer, including unconditional monotonicity of external calls.
+Then on arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, each
 $`\mathsf{ret}~t'~o'` of the traced runs of $`f` in $`M'` is allowed by
 UB after a refined prefix of $`t'`, or by some $`\mathsf{ret}~t~o` in $`M`
 with $`t \sqsubseteq t'` and $`o \sqsubseteq o'`, when refinement of values
@@ -53,18 +38,18 @@ escaped, give ends that refine each other. Each $`\mathsf{ub}~t'~r'` is
 allowed by UB after a refined prefix of $`t'`.
 :::
 
-:::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "15543811265158052394")
+:::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "16099482735075496957")
 *Theorem: replacing a callee's body gives calls refined.* Let the symbols
 of $`M` be unique, every terminator and every op with no callee of its
-functions be monotone in the traced layer,
-the external-call rule at each of their calls included, every op and every
+functions be monotone in the traced layer, and external calls be monotone
+under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and
 refinement of values and of events
 be transitive. Replace the body of its function $`g` by $`b`, so that
 $`g`, run in the new module $`M'` from given traced states, refines $`g`
 in $`M`. Then $`M'` runs each call in the traced layer as $`M` does: $`g`
 is a traced black box, since $`g` on $`(\vec{v}, s)` is refined by $`g`
-on $`(\vec{v}', s')` (refined arguments from a traced state), which is
-refined by the new $`g`, by the hypothesis; every other symbol names the
-same function in both.
+on $`(\vec{v}', s')` in the old module by the guard for this selected call.
+Its behaviour on that second input is refined by the new $`g`, by the replacement hypothesis at that very input.
+Every other lookup gives the same function in both modules.
 :::

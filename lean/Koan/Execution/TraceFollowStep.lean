@@ -7,6 +7,8 @@ import Koan.Execution.TraceCallSource
 For each move of the target, a source configuration that follows the target's
 allows the stream that the move puts before what the target shows after it, or
 follows with a move whose acts the target's refine (`TCfg.Follows.step`). The
+successor pair stays in the guard. A declaration requires agreement on the
+selected call. A changed callee requires its black-box entry condition. The
 cases are those of `Koan.Execution.TraceFollow`. The one case where the source
 does not follow is a call of a black box whose callee diverges in the target:
 the target's callee then shows the stream at every budget, so its traced runs
@@ -24,6 +26,10 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty] {M M' : Module d}
 
+variable {agree : CallInputRel d (TraceState Mem unit)}
+  {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
+  {atCall : Func d → CallInputRel d (TraceState Mem unit)}
+
 /-- A source configuration that follows a target's, for each move of the
 target, allows the stream that the move puts before a closed stream that the
 target shows after it at every budget, or follows with a move whose acts the
@@ -31,15 +37,15 @@ target's refine, when every call names the same function in both modules or a
 traced black box, and the ops of the source module's functions that run by
 their own rule are monotone. -/
 theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
-    (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit))
-    (hcalls : TraceCallsRefined A Mem unit M M') {c c' c'₁ : TCfg d Mem unit}
-    {t' : List (Step A)} {F' : Nat} (hc : c.Follows A c') (hmv : TCfg.Move A M' c' c'₁ t' F')
+    (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
+    (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) {c c' c'₁ : TCfg d Mem unit}
+    {t' : List (Step A)} {F' : Nat} (hc : c.Follows A c' agree G) (hmv : TCfg.Move A M' c' c'₁ t' F')
     {T₁ : Nat → Option A} {K₁ : Nat → Nat} (hshow : TShows (c'₁.exh A M') T₁ K₁)
     (hcl : Stream.Closed T₁) :
     c.Allows M (Stream.cat (Step.actsOf t') T₁) ∨
-      ∃ c₁ t F, TCfg.Move A M c c₁ t F ∧ c₁.Follows A c'₁ ∧ Step.actsOf t ⊑ Step.actsOf t' := by
+      ∃ c₁ t F, TCfg.Move A M c c₁ t F ∧ c₁.Follows A c'₁ agree G ∧ Step.actsOf t ⊑ Step.actsOf t' := by
   rcases c with ⟨f, env, os, s⟩
-  obtain ⟨hf, hos, henv, hs, hfm, hops⟩ := hc
+  obtain ⟨⟨hf, hos, henv, hs⟩, hfm, hops, hGc⟩ := hc
   dsimp only at hf hos henv hs hfm hops
   have ubActs : ∀ {N r t₀}, TCfg.ub A M ⟨f, env, os, s⟩ N r t₀ →
       List.IsRefinedPrefix (Step.actsOf t₀) (Step.actsOf t') →
@@ -65,10 +71,21 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
     subst hos'
     exact hc.source hr hs hcalls.2.2 fun hpc => ((hops _ List.mem_cons_self).2.2 hT hpc).1
   have hext : ∀ {o : Operation d} {os' : List (Operation d)}, os = o :: os' →
-      TraceMonotoneOps (Step A) (TraceState Mem unit) [o] := fun hos' o' h => by
+      TraceMonotoneOps (Step A) (TraceState Mem unit) [o] agree := fun hos' o' h => by
     subst hos'
     rw [List.mem_singleton.1 h]
     exact hops _ List.mem_cons_self
+  have next : ∀ {c₁' : TCfg d Mem unit} {tr' : List (Step A)} {F'},
+      TCfg.Next A M' c' c₁' tr' F' → c₁'.f = f →
+      TraceMonotoneOps (Step A) (TraceState Mem unit) c₁'.os agree →
+      (∃ c₁ tr F, TCfg.Next A M ⟨f, env, os, s⟩ c₁ tr F ∧ c₁.Matched c₁' ∧
+        Step.actsOf tr ⊑ Step.actsOf tr') →
+      ∃ c₁ tr F, TCfg.Move A M ⟨f, env, os, s⟩ c₁ tr F ∧ c₁.Follows A c₁' agree G ∧
+        Step.actsOf tr ⊑ Step.actsOf tr' := by
+    intro c₁' tr' F' hn' hf₁ hops₁ hsrc
+    obtain ⟨c₁, tr, F, hn, hm, ht, hG₁⟩ := hG.next hGc hn' hsrc
+    exact ⟨c₁, tr, F, hn.move, ⟨hm, (hm.f.trans hf₁) ▸ hfm,
+      hm.os ▸ hops₁, hG₁⟩, ht⟩
   cases hmv with
   | @denote _ _ o os' s' s'₁ args' rs' t' hreg hargs' hT hcn hx' hlen' =>
     subst hf hos
@@ -80,9 +97,11 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
         (Step.actsOf_isRefinedPrefix hle))
     · obtain ⟨hrs, ht, hs₁⟩ := hle
       have hvs := HVector.toDVals_isRefinedBy hrs
-      exact .inr ⟨_, t, 1, .denote hreg hargs hT hcn he
+      refine .inr (next (.denote hreg hargs' hT hcn hx' hlen') rfl
+        (fun o' h => hops o' (List.mem_cons_of_mem _ h)) ?_)
+      exact ⟨_, t, 1, .denote hreg hargs hT hcn he
         (hlen'.trans (DVals.length_eq_of_isRefinedBy hvs).symm),
-        ⟨rfl, rfl, henv.zip_append _ hvs, hs₁, hfm, fun o' h => hops o' (List.mem_cons_of_mem _ h)⟩,
+        ⟨rfl, rfl, henv.zip_append _ hvs, hs₁⟩,
         Step.actsOf_isRefinedBy ht⟩
   | @ext _ _ o os' s' s'₁ s'₂ args' δ sym ts cargs' t₀' vs' tx' hreg hargs' hT hcs hg' hd' hx' hty'
       hlen' =>
@@ -93,17 +112,21 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
     case inr =>
       exact .inl (ubActs (mk (N := 0) hos (.pickUB hreg hargs hT hpc hpu) (TraceEnd.notStuck_error _ _))
         (Step.actsOf_isRefinedPrefix (htp.append_right _)))
-    obtain ⟨e, he, hle⟩ := hc₀.extMonotone hT (hext hos) cargs _ hcr s₁ _ hs₁ trivial _ hx'
+    obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hag⟩ :=
+      hG.ext hGc hos rfl hargs hargs' hreg hT hcs hg' hd' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
+    obtain ⟨e, he, hle⟩ := hc₀.extMonotone hT (hext hos) cargs _ hcr s₁ _ hs₁ hag _ hx'
     rcases e with ⟨r, t₁⟩ | ⟨vs, t, s₂⟩
     · refine .inl (ubActs (mk hos (.extUB hreg hargs hT hc₀ hg hd he) (TraceEnd.notStuck_error _ _)) ?_)
       rw [Step.actsOf_append, Step.actsOf_append]
       exact (Step.actsOf_isRefinedPrefix hle).append_left (Step.actsOf_isRefinedBy ht₀)
     · obtain ⟨hvs, ht, hs₂⟩ := hle
       subst hos
-      refine .inr ⟨_, t₀ ++ t, δ + 1, .ext hreg hargs hT hc₀ hg hd he
+      refine .inr (next (.ext hreg hargs' hT hcs hg' hd' hx' hty' hlen') rfl
+        (fun o' h => hops o' (List.mem_cons_of_mem _ h)) ?_)
+      refine ⟨_, t₀ ++ t, δ + 1, .ext hreg hargs hT hc₀ hg hd he
         ((DVals.types_eq_of_isRefinedBy hvs).trans hty')
         (hlen'.trans (DVals.length_eq_of_isRefinedBy hvs).symm),
-        ⟨rfl, rfl, henv.zip_append _ hvs, hs₂, hfm, fun o' h => hops o' (List.mem_cons_of_mem _ h)⟩,
+        ⟨rfl, rfl, henv.zip_append _ hvs, hs₂⟩,
         ?_⟩
       rw [Step.actsOf_append, Step.actsOf_append]
       exact List.IsRefinedBy.append (Step.actsOf_isRefinedBy ht₀) (Step.actsOf_isRefinedBy ht)
@@ -117,8 +140,9 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
         (Step.actsOf_isRefinedPrefix hle))
     · obtain ⟨rfl, ht, hs₁⟩ := hle
       obtain ⟨env₁, hj, henv₁⟩ := henv.jump hj'
-      exact .inr ⟨_, t, 1, .goto hreg hargs hT hos' he hj,
-        ⟨rfl, rfl, henv₁, hs₁, hfm, hfm.jump hj⟩, Step.actsOf_isRefinedBy ht⟩
+      refine .inr (next (.goto hreg hargs' hT hos' hx' hj') rfl (hfm.jump hj) ?_)
+      exact ⟨_, t, 1, .goto hreg hargs hT hos' he hj,
+        ⟨rfl, rfl, henv₁, hs₁⟩, Step.actsOf_isRefinedBy ht⟩
   | @ret _ _ o os' s' s'₁ s'₂ args' δ sym ts cargs' t₀' g₀ body' genv' U k' vs' tx' hreg hargs' hT hcs
       hg' hen' hx' hty' hlen' =>
     subst hf
@@ -127,20 +151,23 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
     case inr =>
       exact .inl (ubActs (mk (N := 0) hos (.pickUB hreg hargs hT hpc hpu) (TraceEnd.notStuck_error _ _))
         (Step.actsOf_isRefinedPrefix (htp.append_right _)))
-    obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed (G := fun _ _ => True) hmono hg' hcr hs₁
-      (p' := (_, _)) hen' (fun _ _ _ => trivial)
-      (fun hgm hbm env₀ env₀' h t₀ t₀' ht _ e₀ he₀ => Func.traceOps_tAllowed hmono hcalls
-        TCfg.Guard.always _ _ env₀ env₀' _ t₀ t₀' hgm hbm h ht trivial e₀ he₀) hx' trivial
+    obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
+      hG.call hcalls hGc hos rfl hargs hargs' hreg hT hcs hg' hen' hc₀ hcr ht₀ hs₁
+    obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr hs₁ (p' := (_, _)) hen' hGe hbox
+      (fun hgm hbm env₀ env₀' h t₀ t₀' ht hGt e₀ he₀ => Func.traceOps_tAllowed hmono hcalls
+        hG _ _ env₀ env₀' _ t₀ t₀' hgm hbm h ht hGt e₀ he₀) hx' trivial
     rcases hm with ⟨N, r, mt, hN, hle⟩ | ⟨N, vs, k, t, s₂, hN, hvs, ht, hs₂⟩
     · refine .inl (ubActs (mk hos (.callUB hreg hargs hT (hc₀.at N) hg hen hN)
         (TraceEnd.notStuck_error _ _)) ?_)
       rw [Step.actsOf_append, Step.actsOf_append]
       exact hle.append_left (Step.actsOf_isRefinedBy ht₀)
     · subst hos
-      refine .inr ⟨_, t₀ ++ t, N + δ + 1, .ret hreg hargs hT hc₀ hg hen hN
+      refine .inr (next (.ret hreg hargs' hT hcs hg' hen' hx' hty' hlen') rfl
+        (fun o' h => hops o' (List.mem_cons_of_mem _ h)) ?_)
+      refine ⟨_, t₀ ++ t, N + δ + 1, .ret hreg hargs hT hc₀ hg hen hN
         ((DVals.types_eq_of_isRefinedBy hvs).trans hty')
         (hlen'.trans (DVals.length_eq_of_isRefinedBy hvs).symm),
-        ⟨rfl, rfl, henv.zip_append _ hvs, hs₂, hfm, fun o' h => hops o' (List.mem_cons_of_mem _ h)⟩,
+        ⟨rfl, rfl, henv.zip_append _ hvs, hs₂⟩,
         ?_⟩
       rw [Step.actsOf_append, Step.actsOf_append]
       exact List.IsRefinedBy.append (Step.actsOf_isRefinedBy ht₀) ht
@@ -152,13 +179,16 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
       exact .inl (ubActs (mk (N := 0) hos (.pickUB hreg hargs hT hpc hpu) (TraceEnd.notStuck_error _ _))
         (Step.actsOf_isRefinedPrefix htp))
     subst hos
-    rcases hcalls.1 sym with hsame | ⟨g, g'', hg, hg'', bb⟩
+    obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
+      hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hcs hg' hen' hc₀ hcr ht₀ hs₁
+    by_cases hsame : M'.func? sym = M.func? sym
     · have hg : M.func? sym = some g' := hsame ▸ hg'
       obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
       have hgm := hmono g' (List.mem_of_find?_eq_some hg)
       exact .inr ⟨_, t₀, δ + 1, .enter hreg hargs hT hc₀ hg hen,
-        ⟨rfl, rfl, hgenv, TraceState.IsRefinedBy.enter hs₁, hgm, hgm.enter hen⟩,
+        ⟨⟨rfl, rfl, hgenv, TraceState.IsRefinedBy.enter hs₁⟩, hgm, hgm.enter hen, hGe hsame genv hen⟩,
         Step.actsOf_isRefinedBy ht₀⟩
+    obtain ⟨g, g'', hg, hg'', bb⟩ := (hcalls.1 sym).resolve_left hsame
     have hgg : g' = g'' := Option.some.inj (hg'.symm.trans hg'')
     subst hgg
     -- A call of a black box whose callee diverges in the target.
@@ -172,7 +202,8 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
       hcast' ▸ hen'
     have hshow' := hshow.congr (TCfg.exh_iff_traceFrom hen'')
     obtain ⟨t₁, ht₁, hdiv, hact⟩ := hshow'.toObservable hcl
-    obtain ⟨to, hto, hle⟩ := bb.refines _ _ s₁ s'₁ (HVector.forall₂_cast hsig hcr) hs₁ t₁ ht₁
+    obtain ⟨to, hto, hle⟩ := bb.refines _ _ s₁ s'₁ (HVector.forall₂_cast hsig hcr) hs₁
+      (by simpa only [HVector.toDVals_cast] using hbox g hg (fun heq => hsame (hg'.trans ((heq ▸ hg).symm)))) t₁ ht₁
     match to, hto, hle with
     | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
       obtain ⟨body, genv, hen, h⟩ := Func.traceFrom_ub_iff.1 hN

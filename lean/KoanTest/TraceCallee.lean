@@ -26,15 +26,24 @@ theorem dval_refl (x : DVal EmitDialect) : x ⊑ x := ⟨rfl, Core.Ty.isRefinedB
 /-- Refined operands from a traced state: `outMain` run on poison is refined
 by `outMain` run on the value `5`, from the traced state it starts in, the
 traced state each return ends in included, at every outcome, divergence
-included. -/
-example (s : TraceState Unit (unitsOf lay)) :
+included. The guard keeps the escaped lists equal while the argument
+values differ. The module has no declarations, so this works with any
+external-call agreement, including one that never holds. -/
+example (agree : CallInputRel OutDialect (TraceState Unit (unitsOf lay))) (s : TraceState Unit (unitsOf lay)) :
     traceObservable (outMain.traceRunsFrom lay Empty.elim RunItems.empty outModule
       (.cons .poison .nil, s)) ⊑
     traceObservable (outMain.traceRunsFrom lay Empty.elim RunItems.empty outModule
-      (.cons (.value 5) .nil, s)) :=
-  Func.traceRunsFrom_isRefinedBy_of_args lay Empty.elim RunItems.empty out_traceFinite
-    (fun _ _ => out_traceOpsMonotone _) (out_traceOpsMonotone _)
-    ⟨trivial, trivial⟩ (TraceState.isRefinedBy_refl s)
+      (.cons (.value 5) .nil, s)) := by
+  letI := DialectTrace.stepAt (d := OutDialect) lay Empty.elim RunItems.empty
+  refine Func.traceRunsFrom_isRefinedBy_of_args lay Empty.elim RunItems.empty out_traceFinite
+    (fun g _ => out_traceOpsMonotone g agree) (out_traceOpsMonotone _ agree)
+    ⟨trivial, trivial⟩ (TraceState.isRefinedBy_refl s) ?_
+  refine ⟨fun c c' => c.s.escaped = c'.s.escaped, ?_, fun _ _ _ _ _ => rfl⟩
+  constructor
+  · exact fun _ _ ⟨c, t, F, hn, hm, ht⟩ => ⟨c, t, F, hn, hm, ht, hm.s.2⟩
+  · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, s₁, hc, hr, ht, hs⟩ =>
+      ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ => hs.2, fun _ => trivial⟩
+  · exact fun _ _ _ _ _ _ _ _ _ declared _ => nomatch (show false = true from declared)
 
 /-- `emitMain` with its own body, in `emitModule` with that body, refines
 `emitMain` in `emitModule`, from every traced state: replacing a body by

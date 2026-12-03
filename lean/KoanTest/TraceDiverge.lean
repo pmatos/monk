@@ -221,9 +221,10 @@ abbrev outRuns : FuncTraceRuns (HVector toType ([.int 8] : List Core.Ty))
 
 /-- Every function of the out dialect has its ops monotone in the traced
 layer, and its external-call rule, UB, too. -/
-theorem out_traceOpsMonotone (g : Func OutDialect) :
+theorem out_traceOpsMonotone (g : Func OutDialect)
+    (agree : CallInputRel OutDialect (TraceState Unit (unitsOf lay)) := ExtAgree.always) :
     letI := DialectTrace.traceAt (d := OutDialect) lay Empty.elim RunItems.empty
-    g.TraceOpsMonotone (DialectTrace.Acts OutDialect) (TraceState Unit (unitsOf lay)) :=
+    g.TraceOpsMonotone (DialectTrace.Acts OutDialect) (TraceState Unit (unitsOf lay)) agree :=
   letI := DialectTrace.traceAt (d := OutDialect) lay Empty.elim RunItems.empty
   fun _ _ o _ => ⟨fun _ => out_monotone o.op,
     fun _ _ _ => ExtTraceMonotone.of_ub (fun _ _ _ => rfl) _ _ _,

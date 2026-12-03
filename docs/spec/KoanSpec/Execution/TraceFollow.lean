@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "The source follows the target: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7508390849508644951")
+:::moduleDocs (fingerprint := "7250289932988312966")
 :::
 
-:::readable Koan.TCfg.Allows Koan.TCfg.Follows (fingerprint := "12477294968623015989")
+:::readable Koan.TCfg.Allows Koan.TCfg.Follows (fingerprint := "3828092220210033236")
 *Definition: the source allows a stream.* A source configuration $`c` in
 $`M` allows the stream $`T` when it hits UB at some budget after acts refined
 by the first acts of $`T`, or shows at every budget some stream $`S` refined
@@ -28,6 +28,8 @@ configuration $`c'` when both run the same ops of the same function, $`c`'s
 environment and traced state are refined by $`c'`'s, and the function and the
 ops still to run are monotone in the traced layer where they run by their
 own rule, and the external-call rule is where they call a symbol.
+The two configurations belong to the chosen guard. The external-call rule
+needs monotonicity only under that guard's agreement.
 :::
 
 :::readable Koan.Stream.ShowsRefined.of_prefix Koan.Stream.cat_nil Koan.TShows.congr (fingerprint := "10345692709821359466")

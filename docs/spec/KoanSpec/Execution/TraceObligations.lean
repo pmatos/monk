@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monotonicity in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7744461412240836175")
+:::moduleDocs (fingerprint := "7075807646426883098")
 :::
 
 :::readable Koan.Step.IsRefinedBy Koan.Step.list_isRefinedBy_refl (pin := Koan.instHRefinementStep) (fingerprint := "15470488941565981722")
@@ -84,10 +84,10 @@ each way that $`c'` may end from $`s'` is allowed by a way that $`c` may
 end from $`s`.
 :::
 
-:::readable Koan.ExtAgree.always Koan.ExtTraceMonotone Koan.ExtTraceMonotone.of_ub (pin := Koan.DialectExtCall) (fingerprint := "9724406584410409793")
+:::readable Koan.CallInputRel Koan.ExtAgree.always Koan.ExtTraceMonotone Koan.ExtTraceMonotone.of_ub (pin := Koan.DialectExtCall) (fingerprint := "8152243713648601731")
 *Definition: an external-call rule monotone in the traced layer.* An
-_agreement_ of two external calls relates the arguments and the traced
-state of each; the one that always holds is the default. In the traced
+input relation compares the argument lists and states before entering a frame. An
+_agreement_ of two external calls uses this relation; the one that always holds is the default. In the traced
 layer, the external-call rule is monotone at the symbol $`g`, the operand
 types $`\vec{t}` and the result types $`\vec{r}`, under an agreement, when,
 on arguments $`\vec{v} \sqsubseteq \vec{v}'` of the types $`\vec{t}`, from
@@ -104,7 +104,7 @@ symbol, is monotone under every agreement: UB that shows no act allows every
 way of ending.
 :::
 
-:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "2519737972616567161")
+:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "1005745201969886554")
 *Definition: an op monotone in the traced layer.* In a semantics in the
 traced layer, an op is monotone when, on operands
 $`\vec{v} \sqsubseteq \vec{v}'`, what it runs by its own rule on

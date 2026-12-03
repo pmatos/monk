@@ -316,12 +316,14 @@ import KoanSpec.Execution.TraceDiverge
 import KoanSpec.Execution.TraceAhead
 import KoanSpec.Execution.TraceBlackBox
 import KoanSpec.Execution.TraceCallsAllowed
+import KoanSpec.Execution.TraceRunsFrom
 import KoanSpec.Execution.TraceArgsFrom
 import KoanSpec.Execution.TraceReplace
 import KoanSpec.Execution.TraceBranch
 import KoanSpec.Execution.TraceCallPace
 import KoanSpec.Execution.TraceMoves
 import KoanSpec.Execution.TraceGuard
+import KoanSpec.Execution.TraceGuardCall
 import KoanSpec.Execution.TraceMoveCases
 import KoanSpec.Execution.TraceMoveFinite
 import KoanSpec.Execution.TraceGood

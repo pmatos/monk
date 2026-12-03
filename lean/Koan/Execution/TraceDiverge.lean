@@ -1,4 +1,4 @@
-import Koan.Execution.TraceArgsFrom
+import Koan.Execution.TraceRunsFrom
 
 /-!
 # Refined arguments over traced runs, divergence included

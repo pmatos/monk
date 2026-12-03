@@ -243,10 +243,15 @@ def OpTracePickMonotone [DialectDenote d (TraceM B σ)] (op : d.Op) : Prop :=
       TraceRefinedBy Eq (DialectDenote.pick (m := TraceM B σ) op ok args)
         (DialectDenote.pick (m := TraceM B σ) op ok' args')
 
+/-- A relation between the source and target inputs of a call, each given
+by its arguments and state before entering a frame. -/
+abbrev CallInputRel (d : Dialect) [TyDenote d.Ty] (σ : Type) :=
+  List (DVal d) → σ → List (DVal d) → σ → Prop
+
 /-- The agreement of two external calls that always holds: an external-call
 rule monotone under it is monotone wherever the two calls' arguments and
 traced states refine each other. -/
-def ExtAgree.always : List (DVal d) → σ → List (DVal d) → σ → Prop := fun _ _ _ _ => True
+def ExtAgree.always : CallInputRel d σ := fun _ _ _ _ => True
 
 /-- In a semantics in the traced layer, the external-call rule is monotone
 for a call of the declaration `g` on operands of the types `ts` for results
@@ -261,7 +266,7 @@ calls always agree. The obligation is asked at every symbol: one guarded by
 its agreement can hold at symbols the module does not declare too, so it is
 not narrowed to the declared ones. -/
 def ExtTraceMonotone [DialectExtCall d (TraceM B σ)] (g : Name) (ts rs : List d.Ty)
-    (agree : List (DVal d) → σ → List (DVal d) → σ → Prop := ExtAgree.always) : Prop :=
+    (agree : CallInputRel d σ := ExtAgree.always) : Prop :=
   ∀ args args' : HVector toType ts, args.Forall₂ TyRefinement.IsRefinedBy args' →
     ∀ s s', s ⊑ s' → agree args.toDVals s args'.toDVals s' →
       ∀ e', DialectExtCall.extCall (m := TraceM B σ) g args'.toDVals rs s' e' →
@@ -272,7 +277,7 @@ omit [DialectSignature d] in
 /-- An external-call rule that is UB is monotone, under any agreement: UB that
 shows no act allows every way of ending. -/
 theorem ExtTraceMonotone.of_ub [DialectExtCall d (TraceM B σ)] {r : String}
-    {agree : List (DVal d) → σ → List (DVal d) → σ → Prop}
+    {agree : CallInputRel d σ}
     (h : ∀ g args rs, DialectExtCall.extCall (m := TraceM B σ) g args rs =
       (MonadUB.ub r : TraceM B σ (List (DVal d))))
     (g : Name) (ts rs : List d.Ty) : ExtTraceMonotone (B := B) (σ := σ) g ts rs agree :=
@@ -288,7 +293,7 @@ it names; and for each op of `os` whose callee is picked, the rule that
 picks it and the external-call rule for each symbol, on its operands but
 the first. -/
 def TraceMonotoneOps (os : List (Operation d))
-    (agree : List (DVal d) → σ → List (DVal d) → σ → Prop := ExtAgree.always) : Prop :=
+    (agree : CallInputRel d σ := ExtAgree.always) : Prop :=
   ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none →
       OpTraceMonotone (B := B) (σ := σ) o.op) ∧
     (isTerminator o.op = false → ∀ g, callee? o.op = some (.fixed g) →
@@ -301,12 +306,12 @@ variable (B σ) in
 /-- Every op of the function `f` that runs by its own rule is monotone in the
 traced layer, the external-call rule where the calls agree by `agree`. -/
 def Func.TraceOpsMonotone (f : Func d)
-    (agree : List (DVal d) → σ → List (DVal d) → σ → Prop := ExtAgree.always) : Prop :=
+    (agree : CallInputRel d σ := ExtAgree.always) : Prop :=
   ∀ b ∈ f.blocks, TraceMonotoneOps B σ b.body agree
 
 variable [DecidableEq d.Ty]
 
-variable {agree : List (DVal d) → σ → List (DVal d) → σ → Prop}
+variable {agree : CallInputRel d σ}
 
 /-- A run of `f` starts at the ops of one of its blocks. -/
 theorem Func.TraceOpsMonotone.enter {f : Func d} (hf : f.TraceOpsMonotone B σ agree)

@@ -1,5 +1,5 @@
 import Koan.Execution.TraceLift
-import Koan.Execution.TraceArgsFrom
+import Koan.Execution.TraceRunsFrom
 
 /-!
 # Traced runs from a traced state, for a dialect that lifts its semantics with memory

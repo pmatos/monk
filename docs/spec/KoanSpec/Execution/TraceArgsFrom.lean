@@ -14,36 +14,52 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "949003764362016448")
+:::moduleDocs (fingerprint := "12058778887669963470")
 :::
 
-:::readable Koan.Func.traceRunsFrom Koan.Func.traceRunsFrom_truncates Koan.Func.traceRunsFrom_finitelyMany (fingerprint := "1839898195255563374")
-*Definition: a function's traced runs from a traced state.* At $`\ell`,
-$`\rho` and $`L`, the traced runs of $`f` in $`M` from given traced states
-run $`f` on each argument vector from each traced state, each op that runs
-by the dialect's rule showing a step before it, and return its values with
-the traced state each return ends in.
-
-*Theorems.* They truncate, with any $`W > 0` that exceeds the length of
-every chain of calls of the module by at least two. When every op that
-runs by its own rule, every external call and every rule that picks a
-callee
-has finitely many outcomes given the world's answers, they
-have finitely many traces at each budget.
+:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "241172031079226200")
+*Theorems: returns and UB from a traced state, call by call.* For a dialect
+whose ops show events, let the target module $`M'` run each call in the
+traced layer as the source $`M` does, and every terminator and every op
+with no callee of $`f` and of $`M`'s functions be monotone in the traced
+layer. Let external calls be monotone under the chosen agreement and the entries be
+paired in a guard that supplies this agreement and each black box's entry
+condition. On arguments $`\vec{v} \sqsubseteq \vec{v}'` and from traced states
+$`s \sqsubseteq s'`, each path of $`f`'s entry block's ops in its frame in
+$`M'` is allowed at some budget by $`f`'s in $`M`. So each
+$`\mathsf{ret}~t'~(\vec{w}', s_1')` of the traced runs of $`f` in $`M'`
+from $`s'` is allowed by UB after a refined prefix of $`t'`, or by some
+$`\mathsf{ret}~t~(\vec{w}, s_1)` in $`M` from $`s` with
+$`t \sqsubseteq t'`, $`\vec{w} \sqsubseteq \vec{w}'` and
+$`s_1 \sqsubseteq s_1'`; and each $`\mathsf{ub}~t'~r'` by UB after a
+refined prefix of $`t'`.
 :::
 
-:::readable Koan.Func.traceRunsFrom_path_allowed Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "6609631339997609845")
-*Theorem: refined arguments from a traced state.* For a dialect whose ops
-show events, let every terminator and every op with no callee of $`f` and of
-the module's functions be monotone in the traced layer,
-the external-call rule at each of their calls included. At every budget,
-each path of the traced runs of $`f` on $`\vec{v}'` from $`s'` that is not
-stuck is allowed in step by a path on $`\vec{v}` from $`s`, when
-$`\vec{v} \sqsubseteq \vec{v}'` and $`s \sqsubseteq s'`. When every op also
-has finitely many outcomes given the world's answers,
+:::readable Koan.Stream.IsRefinedBy.closed (fingerprint := "17030550585141538879")
+*Theorem.* A stream refined by a closed stream is closed.
+:::
 
-$$`\mathrm{traceObservable}(f_M(\vec{v}, s)) \sqsubseteq \mathrm{traceObservable}(f_M(\vec{v}', s'))`
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "6879229788740703599")
+*Theorem: refinement when calls are refined.* For a dialect whose ops show
+events, let $`M'` run each call in the traced layer as $`M` does, every
+terminator and every op with no callee of $`f` and of $`M`'s functions be
+monotone in the traced layer,
+with external calls monotone under the chosen agreement, and every op and
+external call have finitely many outcomes given the world's answers.
+Suppose the entry pair has a guard that supplies the agreement at external
+calls and the black-box condition at replaced callees.
+On arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by
+any value, and from traced states $`s \sqsubseteq s'`, the traced runs of
+$`f` in $`M'` from $`(\vec{v}', s')` refine those of $`f` in $`M` from
+$`(\vec{v}, s)`, the traced state each return ends in included. A return or
+UB is allowed call by call; a divergence, silent or with acts forever, by
+divergence across black boxes.
+:::
 
-the traced state each return ends in included: returns, UB, silent
-divergence and acts forever.
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "4068320543654903557")
+*Theorem.* In one module every lookup finds the same callee on both sides.
+If the arguments and traced states refine and their entries are guarded,
+the two runs refine, including their return states, UB, silent divergence
+and infinite event traces. This is the preceding theorem applied with the
+same module twice.
 :::

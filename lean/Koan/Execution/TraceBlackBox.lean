@@ -17,7 +17,8 @@ counterpart, in a traced layer of marked traces.
   memories do with memory.
 * _A traced black box._ A function of the source and a function of the
   target, of the same parameter types, such that on arguments that refine
-  others, from traced states that refine others, the traced observable
+  others, from traced states that refine others and satisfy the old
+  function's entry condition, the traced observable
   behaviour of the target's function, with the traced state it ends in,
   refines that of the source's. Each symbol names the same function in
   both modules, or a traced black box, and the source declares each symbol
@@ -252,12 +253,14 @@ theorem Func.traceCall_tAllowed {M M' : Module d} {n : Nat} {g g' : Func d} {gen
 /-- A traced black box: the function `g` of the source module `M`, whose
 calls the target module `M'` runs as calls of `g'`. Their parameters have
 the same types; on arguments that refine others, from traced states that
-refine others, the traced behaviour of `g'` refines that of `g`, the traced
+refine others and meet the old function's entry condition, the traced behaviour of `g'` refines that of `g`, the traced
 states they end in included. -/
-structure TraceBlackBox (M M' : Module d) (g g' : Func d) : Prop where
+structure TraceBlackBox (M M' : Module d) (g g' : Func d)
+    (atCall : Func d → CallInputRel d (TraceState Mem unit) :=
+      fun _ => ExtAgree.always) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
   refines : ∀ (a a' : HVector toType (g.params.map (·.2))) (s s' : TraceState Mem unit),
-    a.Forall₂ TyRefinement.IsRefinedBy a' → s ⊑ s' →
+    a.Forall₂ TyRefinement.IsRefinedBy a' → s ⊑ s' → atCall g a.toDVals s a'.toDVals s' →
       traceObservable (g.traceFrom (A := A) M (a, s)) ⊑
         traceObservable (g'.traceFrom (A := A) M' (a'.cast params.symm, s'))
 
@@ -268,16 +271,20 @@ box, and the source declares each symbol that the target declares, for the
 same types; and the target can call, for given types, each symbol that the
 source can, so that a rule that picks a callee (#48) may pick in the
 target what it picks in the source. -/
-def TraceCallsRefined (M M' : Module d) : Prop :=
+def TraceCallsRefined (M M' : Module d)
+    (atCall : Func d → CallInputRel d (TraceState Mem unit) :=
+      fun _ => ExtAgree.always) : Prop :=
   (∀ s, M'.func? s = M.func? s ∨
     ∃ g g', M.func? s = some g ∧ M'.func? s = some g' ∧
-      TraceBlackBox (A := A) (Mem := Mem) (unit := unit) M M' g g') ∧
+      TraceBlackBox (A := A) (Mem := Mem) (unit := unit) M M' g g' atCall) ∧
   (∀ s ts rs, M'.declares s ts rs = true → M.declares s ts rs = true) ∧
   ∀ ts rs s, M.callable ts rs s = true → M'.callable ts rs s = true
 
+variable {atCall : Func d → CallInputRel d (TraceState Mem unit)}
+
 /-- A symbol that the target module calls as an external declaration, the
 source calls as one too. -/
-theorem TraceCallsRefined.ext {M M' : Module d} (hc : TraceCallsRefined A Mem unit M M')
+theorem TraceCallsRefined.ext {M M' : Module d} (hc : TraceCallsRefined A Mem unit M M' atCall)
     {s : Name} {ts rs : List d.Ty} (hg : M'.func? s = none) (hd : M'.declares s ts rs = true) :
     M.func? s = none ∧ M.declares s ts rs = true :=
   ⟨Module.func?_none_of_calls hc.1 hg, hc.2.1 s ts rs hd⟩
@@ -285,7 +292,7 @@ theorem TraceCallsRefined.ext {M M' : Module d} (hc : TraceCallsRefined A Mem un
 /-- A call that enters a black box's target passes arguments of the
 parameter types of the black box's source. -/
 theorem TraceBlackBox.sig {M M' : Module d} {g g' : Func d}
-    (bb : TraceBlackBox (A := A) (Mem := Mem) (unit := unit) M M' g g') {ts : List d.Ty}
+    (bb : TraceBlackBox (A := A) (Mem := Mem) (unit := unit) M M' g g' atCall) {ts : List d.Ty}
     {args' : HVector toType ts} {p : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p) : ts = g.params.map (·.2) := by
   obtain ⟨_, _, _, hty', _⟩ := Func.enter_eq_ok hen'
@@ -296,16 +303,17 @@ theorem TraceBlackBox.sig {M M' : Module d} {g g' : Func d}
 that refine the source's from a traced state that refines the source's, is
 allowed by the source's callee in its frame, which starts. -/
 theorem TraceBlackBox.allowed {M M' : Module d} {g g' : Func d}
-    (bb : TraceBlackBox (A := A) (Mem := Mem) (unit := unit) M M' g g') {ts : List d.Ty}
+    (bb : TraceBlackBox (A := A) (Mem := Mem) (unit := unit) M M' g g' atCall) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
-    {s s' : TraceState Mem unit} (hs : s ⊑ s') {n : Nat} {p' : List (Operation d) × Env d}
+    {s s' : TraceState Mem unit} (hs : s ⊑ s')
+    (entry : atCall g args.toDVals s args'.toDVals s') {n : Nat} {p' : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : Func.traceCall (Step A) M' n g' p'.2 p'.1 s' e') (hd : e'.Done) :
     ∃ p, g.enter args.toDVals = .ok p ∧
       TAllowed (fun N => Func.traceCall (Step A) M N g p.2 p.1 s) e' := by
   have hsig := bb.sig hen'
-  have href := bb.refines _ _ s s' (HVector.forall₂_cast hsig hr) hs
+  have href := bb.refines _ _ s s' (HVector.forall₂_cast hsig hr) hs (by simpa only [HVector.toDVals_cast] using entry)
   have hcast : ((args.cast hsig) : HVector toType _).toDVals = args.toDVals := HVector.toDVals_cast _ _
   have hcast' : ((args'.cast hsig).cast bb.params.symm : HVector toType _).toDVals = args'.toDVals := by
     rw [HVector.toDVals_cast, HVector.toDVals_cast]
