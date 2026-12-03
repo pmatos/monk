@@ -25,6 +25,15 @@ A call carries its callee's effects through a summary (ADR-2026-11-09-1541):
   control, as nothing narrower is known of it. Validation rejects such a call.
   Rejected: an unknown callee is pure, which would be unsound for a pass that
   runs before validation.
+- Under the M1 callback ruling (the human, 2026-11-10, #61), an external call
+  or an indirect call to an unknown target also includes the summaries of
+  every exported function and every function whose address has escaped to
+  the world. The ordinary call effects still apply. A
+  `nocallback` declaration rules out the callback contribution to a defined
+  run. Counting only the memory the world can reach would allow a caller to
+  fold a load of a private counter across `qsort`, even when its comparator
+  increments that counter. #48 and #51 implement these rules for indirect
+  and external calls respectively (ADR-2026-11-09-1540, ADR-2026-11-09-1541).
 - A call resolves in the table that holds its function, so each nested
   module's functions have summaries of their own (ADR-2026-11-10-1510).
   Rejected: one table for the whole module, since a call into or out of a

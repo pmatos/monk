@@ -39,8 +39,11 @@ declared allocation" in semantics-m1-addresses.md).
 
 An external call, an indirect call to an unknown function and inline assembly
 without a narrower declaration carry every effect on every memory that can have
-escaped to them. An inline assembly block without a narrower declaration,
-observable or not, may also read and write the allocation that a pointer
+escaped to them. The two kinds of call also carry the effects of any module
+function the world may call, as ruled on 2026-11-10 in #61. See
+[function summaries](semantics-effects-summaries.md#function-summaries).
+An inline assembly block without a narrower declaration, observable or not,
+may also read and write the allocation that a pointer
 operand points into and every allocation reachable from it through stored
 pointers: the set an external call's pointer arguments expose. If a block may
 write escaped memory, as one without a narrower declaration may, its pointer

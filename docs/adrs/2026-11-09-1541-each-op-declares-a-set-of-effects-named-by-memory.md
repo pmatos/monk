@@ -37,7 +37,11 @@ Tier: direction; area: semantics
   it from its poison laws. Progress and refinement of runs with memory rest on them.
 - **Calls.** A call's effects are its own rule's and its callee's summary:
   the join of every effect but control of each op the callee may reach,
-  computed per symbol table and proved sound.
+  computed per symbol table and proved sound. An external call and an
+  indirect call to an unknown function also include the summaries of every
+  function the world may call back. A `nocallback` declaration rules out that
+  contribution. The human ruled this on 2026-11-10 in #61
+  (ADR-2026-11-09-1540).
 
 [semantics-effects.md](../decisions/semantics-effects.md), with
 [semantics-effects-summaries.md](../decisions/semantics-effects-summaries.md)
@@ -64,6 +68,8 @@ with a read of another.
   could never be reordered.
 - **May produce poison is the poison class.** `const`, `icmp` and `add`
   without flags would be marked as producing poison.
+- **Count only escaped memory at an external call.** A `qsort` comparator
+  can write a private global whose address the world has never seen.
 - **A call carries control.** Every call would claim to be a terminator.
 - **A pointer operand of any assembly block escapes.** Simpler, but a block
   whose declaration rules out writes to escaped memory would make the memory

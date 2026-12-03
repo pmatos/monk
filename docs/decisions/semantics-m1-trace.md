@@ -41,8 +41,7 @@ The trace ends in one of three ways (ADR-2026-11-09-1540):
 - divergence.
 
 Two ends of a run match when some one-to-one renaming of allocations makes
-their observed memory equal. Raw addresses are never compared. Memory that no
-observer can reach stays invisible, so a store to it can be removed
+their observed memory equal. Raw addresses are never compared
 (ADR-2026-11-09-1540).
 
 Another dialect may add events of its own, such as a device's I/O, since
@@ -94,11 +93,11 @@ semantics-effects.md). The human ruled this escape rule on 2026-11-15, on #52.
 Rejected: only observable blocks make memory escape, though such a block could
 store its operand in escaped memory, where outside code could read it.
 
-An `internal` global is observable only once its address escapes by one of
-these ways, even when only an integer from `ptr.expose` holds it. Until then a
-store to it is invisible and can be removed, and a pass that removes one first
-checks every way above. An `export` global is observed whether or not its
-address escapes (ADR-2026-11-09-1540).
+An `export` global is always observed at return. An `internal` global can
+enter that observation when its address escapes or when it is reachable from
+another root. Its contents can also affect the run earlier. For example, a
+callback can read or write a global whose address the world has never seen
+(ADR-2026-11-09-1540).
 
 Only live allocations are compared. The contents of an allocation that the
 world has freed are not (ADR-2026-11-09-1540).
@@ -242,6 +241,37 @@ and no op allocates on the heap (ADR-2026-11-09-1540, ADR-2026-11-09-1548).
 The human ruled this on 2026-11-11, on pmatos/funk#251. Rejected: heap ops in the core.
 ADR-2026-11-09-1548 rejected them, and C code calls allocators that monk does
 not know by name.
+
+### Callbacks during an external call
+
+The human ruled on 2026-11-10 in #61 that the world may call back zero or more
+times before an external call returns. It may call any `export` function and
+any function whose address has escaped to it. Functions default to `internal`.
+The world chooses arguments of the function's signature. A pointer argument
+must point into memory that escaped to the world or that it allocated itself.
+The callback runs ordinary koan inside the external call's event. Trace
+refinement and congruence in the callee must therefore cover the code that runs
+there, including its effects on private module state (ADR-2026-11-09-1540).
+
+The M1 declaration marker `nocallback` promises that the callee never calls
+back into the module. Breaking that promise is UB. Waiting until the C frontend
+to model callbacks would allow a proof to replace a `qsort` comparator with
+`unreachable`. Restricting callbacks to escaped addresses would miss a function
+C can call directly by its exported symbol.
+
+This respects G0 (ADR-2026-10-29-2016). Callback arguments have koan types
+and their pointers belong to the module's named memories. The callback runs
+the chosen function with its dialect's semantics. The trace rule requires
+neither host addresses nor a particular native calling convention.
+
+Implementation belongs to #48 (linkage and escaped function pointers), #51
+(the trace, refinement proofs, declaration marker and `koan-ref`) and #46
+(the harness). In `koan-ref` the script chooses the callback and its arguments.
+The machine suspends the external call, runs the callback, then resumes the
+script when it returns. A native stub makes the same calls through real
+function pointers. A fixed script can model a sequence of comparisons but
+cannot choose its next comparison from the last result. Tests of libc's own
+`qsort` therefore run natively.
 
 ## Refinement
 
