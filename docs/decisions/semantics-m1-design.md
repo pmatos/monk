@@ -289,6 +289,13 @@ memory that can have escaped to it, and the allocation that a pointer operand
 points into with every allocation reachable from it through stored pointers, so
 its key covers all of them (ADR-2026-11-09-1552, ADR-2026-11-09-1541).
 
+The human ruled on 2026-12-03 on #52 that the interpreters without a world
+represent the possible answers for observable and unobservable assembly.
+Each answer must respect the effects. One choice of keyed answers applies
+throughout a run, so two evaluations of the same unobservable key agree.
+The human rejected a stand-in UB result because it would discard the
+block's permitted defined answers.
+
 M1 brings the spec, the parser, printer and verifier on both sides, and
 `koan-ref`. Until M4, the naive backend rejects inline assembly with a diagnostic,
 and native runs of such code wait. The C frontend brings constraint handling.

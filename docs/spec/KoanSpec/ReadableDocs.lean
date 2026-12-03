@@ -342,6 +342,11 @@ import KoanSpec.Execution.TraceEscape
 import KoanSpec.Execution.TraceEscapeLaws
 import KoanSpec.Execution.TraceWorldRefine
 import KoanSpec.Core.Event
+import KoanSpec.Core.AsmBlock
+import KoanSpec.Core.AsmRequest
+import KoanSpec.Core.AsmReply
+import KoanSpec.Core.AsmWorld
+import KoanSpec.Core.AsmNoWorld
 import KoanSpec.Core.ExtCallRule
 import KoanSpec.Core.Trace
 import KoanSpec.Execution.MemoryEndModes
