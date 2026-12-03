@@ -1,8 +1,7 @@
-"""Tests of the AFL++ build's parts that build nothing (pmatos/monk#16): where
-the cache is, what it reports missing, and a cache that already holds the
-binaries."""
+"""Tests of AFL++ provisioning that do not need an AFL++ build."""
 
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -48,6 +47,21 @@ class AflTest(unittest.TestCase):
         env = {"MONK_AFL_CACHE": str(self.dir), "PATH": str(self.dir)}
         with mock.patch.dict(os.environ, env):
             self.assertEqual(afl.provision(), built)
+
+    def test_build_commands_send_their_output_to_stderr(self):
+        source = self.dir / "AFLplusplus"
+        source.mkdir()
+        for binary in afl.BINARIES:
+            (source / binary).touch()
+        with mock.patch.object(afl, "fetch"), mock.patch("afl.subprocess.run") as run:
+            run.return_value.stdout = afl.BRIDGE
+            afl.build(self.dir)
+
+        for call in run.call_args_list:
+            command = call.args[0]
+            if command[0] != "git":
+                with self.subTest(command=command[0]):
+                    self.assertIs(call.kwargs.get("stdout"), sys.stderr)
 
 
 if __name__ == "__main__":

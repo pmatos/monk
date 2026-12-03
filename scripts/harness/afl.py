@@ -5,7 +5,8 @@ docs/decisions/testing-and-harness-generated.md#fuzzing).
 Usage: afl.py
 
 It prints the directory that holds `afl-fuzz`, `afl-showmap` and
-`afl-qemu-bridge`, building them first if the cache lacks them. Distributions'
+`afl-qemu-bridge`, building them first if the cache lacks them. Build logs
+go to stderr so stdout holds only the directory. Distributions'
 AFL++ packages leave out QEMU mode, so it builds AFL++ from source, and no
 step needs root. It exits with 2, and says why on standard error, when it
 cannot build them: first of all when a tool that the build needs is missing,
@@ -90,6 +91,7 @@ def build(work: Path) -> Path:
     subprocess.run(
         ["make", "-C", str(afl), "-j", jobs, "afl-fuzz", "afl-showmap"],
         check=True,
+        stdout=sys.stderr,
         env=env,
     )
     # NO_CHECKOUT keeps the script from checking out the submodule again.
@@ -97,6 +99,7 @@ def build(work: Path) -> Path:
         ["./build_qemu_bridge_support.sh"],
         cwd=afl / "qemu_bridge",
         check=True,
+        stdout=sys.stderr,
         env={**env, "CPU_TARGET": platform.machine(), "NO_CHECKOUT": "1"},
     )
     out = work / "out"
