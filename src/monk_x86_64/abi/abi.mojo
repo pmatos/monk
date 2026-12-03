@@ -68,9 +68,13 @@ def receive(mut asm: Asm, args: List[Arg], hidden: Optional[Mem]) raises Int:
 
 
 def call(mut asm: Asm, callee: String, args: List[Arg]) raises -> UInt64:
-    """Emits a complete outgoing call to the monk function `callee`, given
-    its raw koan name and its arguments in parameter order. `%rsp` must be
-    16-byte aligned.
+    """Call a koan function by its source name."""
+    return call_symbol(asm, symbol(callee), args)
+
+
+def call_symbol(mut asm: Asm, target: String, args: List[Arg]) raises -> UInt64:
+    """Emits a complete outgoing call to the assembly symbol `target`,
+    given its arguments in parameter order. `%rsp` must be 16-byte aligned.
 
     Arguments pass as their slots hold them, without extension, where
     `layout` puts them: the eightbytes on the stack are pushed from the
@@ -120,7 +124,7 @@ def call(mut asm: Asm, callee: String, args: List[Arg]) raises -> UInt64:
         asm.ins("pushq", String(stack[j].value()))
     for r in regs:
         asm.ins("movq", String(r[1], ", ", r[0]))
-    asm.ins("call", symbol(callee))
+    asm.ins("call", target)
     if bytes > 0:
         asm.ins("addq", String("$", bytes, ", %rsp"))
     return UInt64(bytes)

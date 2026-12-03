@@ -82,17 +82,17 @@ theorem traceRunsFrom_replaceBody_isRefinedBy_at (d : Dialect) [TyDenote d.Ty] [
   Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L hfin hmono hrefl htrans htransE hnd hg b h hf p entry
 
 /-- For every dialect whose ops show events, the same replacement refines every
-function of the module over its traced runs, each return seen at its end,
-divergence included. -/
+guarded caller over its traced runs, divergence included. -/
 theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule) {M : Module d}
     {f : Func d}
+    {agree : CallInputRel d (TraceState N (unitsOf lay))}
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
-      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -100,10 +100,15 @@ theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (d : Dialect) [TyDenote
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
-    (hf : f ∈ M.funcs) :
+    (hf : f ∈ M.funcs)
+    (entries : letI := DialectTrace.stepAt (d := d) lay ρ L
+      ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
+        let s := TraceState.init (RunItems.start d lay ρ L)
+        f.GuardedEntry (DialectTrace.Acts d) agree M (M.replaceBody g.name b) a.toDVals s a.toDVals s
+          (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts d) agree M M v u v' u')) :
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ ar hfin hmono hrefl htrans htransE hnd hg b h hf
+  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ ar hfin hmono hrefl htrans htransE hnd hg b h hf entries
 
 /-- For every dialect whose traced semantics lifts its semantics with memory,
 a function's runs from the memories of a traced state that refine

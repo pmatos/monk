@@ -22,9 +22,11 @@ With `--world`, it runs the spec's modes that see the end of each return
 (`Gpu.scriptedEnd`, `Gpu.exhaustiveEnd`, `Gpu.exhaustiveNaNEnd`,
 `Gpu.sampledEnd`, `lean/Koan/Gpu/EndModes.lean`) by the machine
 (`KoanRef.Run`, [Running](koan-ref-fast-paths.md#running)). Every mode takes
-it. `Gpu.observedRuns_of_memEnd` proves that a return or UB that they report
-is an outcome of the spec's traced runs (`Func.observedRuns`), with an empty
-trace: neither the core nor `gpu` shows an event yet.
+it. `Gpu.observedRuns_of_memEnd` proves that each return and each UB other
+than the external-call stand-in also occurs in the spec's traced runs
+(`Func.observedRuns`), with an empty trace. The memory path producing it
+makes the same choices in the traced interpreter, including inside calls
+to functions of the module.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the
@@ -122,13 +124,12 @@ shows, in order (`TOutcome.Follows`, `TOutcome.follows_iff`,
 `lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
 argument error, as a choice sequence that does not fit is: `koan-ref: @f:
 the world's script does not fit the run: ...` on standard error, nothing on
-standard output, and exit status 2. The core and `gpu` show no event, so
-the empty script fits every run and a script that answers an event fits
-none.
+standard output, and exit status 2. The executable modes currently run the memory semantics, so they accept
+an empty script. Stage 4 of #51 applies the script at each external call.
 
-What #51 adds: the core's first event, an external call, so that a
-script's answers are read at their result types, the world's actions are
-applied, and `trace` and `escaped` fill. The spec's tests of answers in
+The core's traced external-call rule reads answers at their result types
+and applies the world's actions. Stage 4 gives `koan-ref` access to the
+resulting trace and escaped allocations. The spec's tests of answers in
 order and of writes into escaped memory are in `lean/KoanTest/WorldScript.lean`.
 
 Rejected: a JSON script. Lean's JSON reader takes stack per level of

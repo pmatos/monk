@@ -8,21 +8,22 @@ page and an ADR disagree, the page wins, and the ADR is fixed or deleted
 
 ## Convention and symbols
 
-A monk function is a System V AMD64 function and a global function symbol
-(`.globl`, `@function`), so C can call it. `%rsp` is 16-byte aligned at each
-call. `%rbx`, `%rbp` and `%r12` to `%r15` are callee-saved
+A monk function uses System V AMD64. Its ELF function symbol is local by
+default. `func export @f` defines a global symbol that C can call by name.
+The human chose internal linkage as the default on 2026-11-10 (#61).
+`%rsp` is 16-byte aligned at each call. `%rbx`, `%rbp` and `%r12` to `%r15` are callee-saved
 (ADR-2026-10-30-1232).
 
 A koan name that is a word starting with a letter is its own symbol. A word
 holds letters, digits, `_` and `.`. Every other name, including every name that
-starts with `_`, is `__monk_sym_` followed by its UTF-8 bytes in lower-case
-hexadecimal. So `@"a b"` is `__monk_sym_612062`, and `@""` is `__monk_sym_`.
+starts with `_`, is `__funk_sym_` followed by its UTF-8 bytes in lower-case
+hexadecimal. So `@"a b"` is `__funk_sym_612062`, and `@""` is `__funk_sym_`.
 The mapping is one-to-one, and never gives a name that the toolchain, such as
-`ld`'s `_end` and `__bss_start`, or monk's runtime (`__monk_`) defines
+`ld`'s `_end` and `__bss_start`, or monk's runtime (`__funk_`) defines
 (ADR-2026-10-30-1232).
 
-C can call a function whose name is a word starting with a letter, by that
-name. The C and C++ frontend (M4) will need exact link names, such as
+C can call an exported function whose name is a word starting with a letter
+by that name. The C and C++ frontend (M4) will need exact link names, such as
 `_ZN3foo3barEv`. How a function states its link name is then decided by
 editing ADR-2026-10-30-1232 in place.
 
@@ -87,8 +88,8 @@ calls one declared with `float` and `double`.
 
 koan functions and calls have any number of results (ADR-2026-10-29-2008). A
 monk function returns them as System V returns a C structure with one member
-per result, in order (ADR-2026-10-30-1232). C can call every monk function
-whose symbol is its name as such a function.
+per result, in order (ADR-2026-10-30-1232). C can call an exported monk function by its symbol or an internal function
+through a pointer to it.
 
 Each member is aligned to 8 bytes, or to 16 for an `i128`. A result of at most
 64 bits takes one eightbyte of its own. An `i128` takes two, at an offset that

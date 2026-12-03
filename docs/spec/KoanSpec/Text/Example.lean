@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "Example: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11856753041057373241")
+:::moduleDocs (fingerprint := "12629420692403646029")
 :::
 
-:::readable Koan.Example.sum Koan.Example.sum10 Koan.Example.sumModule (fingerprint := "11856753041057373241")
+:::readable Koan.Example.sum Koan.Example.sum10 Koan.Example.sumModule (fingerprint := "12629420692403646029")
 *Definition: the example module.* The module above, as
 {ref "The-koan-specification--Abstract-syntax--Modules___-functions___-blocks-and-ops"}[abstract syntax]:
 the function `@sum`, the function `@sum10` and the location table with the

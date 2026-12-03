@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Ops monotone in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5419740301526230624")
+:::moduleDocs (fingerprint := "16357389916596005134")
 :::
 
 :::readable Koan.TraceEnd.trace_mapActs Koan.TraceEnd.Allows.mapActs Koan.TraceRefinedBy.step_from Koan.TraceRefinedBy.step (fingerprint := "1805343599440981145")
@@ -70,14 +70,10 @@ by other rules, as the core does by its external calls, while each of its
 ops lifts its rule.
 :::
 
-:::readable Koan.OpTraceMonotone.ofLift Koan.OpTracePickMonotone.ofLift Koan.OpTraceMonotone.ofMem Koan.Func.TraceOpsMonotone.ofLift Koan.Func.TraceOpsMonotone.ofMem (fingerprint := "5399226445341218317")
-*Theorems: ops that lift their rule are monotone.* An op that lifts its rule
-with memory, and is monotone with memory, is monotone in the traced layer.
-An external-call rule that is the lift of the rule with memory, UB, is
-monotone too. So each op of a function whose ops are monotone with memory
-is monotone in the traced layer, in a dialect whose ops each lift their
-rule and whose external-call rule is that lift. In particular, in the traced
-semantics of a dialect whose ops show no event.
-A rule to pick a callee that lifts its rule with memory, and is monotone
-with memory, is monotone in the traced layer.
+:::readable Koan.OpTraceMonotone.ofLift Koan.OpTracePickMonotone.ofLift Koan.OpTraceMonotone.ofMem Koan.Func.TraceOpsMonotone.ofOpLift Koan.Func.TraceOpsMonotone.ofLift Koan.Func.TraceOpsMonotone.ofMem (fingerprint := "10178818551458571179")
+*Monotonicity.* A monotone memory rule for an ordinary op or for picking a
+callee stays monotone when lifted. At an external call the dialect supplies
+its own monotonicity proof under the chosen agreement. Together these give
+the obligation for all the ops of a function. For a dialect that lifts its
+external rule as well, UB satisfies the obligation for every pair of calls.
 :::

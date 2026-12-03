@@ -14,15 +14,11 @@ The human ruled on 2026-11-21, on #51, how an external call runs. The
 spec states the core's events and its traced semantics op by op
 (`lean/Koan/Core/Event.lean`, `lean/Koan/Core/Trace.lean`), and the run
 hands a call to a declaration to the external-call rule
-(`lean/Koan/Execution/ExtCall.lean`), UB in the layers with no world. Until
-#51's next stage, the core's traced external-call rule is still its rule
-with memory, lifted, so UB too, and validation still rejects a call to a
-declaration, so no valid module reaches it. The rule that shows the event
-and takes the world's answer is defined, not installed (below). #51's
-stage 3b-2b makes it the core's and states the conditions of poison
-handed to the world below; stage 3b-2c lets validation accept the call.
+(`lean/Koan/Execution/ExtCall.lean`), UB in the layers with no world. The core and CoreGpu use the traced external-call rule at every declaration
+call. The validator still rejects these calls. Stage 3b-2c of #51 admits
+them under the ruled effects and signature checks.
 
-- **The core's traced rule, defined.** The spec defines the core's
+- **The core's traced rule.** The spec defines the core's
   traced external-call rule (`lean/Koan/Core/ExtCallRule.lean`): the call
   lets escape what it reaches, shows its event from there, asks the
   world, and reads the reply back as its results, each pointer by its
@@ -32,8 +28,7 @@ handed to the world below; stage 3b-2c lets validation accept the call.
   give, as an action it cannot take is, so the call has no outcome for
   it; a poison of each result type is always one it can give. The rule
   has finitely many outcomes given the world's answers, and is monotone
-  when both calls let escape the same allocations in the same order. It
-  is not yet the core's rule: #51's stage 3b-2b installs it. The reading
+  when both calls let escape the same allocations in the same order. The reading
   of a reply is an agent's choice, made in stage 3b-2a, not a ruling.
   Rejected: read a bad handle as poison, which lets a reply that names no
   allocation stand for one that does.
@@ -70,8 +65,8 @@ handed to the world below; stage 3b-2c lets validation accept the call.
 - **The condition binds the source path the proof picks.** The traced
   engine's obligation for the external-call rule takes an agreement of the
   two calls (`ExtTraceMonotone`, `lean/Koan/Execution/TraceObligations.lean`),
-  by default the one that always holds; the core's will be "both let
-  escape the same allocations, in the same order" (stage 3b-2b-3). A
+  by default the one that always holds; the core uses equality of the ordered lists after escape
+  (`ExtAgree.escaped`), as does CoreGpu. A
   guarded obligation can hold at every symbol, so a call whose callee is
   picked is asked it at every symbol, and a call that names its callee at
   that symbol, with no narrowing to the declared symbols. The run-level
@@ -96,7 +91,7 @@ handed to the world below; stage 3b-2c lets validation accept the call.
   source chooses, as `memcpy` with a poison length does. Stage 3b-2b-2 uses the same guard at every move of a diverging run
   and at each selected callee entry. Congruence compares the old body on
   the two guarded inputs, then applies Q3 on identical arguments and
-  traced state. Installing the core's external-call rule is stage 3b-2b-3.
+  traced state.
 - **What "the same" escapes means.** The no-new-escape condition of Q4
   and Q5 compares the escaped lists as ordered lists: the same
   allocations, in the same order, since the world names each by its

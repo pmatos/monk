@@ -20,9 +20,11 @@ Tier: direction; area: testing-and-harness
   ([koan-ref-run-end.md](../decisions/koan-ref-run-end.md#how-a-judge-compares-two-ends)),
   by the same one-to-one renaming built from the source's side. A pointer of
   `koan-ref`'s into an allocation it lists, at offset `O`, is related to the
-  native global whose address plus `O` is the native pointer's address:
+  native allocation whose address plus `O` is the native pointer's address:
   a returned pointer by its value, a stored one by its eight units, little
-  endian. The related global must have the source's kind, size and
+  endian. A data global supplies its reported address and units. A module
+  function supplies its linked base and zero readable units in memory 0.
+  The related allocation must have the source's kind, size and
   liveness, an address that is a multiple of its alignment, and units that
   refine the source's. No native address is compared with `koan-ref`'s.
 - **What it cannot relate.** A pointer with no provenance, returned or

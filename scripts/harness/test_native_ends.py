@@ -116,7 +116,7 @@ class Relation(unittest.TestCase):
         native = (Global("@a", 0, 4096, bytes([0x10])),)
         j = judge(source, ("ptr(0, 0)",), native, ("4096",))
         self.assertEqual(j.status, INVALID)
-        self.assertIn("cannot relate to a native global", j.why)
+        self.assertIn("cannot relate to a native allocation", j.why)
 
     def test_a_stored_pointer_with_no_provenance_is_invalid(self):
         source = End(memory=(block(0, "frag(0, ptr(none, 8), 0)"),))

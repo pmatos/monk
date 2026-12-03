@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu that see the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3550749582759905915")
+:::moduleDocs (fingerprint := "1401983143514111223")
 :::
 
 :::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "15094034990996775015")
@@ -42,10 +42,10 @@ gives one of them, and so does sampled mode, whatever the generator: the
 values it draws are a sequence that fits the run.
 :::
 
-:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "8322927630799775793")
-*Theorem: a return or UB that a mode reports is an outcome of the spec's
-traced runs.* Neither the core nor `gpu` shows an event, so a return or UB
-of a function's run with memory at some fuel, each return seen at its end,
-is an outcome of its traced runs at the module's layout, with an empty
-trace, where the end of a return compares no addresses.
+:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "11650262085250890573")
+*Theorem.* Each return and each UB other than the external-call stand-in
+that a mode reports also occurs in the spec's traced runs, with an empty
+trace. The memory path producing it never took the rule for a declaration.
+The matching traced path makes the same choices and sees the same memory
+at a return.
 :::

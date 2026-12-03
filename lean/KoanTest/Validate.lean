@@ -30,12 +30,12 @@ def moduleOf (fs : List (Func CoreDialect)) (locs : LocTable := [(0, .unknown)])
 
 /-- A function `@name` whose one block returns nothing. -/
 def empty (name : Name) : Func CoreDialect :=
-  ⟨name, [], [], ⟨none, [⟨"e", [], [op [] (.ret []) []]⟩]⟩, [], [], false⟩
+  ⟨name, [], [], ⟨none, [⟨"e", [], [op [] (.ret []) []]⟩]⟩, [], [], false, .internal⟩
 
 /-- A function with the blocks `bs`. -/
 def withBlocks (bs : List (Block CoreDialect)) (params : List (Name × Ty) := []) :
     Func CoreDialect :=
-  ⟨"f", params, [], ⟨none, bs⟩, [], [], false⟩
+  ⟨"f", params, [], ⟨none, bs⟩, [], [], false, .internal⟩
 
 /-- A block labelled `l` that returns nothing. -/
 def retBlock (l : Name) (params : List (Name × Ty) := []) : Block CoreDialect :=
@@ -138,7 +138,7 @@ block holds an op that owns a region, and so on, `n` levels deep; the
 innermost block holds `inner`. -/
 def deep (n : Nat) (inner : List (Operation CoreDialect)) : Module CoreDialect :=
   let body := Nat.repeat (fun os => [⟨[], .br, [], [⟨"b", []⟩], [⟨none, [⟨"b", [], os⟩]⟩], 0⟩]) n inner
-  moduleOf [⟨"f", [], [], ⟨none, [⟨"e", [], body⟩, retBlock "b"]⟩, [], [], false⟩]
+  moduleOf [⟨"f", [], [], ⟨none, [⟨"e", [], body⟩, retBlock "b"]⟩, [], [], false, .internal⟩]
 
 /-- The problem of an op that owns a region of the core's kind: no core op
 states a region. -/

@@ -28,7 +28,7 @@ from monk_ir.text.printer import (
     write_extern,
     write_global,
     write_layout,
-    write_signature,
+    write_func_header,
 )
 
 
@@ -79,17 +79,7 @@ def stream_part[S: Sink](mut out: S, body: Body, root: Part, n0: Int) -> Bool:
 def stream_func[S: Sink](mut out: S, f: Func, n: Int) -> Bool:
     """A function at indentation `n`, with its line feed."""
     var piece = String()
-    write_signature(
-        piece,
-        "func",
-        f.name,
-        f.params,
-        f.param_attrs,
-        f.variadic,
-        f.results,
-        f.result_attrs,
-        n,
-    )
+    write_func_header(piece, f, n)
     piece += " {\n"
     if not flush_piece(out, piece):
         return False

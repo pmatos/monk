@@ -162,32 +162,42 @@ theorem memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module CoreGpu}
 
 /-! # Refinement over traced runs -/
 
-/-- Refined arguments over traced runs, at every world, for every function of
-each table of a valid module of the sum, in the module of its table: the sum
-shows no event, and its traced semantics lifts its semantics with
-memory. -/
-theorem traceRuns_args_isRefinedBy (μ : Nat → N) (ar : AddrRule) (hM : M.Valid)
-    (ht : t ∈ M.tables) (hf : f ∈ t.funcs) {a a' : HVector toType (f.params.map (·.2))}
-    (ha : a.Forall₂ TyRefinement.IsRefinedBy a') :
+/-- Each table's runs refine at every world for arguments that refine and admit a path guard. -/
+theorem traceRuns_args_isRefinedBy (μ : Nat → N) (ar : AddrRule)
+    (t : SymbolTable CoreGpu) (f : Func CoreGpu)
+    {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
+    (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
+      let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
+      f.GuardedEntry (DialectTrace.Acts CoreGpu) (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t) (M.nest t)
+        a.toDVals s a'.toDVals s) :
     ∀ w t', (traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a')).atWorld w t' →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a) s ∧ s ⊑ t' :=
-  G0.traceRuns_args_isRefinedBy CoreGpu lay ρ L μ ar isRefinedBy_trans (hM.nest ht).funcs hf ha
+  TBehaviour.isRefinedBy_iff_world.1 <|
+    Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ ar isRefinedBy_trans
+      (G0.traceRunsFrom_isRefinedBy_of_args CoreGpu lay ρ L (opsTraceFinite lay ρ L)
+        (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f)
+        h (TraceState.isRefinedBy_refl _) entry)
 
-/-- Congruence in the callee over traced runs, with no budget, at every
-world, in the module of each table of a valid module of the sum: every op of
-the sum has finitely many outcomes. -/
-theorem traceRuns_replaceBody_isRefinedBy_of_opsFinite (μ : Nat → N) (ar : AddrRule)
-    (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
-    (h : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
-      g.memRunsFrom (Mem := N) (unit := unitsOf lay) (M.nest t) ⊑
-        (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
-          ((M.nest t).replaceBody g.name b))
-    (hf : f ∈ t.funcs) :
+/-- Same-input traced callee refinement preserves callers whose paths admit the replacement guard. -/
+theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (μ : Nat → N) (ar : AddrRule) (hM : M.Valid) (ht : t ∈ M.tables)
+    {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (h : g.traceRunsFrom lay ρ L (M.nest t) ⊑
+      (g.replaceBody g.name b).traceRunsFrom lay ρ L ((M.nest t).replaceBody g.name b))
+    (hf : f ∈ t.funcs)
+    (entries : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
+      ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
+        let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
+        f.GuardedEntry (DialectTrace.Acts CoreGpu) (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t)
+          ((M.nest t).replaceBody g.name b) a.toDVals s a.toDVals s
+          (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts CoreGpu)
+            (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t) (M.nest t) v u v' u')) :
     ∀ a w t', (traceObservable ((f.replaceBody g.name b).traceRuns lay ρ L μ ar
         ((M.nest t).replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a) s ∧ s ⊑ t' :=
-  G0.traceRuns_replaceBody_isRefinedBy_of_opsFinite CoreGpu lay ρ L μ ar isRefinedBy_refl
-    isRefinedBy_trans (opsFinite lay ρ L) (hM.nest ht) hg b h hf
+  FuncTraceRuns.isRefinedBy_iff_world.1 <|
+    G0.traceRuns_replaceBody_isRefinedBy_of_traceFinite CoreGpu lay ρ L μ ar (opsTraceFinite lay ρ L)
+      (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl isRefinedBy_trans
+      event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b h hf entries
 
 /-! # The obligations -/
 

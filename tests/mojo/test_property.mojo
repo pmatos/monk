@@ -57,12 +57,14 @@ def test_generated_modules_are_valid_and_round_trip() raises:
 
 def test_the_generator_covers_what_the_round_trip_must_cover() raises:
     var quoted = 0
+    var linkages = List[Bool](length=2, fill=False)
     var booleans = List[Bool](length=2, fill=False)
     var kinds = List[Bool](length=6, fill=False)
     var results = List[Bool](length=3, fill=False)
     for m in generated():
         for f in funcs(m):
             quoted += Int(not is_word(f.name))
+            linkages[f.linkage] = True
             results[min(len(f.results), 2)] = True
             for op in top_ops(f):
                 for a in op.attrs:
@@ -84,6 +86,9 @@ def test_the_generator_covers_what_the_round_trip_must_cover() raises:
                 case .derived(_):
                     k = 5
             kinds[k] = True
+    assert_true(
+        all(linkages), "round trips need internal and exported functions"
+    )
     assert_true(
         quoted > 10
         and booleans == [True, True]

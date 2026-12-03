@@ -272,8 +272,15 @@ theorem Module.valid_replaceBody {M : Module d} (hM : M.Valid) {s : Name} {b : R
     · intro g hg
       have hg' : g ∈ (M.replaceBody s b).table.globals := hg
       rw [Module.globals_replaceBody] at hg'
-      show g.Valid M.layout (M.replaceBody s b).table.globals
-      rw [Module.globals_replaceBody]
+      change g.Valid M.layout (Global.targetMem? (M.replaceBody s b).table.globals
+        (M.replaceBody s b).funcs)
+      rw [Module.globals_replaceBody, Module.funcs_replaceBody]
+      have hmem : Global.targetMem? M.table.globals (M.funcs.map (Func.replaceBody s b)) =
+          Global.targetMem? M.table.globals M.funcs := by
+        funext x
+        simp only [Global.targetMem?, List.any_map]
+        rfl
+      rw [hmem]
       exact hM.globals _ (List.mem_cons_self ..) g hg'
     · exact hM.globals t (List.mem_cons_of_mem _ ht)
   simp only [Module.tables, Module.replaceBody, Item.tablesIn_replaceBody, List.mem_cons] at ht

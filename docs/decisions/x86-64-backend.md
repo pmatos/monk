@@ -61,24 +61,29 @@ this text output will be its oracle. Also rejected: Intel syntax, in which a
 function named `rax`, `byte` or `offset` would clash with a register or an
 operator.
 
-A build has two assembly files. One holds the module's functions and becomes
-the object file. It may end with the backend's own routines, such as the
+The module's assembly holds its functions and becomes the embedding object
+file. It may end with the backend's own routines, such as the
 `i128` division helper
 ([x86-64-backend-lowering.md](x86-64-backend-lowering.md#division-at-i128)),
 and then with the module's globals as data
 ([x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md#globals))
-and, when it has globals, the table `__monk_globals` from which the runtime
+and, when it has globals, the table `__funk_globals` from which the runtime
 reports them
 ([x86-64-backend-executable.md](x86-64-backend-executable.md#reporting-memory)).
-The other holds the executable's entry point and runtime. Both end with
+A second file holds the executable's entry point and runtime. Both end with
 `.note.GNU-stack`, so the stack is not executable.
 
-`as --64` assembles each file. `ld -m elf_x86_64 -static` links the two objects
-into a static executable with the entry point `__monk_start`. Both tools are
-told the target, so neither a configured default nor `LDEMULATION` changes the
-build. There is no C compiler. Each build starts two processes of `as` and one
-of `ld`. Rejected: linking with libc through `cc`, which needs a C compiler
-and makes the executable depend on it.
+`as --64` assembles the module for embedding and assembles the executable's
+entry code. If the module has internal functions, the executable needs its
+own copy of the module object. The assembler reads the same module source
+with a short list of aliases for the entry wrappers. These aliases exist
+only in this copy. The separate runtime object can therefore call libc even
+when a local koan symbol has the same spelling. A module consisting entirely
+of exports reuses the embedding object. `ld -m elf_x86_64 -static` links the
+two executable objects at the runtime entry point. Both tools receive the
+target explicitly, and static linking needs no C compiler. Rejected: linking
+with libc through `cc`, which needs a C compiler and makes the executable
+depend on it.
 
 `monk build -o OUTPUT FILE` writes `OUTPUT.o` and `OUTPUT`. The intermediate
 files go to a temporary directory, which monk removes.
@@ -107,7 +112,7 @@ happens often.
 
 A module whose object file references a symbol it does not define links with
 the host's shared glibc instead, through `ld` alone: `ld -m elf_x86_64
---dynamic-linker /lib64/ld-linux-x86-64.so.2 -e __monk_start MODULE.o ENTRY.o
+--dynamic-linker /lib64/ld-linux-x86-64.so.2 -e __funk_start MODULE.o ENTRY.o
 -lc`, with no C compiler and no `crt1.o`. That needs glibc's development files
 (`libc.so`; Debian's and Ubuntu's `libc6-dev`), and the executable runs only
 where that loader and glibc are. A symbol that no library defines is a

@@ -5,8 +5,9 @@ Tier: direction; area: x86-64-backend
 
 ## Decision
 
-- **System V AMD64.** Every koan function is a global function symbol and a
-  System V AMD64 function, so C can call it. It reads only the low `N` bits of
+- **System V AMD64.** Every koan function follows System V AMD64.
+  Its symbol is local by default. A function marked `export` defines a global
+  symbol that C can call by name (the human, 2026-11-10, #61). It reads only the low `N` bits of
   each `iN` argument. Each argument goes where System V's classes put it,
   `i128` and floats included.
 - **Results are a structure.** A function returns its results as System V
@@ -24,10 +25,10 @@ Tier: direction; area: x86-64-backend
   optional markers of ADR-2026-11-09-1547 ask for.
 - **Symbols.** A koan name that is a word starting with a letter (letters,
   digits, `_` and `.`) is its own symbol. Every other name, including every
-  name that starts with `_`, is `__monk_sym_` followed by its UTF-8 bytes in
-  lower-case hexadecimal: `@"a b"` is `__monk_sym_612062`. The mapping is
+  name that starts with `_`, is `__funk_sym_` followed by its UTF-8 bytes in
+  lower-case hexadecimal: `@"a b"` is `__funk_sym_612062`. The mapping is
   one-to-one, and never gives a name that the toolchain or monk's runtime
-  (`__monk_`) defines.
+  (`__funk_`) defines.
 - **Link names.** The C and C++ frontend (M4) needs exact link names, such as
   `_ZN3foo3barEv`. How a function states one is decided by editing this ADR.
 
@@ -43,6 +44,8 @@ ADR-2026-11-09-1547 gives would bind every later backend to an extension.
 
 ## Rejected alternatives
 
+- **A public name for every function.** The human chose module-local linkage
+  as the default. An internal function can still be passed to C by pointer.
 - **More return registers before memory**, as Swift returns four, or a
   monk-only result area. C could not call a function of three or more results,
   and the backend would keep two conventions.

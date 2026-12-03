@@ -66,7 +66,7 @@ def test_two_results_come_back_in_rax_and_rdx() raises:
 def triple() -> String:
     """`@triple` returns three results, and `@use` calls it."""
     return String(
-        "func @triple(%a: i8, %b: i16) -> i16, i8, i1 {\n^entry:\n  ",
+        "func export @triple(%a: i8, %b: i16) -> i16, i8, i1 {\n^entry:\n  ",
         "%t: i1 = const true @0\n  ret %b, %a, %t @0\n}\n\n",
         "func @use(%a: i8, %b: i16) -> i8 {\n^entry:\n  ",
         "%x: i16, %y: i8, %z: i1 = call @triple %a, %b @0\n  ret %y @0\n}\n",

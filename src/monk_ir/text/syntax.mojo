@@ -70,12 +70,14 @@ comptime NO_BODY = -1
 
 
 struct SItem(Copyable, Movable):
-    """`item ::= word symbol '(' params? ')' ('->' results)? attr* '{' body '}'`,
-    where each parameter and each result carries the attributes after its
-    type, and the parameters may end in `...`."""
+    """An item starts with its kind word or `func export`, then its symbol,
+    parameters, results, attributes and body. Each parameter and result
+    carries the attributes after its type. Parameters may end in `...`."""
 
     var kind: String
     var kind_pos: TextPos
+    var exported: Bool
+    """Whether a function bears the export marker before its symbol."""
     var name: String
     var params: List[PosDef]
     var param_attrs: List[List[PosAttr]]
@@ -104,6 +106,7 @@ struct SItem(Copyable, Movable):
         """The item `kind @name` with nothing else yet."""
         self.kind = kind^
         self.kind_pos = kind_pos
+        self.exported = False
         self.name = name^
         self.params = List[PosDef]()
         self.param_attrs = List[List[PosAttr]]()

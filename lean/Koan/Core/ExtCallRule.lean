@@ -28,10 +28,8 @@ results of the types `rs` runs in three parts, from the traced state `s`:
 
 The memory numbered `n` is `μ n`, as for what the world sees. The core
 names its memories by number, and a sum numbers its memories as its base
-does, so #51's next stage is expected to install the rule with `μ` the
-names that the run gives the core's memories, with no new parameter of
-the traced semantics; that stage checks it against the theorems, which
-take `μ` apart from those names.
+does. The installed rule uses the run's names for the core's memories.
+The map used to observe the end of a return is a separate parameter.
 
 Its laws, in the forms the traced layer's theorems use:
 
@@ -51,10 +49,8 @@ Its laws, in the forms the traced layer's theorems use:
   poison and the target a pointer, the target lets escape an allocation
   that the source does not, and the world may write into it (Q4).
 
-This rule is not yet the core's. The core's traced semantics still runs an
-external call by its rule with memory, UB, lifted (`Koan.Core.Trace`), and
-validation rejects a call to a declaration. #51's next stage makes it the
-core's rule, with the conditions of Q4 to Q6 on the theorems that use it.
+The core installs this rule in its traced semantics (`Koan.Core.Trace`).
+Validation of calls to declarations belongs to #51's stage 3b-2c.
 -/
 
 namespace Koan.Core

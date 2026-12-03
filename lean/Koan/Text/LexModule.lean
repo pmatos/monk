@@ -181,9 +181,10 @@ theorem Func.spells (n : Nat) (f : Func d) (hw : ∀ t ∈ f.tokens, t.Writable)
   have hresults := f.spellsResults fun t ht => hw t (by simp [Func.tokens, ht])
   have hblocks := Block.spellsList n f.body.blocks fun t ht => hw t (by simp [Func.tokens, ht])
   intro cs us hl
-  simp only [Func.print, Func.tokens, String.toList_append, String.reduceToList, toList_indent,
+  simp only [Func.print, Func.printHead, Func.tokens, String.toList_append, String.reduceToList, toList_indent,
     List.append_assoc, List.cons_append, List.nil_append]
   exact Lexes.spaces (Lexes.lit "func" ['f', 'u', 'n', 'c'] (boundary_space _) <| Lexes.space <|
+    Lexes.funcLinkage f.linkage <|
     Lexes.sym _ (boundary_cons (by decide)) <| Lexes.lparen <|
     hparams _ _ (boundary_cons (by decide)) <| Lexes.rparen <|
     hresults _ _ (boundary_space _) <| Lexes.space <| Lexes.lbrace <|

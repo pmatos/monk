@@ -109,17 +109,19 @@ Every native run is given `--memory`, so it reports every global of the
 module with its address and units after its values
 ([x86-64-backend-executable.md](x86-64-backend-executable.md#reporting-memory)),
 and a line without that field fails (ADR-2026-11-22-1336). Native code's
-end is its values and those globals, with no event and nothing escaped:
-`monk build` calls nothing outside the module, and a function's stack
-allocations are freed when it returns. `native_ends.py` judges it by the
-renaming of `ends.py`, its globals the target's allocations. A pointer of
-`koan-ref`'s into an allocation it lists, at offset `O`, is related to the
-global whose native address plus `O` is the native pointer's: a returned
-pointer by its value, as the human ruled on 2026-11-22 (#46, Q2 A), and
-a stored one by its eight units, little endian. The global must have the
-source's kind, size and liveness, an address that is a multiple of its
-alignment, and units that refine the source's, each byte equal to a unit
-of bits. No native address is compared with `koan-ref`'s (pmatos/funk#232). A pointer
+end is judged by the one-to-one renaming in `native_ends.py` and `ends.py`.
+A source pointer at offset `O` matches a native base plus `O` modulo 2^64
+in a return value or eight little-endian units. The human ruled this use of the reference offset on
+2026-11-22 (#46, Q2 A). The allocation must agree in kind, size and
+liveness, meet the source's alignment and refine each of its units.
+
+When the reference observes a function, the harness reads its native
+candidates once per build. GNU `nm` identifies the module object's local
+and exported koan text functions and their bases in the fixed-address
+executable, excluding runtime helpers, entry aliases and data. Each function
+is live in memory 0 with zero readable units. A missing or ambiguous
+definition or a failed symbol lookup fails the test.
+No native address is compared with `koan-ref`'s (pmatos/funk#232). A pointer
 with no provenance, returned or stored, whose offset is `koan-ref`'s
 address, a stored part of a pointer that nothing relates, and an id that
 `koan-ref`'s memory never made cannot be related, and make the test invalid

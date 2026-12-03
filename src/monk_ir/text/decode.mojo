@@ -18,7 +18,7 @@ from monk_ir.ir.aggregate import AggregateDecoded, decode_aggregate
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import BLOCK, OP, Body, Def
 from monk_ir.ir.extern_decl import Extern
-from monk_ir.ir.globals import GlobalDecoded, decode_global
+from monk_ir.ir.globals import EXPORTED, INTERNAL, GlobalDecoded, decode_global
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.module import (
     DialectItem,
@@ -396,6 +396,7 @@ def func_item(
                 first_item.value(), "a func's body holds blocks, not items"
             )
     var f = Func(s.name)
+    f.linkage = EXPORTED if s.exported else INTERNAL
     f.body = s.blocks.copy()
     f.param_attrs = sig_attrs(s.param_attrs)
     f.result_attrs = sig_attrs(result_attrs)

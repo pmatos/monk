@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The items a run gives each op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4358305074599009678")
+:::moduleDocs (fingerprint := "292493050660771696")
 :::
 
 :::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "13591035792329337639")
@@ -72,7 +72,7 @@ field of this record, and the statements of those obligations and
 guarantees stay as they are.
 :::
 
-:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.Func.startId? Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "8848181449137326595")
+:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.Func.startId? Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "7397727159185175878")
 *Definition: the items of a table.* In the memory $`n` of a module whose
 data layout is $`l`, a field of the type $`t` is placed at its offset,
 with its count, and with the step $`\mathrm{roundUp}(u, a)`, where one
@@ -85,14 +85,14 @@ memory $`n`, with its alignment and its constness. Its units are its
 initializer's pieces in order, cut to its size $`S`, then zeros up to
 $`S` (the human's ruling of 2026-11-20 on #49, Q1): $`\mathsf{units}(U,
 \ldots)` gives each $`U` cut to $`u` bits, $`\mathsf{zeros}(N)` gives
-$`N` zeros, and $`\mathsf{addr}(@s, K)` gives the pointer to the global
+$`N` zeros, and $`\mathsf{addr}(@s, K)` gives the pointer to the global or defined function
 $`@s` of $`T` plus $`K` as a store of it writes it, $`\mathrm{encodePtr}`
 of the memory $`m` of $`@s`, in the $`\mathrm{unitCount}` units that
 validation counts, the units of $`m`'s pointer width in memory $`n`. That
-pointer's id is $`@s`'s place among the globals of $`T` in memory $`m`,
-counted from $`0`, which is where the run starts it. An address of a
-symbol that names no global of $`T`, which validation rejects, gives no
-units.
+pointer has the target's starting allocation as provenance. A global's
+id is its place among the globals in its memory. A function's id counts
+the globals in memory 0 and the preceding functions of $`T`. An address
+with no such target gives no units and fails validation.
 
 A function of $`T` starts as the allocation of kind `function` in memory
 0, aligned to 1, constant, and with no units, so that every access through

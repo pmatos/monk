@@ -3,15 +3,21 @@ line by line: the parameter and result types of each function of its own
 table, by its symbol as text writes it (pmatos/funk#13)."""
 
 
+def headers(text: str):
+    """The canonical top-level function headers starting at their symbol."""
+    for line in text.split("\n"):
+        if line.startswith("func ") and line.endswith(" {"):
+            rest = line[len("func ") : -len(" {")].removeprefix("export ")
+            if rest.startswith("@"):
+                yield rest
+
+
 def result_types(text: str) -> dict[str, list[str]]:
     """The result types of each function of a canonical module, by its
     symbol as text writes it. A canonical module writes each function's
-    signature on one line: `func SYMBOL(PARAMS) -> TYPES {`."""
+    signature on one line, with optional `export` before the symbol."""
     found = {}
-    for line in text.split("\n"):
-        if not line.startswith("func @") or not line.endswith(" {"):
-            continue
-        rest = line[len("func ") : -len(" {")]
+    for rest in headers(text):
         end = symbol_end(rest)
         close = closing_paren(rest, end)
         if close is None:
@@ -27,10 +33,7 @@ def param_types(text: str) -> dict[str, list[str]]:
     symbol as text writes it, read from the signature line as
     `result_types` reads its results: `%NAME: TYPE` for each parameter."""
     found = {}
-    for line in text.split("\n"):
-        if not line.startswith("func @") or not line.endswith(" {"):
-            continue
-        rest = line[len("func ") : -len(" {")]
+    for rest in headers(text):
         end = symbol_end(rest)
         close = closing_paren(rest, end)
         if close is None:

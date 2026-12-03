@@ -7,10 +7,10 @@ as a function is, with `abi.symbol`'s spelling: global when the global
 is `export`, local otherwise. A constant global goes to `.rodata`, so a
 store to it faults, a global whose initializer gives only zeros to
 `.bss`, and any other to `.data`, aligned to its alignment. Its
-initializer's units are bytes, an `addr(@g, K)` piece is the relocation
-`.quad g+K`, whose addend wraps at 64 bits as `ptradd` does, and the
-units past the initializer are zeros (#49 Q1). A nested module's
-globals are left out with its functions.
+initializer's units are bytes. An `addr(@s, K)` piece for a global or
+defined function emits the relocation `.quad s+K`. Its addend wraps at
+64 bits as `ptradd` does, and the units past the initializer are zeros
+(#49 Q1). A nested module's globals are left out with its functions.
 
 `globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
@@ -53,14 +53,15 @@ comptime PER_LINE = 16
 
 
 def lowering(name: String) -> Optional[Lower]:
-    """The lowering of the op `name` if it is `globaladdr`."""
-    if name == "globaladdr":
-        return global_addr
+    """Both address operations materialize the assembly symbol of their item."""
+    if name == "globaladdr" or name == "funcaddr":
+        return symbol_addr
     return None
 
 
-def global_addr(mut cx: Cx, op: Op) raises Unlowered:
-    """`%p: ptr<N> = globaladdr @g`."""
+def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
+    """Materialize a data or code address relative to the instruction pointer.
+    """
     if (
         len(op.attrs) != 1
         or op.attrs[0].kind() != SYM
@@ -68,7 +69,7 @@ def global_addr(mut cx: Cx, op: Op) raises Unlowered:
         or len(op.results) != 1
     ):
         raise Unlowered.why(
-            "globaladdr takes a global's symbol and defines a pointer"
+            String(op.name, " takes a symbol and defines a pointer")
         )
     ref p = op.results[0]
     _ = cx.width(p.name)
@@ -91,15 +92,18 @@ def data(m: Module, mut asm: Asm, mut out: List[Diagnostic]):
                     match piece:
                         case .addr(a):
                             var target = table.global_(a.sym)
-                            if not target:
+                            var memory: UInt64 = 0
+                            if target:
+                                memory = target.value().memory
+                            elif a.sym not in table.funcs:
                                 continue
-                            var e = memory_why(m, target.value().memory)
+                            var e = memory_why(m, memory)
                             if e and not why:
                                 why = String(
                                     "addr(",
                                     print_symbol(a.sym),
                                     ") holds a pointer of memory ",
-                                    target.value().memory,
+                                    memory,
                                     ": ",
                                     e.value(),
                                 )

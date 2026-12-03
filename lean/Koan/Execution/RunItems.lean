@@ -150,32 +150,32 @@ def Global.startId? (gs : List Global) (s : Name) : Option (Nat × Memory.AllocI
 
 /-- The units that a piece of an initializer gives in the memory `n`, of
 `u`-bit units, of a module whose data layout is `l`, as an item of a table
-whose globals are `gs`: the units it gives, each cut to `u` bits; its
-zeros; or the address of a global plus its offset, as a store of that
+whose symbol addresses are given by `addrOf`: the units it gives, each cut to `u` bits; its
+zeros; or the address of a global or function plus its offset, as a store of that
 pointer writes it (`encodePtr`), in as many units as `InitPiece.unitCount`
-counts. An address of a symbol that names no global gives none, so the
+counts. An unresolved address gives none, so the
 units stay those that validation counts. -/
-def InitPiece.startUnits (l : DataLayout) (gs : List Global) (n u : Nat) :
+def InitPiece.startUnits (l : DataLayout) (addrOf : Name → Option (Nat × Memory.AllocId)) (n u : Nat) :
     InitPiece → List (Memory.MemUnit u)
   | .units us => us.map fun x => .bits (BitVec.ofNat u x)
   | .zeros k => List.replicate k (.bits 0)
   | .addr s k =>
-    match Global.startId? gs s with
+    match addrOf s with
     | some (m, a) =>
       Memory.encodePtr m ((l.entry n).bitsUnits (l.entry m).pointer) (l.entry n).order
         (.value ⟨some a, k⟩)
     | none => []
 
 /-- The allocation that a run starts a global with, as an item of a table
-whose globals are `gs`, in a module whose data layout is `l`: of the kind
+whose symbol addresses are given by `addrOf`, in a module whose data layout is `l`: of the kind
 `global`, in its memory, with its alignment and constness, and its
 initializer's units followed by zeros up to its size (the human's ruling
 of 2026-11-20 on #49, Q1). An initializer longer than the size, which
 validation rejects, is cut to it. -/
-def Global.start (l : DataLayout) (gs : List Global) (g : Global) : StartAlloc :=
+def Global.start (l : DataLayout) (addrOf : Name → Option (Nat × Memory.AllocId)) (g : Global) : StartAlloc :=
   { mem := g.mem, kind := .global, align := g.align, const := g.const,
     units := fun u =>
-      let us := g.init.flatMap (·.startUnits l gs g.mem u)
+      let us := g.init.flatMap (·.startUnits l addrOf g.mem u)
       us.take g.size ++ List.replicate (g.size - us.length) (.bits 0) }
 
 /-- The allocation that a run starts a function with (the human's ruling of
@@ -205,9 +205,12 @@ where each global of `t` starts, as an address in an initializer reads it
 (`Func.startId?`). The layouts are placed once, not at each lookup. -/
 def RunItems.ofTable (l : DataLayout) (t : SymbolTable d) : RunItems :=
   let placed := t.aggregates.map fun a => (a.name, a.place l)
+  let globalId := Global.startId? t.globals
+  let funcId := Func.startId? t.globals t.funcs
+  let addrOf := fun s => globalId s <|> ((funcId s).map fun id => (0, id))
   { layout? := fun s => placed.lookup s,
-    starts := t.globals.map (Global.start l t.globals) ++ t.funcs.map fun _ => funcStart,
-    global? := Global.startId? t.globals, func? := Func.startId? t.globals t.funcs }
+    starts := t.globals.map (Global.start l addrOf) ++ t.funcs.map fun _ => funcStart,
+    global? := globalId, func? := funcId }
 
 /-- The items that a run of a function of a module's own table gives each
 op. -/

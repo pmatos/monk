@@ -39,6 +39,7 @@ from monk_ir.generate.rng import Rng
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Def
 from monk_ir.ir.extern_decl import Extern
+from monk_ir.ir.globals import EXPORTED
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Func, Item, Module
 
@@ -119,6 +120,9 @@ def func(
     """The `k`-th function of `funcs`, with the type chosen for it."""
     var body = Body(widths, False, keys.copy(), funcs.copy())
     var f = start(rng, funcs[k], body)
+    # Exercise both linkages without changing the functions drawn from a seed.
+    if k % 2 == 1:
+        f.linkage = EXPORTED
     return build(rng, body, f^)
 
 

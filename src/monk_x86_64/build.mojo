@@ -2,8 +2,8 @@
 the port of funk's `lib.rs`'s `BuildError`, `Outputs`, `build` and
 `build_program`.
 
-`build` assembles both files of `program.compile` with `as` and links
-them with `ld` into an object file and an executable
+`build` assembles the module for embedding, adds executable-only bindings
+for private functions when needed, and links the module and entry with `ld`
 (`docs/decisions/rust-ir-and-tools-monk.md#monk-build`), with the host's C
 library only when the module's object file needs it
 (`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`).
@@ -49,8 +49,7 @@ struct Outputs(Copyable, Equatable, Movable):
 
 def build(m: Module, exe: String) raises BuildError -> Outputs:
     """Compiles `m`, which must be valid, then writes its object file and
-    the executable `exe`, linked from that object file and the entry
-    point, as `build_program` does."""
+    the executable `exe` with its entry point, as `build_program` does."""
     var program: Program
     try:
         program = compile(m)
@@ -61,7 +60,8 @@ def build(m: Module, exe: String) raises BuildError -> Outputs:
 
 def build_program(program: Program, exe: String) raises BuildError -> Outputs:
     """Assembles `program`, then writes its object file and the executable
-    `exe`, linked from that object file and the entry point.
+    `exe`, linking the entry against a copy with private function bindings
+    when its wrappers need them.
 
     When the object file references a symbol that it does not define, the
     executable links with the host's C library; otherwise it is static and
@@ -99,13 +99,24 @@ def build_program(program: Program, exe: String) raises BuildError -> Outputs:
         libc = len(undefined_symbols(built)) > 0
     except e:
         raise BuildError.tool(String(e))
+    var executable_module = built_o.copy()
+    if program.entry_bindings.byte_length() > 0:
+        # Keep local functions local in the embedding object. Only the CLI's
+        # copy provides the private names used by its entry wrappers.
+        executable_module = tmp.join("run-module.o")
+        var bindings_s = tmp.join("entry-bindings.s")
+        write(bindings_s, program.entry_bindings)
+        try:
+            assemble(module_s, executable_module, bindings_s)
+        except e:
+            raise BuildError.tool(String(e))
     if libc:
         write(entry_s, String(LIBC, program.entry))
     else:
         write(entry_s, program.entry)
     try:
         assemble(entry_s, entry_o)
-        link([built_o, entry_o], built_exe, libc)
+        link([executable_module, entry_o], built_exe, libc)
     except e:
         raise BuildError.tool(String(e))
     place(built_o, object)

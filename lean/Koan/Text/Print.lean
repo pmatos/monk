@@ -143,12 +143,17 @@ def Func.printResults (f : Func d) : String :=
   else " -> " ++ ", ".intercalate ((f.results.zip f.resultAttrsAll).map fun (t, as) =>
     (tyAttr t).print ++ printAttrs as)
 
+/-- The line of a function's header at indentation `n`, through its `{`. -/
+def Func.printHead (n : Nat) (f : Func d) : String :=
+  indent n ++ "func " ++ (if f.linkage = .exported then "export " else "") ++
+    printSymbol f.name ++ "(" ++ f.printParams ++ ")" ++ f.printResults ++
+    " {\n"
+
 /-- A function at indentation `n`, with its line feed: an item of kind
 `func`. Its header, its labels and its `}` are at `n`, and its ops two
 spaces deeper. -/
 def Func.print (n : Nat) (f : Func d) : String :=
-  indent n ++ "func " ++ printSymbol f.name ++ "(" ++ f.printParams ++ ")" ++ f.printResults ++
-    " {\n" ++ Block.printList n f.body.blocks ++ indent n ++ "}\n"
+  f.printHead n ++ Block.printList n f.body.blocks ++ indent n ++ "}\n"
 
 /-- A dialect set at indentation `n`, `dialects a, b`, then an empty line,
 or nothing when it names no dialect. -/

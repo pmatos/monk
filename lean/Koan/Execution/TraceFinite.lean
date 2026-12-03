@@ -264,11 +264,12 @@ theorem OpsTraceFinite.stepAt [DialectTrace d]
 
 /-- In a dialect's traced semantics where each op lifts its rule with
 memory, ops of finitely many outcomes with memory have finitely many in the
-traced layer, given the world's answers. -/
-theorem OpsTraceFinite.ofLift [DialectMemDenote d] [DialectTrace d]
+traced layer, given the world's answers, if external calls have finitely many too. -/
+theorem OpsTraceFinite.ofOpLift [DialectMemDenote d] [DialectTrace d]
     (hl : ∀ op : d.Op, OpLiftsMem lay ρ L op)
     (hlx : letI := DialectTrace.traceAt (d := d) lay ρ L
-      (MonadMorphism.traceMem N (unitsOf lay) (DialectTrace.Acts d)).MapsExtCall (d := d))
+      ∀ g args rs, TraceFinitelyMany (DialectExtCall.extCall (d := d)
+        (m := TraceM (DialectTrace.Acts d) (TraceState N (unitsOf lay))) g args rs))
     (h : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       OpsFinite d N (unitsOf lay)) :
     letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -281,12 +282,28 @@ theorem OpsTraceFinite.ofLift [DialectMemDenote d] [DialectTrace d]
     exact FinitelyMany.liftMem ((h.1 op hop args).1 hT)
   · rw [← (hl op args).2.1]
     exact FinitelyMany.liftMem ((h.1 op hop args).2 hT)
-  · rw [← hlx g args rs]
-    show TraceFinitelyMany (TraceM.liftMem _)
-    rw [TraceM.liftMem_extCall]
-    exact TraceFinitelyMany.ub _
+  · exact hlx g args rs
   · rw [← (hl op args).2.2 ok]
     exact FinitelyMany.liftMem (h.2 op hop ok args)
+
+/-- In a dialect's traced semantics where each op lifts its rule with
+memory, ops of finitely many outcomes with memory have finitely many in the
+traced layer, given the world's answers. -/
+theorem OpsTraceFinite.ofLift [DialectMemDenote d] [DialectTrace d]
+    (hl : ∀ op : d.Op, OpLiftsMem lay ρ L op)
+    (hlx : letI := DialectTrace.traceAt (d := d) lay ρ L
+      (MonadMorphism.traceMem N (unitsOf lay) (DialectTrace.Acts d)).MapsExtCall (d := d))
+    (h : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+      OpsFinite d N (unitsOf lay)) :
+    letI := DialectTrace.traceAt (d := d) lay ρ L
+    OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)) := by
+  letI := DialectTrace.traceAt (d := d) lay ρ L
+  apply OpsTraceFinite.ofOpLift lay ρ L hl _ h
+  intro g args rs
+  rw [← hlx g args rs]
+  show TraceFinitelyMany (TraceM.liftMem _)
+  rw [TraceM.liftMem_extCall]
+  exact TraceFinitelyMany.ub _
 
 /-- In the traced semantics of a dialect whose ops show no event, ops of
 finitely many outcomes with memory have finitely many in the traced layer,

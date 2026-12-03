@@ -41,8 +41,7 @@ The trace ends in one of three ways (ADR-2026-11-09-1540):
 - divergence.
 
 Two ends of a run match when some one-to-one renaming of allocations makes
-their observed memory equal. Raw addresses are never compared. Memory that no
-observer can reach stays invisible, so a store to it can be removed
+their observed memory equal. Raw addresses are never compared
 (ADR-2026-11-09-1540).
 
 Another dialect may add events of its own, such as a device's I/O, since
@@ -94,11 +93,11 @@ semantics-effects.md). The human ruled this escape rule on 2026-11-15, on #52.
 Rejected: only observable blocks make memory escape, though such a block could
 store its operand in escaped memory, where outside code could read it.
 
-An `internal` global is observable only once its address escapes by one of
-these ways, even when only an integer from `ptr.expose` holds it. Until then a
-store to it is invisible and can be removed, and a pass that removes one first
-checks every way above. An `export` global is observed whether or not its
-address escapes (ADR-2026-11-09-1540).
+An `export` global is always observed at return. An `internal` global can
+enter that observation when its address escapes or when it is reachable from
+another root. Its contents can also affect the run earlier. For example, a
+callback can read or write a global whose address the world has never seen
+(ADR-2026-11-09-1540).
 
 Only live allocations are compared. The contents of an allocation that the
 world has freed are not (ADR-2026-11-09-1540).
@@ -153,17 +152,17 @@ These are pmatos/funk#233's choices of form, within the rules above.
   its units, each allocation that joins the list being scanned in its
   turn (`TraceState.escapeCall`). The handles it gives are exactly those
   of the allocations the call reaches, and the allocations that had
-  escaped keep theirs. This order is an agent's choice, made in #51's
-  stage 3b-2a, not a ruling, and it decides where the condition of Q6
-  holds: a source that passes poison and a target that passes a pointer
-  into an allocation that escaped memory reaches anyway let escape the
-  same allocations in another order. Rejected: escaped memory first, then
-  the arguments, which gives equal lists there but differs where an
-  argument reaches what the source's escaped memory holds as poison.
-  That neither order gives equal lists wherever the same allocations
-  escape is argued on paper, not checked in Lean; the tests pin the first
-  case (`KoanTest.CoreExtCallRule`). Which order to keep goes to the human
-  before #51's stage 3b-2b states the condition. Only a live allocation can
+  escaped keep theirs. The human confirmed argument-first order on
+  2026-11-26 on #51 (Q7). The order matters to Q6 even when the sets
+  agree. A target pointer may introduce an allocation before the scan
+  of previously escaped memory would reach it on the source path.
+  The human rejected sorting newly escaped allocations by memory and
+  allocation id. That would expose allocation order and require a total
+  ordering on memory names. Walking escaped memory before the arguments
+  also changes handles where a source unit holds poison.
+  The checked examples cover the order of the argument roots and the
+  ordered guard at the call (`KoanTest.CoreExtCallRule`,
+  `KoanTest.CoreExtCallGuard`). Only a live allocation can
   escape: a dangling pointer is poison in the comparison, so it escapes
   nothing. The world's heap allocations are aligned to a power of
   two, as every allocation is (pmatos/funk#231).
@@ -191,27 +190,23 @@ These are pmatos/funk#233's choices of form, within the rules above.
   pmatos/funk#233. Rejected: `AddrRule.same`, under which related allocations keep the
   same address, which forbids a pass to move an exposed allocation.
 
-- **The core's events.** The core's event type has one constructor for
-  each kind of event; an external call is `call g args seen`
-  (`Core.Event`). It shows what the world sees from the traced state after
-  the call has let escape what it reaches (`TraceState.worldVal`,
-  `TraceState.seen`): each pointer of its arguments names its allocation
-  by its handle, a pointer into an allocation that has no handle or is
-  not live is poison, and `seen` lists the units of each escaped
-  allocation by handle, none of one that is not live. The world's answer
-  is the call's results, each pointer named by its handle, with its
-  actions (`TraceM.ask`). One event refines another of the same symbol
-  whose arguments and units refine its own, poison by any value
-  (`Core.Event.IsRefinedBy`). The volatile accesses of #50 and the
-  observable assembly blocks of #52 add their constructors. Rejected: an
-  event that names allocation ids, which the world never sees.
+- **The core's events.** `Core.Event.call` shows the symbol, projected
+  arguments and escaped units after the call grants handles. Its answer
+  carries results and actions. A volatile load requests a type at a projected
+  location. Its act records the world's answer. A volatile store grants
+  handles to pointers in the stored value, then projects the location and
+  value. Accessing a location grants no handle. Pointers use world handles
+  or project to poison. Events refine at the same kind by comparing observed
+  values. Acts also require the same answer at each position. #50 implements
+  these formal acts. Its syntax and execution follow separately. Observable
+  assembly belongs to #52. Rejected: program allocation ids in events.
 - **A sum's events.** A sum of dialects shows both sides' events, and its
   world answers each as its side does (`Koan.Sum.Trace`). So CoreGpu shows
   the core's events, since `gpu` has none. An external call goes to the
   base's external-call rule when its arguments and result types are all
   the base's, and to the other side's otherwise. This is an agent's
-  choice made in #51's stage 3b, not a ruling. It changes nothing while
-  both rules are UB. Rejected: dispatch by the side that owns the
+  choice made in #51's stage 3b. CoreGpu projects every value type
+  to the core, so all of its calls to declarations use the core's rule. Rejected: dispatch by the side that owns the
   declaration, since a declaration is an item of the module and belongs
   to no side.
 
@@ -242,6 +237,37 @@ and no op allocates on the heap (ADR-2026-11-09-1540, ADR-2026-11-09-1548).
 The human ruled this on 2026-11-11, on pmatos/funk#251. Rejected: heap ops in the core.
 ADR-2026-11-09-1548 rejected them, and C code calls allocators that monk does
 not know by name.
+
+### Callbacks during an external call
+
+The human ruled on 2026-11-10 in #61 that the world may call back zero or more
+times before an external call returns. It may call any `export` function and
+any function whose address has escaped to it. Functions default to `internal`.
+The world chooses arguments of the function's signature. A pointer argument
+must point into memory that escaped to the world or that it allocated itself.
+The callback runs ordinary koan inside the external call's event. Trace
+refinement and congruence in the callee must therefore cover the code that runs
+there, including its effects on private module state (ADR-2026-11-09-1540).
+
+The M1 declaration marker `nocallback` promises that the callee never calls
+back into the module. Breaking that promise is UB. Waiting until the C frontend
+to model callbacks would allow a proof to replace a `qsort` comparator with
+`unreachable`. Restricting callbacks to escaped addresses would miss a function
+C can call directly by its exported symbol.
+
+This respects G0 (ADR-2026-10-29-2016). Callback arguments have koan types
+and their pointers belong to the module's named memories. The callback runs
+the chosen function with its dialect's semantics. The trace rule requires
+neither host addresses nor a particular native calling convention.
+
+Implementation belongs to #48 (linkage and escaped function pointers), #51
+(the trace, refinement proofs, declaration marker and `koan-ref`) and #46
+(the harness). In `koan-ref` the script chooses the callback and its arguments.
+The machine suspends the external call, runs the callback, then resumes the
+script when it returns. A native stub makes the same calls through real
+function pointers. A fixed script can model a sequence of comparisons but
+cannot choose its next comparison from the last result. Tests of libc's own
+`qsort` therefore run natively.
 
 ## Refinement
 
@@ -306,11 +332,14 @@ world with as many acts as the script has answers (`TOutcome.follows_iff`).
 [koan-ref-run-end.md](koan-ref-run-end.md) records the script's text and what
 `koan-ref run --world` reports.
 
-For a native run, the harness generates a stub library from the same script. It
-is linked in place of the external functions. It records each call (symbol,
-arguments, reachable bytes), replays the scripted results and tracks the
-script's frees. A wrapper that the harness generates dumps the live observed
-memory at return: `export` globals, returned pointers and memory that escaped by
-any of the ways above. The one judgement module compares the two sides
-(ADR-2026-11-09-1540,
-[testing-and-harness.md](testing-and-harness.md#where-the-judgement-lives)).
+Native stubs replay scripted external calls and log their symbols, arguments,
+reachable bytes and frees. A wrapper reports the live observed memory at return.
+
+For volatile tests, the human ruled on 2026-12-03 that the native test
+build instruments real accesses, supplies the same load answers as `koan-ref`,
+and checks their order, locations and values. Ordinary builds emit each move
+once. Native instrumentation is a later #50 stage. Its planted errors
+include omitting the actual move while retaining the surrounding test
+support, so the log alone cannot certify an access. Rejected: an external
+observer of ordinary binaries. Both paths use the
+[existing judgement](testing-and-harness.md#where-the-judgement-lives). [Ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7379258253).
