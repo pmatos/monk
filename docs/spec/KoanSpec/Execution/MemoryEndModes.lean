@@ -14,10 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Modes that see the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14755922912665040343")
+:::moduleDocs (fingerprint := "2623900760664872647")
 :::
 
-:::readable Koan.Func.memEndTree (pin := Koan.TraceState.endOf) (fingerprint := "10185330646060760929")
+:::readable Koan.Func.memEndTree (pin := Koan.TraceState.endOf) (fingerprint := "11009636191349072223")
 *Definition: the tree of a run with memory that sees each return at its
 end.* Where the units of the memory $`x` are $`u(x)` bits wide, the memory
 numbered $`n` is $`\mu(n)` and addresses are compared by the rule
@@ -25,16 +25,16 @@ $`\rho_a`, the tree of the function $`f` of the module $`M` on
 $`\vec{v}` with $`k` steps is its run in the state layer over the tree of
 choices, from the memories $`S_0`, each path that returns the values
 $`\vec{w}` with the memories $`S` at its end seen as the end
-$`\langle \vec{w}, S, [] \rangle`, with nothing escaped:
+$`\langle \vec{w}, S, [], G \rangle`, with its given exported roots $`G` and nothing escaped:
 
 $$`\mathrm{tree}^{\mathrm{end}}_{M,f}(S_0, \vec{v}, k) = \mathrm{map}_{(r, S) \mapsto \mathrm{end}_S(r)}(\mathrm{run}_{M,f}(\vec{v}, k)(S_0))`
 
-where $`\mathrm{end}_S` sees a return of $`\vec{w}` as $`\mathsf{ret}~\langle \vec{w}, S, [] \rangle`
+where $`\mathrm{end}_S` sees a return of $`\vec{w}` as $`\mathsf{ret}~\langle \vec{w}, S, [], G \rangle`
 and keeps every other way a path ends. The memories $`S` are those at the
 end of the path, after the function's frame has been left.
 :::
 
-:::readable Koan.Func.memEndTree_toSet (pin := Koan.Func.memEndRuns) (fingerprint := "7710707518685350064")
+:::readable Koan.Func.memEndTree_toSet (pin := Koan.Func.memEndRuns) (fingerprint := "14907937596554826378")
 *Theorem: the tree has the run with memory, seen at its ends, as its set.*
 When the dialect's semantics in the tree denotes its semantics with memory
 at the naming $`\rho` with layout entries $`\ell`, for every module
@@ -47,7 +47,7 @@ memories the run starts with, and the set of a tree keeps mapping a
 function over its results.
 :::
 
-:::readable Koan.Func.memEndExplore_outcomes Koan.Func.memEndScript_outcomes Koan.Func.memEndExploreNaN_outcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "3064325373013269894")
+:::readable Koan.Func.memEndExplore_outcomes Koan.Func.memEndScript_outcomes Koan.Func.memEndExploreNaN_outcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "6124445612663088306")
 *Theorems: the modes give the outcomes of the run with memory, seen at
 their ends.* With the same hypotheses, let $`R_k` be the run with memory
 of $`f` on $`\vec{v}` at fuel $`k`, each return seen at its end. If

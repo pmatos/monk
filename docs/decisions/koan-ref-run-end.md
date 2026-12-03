@@ -39,8 +39,8 @@ that returns a pointer into work-group memory.
 ## Results
 
 Each object that reports how a path ends gets, after its `values` or its
-`reason`, a field `trace`, and a return also gets `escaped` and `memory`,
-before `choices`:
+`reason`, a field `trace`. A return also gets `escaped`, the optional `globals`, and
+`memory` before `choices`.
 
 ```json
 {"kind":"return","values":["ptr(1, 0)"],"trace":[],"escaped":[],
@@ -57,8 +57,13 @@ before `choices`:
 - `escaped` lists the allocations that escaped, in the order they escaped,
   each as `{"memory":N,"alloc":A}`. Its place is the handle that the world
   names it by. Nothing escapes today.
+- `globals` lists the exported globals of the function's own symbol table.
+  Each entry gives the canonical printed symbol and its allocation, for example
+  `{"name":"@counter","memory":0,"alloc":2}`. This field is omitted when
+  the table has no exports. The observer identifies each global by symbol.
+  An export consumes no escape handle.
 - `memory` lists each allocation that an observer reaches (`End.Reachable`):
-  every escaped allocation, each allocation that a returned pointer points
+  every exported or escaped allocation, each allocation that a returned pointer points
   into, and each that a unit of a live allocation reached points into. A
   pointer into a freed allocation is dangling and reaches nothing. Each entry
   gives the memory, the allocation id, the kind (`stack`, `global`, `heap`
@@ -75,8 +80,9 @@ before `choices`:
   (`KoanRef.ptrText`). No address is printed (`AddrRule.ignore`).
 
 The order of `memory` is the order in which a depth-first walk first
-reaches each allocation: the escaped ones, then from the returned values in
-order, then from the units of each allocation in order (`KoanRef.Reach`). It
+reaches each allocation. Its roots are the escaped ones in handle order, the
+returned pointers in value order, then the exports in declaration order. It
+follows each live block’s pointers in unit order (`KoanRef.Reach`). It
 takes no stack per allocation; `check-koan-ref-world.sh` runs a chain of
 10,000 on a 256 KiB stack.
 
@@ -86,7 +92,9 @@ The ids are the run's own labels, as in `values`, and are never compared.
 A judge compares two ends as `End.SeenUnder` does: it builds a one-to-one
 renaming from the source's side, starting from the escaped lists, which
 must have the same length and are matched place by place, and from the
-returned values. A returned or stored pointer of the source with
+returned values. Both ends have the same set of exported symbols. Each symbol
+binds its source allocation to its target allocation under that same renaming.
+A returned or stored pointer of the source with
 provenance whose allocation is not in its `memory` is dangling, and any
 value of the target refines it. A pointer of the source is matched with the
 target's pointer at the same place; each pair of matched allocations must

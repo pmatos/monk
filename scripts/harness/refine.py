@@ -158,6 +158,10 @@ def is_value(spelling: str, ty: str) -> bool:
 def native_allocations(native, outcomes) -> tuple | str:
     """The native allocations needed by these returns, or a tool failure."""
     globals_ = native.memory if isinstance(native, Returned) else ()
+    if isinstance(native, Returned) and native.executable is not None:
+        globals_ = native.executable.globals(globals_)
+        if isinstance(globals_, str):
+            return globals_
     if any(
         a.kind == "function" and a.live for o in outcomes for a in o.end.memory or ()
     ):

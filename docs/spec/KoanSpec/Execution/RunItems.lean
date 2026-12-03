@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The items a run gives each op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "292493050660771696")
+:::moduleDocs (fingerprint := "4460686083841002679")
 :::
 
-:::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "13591035792329337639")
+:::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.StartAlloc.placedId Koan.RunItems.globalAt Koan.RunItems.funcAt Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "1218950377038561449")
 *Definition: the items a run gives each op.* An op may name an item of
 its module by its symbol, as `call` names a function. A run gives each
 op's rule the items that ops name, beside each memory's layout entry (the
@@ -28,6 +28,14 @@ one, given as its memory, its size, its alignment and its placed fields.
 A placed field is its offset $`o`, its step $`t` from one element to the
 next, and its count $`c^?` when it is a repeated field, so its element
 $`i` starts at $`o + i \cdot t`. The empty record gives no item.
+
+The record lists the exported global symbols of this table. At return, each
+symbol names its global allocation in the run’s memory. If multiple numbers
+name that memory, all their preceding allocations count towards the placed id.
+For example, when memories 0 and 1 share a run memory, the second of two
+globals at the start of those numbered memories occupies block 1. Both
+global and function addresses use this placement. An id beyond the starting
+allocations retains its distance past their end.
 
 The record also carries the run's
 {ref "The-koan-specification--Memory--Address-policies"}[address policy]
@@ -72,7 +80,7 @@ field of this record, and the statements of those obligations and
 guarantees stay as they are.
 :::
 
-:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.Func.startId? Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "7397727159185175878")
+:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.Func.startId? Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "7765744430853873227")
 *Definition: the items of a table.* In the memory $`n` of a module whose
 data layout is $`l`, a field of the type $`t` is placed at its offset,
 with its count, and with the step $`\mathrm{roundUp}(u, a)`, where one

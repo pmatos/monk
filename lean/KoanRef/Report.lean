@@ -336,13 +336,16 @@ def allocJson (S : Memories Nat unit) (xa : Nat × AllocId) : String :=
       if b.live then [("units", jsonArray (b.units.map (jsonString ∘ unitText)))] else [])
 
 /-- The fields that report the end of a return, after its values: its trace,
-which is empty, the allocations that escaped, and the memory that an
+which is empty, the allocations that escaped, the named exported globals
+when present, and the memory that an
 observer reaches, or `null` when the walk runs out of steps, which its
 bound is argued, not proved, to rule out (`KoanRef.Reach`). -/
 def endJson {ar : AddrRule} {V : Type} [HRefinement V V] [HasPtrs V] (e : End unit id ar V) :
     List (String × String) :=
-  [("trace", "[]"), ("escaped", jsonArray (e.escaped.map (jsonObject ∘ allocRef))),
-    ("memory", match endReach e with
+  [("trace", "[]"), ("escaped", jsonArray (e.escaped.map (jsonObject ∘ allocRef)))] ++
+    (if e.globals.isEmpty then [] else [("globals", jsonArray (e.globals.map fun (name, xa) =>
+      jsonObject (("name", jsonString (Text.printSymbol name)) :: allocRef xa)))]) ++
+    [("memory", match endReach e with
       | some L => jsonArray (L.map (allocJson e.mem))
       | none => "null")]
 

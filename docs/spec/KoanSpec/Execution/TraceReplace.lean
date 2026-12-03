@@ -14,14 +14,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs: returns and UB: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11224112407596119886")
+:::moduleDocs (fingerprint := "875488890735563497")
 :::
 
-:::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "5236948552675452376")
+:::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "2798863746177018955")
 *Theorems: from the memories a run starts with.* A return of a function's
 traced runs, seen at its end, is a return of its traced runs from the
-memories that hold $`L`'s starting allocations, with nothing escaped, its values and the memories and escaped allocations of
-the traced state it ends in; UB is UB after the same marked trace.
+memories that hold $`L`'s starting allocations, with nothing escaped, its values, the memories and escaped allocations of
+the traced state it ends in, and the global roots named by $`L`. UB keeps the same marked trace.
 :::
 
 :::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "925220656261715591")
@@ -33,7 +33,7 @@ Then on arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, each
 $`\mathsf{ret}~t'~o'` of the traced runs of $`f` in $`M'` is allowed by
 UB after a refined prefix of $`t'`, or by some $`\mathsf{ret}~t~o` in $`M`
 with $`t \sqsubseteq t'` and $`o \sqsubseteq o'`, when refinement of values
-is transitive: memories that refine others, with the same allocations
+is transitive: memories that refine others, with the same exported bindings and the same allocations
 escaped, give ends that refine each other. Each $`\mathsf{ub}~t'~r'` is
 allowed by UB after a refined prefix of $`t'`.
 :::

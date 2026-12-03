@@ -108,6 +108,48 @@ _start:
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.judge_table(wrong).status, FAILED)
 
+    def test_exported_data_uses_its_object_binding_and_actual_linked_address(self):
+        # The quoted name is "a b". Two objects can share an address,
+        # including a private one immediately before the public one.
+        defs = """
+.data
+.type local, @object
+local:
+.globl __funk_sym_612062
+.type __funk_sym_612062, @object
+__funk_sym_612062: .byte 7
+"""
+        exe = self.build(module_definition=defs)
+        exported = exe.exported
+        self.assertEqual(set(exported), {"__funk_sym_612062"})
+        address = exported["__funk_sym_612062"]
+        a = Global("@local", 0, address, b"")
+        b = Global('@"a b"', 0, address, bytes([7]))
+        source = End(
+            memory=(Alloc(0, 0, "global", 1, 1, True, ("0x07",)),),
+            globals=(('@"a b"', (0, 0)),),
+        )
+        verdict = refines(
+            Outcome(RETURN, (), end=source), Returned((), (a, b), exe), ()
+        )
+        self.assertEqual(verdict.status, PASSED, verdict)
+        missing = refines(Outcome(RETURN, (), end=source), Returned((), (a,), exe), ())
+        self.assertIn("omits exported symbol", missing.why)
+        wrong_base = Global(b.name, 0, address + 1, b.units)
+        self.assertIn("disagrees", exe.globals((wrong_base,)))
+        extra = refines(Outcome(RETURN, ()), Returned((), (a, b), exe), ())
+        self.assertIn('extra exported global @"a b"', extra.why)
+        self.assertIn(
+            "omits exported symbol",
+            refines(Outcome(RETURN, ()), Returned((), (), exe), ()).why,
+        )
+        # Rebuild with the binding alone changed on both object and executable.
+        private = self.build(module_definition=defs.replace(".globl", ".local"))
+        missing = refines(
+            Outcome(RETURN, (), end=source), Returned((), (a, b), private), ()
+        )
+        self.assertIn('does not report exported global @"a b"', missing.why)
+
     def test_function_bases_are_lazy_and_shared_across_returns(self):
         exe = self.build()
         with patch(
@@ -117,7 +159,7 @@ _start:
             self.assertEqual(
                 refines(Outcome(RETURN, ("1",)), scalar, ("i8",)).status, PASSED
             )
-            nm.assert_not_called()
+            self.assertEqual(nm.call_count, 1)  # module data bindings
             functions = {f.name: f.address for f in exe.functions}
             self.assertEqual(
                 set(functions), {"first", "__funk_sym_", "__funk_sym_636166c3a9"}

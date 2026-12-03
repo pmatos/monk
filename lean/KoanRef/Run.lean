@@ -297,17 +297,17 @@ inductive Mode where
 `Gpu.exhaustiveNaNEnd` and `Gpu.sampledEnd`
 (`docs/decisions/koan-ref-run-end.md`). The machine sees a return of the
 values `vs` with the memories `S` at the end of its path as the end
-`⟨vs, S, []⟩`: this path returned in the memory layer, where a declaration call
+`⟨vs, S, [], M.runItems.globalRoots CoreGpu Gpu.memName⟩`: this path returned in the memory layer, where a declaration call
 would have ended in UB. The theorems below make Lean compile calls of those modes as calls of
 the machine's walks, as the ones above do for the modes that see a return
 as its values.
 -/
 
 /-- How the machine sees a return of a function of the module `M`: at its
-end, the returned values `vs` with the memories `S` and nothing escaped. -/
+end, the returned values `vs` with the memories `S`, the exported roots of its own table and nothing escaped. -/
 def endOfRet [Gpu.WorkItem] (M : Module CoreGpu) (vs : List (DVal CoreGpu))
     (S : Memory.Memories Nat (unitsOf M.layout.entry)) : Gpu.RunEnd M :=
-  ⟨vs, S, []⟩
+  ⟨vs, S, [], M.runItems.globalRoots CoreGpu Gpu.memName⟩
 
 /-- The spec's tree that sees each return at its end is the machine's, with
 returns seen by `endOfRet`. -/

@@ -37,7 +37,7 @@ theorem Func.traceRuns_ret_iff_from {n : Nat} {mt : List (Step (DialectTrace.Act
     f.traceRuns lay ρ L μ ar M a n (.ok (.ok (.ret o), mt)) ↔
       ∃ vs s₁, f.traceRunsFrom lay ρ L M (a, TraceState.init (RunItems.start d lay ρ L)) n
           (.ok (.ok (.ret (vs, s₁)), mt)) ∧
-        o = ⟨vs, s₁.mem, s₁.escaped⟩ := by
+        o = ⟨vs, s₁.mem, s₁.escaped, L.globalRoots d ρ⟩ := by
   constructor
   · rintro ⟨e, he, ho⟩
     match e, he, ho with
@@ -108,7 +108,7 @@ theorem Func.traceRuns_calls_ret_allowed
   | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
     exact ⟨.ub tr r, ⟨N, mt, (Func.traceRuns_ub_iff_from lay ρ L μ ar).2 hN, htr⟩, hle⟩
   | .ret tr ⟨vs, s₁⟩, ⟨N, mt, hN, htr⟩, ⟨hmt, hvs, hs₁⟩ =>
-    refine ⟨.ret tr ⟨vs, s₁.mem, s₁.escaped⟩,
+    refine ⟨.ret tr ⟨vs, s₁.mem, s₁.escaped, L.globalRoots d ρ⟩,
       ⟨N, mt, (Func.traceRuns_ret_iff_from lay ρ L μ ar).2 ⟨vs, s₁, hN, rfl⟩, htr⟩, hmt, ?_⟩
     rw [hs₁.2]
     exact End.isRefinedBy_of_mem (List.isRefinedBy_trans (DVal.isRefinedBy_trans htrans)) _ hvs hs₁.1

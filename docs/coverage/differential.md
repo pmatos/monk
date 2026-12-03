@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 789 | 450 | 815 | 886 | 639 |
+| `const` |  | 519 | 790 | 450 | 815 | 886 | 639 |
 | `add` |  | 205 | 367 | 316 | 307 | 443 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
@@ -181,7 +181,7 @@ says how to read it.
 | `ptradd` | 2 | 4 | 4 | 4 | 164 | 4 |  |  |  |
 | `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 8 | 20 | 17 |
 | `load` | 2 | 48 | 11 | 46 | 196 | 5 | 23 | 16 | 17 |
-| `store` | 4 | 11 | 10 | 62 | 189 | 5 | 10 | 21 | 20 |
+| `store` | 4 | 12 | 10 | 62 | 189 | 5 | 10 | 21 | 20 |
 
 ## Passed and returned values
 
@@ -191,14 +191,14 @@ says how to read it.
 | `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
 | `cond_br` | a successor passes nothing | 868 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
-| `ret` | returns no value | 74 |  |  |  |  |  |  |  |  |
+| `ret` | returns no value | 75 |  |  |  |  |  |  |  |  |
 | `ret` | returns one value |  | 2949 | 1638 | 1280 | 1728 | 1652 | 2490 | 546 | 473 |
 | `ret` | returns several values |  | 284 | 439 | 271 | 259 | 403 | 539 | 12 | 12 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 36 |  |  |  |  |  |  |  |  |
 | `call` | gives one result |  | 89 | 87 | 80 | 87 | 95 | 130 | 2 | 2 |
 | `call` | gives several results |  | 171 | 222 | 128 | 113 | 191 | 279 | 3 | 4 |
-| `func` | returns no value | 41 |  |  |  |  |  |  |  |  |
+| `func` | returns no value | 42 |  |  |  |  |  |  |  |  |
 | `func` | returns one value |  | 2949 | 1638 | 1280 | 1728 | 1652 | 2490 | 544 | 471 |
 | `func` | returns several values |  | 284 | 437 | 269 | 248 | 403 | 503 | 12 | 12 |
 
@@ -212,7 +212,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 24 |
+| `globaladdr` | 25 |
 
 ## Copies, moves and fills, by the width of their length
 

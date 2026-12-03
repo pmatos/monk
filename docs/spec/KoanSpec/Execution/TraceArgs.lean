@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs: returns, UB and each budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16934799459015634194")
+:::moduleDocs (fingerprint := "14348414147461969957")
 :::
 
 :::readable Koan.Result.Finished Koan.Result.finishEnd Koan.TraceEnd.Allows.finishEnd (fingerprint := "16541655448046755445")
@@ -42,7 +42,7 @@ run of $`f` on $`\vec{v}'` from $`s'` that is not stuck is allowed by a
 path of its run on $`\vec{v}` from $`s` at the same budget.
 :::
 
-:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "14787866938148892455")
+:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "13894400866434726468")
 *Theorems: a refined prefix, place by place.* A refined prefix of $`l'` is
 refined, at each of its places, by the element of $`l'` there; and a list
 so refined at each of its places is a refined prefix of $`l'`.
@@ -52,7 +52,8 @@ ops are monotone by its rules in the traced layer, at $`\ell`, $`\rho` and
 $`L`, each path of a function's traced runs on $`\vec{v}'` that is not
 stuck comes from a path of its run in the traced layer of marked traces
 that a path of its run on $`\vec{v}`, at the same budget, allows, from the
-memories that hold $`L`'s starting allocations, with nothing escaped.
+memories that hold $`L`'s starting allocations, with nothing escaped. At
+return the observer sees the exported roots given by $`L` on both paths.
 :::
 
 :::readable Koan.Func.traceRuns_exhausted_allowed Koan.Func.traceRuns_ub_allowed Koan.Func.traceRuns_ret_allowed (fingerprint := "12488657945650171577")

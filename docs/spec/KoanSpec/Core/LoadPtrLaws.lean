@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "13450516489666521033")
 :::
 
-:::readable Koan.Core.loadPtrAccess Koan.Core.loadPtr_denote Koan.Core.loadPtr_ownRuleHas (pin := Koan.Core.loadPtrRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "18197197968891302329")
+:::readable Koan.Core.loadPtrAccess Koan.Core.loadPtr_denote Koan.Core.loadPtr_ownRuleHas (pin := Koan.Core.loadPtrRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "14541327977145349530")
 *Definitions and theorems: the load of a pointer with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

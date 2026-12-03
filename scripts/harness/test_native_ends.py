@@ -2,6 +2,7 @@
 (docs/decisions/testing-and-harness.md#native-runs-report-memory)."""
 
 import unittest
+from dataclasses import replace
 
 import tools
 from ends import Alloc, End
@@ -48,6 +49,20 @@ class Relation(unittest.TestCase):
         self.assertEqual(j.status, FAILED)
         self.assertIn("unit 0 of allocation 0 of memory 0 is 0x09", j.why)
         self.assertIn("@msg, not 0x07", j.why)
+
+    def test_an_exported_root_reveals_a_wrong_store_without_a_pointer_result(self):
+        source = replace(SOURCE, globals=(("@table", (0, 1)),))
+        table = replace(TABLE, exported=True)
+        wrong = (table, replace(MSG, units=bytes([8, 8])))
+        self.assertEqual(judge(source, (), (table, MSG), (), ()).status, PASSED)
+        verdict = judge(source, (), wrong, (), ())
+        self.assertEqual(verdict.status, FAILED)
+        self.assertIn("@msg, not 0x07", verdict.why)
+        self.assertEqual(judge(End(), (), (TABLE, MSG), (), ()).status, PASSED)
+        self.assertIn(
+            "extra exported global @table", judge(End(), (), wrong, (), ()).why
+        )
+        self.assertIn("exported global @table", judge(source, (), (MSG,), (), ()).why)
 
     def test_a_stored_pointer_into_another_global_fails(self):
         other = Global("@other", 0, 12288, bytes([7, 8]))

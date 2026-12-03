@@ -1,6 +1,7 @@
 """The comparison of two ends of a return, as `End.SeenUnder` makes it."""
 
 import unittest
+from dataclasses import replace
 
 import tools
 from ends import NOTHING, Alloc, End, pointer_memory, refined, unjudged
@@ -88,6 +89,27 @@ class Comparison(unittest.TestCase):
         s = End(memory=(block(0, "poison"),))
         t = target(block(0, frag(1, 0)), block(1, "0x05"))
         self.assertIsNone(refined(s, ("ptr(0, 0)",), t, ("ptr(0, 0)",), TYPES))
+
+    def test_exported_symbols_and_escape_handles_share_one_renaming(self):
+        source = End(
+            escaped=((0, 3),),
+            memory=SOURCE.memory,
+            globals=(("@a", (0, 3)), ("@b", (0, 5))),
+        )
+        target = End(
+            escaped=((0, 8),),
+            memory=(block(8, *ptr8(2)), block(2, "0x07")),
+            globals=(("@b", (0, 2)), ("@a", (0, 8))),
+        )
+        self.assertIsNone(refined(source, (), target, (), ()))
+        self.assertIn(
+            "one-to-one",
+            refined(source, (), replace(target, escaped=((0, 2),)), (), ()),
+        )
+        self.assertIn(
+            "@b",
+            refined(source, (), replace(target, globals=target.globals[1:]), (), ()),
+        )
 
     def test_the_escaped_lists_match_place_by_place(self):
         s = End((), ((0, 2), (0, 1)), (block(2, "0x01"), block(1, "0x02")))
@@ -203,6 +225,22 @@ class Reading(unittest.TestCase):
                 Alloc(0, 5, None),
             ),
         )
+
+    def test_exported_names_in_a_return_are_unique(self):
+        rooted = {
+            "trace": [],
+            "escaped": [],
+            "memory": [],
+            "globals": [{"name": '@"a b"', "memory": 3, "alloc": 7}],
+        }
+        self.assertEqual(tools.read_end(rooted).globals, (('@"a b"', (3, 7)),))
+        for malformed in (
+            None,
+            [{}],
+            [{"name": "@a", "memory": False, "alloc": 1}],
+            [*rooted["globals"], *rooted["globals"]],
+        ):
+            self.assertIsNone(tools.read_end({**rooted, "globals": malformed}))
 
     def test_a_malformed_end_is_no_report(self):
         short = (

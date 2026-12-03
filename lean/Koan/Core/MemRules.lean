@@ -173,7 +173,7 @@ by its rule, under the policy and resolver that `L` gives;
 `fieldAddr` moves its pointer to the field of the layout that `L` gives;
 `globalAddr` gives the address of the global that `L` places;
 every other op's rule is its rule in `Op.denote?`. -/
-def Op.memDenote? (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
+def Op.memDenote? [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] :
     (op : Op) → Option (HVector toType (Koan.sig (d := CoreDialect) op) →
       m (HVector toType (Koan.returnTypes (d := CoreDialect) op)))
@@ -199,8 +199,8 @@ def Op.memDenote? (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
   | .ptrFromInt n w => some fun
     | .cons i .nil => ptrFromIntRule lay ρ L n w i
   | .fieldAddr s i _ w => some fun args => pure (fieldAddrResult (L.layout? s) i w args)
-  | .globalAddr s _ => some fun _ => pure (globalAddrResult (L.global? s))
-  | .funcAddr s _ => some fun _ => pure (funcAddrResult (L.func? s))
+  | .globalAddr s _ => some fun _ => pure (globalAddrResult (L.globalAt ρ s))
+  | .funcAddr s _ => some fun _ => pure (funcAddrResult (L.funcAt ρ s))
   | op => op.denote? (m := m)
 
 /-- The rule of each core terminator, with memory: its rule in `Op.exit?`,
@@ -213,7 +213,7 @@ def Op.memExit? (lay : N → MemLayout) (_ : Mem → N) [MonadMemory N (unitsOf 
 the entries `lay`, the run names the core's memories by `ρ` and gives each
 op the items `L`: each op's rule with memory, and `z p` for an op `p` that
 has none. -/
-@[reducible] def memDenoteIn (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
+@[reducible] def memDenoteIn [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] (z : {α : Type} → Op → m α) : DialectDenote CoreDialect m :=
   denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z
 
@@ -260,7 +260,7 @@ Lifting through the state layer keeps allocation, loads, stores, exposing
 and turning integers back into pointers (`MonadMorphism.state_alloc`,
 `MonadMorphism.state_load`, `MonadMorphism.state_store`,
 `MonadMorphism.state_expose`, `MonadMorphism.state_fromAddr`). -/
-theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ]
+theorem memDenoteIn_mapsDenote [DecidableEq N] {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ]
     [MonadChoice ν] [MonadUB μ] [MonadUB ν] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) μ] [MonadMemory N (unitsOf lay) ν] (φ : MonadMorphism μ ν)
     (hk : φ.KeepsChoiceUB)

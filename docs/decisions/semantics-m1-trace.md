@@ -166,13 +166,14 @@ These are pmatos/funk#233's choices of form, within the rules above.
   escape: a dangling pointer is poison in the comparison, so it escapes
   nothing. The world's heap allocations are aligned to a power of
   two, as every allocation is (pmatos/funk#231).
-  The `export` globals (#49) and `ptr.expose` (pmatos/funk#232) join the roots when
-  they exist.
+  At return, each export of the function’s table is a named root (#49).
+  It gains a handle only on escape. pmatos/funk#232 tracks `ptr.expose`.
 - **The renaming.** One-to-one, partial, and closed under the live
   pointers of the allocations it relates, driven from the source's side
   (`End.SeenUnder`): it renames each allocation that the observer reaches
   (`End.SeenUnder.reachable`), and no other needs comparing. The escaped
-  allocations keep their handles, so the renaming is fixed on them. An id
+  allocations keep their handles and each exported symbol names its allocation
+  in both ends. Both constrain the same renaming. An id
   that the source never allocated is renamed to one the target never
   allocated. Each fragment of a pointer holds the whole pointer, so a
   single fragment in observed memory makes its allocation reachable.
