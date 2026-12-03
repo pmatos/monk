@@ -39,8 +39,8 @@ def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : 
     ⟨TraceState.init (gpuStart mod), script, []⟩
   have quiet : Machine.QuietRules (d := CoreGpu) (A := Gpu.ScriptActs) (N := Nat)
       (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) :=
-    ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have eq := Machine.scriptEntry_eq quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
+    ⟨fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+  have eq := Machine.scriptEntry_eq .none (fun _ h => nomatch h) quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
     (fun _ _ _ _ => rfl) f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = machineWorldEnd mod script.length <$> _
   rw [eq, Functor.map_map]
@@ -59,7 +59,7 @@ theorem worldTree_tracksUB [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W)
   rw [ChoiceTree.toSet_bind]
   rintro (⟨_, _, h⟩ | ⟨r, hr, h⟩)
   · cases h
-  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r hr
+  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r .none hr
 
 
 /-- Values at the world boundary retain their types, including the width
