@@ -93,10 +93,11 @@ instance Global.decidableValid (l : DataLayout) (memOf : Name → Option Nat) (g
 
 /-- The problems of the globals of a symbol table, each in its own table. -/
 def SymbolTable.globalProblems {d : Dialect} (l : DataLayout) (t : SymbolTable d) : List Problem :=
-  t.globals.flatMap (Global.problems l t.initMem?)
+  let gs := t.globals
+  gs.flatMap (Global.problems l (Global.targetMem? gs t.funcs))
 
 theorem SymbolTable.globalProblems_eq_nil {d : Dialect} (l : DataLayout) (t : SymbolTable d) :
-    t.globalProblems l = [] ↔ ∀ g ∈ t.globals, g.Valid l t.initMem? := by
+    t.globalProblems l = [] ↔ ∀ g ∈ t.globals, g.Valid l (Global.targetMem? t.globals t.funcs) := by
   simp [SymbolTable.globalProblems, List.flatMap_eq_nil_iff, Global.problems_eq_nil]
 
 end Koan

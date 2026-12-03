@@ -8,9 +8,9 @@ is `export`, local otherwise. A constant global goes to `.rodata`, so a
 store to it faults, a global whose initializer gives only zeros to
 `.bss`, and any other to `.data`, aligned to its alignment. Its
 initializer's units are bytes. An `addr(@s, K)` piece for a global or
-defined function emits the relocation `.quad s+K`, whose addend wraps at 64 bits as `ptradd` does, and the
-units past the initializer are zeros (#49 Q1). A nested module's
-globals are left out with its functions.
+defined function emits the relocation `.quad s+K`. Its addend wraps at
+64 bits as `ptradd` does, and the units past the initializer are zeros
+(#49 Q1). A nested module's globals are left out with its functions.
 
 `globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the

@@ -16,7 +16,8 @@ attributes come in this order:
   exported one;
 * the pieces of its initializer, in order: `units(U, …)` for units given
   one by one, `zeros(N)` for `N` zero units, and `addr(@s)` or `addr(@s, K)`
-  for the address of the global `@s` plus `K` units, `K` not 0.
+  for the address of a global or defined function in the same symbol table.
+  The second spelling adds `K` units, where `K` is positive.
 
 For example `global @msg() size(8) align(1) const units(104, 105, 0) {`,
 then `}` on the next line. Every number but a unit's is at most

@@ -40,8 +40,8 @@ that order, and the initializer's pieces `units(U, ...)`, `zeros(N)`,
 `addr(@s)` and `addr(@s, K)`, which fill the units in order. An address
 takes the units of one pointer of `@s`'s memory. A valid global names a
 declared memory and a power-of-two alignment, gives units that fit its
-memory's unit, takes addresses of globals and defined functions of its own table, and has
-an initializer no larger than its size. The spec, `koan-ref fmt` and
+memory's unit, takes addresses of globals and defined functions of its own
+table, and has an initializer no larger than its size. The spec, `koan-ref fmt` and
 `validate`, and `monk_ir` read, print and check globals, a run starts
 with them, and the op `globaladdr` gives a global's address (below); the
 backend places them in `.rodata`, `.data` or `.bss` and lowers the op

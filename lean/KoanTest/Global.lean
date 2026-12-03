@@ -103,7 +103,7 @@ def beside (kind : String) : String :=
   ["the initializer's address of @h names no global or defined function of its table"]
 -- A function in the same table has an allocation in memory 0.
 #guard valid (oneFunc "global @g() size(8) align(8) addr(@f) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
--- A global names only globals of its own table.
+-- An initializer resolves addresses in its own symbol table.
 #guard checks (oneFunc ("global @a() size(1) align(1) {\n}\n\n" ++
     "module @dev() {\n  global @g() size(8) align(8) addr(@a) {\n  }\n\n}\n"))
   ["the initializer's address of @a names no global or defined function of its table"]

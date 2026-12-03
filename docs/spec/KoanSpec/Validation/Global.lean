@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A global's rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17272873167963589726")
+:::moduleDocs (fingerprint := "6556536759338273007")
 :::
 
-:::readable Koan.Global.named? Koan.SymbolTable.initMem? Koan.InitPiece.unitCount Koan.Global.initUnits (fingerprint := "16253500000801749247")
+:::readable Koan.Global.named? Koan.Global.targetMem? Koan.InitPiece.unitCount Koan.Global.initUnits (fingerprint := "1199095477501172079")
 *Definition: the units of an initializer.* Among the globals $`gs` of a
 table, $`\mathrm{named?}(gs, s)` is the first with the symbol $`s`. In the
 memory $`n` of a module whose data layout is $`\ell`, a piece
@@ -30,7 +30,7 @@ units and fails validation.
 The units of a global's initializer are those of its pieces, summed.
 :::
 
-:::readable Koan.InitPiece.Fits Koan.Global.Valid Koan.Module.GlobalsValid (fingerprint := "17804054524035310614")
+:::readable Koan.InitPiece.Fits Koan.Global.Valid Koan.Module.GlobalsValid (fingerprint := "12926734148609665479")
 *Definition: a valid global.* A global $`G` of the memory $`n` is valid as
 an item of a table whose globals are $`gs`, in a module whose data layout
 is $`\ell`, when:

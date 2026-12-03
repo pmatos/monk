@@ -27,8 +27,8 @@ def Global.named? (gs : List Global) (s : Name) : Option Global :=
 
 /-- The memory of an initializer's target in its own table: a global's
 memory, or memory 0 for a defined function. -/
-def SymbolTable.initMem? {d : Dialect} (t : SymbolTable d) (s : Name) : Option Nat :=
-  ((Global.named? t.globals s).map (·.mem)) <|> ((t.symbols s).map fun _ => 0)
+def Global.targetMem? {d : Dialect} (gs : List Global) (fs : List (Func d)) (s : Name) : Option Nat :=
+  ((Global.named? gs s).map (·.mem)) <|> (if fs.any (·.name == s) then some 0 else none)
 
 /-- The units that a piece of an initializer takes in the memory `n` of a
 module whose data layout is `l`, with target memories given
@@ -72,6 +72,6 @@ variable {d : Dialect}
 /-- Each global of each symbol table of a module is valid in the module's
 data layout, as an item of its own table. -/
 def Module.GlobalsValid (m : Module d) : Prop :=
-  ∀ t ∈ m.tables, ∀ g ∈ t.globals, g.Valid m.layout t.initMem?
+  ∀ t ∈ m.tables, ∀ g ∈ t.globals, g.Valid m.layout (Global.targetMem? t.globals t.funcs)
 
 end Koan

@@ -5,8 +5,8 @@
 # `zeros(N)`, `addr(@s)` and `addr(@s, K)` with K not 0; no parameters or
 # results, and an empty body. A valid global lives in a declared memory,
 # has an alignment that is a power of two, gives units that fit its
-# memory's unit, takes addresses of globals or defined functions of its own table, and has
-# an initializer no larger than its size.
+# memory's unit, takes addresses of globals or defined functions of its
+# own table, and has an initializer no larger than its size.
 
 [[reject]]
 verdict = "parse-error"
