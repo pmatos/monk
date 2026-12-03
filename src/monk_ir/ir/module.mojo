@@ -30,7 +30,6 @@ comptime OWN = -1
 """The symbol table of a module's own items, among its tables."""
 
 
-@fieldwise_init
 struct Func(Copyable, Equatable, Movable):
     """A function: a region isolated from above (H2, ADR-2026-10-29-2011). A
     function owns its body and holds no reference to its module or to other
