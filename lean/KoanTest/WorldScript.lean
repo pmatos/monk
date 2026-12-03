@@ -4,12 +4,10 @@ import KoanRef.RunArgs
 /-!
 Tests of scripted worlds (pmatos/funk#233, stage 4): the answers to each event in
 order, and the world's writes into escaped memory, and what `koan-ref run
---world` reports. The core and `gpu` show no event yet, so the tests of a
-script with answers use the emit dialect of `KoanTest.TraceDialect` and a
+--world` reports. The tests of a script with answers use the emit dialect of `KoanTest.TraceDialect` and a
 computation of the traced layer that lets an allocation escape and asks
-the world; `koan-ref run --world` is tested on what exists: an empty script
-fits every run of the sum, a script with an answer fits none, and the end
-of a return reports the memory an observer reaches.
+the world; the interpreter examples exercise an empty script on memory-layer runs,
+reject an unconsumed answer, and observe reachable memory at return.
 -/
 
 namespace KoanTest.WorldScript

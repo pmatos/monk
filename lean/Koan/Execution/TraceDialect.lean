@@ -28,9 +28,10 @@ with memory, lifted onto the memories of the traced state, and its
 external-call rule with memory, UB, lifted too: its traced runs
 then show no act, nothing escapes, and they end as its runs with memory,
 each return seen at its end. M0's dialects show no event and return no
-pointer. The core and CoreGpu have a traced semantics that lifts their
-semantics with memory (`Koan.Core.Trace`, `Koan.Gpu.Trace`), so their tests
-keep their results by this theorem and `End.isRefinedBy_iff_vals`.
+pointer. For the core and CoreGpu, ordinary ops lift memory while
+external calls show events. A path that returns or hits UB other than the
+external-call stand-in still has a matching empty trace
+(`Koan.Execution.TraceMemPaths`).
 
 The rule of an op whose callee is picked (#48) runs after a step too, as
 an op's own rule does; the call it then makes shows no step of its own.

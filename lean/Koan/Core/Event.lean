@@ -32,10 +32,9 @@ pmatos/funk#233). Traced states that refine each other show, for arguments that 
 others, events that refine each other.
 
 The run hands a call to a declaration to the core's external-call rule,
-which shows this event (the human's ruling of 2026-11-21 on #51, Q1). That
-rule is defined (`Koan.Core.ExtCallRule`) but not yet installed: until
-#51's next stage makes it the core's, no run of the core shows an
-event.
+which shows this event (the human's ruling of 2026-11-21 on #51, Q1). The
+installed rule reads its reply and memory actions in the traced state
+(`Koan.Core.ExtCallRule`, `Koan.Core.Trace`).
 -/
 
 namespace Koan.Core

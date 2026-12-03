@@ -261,6 +261,24 @@ theorem ExtTraceMonotone.ofLift [DialectTrace d]
 variable [DialectCall d]
 
 /-- In a dialect's traced semantics where each op lifts its rule with
+memory, and external calls are monotone under the given agreement, a function whose ops are
+monotone with memory has ops monotone in the traced layer. -/
+theorem Func.TraceOpsMonotone.ofOpLift [DialectTrace d] {f : Func d}
+    {agree : CallInputRel d (TraceState N (unitsOf lay))}
+    (hl : ∀ op : d.Op, OpLiftsMem lay ρ L op)
+    (hlx : letI := DialectTrace.traceAt (d := d) lay ρ L
+      ∀ g ts rs, ExtTraceMonotone (d := d) (B := DialectTrace.Acts d)
+        (σ := TraceState N (unitsOf lay)) g ts rs agree)
+    (h : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+      f.MemOpsMonotone N (unitsOf lay)) :
+    letI := DialectTrace.traceAt (d := d) lay ρ L
+    f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree :=
+  fun b hb o ho => ⟨fun hc => OpTraceMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).1 hc),
+    fun _ g _ => hlx g _ _,
+    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).2 hc),
+      fun g => hlx g _ _⟩⟩
+
+/-- In a dialect's traced semantics where each op lifts its rule with
 memory, and so does the external-call rule, a function whose ops are
 monotone with memory has ops monotone in the traced layer. -/
 theorem Func.TraceOpsMonotone.ofLift [DialectTrace d] {f : Func d}
@@ -271,10 +289,7 @@ theorem Func.TraceOpsMonotone.ofLift [DialectTrace d] {f : Func d}
       f.MemOpsMonotone N (unitsOf lay)) :
     letI := DialectTrace.traceAt (d := d) lay ρ L
     f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) :=
-  fun b hb o ho => ⟨fun hc => OpTraceMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).1 hc),
-    fun _ g _ => ExtTraceMonotone.ofLift lay ρ L hlx g _ _,
-    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).2 hc),
-      fun g => ExtTraceMonotone.ofLift lay ρ L hlx g _ _⟩⟩
+  Func.TraceOpsMonotone.ofOpLift lay ρ L hl (ExtTraceMonotone.ofLift lay ρ L hlx) h
 
 /-- In the traced semantics of a dialect whose ops show no event, a function
 whose ops are monotone with memory has ops monotone in the traced layer. -/

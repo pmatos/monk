@@ -152,17 +152,17 @@ These are pmatos/funk#233's choices of form, within the rules above.
   its units, each allocation that joins the list being scanned in its
   turn (`TraceState.escapeCall`). The handles it gives are exactly those
   of the allocations the call reaches, and the allocations that had
-  escaped keep theirs. This order is an agent's choice, made in #51's
-  stage 3b-2a, not a ruling, and it decides where the condition of Q6
-  holds: a source that passes poison and a target that passes a pointer
-  into an allocation that escaped memory reaches anyway let escape the
-  same allocations in another order. Rejected: escaped memory first, then
-  the arguments, which gives equal lists there but differs where an
-  argument reaches what the source's escaped memory holds as poison.
-  That neither order gives equal lists wherever the same allocations
-  escape is argued on paper, not checked in Lean; the tests pin the first
-  case (`KoanTest.CoreExtCallRule`). Which order to keep goes to the human
-  before #51's stage 3b-2b states the condition. Only a live allocation can
+  escaped keep theirs. The human confirmed argument-first order on
+  2026-11-26 on #51 (Q7). The order matters to Q6 even when the sets
+  agree. A target pointer may introduce an allocation before the scan
+  of previously escaped memory would reach it on the source path.
+  The human rejected sorting newly escaped allocations by memory and
+  allocation id. That would expose allocation order and require a total
+  ordering on memory names. Walking escaped memory before the arguments
+  also changes handles where a source unit holds poison.
+  The checked examples cover the order of the argument roots and the
+  ordered guard at the call (`KoanTest.CoreExtCallRule`,
+  `KoanTest.CoreExtCallGuard`). Only a live allocation can
   escape: a dangling pointer is poison in the comparison, so it escapes
   nothing. The world's heap allocations are aligned to a power of
   two, as every allocation is (pmatos/funk#231).
@@ -209,8 +209,8 @@ These are pmatos/funk#233's choices of form, within the rules above.
   the core's events, since `gpu` has none. An external call goes to the
   base's external-call rule when its arguments and result types are all
   the base's, and to the other side's otherwise. This is an agent's
-  choice made in #51's stage 3b, not a ruling. It changes nothing while
-  both rules are UB. Rejected: dispatch by the side that owns the
+  choice made in #51's stage 3b. CoreGpu projects every value type
+  to the core, so all of its calls to declarations use the core's rule. Rejected: dispatch by the side that owns the
   declaration, since a declaration is an item of the module and belongs
   to no side.
 
