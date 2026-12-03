@@ -269,7 +269,15 @@ holds today.
 
 Inline assembly is an op tagged with its target. It holds a template,
 constraints, operands, results, clobbers and an explicit effect set, observable
-or not. A module for another target rejects it (ADR-2026-11-09-1552).
+or not (ADR-2026-11-09-1552).
+
+A module containing inline assembly declares its target in the file. Both
+validators must reject a block when its enclosing module omits that declaration
+or declares a different target from the block. A device module nested in an
+x86-64 host can therefore declare its own target for its blocks. The human
+ruled this on 2026-12-03 in [#52](https://github.com/pmatos/monk/issues/52#issuecomment-7379257036).
+A caller-supplied target was rejected because it would make the verdict
+depend on how the validator was invoked.
 
 The effect set decides whether a block is an event (ADR-2026-11-09-1552):
 

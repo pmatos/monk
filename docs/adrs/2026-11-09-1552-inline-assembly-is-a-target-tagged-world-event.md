@@ -7,7 +7,9 @@ Tier: direction; area: semantics
 
 - **Shape.** An op tagged with its target, holding a template, constraints,
   operands, results, clobbers and an explicit effect set
-  (ADR-2026-11-09-1541). A module for another target rejects it.
+  (ADR-2026-11-09-1541). Each module containing inline assembly declares its
+  target in the file. Each block must match its enclosing module's declaration.
+  A nested device module can declare a different target from its host.
 - **The effect set decides.** With observable, running the block is an event
   of the trace (ADR-2026-11-09-1540), as GCC's `asm volatile` is. Without it,
   the block adds no event, as GCC's plain `asm`, and passes may delete, merge
@@ -23,6 +25,8 @@ Tier: direction; area: semantics
 [semantics-m1-design.md](../decisions/semantics-m1-design.md) states each
 rule. The human ruled this on 2026-11-09, on pmatos/funk#220, and on 2026-11-11 on pmatos/funk#251
 (the effect set decides) and on pmatos/funk#299 (the answer depends on the memory read).
+The human ruled on 2026-12-03 in [#52](https://github.com/pmatos/monk/issues/52#issuecomment-7379257036)
+that the enclosing module declares the target.
 
 ## Why
 
@@ -34,6 +38,8 @@ a block that reads changing memory out of a loop.
 
 ## Rejected alternatives
 
+- **Let the caller supply the target.** The same file could pass one validator
+  and fail the other depending on which target each caller selected.
 - **The backend emits it in M1.** GCC constraint handling would join the IR
   milestone.
 - **A reserved hook only, shaped in M4.** The format would not be settled when
