@@ -25,12 +25,13 @@ structure ItemHead where
   /-- Each result, with its attributes. -/
   results : List ((Attr × TextPos) × List (Attr × TextPos))
   attrs : List (Attr × TextPos)
+  linkage : Linkage
 
 /-- The item of a head and a body, as `readItem` builds it. -/
 def ItemHead.item (h : ItemHead) (body : SBody) : SItem :=
   ⟨h.kind, h.kindPos, h.name, h.params.map (·.1), h.params.map (·.2), h.variadic,
     h.results.map (·.1), h.results.dropLast.map (·.2),
-    (h.results.getLast?.map (·.2)).getD [] ++ h.attrs, body⟩
+    (h.results.getLast?.map (·.2)).getD [] ++ h.attrs, body, h.linkage⟩
 
 /-- What `readItem` reads of an item's parameters. -/
 def itemParamsS (ts : List Token) : Except ParseError
@@ -51,17 +52,15 @@ def itemResultsS (ts : List Token) :
 
 /-- What `readItem` reads before an item's body. -/
 def itemHeadS (kind : String) (p : TextPos) (ts : List Token) :
-    Except ParseError (ItemHead × List Token) :=
-  match ts with
-  | ⟨.sym name, _⟩ :: rest => do
-    let ((), r₁) ← U (expect .lparen "( and the item's parameters" rest)
-    let ((params, variadic), r₂) ← itemParamsS r₁
-    let ((), r₃) ← U (expect .rparen ")" r₂)
-    let (results, r₄) ← itemResultsS r₃
-    let (attrs, r₅) ← U (readAttrs r₄)
-    let ((), r₆) ← U (expect .lbrace "{ and the item's body" r₅)
-    pure (⟨kind, p, name, params, variadic, results, attrs⟩, r₆)
-  | ts => fail ts "the item's symbol"
+    Except ParseError (ItemHead × List Token) := do
+  let ((name, linkage), rest) ← U (readItemName kind ts)
+  let ((), r₁) ← U (expect .lparen "( and the item's parameters" rest)
+  let ((params, variadic), r₂) ← itemParamsS r₁
+  let ((), r₃) ← U (expect .rparen ")" r₂)
+  let (results, r₄) ← itemResultsS r₃
+  let (attrs, r₅) ← U (readAttrs r₄)
+  let ((), r₆) ← U (expect .lbrace "{ and the item's body" r₅)
+  pure (⟨kind, p, name, params, variadic, results, attrs, linkage⟩, r₆)
 
 /-- What `readItem` reads of an item's body, after its `{`. -/
 def itemBodyS (ts : List Token) : Except ParseError (SBody × List Token) :=
@@ -93,67 +92,67 @@ theorem U_readItem (kind : String) (p : TextPos) (ts : List Token) :
       let ((), r₈) ← U (expect .rbrace "} to close the item's body" r₇)
       pure (hd.item body, r₈)) := by
   rw [readItem.eq_def]
-  split
-  · rename_i name q rest
-    simp only [itemHeadS, bind_assoc]
-    refine U_bind_of rfl ?_
-    rintro ⟨⟩ r₁ h₁
-    simp only
-    refine U_bind_of (Y := itemParamsS r₁) ?_ ?_
-    · split
+  simp only [itemHeadS, bind_assoc]
+  refine U_bind_of rfl ?_
+  rintro ⟨name, linkage⟩ rest hr
+  simp only
+  refine U_bind_of rfl ?_
+  rintro ⟨⟩ r₁ h₁
+  simp only
+  refine U_bind_of (Y := itemParamsS r₁) ?_ ?_
+  · split
+    · rfl
+    · rename_i hn
+      unfold itemParamsS
+      split
+      · exact (hn _ _ _ rfl HEq.rfl).elim
       · rfl
-      · rename_i hn
-        unfold itemParamsS
-        split
-        · exact (hn _ _ _ rfl HEq.rfl).elim
-        · rfl
-    rintro ps r₂ h₂
-    simp only
-    refine U_bind_of rfl ?_
-    rintro ⟨⟩ r₃ h₃
-    simp only
-    refine U_bind_of (Y := itemResultsS r₃) ?_ ?_
-    · split
-      · simp only [itemResultsS]
-        refine U_bind_of rfl ?_
-        rintro t a ha
-        refine U_bind_of rfl ?_
-        rintro more b hb
+  rintro ps r₂ h₂
+  simp only
+  refine U_bind_of rfl ?_
+  rintro ⟨⟩ r₃ h₃
+  simp only
+  refine U_bind_of (Y := itemResultsS r₃) ?_ ?_
+  · split
+    · simp only [itemResultsS]
+      refine U_bind_of rfl ?_
+      rintro t a ha
+      refine U_bind_of rfl ?_
+      rintro more b hb
+      rfl
+    · rename_i hn
+      unfold itemResultsS
+      split
+      · exact (hn _ _ _ rfl HEq.rfl).elim
+      · rfl
+  rintro rs r₄ h₄
+  simp only
+  refine U_bind_of rfl ?_
+  rintro attrs r₅ h₅
+  simp only
+  refine U_bind_of rfl ?_
+  rintro ⟨⟩ r₆ h₆
+  simp only [pure_bind]
+  refine U_bind_of (Y := itemBodyS r₆) ?_ ?_
+  · split
+    · simp only [itemBodyS]
+      refine U_bind_of rfl ?_
+      rintro ds r hr
+      refine U_bind_of rfl ?_
+      rintro is r' hr'
+      rfl
+    · rename_i hn
+      unfold itemBodyS
+      split
+      · exact (hn _ _ _ _ rfl HEq.rfl).elim
+      · refine U_bind_of rfl ?_
+        rintro bs a ha
         rfl
-      · rename_i hn
-        unfold itemResultsS
-        split
-        · exact (hn _ _ _ rfl HEq.rfl).elim
-        · rfl
-    rintro rs r₄ h₄
-    simp only
-    refine U_bind_of rfl ?_
-    rintro attrs r₅ h₅
-    simp only
-    refine U_bind_of rfl ?_
-    rintro ⟨⟩ r₆ h₆
-    simp only [pure_bind]
-    refine U_bind_of (Y := itemBodyS r₆) ?_ ?_
-    · split
-      · simp only [itemBodyS]
-        refine U_bind_of rfl ?_
-        rintro ds r hr
-        refine U_bind_of rfl ?_
-        rintro is r' hr'
-        rfl
-      · rename_i hn
-        unfold itemBodyS
-        split
-        · exact (hn _ _ _ _ rfl HEq.rfl).elim
-        · refine U_bind_of rfl ?_
-          rintro bs a ha
-          rfl
-    rintro body r₇ h₇
-    simp only
-    refine U_bind_of rfl ?_
-    rintro ⟨⟩ r₈ h₈
-    rfl
-  · simp only [itemHeadS, U_fail, fail_bind]
+  rintro body r₇ h₇
+  simp only
+  refine U_bind_of rfl ?_
+  rintro ⟨⟩ r₈ h₈
+  rfl
 
 theorem U_readItems_word (top : Bool) (w : String) (p : TextPos) (rest : List Token)
     (h : ¬(top = true ∧ w = "locs")) :

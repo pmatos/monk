@@ -15,7 +15,7 @@ from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import BLOCK, OP, Block, Body, Def
 from monk_ir.ir.extern_decl import Extern, attrs_of
-from monk_ir.ir.globals import Global
+from monk_ir.ir.globals import INTERNAL, Global
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocTable
 
@@ -85,6 +85,9 @@ struct Func(Copyable, Equatable, Movable):
     """Whether the parameters end in `...`. Only an external declaration may
     be variadic: the verifier rejects a function that is."""
 
+    var linkage: Int
+    """Module-local by default, or EXPORTED for an externally visible symbol."""
+
     def __init__(out self, var name: String):
         """A function with symbol `name`, no parameters, no results and no
         blocks yet."""
@@ -95,6 +98,7 @@ struct Func(Copyable, Equatable, Movable):
         self.param_attrs = List[List[Attr]]()
         self.result_attrs = List[List[Attr]]()
         self.variadic = False
+        self.linkage = INTERNAL
 
     def param(var self, var name: String, var ty: Type) -> Func:
         """Adds the parameter `%name: ty`."""

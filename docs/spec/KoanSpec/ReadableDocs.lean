@@ -169,6 +169,7 @@ import KoanSpec.Core.RoundingText
 import KoanSpec.Core.FloatOpText
 import KoanSpec.Core.FloatTextLaws
 import KoanSpec.Text.Lex
+import KoanSpec.Text.ReadTree
 import KoanSpec.Text.Read
 import KoanSpec.Text.ReadLocs
 import KoanSpec.Text.Decode

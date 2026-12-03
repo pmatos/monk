@@ -29,6 +29,14 @@ theorem spells_withAttrs {s : String} {ts : List Tok} (h : Spells s.toList ts) (
 /-- `...` reads back as its token. -/
 theorem spells_ellipsis : Spells "...".toList [Tok.ellipsis] := Tok.spells (t := .ellipsis) trivial
 
+/-- The optional `export` before a function symbol reads as its word. -/
+theorem Lexes.funcLinkage (l : Linkage) {cs us} (h : Lexes cs us) :
+    Lexes ((if l = .exported then "export " else "").toList ++ cs)
+      ((if l = .exported then [.word "export"] else []) ++ us) := by
+  cases l with
+  | internal => exact h
+  | exported => exact Lexes.lit "export" ['e', 'x', 'p', 'o', 'r', 't'] (boundary_space _) (Lexes.space h)
+
 /-- A function's parameters read back as their tokens. -/
 theorem Func.spellsParams (f : Func d) (hw : ∀ t ∈ f.paramsTokens, t.Writable) :
     Spells f.printParams.toList f.paramsTokens := by

@@ -61,7 +61,7 @@ function's tree, of whatever kind the word before them names, when each
 type it writes is written as a type. An external declaration writes the
 header of a function with no blocks after its kind `extern`. -/
 theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr t).IsType)
-    (p : TextPos) :
+    (p : TextPos) (allowed : f.linkage = .internal ∨ k = "func") :
     Reads (readItem k p) SItem.erase { f.tree with kind := k } f.tokens.tail (fun _ => True) := by
   have hres : ∀ t ∈ f.results, (tyAttr t).IsType := fun t h => ht t (List.mem_append_left _ h)
   have hpar : ∀ x ∈ f.params, (tyAttr x.2).IsType := fun x hx =>
@@ -92,9 +92,11 @@ theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr 
   rintro ts rest h -
   simp only [Func.tokens, List.tail_cons, List.cons_append, List.append_assoc,
     List.nil_append, f.paramsTokens_eq, hRt, hPSd] at h
+  obtain ⟨_, ⟨r, hr⟩, hn, rfl, h⟩ := readItemName_reads k f.name f.linkage allowed ts _
+    (by simpa only [List.append_assoc, List.cons_append, List.nil_append] using h) (by simp)
   take_tok h
-  take_tok h
-  rw [readItem.eq_1]
+  rw [readItem.eq_def]
+  simp only [hn, ok_bind]
   simp only [expect_cons, ok_bind]
   -- The parameters: none when `)` follows the `(`, and read otherwise.
   refine bind_reads (fun v => v.1.1.map eraseParam = PS.map paramTree ∧ v.1.2.isSome = f.variadic ∧
@@ -191,7 +193,7 @@ theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr 
     have := congrArg (List.map (tyAttr ·, TextPos.zero)) (List.map_fst_zip hlr)
     simpa [List.map_map, Function.comp_def] using this
   subst hPSd
-  simp only [SItem.erase, SBody.erase, Func.tree, SItem.mk.injEq, true_and, List.append_nil]
+  simp only [SItem.erase, SBody.erase, Func.tree, SItem.mk.injEq, true_and, and_true, List.append_nil]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, congrArg SBody.blocks hB'⟩
   · rw [hP₁, List.map_fst_zip hlp]
   · rw [hP₂, List.map_snd_zip (by simp [Func.paramAttrsAll])]
@@ -204,7 +206,7 @@ theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr 
 function's tree, when each type it writes is written as a type. -/
 theorem Func.reads (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr t).IsType) (p : TextPos) :
     Reads (readItem "func" p) SItem.erase f.tree f.tokens.tail (fun _ => True) :=
-  Func.readsAs "func" f ht p
+  Func.readsAs "func" f ht p (.inr rfl)
 
 /-- The tokens of attributes, then `{`, start with a token that starts an
 attribute, or with the `{`. -/
@@ -258,8 +260,8 @@ theorem DialectItem.reads (i : DialectItem d) (ht : ∀ t ∈ i.types, (tyAttr t
   rw [← List.append_assoc, hRt, List.append_assoc] at h
   take_tok h
   take_tok h
-  rw [readItem.eq_1]
-  simp only [expect_cons, ok_bind]
+  rw [readItem.eq_def]
+  simp only [readItemName, After.next, After.here, expect_cons, ok_bind]
   -- The parameters: none when `)` follows the `(`, and read otherwise.
   refine bind_reads (fun v => v.1.1.map eraseParam = PS.map paramTree ∧ v.1.2 = none ∧
     v.2.1.map (·.tok) = .rparen :: ((if results.isEmpty = true then [] else
@@ -309,7 +311,7 @@ theorem DialectItem.reads (i : DialectItem d) (ht : ∀ t ∈ i.types, (tyAttr t
         t ≠ .lparen) (by simp [Tok.startsAttr]) (stop' := (· = .lbrace))
         (fun t ht => by subst ht; simp [Tok.startsAttr])
         (fun y hy => readResult_reads (hRS y (by simp [hRc, hy]))) _ _ h (by simp)
-      simp only [hT, ok_bind, hM, After.then, After.next]
+      simp only [hT, ok_bind, hM, After.then]
       exact ⟨_, rfl, by simp [hRc, hT', hM'], by simpa using h⟩
     case h_2 hne =>
       rcases results with _ | ⟨t, ts⟩
@@ -352,7 +354,7 @@ theorem DialectItem.reads (i : DialectItem d) (ht : ∀ t ∈ i.types, (tyAttr t
     rw [← hRSd, ← List.map_dropLast, lastAttrs_dropLast]
     simp [← List.map_dropLast, Function.comp_def]
   simp only [SItem.erase, SBody.erase, SBlock.eraseList, DialectItem.tree, SItem.mk.injEq,
-    true_and, List.map_append]
+    true_and, and_true, List.map_append]
   refine ⟨?_, ?_, rfl, ?_, ?_, ?_⟩
   · rw [hP₁]; simp [PS, List.map_map, Function.comp_def]
   · rw [hP₂]; simp [PS, List.map_map, Function.comp_def, attrsTree]

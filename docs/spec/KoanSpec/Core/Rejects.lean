@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "A rejected function: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16920432682520560742")
+:::moduleDocs (fingerprint := "8474238633543231175")
 :::
 
-:::readable Koan.Core.Rejects.deadBlock (pin := Koan.Core.op) (fingerprint := "17270747787593495823")
+:::readable Koan.Core.Rejects.deadBlock (pin := Koan.Core.op) (fingerprint := "9047861207002602602")
 *Definition: a function with a block that no branch reaches.* The function
 `@f` above, which the theorems below call $`f`, takes no parameters and
 returns one $`\mathsf{i32}`. Its entry block `^entry` returns the constant
@@ -26,7 +26,7 @@ successor, so nothing jumps to `^dead`. Every op uses the location
 reference 0.
 :::
 
-:::readable Koan.Core.Rejects.deadBlock_reachable (pin := Koan.Core.Rejects.deadBlock) (fingerprint := "1363911582404764324")
+:::readable Koan.Core.Rejects.deadBlock_reachable (pin := Koan.Core.Rejects.deadBlock) (fingerprint := "4441102734102529277")
 *Theorem: only the entry block of the function is reachable.* For every
 label $`l`, if $`l` is
 {ref "The-koan-specification--Validation--Dominance"}[reachable] in the

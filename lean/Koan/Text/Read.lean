@@ -1,4 +1,4 @@
-import Koan.Text.Lex
+import Koan.Text.ReadTree
 
 /-!
 The second step reads the tokens by the grammar of a module into a syntax
@@ -19,79 +19,13 @@ readers that call one another for nested attributes, regions and items
 always end. A reader that finds a token it does not expect fails there,
 naming what it expected.
 
-This section gives the tree, then what a reader returns and the readers
+This section gives what a reader returns and the readers
 that the others are built from, and then the readers of attributes and
 types, of definitions, operands and successors, of blocks, ops and regions,
 and of items.
 -/
 
 namespace Koan.Text
-
-/-- A definition as written, `%x: T`: the value's name and position, and
-its type as written, with the type's position. -/
-structure SDef where
-  name : Name
-  pos : TextPos
-  ty : Attr
-  tyPos : TextPos
-
-mutual
-/-- An op as written, before it is decoded. -/
-structure SOp where
-  results : List SDef
-  name : String
-  namePos : TextPos
-  attrs : List Attr
-  operands : List (Name × TextPos)
-  succs : List Succ
-  regions : List SRegion
-  loc : LocRef
-
-/-- A block as written. -/
-structure SBlock where
-  label : Name
-  params : List SDef
-  ops : List SOp
-
-/-- A region as written: the kind it names, if any, and its blocks. -/
-structure SRegion where
-  kind : Option Name
-  blocks : List SBlock
-end
-
-mutual
-/-- An item as written: `kind @sym(params) -> results attrs { body }`. Each
-parameter may carry attributes after its type, `paramAttrs` holding one
-list for each, and the parameters may end in `...`, at `variadic`. A
-result may carry attributes after its type too: `resultAttrs` holds those
-of each result that a comma follows, and the attributes after the last
-result are the item's, `attrs`. -/
-structure SItem where
-  kind : String
-  kindPos : TextPos
-  name : String
-  params : List SDef
-  paramAttrs : List (List (Attr × TextPos))
-  variadic : Option TextPos
-  results : List (Attr × TextPos)
-  resultAttrs : List (List (Attr × TextPos))
-  attrs : List (Attr × TextPos)
-  body : SBody
-
-/-- The body of an item: blocks, or a dialect set and items. An empty body
-is no blocks. -/
-inductive SBody where
-  | blocks (bs : List SBlock)
-  | items (dialects : List Name) (is : List SItem)
-end
-
-/-- A module as written: its dialect set, the entries of its data layout,
-each with its position, its items, then its location table. -/
-structure SModule where
-  dialects : List Name
-  layout : List (Attr × TextPos)
-  items : List SItem
-  locs : LocTable
 
 /-- The tokens after what a reader read: a suffix of the tokens it was
 given, so never more. -/
@@ -425,6 +359,17 @@ def readDialects : (ts : List Token) → Read (List Name) ts
     pure (n :: ns, ⟨r', by simp; omega⟩)
   | ts => .ok ([], .here ts)
 
+/-- Reads the symbol of an item and its linkage. Only `func` may put `export`
+immediately before its symbol. -/
+def readItemName (kind : String) : (ts : List Token) → Read (String × Linkage) ts
+  | ⟨.sym name, _⟩ :: rest => .ok ((name, .internal), (After.here rest).next)
+  | ⟨.word "export", p⟩ :: tail =>
+    if kind = "func" then match tail with
+      | ⟨.sym name, _⟩ :: rest => .ok ((name, .exported), (After.here rest).next.next)
+      | _ => fail tail "the item's symbol"
+    else fail (⟨.word "export", p⟩ :: tail) "the item's symbol"
+  | ts => fail ts "the item's symbol"
+
 mutual
 /-- Reads items as long as a word follows. At the top of the module, the
 word `locs` starts the location table instead. -/
@@ -439,37 +384,35 @@ def readItems (top : Bool) : (ts : List Token) → Read (List SItem) ts
 termination_by ts => 2 * ts.length
 
 /-- Reads an item whose kind is the word `kind` at `p`, after that word. -/
-def readItem (kind : String) (p : TextPos) (ts : List Token) : Read SItem ts :=
-  match ts with
-  | ⟨.sym name, _⟩ :: rest => do
-    let ((), ⟨r₁, h₁⟩) ← expect .lparen "( and the item's parameters" rest
-    let ((params, variadic), ⟨r₂, h₂⟩) ← (match r₁ with
-      | ⟨.rparen, p⟩ :: tl => pure (([], none), .here (⟨.rparen, p⟩ :: tl))
-      | ts' => readParams ts' :
-        Read (List (SDef × List (Attr × TextPos)) × Option TextPos) r₁)
-    let ((), ⟨r₃, h₃⟩) ← expect .rparen ")" r₂
-    let (results, ⟨r₄, h₄⟩) ← (match r₃ with
-      | ⟨.arrow, _⟩ :: rest' => do
-        let (t, a) ← readResult rest'
-        let (more, b) ← readMore readResult a.1
-        pure (t :: more, (a.then b).next)
-      | ts' => pure ([], .here ts') :
-        Read (List ((Attr × TextPos) × List (Attr × TextPos))) r₃)
-    let (attrs, ⟨r₅, h₅⟩) ← readAttrs r₄
-    let ((), ⟨r₆, h₆⟩) ← expect .lbrace "{ and the item's body" r₅
-    let (body, ⟨r₇, h₇⟩) ← (match r₆ with
-      | ⟨.word w, p⟩ :: tl => do
-        let (ds, ⟨r, hr⟩) ← readDialects (⟨.word w, p⟩ :: tl)
-        let (is, ⟨r', hr'⟩) ← readItems false r
-        pure (SBody.items ds is, ⟨r', Nat.le_trans hr' hr⟩)
-      | ts' => do
-        let (bs, a) ← readBlocks ts'
-        pure (SBody.blocks bs, a) : Read SBody r₆)
-    let ((), ⟨r₈, h₈⟩) ← expect .rbrace "} to close the item's body" r₇
-    pure (⟨kind, p, name, params.map (·.1), params.map (·.2), variadic, results.map (·.1),
-      results.dropLast.map (·.2), (results.getLast?.map (·.2)).getD [] ++ attrs, body⟩,
-      ⟨r₈, by simp; omega⟩)
-  | ts => fail ts "the item's symbol"
+def readItem (kind : String) (p : TextPos) (ts : List Token) : Read SItem ts := do
+  let ((name, linkage), ⟨rest, hr⟩) ← readItemName kind ts
+  let ((), ⟨r₁, h₁⟩) ← expect .lparen "( and the item's parameters" rest
+  let ((params, variadic), ⟨r₂, h₂⟩) ← (match r₁ with
+    | ⟨.rparen, p⟩ :: tl => pure (([], none), .here (⟨.rparen, p⟩ :: tl))
+    | ts' => readParams ts' :
+      Read (List (SDef × List (Attr × TextPos)) × Option TextPos) r₁)
+  let ((), ⟨r₃, h₃⟩) ← expect .rparen ")" r₂
+  let (results, ⟨r₄, h₄⟩) ← (match r₃ with
+    | ⟨.arrow, _⟩ :: rest' => do
+      let (t, a) ← readResult rest'
+      let (more, b) ← readMore readResult a.1
+      pure (t :: more, (a.then b).next)
+    | ts' => pure ([], .here ts') :
+      Read (List ((Attr × TextPos) × List (Attr × TextPos))) r₃)
+  let (attrs, ⟨r₅, h₅⟩) ← readAttrs r₄
+  let ((), ⟨r₆, h₆⟩) ← expect .lbrace "{ and the item's body" r₅
+  let (body, ⟨r₇, h₇⟩) ← (match r₆ with
+    | ⟨.word w, p⟩ :: tl => do
+      let (ds, ⟨r, hr⟩) ← readDialects (⟨.word w, p⟩ :: tl)
+      let (is, ⟨r', hr'⟩) ← readItems false r
+      pure (SBody.items ds is, ⟨r', Nat.le_trans hr' hr⟩)
+    | ts' => do
+      let (bs, a) ← readBlocks ts'
+      pure (SBody.blocks bs, a) : Read SBody r₆)
+  let ((), ⟨r₈, h₈⟩) ← expect .rbrace "} to close the item's body" r₇
+  pure (⟨kind, p, name, params.map (·.1), params.map (·.2), variadic, results.map (·.1),
+    results.dropLast.map (·.2), (results.getLast?.map (·.2)).getD [] ++ attrs, body, linkage⟩,
+    ⟨r₈, by omega⟩)
 termination_by 2 * ts.length + 1
 decreasing_by all_goals (simp_wf; simp only [List.length_cons] at *; omega)
 end

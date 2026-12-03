@@ -9,6 +9,7 @@ from std.testing import assert_equal, assert_true, TestSuite
 
 from monk_ir.dialects.core.dialect import core_registry
 from monk_ir.dialects.core.types import int_type
+from monk_ir.ir.globals import EXPORTED, INTERNAL
 from monk_ir.ir.attr import Attr
 from monk_ir.ir.body import Block, Op
 from monk_ir.ir.location import LocRef, Location
@@ -45,6 +46,28 @@ def test_markers_print_after_their_types_and_read_back() raises:
     )
     assert_true(parse_ok(text) == m, text)
     assert_equal(len(verify(m, core_registry())), 0)
+
+
+def test_function_linkage_round_trips_with_signature_markers() raises:
+    var f = marked()
+    assert_equal(f.linkage, INTERNAL)
+    f.linkage = EXPORTED
+    var m = module_of(f^)
+    var text = print_module(m)
+    assert_true(
+        text.startswith("func export @f(%c: i8 sext, %n: i32) -> i8 zext {"),
+        text,
+    )
+    assert_true(parse_ok(text) == m, text)
+    assert_equal(len(verify(m, core_registry())), 0)
+
+
+def test_unknown_function_linkage_is_rejected() raises:
+    var f = marked()
+    f.linkage = 99
+    var ds = verify(module_of(f^), core_registry())
+    assert_equal(len(ds), 1, shown(ds))
+    assert_equal(ds[0].message, "unknown function linkage")
 
 
 def test_a_function_holds_no_empty_lists_of_attributes_at_the_end() raises:

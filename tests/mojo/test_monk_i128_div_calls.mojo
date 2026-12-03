@@ -287,10 +287,18 @@ def test_two_object_files_with_the_helper_link_into_one_program() raises:
     its own copy
     (`docs/decisions/x86-64-backend-lowering.md#division-at-i128`)."""
     var qa = func(
-        "qa", "%a: i128, %b: i128", "i128", ["%r: i128 = sdiv %a, %b", "ret %r"]
+        "qa",
+        "%a: i128, %b: i128",
+        "i128",
+        ["%r: i128 = sdiv %a, %b", "ret %r"],
+        exported=True,
     )
     var qb = func(
-        "qb", "%a: i128, %b: i128", "i128", ["%r: i128 = urem %a, %b", "ret %r"]
+        "qb",
+        "%a: i128, %b: i128",
+        "i128",
+        ["%r: i128 = urem %a, %b", "ret %r"],
+        exported=True,
     )
     var a = build("i128-div-link-a", module([qa]))
     var b = build("i128-div-link-b", module([qb]))

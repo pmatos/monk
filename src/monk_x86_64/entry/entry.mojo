@@ -21,6 +21,7 @@ prefix.
 """
 
 from monk_ir.ir.attr import Type
+from monk_ir.ir.globals import EXPORTED
 from monk_ir.ir.module import Func, Module
 from monk_ir.text.chars import print_symbol
 from monk_ir.verify.diagnostic import Diagnostic
@@ -64,7 +65,9 @@ def runtime() -> String:
     return String(RUNTIME_S, VALUES_S, MEMORY_S)
 
 
-def generate(m: Module, needs: List[Need]) raises List[Diagnostic] -> String:
+def generate(
+    m: Module, needs: List[Need], mut bindings: String
+) raises List[Diagnostic] -> String:
     """The entry point's assembly for `m`, with the complete stack needs
     that lowering computed for its functions, in the same order. A function
     whose results the wrappers cannot print is reported."""
@@ -76,7 +79,23 @@ def generate(m: Module, needs: List[Need]) raises List[Diagnostic] -> String:
     var all = funcs(m)
     for i in range(min(len(all), len(needs))):
         try:
-            var stack = wrapper(asm, i, all[i], needs[i].bytes)
+            ref f = all[i]
+            var target = abi.symbol(f.name)
+            if f.linkage != EXPORTED:
+                var entry_name = String("__funk_cli_target_", i)
+                bindings.write(
+                    "\t.globl\t",
+                    entry_name,
+                    "\n\t.hidden\t",
+                    entry_name,
+                    "\n\t.set\t",
+                    entry_name,
+                    ", ",
+                    target,
+                    "\n",
+                )
+                target = entry_name^
+            var stack = wrapper(asm, i, f, target, needs[i].bytes)
             stacks.append((stack, 1 if needs[i].unbounded else 0))
         except d:
             out.append(d^)
@@ -123,7 +142,7 @@ def generate(m: Module, needs: List[Need]) raises List[Diagnostic] -> String:
 
 
 def wrapper(
-    mut asm: Asm, i: Int, f: Func, need: UInt64
+    mut asm: Asm, i: Int, f: Func, target: String, need: UInt64
 ) raises Diagnostic -> UInt64:
     """The wrapper `__funk_entry_I` of the `i`-th function `f`, a run of
     which needs `need` bytes below its return address, and the bytes of
@@ -196,7 +215,7 @@ def wrapper(
     for o in outs:
         into.extend(eightbytes(o))
     try:
-        outgoing = abi.call(asm, f.name, passed)
+        outgoing = abi.call_symbol(asm, target, passed)
         layout.receive(asm, area, into)
     except e:
         raise at(f, entry, None, String(e))

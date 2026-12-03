@@ -19,7 +19,8 @@ section.
 * An item's kind says what it is. The core's kinds are `func`, `module`,
   `aggregate`, an aggregate's layout (below), and `global`, a global
   (`Koan.Text.GlobalText`), so a function is written
-  as `func @sum(%n: i32) -> i32 { ... }` and a nested module as
+  as `func @sum(%n: i32) -> i32 { ... }`. An exported function writes
+  `export` immediately before its symbol. A nested module is written as
   `module @dev() { ... }`. A `func`'s parameters and results may carry
   attributes, such as the core's extension markers in
   `func @f(%c: i8 sext) -> i8 zext`, its parameters may end in `...`, and

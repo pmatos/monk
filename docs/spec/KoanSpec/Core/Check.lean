@@ -50,7 +50,7 @@ dialect is a
 {ref "The-koan-specification--Validation--The-validation-check"}[decidable dialect].
 :::
 
-:::readable Koan.Core.Rejects.deadModule (pin := Koan.Core.Rejects.deadBlock) (fingerprint := "5219569004669862874")
+:::readable Koan.Core.Rejects.deadModule (pin := Koan.Core.Rejects.deadBlock) (fingerprint := "12608410080860052315")
 *Definition: the rejected function, alone in a module.* The module holds
 the function `@f` and nothing else, its data layout is empty, and its
 location table has the one
