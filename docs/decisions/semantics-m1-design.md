@@ -310,9 +310,12 @@ instruction the two executions must present corresponding typed operands,
 accessible live allocations and their read, write and escape permissions
 under a shared allocation renaming. The contents of the declared reads
 correspond, and one consistent choice of answers serves repeated keys for
-the whole run. Refinement holds at each matching world and across all
-possible worlds. Code that cannot reach assembly keeps its unconditional
-memory-refinement guarantee. A fixed scripted response retains finite
+the whole run. Refinement holds at each matching world, and across all
+possible worlds under the run's own naming (`Core.asmNoWorld_matched`).
+Across all worlds under a partial renaming it is proved only when every
+target world has a matching source world; #157 tracks the general case.
+Code that cannot reach assembly keeps its unconditional memory-refinement
+guarantee. A fixed scripted response retains finite
 branching. The union over worlds can include allocations of arbitrarily many
 sizes. An unconditional assembly rule would allow the target to write
 through a pointer where the source supplied poison and could reach no memory.

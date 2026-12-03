@@ -245,11 +245,13 @@ On 2026-12-03 the human ruled on #52 that memory refinement at a reachable
 assembly instruction requires matching accesses. A fixed world receives
 corresponding typed operands, readable contents and live write and escape
 capabilities under one allocation renaming. Unobservable sites use
-corresponding answers for the same key across the complete run. Taking the
-union over possible worlds preserves this comparison. Each assembly-free
-entry keeps unconditional argument refinement. This is a guarantee of the
-world-free memory interpreter. Foreign calls and volatile operations stop at
-their respective stand-in faults. The human rejected unconditional argument
+corresponding answers for the same key across the complete run
+(`Core.traceAsm_matched`, `Core.traceAsm_under`). Taking the union over
+possible worlds preserves this comparison under the run's own naming
+(`Core.asmNoWorld_matched`); under a partial renaming #157 tracks it. The
+ruling keeps unconditional argument refinement for each entry that cannot
+reach assembly, in the world-free memory interpreter, where a foreign call
+stops at its stand-in fault. The human rejected unconditional argument
 refinement at an assembly site. With a poison operand the block cannot reach
 a private byte containing 7. A pointer to that byte gives the otherwise
 identical write-only block the option of storing 9

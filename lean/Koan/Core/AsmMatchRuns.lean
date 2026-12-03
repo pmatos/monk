@@ -97,7 +97,10 @@ theorem asmNoWorld_under {p q : AsmProgram N w E A (List (DVal CoreDialect))}
     exact ⟨values, before, ⟨source, tr, replay⟩, mapped, related⟩
 
 /-- Per-site access agreement and a pairing of consistent complete oracles
-imply all-world inclusion for the instruction itself, including UB. -/
+imply all-world inclusion for the instruction itself, including UB. The
+pairing must give every target oracle a matching source oracle, which fails
+for a renaming that is not onto the allocations a target answer can name
+(#157). -/
 theorem asmNoWorld_access_under (b : AsmBlock) (rs : List Ty) (xs ys : List (DVal CoreDialect))
     (access : AsmAccessUnder μ R b rs xs ys s t) (initial : AsmStateUnder μ R s t)
     (cap : AsmCapabilitiesUnder μ R b.decl.effects (asmView μ b.decl.effects.reads s xs)
