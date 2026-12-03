@@ -26,6 +26,16 @@ def ext(params: String, results: String) -> String:
 def test_declarations_read_back_as_written() raises:
     round_trips(ext("%fmt: ptr, ...", " -> i32"))
     round_trips(ext("...", ""))
+    var marked = one_func(
+        'extern nocallback @"a b"(%x: i8 sext, ...) -> i8 zext {\n}\n'
+    )
+    round_trips(marked)
+    var declaration = parse_ok(marked)
+    match declaration.items[0]:
+        case .extern_(e):
+            assert_true(e.nocallback)
+        case _:
+            raise Error("expected an external declaration")
     round_trips(ext("", ""))
     round_trips(ext("%c: i8 sext, %n: i32", " -> i8 zext"))
     round_trips(ext("%a: i16 zext, %b: f64, ...", " -> i32, i1 zext"))
@@ -49,6 +59,15 @@ def test_declarations_read_back_as_written() raises:
     want.variadic = True
     assert_equal(len(m.items), 1)
     assert_true(m.items[0] == Item.extern_(want^))
+
+
+def test_existing_ir_constructors_keep_callbacks_enabled() raises:
+    var decl = Extern("g", [], [], [], [], True)
+    assert_true(decl.variadic)
+    assert_true(not decl.nocallback)
+    var marked = Extern("g", [], [], [], [], True, True)
+    assert_true(marked.nocallback)
+    assert_true(decl != marked)
 
 
 def test_malformed_headers_are_rejected_where_they_stop() raises:

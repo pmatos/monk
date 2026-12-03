@@ -95,10 +95,10 @@ end
 mutual
 /-- An item without its positions, at any depth. -/
 def SItem.erase : SItem → SItem
-  | ⟨kind, _, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ =>
+  | ⟨kind, _, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ =>
     ⟨kind, .zero, name, params.map SDef.erase, paramAttrs.map (·.map eraseAt),
       variadic.map fun _ => .zero, results.map eraseAt, resultAttrs.map (·.map eraseAt),
-      attrs.map eraseAt, SBody.erase body, linkage⟩
+      attrs.map eraseAt, SBody.erase body, modifier⟩
 
 /-- The body of an item without its positions. -/
 def SBody.erase : SBody → SBody
@@ -171,7 +171,7 @@ def Func.tree (f : Func d) : SItem :=
   ⟨"func", .zero, f.name, f.params.map defTree, f.paramAttrsAll.map attrsTree,
     if f.variadic then some .zero else none, f.results.map (tyAttr · , .zero),
     f.resultAttrsAll.dropLast.map attrsTree, attrsTree (f.resultAttrsAll.getLast?.getD []),
-    .blocks (Block.treeList f.body.blocks), f.linkage⟩
+    .blocks (Block.treeList f.body.blocks), if f.linkage = .exported then some "export" else none⟩
 
 /-- The body of a nested module: its dialect set and its items, or no
 blocks when it has neither, as the grammar reads an empty body. -/
@@ -184,11 +184,12 @@ blocks. -/
 def DialectItem.tree (i : DialectItem d) : SItem :=
   ⟨i.kind, .zero, i.name, i.params.map defTree, i.params.map fun _ => [], none,
     i.results.map (tyAttr · , .zero), i.results.dropLast.map fun _ => [], i.attrs.map (·, .zero),
-    .blocks [], .internal⟩
+    .blocks [], none⟩
 
 /-- The tree of an external declaration: the tree of the function whose
 header it writes, of kind `extern`, whose body is no blocks. -/
-def Extern.tree (e : Extern d) : SItem := { e.func.tree with kind := "extern" }
+def Extern.tree (e : Extern d) : SItem :=
+  { e.func.tree with kind := "extern", modifier := if e.nocallback then some "nocallback" else none }
 
 mutual
 /-- The tree of an item. A nested module is an item of kind `module` with no
@@ -197,7 +198,7 @@ items. -/
 def Item.tree : Item d → SItem
   | .func f => f.tree
   | .module name ds is =>
-    ⟨"module", .zero, name, [], [], none, [], [], [], moduleBody ds (Item.treeList is), .internal⟩
+    ⟨"module", .zero, name, [], [], none, [], [], [], moduleBody ds (Item.treeList is), none⟩
   | .dialect i => i.tree
   | .aggregate a => a.item.tree
   | .global g => (g.item (d := d)).tree
@@ -332,9 +333,10 @@ theorem SItem.erase_eq_funcTree {si : SItem} {f : Func d} (h : si.erase = f.tree
       si.paramAttrs.map (·.map (·.1)) = f.paramAttrsAll ∧ si.variadic.isSome = f.variadic ∧
       si.results.map (·.1) = f.results.map tyAttr ∧
       si.resultAttrs.map (·.map (·.1)) = f.resultAttrsAll.dropLast ∧
-      si.attrs.map (·.1) = f.resultAttrsAll.getLast?.getD [] ∧ si.linkage = f.linkage ∧
+      si.attrs.map (·.1) = f.resultAttrsAll.getLast?.getD [] ∧
+      si.modifier = (if f.linkage = .exported then some "export" else none) ∧
       ∃ bs, si.body = .blocks bs ∧ SBlock.eraseList bs = Block.treeList f.body.blocks := by
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ :=
     si
   simp only [SItem.erase, Func.tree, SItem.mk.injEq] at h
   obtain ⟨h₁, -, h₃, h₄, hpa, hv, h₅, hra, h₆, h₇, hlink⟩ := h

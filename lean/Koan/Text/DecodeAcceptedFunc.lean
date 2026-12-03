@@ -229,8 +229,8 @@ formed: the function whose header it writes is. -/
 theorem decodeExternItem_wellFormed {kindPos : TextPos} {name : String} {params : List SDef}
     {paramAttrs : List (List (Attr × TextPos))} {variadic : Option TextPos}
     {results : List (Attr × TextPos)} {resultAttrs : List (List (Attr × TextPos))}
-    {attrs : List (Attr × TextPos)} {body : SBody} {i : Item d}
-    (h : decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body =
+    {attrs : List (Attr × TextPos)} {nocallback : Bool} {body : SBody} {i : Item d}
+    (h : decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs nocallback body =
       .ok i)
     (hp : ∀ x ∈ params, x.Writable) (hr : ∀ r ∈ results, r.1.IsType)
     (hpw : ∀ as ∈ paramAttrs, ∀ a ∈ as, a.1.Writable) (hpl : paramAttrs.length = params.length)
