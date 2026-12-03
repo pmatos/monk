@@ -409,6 +409,16 @@ import KoanSpec.Core.ScriptCall
 import KoanSpec.Gpu.ScriptedRuns
 import KoanSpec.Gpu.ScriptedSound
 import KoanSpec.Validation.Nest
+import KoanSpec.Execution.CallbackBudget
+import KoanSpec.Execution.CallbackExchanges
+import KoanSpec.Execution.CallbackRequests
+import KoanSpec.Execution.CallbackDispatches
+import KoanSpec.Execution.CallbackInstructions
+import KoanSpec.Execution.CallbackControl
+import KoanSpec.Execution.CallbackSites
+import KoanSpec.Execution.CallbackContracts
+import KoanSpec.Execution.CallbackCompleted
+import KoanSpec.Execution.CallbackObservedEnds
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

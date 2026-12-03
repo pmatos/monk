@@ -201,3 +201,11 @@ rules have finitely many exhausted traces for a fixed answer stream.
 Every finite prefix of a return, UB, silent divergence or reactive
 divergence has a nested public projection that expands to exactly those
 phases (`CallbackWorld.observed_projects`).
+
+For a completed caller run, `CallbackWorld.replaceBody_completed` allows
+the source to return refining values and reachable memory at its own fuel
+budget, or to reach UB on an earlier refining prefix. Its entry guard
+follows one source continuation through ordinary instructions and calls.
+At an external declaration it guards the first request and each callback
+return before the world acts again. Only callbacks that the world can
+actually enter need the changed function’s local contract.

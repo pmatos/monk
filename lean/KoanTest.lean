@@ -134,6 +134,7 @@ import KoanTest.GpuRuns
 import KoanTest.GpuG0
 import KoanTest.GpuG0Effects
 import KoanTest.GpuG0Runs
+import KoanTest.CallbackReplace
 
 /-!
 The Lean tests. Building this library runs their checks. This root module
