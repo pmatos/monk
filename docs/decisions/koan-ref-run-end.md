@@ -177,3 +177,9 @@ escaped function allocations. Requesting an eligible callback from a
 the body runs. The generic execution accepts the declaration and function
 metadata from the caller. #51 tracks connecting those fields to the normal
 `--world` entry point and the universal replacement theorem.
+
+`KoanRef.CallbackCalls.entry_admitted` connects the executable callback
+tree to the relational function observation at the same fuel. A returned
+end retains its values and reachable memory. Undefined behavior and
+exhaustion retain the nested trace actually reached. Each recorded phase
+consumes the corresponding word of the supplied script.
