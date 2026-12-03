@@ -3,8 +3,8 @@ import Koan.Text.ReadTree
 /-!
 The second step reads the tokens by the grammar of a module into a syntax
 tree. The tree has no node for any particular op or kind of item, as the
-grammar has none (ADR-2026-10-29-2016): an item is its kind, symbol,
-parameters, results, attributes and body, and an op is its results, name,
+grammar has none (ADR-2026-10-29-2016): an item has a kind, an optional `export` after `func`, a symbol,
+parameters, results, attributes and a body, and an op is its results, name,
 attributes, operands, successors, regions and location reference. Types
 and attributes stay generic terms, as the grammar writes them. The tree
 keeps the position of each part that decoding can reject: an item's kind

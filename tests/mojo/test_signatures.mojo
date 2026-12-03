@@ -62,6 +62,21 @@ def test_function_linkage_round_trips_with_signature_markers() raises:
     assert_equal(len(verify(m, core_registry())), 0)
 
 
+def test_function_built_from_its_fields_defaults_to_internal() raises:
+    var f = marked()
+    var rebuilt = Func(
+        f.name,
+        f.params.copy(),
+        f.results.copy(),
+        f.body.copy(),
+        f.param_attrs.copy(),
+        f.result_attrs.copy(),
+        False,
+    )
+    assert_true(rebuilt == f)
+    assert_equal(rebuilt.linkage, INTERNAL)
+
+
 def test_unknown_function_linkage_is_rejected() raises:
     var f = marked()
     f.linkage = 99

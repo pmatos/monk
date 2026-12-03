@@ -7,8 +7,8 @@ One grammar covers every item and every op of every dialect
 (ADR-2026-10-29-2016). It has no production for any particular op: an op is
 always its results, its name, its attributes, its operands, its successors,
 its regions and its location reference, in that order. An item is always
-its kind, its symbol, its parameters, each followed by its attributes and
-maybe ending in `...`, its results, each followed by its attributes, its
+its kind, the optional `export` after `func`, its symbol, its parameters
+with their attributes and optional final `...`, its results with their attributes, its
 attributes and its body. Types and attributes are written as generic terms. So a new dialect
 adds words, and needs no change to this grammar or to the parser, and so
 does a kind of item that a dialect registers (ADR-2026-11-09-1543). A
