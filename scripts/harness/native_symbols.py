@@ -23,7 +23,8 @@ def text_functions(path: Path, names=None) -> dict[str, int]:
         stderr=subprocess.STDOUT,
         text=True,
         errors="backslashreplace",
-        timeout=10,
+        # The harness's tool limit (tools.TIMEOUT): CI runners are loaded.
+        timeout=120,
     )
     found = {}
     for line in output.splitlines():
