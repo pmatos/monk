@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Modes with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3828958190785117951")
+:::moduleDocs (fingerprint := "1376257287775258209")
 :::
 
-:::readable Koan.Func.memTree (fingerprint := "2992248694854211979")
+:::readable Koan.Func.memTree (fingerprint := "10814286764969653037")
 *Definition: the tree of a run with memory.* Where the units of the memory
 $`x` are $`u(x)` bits wide, the tree of a run with memory of the function
 $`f` of the module $`M` on $`\vec{v}` with $`k` steps is its run in the
@@ -35,7 +35,7 @@ that the {ref "The-koan-specification--Execution--Exhaustive___-scripted-and-sam
 walk.
 :::
 
-:::readable Koan.MemMapsDenote Koan.Func.memTree_toSet (pin := Koan.Func.memRuns) (fingerprint := "15635451479409878221")
+:::readable Koan.MemMapsDenote Koan.Func.memTree_toSet (pin := Koan.Func.memRuns) (fingerprint := "2396068880084259374")
 *Definition: the semantics in the tree denotes the semantics with memory.*
 At a naming $`\rho` of the dialect's memories, with layout entries
 $`\ell`, its semantics in the layer

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3919921137907287347")
+:::moduleDocs (fingerprint := "18400587695228344259")
 :::
 
 :::readable Koan.MonadMorphism.liftState Koan.MonadMorphism.liftState_mapsFrame (fingerprint := "6192233479960039484")
@@ -92,7 +92,7 @@ a dialect that lifts the set monad every op is tied, and a dialect whose
 every op is tied lifts the set monad, since semantics are equal op by op.
 :::
 
-:::readable Koan.Func.memRun_eq (fingerprint := "8804852181386849203")
+:::readable Koan.Func.memRun_eq (fingerprint := "12488564964125148524")
 *Theorem: with no memory touched, a run with memory is a run.* For a
 dialect whose semantics in the layer is its semantics in the set monad,
 lifted, the run with memory of every function from any memories $`S` is
@@ -106,7 +106,7 @@ for the lift, which keeps each op's semantics, keeps the external-call
 rule, UB in both, and keeps frames.
 :::
 
-:::readable Koan.Func.memRuns (pin := Koan.RunItems.start) (fingerprint := "7871822830450282869")
+:::readable Koan.Func.memRuns (pin := Koan.RunItems.start) (fingerprint := "11676425837239856682")
 *Definition: the runs with memory of a function.* Where a run names the
 dialect's memory $`x` as $`\rho(x)`, whose layout entry is
 $`\ell(\rho(x))`, and gives each op the items $`L`, the run with memory of

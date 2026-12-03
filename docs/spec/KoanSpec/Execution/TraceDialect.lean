@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A dialect's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16226352147180034355")
+:::moduleDocs (fingerprint := "10165249114450693113")
 :::
 
 :::readable Koan.DialectTrace Koan.DialectTrace.Acts (pin := Koan.instHRefinementEvent) (fingerprint := "1296627053479014848")
@@ -39,7 +39,7 @@ does the rule of an op that picks its callee, before its call. A call to a
 function shows no step of its own: the ops of its callee show theirs.
 :::
 
-:::readable Koan.TraceState.endOf Koan.Func.traceRuns Koan.Func.observedRuns Koan.Func.run_eraseSteps (pin := Koan.TraceState.init) (fingerprint := "13926885325318062258")
+:::readable Koan.TraceState.endOf Koan.Func.traceRuns Koan.Func.observedRuns Koan.Func.run_eraseSteps (pin := Koan.TraceState.init) (fingerprint := "6118876657983035432")
 *Definition: the traced runs of a function.* Where a run names the
 dialect's memory $`x` as $`\rho(x)`, whose layout entry is
 $`\ell(\rho(x))`, and gives each op the items $`L`, the traced run of the
@@ -68,7 +68,7 @@ the dialect's rules alone, by the interpreter's morphism theorem: the image
 of a step followed by an op's rule is the rule.
 :::
 
-:::readable Koan.LiftsMem Koan.Func.memEndRuns Koan.Func.traceRuns_noActs Koan.Func.traceObservable_traceRuns (fingerprint := "16334282061027979751")
+:::readable Koan.LiftsMem Koan.Func.memEndRuns Koan.Func.traceRuns_noActs Koan.Func.traceObservable_traceRuns (fingerprint := "14681257901657056431")
 *Definition: a dialect whose ops show no event.* A dialect's semantics in
 the traced layer lifts its semantics with memory when, at every naming of
 its memories and all items a run gives each op, the lift onto the memories

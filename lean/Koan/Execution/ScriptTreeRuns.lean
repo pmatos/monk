@@ -45,13 +45,16 @@ variable [sd : DialectDenote d (M A (TraceState N w) W ε)] [td : DialectDenote 
 /-- The op and declaration rules on which the bounded function interpreter
 relies. An extension showing its own events supplies the same obligations
 as the base, including its access faults. -/
-structure Rules (fits : W → A → Prop) : Prop where
+structure OpRules (fits : W → A → Prop) : Prop where
   denote : ∀ op args, Sound fits (DialectDenote.denote (d := d) (m := M A (TraceState N w) W ε) op args)
     (DialectDenote.denote (m := TraceM A (TraceState N w)) op args)
   exit : ∀ op args, Sound fits (DialectDenote.exit (d := d) (m := M A (TraceState N w) W ε) op args)
     (DialectDenote.exit (m := TraceM A (TraceState N w)) op args)
   pick : ∀ op good args, Sound fits (DialectDenote.pick (d := d) (m := M A (TraceState N w) W ε) op good args)
     (DialectDenote.pick (m := TraceM A (TraceState N w)) op good args)
+
+/-- Atomic declaration semantics and ordinary operation semantics for one world. -/
+structure Rules (fits : W → A → Prop) : Prop extends OpRules (d := d) (ε := ε) (w := w) fits where
   external : ∀ g args rs, Sound fits (DialectExtCall.extCall (d := d) (m := M A (TraceState N w) W ε) g args rs)
     (DialectExtCall.extCall (m := TraceM A (TraceState N w)) g args rs)
 

@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "1401983143514111223")
 :::
 
-:::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "15094034990996775015")
+:::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "3001185660555284935")
 *Definition: the modes on a function of the sum that see the end of each
 return.* At a work-item, for a function $`f` of a module $`M` of the sum,
 arguments $`\vec{v}` and fuel $`k`, the tree is the tree of $`f`'s run with
@@ -31,7 +31,7 @@ tree as they walk the tree that sees a return as its values.
 The scripted world uses the bounded tree in the section on running a script on the core and GPU.
 :::
 
-:::readable Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "12270117915201378638")
+:::readable Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "11945530963965055350")
 *Theorems: the modes give the outcomes of the run with memory, seen at
 their ends.* At every work-item, within its choice budget, exhaustive mode
 on a function of the sum lists exactly the outcomes of its run with memory
