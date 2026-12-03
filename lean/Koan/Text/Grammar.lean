@@ -7,8 +7,8 @@ One grammar covers every item and every op of every dialect
 (ADR-2026-10-29-2016). It has no production for any particular op: an op is
 always its results, its name, its attributes, its operands, its successors,
 its regions and its location reference, in that order. An item is always
-its kind, its symbol, its parameters, each followed by its attributes and
-maybe ending in `...`, its results, each followed by its attributes, its
+its kind, the optional `export` after `func`, its symbol, its parameters
+with their attributes and optional final `...`, its results with their attributes, its
 attributes and its body. Types and attributes are written as generic terms. So a new dialect
 adds words, and needs no change to this grammar or to the parser, and so
 does a kind of item that a dialect registers (ADR-2026-11-09-1543). A
@@ -19,7 +19,8 @@ section.
 * An item's kind says what it is. The core's kinds are `func`, `module`,
   `aggregate`, an aggregate's layout (below), and `global`, a global
   (`Koan.Text.GlobalText`), so a function is written
-  as `func @sum(%n: i32) -> i32 { ... }` and a nested module as
+  as `func @sum(%n: i32) -> i32 { ... }`. An exported function writes
+  `export` immediately before its symbol. A nested module is written as
   `module @dev() { ... }`. A `func`'s parameters and results may carry
   attributes, such as the core's extension markers in
   `func @f(%c: i8 sext) -> i8 zext`, its parameters may end in `...`, and

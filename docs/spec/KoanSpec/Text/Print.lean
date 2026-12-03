@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The canonical printer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14508457936818731134")
+:::moduleDocs (fingerprint := "983722977333541307")
 :::
 
 :::readable Koan.Attr.print (pin := Koan.Text.quote) (pin := Koan.Text.printInt) (pin := Koan.Text.printSymbol) (fingerprint := "3349243247223217044")
@@ -113,13 +113,14 @@ returns nothing, and otherwise as ` -> ` and each result type followed by
 its attributes, separated by a comma and a space: ` -> i8 zext, i32`.
 :::
 
-:::readable Koan.Func.print Koan.printDialects Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "9940592316304016156")
+:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "13031178804659629313")
 *Definition: a function, a dialect set, and items, in text.* A function at
 the indentation $`n`, with the symbol $`s` and the body $`b^*`, is written:
 
-* $`n` spaces, `func`, a space, $`\mathrm{printsym}(s)`, then its
+* $`n` spaces, `func`, a space, `export ` when the function is exported,
+  $`\mathrm{printsym}(s)`, then its
   parameters in parentheses, with no space before them:
-  `func @sum(%n: i32)`;
+  `func @sum(%n: i32)` or `func export @sum(%n: i32)`;
 * its results;
 * ` {`, a line feed, its blocks at the indentation $`n`, then $`n` spaces,
   `}` and a line feed.

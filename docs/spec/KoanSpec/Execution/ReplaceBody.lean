@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17479989304412820718")
+:::moduleDocs (fingerprint := "7310827870981148909")
 :::
 
-:::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "18425405007700203219")
+:::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "14700138415222785493")
 *Definition: replacing the body of the function with a symbol.* For a
 symbol $`s` and a region $`b`, $`f[s \leftarrow b]` is the function $`f`
 with the body $`b` when the symbol of $`f` is $`s`, and $`f` unchanged
@@ -36,7 +36,7 @@ every caller at once: it is what an optimizer does when it rewrites one
 function of a module.
 :::
 
-:::readable Koan.Module.funcs_replaceBody Koan.Func.replaceBody_of_ne Koan.Func.replaceBody_of_eq Koan.Module.func?_replaceBody (pin := Koan.Module.func?) (fingerprint := "3810726884410304000")
+:::readable Koan.Module.funcs_replaceBody Koan.Func.replaceBody_of_ne Koan.Func.replaceBody_of_eq Koan.Module.func?_replaceBody (pin := Koan.Module.func?) (fingerprint := "740481076707627995")
 *Theorems: what a replacement changes.* For every module $`M`, symbol
 $`s`, region $`b` and function $`f`:
 
@@ -101,7 +101,7 @@ the body replaced hold the same
 a function holds none, and a nested module is unchanged.
 :::
 
-:::readable Koan.Module.valid_replaceBody (pin := Koan.Module.Valid) (fingerprint := "17691322921426989360")
+:::readable Koan.Module.valid_replaceBody (pin := Koan.Module.Valid) (fingerprint := "315852899927714638")
 *Theorem: a valid module stays valid when the new function is valid.* For
 every dialect with its validation rules, let $`M` be a
 {ref "The-koan-specification--Validation--The-general-rules"}[valid module],

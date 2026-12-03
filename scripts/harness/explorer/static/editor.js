@@ -1,7 +1,17 @@
 import { $, el } from "./dom.js";
 import { koanLine } from "./highlight.js";
 
-const SYMBOL_OF_FUNC = /^func (@"(?:[^"\\]|\\.)*"|@[^\s(]+)\(/;
+const SYMBOL_OF_FUNC = /^func[ \t]+(?:export[ \t]+)?(@"(?:[^"\\]|\\.)*"|@[^\s(]+)[ \t]*\(/;
+
+/** Diagnostics carry the decoded name, while assembly links use its koan spelling. */
+function symbolName(symbol) {
+  if (!symbol.startsWith('@"')) return symbol.slice(1);
+  return symbol.slice(2, -1).replace(/\\(?:u\{([0-9a-fA-F]+)\}|[nt"\\])/g, (escape, hex) => {
+    if (hex === undefined) return { "\\n": "\n", "\\t": "\t", '\\"': '"', "\\\\": "\\" }[escape];
+    const value = Number.parseInt(hex, 16);
+    return value <= 0x10ffff ? String.fromCodePoint(value) : escape;
+  });
+}
 
 function blockStart(lines, from, block) {
   const head = `^${block}`;
@@ -23,8 +33,10 @@ function nthOp(lines, block, op) {
 export function lineOf(lines, d) {
   if (Number.isInteger(d.line)) return d.line;
   if (typeof d.func !== "string") return null;
-  const heads = [`func @${d.func}(`, `func @"${d.func}"(`];
-  const start = lines.findIndex((l) => heads.some((h) => l.startsWith(h)));
+  const start = lines.findIndex((line) => {
+    const head = SYMBOL_OF_FUNC.exec(line);
+    return head && symbolName(head[1]) === d.func;
+  });
   if (start < 0) return null;
   if (typeof d.block !== "string") return start + 1;
   const block = blockStart(lines, start + 1, d.block);
@@ -35,7 +47,7 @@ export function lineOf(lines, d) {
 /** Which op a line of canonical text holds, for finding its assembly. */
 export function opAt(lines, index) {
   const text = lines[index]?.trim();
-  if (!text || text.startsWith("^") || text.startsWith("func ") || text === "}") return null;
+  if (!text || text.startsWith("^") || SYMBOL_OF_FUNC.test(text) || text === "}") return null;
   for (let i = index; i >= 0; i--) {
     const head = SYMBOL_OF_FUNC.exec(lines[i]);
     if (!head) continue;

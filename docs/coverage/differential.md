@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 789 | 450 | 815 | 886 | 639 |
+| `const` |  | 519 | 789 | 450 | 815 | 897 | 639 |
 | `add` |  | 205 | 367 | 316 | 307 | 443 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
@@ -16,7 +16,7 @@ says how to read it.
 | `sub` | `nuw` | 8 | 29 | 29 | 29 | 29 | 35 |
 | `sub` | `nsw` | 8 | 33 | 29 | 41 | 29 | 35 |
 | `sub` | `nuw nsw` | 8 | 29 | 29 | 34 | 29 | 35 |
-| `mul` |  | 17 | 61 | 50 | 63 | 70 | 241 |
+| `mul` |  | 17 | 61 | 50 | 63 | 81 | 241 |
 | `mul` | `nuw` | 8 | 39 | 29 | 32 | 29 | 37 |
 | `mul` | `nsw` | 10 | 41 | 31 | 34 | 30 | 37 |
 | `mul` | `nuw nsw` | 8 | 29 | 29 | 29 | 29 | 37 |
@@ -32,7 +32,7 @@ says how to read it.
 | `shl` |  | 10 | 55 | 46 | 64 | 74 | 161 |
 | `lshr` |  | 10 | 49 | 46 | 55 | 66 | 158 |
 | `ashr` |  | 10 | 49 | 46 | 62 | 58 | 144 |
-| `icmp` | `eq` | 33 | 353 | 115 | 133 | 122 | 51 |
+| `icmp` | `eq` | 33 | 353 | 115 | 133 | 126 | 51 |
 | `icmp` | `ne` | 10 | 29 | 29 | 40 | 30 | 37 |
 | `icmp` | `slt` | 8 | 38 | 29 | 45 | 39 | 41 |
 | `icmp` | `sle` | 8 | 29 | 29 | 29 | 61 | 37 |
@@ -178,10 +178,10 @@ says how to read it.
 
 | op | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `ptr` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 2 | 4 | 4 | 4 | 164 | 4 |  |  |  |
-| `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 8 | 20 | 17 |
-| `load` | 2 | 48 | 11 | 46 | 196 | 5 | 23 | 16 | 17 |
-| `store` | 4 | 11 | 10 | 62 | 189 | 5 | 10 | 21 | 20 |
+| `ptradd` | 2 | 4 | 4 | 4 | 175 | 4 |  |  |  |
+| `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 12 | 20 | 17 |
+| `load` | 2 | 48 | 11 | 46 | 196 | 5 | 34 | 16 | 17 |
+| `store` | 4 | 11 | 10 | 62 | 189 | 5 | 16 | 21 | 20 |
 
 ## Passed and returned values
 
@@ -192,14 +192,14 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 868 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
 | `ret` | returns no value | 74 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2949 | 1638 | 1280 | 1728 | 1652 | 2490 | 546 | 473 |
+| `ret` | returns one value |  | 2953 | 1638 | 1280 | 1728 | 1652 | 2490 | 546 | 473 |
 | `ret` | returns several values |  | 284 | 439 | 271 | 259 | 403 | 539 | 12 | 12 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 36 |  |  |  |  |  |  |  |  |
 | `call` | gives one result |  | 89 | 87 | 80 | 87 | 95 | 130 | 2 | 2 |
 | `call` | gives several results |  | 171 | 222 | 128 | 113 | 191 | 279 | 3 | 4 |
 | `func` | returns no value | 41 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2949 | 1638 | 1280 | 1728 | 1652 | 2490 | 544 | 471 |
+| `func` | returns one value |  | 2953 | 1638 | 1280 | 1728 | 1652 | 2490 | 544 | 471 |
 | `func` | returns several values |  | 284 | 437 | 269 | 248 | 403 | 503 | 12 | 12 |
 
 ## Field addresses, with no index or by an index
@@ -212,7 +212,13 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 24 |
+| `globaladdr` | 31 |
+
+## Addresses of functions
+
+| op | tests |
+| --- | --- |
+| `funcaddr` | 10 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -226,5 +232,5 @@ says how to read it.
 
 | op | `i64` |
 | --- | --- |
-| `ptr_expose` | 15 |
-| `ptr_from_int` | 10 |
+| `ptr_expose` | 20 |
+| `ptr_from_int` | 11 |

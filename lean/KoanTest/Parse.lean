@@ -55,6 +55,17 @@ def seven : String :=
 
 /-! # Texts that parse -/
 
+-- Only a function definition may carry `export`, immediately before its symbol.
+#guard match parseCore seven, parseCore (seven.replace "func @seven" "func export @seven") with
+  | .ok { items := [.func f], .. }, .ok { items := [.func g], .. } =>
+    f.linkage == .internal && g.linkage == .exported
+  | _, _ => false
+#guard roundTrips (seven.replace "func @seven" "func export @seven")
+#guard rejectedAt (seven.replace "func @seven" "func internal @seven") 1 6 "symbol"
+#guard rejectedAt (seven.replace "func @seven" "func export export @seven") 1 13 "symbol"
+#guard rejectedAt (seven.replace "func @seven" "extern export @seven") 1 8 "symbol"
+#guard rejectedAt (seven.replace "@seven()" "@seven export()") 1 13 "("
+
 #guard roundTrips seven && roundTrips "locs {\n}\n" && roundTrips Example.sumModule.print
 -- No final line feed.
 #guard printsAs (String.ofList seven.toList.dropLast) seven && printsAs "locs {\n}" "locs {\n}\n"

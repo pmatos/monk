@@ -23,13 +23,18 @@ def module(funcs: List[String]) -> String:
 
 
 def func(
-    name: String, params: String, results: String, ops: List[String]
+    name: String,
+    params: String,
+    results: String,
+    ops: List[String],
+    exported: Bool = False,
 ) -> String:
     """The text of `func @name(params) -> results` with one block of `ops`."""
     var arrow = String()
     if results != "":
         arrow = String(" -> ", results)
-    var text = String("func @", name, "(", params, ")", arrow, " {\n^entry:\n")
+    var head = "func export @" if exported else "func @"
+    var text = String(head, name, "(", params, ")", arrow, " {\n^entry:\n")
     for op in ops:
         text += String("  ", op, " @0\n")
     return text + "}\n"

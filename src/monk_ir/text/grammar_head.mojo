@@ -60,13 +60,17 @@ from monk_ir.text.grammar import Parser
 
 
 def item_head(mut p: Parser) raises ParseError -> SItem:
-    """`word symbol '(' params? ')' ('->' results)? attr* '{'`: an item
-    up to its body (`readItem` in `lean/Koan/Text/Read.lean`). The
+    """Read an item through the opening brace. Its kind word, or `func export`,
+    precedes the symbol and signature (`readItem` in `lean/Koan/Text/Read.lean`). The
     attributes after the last result are the item's."""
     var kind = p.word("an item kind")
+    var exported = kind[0] == "func" and p.is_word("export")
+    if exported:
+        p.advance()
     if p.kind() != SYM:
         raise p.fail("the item's symbol")
     var s = SItem(kind[0], kind[1], p.text())
+    s.exported = exported
     p.advance()
     p.expect(LPAREN, "( and the item's parameters")
     if p.kind() != RPAREN:

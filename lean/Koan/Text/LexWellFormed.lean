@@ -231,6 +231,7 @@ theorem tokens (hf : f.WellFormed) : ∀ t ∈ f.tokens, t.Writable := by
   simp only [Func.tokens]
   split_writable
   · decide
+  · cases f.linkage <;> simp <;> decide
   · exact f.paramsTokens_writable (fun x hx => hf.def_tokens (List.mem_append_left _ hx))
       (hattrs fun a ha => List.mem_append_left _ ha)
   · exact f.resultsTokens_writable (fun t ht => (hf.types t (List.mem_append_left _ ht)).1)
