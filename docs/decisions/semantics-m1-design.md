@@ -296,6 +296,19 @@ throughout a run, so two evaluations of the same unobservable key agree.
 The human rejected a stand-in UB result because it would discard the
 block's permitted defined answers.
 
+On 2026-12-03 the human also ruled on #52 that memory refinement requires
+matching accesses whenever execution reaches assembly. At each such
+instruction the two executions must present corresponding typed operands,
+accessible live allocations and their read, write and escape permissions
+under a shared allocation renaming. The contents of the declared reads
+correspond, and one consistent choice of answers serves repeated keys for
+the whole run. Refinement holds at each matching world and across all
+possible worlds. Code that cannot reach assembly keeps its unconditional
+memory-refinement guarantee. A fixed scripted response retains finite
+branching. The union over worlds can include allocations of arbitrarily many
+sizes. An unconditional assembly rule would allow the target to write
+through a pointer where the source supplied poison and could reach no memory.
+
 M1 brings the spec, the parser, printer and verifier on both sides, and
 `koan-ref`. Until M4, the naive backend rejects inline assembly with a diagnostic,
 and native runs of such code wait. The C frontend brings constraint handling.

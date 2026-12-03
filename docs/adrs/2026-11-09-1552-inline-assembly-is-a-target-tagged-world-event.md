@@ -20,6 +20,12 @@ Tier: direction; area: semantics
   answers for both forms. Each answer obeys the declared effects. Repeated
   executions of an unobservable block with the same operands and read contents
   receive the same answer within a run. The human ruled this on 2026-12-03 on #52.
+- **Refinement.** At a reachable assembly instruction, the fixed-world proof
+  requires matching typed operands, readable contents and corresponding live
+  allocations and capabilities under the run's renaming. The same choice of
+  keyed answers persists across calls. Taking the union over matching worlds
+  gives the result without a world. Code that cannot reach assembly keeps
+  unconditional memory refinement. The human ruled this on 2026-12-03 on #52.
 - **In M1:** the spec, the parser, printer and verifier on both sides, and
   `koan-ref`. Until M4 the naive backend rejects inline assembly with a
   diagnostic.
