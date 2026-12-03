@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking globals: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3659520629798516990")
+:::moduleDocs (fingerprint := "1203988646569548495")
 :::
 
 :::readable Koan.InitPiece.decidableInLimits Koan.Global.decidableInLimits Koan.lt_two_pow_iff_shiftRight Koan.Global.problem (fingerprint := "14159284532289397005")
@@ -24,16 +24,16 @@ when shifting it right by $`w` leaves 0, so the check of a unit computes
 no power of two. A problem about the global $`G` names its symbol.
 :::
 
-:::readable Koan.InitPiece.problems Koan.InitPiece.problems_eq_nil Koan.InitPiece.decidableFits (fingerprint := "12437121266422489629")
+:::readable Koan.InitPiece.problems Koan.InitPiece.problems_eq_nil Koan.InitPiece.decidableFits (fingerprint := "17869935388313933945")
 *Definition: the check of a piece.* The problems of a piece of the
 global $`G` are: for $`\mathsf{units}~u^*`, "the unit $`u` of the
 initializer does not fit in $`U` bits" for the first $`u` that does not;
 for $`\mathsf{addr}~s~k`, "the initializer's address of @$`s` names no
-global of its table" when none does; and none for $`\mathsf{zeros}~k`. A
+global or defined function of its table" when neither exists; and none for $`\mathsf{zeros}~k`. A
 piece has no problem exactly when it fits, so fitting can be decided.
 :::
 
-:::readable Koan.Global.problems Koan.Global.problems_eq_nil Koan.Global.decidableValid Koan.SymbolTable.globalProblems Koan.SymbolTable.globalProblems_eq_nil (fingerprint := "4220373228259048074")
+:::readable Koan.Global.problems Koan.Global.problems_eq_nil Koan.Global.decidableValid Koan.SymbolTable.globalProblems Koan.SymbolTable.globalProblems_eq_nil (fingerprint := "13547351553585096543")
 *Definition: the check of a global.* The problems of a global $`G` are, in
 order: one when a number of $`G` is above $`2^{64} - 1`; "the global lives
 in memory $`n`, which the data layout does not declare"; "the global is

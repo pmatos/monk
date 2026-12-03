@@ -1,0 +1,8 @@
+# The first two slots point to distinct functions. The third is three
+# units past the second function. Both results hold for every placement.
+tests = [
+  { func = "@check" },
+  { func = "@read", args = ["0"], expect = ["ptr(1, 0)"] },
+  { func = "@read", args = ["1"], expect = ["ptr(2, 0)"] },
+  { func = "@read", args = ["2"], expect = ["ptr(2, 3)"] },
+]

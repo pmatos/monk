@@ -100,14 +100,13 @@ def beside (kind : String) : String :=
 #guard checks (glob "size(1) align(16777216)")
   ["the global is aligned to 16777216 units: an alignment is a power of two no larger than 16777215"]
 #guard checks (glob "size(8) align(8) addr(@h)")
-  ["the initializer's address of @h names no global of its table"]
--- A function's address in an initializer waits on #48.
-#guard checks (oneFunc "global @g() size(8) align(8) addr(@f) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
-  ["the initializer's address of @f names no global of its table"]
+  ["the initializer's address of @h names no global or defined function of its table"]
+-- A function in the same table has an allocation in memory 0.
+#guard valid (oneFunc "global @g() size(8) align(8) addr(@f) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
 -- A global names only globals of its own table.
 #guard checks (oneFunc ("global @a() size(1) align(1) {\n}\n\n" ++
     "module @dev() {\n  global @g() size(8) align(8) addr(@a) {\n  }\n\n}\n"))
-  ["the initializer's address of @a names no global of its table"]
+  ["the initializer's address of @a names no global or defined function of its table"]
 #guard checks (oneFunc "global @f() size(1) align(1) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
   ["the symbol @f names more than one item"]
 -- A memory of 16-bit units: a unit up to 65535, a pointer of memory 1 in
