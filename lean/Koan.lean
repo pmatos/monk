@@ -1,3 +1,4 @@
+import Koan.Core.AsmNoWorld
 import Koan.Prelude
 import Koan.Syntax.Dialect
 import Koan.Syntax.Location
