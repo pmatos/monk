@@ -23,7 +23,7 @@ many outcomes, given the world's answers.
   target's refine (`TCfg.Follows.step`), and does not allow the stream after
   that move either, since it would then allow the stream before it
   (`TCfg.Allows.lift`). So, by dependent choice, the source has a branch of its
-  own, move for move.
+  own, move for move, with a proof of membership in the guard at every pair.
 * _The source's branch shows a stream that the target's refines_
   (`TBranch.tShows`): its moves' acts are refined by the target's, and the
   target's moves show all of the target's stream. So the source allows the
@@ -90,6 +90,10 @@ variable {E Ans : Type} [HRefinement E E] {Mem : Type} {unit : Mem → Nat} [Dec
   [DialectExtCall d (TraceM (Step (Act E Ans)) (TraceState Mem unit))] [TyRefinement d.Ty]
   {M M' : Module d}
 
+variable {agree : CallInputRel d (TraceState Mem unit)}
+  {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
+  {atCall : Func d → CallInputRel d (TraceState Mem unit)}
+
 /-- A target configuration that shows a closed stream at every budget is
 allowed by every source configuration that follows it: the source hits UB
 after acts that the stream first shows, refined, or shows at every budget a
@@ -100,9 +104,10 @@ every op show exactly one step, and that every op that runs by its own rule
 have finitely many outcomes, given the world's answers. -/
 theorem TCfg.Follows.allows (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
-    (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step (Act E Ans)) (TraceState Mem unit))
-    (hcalls : TraceCallsRefined (Act E Ans) Mem unit M M') {c c' : TCfg d Mem unit}
-    (hc : c.Follows (Act E Ans) c') {T : Nat → Option (Act E Ans)} {K : Nat → Nat}
+    (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step (Act E Ans)) (TraceState Mem unit) agree)
+    (hcalls : TraceCallsRefined (Act E Ans) Mem unit M M' atCall)
+    (hG : TCfg.Guard (Act E Ans) agree M M' G atCall) {c c' : TCfg d Mem unit}
+    (hc : c.Follows (Act E Ans) c' agree G) {T : Nat → Option (Act E Ans)} {K : Nat → Nat}
     (hcl : Stream.Closed T) (h : TShows (c'.exh (Act E Ans) M') T K) : c.Allows M T := by
   classical
   obtain ⟨cs, ts, Fs, Ts, Ks, hc0, hT0, -, hb⟩ := TGood.branch hone hfin (TGood.ofShows h)
@@ -117,11 +122,11 @@ theorem TCfg.Follows.allows (hone : OpsOneStep d (Act E Ans) (TraceState Mem uni
   refine Classical.byContradiction fun hno => ?_
   obtain ⟨sq, hsq0, hsq⟩ := exists_seq_of_step
     (α := TCfg d Mem unit × List (Step (Act E Ans)) × Nat) (a₀ := (c, [], 0))
-    (P := fun i a => a.1.Follows (Act E Ans) (cs i) ∧ ¬ a.1.Allows M (Ts i))
+    (P := fun i a => a.1.Follows (Act E Ans) (cs i) agree G ∧ ¬ a.1.Allows M (Ts i))
     (R := fun i a b => TCfg.Move (Act E Ans) M a.1 b.1 b.2.1 b.2.2 ∧
       Step.actsOf b.2.1 ⊑ Step.actsOf (ts i))
     ⟨hc0 ▸ hc, hT0 ▸ hno⟩ fun i a ⟨hf, hna⟩ => by
-      rcases hf.step hone hmono hcalls (hb.move i) (hb.tShows hone (i + 1) (hcl' (i + 1)))
+      rcases hf.step hone hmono hcalls hG (hb.move i) (hb.tShows hone (i + 1) (hcl' (i + 1)))
           (hcl' (i + 1)) with hal | ⟨c₁, t, F, hmv, hf₁, ht⟩
       · exact absurd (hcat i ▸ hal) hna
       · refine ⟨(c₁, t, F), ⟨hf₁, fun hal₁ => hna ?_⟩, hmv, ht⟩

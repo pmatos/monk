@@ -93,7 +93,11 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceGuard "Guards: the source path that a proof of refinement picks" KoanSpec.Execution.TraceGuard (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceGuardCall "Selecting the source call at callee entry" KoanSpec.Execution.TraceGuardCall (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceCallsAllowed "Every return and UB of the target, allowed, call by call" KoanSpec.Execution.TraceCallsAllowed (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceRunsFrom "Traced runs from a given traced state" KoanSpec.Execution.TraceRunsFrom (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceArgsFrom "Refined arguments over traced runs from a given traced state" KoanSpec.Execution.TraceArgsFrom (level := 1)}
 

@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Every return and UB of the target, allowed, call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16308076269606652716")
+:::moduleDocs (fingerprint := "17869082282417858497")
 :::
 
-:::readable Koan.Func.traceOps_tAllowed (fingerprint := "16308076269606652716")
+:::readable Koan.Func.traceOps_tAllowed (fingerprint := "17869082282417858497")
 *Theorem: every return and UB of the target, allowed.* Let every call name
 the same function in both modules or a traced black box, and the source
 declare each symbol that the target declares. Let every terminator and
@@ -31,7 +31,8 @@ each path of the target's run of
 $`os` at any budget is allowed at some budget by the source's run of the
 same ops, comparing acts. The source takes, at each step, the step that
 the guard picks; at an external call, the guard's call where the two calls
-agree shows that the source has a matching step. A callee's return at the
+agree shows that the source has a matching step. At a changed callee its selected call meets the
+black-box entry condition. A callee's return at the
 budget $`N_1` and the rest's at $`N_2` give the whole's at
 $`N_1 + N_2 + \delta + 1`, where $`\delta` is the steps the call takes
 before its callee's.

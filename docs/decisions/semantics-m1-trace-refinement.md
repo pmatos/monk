@@ -117,9 +117,12 @@ semantics-m1-trace.md.
   outcome from every traced state, gives values of the call's result
   types, and has finitely many outcomes given the world's answers
   (`Core.traceExtCall_finite`), so it meets the hypothesis of divergence
-  as it is. How the engine carries the condition to whole runs, and the
-  conditions of Q4 to Q6 on refined arguments and congruence in the
-  callee, are #51's stage 3b-2b.
+  as it is. For runs from given traced states, `Func.GuardedEntry`
+  places the successful entries in a guard. The refinement theorem for
+  two modules uses an agreeing call to establish a matching step, then
+  selects a matching successor inside the guard. The same choice is made
+  at every configuration of an infinite branch. Specializing to one module gives guarded
+  refined arguments. Installing the core rule is #51's stage 3b-2b-3.
 - **Refined arguments run in step.** On arguments that refine others, a
   function's traced runs and its runs on those others run the same ops at
   the same budget, with the same steps left after each return. So each
@@ -143,11 +146,13 @@ semantics-m1-trace.md.
   from every memories. Rejected: compare them only from the memories a run
   starts with, which says nothing of a call made from another traced state.
 - **A traced black box.** Each call of the replaced callee is a black box:
-  on arguments and traced states that refine others, the new callee's traced
+  on refining arguments and states selected by the caller's guard, the new callee's traced
   behaviour, the traced states it ends in included, refines the old one's
   (`TraceBlackBox`). Replacing a body gives one from the hypothesis and
   refined arguments from a traced state (`Func.traceRunsFrom_isRefinedBy_of_args`,
-  divergence included), when refinement of values and of events is
+  divergence included). The old callee's own entry guard justifies that step
+  in the old module. Q3 then compares both bodies on the identical second
+  input. The two comparisons compose when refinement of values and events is
   transitive (`Module.replaceBody_traceCallsRefined`). Rejected: ask the
   black box of the generic theorem directly, which leaves every caller to
   prove refined arguments from a traced state.
@@ -170,7 +175,7 @@ semantics-m1-trace.md.
   the world's answers, a pigeonhole step finds a move that infinitely many
   of the target's paths take (`TGood.move`). The target's branch of such
   moves shows its whole stream (`TBranchT.exhaustive`), and the source
-  follows it move for move, or allows the stream by UB or by the black box
+  selects each next pair within the same guard, or allows the stream by UB or by the black box
   (`TCfg.Follows.allows`). Rejected: reuse in-step divergence across the
   black box, which a replaced body that takes a different number of steps
   breaks.

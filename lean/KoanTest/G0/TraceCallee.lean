@@ -43,7 +43,7 @@ theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d
     [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [TyRefinement d.Ty] {Mem : Type}
     {unit : Mem → Nat} [DecidableEq Mem] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))]
-    {agree : List (DVal d) → TraceState Mem unit → List (DVal d) → TraceState Mem unit → Prop}
+    {agree : CallInputRel d (TraceState Mem unit)}
     {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
     {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M') (hG : TCfg.Guard A agree M M' G) (n : Nat)
@@ -65,17 +65,20 @@ theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [Decidab
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
+    {agree : CallInputRel d (TraceState N (unitsOf lay))}
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
-      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
-      f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
-    {s s' : TraceState N (unitsOf lay)} (hs : s ⊑ s') :
+    {s s' : TraceState N (unitsOf lay)} (hs : s ⊑ s')
+    (entry : letI := DialectTrace.stepAt (d := d) lay ρ L
+      f.GuardedEntry (DialectTrace.Acts d) agree M M a.toDVals s a'.toDVals s') :
     traceObservable (f.traceRunsFrom lay ρ L M (a, s)) ⊑
       traceObservable (f.traceRunsFrom lay ρ L M (a', s')) :=
-  Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hfin hmono hf ha hs
+  Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hfin hmono hf ha hs entry
 
 /-- For every dialect whose ops show events, replacing the body of a function
 `@g` of a module whose symbols are unique with one under which `@g`, run in

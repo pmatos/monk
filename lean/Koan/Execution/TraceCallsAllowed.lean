@@ -1,4 +1,4 @@
-import Koan.Execution.TraceGuard
+import Koan.Execution.TraceGuardCall
 import Koan.Execution.TraceCallSource
 
 /-!
@@ -36,7 +36,8 @@ function at once and from every traced state:
   traced states with a frame entered, at the entry that the guard pairs;
   the induction covers the callee, and
   leaving a frame keeps refinement. A call of a black box is allowed by the
-  black box's behaviours, which speak of the traced states the call starts
+  black box's behaviours at the entry selected by the guard. These compare
+  the traced states the call starts
   and ends in. A call to an external declaration in the target is one in
   the source, which runs the same rule, monotone where the two calls agree,
   as they do at the call that the guard gives, so the source has a matching
@@ -57,8 +58,9 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
 
-variable {agree : List (DVal d) → TraceState Mem unit → List (DVal d) → TraceState Mem unit → Prop}
+variable {agree : CallInputRel d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
+  {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 
 /-- Every return and UB of the target's traced run of ops is allowed by the
 source's at some budget, comparing acts, from environments and traced
@@ -71,7 +73,7 @@ the ops `os` it runs. The source takes, at each step, a step that the guard
 picks. -/
 theorem Func.traceOps_tAllowed {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
-    (hcalls : TraceCallsRefined A Mem unit M M') (hG : TCfg.Guard A agree M M' G) (n : Nat) :
+    (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (s s' : TraceState Mem unit),
       f.TraceOpsMonotone (Step A) (TraceState Mem unit) agree →
       TraceMonotoneOps (Step A) (TraceState Mem unit) os agree → env.IsRefinedBy env' → s ⊑ s' →
@@ -128,34 +130,6 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
           {cargs' : HVector toType ts} {n' t₀' s₁'} (hT : isTerminator o.op = false)
           (hc : Func.TCallsAt M' o args' s' n₀ sym ts cargs' n' t₀' s₁') =>
         hc.source (M := M) (args := args) hr hS hcalls.2.2 fun hpc => (hpick hT hpc).1
-      -- A call of a callee that both modules run: the source's call that the guard picks.
-      have enter : ∀ {args args' : HVector toType (sig o.op)} {n₀ n' : Nat} {sym : Name}
-          {ts : List d.Ty} {cargs : HVector toType ts} {cargs' : HVector toType ts}
-          {t₀ t₀' : List (Step A)} {s₁ s₁' : TraceState Mem unit} {g₀ : Func d}
-          {body : List (Operation d)} {genv' : Env d},
-          env.operands (sig o.op) o.operands = .ok args →
-          env'.operands (sig o.op) o.operands = .ok args' → isTerminator o.op = false →
-          Func.TCallsAt M' o args' s' n₀ sym ts cargs' n' t₀' s₁' → M'.func? sym = some g₀ →
-          g₀.enter cargs'.toDVals = .ok (body, genv') →
-          Func.TCallsAt M o args s n₀ sym ts cargs n' t₀ s₁ →
-          cargs.Forall₂ TyRefinement.IsRefinedBy cargs' → t₀ ⊑ t₀' → s₁ ⊑ s₁' →
-          ∃ (cargs₂ : HVector toType ts) (t₀₂ : List (Step A)) (s₁₂ : TraceState Mem unit),
-            Func.TCallsAt M o args s n₀ sym ts cargs₂ n' t₀₂ s₁₂ ∧
-            cargs₂.Forall₂ TyRefinement.IsRefinedBy cargs' ∧ t₀₂ ⊑ t₀' ∧ s₁₂ ⊑ s₁' ∧
-            (M'.func? sym = M.func? sym → ∀ genv, g₀.enter cargs₂.toDVals = .ok (body, genv) →
-              G ⟨g₀, genv, body, { s₁₂ with mem := s₁₂.mem.enter }⟩
-                ⟨g₀, genv', body, { s₁' with mem := s₁'.mem.enter }⟩) := by
-        intro args args' n₀ n' sym ts cargs cargs' t₀ t₀' s₁ s₁' g₀ body genv' hargs hargs' hT hc hg'
-          hen' hc₀ hcr ht₀ hs₁
-        by_cases hsame : M'.func? sym = M.func? sym
-        · obtain ⟨cargs₂, t₀₂, s₁₂, genv₂, hc₂, hr₂, ht₂, hs₂, hen₂, hG₂⟩ :=
-            hG.enter hGc rfl rfl hargs hargs' hT hc (hsame ▸ hg') hg' hen'
-              ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
-          refine ⟨cargs₂, t₀₂, s₁₂, hc₂, hr₂, ht₂, hs₂, fun _ genv hen => ?_⟩
-          rw [hen₂] at hen
-          cases hen
-          exact hG₂
-        · exact ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, fun h => absurd h hsame⟩
       cases (Func.tStepPath_iff hne).1 he' with
       | exitUB hreg hargs' hT hos hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
@@ -210,10 +184,10 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
           refine early (.pickUB hreg hargs hT hpc hpu) ?_
           rw [TraceEnd.trace_after]
           exact htp.append_right _
-        obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe⟩ :=
-          enter hargs hargs' hT hc hg' hen' hc₀ hcr ht₀ hs₁
+        obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
+          hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hc hg' hen' hc₀ hcr ht₀ hs₁
         obtain ⟨g, p, hg, hen, ⟨N, r, mt, hN, hle⟩⟩ := hcalls.callee_allowed hmono hg' hcr hs₁
-          (p' := (_, _)) hen' hGe
+          (p' := (_, _)) hen' hGe hbox
           (fun hgm hbm env env' h t t' ht hGt e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ t t' hgm hbm h ht hGt e' he') hx
           trivial
@@ -236,10 +210,10 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
           refine early (.pickUB hreg hargs hT hpc hpu) ?_
           rw [TraceEnd.trace_after]
           exact htp.append_right _
-        obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe⟩ :=
-          enter hargs hargs' hT hc hg' hen' hc₀ hcr ht₀ hs₁
+        obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
+          hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hc hg' hen' hc₀ hcr ht₀ hs₁
         obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr hs₁ (p' := (_, _)) hen'
-          hGe (fun hgm hbm env env' h t t' ht hGt e' he' =>
+          hGe hbox (fun hgm hbm env env' h t t' ht hGt e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ t t' hgm hbm h ht hGt e' he') hx
           trivial
         rcases hm with ⟨N, r, mt, hN, hle⟩ | ⟨N₁, vs, k₁, tc, s₂, hx₁, hvs, htc, hs₂⟩
@@ -266,7 +240,7 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
           rw [TraceEnd.trace_after]
           exact htp.append_right _
         obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hag⟩ :=
-          hG.ext hGc rfl rfl hargs hargs' hT hc hg' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
+          hG.ext hGc rfl rfl hargs hargs' hreg hT hc hg' hd' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
         obtain ⟨e₀, he₀, hle⟩ := hc₀.extMonotone hT hext cargs _ hcr s₁ _ hs₁ hag _ hx
         rcases e₀ with ⟨r₀, t'⟩ | ⟨_, _, _⟩
         · refine TAllowed.of_someUB ⟨_, r₀, t₀ ++ t',
@@ -283,7 +257,7 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
           rw [TraceEnd.trace_after]
           exact htp.append_right _
         obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hag⟩ :=
-          hG.ext hGc rfl rfl hargs hargs' hT hc hg' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
+          hG.ext hGc rfl rfl hargs hargs' hreg hT hc hg' hd' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
         obtain ⟨e₀, he₀, hle⟩ := hc₀.extMonotone hT hext cargs _ hcr s₁ _ hs₁ hag _ hx
         rcases e₀ with ⟨r₀, t'⟩ | ⟨vs, t', s₀⟩
         · refine TAllowed.of_someUB ⟨_, r₀, t₀ ++ t',
