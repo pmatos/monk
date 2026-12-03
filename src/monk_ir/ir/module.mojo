@@ -15,7 +15,7 @@ from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import BLOCK, OP, Block, Body, Def
 from monk_ir.ir.extern_decl import Extern
-from monk_ir.ir.globals import Global
+from monk_ir.ir.globals import INTERNAL, Global
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocTable
 from monk_ir.ir.signature import (
@@ -30,7 +30,6 @@ comptime OWN = -1
 """The symbol table of a module's own items, among its tables."""
 
 
-@fieldwise_init
 struct Func(Copyable, Equatable, Movable):
     """A function: a region isolated from above (H2, ADR-2026-10-29-2011). A
     function owns its body and holds no reference to its module or to other
@@ -56,16 +55,34 @@ struct Func(Copyable, Equatable, Movable):
     """Whether the parameters end in `...`. Only an external declaration may
     be variadic: the verifier rejects a function that is."""
 
-    def __init__(out self, var name: String):
-        """A function with symbol `name`, no parameters, no results and no
-        blocks yet."""
+    var linkage: Int
+    """Module-local by default, or EXPORTED for an externally visible symbol."""
+
+    def __init__(
+        out self,
+        var name: String,
+        var params: List[Def],
+        var results: List[Type],
+        var body: Body,
+        var param_attrs: List[List[Attr]],
+        var result_attrs: List[List[Attr]],
+        variadic: Bool,
+        linkage: Int = INTERNAL,
+    ):
+        """Build a function from its fields. Omitting linkage makes it internal.
+        """
         self.name = name^
-        self.params = List[Def]()
-        self.results = List[Type]()
-        self.body = Body()
-        self.param_attrs = List[List[Attr]]()
-        self.result_attrs = List[List[Attr]]()
-        self.variadic = False
+        self.params = params^
+        self.results = results^
+        self.body = body^
+        self.param_attrs = param_attrs^
+        self.result_attrs = result_attrs^
+        self.variadic = variadic
+        self.linkage = linkage
+
+    def __init__(out self, var name: String):
+        """An empty, internal function named `name`."""
+        self = Self(name^, [], [], Body(), [], [], False)
 
     def param(var self, var name: String, var ty: Type) -> Func:
         """Adds the parameter `%name: ty`."""

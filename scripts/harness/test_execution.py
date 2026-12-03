@@ -18,7 +18,9 @@ WORLD = ["--world", os.devnull]
 
 class Execution(unittest.TestCase):
     def setUp(self):
-        self.runs = ProcessRuns("koan-ref", FilePath("m.koan"), TEST, FilePath("exe"))
+        self.runs = ProcessRuns(
+            "koan-ref", FilePath("m.koan"), TEST, tools.Executable(FilePath("exe"))
+        )
 
     def test_exhaustive_uses_given_arguments_and_decodes_the_budget(self):
         with patch.object(
@@ -154,7 +156,9 @@ class Execution(unittest.TestCase):
         with patch.object(
             tools, "run_native", return_value=tools.Ran(0, out, "")
         ) as run:
-            self.assertEqual(self.runs.native(("0",)), ("7",))
+            native = self.runs.native(("0",))
+            self.assertEqual(native, ("7",))
+            self.assertIs(native.executable, self.runs.exe)
         run.assert_called_once_with(["exe", "--memory", "@f", "0"])
         with patch.object(
             tools, "run_native", return_value=tools.Ran(0, out, "unexpected error\n")

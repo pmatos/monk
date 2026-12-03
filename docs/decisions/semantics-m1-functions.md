@@ -15,6 +15,21 @@ value of a function's address and the op that gives it, `funcaddr`, to
 the spec, `koan-ref`, monk's IR and verifier and the corpus. The call
 through a pointer is stage 3, and native code stage 4.
 
+## Function linkage
+
+A definition written `func @f` has internal linkage. The canonical spelling
+of an exported definition is `func export @f`. The marker precedes the
+symbol and applies to the whole function, so it remains distinct from
+attributes on individual parameters and results. Calls inside the module
+can name a function of either linkage. A native object exposes each exported
+definition to its linker by name. Both kinds can be run from the command line.
+
+The human ruled on 2026-11-10 that the world may call an exported function
+or an internal one whose address has escaped to it. Giving every function
+public linkage would expose private functions by name. The external-call
+execution work on #51 implements the callback rule. See
+[the callback decision](semantics-m1-trace.md).
+
 ## The value of a function's address
 
 A function's address is a pointer to an allocation of the kind `function`

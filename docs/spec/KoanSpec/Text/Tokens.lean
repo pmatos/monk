@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lexing printed text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15550208029290229007")
+:::moduleDocs (fingerprint := "15079310167825668195")
 :::
 
 :::readable Koan.Text.Tok.spell (pin := Koan.Text.printSymbol) (pin := Koan.printLocRef) (pin := Koan.Text.printInt) (pin := Koan.Text.quote) (pin := Nat.toDigits) (fingerprint := "16394345138968453936")
@@ -168,21 +168,23 @@ $`\texttt{->}` followed by the tokens of $`\mathrm{attr}(T_j)` and those
 of each attribute of $`B_j`, for each result, separated by $`\texttt{,}`.
 :::
 
-:::readable Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "1696111969778128862")
+:::readable Koan.Func.tokensFromName Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "6028857019667164438")
 *Definition: the tokens of a function and of an item.* For every dialect
 with a text format, a function with symbol $`f`, parameters, results and
 blocks has the tokens:
 
-$$`\begin{aligned} & \mathsf{word}~\mathtt{func}~\mathsf{sym}~f~\texttt{(}~\mathit{params}~\texttt{)} \\ & \quad \mathit{res}~\texttt{\{}~\mathrm{tokens}(\mathit{blocks})~\texttt{\}} \end{aligned}`
+$$`\begin{aligned} & \mathsf{word}~\mathtt{func}~\mathit{link}~\mathsf{sym}~f~\texttt{(}~\mathit{params}~\texttt{)} \\ & \quad \mathit{res}~\texttt{\{}~\mathrm{tokens}(\mathit{blocks})~\texttt{\}} \end{aligned}`
 
 where $`\mathit{params}` and $`\mathit{res}` are the tokens of its
-parameters and of its results, above. An item that is a function has the tokens of
+parameters and of its results, above. The prefix $`\mathit{link}` is the word
+`export` for an exported function and empty for an internal one. An item that is a function has the tokens of
 its function, an item of a dialect's kind those of that item, and an
 aggregate's layout those of the item of kind `aggregate` that writes it,
 and a global those of the item of kind `global` that writes it. An
 external declaration has the tokens of the function whose header it
 writes, with no blocks, with $`\mathsf{word}~\mathtt{extern}` in place of
-$`\mathsf{word}~\mathtt{func}`. A nested
+$`\mathsf{word}~\mathtt{func}`. After `extern`, a declaration with the
+callback-free promise inserts the word `nocallback` before the symbol. A nested
 module with the symbol $`s`, the dialect set $`x^*`
 and the items $`i^*` has the tokens:
 

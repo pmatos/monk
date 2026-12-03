@@ -160,7 +160,7 @@ def decodeFunc (name : String) (params : List SDef) (results : List (Attr × Tex
   let sc ← define ∅ params
   let sc ← defineBlocks sc blocks
   let params ← params.mapM decodeDef
-  pure ⟨name, params, results, ⟨none, ← decodeBlocks sc name blocks⟩, [], [], false⟩
+  pure ⟨name, params, results, ⟨none, ← decodeBlocks sc name blocks⟩, [], [], false, .internal⟩
 
 /-- The attributes of a func's results: those after each result that a
 comma follows, then those after the last, which the grammar reads as the
@@ -185,12 +185,12 @@ body is blocks. -/
 def decodeFuncItem (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) (body : SBody) : Except ParseError (Item d) := do
+    (attrs : List (Attr × TextPos)) (body : SBody) (linkage : Linkage) : Except ParseError (Item d) := do
   let ras ← funcResultAttrs results resultAttrs attrs
   let bs ← funcBlocks kindPos body
   let f ← decodeFunc name params results bs
   pure (.func ⟨f.name, f.params, f.results, f.body,
-    trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome⟩)
+    trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome, linkage⟩)
 
 /-- The attributes of an external declaration's results, as a func's:
 those after each result that a comma follows, then those after the last.
@@ -222,12 +222,12 @@ result types, then its parameters, each named once. -/
 def decodeExternItem (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) : SBody → Except ParseError (Item d)
+    (attrs : List (Attr × TextPos)) (nocallback : Bool) : SBody → Except ParseError (Item d)
   | .blocks [] => do
     let ras ← externResultAttrs results resultAttrs attrs
     let f ← decodeFunc (d := d) name params results []
     pure (.extern ⟨f.name, f.params, f.results,
-      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome⟩)
+      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome, nocallback⟩)
   | _ => errorAt kindPos "an extern has an empty body"
 
 /-- Checks the header of an item other than a `func` or an `extern`: no parameter carries
@@ -305,11 +305,13 @@ and its items (ADR-2026-11-10-1510), or an item of a dialect's kind
 (ADR-2026-11-09-1543). An empty body is no blocks, so it is a module with no
 items. -/
 def decodeItem : SItem → Except ParseError (Item d)
-  | ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ =>
+  | ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ =>
     if kind = "func" then
       decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+        (if modifier = some "export" then .exported else .internal)
     else if kind = "extern" then
-      decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+      decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs
+        (modifier == some "nocallback") body
     else plainHeader paramAttrs variadic resultAttrs >>= fun () =>
     if kind = "module" then do
       moduleHeader params results attrs

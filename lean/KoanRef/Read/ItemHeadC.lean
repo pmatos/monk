@@ -97,26 +97,70 @@ theorem itemResultsC_le {s s' : σ} {rs : List ((Attr × TextPos) × List (Attr 
   · simp only [Except.ok.injEq, Prod.mk.injEq] at h
     exact h.2 ▸ Nat.le_refl _
 
-/-- `itemHeadS`, on a cursor. -/
-def itemHeadC (kind : String) (p : TextPos) (s : σ) : Except ParseError (ItemHead × σ) :=
+/-- The optional item modifier and symbol on a streaming cursor. -/
+def readItemNameC (kind : String) (s : σ) : Except ParseError ((String × Option String) × σ) :=
   match uncons s with
-  | some (⟨.sym name, _⟩, s₁) => do
-    let ((), s₂) ← expectC .lparen "( and the item's parameters" s₁
-    let ((params, variadic), s₃) ← itemParamsC s₂
-    let ((), s₄) ← expectC .rparen ")" s₃
-    let (results, s₅) ← itemResultsC s₄
-    let (attrs, s₆) ← readAttrsC s₅ []
-    let ((), s₇) ← expectC .lbrace "{ and the item's body" s₆
-    pure (⟨kind, p, name, params, variadic, results, attrs⟩, s₇)
+  | some (⟨.sym name, _⟩, rest) => .ok ((name, none), rest)
+  | some (⟨.word w, _⟩, tail) =>
+    if itemModifier kind = some w then match uncons tail with
+      | some (⟨.sym name, _⟩, rest) => .ok ((name, some w), rest)
+      | _ => failC tail "the item's symbol"
+    else failC s "the item's symbol"
   | _ => failC s "the item's symbol"
+
+theorem readItemNameC_eq (kind : String) (s : σ) :
+    V (readItemNameC kind s) = U (readItemName kind (view s)) := by
+  unfold readItemNameC
+  split
+  · rename_i name p rest hs
+    rw [view_of_uncons hs]; rfl
+  · rename_i w p tail hs
+    rw [view_of_uncons hs]
+    by_cases hk : itemModifier kind = some w
+    · simp only [readItemName, hk, ite_true]
+      split
+      · rename_i name q rest ht
+        rw [view_of_uncons ht]; rfl
+      · rename_i hn
+        rw [failC_eq, V_fail]
+        cases ht : uncons tail with
+        | none => rw [view_of_uncons_none ht]; rfl
+        | some v =>
+          obtain ⟨⟨t, q⟩, rest⟩ := v
+          rw [view_of_uncons ht]
+          cases t <;> first | rfl | exact absurd ht (hn _ _ _)
+    · simp [readItemName, hk, failC_eq, view_of_uncons hs, V_fail, U_fail]
+  · rename_i hsym hword
+    rw [failC_eq, V_fail]
+    cases hs : uncons s with
+    | none => rw [view_of_uncons_none hs]; rfl
+    | some v =>
+      obtain ⟨⟨t, p⟩, rest⟩ := v
+      rw [view_of_uncons hs]
+      cases t <;> try rfl
+      case sym n => exact (hsym n p rest hs).elim
+      case word w => exact (hword w p rest hs).elim
+
+/-- `itemHeadS`, on a cursor. -/
+def itemHeadC (kind : String) (p : TextPos) (s : σ) : Except ParseError (ItemHead × σ) := do
+  let ((name, modifier), s₁) ← readItemNameC kind s
+  let ((), s₂) ← expectC .lparen "( and the item's parameters" s₁
+  let ((params, variadic), s₃) ← itemParamsC s₂
+  let ((), s₄) ← expectC .rparen ")" s₃
+  let (results, s₅) ← itemResultsC s₄
+  let (attrs, s₆) ← readAttrsC s₅ []
+  let ((), s₇) ← expectC .lbrace "{ and the item's body" s₆
+  pure (⟨kind, p, name, params, variadic, results, attrs, modifier⟩, s₇)
 
 theorem itemHeadC_eq (kind : String) (p : TextPos) (s : σ) :
     V (itemHeadC kind p s) = itemHeadS kind p (view s) := by
   unfold itemHeadC itemHeadS
-  split
-  · rename_i name q s₁ h
-    rw [view_of_uncons h]
-    simp only
+  rcases agree (readItemNameC_eq kind s) with
+    ⟨e, hx, hy⟩ | ⟨⟨name, modifier⟩, s₁, tail, htail, hx, hy, hv⟩
+  · rw [hx, hy]; rfl
+  · rw [hx, hy]
+    subst hv
+    simp only [U_ok, okBind]
     rcases agree (expectC_eq .lparen "( and the item's parameters" s₁) with
       ⟨e, hx, hy⟩ | ⟨⟨⟩, s₂, r, hr, hx, hy, hv⟩
     · rw [hx, hy]; rfl
@@ -149,41 +193,32 @@ theorem itemHeadC_eq (kind : String) (p : TextPos) (s : σ) :
               · rw [hx₃, hy₃]
                 subst hv₃
                 rfl
-  · rename_i hn
-    rw [failC_eq, V_fail]
-    split
-    · rename_i name q rest he
-      exact absurd he (not_head (hn name) q rest)
-    · rfl
-
 theorem itemHeadC_lt {kind : String} {p : TextPos} {s s' : σ} {hd : ItemHead}
     (h : itemHeadC kind p s = .ok (hd, s')) : (view s').length < (view s).length := by
   unfold itemHeadC at h
-  split at h
-  · rename_i name q s₁ hs
-    have := length_lt hs
-    rcases h₂ : expectC .lparen "( and the item's parameters" s₁ with e | ⟨⟨⟩, s₂⟩ <;>
-      rw [h₂] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
-    have := expectC_lt h₂
-    rcases h₃ : itemParamsC s₂ with e | ⟨ps, s₃⟩ <;>
-      rw [h₃] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
-    have := itemParamsC_le h₃
-    rcases h₄ : expectC .rparen ")" s₃ with e | ⟨⟨⟩, s₄⟩ <;>
-      rw [h₄] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
-    have := expectC_lt h₄
-    rcases h₅ : itemResultsC s₄ with e | ⟨rs, s₅⟩ <;>
-      rw [h₅] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
-    have := itemResultsC_le h₅
-    rcases h₆ : readAttrsC s₅ [] with e | ⟨attrs, s₆⟩ <;>
-      rw [h₆] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
-    have := readAttrsC_le h₆
-    rcases h₇ : expectC .lbrace "{ and the item's body" s₆ with e | ⟨⟨⟩, s₇⟩ <;>
-      rw [h₇] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
-    have := expectC_lt h₇
-    simp only [pure, Except.pure, Except.ok.injEq, Prod.mk.injEq] at h
-    rw [← h.2]
-    omega
-  · rw [failC_eq] at h
-    cases hv : view s <;> rw [hv] at h <;> cases h
+  rcases hs : readItemNameC kind s with e | ⟨⟨name, modifier⟩, s₁⟩ <;>
+    rw [hs] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := length_le (readItemNameC_eq kind s) rfl hs
+  rcases h₂ : expectC .lparen "( and the item's parameters" s₁ with e | ⟨⟨⟩, s₂⟩ <;>
+    rw [h₂] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := expectC_lt h₂
+  rcases h₃ : itemParamsC s₂ with e | ⟨ps, s₃⟩ <;>
+    rw [h₃] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := itemParamsC_le h₃
+  rcases h₄ : expectC .rparen ")" s₃ with e | ⟨⟨⟩, s₄⟩ <;>
+    rw [h₄] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := expectC_lt h₄
+  rcases h₅ : itemResultsC s₄ with e | ⟨rs, s₅⟩ <;>
+    rw [h₅] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := itemResultsC_le h₅
+  rcases h₆ : readAttrsC s₅ [] with e | ⟨attrs, s₆⟩ <;>
+    rw [h₆] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := readAttrsC_le h₆
+  rcases h₇ : expectC .lbrace "{ and the item's body" s₆ with e | ⟨⟨⟩, s₇⟩ <;>
+    rw [h₇] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
+  have := expectC_lt h₇
+  simp only [pure, Except.pure, Except.ok.injEq, Prod.mk.injEq] at h
+  rw [← h.2]
+  omega
 
 end KoanRef

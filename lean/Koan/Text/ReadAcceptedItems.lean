@@ -125,6 +125,20 @@ theorem readResult_writable (ts : List Token) :
   obtain ⟨k₂, w₂⟩ := readAttrs_writable _ w₁ _ _ e₂
   exact ⟨⟨k₁, k₂⟩, w₂⟩
 
+/-- Reading an item's optional modifier and symbol leaves writable tokens. -/
+theorem readItemName_writable (kind : String) (ts : List Token) :
+    ReadsWritable (readItemName kind) (fun _ => True) ts := by
+  intro hw x r h
+  unfold readItemName at h
+  split at h
+  · cases h; exact ⟨trivial, hw.tail⟩
+  · split at h
+    · split at h
+      · cases h; exact ⟨trivial, hw.tail.tail⟩
+      · exact absurd h fail_ne_ok
+    · exact absurd h fail_ne_ok
+  · exact absurd h fail_ne_ok
+
 /-- On tokens that can be written, the readers of items give items that can
 be written. -/
 theorem readItems_writable :
@@ -151,11 +165,14 @@ theorem readItems_writable :
     rw [readItems.eq_2 _ _ hne] at h
     cases h
     exact ⟨by simp, hw⟩
-  | case4 kind p name pos rest ih => -- `readItem`
+  | case4 kind p ts ih => -- `readItem`
     intro hw i r h
-    rw [readItem.eq_1] at h
+    rw [readItem.eq_def] at h
+    bind_step h with ⟨⟨name, rest, hr₀⟩, e₀, h⟩
+    obtain ⟨name, modifier⟩ := name
+    have w₀ := (readItemName_writable kind ts hw _ _ e₀).2
     bind_step h with ⟨⟨_, r₁, h₁⟩, e₁, h⟩
-    have w₁ := (expect_writable _ _ _ hw.tail _ _ e₁).2
+    have w₁ := (expect_writable _ _ _ w₀ _ _ e₁).2
     bind_step h with ⟨⟨params, r₂, h₂⟩, e₂, h⟩
     have k₂ : (∀ x ∈ params.1, x.1.Writable ∧ ∀ a ∈ x.2, a.1.Writable) ∧ TokensWritable r₂ := by
       split at e₂
@@ -187,7 +204,7 @@ theorem readItems_writable :
         bind_step e₇ with ⟨⟨is, r', hr'⟩, f₂, e₇⟩
         cases e₇
         obtain ⟨j₁, v₁⟩ := readDialects_writable _ w₆ _ _ f₁
-        obtain ⟨j₂, v₂⟩ := ih r₁ h₁ r₂ h₂ r₃ h₃ r₄ h₄ r₅ h₅ [] _ _ _ (by assumption) r hr v₁ _ _ f₂
+        obtain ⟨j₂, v₂⟩ := ih rest hr₀ r₁ h₁ r₂ h₂ r₃ h₃ r₄ h₄ r₅ h₅ [] _ _ _ (by assumption) r hr v₁ _ _ f₂
         exact ⟨⟨j₁, (SItem.writableList_iff is).mpr j₂⟩, v₂⟩
       · bind_step e₇ with ⟨⟨bs, a⟩, f₁, e₇⟩
         cases e₇
@@ -209,9 +226,5 @@ theorem readItems_writable :
     · simp only [List.mem_map]
       rintro _ ⟨x, hx, rfl⟩
       exact (k₄.1 _ (List.dropLast_subset _ hx)).2
-  | case5 kind p ts hne => -- `readItem`: no symbol
-    intro hw i r h
-    rw [readItem.eq_2 _ _ _ hne] at h
-    exact absurd h fail_ne_ok
 
 end Koan.Text

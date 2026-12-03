@@ -71,10 +71,10 @@ omit [DialectSignature d] [DialectValidation d] [LawfulDialectText d] in
 tree, at any positions, when it is well formed. -/
 theorem DialectItem.WellFormed.decodeItem_eq {i : DialectItem d} (hi : i.WellFormed)
     {si : SItem} (h : si.erase = i.tree) : Text.decodeItem si = .ok (.dialect i) := by
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ :=
     si
   simp only [SItem.erase, DialectItem.tree, SItem.mk.injEq] at h
-  obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, ha, hb⟩ := h
+  obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, ha, hb, -⟩ := h
   have hph := plainHeader_eq (nil_of_map_erase hpa) hv (nil_of_map_erase hra)
   obtain rfl : body = .blocks [] := by
     cases body with
@@ -123,10 +123,10 @@ omit [DialectSignature d] [DialectValidation d] [LawfulDialectText d] in
 at any positions, when it is well formed. -/
 theorem Aggregate.WellFormed.decodeItem_eq {a : Aggregate d} (ha : a.WellFormed)
     {si : SItem} (h : si.erase = a.item.tree) : Text.decodeItem si = .ok (.aggregate a) := by
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ :=
     si
   simp only [SItem.erase, DialectItem.tree, Aggregate.item, SItem.mk.injEq] at h
-  obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, hA, hb⟩ := h
+  obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, hA, hb, -⟩ := h
   have hph := plainHeader_eq (nil_of_map_erase hpa) hv (nil_of_map_erase hra)
   obtain rfl : params = [] := List.map_eq_nil_iff.mp hp
   obtain rfl : results = [] := List.map_eq_nil_iff.mp hr
@@ -159,10 +159,10 @@ omit [DialectSignature d] [DialectValidation d] [LawfulDialectText d] in
 positions, when its numbers are within the limit. -/
 theorem Global.decodeItem_eq {g : Global} (hg : g.InLimits) {si : SItem}
     (h : si.erase = (g.item (d := d)).tree) : Text.decodeItem (d := d) si = .ok (.global g) := by
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ :=
     si
   simp only [SItem.erase, DialectItem.tree, Global.item, SItem.mk.injEq] at h
-  obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, hA, hb⟩ := h
+  obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, hA, hb, -⟩ := h
   have hph := plainHeader_eq (nil_of_map_erase hpa) hv (nil_of_map_erase hra)
   obtain rfl : params = [] := List.map_eq_nil_iff.mp hp
   obtain rfl : results = [] := List.map_eq_nil_iff.mp hr
@@ -194,9 +194,9 @@ theorem Item.WellFormed.decodeItem_eq : ∀ {i : Item d}, i.WellFormed → ∀ {
   | .global _, hg, _, h => Global.decodeItem_eq hg h
   | .extern _, he, _, h => Extern.decodeItem_eq he h
   | .module name ds is, hm,
-      ⟨kind, kindPos, sname, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩, h => by
+      ⟨kind, kindPos, sname, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩, h => by
     simp only [SItem.erase, Item.tree, SItem.mk.injEq] at h
-    obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, ha, hb⟩ := h
+    obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, ha, hb, -⟩ := h
     obtain rfl : paramAttrs = [] := List.map_eq_nil_iff.mp hpa
     obtain rfl : variadic = none := Option.map_eq_none_iff.mp hv
     obtain rfl : resultAttrs = [] := List.map_eq_nil_iff.mp hra

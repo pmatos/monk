@@ -7,13 +7,15 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Module
 from monk_ir.verify.diagnostic import Diagnostic
+from monk_x86_64.files import write_file
 from monk_x86_64.program import compile
 from common import parse_ok
 from x86_64_common import compiled, shown
+from x86_64_run import built, fresh_dir, run
 
 comptime FLAG = (
-    'func @flag(%x: i1) -> i1 {\n^entry:\n  ret %x @0\n}\n\nfunc @"a b"()'
-    " {\n^entry:\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+    'func @flag(%x: i1) -> i1 {\n^entry:\n  ret %x @0\n}\n\nfunc export @"a'
+    ' b"() {\n^entry:\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n'
 )
 """A module of an `i1` function and one whose name needs a symbol of its
 own."""
@@ -34,10 +36,10 @@ def compile_err(m: Module) raises -> List[Diagnostic]:
     raise Error("compile lowered a module it must reject")
 
 
-def test_every_function_is_a_global_symbol_of_the_object_file() raises:
+def test_only_exported_functions_have_global_symbols() raises:
     var p = compiled(module(FLAG))
     var lines = [
-        "\t.globl\tflag\n",
+        "\t.local\tflag\n",
         "\t.type\tflag, @function\n",
         "\t.globl\t__funk_sym_612062\n",
         '\t.section\t.note.GNU-stack,"",@progbits\n',
@@ -47,6 +49,36 @@ def test_every_function_is_a_global_symbol_of_the_object_file() raises:
     assert_false("__funk_start" in p.module)
     assert_true("\t.globl\t__funk_start\n" in p.entry)
     assert_true("\tcall\t__funk_sym_612062\n" in p.entry)
+    assert_true("\tcall\t__funk_cli_target_0\n" in p.entry)
+    assert_true("__funk_cli_target_0, flag" in p.entry_bindings)
+    assert_false("__funk_cli_target_" in p.module)
+
+
+def test_a_c_caller_can_define_a_private_function_name() raises:
+    var m = module(
+        "func @inside() -> i32 {\n^e:\n  %x: i32 = const 7 @0\n  ret %x"
+        " @0\n}\n\nfunc export @outside() -> i32 {\n^e:\n  %r: i32 = call"
+        " @inside @0\n  ret %r @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+    )
+    var dir = fresh_dir("function-linkage")
+    var output = built(m, String(dir, "/module"))
+    var source = String(dir, "/host.c")
+    write_file(
+        source,
+        (
+            "extern int outside(void);\nint inside(void) { return 19; }\nint"
+            " main(void) { return outside() == 7 && inside() == 19 ? 0 : 1; }\n"
+        ),
+    )
+    var host = String(dir, "/host")
+    var linked = run("gcc", ["-o", host, source, output.object])
+    assert_equal(linked.status, 0, linked.stderr)
+    var called = run(host, [])
+    assert_equal(called.status, 0, called.stderr)
+    for name in ["@inside", "@outside"]:
+        var result = run(output.executable, [name])
+        assert_equal(result.status, 0, result.stderr)
+        assert_equal(result.stdout, '{"values":["7"]}\n')
 
 
 def test_an_i1_result_is_returned_as_zero_or_one() raises:

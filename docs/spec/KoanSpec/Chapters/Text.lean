@@ -83,6 +83,8 @@ its own so that `KoanSpec.lean` keeps within the file-size budget
 
 {includeReadable "." Koan.Text.Lex "The parser" KoanSpec.Text.Lex (level := 1)}
 
+{includeReadable "." Koan.Text.ReadTree "The grammar’s syntax tree" KoanSpec.Text.ReadTree (level := 1)}
+
 {includeReadable "." Koan.Text.Read "Reading the grammar" KoanSpec.Text.Read (level := 1)}
 
 {includeReadable "." Koan.Text.ReadLocs "Reading the location table and the module" KoanSpec.Text.ReadLocs (level := 1)}

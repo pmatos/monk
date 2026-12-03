@@ -46,8 +46,9 @@ The global $`s` has $`z` units of the memory $`n`, aligned to $`a` units.
 Its initializer fills them in order from the first: $`\mathsf{units}~u^*`
 gives units one by one, each the number its bits write;
 $`\mathsf{zeros}~n` gives $`n` zero units; and $`\mathsf{addr}~s'~k`
-gives the address of the global $`s'` plus $`k` units, which takes the
-units of one pointer of the memory of $`s'`. When $`b` holds, the global
+gives the address of the global or defined function $`s'` in the same
+symbol table, plus $`k` units. It takes the units of one pointer to the
+target's memory, which is memory 0 for a function. When $`b` holds, the global
 is constant, and writing it is UB. Its linkage is $`\mathsf{internal}`,
 seen by the module alone, or $`\mathsf{exported}`, seen by code that monk
 did not compile too.

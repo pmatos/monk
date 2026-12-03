@@ -17,7 +17,7 @@ the Lean changes under it.
 
 #doc (Manual) "Modules, functions, blocks and ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4128071807100873509")
+:::moduleDocs (fingerprint := "12060994577354409772")
 :::
 
 :::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "9540653079869183190")
@@ -220,21 +220,25 @@ among other rules, every block holds at least one op, and its last op, and
 only that one, is a terminator.
 :::
 
-:::readable Koan.Func (pin := Koan.Func.Valid) (pin := Koan.Func.print) (fingerprint := "7242860060757096779")
+:::readable Koan.Func (pin := Koan.Func.Valid) (pin := Koan.Func.print) (fingerprint := "17695872454344198544")
 *Definition: a function.* A function is a symbol, typed parameters, the
 types of its results, a region, its body, the attributes of its parameters
-and results, and whether its parameters end in `...`:
+and results, whether its parameters end in `...`, and its linkage.
 
 ```grammar Koan.Func
 \mathit{func}
-name,params,results,body,paramAttrs,resultAttrs,variadic \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{body}~\mathit{region}, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b\,\} \end{array}
+name,params,results,body,paramAttrs,resultAttrs,variadic,linkage \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{body}~\mathit{region}, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b, \\ \enspace \mathsf{linkage}~\mathit{linkage}\,\} \end{array}
 ```
 
 $`s` is the function's symbol, any string. $`\mathsf{params}` are its
 parameters, and $`\mathsf{results}` the types of what it returns: any
 number of them, none included (ADR-2026-10-29-2008). In text, a function is
 written `func @s(%x: t, …) -> t, … { … }`, with its blocks between the
-braces, and with no arrow when it returns nothing. Its body is a region of
+braces, and with no arrow when it returns nothing. This spelling gives the
+function internal linkage. `func export @s` makes its symbol visible to
+external code, so the world can call it without first receiving its address
+(ADR-2026-11-09-1540). An internal function may be called back once its address
+has escaped to the world. Its body is a region of
 the core's kind, and its text names no kind: a word after the `{` of an
 item starts the items of its body (ADR-2026-11-10-1530).
 
@@ -246,119 +250,4 @@ isolated from above (ADR-2026-10-29-2011): nothing
 in it refers to a value outside it, and it reaches other functions only by
 their symbols (ADR-2026-10-29-2012). So a function can be checked, run and
 transformed on its own.
-:::
-
-:::readable Koan.DialectItem Koan.DialectItem.types (pin := Koan.DialectItem.print) (fingerprint := "18310817214511520896")
-*Definition: an item of a dialect's kind.* A dialect registers kinds of
-item of its own, as it registers ops, so a new kind needs no new syntax
-(ADR-2026-11-09-1543). An item of such a kind holds what the one
-production of an item writes, with an empty body:
-
-```grammar Koan.DialectItem
-\mathit{ditem}
-kind,name,params,results,attrs \begin{array}{l} \{\mathsf{kind}~k,~\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{attrs}~\mathit{attr}^*\,\} \end{array}
-```
-
-$`k` is its kind, a word of a dialect such as `toy.cell`, and $`s` its
-symbol, any string. Its attributes are the generic terms above, which the
-dialect's rule for the kind reads, and say what a function's header cannot.
-In text it is written `k @s(%x: t, …) -> t, … a … {`, then `}` on the next
-line. $`\mathrm{types}(i)` is the types it states: its parameters' types,
-then its results.
-:::
-
-:::readable Koan.acceptsCall Koan.acceptsCall_map (fingerprint := "18362184676079341512")
-*Definition and theorem.* A fixed declaration accepts the exact list of operand types. A variadic declaration accepts a list starting with its fixed parameter types, including the prefix alone. The result list must always match exactly. Mapping the operand, parameter and result types through the same function preserves both equality and the prefix relation.
-:::
-
-:::readable Koan.Extern Koan.Extern.types (pin := Koan.Extern.print) (fingerprint := "17446165168249229381")
-*Definition: an external declaration.* A module names a function that monk
-did not compile by an external declaration (ADR-2026-11-09-1547): a symbol
-and a signature, with no body. It holds what a function's header holds:
-
-```grammar Koan.Extern
-\mathit{extern}
-name,params,results,paramAttrs,resultAttrs,variadic \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b\,\} \end{array}
-```
-
-Its fields mean what a function's do: its parameters' attributes, such as
-the core's markers `sext` and `zext`, are held the same way, and its
-parameters may end in `...`, since code that monk did not compile may be
-variadic. In text it is an item of the core's kind `extern`, written as a
-function's header with an empty body: `extern @printf(%fmt: ptr, ...) -> i32 {`,
-then `}` on the next line. $`\mathrm{types}(e)` is the types it states: its
-parameters' types, then its results.
-:::
-
-:::readable Koan.Item Koan.Item.name Koan.Item.func? Koan.Item.func?_func Koan.Item.func?_module Koan.Item.func?_dialect Koan.Item.func?_aggregate Koan.Item.func?_global Koan.Item.func?_extern Koan.Item.dialect? Koan.Item.aggregate? Koan.Item.global? Koan.Item.extern? (fingerprint := "6511736334170029485")
-*Definition: an item.* An item is one entry of a module: a function, a
-module nested in it (ADR-2026-11-10-1510), an item of a kind that a
-dialect registers (ADR-2026-11-09-1543), an aggregate's layout
-(ADR-2026-11-16-1546), a global (ADR-2026-11-09-1546), or an external
-declaration (ADR-2026-11-09-1547):
-
-```grammar Koan.Item
-\mathit{item}
-func \mathsf{func}~\mathit{func}
-module \mathsf{module}~s~\mathit{name}^*~\mathit{item}^*
-dialect \mathsf{dialect}~\mathit{ditem}
-aggregate \mathsf{aggregate}~\mathit{aggregate}
-global \mathsf{global}~\mathit{global}
-extern \mathsf{extern}~\mathit{extern}
-```
-
-A module is a table of symbols, and koan lets such tables nest, as a device
-module inside a host module does (ADR-2026-10-29-2016). A nested module
-$`\mathsf{module}~s~x^*~i^*` has the symbol $`s`, its own dialect set
-$`x^*` and its own items $`i^*`. Its set is its own, not its parent's, and
-so are its symbols: an op refers by symbol only to an item of its own
-table. In text it is written `module @s() { … }`, with its dialect set and
-its items between the braces.
-
-The symbol of an item, $`\mathrm{sym}(i)`, is the symbol of its function,
-of its module, of its item of a dialect's kind, of its layout, of its
-global or of its declaration. $`\mathrm{func?}(i)` is the function $`f` when $`i` is
-$`\mathsf{func}~f`, and none otherwise; $`\mathrm{dialect?}(i)` is the
-item $`d` when $`i` is $`\mathsf{dialect}~d`, $`\mathrm{aggregate?}(i)`
-the layout $`A` when $`i` is $`\mathsf{aggregate}~A`, and
-$`\mathrm{global?}(i)` the global $`G` when $`i` is $`\mathsf{global}~G`,
-and $`\mathrm{extern?}(i)` the declaration $`e` when $`i` is
-$`\mathsf{extern}~e`, each none otherwise.
-:::
-
-:::readable Koan.Module Koan.Module.funcs (pin := Koan.Module.Valid) (pin := Koan.Module.print) (pin := Koan.LocTable.print) (fingerprint := "5337667192644864061")
-*Definition: a module.* A module is its dialect set, its
-{ref "The-koan-specification--Abstract-syntax--Data-layouts"}[data layout],
-its items, then its
-{ref "The-koan-specification--Abstract-syntax--Locations"}[location table]:
-
-```grammar Koan.Module
-\mathit{module}
-dialects,layout,items,locs \begin{array}{l} \{\mathsf{dialects}~\mathit{name}^*, \\ \enspace \mathsf{layout}~\mathit{entry}^*, \\ \enspace \mathsf{items}~\mathit{item}^*, \\ \enspace \mathsf{locs}~(r = \mathit{loc})^*\,\} \end{array}
-```
-
-The dialect set names the dialects other than the core whose words the
-module writes; the core is in every module's set and is never named, and a
-module whose set is empty uses the core alone. The data layout declares the
-module's memories (ADR-2026-11-12-1821). It is the module's, at the top: a
-nested module has none of its own, and the pointer types of its functions
-name the memories of the module that holds it. A module whose layout is
-empty has the default memory alone. In text, the dialect set comes first,
-when it names a dialect, then the layout, when it declares a memory, then
-the items, and the table, `locs { … }`, ends the module. One table serves
-every item, however deeply it is nested.
-$`\mathrm{funcs}(M)` is the sequence of the functions of the module $`M`,
-in order: the $`\mathit{func}` of each item $`\mathsf{func}~\mathit{func}`.
-The functions of a nested module are not among them: they are in its own
-table.
-
-A module is the unit that koan validates, runs and prints.
-{ref "The-koan-specification--Validation--The-general-rules"}[Validation]
-requires the location table to be well formed, each symbol table of the
-module, its own and each nested module's, to be valid: each symbol names
-one item of its table, and each function, and each item of a dialect's
-kind, is valid in the context of its table; the layout to be valid and to
-declare each memory that a type of the module names; each aggregate's
-layout of each table to be valid in the layout; and each global of each
-table to be valid in its own table.
 :::

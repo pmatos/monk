@@ -35,7 +35,7 @@ def decodeFunc (name : String) (params : List SDef) (results : List (Attr × Tex
   let sc ← defineFrames sc [.blocks blocks]
   let params ← params.mapM decodeDef
   pure ⟨name, params, results, ⟨none, ← decodeFrames sc name [.blocks none [] blocks]⟩, [], [],
-    false⟩
+    false, .internal⟩
 
 theorem decodeFunc_eq : @decodeFunc = @Text.decodeFunc := by
   funext d _ name params results blocks
@@ -46,31 +46,31 @@ theorem decodeFunc_eq : @decodeFunc = @Text.decodeFunc := by
 def decodeFuncItem (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) (body : SBody) : Except ParseError (Item d) := do
+    (attrs : List (Attr × TextPos)) (body : SBody) (linkage : Linkage) : Except ParseError (Item d) := do
   let ras ← funcResultAttrs results resultAttrs attrs
   let bs ← funcBlocks kindPos body
   let f ← decodeFunc name params results bs
   pure (.func ⟨f.name, f.params, f.results, f.body,
-    trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome⟩)
+    trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome, linkage⟩)
 
 theorem decodeFuncItem_eq : @decodeFuncItem = @Text.decodeFuncItem := by
-  funext d _ kindPos name params paramAttrs variadic results resultAttrs attrs body
+  funext d _ kindPos name params paramAttrs variadic results resultAttrs attrs body linkage
   simp only [decodeFuncItem, Text.decodeFuncItem, decodeFunc_eq]
 
 /-- `Text.decodeExternItem`, with `decodeFunc`. -/
 def decodeExternItem (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) : SBody → Except ParseError (Item d)
+    (attrs : List (Attr × TextPos)) (nocallback : Bool) : SBody → Except ParseError (Item d)
   | .blocks [] => do
     let ras ← externResultAttrs results resultAttrs attrs
     let f ← decodeFunc (d := d) name params results []
     pure (.extern ⟨f.name, f.params, f.results,
-      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome⟩)
+      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome, nocallback⟩)
   | _ => errorAt kindPos "an extern has an empty body"
 
 theorem decodeExternItem_eq : @decodeExternItem = @Text.decodeExternItem := by
-  funext d _ kindPos name params paramAttrs variadic results resultAttrs attrs body
+  funext d _ kindPos name params paramAttrs variadic results resultAttrs attrs nocallback body
   cases body with
   | blocks bs => cases bs <;> simp [decodeExternItem, Text.decodeExternItem, decodeFunc_eq]
   | items => rfl
@@ -100,7 +100,7 @@ inductive DFrame (d : Dialect) where
 mutual
 /-- A measure of an item as written that each step of `decodeLoop` lowers. -/
 def sitemWeight : SItem → Nat
-  | ⟨_, _, _, _, _, _, _, _, _, body⟩ => sbodyWeight body + 1
+  | ⟨_, _, _, _, _, _, _, _, _, body, _⟩ => sbodyWeight body + 1
 
 /-- A measure of an item's body. -/
 def sbodyWeight : SBody → Nat
@@ -131,13 +131,15 @@ def decodeLoop : List (DFrame d) → Except ParseError (List (Item d))
   | .items done [] :: .module name ds :: .items done' todo :: fs =>
     decodeLoop (.items (.module name ds done.reverse :: done') todo :: fs)
   | .items done (⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs,
-      body⟩ :: sis) :: fs =>
+      body, modifier⟩ :: sis) :: fs =>
     if kind = "func" then
-      match decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body with
+      match decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+        (if modifier = some "export" then .exported else .internal) with
       | .ok i => decodeLoop (.items (i :: done) sis :: fs)
       | .error e => .error e
     else if kind = "extern" then
-      match decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+      match decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs
+        (modifier == some "nocallback") body
         with
       | .ok i => decodeLoop (.items (i :: done) sis :: fs)
       | .error e => .error e
@@ -199,13 +201,15 @@ theorem decodeItems_cons (si : SItem) (sis : List SItem) :
 theorem decodeItem_mk (kind : String) (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) (body : SBody) :
+    (attrs : List (Attr × TextPos)) (body : SBody) (modifier : Option String) :
     Text.decodeItem (d := d)
-        ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body⟩ =
+        ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ =
       if kind = "func" then
         Text.decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+          (if modifier = some "export" then .exported else .internal)
       else if kind = "extern" then
-        Text.decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+        Text.decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs
+          (modifier == some "nocallback") body
       else plainHeader paramAttrs variadic resultAttrs >>= fun () =>
       if kind = "module" then do
         moduleHeader params results attrs
@@ -239,8 +243,8 @@ theorem decodeLoop_eq (fs : List (DFrame d)) : decodeLoop fs = dRun fs := by
   | .items _ [] :: .module .. :: [], _, _, _ => rfl
   | .items _ [] :: .module .. :: .module .. :: _, _, _, _ => rfl
   | .items _ [] :: .module .. :: .items .. :: _, _, h, _ => exact (h _ _ _ _ _ _ rfl).elim
-  | .items _ (⟨_, _, _, _, _, _, _, _, _, _⟩ :: _) :: _, _, _, h =>
-    exact (h _ _ _ _ _ _ _ _ _ _ _ _ _ rfl).elim
+  | .items _ (⟨_, _, _, _, _, _, _, _, _, _, _⟩ :: _) :: _, _, _, h =>
+    exact (h _ _ _ _ _ _ _ _ _ _ _ _ _ _ rfl).elim
 
 /-- A module decoded: `Text.decodeModule`, with no stack per level of
 regions or of nested modules, and none per block or op. -/

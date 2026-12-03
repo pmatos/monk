@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "A function and an external declaration as decoded: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10929243733812397599")
+:::moduleDocs (fingerprint := "1141160294737834225")
 :::
 
 :::readable Koan.mapM_decodeType_writable (pin := Koan.Text.decodeType) (fingerprint := "9677329625393470508")
@@ -33,7 +33,7 @@ which is the same decoder written another way, so that the decoder of a
 function can pass its own.
 :::
 
-:::readable Koan.decodeFunc_wellFormed (pin := Koan.Text.decodeFunc) (pin := Koan.Func.WellFormed) (pin := Koan.Func.typeOf) (pin := Koan.Func.defs) (pin := Koan.Func.types) (fingerprint := "17734273221109144118")
+:::readable Koan.decodeFunc_wellFormed (pin := Koan.Text.decodeFunc) (pin := Koan.Func.WellFormed) (pin := Koan.Func.typeOf) (pin := Koan.Func.defs) (pin := Koan.Func.types) (fingerprint := "16697533362382762289")
 *Theorem: a function decoded from a tree that can be written is well
 formed.* Let $`d` be a dialect with a signature, validation rules and a
 text, whose text is lawful. For every symbol, list of parameters as read,
@@ -66,7 +66,7 @@ proof joins the two:
 These are the seven conditions of a well-formed function.
 :::
 
-:::readable Koan.decodeFunc_lengths Koan.Func.WellFormed.withAttrs Koan.Attr.allWritable_of_mem Koan.funcResultAttrs_wellFormed (pin := Koan.Text.funcResultAttrs) (pin := Koan.AttrsTrimmed) (fingerprint := "17108347588279270906")
+:::readable Koan.decodeFunc_lengths Koan.Func.WellFormed.withAttrs Koan.Attr.allWritable_of_mem Koan.funcResultAttrs_wellFormed (pin := Koan.Text.funcResultAttrs) (pin := Koan.AttrsTrimmed) (fingerprint := "9175142912137555302")
 *Lemmas: a decoded function's signature.* For every dialect with a
 signature, validation rules and a text:
 
@@ -75,7 +75,7 @@ signature, validation rules and a text:
 * a well-formed function stays well formed with any attributes for its
   parameters and results that are in the short form, at most one list per
   place and none empty at the end, and can be written, and whether or not
-  its parameters end in `...`;
+  its parameters end in `...`, for either function linkage;
 * attributes that can each be written can all be written;
 * when the attributes of a `func`'s results decode, from a list of
   attributes for each result but the last that can be written and the
@@ -83,7 +83,7 @@ signature, validation rules and a text:
   its results, and can be written.
 :::
 
-:::readable Koan.decodeFuncItem_wellFormed (pin := Koan.Text.decodeFuncItem) (pin := Koan.Text.funcBlocks) (fingerprint := "10912619882396942800")
+:::readable Koan.decodeFuncItem_wellFormed (pin := Koan.Text.decodeFuncItem) (pin := Koan.Text.funcBlocks) (fingerprint := "1704742035286399940")
 *Theorem: a `func` decoded from a tree that can be written is well
 formed.* Let $`d` be a dialect with a signature, validation rules and a
 text, whose text is lawful. For every `func` as read whose parameters can
@@ -96,7 +96,7 @@ blocks, which can be written, or nothing, and the function is decoded from
 them, and takes the attributes of its parameters in the short form too.
 :::
 
-:::readable Koan.decodeFunc_nil_body Koan.decodeExternItem_wellFormed (pin := Koan.Text.decodeExternItem) (pin := Koan.Text.externResultAttrs) (fingerprint := "11048343992277053323")
+:::readable Koan.decodeFunc_nil_body Koan.decodeExternItem_wellFormed (pin := Koan.Text.decodeExternItem) (pin := Koan.Text.externResultAttrs) (fingerprint := "298954679273733985")
 *Theorems: an external declaration decoded from a tree that can be written
 is well formed.* A function decoded with no blocks has a body of the
 core's kind with no blocks. So, for a dialect whose text is lawful, every

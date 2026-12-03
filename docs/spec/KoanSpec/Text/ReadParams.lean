@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Parameters and results read back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12810600779857286772")
+:::moduleDocs (fingerprint := "14027430774665867187")
 :::
 
 :::readable Koan.Text.eraseParam Koan.Text.paramTree Koan.Text.paramToks (fingerprint := "7274617881410089200")
@@ -94,4 +94,9 @@ parameters hold, without positions, their definitions' trees and their
 attributes. Results read back as the trees of results hold their types,
 the attributes of each result but the last, and the attributes of the
 last, or none when there are no results.
+:::
+
+:::readable Koan.Text.readItemName_reads (fingerprint := "16693645796345701808")
+The reader recovers a symbol and its optional prefix when the prefix is
+permitted on the item. Functions admit `export`, and declarations admit `nocallback`.
 :::

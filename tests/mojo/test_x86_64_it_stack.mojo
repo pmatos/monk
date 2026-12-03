@@ -15,11 +15,16 @@ from monk_ir.ir.attr import Attr
 from monk_ir.ir.body import Block, Op
 from monk_ir.ir.location import LocRef, Location
 from monk_ir.ir.module import Func, Module
-from monk_x86_64.files import write_file
 from monk_x86_64.frame import size_for
 from monk_run import Ran
 from x86_64_common import compiled
-from x86_64_run import built as built_outputs, fresh_dir, run, run_limited
+from x86_64_run import (
+    built as built_outputs,
+    built_program,
+    fresh_dir,
+    run,
+    run_limited,
+)
 
 
 def deep(mut m: Module, n: Int) -> Func:
@@ -266,12 +271,6 @@ def test_a_stack_limit_below_the_figure_leaves_a_recursive_run_its_figure() rais
     assert_equal(report(out), report(want))
 
 
-def ok(tool: String, args: List[String]) raises:
-    """Runs `tool` with `args` and checks that it succeeds."""
-    var out = run(tool, args)
-    assert_equal(out.status, 0, out.stderr)
-
-
 def test_a_fault_outside_the_guard_page_ends_the_run_by_the_signal() raises:
     """A fault outside the guard page is not a run that outgrew its stack:
     the handler leaves it alone, and it ends the run by SIGSEGV with nothing
@@ -281,29 +280,12 @@ def test_a_fault_outside_the_guard_page_ends_the_run_by_the_signal() raises:
     var s = seven(m)
     var program = compiled(m^.func(s^))
     assert_equal(program.module.count("\tret\n"), 1)
-    var module = program.module.replace("\tret\n", "\tmovq\t8, %rax\n\tret\n")
-    var dir = fresh("fault")
-    write_file(String(dir, "/module.s"), module)
-    write_file(String(dir, "/entry.s"), program.entry)
-    for name in ["module", "entry"]:
-        var s_path = String(dir, "/", name, ".s")
-        var o_path = String(dir, "/", name, ".o")
-        ok("as", ["--64", "-o", o_path, s_path])
-    ok(
-        "ld",
-        [
-            "-m",
-            "elf_x86_64",
-            "-static",
-            "-e",
-            "__funk_start",
-            "-o",
-            String(dir, "/fault"),
-            String(dir, "/module.o"),
-            String(dir, "/entry.o"),
-        ],
+    program.module = program.module.replace(
+        "\tret\n", "\tmovq\t8, %rax\n\tret\n"
     )
-    var out = run_limited(["-c 0"], String(dir, "/fault"), ["@seven"])
+    var exe = String(fresh("fault"), "/fault")
+    _ = built_program(program, exe)
+    var out = run_limited(["-c 0"], exe, ["@seven"])
     assert_equal(report(out), report(Ran(139, "", "")))
 
 

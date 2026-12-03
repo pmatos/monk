@@ -6,12 +6,13 @@ global of the module: its name, memory, address and units
 (docs/decisions/x86-64-backend-executable.md#reporting-memory). Native code
 calls nothing outside the module yet, so nothing escapes and its trace is
 empty, and its stack allocations are freed when the function returns: the
-memory an observer can reach in it is its globals.
+observer can reach its globals and functions through pointers.
 
 The harness compares the two ends as `ends` does, by a one-to-one renaming
-built from koan-ref's side, with the target's allocations the globals. A
-pointer of koan-ref's into an allocation it lists, at offset O, is related
-to the native global whose address plus O is the native pointer's address,
+built from koan-ref's side. Globals supply their reported addresses and
+units. A module function is live at its linked address with zero units.
+A pointer of koan-ref's into an allocation it lists, at offset O, is related
+to the native allocation whose address plus O is the native pointer's address,
 as the human ruled on 2026-11-22 (#46, Q2). Only the run's own addresses
 are related to each other; none is compared with koan-ref's, since the spec
 gives addresses that native code need not (pmatos/funk#232). A global is compared with
@@ -81,6 +82,18 @@ class Global:
     memory: int
     address: int
     units: bytes | Units
+    kind = "global"
+
+
+@dataclass(frozen=True)
+class Function:
+    """A koan function occupies zero units in memory 0."""
+
+    name: str
+    address: int
+    kind = "function"
+    memory = 0
+    units = b""
 
 
 def read_units(text: str) -> Units | None:
@@ -105,34 +118,38 @@ class Unrelated(Exception):
 
 
 class _Native(ends.Renaming):
-    def __init__(self, source: ends.End, globals_: tuple[Global, ...]):
-        self.globals = {(g.memory, i): g for i, g in enumerate(globals_)}
+    def __init__(self, source: ends.End, allocations: tuple[Global | Function, ...]):
+        self.allocations = {(g.memory, i): g for i, g in enumerate(allocations)}
         memory = tuple(
-            ends.Alloc(g.memory, i, "global", 0, len(g.units), True)
-            for (_, i), g in self.globals.items()
+            ends.Alloc(g.memory, i, g.kind, 0, len(g.units), True)
+            for (_, i), g in self.allocations.items()
         )
         super().__init__(source, ends.End(memory=memory))
         # Fragments whose pointer's allocation was not yet renamed.
         self.later = []
 
     def image(self, s, offset, got):
-        """The global whose address plus `offset` is the address `got`;
+        """The allocation whose address plus `offset` is the address `got`.
         when several are, one already renamed from `s`, else one of `s`'s
-        size that nothing is renamed into."""
+        kind and size that nothing is renamed into."""
         if ends.DECIMAL.fullmatch(got) is None:
             return None
         address = int(got) % 2**64
         found = [
             t
-            for t, g in self.globals.items()
+            for t, g in self.allocations.items()
             if t[0] == s[0] and (g.address + offset) % 2**64 == address
         ]
         if not found:
             return None
-        size = self.source[s].size
+        source = self.source[s]
         for pick in (
             lambda t: self.forward.get(s) == t,
-            lambda t: t not in self.backward and len(self.globals[t].units) == size,
+            lambda t: (
+                t not in self.backward
+                and self.target[t].kind == source.kind
+                and self.target[t].size == source.size
+            ),
             lambda t: t not in self.backward,
         ):
             for t in found:
@@ -154,16 +171,16 @@ class _Native(ends.Renaming):
         why = super().fields(a, b, t, name, ("kind", "size", "live"))
         if why is not None:
             return why
-        g = self.globals[t]
+        g = self.allocations[t]
         if a.align and g.address % a.align:
             return (
-                f"{name} has align {a.align}, and the target's global {g.name}"
+                f"{name} has align {a.align}, and the target's {g.kind} {g.name}"
                 f" is at {g.address}"
             )
         return None
 
     def units(self, a, t, name):
-        g = self.globals[t]
+        g = self.allocations[t]
         for p, want in enumerate(a.units):
             where = f"unit {p} of {name}"
             got = g.units[p]
@@ -212,7 +229,7 @@ class _Native(ends.Renaming):
     def byte(self, s, offset, index, got, where) -> str | None:
         """Checks that the native byte `got` is byte `index` of the address
         of `s`'s image plus `offset`."""
-        g = self.globals[self.forward[s]]
+        g = self.allocations[self.forward[s]]
         want = ((g.address + offset) % 2**64 >> (8 * index)) & 0xFF
         if got != want:
             return (
@@ -227,7 +244,7 @@ class _Native(ends.Renaming):
             if s not in self.forward:
                 raise Unrelated(
                     f"{where} is a part of a pointer whose allocation the harness"
-                    " cannot relate to a native global"
+                    " cannot relate to a native allocation"
                 )
             why = self.byte(s, offset, index, got, where)
             if why is not None:
@@ -236,14 +253,14 @@ class _Native(ends.Renaming):
 
 
 def refined(
-    source: ends.End, want, globals_: tuple[Global, ...], got, types
+    source: ends.End, want, allocations: tuple[Global | Function, ...], got, types
 ) -> tuple[str, bool] | None:
-    """Why the native run's end, its returned values `got` and the globals
-    `globals_` it reports, does not refine koan-ref's end `source`, with the
+    """Why the native run's end, its returned values `got` and the native
+    `allocations`, does not refine koan-ref's end `source`, with the
     values `want`: the reason, and whether it makes the test invalid rather
     than failed. None when it refines. `types` are the result types; only
     pointer values and memory are compared here."""
-    r = _Native(source, globals_)
+    r = _Native(source, allocations)
     try:
         why = r.refined(want, got, types) or r.rest()
     except Unrelated as e:

@@ -167,10 +167,14 @@ def Func.resultsTokens (f : Func d) : List Tok :=
   else .arrow :: [Tok.comma].intercalate ((f.results.zip f.resultAttrsAll).map fun (t, as) =>
     (tyAttr t).tokens ++ as.flatMap Attr.tokens)
 
+/-- The tokens from the symbol of a function through its closing brace. -/
+def Func.tokensFromName (f : Func d) : List Tok :=
+  .sym f.name :: .lparen :: f.paramsTokens ++ .rparen :: f.resultsTokens ++
+    .lbrace :: Block.tokensList f.body.blocks ++ [.rbrace]
+
 /-- The tokens of a function. -/
 def Func.tokens (f : Func d) : List Tok :=
-  .word "func" :: .sym f.name :: .lparen :: f.paramsTokens ++ .rparen :: f.resultsTokens ++
-    .lbrace :: Block.tokensList f.body.blocks ++ [.rbrace]
+  .word "func" :: (if f.linkage = .exported then [.word "export"] else []) ++ f.tokensFromName
 
 /-- The tokens of a dialect set: none when it names no dialect. -/
 def dialectsTokens (ns : List Name) : List Tok :=
@@ -191,7 +195,8 @@ def DialectItem.tokens (i : DialectItem d) : List Tok :=
 
 /-- The tokens of an external declaration: the kind `extern`, then those
 of a function's header, and an empty body. -/
-def Extern.tokens (e : Extern d) : List Tok := .word "extern" :: e.func.tokens.tail
+def Extern.tokens (e : Extern d) : List Tok :=
+  .word "extern" :: (if e.nocallback then [.word "nocallback"] else []) ++ e.func.tokensFromName
 
 mutual
 /-- The tokens of an item. -/

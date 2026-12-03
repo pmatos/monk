@@ -149,7 +149,7 @@ and two different valid modules never print the same text. The next block
 shows that every dialect whose text is lawful meets it.
 :::
 
-:::readable Koan.Extern.func_allBlocks Koan.Extern.func_defs Koan.Extern.Valid.wellFormed (pin := Koan.Extern.Valid) (pin := Koan.Extern.func) (fingerprint := "10384974063578103241")
+:::readable Koan.Extern.func_allBlocks Koan.Extern.func_defs Koan.Extern.Valid.wellFormed (pin := Koan.Extern.Valid) (pin := Koan.Extern.func) (fingerprint := "15822210056820799355")
 *Theorems: a valid external declaration is well formed.* The function
 whose header an external declaration writes has no blocks, and defines its
 parameters alone. So for every dialect whose text is

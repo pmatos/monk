@@ -98,7 +98,7 @@ class Tests(unittest.TestCase):
 
     def test_a_signature_keeps_its_types_and_skips_its_markers(self):
         f = read(
-            "func @f(%c: i8 sext, %n: i32) -> i8 zext, i1 {\n^e:\n  ret %c @0\n}\n\n"
+            "func export @f(%c: i8 sext, %n: i32) -> i8 zext, i1 {\n^e:\n  ret %c @0\n}\n\n"
             "func @g(...) {\n^e:\n  ret @0\n}\n\nlocs {\n}\n"
         )
         self.assertEqual(
@@ -161,7 +161,7 @@ class Tests(unittest.TestCase):
     def test_an_external_declaration_is_skipped(self):
         text = (
             "extern @printf(%fmt: ptr, %c: i8 sext, ...) -> i32 zext {\n}\n\n"
-            "extern @va(...) {\n}\n\n"
+            "extern nocallback @va(...) {\n}\n\n"
             "module @dev() {\n  extern @g() -> i1, i8 sext {\n  }\n\n}\n\n"
             "func @f(%p: ptr) {\n^e:\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
         )

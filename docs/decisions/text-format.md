@@ -185,6 +185,10 @@ data layout without text.
 
 ## Signatures
 
+The human ruled on 2026-11-10 that functions default to internal linkage
+(#61, ADR-2026-11-09-1540). `func @f` uses that default. An exported
+definition puts `export` before its symbol, as in `func export @f`.
+
 A parameter or a result of a `func` carries attributes after its type, each
 after a space, and the parameters may end in `...`, after a comma when a
 parameter comes before: `func @f(%c: i8 sext, %n: i32) -> i8 zext {`,
@@ -211,6 +215,9 @@ every item's are, and each is named once, which decoding checks as it does
 a function's. An `extern` whose body is not empty does not decode. It is
 valid when its types are, each marker is one its type allows, and its
 types name memories that the data layout declares; it may end in `...`.
+A declaration may put `nocallback` directly before the symbol, as in
+`extern nocallback @abs(%n: i32) -> i32`. The unmarked form permits the
+external code to call back into monk (ADR-2026-11-09-1540).
 A `call` that names one does not validate until the run has a rule for an
 external call (#51). Rejected: a body of no blocks on a `func`, which
 would make a declaration and a function with no blocks one text.

@@ -120,8 +120,9 @@ helpers (`lower/globals.rs`, #49 stage 3). A `const` global goes to
 writable global whose initializer gives only zero units to `.bss`; any
 other to `.data`. Each is aligned with `.balign` to its alignment, marked
 `.type @object` with its `.size`, and is `.globl` when it is `export`, a
-local symbol otherwise. Its initializer's units are bytes, an `addr(@g, K)`
-piece is the relocation `.quad g+K`, whose addend wraps at 64 bits as
+local symbol otherwise. Its initializer's units are bytes. An `addr(@s, K)`
+piece emits the relocation `.quad s+K` for a global or function of its
+own table. Its addend wraps at 64 bits as
 `ptradd`'s offset does, and the units past the initializer are zeros, as
 the human ruled on 2026-11-20 (#49 Q1). Each process runs one function,
 so each run starts with the initial units. The executable is not

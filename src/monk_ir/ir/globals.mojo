@@ -20,20 +20,20 @@ from monk_ir.ir.attr import APP, INT, SYM, Attr
 from monk_ir.ir.int import Integer
 
 comptime INTERNAL = 0
-"""The default linkage: only the module sees the global."""
+"""The default linkage: the item has a module-local symbol."""
 comptime EXPORTED = 1
-"""The linkage written `export`: code that monk did not compile sees the
-global too."""
+"""The linkage written `export`: code that monk did not compile can access the item
+by name."""
 
 
 @fieldwise_init
 struct AddrPiece(Copyable, Equatable, Movable):
-    """The address of a global, plus a number of units."""
+    """A global or defined function's address in this table, plus an offset."""
 
     var sym: String
-    """The global's symbol, without `@`."""
+    """The target's symbol, without `@`."""
     var offset: UInt64
-    """The units after the global's start."""
+    """The offset from the target's start, in units of its memory."""
 
 
 __union InitPiece(Copyable, Equatable, Movable):
@@ -44,7 +44,7 @@ __union InitPiece(Copyable, Equatable, Movable):
     case zeros(UInt64)
     """This many zero units."""
     case addr(AddrPiece)
-    """The address of a global plus some units."""
+    """An address and offset naming a global or defined function."""
 
 
 @fieldwise_init

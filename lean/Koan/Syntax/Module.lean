@@ -234,7 +234,8 @@ order, and `resultAttrs` those of each result, each list leaving out the
 empty lists at its end, so a function with none holds `[]` (`padAttrs`,
 `trimAttrs`). `variadic` says that the parameters end in `...`: the text
 can write it, and validation rejects it, since defining a variadic function
-stays out of M1 (ADR-2026-11-09-1548).
+stays out of M1 (ADR-2026-11-09-1548). Linkage is internal by default.
+An exported function can be called from outside by its symbol (#48).
 -/
 structure Func (d : Dialect) where
   name : Name
@@ -244,6 +245,7 @@ structure Func (d : Dialect) where
   paramAttrs : List (List Attr) := []
   resultAttrs : List (List Attr) := []
   variadic : Bool := false
+  linkage : Linkage := .internal
 
 /--
 An item of a kind that a dialect registers (ADR-2026-11-09-1543): what the
@@ -280,6 +282,8 @@ structure Extern (d : Dialect) where
   paramAttrs : List (List Attr) := []
   resultAttrs : List (List Attr) := []
   variadic : Bool := false
+  /-- The external callee promises to make no callback. -/
+  nocallback : Bool := false
 
 /-- Whether fixed parameter types and results admit this call. A variadic
 declaration accepts further operands after its fixed parameter list. -/

@@ -161,15 +161,22 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
       simp [Aggregate.item, DialectItem.types] at h) p
   | .global g, _, p => DialectItem.reads (g.item (d := d)) (fun _ h => by
       simp [Global.item, DialectItem.types] at h) p
-  | .extern e, ht, p => Func.readsAs "extern" e.func ht p
+  | .extern e, ht, p => by
+    cases h : e.nocallback with
+    | false =>
+      simpa [Item.kind, Item.tree, Item.tokens, Extern.tree, Extern.tokens, h] using
+        Func.readsAs "extern" e.func ht p none (by simp)
+    | true =>
+      simpa [Item.kind, Item.tree, Item.tokens, Extern.tree, Extern.tokens, h] using
+        Func.readsAs "extern" e.func ht p (some "nocallback") (by simp [itemModifier])
   | .module name ds is, ht, p => by
     have his := Item.readsList false is ht
     rintro ts rest h -
     simp only [Item.tokens, List.tail_cons, List.cons_append, List.append_assoc] at h
     take_tok h
     take_tok h
-    rw [readItem.eq_1]
-    simp only [expect_cons, ok_bind]
+    rw [readItem.eq_def]
+    simp only [readItemName, After.next, After.here, expect_cons, ok_bind]
     -- No parameters, since `)` follows the `(`.
     refine bind_reads (fun v => v.1 = ([], none) ∧ v.2.1.map (·.tok) = .rparen :: .lbrace ::
       (dialectsTokens ds ++ (Item.tokensList is ++ .rbrace :: rest))) ?_ ?_

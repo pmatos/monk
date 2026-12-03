@@ -123,8 +123,9 @@ theorem RunItems.start_nil (d : Dialect) [DialectEffects d] (lay : N → MemLayo
 
 omit [DecidableEq N] in
 /-- A global starts with as many units as its size. -/
-theorem Global.start_units_length (l : DataLayout) (gs : List Global) (g : Global) (u : Nat) :
-    ((g.start l gs).units u).length = g.size := by
+theorem Global.start_units_length (l : DataLayout) (addrOf : Name → Option (Nat × AllocId))
+    (g : Global) (u : Nat) :
+    ((g.start l addrOf).units u).length = g.size := by
   simp only [Global.start, List.length_append, List.length_take, List.length_replicate]
   omega
 

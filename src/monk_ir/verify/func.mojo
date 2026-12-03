@@ -18,6 +18,7 @@ from std.collections import Dict, Set
 
 from monk_ir.ir.attr import Type
 from monk_ir.ir.body import BLOCK, Block, Body
+from monk_ir.ir.globals import EXPORTED, INTERNAL
 from monk_ir.ir.module import Func, attrs_trimmed
 from monk_ir.ir.names import is_name
 from monk_ir.registry.errors import rust_debug
@@ -207,6 +208,8 @@ def check_signature(f: Func, reg: Registry, mut out: List[Diagnostic]):
     parameters do not end in `...`, it holds their attributes and its
     results' as the text reads them, and the dialect of each parameter's or
     result's type allows its attributes."""
+    if f.linkage != INTERNAL and f.linkage != EXPORTED:
+        out.append(Diagnostic.at_func(f.name, "unknown function linkage"))
     if f.variadic:
         out.append(
             Diagnostic.at_func(

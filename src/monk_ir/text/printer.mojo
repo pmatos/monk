@@ -173,13 +173,11 @@ def write_signature(
             write_attrs(out, result_attrs[i])
 
 
-def write_func(mut out: String, f: Func, n: Int):
-    """A function at indentation `n`: an item of kind `func`
-    (`Func.print`). Its header, labels and `}` are at `n`, its ops two
-    spaces deeper."""
+def write_func_header(mut out: String, f: Func, n: Int):
+    """The function's signature, with its linkage before the symbol."""
     write_signature(
         out,
-        "func",
+        "func export" if f.linkage == EXPORTED else "func",
         f.name,
         f.params,
         f.param_attrs,
@@ -188,6 +186,13 @@ def write_func(mut out: String, f: Func, n: Int):
         f.result_attrs,
         n,
     )
+
+
+def write_func(mut out: String, f: Func, n: Int):
+    """A function at indentation `n`: an item of kind `func`
+    (`Func.print`). Its header, labels and `}` are at `n`, its ops two
+    spaces deeper."""
+    write_func_header(out, f, n)
     out += " {\n"
     for b in range(len(f.body.blocks)):
         write_part(out, f.body, Part(BLOCK, ROOT, b, 0), n)
@@ -200,7 +205,7 @@ def write_extern(mut out: String, e: Extern, n: Int):
     (`Extern.print`)."""
     write_signature(
         out,
-        "extern",
+        "extern nocallback" if e.nocallback else "extern",
         e.name,
         e.params,
         e.param_attrs,

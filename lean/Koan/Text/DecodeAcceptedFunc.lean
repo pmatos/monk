@@ -59,15 +59,15 @@ theorem decodeFunc_wellFormed {name : String} {params : List SDef}
   obtain ⟨k₁, n₁⟩ := define_holds e₂ e₄ Scope.holds_empty (by simp)
   obtain ⟨k₂, n₂⟩ := SBlock.adds sbs e₃ e₅ k₁ n₁
   simp only [List.nil_append] at k₂ n₂
-  have hperm := Func.scopeDefs_perm (d := d) ⟨name, ps, rs, ⟨none, bs⟩, [], [], false⟩
+  have hperm := Func.scopeDefs_perm (d := d) ⟨name, ps, rs, ⟨none, bs⟩, [], [], false, .internal⟩
   have hnd := (hperm.map (·.1)).nodup_iff.mp n₂
-  have hsc : ∀ x, sc[x]? = Func.typeOf ⟨name, ps, rs, ⟨none, bs⟩, [], [], false⟩ x :=
+  have hsc : ∀ x, sc[x]? = Func.typeOf ⟨name, ps, rs, ⟨none, bs⟩, [], [], false, .internal⟩ x :=
     fun x => Option.ext fun t => by
     rw [k₂ x t, Func.typeOf, find?_fst_eq_some hnd]
     simpa [Func.blocks] using hperm.mem_iff (a := (x, t))
   have hbs := SBlock.decodesTo sc name sbs hb bs e₅
   have hps := mapM_decodeDef_writable e₄ hp
-  have hdefs : ∀ y ∈ Func.defs (d := d) ⟨name, ps, rs, ⟨none, bs⟩, [], [], false⟩,
+  have hdefs : ∀ y ∈ Func.defs (d := d) ⟨name, ps, rs, ⟨none, bs⟩, [], [], false, .internal⟩,
       WritableDef y := by
     intro y hy
     simp only [Func.defs, Func.allBlocks, Func.blocks, List.mem_append, List.mem_flatMap,
@@ -126,9 +126,9 @@ omit [DialectValidation d] [LawfulDialectText d] in
 parameters and results that have the form a function holds and can be
 written, and with its parameters ending in `...` or not. -/
 theorem Func.WellFormed.withAttrs {f : Func d} (hf : f.WellFormed) {pa ra : List (List Attr)}
-    {v : Bool} (hpa : AttrsTrimmed f.params.length pa) (hra : AttrsTrimmed f.results.length ra)
+    {v : Bool} {linkage : Linkage} (hpa : AttrsTrimmed f.params.length pa) (hra : AttrsTrimmed f.results.length ra)
     (hw : ∀ as ∈ pa ++ ra, Attr.AllWritable as) :
-    (⟨f.name, f.params, f.results, f.body, pa, ra, v⟩ : Func d).WellFormed :=
+    (⟨f.name, f.params, f.results, f.body, pa, ra, v, linkage⟩ : Func d).WellFormed :=
   ⟨hf.namesUnique, hf.names, hf.labels, hf.types, hf.ops, hf.bodyKind, hf.kinds, hpa, hra, hw⟩
 
 /-- Attributes that can each be written can all be written. -/
@@ -175,8 +175,8 @@ theorem funcResultAttrs_wellFormed {results : List (Attr × TextPos)}
 theorem decodeFuncItem_wellFormed {kindPos : TextPos} {name : String} {params : List SDef}
     {paramAttrs : List (List (Attr × TextPos))} {variadic : Option TextPos}
     {results : List (Attr × TextPos)} {resultAttrs : List (List (Attr × TextPos))}
-    {attrs : List (Attr × TextPos)} {body : SBody} {i : Item d}
-    (h : decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body =
+    {attrs : List (Attr × TextPos)} {body : SBody} {linkage : Linkage} {i : Item d}
+    (h : decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body linkage =
       .ok i)
     (hp : ∀ x ∈ params, x.Writable) (hr : ∀ r ∈ results, r.1.IsType) (hb : body.Writable)
     (hpw : ∀ as ∈ paramAttrs, ∀ a ∈ as, a.1.Writable) (hpl : paramAttrs.length = params.length)
@@ -229,8 +229,8 @@ formed: the function whose header it writes is. -/
 theorem decodeExternItem_wellFormed {kindPos : TextPos} {name : String} {params : List SDef}
     {paramAttrs : List (List (Attr × TextPos))} {variadic : Option TextPos}
     {results : List (Attr × TextPos)} {resultAttrs : List (List (Attr × TextPos))}
-    {attrs : List (Attr × TextPos)} {body : SBody} {i : Item d}
-    (h : decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body =
+    {attrs : List (Attr × TextPos)} {nocallback : Bool} {body : SBody} {i : Item d}
+    (h : decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs nocallback body =
       .ok i)
     (hp : ∀ x ∈ params, x.Writable) (hr : ∀ r ∈ results, r.1.IsType)
     (hpw : ∀ as ∈ paramAttrs, ∀ a ∈ as, a.1.Writable) (hpl : paramAttrs.length = params.length)
@@ -247,7 +247,7 @@ theorem decodeExternItem_wellFormed {kindPos : TextPos} {name : String} {params 
     obtain ⟨lp, lr⟩ := decodeFunc_lengths e₃
     obtain ⟨tr, wr⟩ := funcResultAttrs_wellFormed (externResultAttrs_eq_ok.mp e₁) hrl hrw ha
     have tp := trimAttrs_trimmed (paramAttrs.map fun as => as.map (·.1))
-    have hw := hf'.withAttrs (v := variadic.isSome) (by simpa [lp, hpl] using tp) (lr ▸ tr)
+    have hw := hf'.withAttrs (v := variadic.isSome) (linkage := .internal) (by simpa [lp, hpl] using tp) (lr ▸ tr)
       fun as has => by
         rcases List.mem_append.mp has with has | has
         · obtain ⟨xs, hxs, rfl⟩ := List.mem_map.mp (mem_of_mem_trimAttrs has)

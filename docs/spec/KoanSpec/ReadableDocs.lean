@@ -2,6 +2,7 @@ import KoanSpec.Prelude
 import KoanSpec.Syntax.Dialect
 import KoanSpec.Syntax.Location
 import KoanSpec.Syntax.Module
+import KoanSpec.Syntax.ModuleItems
 import KoanSpec.Syntax.FuncAttrs
 import KoanSpec.Syntax.Layout
 import KoanSpec.Syntax.Global
@@ -169,6 +170,7 @@ import KoanSpec.Core.RoundingText
 import KoanSpec.Core.FloatOpText
 import KoanSpec.Core.FloatTextLaws
 import KoanSpec.Text.Lex
+import KoanSpec.Text.ReadTree
 import KoanSpec.Text.Read
 import KoanSpec.Text.ReadLocs
 import KoanSpec.Text.Decode

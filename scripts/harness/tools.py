@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import ends
 import native_ends
+from native_symbols import Executable
 from refine import FUEL_EXHAUSTED, RETURN, STUCK, UB, Outcome, OutOfStack, Returned
 from sets import BudgetExceeded, Outcomes, Path
 
@@ -285,7 +286,9 @@ def outcomes(ran: Ran, world: bool = False) -> Outcomes | BudgetExceeded | str:
     return Outcomes(choices, tuple(found), complete)
 
 
-def native_values(ran: Ran, memory: bool = False) -> Returned | OutOfStack | str:
+def native_values(
+    ran: Ran, memory: bool = False, executable: Executable | None = None
+) -> Returned | OutOfStack | str:
     """The values that a built executable prints
     (docs/decisions/x86-64-backend-executable.md#running-one-function):
     `{"values":[...]}` and exit status 0, and nothing on standard error; or
@@ -307,7 +310,7 @@ def native_values(ran: Ran, memory: bool = False) -> Returned | OutOfStack | str
     found = read_globals(obj.get("memory")) if memory else ()
     if values is None or found is None or list(obj) != keys or ran.stderr:
         return f"exits with 0 and prints {ran.stdout.strip()} {ran.stderr.strip()}"
-    return Returned(values, found)
+    return Returned(values, found, executable)
 
 
 def read_globals(items) -> tuple[native_ends.Global, ...] | None:
@@ -362,9 +365,9 @@ def verdict(ran: Ran) -> Verdict | str:
 
 
 def build(monk: str, source, exe):
-    """Runs `monk build`: `exe` when it built, or why it did not."""
+    """Runs `monk build` and returns the executable or the reason it failed."""
     why = build_failure(run([monk, "build", "--json", "-o", str(exe), str(source)]))
-    return exe if why is None else f"is not built: monk build gives {why}"
+    return Executable(exe) if why is None else f"is not built: monk build gives {why}"
 
 
 def build_failure(ran: Ran) -> str | None:

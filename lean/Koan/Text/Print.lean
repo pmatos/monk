@@ -143,12 +143,17 @@ def Func.printResults (f : Func d) : String :=
   else " -> " ++ ", ".intercalate ((f.results.zip f.resultAttrsAll).map fun (t, as) =>
     (tyAttr t).print ++ printAttrs as)
 
+/-- The line of a function's header at indentation `n`, through its `{`. -/
+def Func.printHead (n : Nat) (f : Func d) : String :=
+  indent n ++ "func " ++ (if f.linkage = .exported then "export " else "") ++
+    printSymbol f.name ++ "(" ++ f.printParams ++ ")" ++ f.printResults ++
+    " {\n"
+
 /-- A function at indentation `n`, with its line feed: an item of kind
 `func`. Its header, its labels and its `}` are at `n`, and its ops two
 spaces deeper. -/
 def Func.print (n : Nat) (f : Func d) : String :=
-  indent n ++ "func " ++ printSymbol f.name ++ "(" ++ f.printParams ++ ")" ++ f.printResults ++
-    " {\n" ++ Block.printList n f.body.blocks ++ indent n ++ "}\n"
+  f.printHead n ++ Block.printList n f.body.blocks ++ indent n ++ "}\n"
 
 /-- A dialect set at indentation `n`, `dialects a, b`, then an empty line,
 or nothing when it names no dialect. -/
@@ -174,8 +179,8 @@ def DialectItem.print (n : Nat) (i : DialectItem d) : String :=
 of kind `extern`, whose header is written as a function's, then its empty
 body, whose `}` is on the next line, at `n`. -/
 def Extern.print (n : Nat) (e : Extern d) : String :=
-  indent n ++ "extern " ++ printSymbol e.name ++ "(" ++ e.func.printParams ++ ")" ++
-    e.func.printResults ++ " {\n" ++ indent n ++ "}\n"
+  indent n ++ "extern " ++ (if e.nocallback then "nocallback " else "") ++ printSymbol e.name ++
+    "(" ++ e.func.printParams ++ ")" ++ e.func.printResults ++ " {\n" ++ indent n ++ "}\n"
 
 mutual
 /-- An item at indentation `n`, with its line feed. A nested module is an

@@ -228,9 +228,10 @@ theorem tokens (hf : f.WellFormed) : ∀ t ∈ f.tokens, t.Writable := by
     rcases mem_padAttrs ha with ha | rfl
     · exact hf.attrs a (hs a ha)
     · trivial
-  simp only [Func.tokens]
+  simp only [Func.tokens, Func.tokensFromName]
   split_writable
   · decide
+  · cases f.linkage <;> simp <;> decide
   · exact f.paramsTokens_writable (fun x hx => hf.def_tokens (List.mem_append_left _ hx))
       (hattrs fun a ha => List.mem_append_left _ ha)
   · exact f.resultsTokens_writable (fun t ht => (hf.types t (List.mem_append_left _ ht)).1)
@@ -337,12 +338,12 @@ theorem Item.WellFormed.tokens : ∀ {i : Item d}, i.WellFormed → ∀ t ∈ i.
   | .dialect _, h => DialectItem.WellFormed.tokens h
   | .aggregate _, h => Aggregate.WellFormed.tokens h
   | .global g, _ => Global.tokens_writable g
-  | .extern _, h => fun t ht => by
-    simp only [Item.tokens, Extern.tokens, List.mem_cons] at ht
-    rcases ht with rfl | ht
-    · show isWord "extern" = true
-      decide
-    · exact Func.WellFormed.tokens h t (List.mem_of_mem_tail ht)
+  | .extern e, h => by
+    simp only [Item.tokens, Extern.tokens]
+    split_writable
+    · decide
+    · cases e.nocallback <;> simp <;> decide
+    · exact fun t ht => Func.WellFormed.tokens h t (by simp [Func.tokens, ht])
   | .module _ _ is, h => by
     have his := Item.WellFormed.tokensList (is := is) h.2
     simp only [Item.tokens]

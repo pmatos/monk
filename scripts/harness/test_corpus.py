@@ -285,7 +285,7 @@ class ResultTypes(unittest.TestCase):
     TEXT = (
         "func @none() {\n^e:\n  ret @0\n}\n\n"
         + SEVEN
-        + '\nfunc @"a) -> b \\" {"(%x: i8, %y: i16) -> i16, i8, i8 {\n'
+        + '\nfunc export @"a) -> b \\" {"(%x: i8, %y: i16) -> i16, i8, i8 {\n'
         "^e:\n  ret %y, %x, %x @0\n}\n\n"
         "func @t(%x: toy.t(i8, 2)) -> toy.t(i8, 2), i1 {\n^e:\n  ret @0\n}\n"
     )
