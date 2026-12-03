@@ -10,6 +10,7 @@ from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
+from monk_ir.generate import exposure, memops
 from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
     SAFE_FUEL,
@@ -70,7 +71,19 @@ def lowered(t: Type, func: String) -> Bool:
         return func.startswith(FLOAT_PREFIX) and (
             (e == 8 and m == 23) or (e == 11 and m == 52)
         )
-    return func == MEMORY_FUNCTION and t == ptr_type(0)
+    return (
+        func == MEMORY_FUNCTION
+        or func == memops.FUNCTION
+        or func == exposure.FUNCTION
+    ) and t == ptr_type(0)
+
+
+def stated_memory(r: Run) -> Bool:
+    """Whether `r` runs a memory function that has a run whose results
+    the generator states and one built to stay defined."""
+    return r.func == print_symbol(
+        String(memops.FUNCTION)
+    ) or r.func == print_symbol(String(exposure.FUNCTION))
 
 
 def test_every_program_exercises_integer_and_pointer_stack_slots() raises:
@@ -292,6 +305,8 @@ def test_every_program_has_a_function_built_to_stay_defined() raises:
                 String("@", SAFE_PREFIX)
             ) or r.func.startswith(String('@"', SAFE_PREFIX))
             safe = safe or r.func == print_symbol(String(MEMORY_FUNCTION))
+            if stated_memory(r):
+                safe = not Bool(r.expect)
             assert_equal(r.defined, safe, String("seed ", seed, ": ", r.func))
             if safe:
                 assert_equal(
@@ -410,7 +425,7 @@ def test_every_kind_of_ub_is_planted_beside_a_near_miss() raises:
                     )
                 )
         for r in p.runs:
-            if r.expect:
+            if r.expect and not stated_memory(r):
                 match r.expect.value():
                     case .values(v):
                         near_misses += 1
