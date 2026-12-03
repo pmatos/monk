@@ -157,7 +157,7 @@ local macro "func_wellFormed" : tactic => `(tactic| exact {
 /-! # A function with no blocks -/
 
 /-- `@e`, whose body has no blocks. -/
-def emptyFn : Func CoreDialect := ⟨"e", [], [], ⟨none, []⟩, [], [], false⟩
+def emptyFn : Func CoreDialect := ⟨"e", [], [], ⟨none, []⟩, [], [], false, .internal⟩
 
 /-- The module of `@e`. -/
 def emptyModule : Module CoreDialect := ⟨[], [], [.func emptyFn], [(0, .unknown)]⟩
@@ -238,7 +238,7 @@ theorem coreToy_printThenParse : PrintThenParse (d := CoreToy) Koan.parse := pri
 terminator, since the toy dialect has none. -/
 def toyFn : Func ToyDialect :=
   ⟨"m", [("a", .inl (i 8))], [.inl (i 8)],
-    ⟨none, [⟨"entry", [], [⟨[("k", .inl (i 8))], .mask 8 3, ["a"], [], [], 0⟩]⟩]⟩, [], [], false⟩
+    ⟨none, [⟨"entry", [], [⟨[("k", .inl (i 8))], .mask 8 3, ["a"], [], [], 0⟩]⟩]⟩, [], [], false, .internal⟩
 
 /-- The module of `@m`. -/
 def toyModule : Module ToyDialect := ⟨[], [], [.func toyFn], [(0, .unknown)]⟩
@@ -272,7 +272,7 @@ def mixedFn : Func CoreToy :=
   ⟨"f", [("a", .inl (i 8))], [.inl (i 8), .inl (i 8)], ⟨none, [⟨"entry", [], [
     ⟨[("m", .inl (i 8))], .inr (.mask 8 3), ["a"], [], [], 1⟩,
     ⟨[("s", .inl (i 8))], .inl (.add 8 {}), ["m", "a"], [], [], 0⟩,
-    ⟨[], .inl (.ret [i 8, i 8]), ["m", "s"], [], [], 0⟩]⟩]⟩, [], [], false⟩
+    ⟨[], .inl (.ret [i 8, i 8]), ["m", "s"], [], [], 0⟩]⟩]⟩, [], [], false, .internal⟩
 
 /-- The mixed module, as abstract syntax. -/
 def mixedModule : Module CoreToy := ⟨["toy"], [], [.func mixedFn], [(0, .unknown), (1, .name "mask")]⟩

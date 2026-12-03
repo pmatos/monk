@@ -1,12 +1,14 @@
-"""The two assembly files of a module: the port of funk's `lib.rs`'s
+"""The assembly of a module and its executable: the port of funk's `lib.rs`'s
 `Program` and `compile`, and of `object_path`.
 
-`compile` lowers a valid module to two assembly files in GNU `as`'s
+`compile` lowers a valid module to assembly in GNU `as`'s
 AT&T syntax (`docs/decisions/x86-64-backend.md#assembly-and-linking`).
-The module's file holds one function per koan function, each a global
-symbol that follows the System V AMD64 calling convention
-(ADR-2026-10-30-1232), so C code can link to it, and the runtime helper of
-each op that calls one, under local symbols. The entry file holds the
+The module's file holds one function per koan function, following the
+System V AMD64 calling convention (ADR-2026-10-30-1232), with global
+symbols for exported functions, and the runtime helper of
+each op that calls one, under local symbols. An executable-only copy of
+the module adds bindings so the entry wrappers can run private functions.
+The entry file holds the
 entry point of an executable that runs one function from the command line
 and prints its results
 (`docs/decisions/x86-64-backend-executable.md#running-one-function`), on
@@ -29,7 +31,6 @@ from monk_x86_64.entry.entry import generate
 from monk_x86_64.lower import module as lower
 
 
-@fieldwise_init
 struct Program(Copyable, Equatable, Movable):
     """The assembly of a module: the module's functions, and the entry point
     of an executable that runs them."""
@@ -39,14 +40,27 @@ struct Program(Copyable, Equatable, Movable):
     var entry: String
     """The runtime, a wrapper for each function and the table of
     functions."""
+    var entry_bindings: String
+    """Executable-only aliases for local functions named by the entry wrappers."""
+
+    def __init__(
+        out self,
+        var module: String,
+        var entry: String,
+        var entry_bindings: String = "",
+    ):
+        self.module = module^
+        self.entry = entry^
+        self.entry_bindings = entry_bindings^
 
 
 def compile(m: Module) raises List[Diagnostic] -> Program:
     """Lowers `m`, which must be valid, or raises every part of it that the
     backend cannot lower."""
     var lowered = lower.module(m)
-    var entry = generate(m, lowered.needs)
-    return Program(lowered.text.copy(), entry^)
+    var bindings = String()
+    var entry = generate(m, lowered.needs, bindings)
+    return Program(lowered.text.copy(), entry^, bindings^)
 
 
 def object_path(exe: Path) -> Path:

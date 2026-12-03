@@ -20,10 +20,10 @@ from monk_ir.ir.attr import APP, INT, SYM, Attr
 from monk_ir.ir.int import Integer
 
 comptime INTERNAL = 0
-"""The default linkage: only the module sees the global."""
+"""The default linkage: the item has a module-local symbol."""
 comptime EXPORTED = 1
-"""The linkage written `export`: code that monk did not compile sees the
-global too."""
+"""The linkage written `export`: code that monk did not compile can access the item
+by name."""
 
 
 @fieldwise_init

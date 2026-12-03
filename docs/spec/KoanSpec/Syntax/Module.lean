@@ -17,7 +17,7 @@ the Lean changes under it.
 
 #doc (Manual) "Modules, functions, blocks and ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1763512584219231002")
+:::moduleDocs (fingerprint := "11091446030577358129")
 :::
 
 :::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "9540653079869183190")
@@ -220,21 +220,25 @@ among other rules, every block holds at least one op, and its last op, and
 only that one, is a terminator.
 :::
 
-:::readable Koan.Func (pin := Koan.Func.Valid) (pin := Koan.Func.print) (fingerprint := "7242860060757096779")
+:::readable Koan.Func (pin := Koan.Func.Valid) (pin := Koan.Func.print) (fingerprint := "17695872454344198544")
 *Definition: a function.* A function is a symbol, typed parameters, the
 types of its results, a region, its body, the attributes of its parameters
-and results, and whether its parameters end in `...`:
+and results, whether its parameters end in `...`, and its linkage.
 
 ```grammar Koan.Func
 \mathit{func}
-name,params,results,body,paramAttrs,resultAttrs,variadic \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{body}~\mathit{region}, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b\,\} \end{array}
+name,params,results,body,paramAttrs,resultAttrs,variadic,linkage \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{body}~\mathit{region}, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b, \\ \enspace \mathsf{linkage}~\mathit{linkage}\,\} \end{array}
 ```
 
 $`s` is the function's symbol, any string. $`\mathsf{params}` are its
 parameters, and $`\mathsf{results}` the types of what it returns: any
 number of them, none included (ADR-2026-10-29-2008). In text, a function is
 written `func @s(%x: t, …) -> t, … { … }`, with its blocks between the
-braces, and with no arrow when it returns nothing. Its body is a region of
+braces, and with no arrow when it returns nothing. This spelling gives the
+function internal linkage. `func export @s` makes its symbol visible to
+external code, so the world can call it without first receiving its address
+(ADR-2026-11-09-1540). An internal function may be called back once its address
+has escaped to the world. Its body is a region of
 the core's kind, and its text names no kind: a word after the `{` of an
 item starts the items of its body (ADR-2026-11-10-1530).
 
@@ -270,7 +274,7 @@ then its results.
 :::readable Koan.Extern Koan.Extern.types (pin := Koan.Extern.print) (fingerprint := "17446165168249229381")
 *Definition: an external declaration.* A module names a function that monk
 did not compile by an external declaration (ADR-2026-11-09-1547): a symbol
-and a signature, with no body. It holds what a function's header holds:
+and a signature, with no body. It holds the parameter and result types and their attributes.
 
 ```grammar Koan.Extern
 \mathit{extern}

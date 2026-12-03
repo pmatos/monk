@@ -98,7 +98,7 @@ class Tests(unittest.TestCase):
 
     def test_a_signature_keeps_its_types_and_skips_its_markers(self):
         f = read(
-            "func @f(%c: i8 sext, %n: i32) -> i8 zext, i1 {\n^e:\n  ret %c @0\n}\n\n"
+            "func export @f(%c: i8 sext, %n: i32) -> i8 zext, i1 {\n^e:\n  ret %c @0\n}\n\n"
             "func @g(...) {\n^e:\n  ret @0\n}\n\nlocs {\n}\n"
         )
         self.assertEqual(

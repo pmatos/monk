@@ -169,7 +169,8 @@ def Func.resultsTokens (f : Func d) : List Tok :=
 
 /-- The tokens of a function. -/
 def Func.tokens (f : Func d) : List Tok :=
-  .word "func" :: .sym f.name :: .lparen :: f.paramsTokens ++ .rparen :: f.resultsTokens ++
+  .word "func" :: (if f.linkage = .exported then [.word "export"] else []) ++
+    .sym f.name :: .lparen :: f.paramsTokens ++ .rparen :: f.resultsTokens ++
     .lbrace :: Block.tokensList f.body.blocks ++ [.rbrace]
 
 /-- The tokens of a dialect set: none when it names no dialect. -/

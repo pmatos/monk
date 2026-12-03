@@ -1,7 +1,7 @@
 """A program whose object file references a symbol it does not define links
 with the host's C library, and one that does not stays static
 (`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`). koan
-cannot declare a C function yet (#51), so the program that calls one is
+cannot call a C declaration yet (#51), so the program that calls one is
 the entry point of a compiled module with its function's assembly written
 by hand. The port of funk's `crates/funk-x86-64/tests/libc.rs`.
 """
@@ -122,9 +122,10 @@ def test_a_program_linked_with_the_c_library_reports_its_memory() raises:
 
 def test_a_program_linked_with_the_c_library_reports_its_globals() raises:
     """With globals, the table that the module defines resolves the entry
-    file's weak reference in a dynamically linked program too."""
+    file's weak reference in a dynamically linked program too. The runtime
+    calls libc's fflush even when the module defines its own private fflush."""
     var text = (
-        "global @g() size(2) align(2) units(7, 9) {\n}\n\nfunc @f() -> i32"
+        "global @g() size(2) align(2) units(7, 9) {\n}\n\nfunc @fflush() -> i32"
         " {\n^entry:\n  %c: i32 = const 3 @0\n  ret %c @0\n}\n\nlocs {\n  @0 ="
         " unknown\n}\n"
     )
@@ -133,7 +134,7 @@ def test_a_program_linked_with_the_c_library_reports_its_globals() raises:
     var exe = fresh("memory-globals")
     _ = built_program(program, exe)
     assert_true(holds(exe, LOADER))
-    var out = run(exe, ["--memory", "@f"])
+    var out = run(exe, ["--memory", "@fflush"])
     assert_equal(String(out.status, "|", out.stderr), "0|", out.stdout)
     var prefix = (
         '{"values":["3"],"memory":[{"global":"@g","memory":0,"address":"'

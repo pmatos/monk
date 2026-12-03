@@ -38,7 +38,7 @@ comptime COPIES = (
     "  ret %w @0\n"
     "}\n"
     "\n"
-    "func @copy(%v: i64, %n: i16) -> i64 {\n"
+    "func export @copy(%v: i64, %n: i16) -> i64 {\n"
     "^entry:\n"
     "  %p: ptr = alloca stack i64 2 @0\n"
     "  store nonatomic %v, %p @0\n"
@@ -165,8 +165,8 @@ def globals(object: String) raises -> List[String]:
 def test_funk_s_routines_link_beside_the_c_library_s() raises:
     """A global `memcpy` of the module would interpose on glibc's with no
     link error, so the object file is checked for one: it defines only the
-    module's functions and the hand-written one, and the routines stay
-    local."""
+    exported function and the hand-written one. The other functions and
+    the runtime routines stay local."""
     var program = compile(module())
     program.module += CALLS_LIBC
     var exe = fresh("libc")
@@ -174,7 +174,7 @@ def test_funk_s_routines_link_beside_the_c_library_s() raises:
     assert_true(holds(exe, LOADER))
     var defined = globals(outputs.object)
     sort(defined)
-    var want: List[String] = ["back", "copy", "funk_test_libc", "move", "set"]
+    var want: List[String] = ["copy", "funk_test_libc"]
     assert_equal(defined, want)
     check_runs(exe)
 

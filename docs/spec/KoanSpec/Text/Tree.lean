@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The tree that the grammar reads: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17425885625790771881")
+:::moduleDocs (fingerprint := "4441491453671841375")
 :::
 
 :::readable Koan.TextPos.zero (pin := Koan.TextPos) (fingerprint := "5748794578666475686")
@@ -49,7 +49,7 @@ list is erased element by element. The four definitions call one another,
 as an op may hold regions.
 :::
 
-:::readable Koan.Text.SItem.erase Koan.Text.SBody.erase Koan.Text.SItem.eraseList (pin := Koan.Text.SItem) (pin := Koan.Text.SBody) (fingerprint := "14345145295510790902")
+:::readable Koan.Text.SItem.erase Koan.Text.SBody.erase Koan.Text.SItem.eraseList (pin := Koan.Text.SItem) (pin := Koan.Text.SBody) (fingerprint := "11258022278153948652")
 *Definitions: items and their bodies without positions, at any depth.*
 $`\mathrm{erase}` of an
 {ref "The-koan-specification--Text-format--Reading-the-grammar"}[item as written]
@@ -108,11 +108,11 @@ tree of a list is the tree of each element.
 each at $`p_0`.
 :::
 
-:::readable Koan.Func.tree Koan.moduleBody Koan.DialectItem.tree Koan.Extern.tree Koan.Item.tree Koan.Item.treeList Koan.Item.treeList_eq_map (pin := Koan.Func) (pin := Koan.Item) (pin := Koan.DialectText) (fingerprint := "2006955554096993560")
+:::readable Koan.Func.tree Koan.moduleBody Koan.DialectItem.tree Koan.Extern.tree Koan.Item.tree Koan.Item.treeList Koan.Item.treeList_eq_map (pin := Koan.Func) (pin := Koan.Item) (pin := Koan.DialectText) (fingerprint := "1502786079617282136")
 *Definitions: the tree of a function, and of an item.* The tree of a
 function $`f` is the item of kind `func`, at $`p_0`, with:
 
-* the symbol of $`f`, the trees of its parameters, the tree of the
+* the linkage and symbol of $`f`, the trees of its parameters, the tree of the
   attributes of each parameter, and a `...` at $`p_0` when $`f` is
   variadic;
 * each result type $`t` as $`\mathrm{tyattr}(t)` at $`p_0`, and the tree
@@ -210,12 +210,12 @@ a text format:
 The decoding step goes down a tree with them, one element at a time.
 :::
 
-:::readable Koan.SItem.erase_eq_funcTree (fingerprint := "2309239304911794141")
+:::readable Koan.SItem.erase_eq_funcTree (fingerprint := "16545602356951760550")
 *Theorem: what an item that erases to a function's tree holds.* For every
 dialect with a text format, if an item as written $`s` erases to the tree
 of a function $`f`, then:
 
-* the kind of $`s` is `func`, and its symbol is that of $`f`;
+* the kind of $`s` is `func`, and its linkage and symbol are those of $`f`;
 * its parameters erase to the trees of the parameters of $`f`, and their
   attributes, without positions, are those of each parameter of $`f`;
 * its parameters end in `...` exactly when $`f` is variadic;

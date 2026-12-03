@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "A function read back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6679059177768980686")
+:::moduleDocs (fingerprint := "4581767698464079972")
 :::
 
 :::readable Koan.bind_reads (fingerprint := "11770048284880457070")
@@ -34,11 +34,12 @@ attributes, ending in `...` when $`f` is variadic, as the reader of
 parameters writes them.
 :::
 
-:::readable Koan.Func.readsAs Koan.Func.reads (pin := Koan.Text.readItem) (pin := Koan.Func.tokens) (pin := Koan.Func.types) (pin := Koan.Func.defs) (pin := Koan.Func.allBlocks) (fingerprint := "14773632510896337443")
+:::readable Koan.Func.readsAs Koan.Func.reads (pin := Koan.Text.readItem) (pin := Koan.Func.tokens) (pin := Koan.Func.types) (pin := Koan.Func.defs) (pin := Koan.Func.allBlocks) (fingerprint := "16203621088081379193")
 *Theorems: a function reads back.* For every dialect with a
 {ref "The-koan-specification--Text-format--Grammar"}[text format], every
 function $`f` such that $`\mathrm{tyattr}(t)` is written as a type for
-each type $`t` of $`\mathrm{types}(f)`, every word $`k` and every position
+each type $`t` of $`\mathrm{types}(f)`, every word $`k` (`func` when $`f`
+is exported) and every position
 $`p`, the reader of an item of kind $`k` at $`p`
 {ref "The-koan-specification--Text-format--The-grammar-step"}[reads] the
 {ref "The-koan-specification--Text-format--Lexing-printed-text"}[tokens of $`f`]
@@ -64,7 +65,7 @@ is left for the item, since `{` follows. The tree keeps the attributes of
 each parameter and result, and whether the parameters end in `...`.
 :::
 
-:::readable Koan.head_attrs Koan.DialectItem.reads (pin := Koan.DialectItem.tokens) (pin := Koan.DialectItem.tree) (pin := Koan.DialectItem.types) (fingerprint := "7451232346166346258")
+:::readable Koan.head_attrs Koan.DialectItem.reads (pin := Koan.DialectItem.tokens) (pin := Koan.DialectItem.tree) (pin := Koan.DialectItem.types) (fingerprint := "14281705028618699742")
 *Theorems: an item of a dialect's kind reads back.* The tokens of a list
 of attributes, then `{`, start with a token that starts an attribute, or
 with the `{` when the list is empty. So the reader of an item, after the
