@@ -90,6 +90,10 @@ def traceActJson [Gpu.WorkItem] (a : Gpu.ScriptActs) : String :=
     | .inl (.call callee args seen) => jsonObject [("kind", jsonString "call"), ("callee", jsonString callee),
         ("args", jsonArray (args.map worldValueJson)),
         ("seen", jsonArray (seen.map fun us => jsonArray (us.map (jsonString ∘ worldUnitText))))]
+    | .inl (.volatileLoad mem loc ty) => jsonObject [("kind", jsonString "volatile-load"),
+        ("memory", toString mem), ("location", jsonString (valueText ⟨.ptr mem, loc⟩)), ("type", jsonString (tyText ty))]
+    | .inl (.volatileStore mem loc v) => jsonObject [("kind", jsonString "volatile-store"),
+        ("memory", toString mem), ("location", jsonString (valueText ⟨.ptr mem, loc⟩)), ("value", worldValueJson v)]
     | .inr impossible => impossible.elim
   let answer := match a.answer with
     | .inl (reply, actions) => jsonObject [("values", jsonArray (reply.map worldValueJson)),
