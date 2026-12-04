@@ -165,8 +165,22 @@ owns the wrapper, runtime allowance and rounding, without reconstructing call
 placement or helper use from koan. The graph calculation stays iterative and
 uses saturating arithmetic.
 
-The figure counts nothing for a C function's own frames, only the runtime's
-16 KiB; #51, which adds calls to C, decides what a C callee's stack counts.
+A call to opaque C puts its function and transitive local callers under the
+recursive-run reservation below. Its known minimum counts the caller's
+frame, outgoing stack arguments with padding, and the return address pushed
+by the call. For a call that permits callbacks, which every call to a
+declaration does, it also counts the known
+Koan stack for exported functions and functions whose addresses can escape.
+A nested chain can activate each callback that calls back into C once
+before repeating a target and can end in one terminal callback. The static
+bound adds the known local path for each such re-entering target and the
+largest terminal callback. Repeated re-entry and C's own frames have
+unknown depth.
+An embedding host linking the module object supplies its own stack.
+
+The human chose this minimum on 2026-12-03 in #51. Counting only the
+outgoing path could exhaust a small process limit in a known callback whose
+frame a direct Koan call would have reserved.
 
 An `alloca` that runs at most once per call adds the most it moves `%rsp`,
 its bytes rounded up to 16 and its alignment above 16, to its function's
