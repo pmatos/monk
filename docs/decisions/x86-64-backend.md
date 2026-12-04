@@ -336,9 +336,13 @@ lower `poison` to anything, or fold it away.
 
 Ordinary compilation emits each target load or store once, including the two
 eightbyte moves for an i128. In the scripted test executable two local ELF
-labels bound those instructions. The separate observer receives the function
-and site index, access direction, memory number, scalar type, actual address
-and value bits. A load takes its answer after the physical read. A store
+labels, `__monk_volatile_<f>_<i>_begin` and `_end`, bound those instructions.
+`f` is the function's position in the module's lowering order, and `i`
+is the site's number in the function's local-label counter, which grows in
+emission order and is unique within the function. The separate observer
+receives those two numbers, the access direction, memory number, scalar
+type, actual address and value bits. A load's reply, like every value, may
+hold any bits above its type's width. A load takes its answer after the physical read. A store
 deposits its operand before invoking the observer.
 
 An instrumented alloca registers its logical size, alignment and real
