@@ -7,8 +7,10 @@ Tier: direction; area: process
 
 - A repository ruleset on `main`, versioned in `.github/rulesets/main.json`,
   requires a pull request, blocks force pushes and deletion, requires linear
-  history and requires the `pre-commit` and `PR title` checks to pass. It has
-  no bypass actors: nobody, admins included, pushes to `main` directly. In an
+  history and requires the `pre-commit` and `PR title` checks to pass. Its
+  "Restrict updates" rule lets only its one bypass actor, the Mergify app,
+  update `main`, in `exempt` mode: nobody else, admins included, pushes or
+  merges to `main` directly. In an
   emergency the human edits the ruleset in GitHub settings, then restores it
   from the file.
 - Every pull request merges through the Mergify merge queue, configured in

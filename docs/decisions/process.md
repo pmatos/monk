@@ -138,9 +138,11 @@ Every change reaches `main` as a squash-merged pull request
 `.github/rulesets/main.json`. The human set these rules on 2026-10-28, in pmatos/funk#2.
 
 The ruleset requires a pull request and linear history. It blocks force pushes
-and deletion. It has no bypass actors, so nobody pushes to `main` directly,
-admins included. In an emergency the human edits the ruleset in GitHub settings,
-then restores it from the file.
+and deletion. Its "Restrict updates" rule lets only its one bypass actor, the
+Mergify app, update `main`, in `exempt` mode. So nobody else pushes or merges to
+`main` directly, admins included. The human added this on 2026-12-04. In an
+emergency the human edits the ruleset in GitHub settings, then restores it from
+the file.
 
 The ruleset requires the `pre-commit` and `PR title` checks. Every pull request
 merges through the Mergify merge queue, configured in `.mergify.yml`
