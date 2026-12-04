@@ -18,7 +18,7 @@ harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
-from monk_ir.generate import device
+from monk_ir.generate import device, global_fields
 from monk_ir.generate.device import WorkItem
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
@@ -217,6 +217,7 @@ def program(mut rng: Rng) -> Program:
         )
     )
     module = module^.func(memory^)
+    global_fields.add(rng, module, runs, loc)
     device.add(rng, module, runs, loc)
     return Program(module^, runs^)
 
