@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 291 | 478 | 359 | 226 | 323 | 469 | 260 | 137 |
+| `const` |  | 291 | 478 | 359 | 226 | 323 | 469 | 261 | 137 |
 | `add` |  | 12 | 228 | 33 | 30 | 43 | 228 | 31 | 63 |
 | `add` | `nuw` | 4 | 29 | 6 | 6 | 8 | 29 | 6 | 5 |
 | `add` | `nsw` | 173 | 347 | 211 | 204 | 203 | 319 | 197 | 99 |
@@ -16,7 +16,7 @@ says how to read it.
 | `sub` | `nuw` | 6 | 29 | 6 | 6 | 6 | 29 | 6 | 5 |
 | `sub` | `nsw` | 6 | 29 | 8 | 6 | 17 | 29 | 6 | 5 |
 | `sub` | `nuw nsw` | 6 | 29 | 6 | 6 | 11 | 29 | 6 | 5 |
-| `mul` |  | 9 | 64 | 27 | 22 | 43 | 62 | 35 | 17 |
+| `mul` |  | 9 | 64 | 27 | 22 | 43 | 62 | 36 | 17 |
 | `mul` | `nuw` | 6 | 29 | 13 | 6 | 10 | 29 | 6 | 6 |
 | `mul` | `nsw` | 10 | 35 | 15 | 12 | 14 | 35 | 12 | 6 |
 | `mul` | `nuw nsw` | 8 | 29 | 6 | 6 | 6 | 29 | 6 | 6 |
@@ -203,9 +203,9 @@ says how to read it.
 
 | op | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` | `ptr` | `f16` | `bf16` | `f32` | `f64` | `f128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 81 | 1 |  |  |  |  |  |  |
+| `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 83 | 1 |  |  |  |  |  |  |
 | `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 14 | 7 | 48 | 5 | 2 | 21 | 19 | 4 |
-| `load` | 3 | 3 | 39 | 27 | 88 | 4 | 18 | 5 | 58 | 4 | 5 | 21 | 24 | 3 |
+| `load` | 3 | 3 | 39 | 27 | 88 | 4 | 18 | 5 | 59 | 4 | 5 | 21 | 24 | 3 |
 | `store` | 2 | 2 | 23 | 14 | 68 | 3 | 13 | 2 | 56 | 7 | 3 | 30 | 22 | 5 |
 
 ## Passed and returned values
@@ -216,16 +216,19 @@ says how to read it.
 | `br` | passes values |  | 24 | 81 | 84 | 7 | 10 | 79 | 9 | 7 | 5 | 5 | 7 | 5 | 5 |
 | `cond_br` | a successor passes nothing | 441 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
-| `ret` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2572 | 1583 | 853 | 845 | 1009 | 1609 | 844 | 1083 | 830 | 782 | 709 | 612 | 533 |
-| `ret` | returns several values |  | 56 | 189 | 43 | 29 | 33 | 189 | 52 | 50 | 5 | 6 | 6 | 8 | 5 |
+| `ret` | returns no value | 31 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `ret` | returns one value |  | 2572 | 1583 | 853 | 845 | 1014 | 1609 | 844 | 1083 | 830 | 782 | 709 | 612 | 533 |
+| `ret` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 51 | 6 | 7 | 7 | 9 | 6 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives one result |  | 74 | 92 | 28 | 24 | 26 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
 | `call` | gives several results |  | 41 | 92 | 17 | 11 | 11 | 92 | 25 | 27 | 2 | 3 | 2 | 3 | 2 |
-| `func` | returns no value | 27 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2571 | 1583 | 854 | 845 | 1009 | 1609 | 844 | 1083 | 828 | 780 | 707 | 610 | 531 |
-| `func` | returns several values |  | 56 | 189 | 43 | 29 | 33 | 189 | 52 | 48 | 5 | 6 | 6 | 8 | 5 |
+| `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| `func` | returns no value | 28 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `func` | returns one value |  | 2571 | 1583 | 854 | 845 | 1014 | 1609 | 844 | 1083 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 49 | 6 | 7 | 7 | 9 | 6 |
 
 ## Ops of the gpu dialect in a dimension
 
@@ -260,13 +263,13 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 18 |
+| `globaladdr` | 20 |
 
 ## Addresses of functions
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 14 |
+| `funcaddr` | 29 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -281,4 +284,4 @@ says how to read it.
 | op | `i32` | `i64` |
 | --- | --- | --- |
 | `ptr_expose` | 2 | 10 |
-| `ptr_from_int` | 2 | 9 |
+| `ptr_from_int` | 2 | 10 |

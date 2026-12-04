@@ -102,6 +102,8 @@ import KoanSpec.Core.FloatToInt
 import KoanSpec.Core.Control
 import KoanSpec.Core.Branch
 import KoanSpec.Core.Call
+import KoanSpec.Core.IndirectCallLaws
+import KoanSpec.Core.IndirectCall
 import KoanSpec.Core.Semantics
 import KoanSpec.Core.ArithLaws
 import KoanSpec.Core.WrapLaws
@@ -125,6 +127,7 @@ import KoanSpec.Execution.Morphism
 import KoanSpec.Execution.ChoiceTree
 import KoanSpec.Execution.Modes
 import KoanSpec.Core.MemRules
+import KoanSpec.Core.IndirectCallMemory
 import KoanSpec.Core.TreeRules
 import KoanSpec.Core.Modes
 import KoanSpec.Execution.CallsAt
@@ -165,6 +168,9 @@ import KoanSpec.Text.RoundTrip
 import KoanSpec.Core.TypeTextLaws
 import KoanSpec.Core.FloatOpTextLaws
 import KoanSpec.Core.TextLaws
+import KoanSpec.Core.TextAttrLaws
+import KoanSpec.Core.IndirectCallTextLaws
+import KoanSpec.Core.IndirectCallText
 import KoanSpec.Core.FloatText
 import KoanSpec.Core.RoundingText
 import KoanSpec.Core.FloatOpText

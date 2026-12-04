@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Core ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12254749495742731318")
+:::moduleDocs (fingerprint := "17993679204139155653")
 :::
 
-:::readable Koan.Core.Op (fingerprint := "12254749495742731318")
+:::readable Koan.Core.Op (fingerprint := "17993679204139155653")
 *Ops.* An op of the core dialect carries the width $`N` of the integers it
 works on, or the format $`\mathsf{float}\langle e,m \rangle` of the floats
 it works on, so the types of its operands and results follow from it.
@@ -462,13 +462,12 @@ unreachable \mathsf{unreachable}
 \mathit{op}
 -    \dots
 call \mathsf{call}~f : t^* \to r^*
+callIndirect \mathsf{call\_indirect} : t^* \to r^*
 ```
 
-* $`\mathsf{call}~f : t^* \to r^*` calls the function with symbol $`f`,
-  passing operands of the types $`t^*` and receiving results of the types
-  $`r^*`, any number of each. Poison passes through both ways: a poison
-  operand is a poison argument, and a poison that the callee returns is a
-  poison result. A function may call itself.
+A direct call names the function. An indirect call takes a function
+pointer followed by the arguments and checks the selected signature.
+The call rules describe argument passing, results and UB.
 
 *Validation.* The grammar allows ops that no program may hold: the
 {ref "The-koan-specification--Validation--Core-rules"}[core rules] of
