@@ -170,5 +170,27 @@ def test_store_writes_its_memory_and_may_be_ub() raises:
         assert_equal(store_access().effects(op), want)
 
 
+def test_volatile_store_requires_an_observable_effect() raises:
+    var attrs: List[Attr] = [
+        Attr.word("nonatomic"),
+        Attr.word("volatile"),
+        align(4),
+    ]
+    for ty in [int_type(32), ptr_type(1), float_type(8, 23)]:
+        var op = types(attrs, [ty.copy(), ptr_type(2)], List[Type]())
+        _ = store_access().decode(op)
+        var want = effects(MemSet.these(["2"]))
+        want.observable = True
+        assert_equal(store_access().effects(op), want)
+        assert_true(
+            check_error(
+                store_access(),
+                [Attr.word("acquire"), Attr.word("volatile")],
+                op.operands,
+                op.results,
+            )
+        )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

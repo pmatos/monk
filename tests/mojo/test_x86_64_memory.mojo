@@ -75,6 +75,31 @@ def test_an_i128_moves_as_two_eightbytes_and_a_pointer_as_one() raises:
         assert_true(line in asm, String(line, "\n", asm))
 
 
+def test_volatile_accesses_emit_each_ordinary_move_once() raises:
+    var source = String(
+        "func @f(%v: i128, %b: i8, %p: ptr) -> i128, i8 {\n^entry:\n",
+        "  store nonatomic volatile %v, %p @0\n",
+        "  %w: i128 = load nonatomic volatile %p @0\n",
+        "  store nonatomic volatile %b, %p @0\n",
+        "  %x: i8 = load nonatomic volatile %p @0\n  ret %w, %x @0\n}",
+    )
+    var asm = body(source)
+    # The source comments retain the attribute; the machine instructions match.
+    assert_equal(
+        asm.replace("nonatomic volatile", "nonatomic"),
+        body(source.replace("nonatomic volatile", "nonatomic")),
+    )
+    for line in [
+        "\tmovq\t%rax, (%rcx)\n",
+        "\tmovq\t%rdx, 8(%rcx)\n",
+        "\tmovq\t(%rcx), %rax\n",
+        "\tmovq\t8(%rcx), %rdx\n",
+        "\tmovb\t%al, (%rcx)\n",
+        "\tmovzbl\t(%rcx), %eax\n",
+    ]:
+        assert_equal(matches(asm, line), 1, line)
+
+
 def test_an_f32_or_f64_moves_through_xmm0_with_sse_moves() raises:
     var asm = body(
         String(
