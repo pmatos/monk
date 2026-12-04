@@ -46,7 +46,7 @@ divisor, and propagate a poison dividend, but for one case: `sdiv` and
 allows both kinds of UB, because a defined value in place of the poison
 would be UB too: a zero divisor, or a dividend that is the signed minimum.
 
-Eight ops are exceptions, each with its own rule:
+Nine ops are exceptions, each with its own rule:
 
 * `ptrExpose`: a poison pointer is immediate UB. It cannot propagate
   poison: exposing a defined pointer may give its allocation an address,
@@ -58,6 +58,8 @@ Eight ops are exceptions, each with its own rule:
   matter, and the one chosen is given as it is.
 * `freeze`: poison gives an arbitrary but fixed value.
 * `cond_br`: a poison condition is immediate UB.
+* `callIndirect`: a poison callee pointer is immediate UB, and its other
+  operands pass on to the callee as they are, as `call`'s do.
 * `br`, `ret` and `call` pass values on as they are, poison included: to
   block arguments, to the caller, or to the callee and back.
 * `unreachable` has no operands, and reaching it is immediate UB.
@@ -108,7 +110,7 @@ def Op.poisonClass : Op → PoisonClass
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. | .fptosi .. | .fptoui .. | .alloca .. | .load .. | .store ..
   | .loadPtr .. | .storePtr .. | .loadFloat .. | .storeFloat .. | .memCopy .. | .memSet ..
   | .ptrFromInt .. => .propagates
-  | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. => .exception
+  | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. | .callIndirect .. => .exception
 
 /-- A core value is poison when it is the poison of its type: `iN`, a
 float type or a pointer type. -/
@@ -130,8 +132,8 @@ instance : TyPoison Core.Ty := ⟨Core.Ty.IsPoison⟩
 
 -- The exceptions among one instance of every core op.
 #guard (Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name ==
-  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "ptr_expose", "ptr_expose",
-  "ptr_expose"]
+  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "call_indirect", "ptr_expose",
+  "ptr_expose", "ptr_expose"]
 
 /-- A poison core value is refined by every value of its type. -/
 theorem Core.Ty.poison_isRefinedBy :

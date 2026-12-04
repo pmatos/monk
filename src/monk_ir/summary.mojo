@@ -34,7 +34,7 @@ from monk_ir.ir.attr import Type
 from monk_ir.ir.body import Op
 from monk_ir.ir.module import Func, Item
 from monk_ir.registry.registry import Registry
-from monk_ir.registry.spec import OpTypes
+from monk_ir.registry.spec import OpShape, OpTypes
 from monk_ir.verify.func import all_blocks
 
 
@@ -85,13 +85,15 @@ def op_info(reg: Registry, types: Dict[String, Type], op: Op) -> OpInfo:
         results.append(d.ty.copy())
     ref s = spec.value()
     var ty = OpTypes(op.attrs.copy(), operands^, results^)
-    var terminator: Bool
+    var shape: OpShape
     try:
-        terminator = s.decode(s.name, ty).terminator
+        shape = s.decode(s.name, ty)
     except:
         return OpInfo(Effects.all(), None)
     var callee: Optional[String] = None
-    if not terminator:
+    if shape.picks_callee:
+        return OpInfo(Effects.all().caller_view(), None)
+    if not shape.terminator:
         callee = s.callee(s.name, ty)
     return OpInfo(s.effects(s.name, ty), callee^)
 

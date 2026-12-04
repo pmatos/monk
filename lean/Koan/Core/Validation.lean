@@ -22,6 +22,9 @@ memory of `funcAddr` (#48), the
 units and alignment of a field of an aggregate's layout
 (ADR-2026-11-16-1546), and the extension markers that a parameter or a
 result may carry (ADR-2026-11-09-1547).
+An indirect call names its parameter and result types at the site. Its
+leading operand is a pointer in memory zero. Target lookup and the check
+against that function's signature occur when the call executes.
 The general rules of the previous sections already
 check every op's operand and result types against its signature, so these
 are all the rules of the core dialect. It has no rule over a whole function.
