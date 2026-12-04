@@ -1,14 +1,16 @@
 """Checks of the programs that the differential harness runs (pmatos/funk#165): the
 port of funk's `crates/funk-ir/tests/program.rs`."""
 
+from std.collections import Dict
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from monk_ir.dialects.core.dialect import core_registry
 from monk_ir.dialects.core.float_text import read_float, spell_float
-from monk_ir.dialects.core.types import float_format, int_width
+from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
+from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
     SAFE_FUEL,
     Expect,
@@ -56,8 +58,8 @@ def test_programs_are_valid_and_deterministic() raises:
 
 def lowered(t: Type, func: String) -> Bool:
     """Whether the backend lowers `t`, a type of the function `func`: an
-    integer of one of its widths, or `f32` or `f64` in a float
-    function."""
+    integer of one of its widths, a float in a float function, or a stack
+    address in a memory function."""
     var w = int_width(t)
     if w:
         return w.value() in backend_widths()
@@ -68,7 +70,46 @@ def lowered(t: Type, func: String) -> Bool:
         return func.startswith(FLOAT_PREFIX) and (
             (e == 8 and m == 23) or (e == 11 and m == 52)
         )
-    return False
+    return func == MEMORY_FUNCTION and t == ptr_type(0)
+
+
+def test_every_program_exercises_integer_and_pointer_stack_slots() raises:
+    var widths = List[Type]()
+    for seed in range(32):
+        var rng = Rng(UInt64(seed))
+        var p = program(rng)
+        var found = False
+        for f in funcs(p.module):
+            if f.name != MEMORY_FUNCTION:
+                continue
+            found = True
+            ref integer = f.params[0].ty
+            if integer not in widths:
+                widths.append(integer.copy())
+            var types = Dict[String, Type]()
+            types[f.params[0].name] = integer.copy()
+            var allocated = List[String]()
+            var loaded = List[Type]()
+            var stored = List[Type]()
+            var indexed = False
+            for op in top_ops(f):
+                if op.name == "alloca":
+                    allocated.append(op.attrs[1].text())
+                elif op.name == "load":
+                    loaded.append(op.results[0].ty.copy())
+                elif op.name == "store":
+                    stored.append(types[op.operands[0]].copy())
+                elif op.name == "ptradd":
+                    indexed = True
+                for d in op.results:
+                    types[d.name] = d.ty.copy()
+            for element in [integer.copy(), ptr_type(0)]:
+                assert_true(element.name in allocated)
+                assert_true(element in stored)
+                assert_true(element in loaded)
+            assert_true(indexed)
+        assert_true(found, String("seed ", seed, " has no memory function"))
+    assert_true(len(widths) > 1)
 
 
 def test_programs_take_only_the_types_that_the_backend_lowers() raises:
@@ -250,6 +291,7 @@ def test_every_program_has_a_function_built_to_stay_defined() raises:
             var safe = r.func.startswith(
                 String("@", SAFE_PREFIX)
             ) or r.func.startswith(String('@"', SAFE_PREFIX))
+            safe = safe or r.func == print_symbol(String(MEMORY_FUNCTION))
             assert_equal(r.defined, safe, String("seed ", seed, ": ", r.func))
             if safe:
                 assert_equal(
