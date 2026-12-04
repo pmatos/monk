@@ -22,7 +22,12 @@ A call carries its callee's effects through a summary (ADR-2026-11-09-1541):
 - The effects of an op in place are those of its own rule and, for a call,
   its callee's summary (`SymbolTable.opEffects`).
 - A call of a symbol that names no function of its table has every effect but
-  control, as nothing narrower is known of it. Validation rejects such a call.
+  control. This covers a valid direct call to an external declaration, including
+  one with no pointer arguments. Previous calls can have exposed allocations
+  of any named memory, the world can allocate in any named memory, and a
+  callback can access internal globals. The direct caller and its callers
+  inherit reads, writes, allocation, may-UB, may-poison and observability.
+  A symbol with neither a definition nor a declaration still fails validation.
   Rejected: an unknown callee is pure, which would be unsound for a pass that
   runs before validation.
 - Under the M1 callback ruling (the human, 2026-11-10, #61), an external call

@@ -146,6 +146,7 @@ def sigil(text: str, i: int, line: int) -> tuple[str, int]:
 class Reader:
     def __init__(self, text: str):
         self.toks = tokens(text)
+        self.declarations: set[str] = set()
         self.i = 0
 
     def peek(self) -> Token | None:
@@ -184,8 +185,8 @@ class Reader:
         (ADR-2026-11-10-1510), so they are named by their path. The layout
         says nothing that the matrix counts, so its entries are skipped
         (ADR-2026-11-12-1821), and so are aggregates' layouts
-        (ADR-2026-11-16-1546), globals (ADR-2026-11-09-1546) and external
-        declarations (ADR-2026-11-09-1547), which no call names yet."""
+        (ADR-2026-11-16-1546) and globals (ADR-2026-11-09-1546). A call to an
+        external declaration contributes its op but has no body to visit."""
         if self.at("word") and self.peek().text == "dialects":
             self.take("word")
             self.take("word")
@@ -205,7 +206,7 @@ class Reader:
             elif self.peek().text in ("aggregate", "global"):
                 self.empty_item()
             elif self.peek().text == "extern":
-                self.declaration()
+                self.declarations.add(scope + self.declaration())
             else:
                 found.append(self.item(scope))
         return found
@@ -234,14 +235,13 @@ class Reader:
         self.take("{")
         self.take("}")
 
-    def declaration(self) -> None:
-        """Skips an external declaration: a function's header, its
-        parameters and results with their markers and maybe `...`, then its
-        empty body."""
+    def declaration(self) -> str:
+        """Read an external declaration and return its symbol."""
         self.take("word")
-        self.header()
+        symbol, _, _ = self.header()
         self.take("{")
         self.take("}")
+        return symbol
 
     def header(
         self,
@@ -425,7 +425,14 @@ def typed(op: Op, env: dict[str, str], symbol: str) -> Op:
     )
 
 
+def read_items(text: str) -> tuple[dict[str, Function], set[str]]:
+    """Definitions and declared callees, qualified by their enclosing modules."""
+    reader = Reader(text)
+    functions = {f.symbol: f for f in reader.module()}
+    return functions, reader.declarations
+
+
 def read(text: str) -> dict[str, Function]:
     """The functions of a module's text and of its nested modules, by path
     as text writes it."""
-    return {f.symbol: f for f in Reader(text).module()}
+    return read_items(text)[0]

@@ -44,8 +44,7 @@ is monotone with memory, by the theorem above.
 *Theorems: a valid function of the sum runs within its module.* A core op
 of the sum is valid when the core can write the function's result types
 and the op obeys the core's rule over the symbols whose types are all the
-core's. So a valid `call` names a function of the module whose type is the
-call's, `ret` returns the function's result types, and the core's jumps
+core's. So a valid `call` resolves to a definition or declaration of its table accepting its operand and result types, `ret` returns the function's result types, and the core's jumps
 keep to their successors. An op of `gpu` is no terminator and calls no
 function. So a valid function of the sum runs within its module, and,
 since each of its terminators is the core's and is tied, it runs within it

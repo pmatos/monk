@@ -64,6 +64,19 @@ theorem traceOpsMonotone (g : Func CoreDialect) :
       traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
       fun hc => absurd hc (Op.callee_ne_picked o.op)⟩)
 
+/-- The core world always has an answer and every successful reply can
+supply the checked result bindings of the call. -/
+theorem extCall_progress :
+    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+    ExtTraceProgress CoreDialect (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay)) := by
+  letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+  constructor
+  · intro g args rs s
+    obtain ⟨vs, tr, s', h⟩ := traceExtCall_exists ρ g args rs s
+    exact ⟨_, h⟩
+  · intro _ _ _ _ _ _ _ h
+    exact traceExtCall_types ρ h
+
 /-- At fixed world answers every op, including a declaration call, has
 finitely many outcomes. -/
 theorem opsTraceFinite :

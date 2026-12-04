@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monotonicity in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18036408878666326030")
+:::moduleDocs (fingerprint := "5059953208179547525")
 :::
 
 :::readable Koan.Step.IsRefinedBy Koan.Step.list_isRefinedBy_refl (pin := Koan.instHRefinementStep) (fingerprint := "15470488941565981722")
@@ -82,6 +82,10 @@ other.
 $`r`, $`c'` refines $`c` when, from traced states $`s \sqsubseteq s'`,
 each way that $`c'` may end from $`s'` is allowed by a way that $`c` may
 end from $`s`.
+:::
+
+:::readable Koan.ExtTraceProgress Koan.ExtTraceProgress.bind (fingerprint := "7653666786815053516")
+*Obligation and theorem.* For every symbol, argument vector, result signature and state, a traced external rule admits at least one outcome. Every successful reply has exactly the result types requested by the call. Consequently its values pass the interpreter's type check and can be bound to the result names of a valid call. UB is also an outcome.
 :::
 
 :::readable Koan.CallInputRel Koan.ExtAgree.always Koan.ExtTraceMonotone Koan.ExtTraceMonotone.of_ub (pin := Koan.DialectExtCall) (fingerprint := "8152243713648601731")

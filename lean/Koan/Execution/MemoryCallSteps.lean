@@ -202,7 +202,7 @@ theorem Func.runOps_memReturns (M : Module d) (n : Nat) :
 
 variable (unit) in
 /-- The ops of `f` run within the module `M` with memory: an op that calls
-a function that it names names a symbol of `M` whose type is the call's;
+a fixed callee names a definition or declaration accepting the call;
 the rule of an op whose callee is picked picks, from any memories, only
 symbols that `M` can call on its other operands for its results (#48);
 from any memories, a terminator that goes to a successor
@@ -210,7 +210,7 @@ names one that it has and gives no results, and a terminator that returns
 returns values of `f`'s result types. -/
 structure Func.MemInModule (M : Module d) (f : Func d) : Prop where
   calls : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = false → ∀ s,
-    callee? o.op = some (.fixed s) → M.symbols s = some ⟨sig o.op, returnTypes o.op⟩
+    callee? o.op = some (.fixed s) → M.callable (sig o.op) (returnTypes o.op) s = true
   picks : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = false →
     callee? o.op = some .picked → ∀ args S s S',
       DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op

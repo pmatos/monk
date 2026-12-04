@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The summary is the least fixpoint: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10485831310192620859")
+:::moduleDocs (fingerprint := "6608066918961482693")
 :::
 
 :::readable Koan.SymbolTable.Closed (fingerprint := "13991012128524941082")
@@ -62,6 +62,10 @@ $`\mathrm{caller}(\mathrm{eff}(o)) \le \mathrm{sum}_t(s)` and
 $`\mathrm{caller}(\mathrm{eff}_t(o)) \le \mathrm{sum}_t(s)`: the effects
 of an op in place, its callee's summary included, are below its
 function's summary, but for control.
+:::
+
+:::readable Koan.SymbolTable.all_le_opOwn_of_declaration (fingerprint := "7476125872572027233")
+*Theorem.* For a direct call resolved to an external declaration, every caller-visible effect belongs to the contribution of the call. Previously escaped allocations can be read or written on a call with no pointer operands, the world can allocate in any memory, and callbacks can reach internal globals. The summary of each caller includes this contribution.
 :::
 
 :::readable Koan.SymbolTable.all_le_opOwn Koan.SymbolTable.opOwn_picked (fingerprint := "17666441357108270366")
