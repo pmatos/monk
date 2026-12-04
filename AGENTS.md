@@ -133,8 +133,10 @@ checks, `pre-commit` and `PR title`, are green.
    can merge to `main`. A ready PR re-enters the queue after every push, so
    run `gh pr ready --undo <N>` before pushing work that needs review. A
    conflict fix may stay ready only if it keeps existing sides and writes no
-   new code. A fix that writes code is reviewed first, with a PR comment
-   on what it changed.
+   new code. For a fix that writes code, make the PR a draft before the push,
+   then review it, with a PR comment on what it changed. Queue a PR that
+   `pmatos` did not open by hand (`mergify queue add`), only when its head is
+   the reviewed commit; a push removes it from the queue for good.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. `!` marks a breaking
