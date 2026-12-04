@@ -4,7 +4,7 @@ port of funk's `crates/funk-ir/tests/program.rs`."""
 from std.collections import Dict
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
-from monk_ir.dialects.core.dialect import core_registry
+from monk_ir.dialects.in_tree import in_tree
 from monk_ir.dialects.core.float_text import read_float, spell_float
 from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
@@ -41,7 +41,7 @@ def programs() -> List[Program]:
 
 
 def test_programs_are_valid_and_deterministic() raises:
-    var reg = core_registry()
+    var reg = in_tree()
     var ps = programs()
     for seed in range(SEEDS):
         ref p = ps[seed]
@@ -145,6 +145,11 @@ def test_every_function_runs_on_arguments_of_its_types() raises:
         var fs = funcs(p.module)
         var ran = List[String]()
         for r in p.runs:
+            if r.work_item:
+                assert_equal(r.func, "@device::@coordinates")
+                assert_equal(len(r.args), 0)
+                assert_true(Bool(r.expect))
+                continue
             var at = find(fs, r.func)
             assert_true(
                 Bool(at), String("seed ", seed, ": no function ", r.func)
@@ -186,6 +191,38 @@ def test_every_function_runs_on_arguments_of_its_types() raises:
         for f in fs:
             var s = print_symbol(f.name)
             assert_true(s in ran, String("seed ", seed, ": ", s, " never runs"))
+
+
+def test_each_seed_runs_a_nested_kernel_at_a_valid_work_item() raises:
+    for seed in range(32):
+        var rng = Rng(UInt64(seed))
+        var p = program(rng)
+        var kernels = 0
+        for r in p.runs:
+            if not r.work_item:
+                continue
+            kernels += 1
+            ref w = r.work_item.value()
+            for d in range(3):
+                assert_true(w.id[d] < w.group_size[d])
+                assert_true(w.group_id[d] < w.num_groups[d])
+            var sidecar = p.sidecar()
+            assert_true(String("work_item = ", w.toml()) in sidecar, sidecar)
+        assert_equal(kernels, 1)
+        var found = False
+        for device in p.module.nested:
+            if device.name != "device":
+                continue
+            for item in device.items:
+                match item:
+                    case .func(f):
+                        if f.name == "coordinates":
+                            found = True
+                            assert_equal(len(f.params), 0)
+                            assert_equal(len(f.results), 4)
+                    case _:
+                        pass
+        assert_true(found)
 
 
 def test_no_run_is_made_twice() raises:
@@ -410,7 +447,7 @@ def test_every_kind_of_ub_is_planted_beside_a_near_miss() raises:
                     )
                 )
         for r in p.runs:
-            if r.expect:
+            if r.expect and not r.work_item:
                 match r.expect.value():
                     case .values(v):
                         near_misses += 1
