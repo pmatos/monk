@@ -61,10 +61,10 @@ external declaration, as the header of the function with no blocks that
 it writes, read after the kind `extern` and its optional `nocallback` word. A nested
 module reads back as its symbol, `(`, no parameters since `)` follows, `)`,
 no results and no attributes since `{` follows, `{`, then its body: no
-blocks when `}` follows, which is the tree of a module with no dialect set
-and no items, and otherwise its dialect set and its items, which start with
-a word, read by the reader of a dialect set and the reader of items; then
-`}`. The two theorems call one another, and are proved together by
+blocks when `}` follows, which is the tree of a module with no dialect set,
+no target and no items, and otherwise its dialect set, its optional target
+and its items, which start with a word, read by the reader of a dialect
+set, the reader of a target and the reader of items; then `}`. The two theorems call one another, and are proved together by
 induction on the items.
 :::
 

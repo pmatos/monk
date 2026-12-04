@@ -190,7 +190,8 @@ def Extern.print (n : Nat) (e : Extern d) : String :=
 mutual
 /-- An item at indentation `n`, with its line feed. A nested module is an
 item of kind `module`, with no parameters, results or attributes: its body,
-its dialect set and its items, is two spaces deeper, and its `}` at `n`. -/
+its dialect set, its declared target and its items, is two spaces deeper,
+and its `}` at `n`. -/
 def Item.print (n : Nat) : Item d → String
   | .func f => f.print n
   | .module name ds is target =>
@@ -212,8 +213,8 @@ def LocTable.print (t : LocTable) : String :=
   "locs {\n" ++ String.join (t.map fun (r, l) => "  " ++ printLocRef r ++ " = " ++ l.print ++ "\n") ++
     "}\n"
 
-/-- A module: its dialect set, its data layout, its items, each followed by
-an empty line, then its table. -/
+/-- A module: its dialect set, its declared target, its data layout, its
+items, each followed by an empty line, then its table. -/
 def Module.print (m : Module d) : String :=
   printDialects 0 m.dialects ++ printTarget 0 m.target ++ printLayout m.layout ++ Item.printList 0 m.items ++ m.locs.print
 

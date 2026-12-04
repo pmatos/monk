@@ -58,14 +58,14 @@ parameters, puts each result type and each attribute, its own or a
 parameter's or a result's, at $`p_0`, and the `...` that ends its
 parameters, if any, at $`p_0` too. A body
 of blocks erases its blocks, and a body of items keeps its dialect set and
-erases its items.
+its optional target and erases its items.
 :::
 
 :::readable Koan.Text.SModule.erase (pin := Koan.Text.SModule) (fingerprint := "8331410590156832486")
 *Definition: a module as written, without positions.* $`\mathrm{erase}` of
 a module as written erases the position of each entry of its data layout,
-erases each of its items, and keeps its dialect set and its location table,
-which hold no position.
+erases each of its items, and keeps its dialect set, its location table
+and its optional target, which hold no position.
 
 A tree $`s` _erases to_ a tree $`t` when $`\mathrm{erase}(s) = t`: the
 two differ at most in their positions.
@@ -217,7 +217,8 @@ The decoding step goes down a tree with them, one element at a time.
 dialect with a text format, if an item as written $`s` erases to the tree
 of a function $`f`, then:
 
-* the kind of $`s` is `func`, and its linkage and symbol are those of $`f`;
+* the kind of $`s` is `func`, its symbol is that of $`f`, and its modifier
+  is the word `export` when $`f` is exported and none otherwise;
 * its parameters erase to the trees of the parameters of $`f`, and their
   attributes, without positions, are those of each parameter of $`f`;
 * its parameters end in `...` exactly when $`f` is variadic;
@@ -236,5 +237,5 @@ dialect with a text format, if a module as written $`s` erases to the tree
 of a module $`m`, then the dialect set of $`s` is that of $`m`, the entries
 of the layout of $`s` are, positions aside, what the entries of the layout
 of $`m` write, the items of $`s` erase to the trees of the items of $`m`,
-and the location table of $`s` is that of $`m`.
+and the location table and the target of $`s` are those of $`m`.
 :::

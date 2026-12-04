@@ -88,7 +88,7 @@ result's type start its attributes: the grammar cannot tell them apart,
 and decoding assigns them. An item body holds blocks or a dialect set, its items and
 its optional target. An empty body holds no blocks. The optional word before the symbol records
 `export` on a function or `nocallback` on an external declaration. A `func` with blocks and a `module` with
-a dialect set and items decode; the tree reads other kinds so that a later
+a dialect set, a target or items decode; the tree reads other kinds so that a later
 kind needs no change to this step.
 :::
 

@@ -164,9 +164,10 @@ memory 1.
 is written `locs {` and a line feed, then each entry $`r = \mathit{loc}`
 in the order the table stores them, as the line `  @r = loc`, indented by
 two spaces, then `}` and a line feed. A module is its dialect set, then its
-data layout, then its items, each followed by an empty line, all at the
-indentation 0, and then its location table. So every text ends with a line
-feed, and a module with no dialects, the empty layout and no items is
+declared target, then its data layout, then its items, each followed by an
+empty line, all at the indentation 0, and then its location table. So every
+text ends with a line feed, and a module with no dialects, no target, the
+empty layout and no items is
 `locs {` and `}` on two lines. The
 {ref "The-koan-specification--Text-format--Example"}[example] shows a
 module in this layout.

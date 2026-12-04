@@ -173,8 +173,9 @@ def Func.tree (f : Func d) : SItem :=
     f.resultAttrsAll.dropLast.map attrsTree, attrsTree (f.resultAttrsAll.getLast?.getD []),
     .blocks (Block.treeList f.body.blocks), if f.linkage = .exported then some "export" else none⟩
 
-/-- The body of a nested module: its dialect set and its items, or no
-blocks when it has neither, as the grammar reads an empty body. -/
+/-- The body of a nested module: its dialect set, its items and its optional
+target, or no blocks when it has none of them, as the grammar reads an empty
+body. -/
 def moduleBody (ds : List Name) (is : List SItem) (target : Option String) : SBody :=
   if ds.isEmpty ∧ is.isEmpty ∧ target.isNone then .blocks [] else .items ds is target
 
@@ -193,8 +194,8 @@ def Extern.tree (e : Extern d) : SItem :=
 
 mutual
 /-- The tree of an item. A nested module is an item of kind `module` with no
-parameters, results or attributes, whose body is its dialect set and its
-items. -/
+parameters, results or attributes, whose body is its dialect set, its items
+and its optional target. -/
 def Item.tree : Item d → SItem
   | .func f => f.tree
   | .module name ds is target =>
@@ -215,7 +216,8 @@ theorem Item.treeList_eq_map : ∀ is : List (Item d), Item.treeList is = is.map
   | i :: is => by rw [Item.treeList, Item.treeList_eq_map is, List.map_cons]
 
 /-- The tree of a module: its dialect set, the attributes that write its
-layout's entries, its items' trees and its location table. -/
+layout's entries, its items' trees, its location table and its optional
+target. -/
 def Module.tree (m : Module d) : SModule :=
   ⟨m.dialects, m.layout.map (·.attr, .zero), m.items.map Item.tree, m.locs, m.target⟩
 
@@ -353,7 +355,7 @@ theorem SItem.erase_eq_funcTree {si : SItem} {f : Func d} (h : si.erase = f.tree
     | items _ _ _ => simp [SBody.erase] at h₇
 
 /-- A module's tree, without positions, holds its dialect set, what its layout's
-entries write, its items' trees and its location table. -/
+entries write, its items' trees, its location table and its target. -/
 theorem SModule.erase_eq_tree {s : SModule} {m : Module d} (h : s.erase = m.tree) :
     s.dialects = m.dialects ∧ s.layout.map Prod.fst = m.layout.map MemLayout.attr ∧
       s.items.map SItem.erase = m.items.map Item.tree ∧ s.locs = m.locs ∧ s.target = m.target := by

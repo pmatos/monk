@@ -210,9 +210,9 @@ the tokens $`\mathsf{word}~\mathtt{layout}`, then those of
 $`\mathrm{attr}(e_1)`, then a comma and those of each other entry's
 attribute.
 For every dialect with a text format, a module has the tokens of its
-dialect set, then those of its data layout, then those of each of its
+dialect set, then those of its optional target, the word `target` and one
+string token, then those of its data layout, then those of each of its
 items, in order, then the tokens of its location table. This is the
-list that the lexer must read back from the printed module.
-The optional header adds the word `target` and one string token
-following the dialect set. Nested headers have the same ordering.
+list that the lexer must read back from the printed module. A nested
+module's target follows its dialect set in the same way.
 :::
