@@ -24,7 +24,7 @@ whose parameters and results carry no attributes and whose parameters do
 not end in `...` is plain, at any positions.
 :::
 
-:::readable Koan.isDialectWord_ne Koan.DialectItem.WellFormed.decodeItem_eq (pin := Koan.Text.decodeDialectItem) (pin := Koan.DialectItem.WellFormed) (fingerprint := "3528770534022990367")
+:::readable Koan.isDialectWord_ne Koan.DialectItem.WellFormed.decodeItem_eq (pin := Koan.Text.decodeDialectItem) (pin := Koan.DialectItem.WellFormed) (fingerprint := "14717201788023822288")
 *Theorems: an item of a dialect's kind decodes back.* A word of a dialect
 holds a `.`, so it is neither `func`, `module`, `aggregate`, `global` nor
 `extern`.
@@ -36,7 +36,7 @@ result types and its parameters decode back, and its attributes are kept
 as they were read.
 :::
 
-:::readable Koan.decodeFields_eq Koan.Aggregate.WellFormed.decodeItem_eq (pin := Koan.Text.decodeAggregate) (pin := Koan.Aggregate.WellFormed) (fingerprint := "12595578433248692705")
+:::readable Koan.decodeFields_eq Koan.Aggregate.WellFormed.decodeItem_eq (pin := Koan.Text.decodeAggregate) (pin := Koan.Aggregate.WellFormed) (fingerprint := "12277271607592273455")
 *Theorems: an aggregate's layout decodes back.* Fields whose numbers are
 within the limit and whose types are written as types and decode back
 decode back from the attributes they write, at any positions. So for every
@@ -46,7 +46,7 @@ kind is `aggregate`, it has no parameters or results, its body is no
 blocks, and its memory, size, alignment and fields decode back.
 :::
 
-:::readable Koan.Item.WellFormed.decodeItem_eq Koan.Item.WellFormed.decodeItems_eq Koan.Global.decodeItem_eq (pin := Koan.Text.decodeItem) (pin := Koan.Text.decodeItems) (fingerprint := "9310582472329992786")
+:::readable Koan.Item.WellFormed.decodeItem_eq Koan.Item.WellFormed.decodeItems_eq Koan.Global.decodeItem_eq (pin := Koan.Text.decodeItem) (pin := Koan.Text.decodeItems) (fingerprint := "12841734097944695396")
 *Theorems: items decode back.* For every dialect with signatures,
 validation rules and a lawful text:
 

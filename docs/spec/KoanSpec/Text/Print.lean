@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The canonical printer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "983722977333541307")
+:::moduleDocs (fingerprint := "10904371308603007932")
 :::
 
 :::readable Koan.Attr.print (pin := Koan.Text.quote) (pin := Koan.Text.printInt) (pin := Koan.Text.printSymbol) (fingerprint := "3349243247223217044")
@@ -113,7 +113,7 @@ returns nothing, and otherwise as ` -> ` and each result type followed by
 its attributes, separated by a comma and a space: ` -> i8 zext, i32`.
 :::
 
-:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "13031178804659629313")
+:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "18063847684280140182")
 *Definition: a function, a dialect set, and items, in text.* A function at
 the indentation $`n`, with the symbol $`s` and the body $`b^*`, is written:
 
@@ -137,9 +137,9 @@ dialect's kind as that item, and an aggregate's layout as the item of kind
 attributes, and a global as the item of kind `global` that writes it, in the
 same way. An external declaration at the indentation $`n` is written as a
 function's header is, with `extern` in place of `func`: $`n` spaces,
-`extern`, a space, its symbol, its parameters and its results, then ` {`, a
+`extern`, a space, the word `nocallback` and a space when marked, its symbol, its parameters and its results, then ` {`, a
 line feed, $`n` spaces, `}` and a line feed, as
-`extern @printf(%fmt: ptr, ...) -> i32 {` and `}`. A nested module
+`extern @printf(%fmt: ptr, ...) -> i32 {` and `}`. A marked declaration starts with `extern nocallback @g()` and has the same empty body. A nested module
 with the symbol $`s`, the dialect set $`x^*` and the items $`i^*`, at the
 indentation $`n`, is written as $`n` spaces, `module `,
 $`\mathrm{printsym}(s)`, `() {` and a line feed; then its dialect set and
