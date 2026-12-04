@@ -42,6 +42,7 @@ from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.abi.abi import symbol
 from monk_x86_64.asm import Asm, Reg
+from monk_x86_64.lower.call import declared_symbol
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.realise import realised
 
@@ -71,17 +72,16 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
         raise Unlowered.why(
             String(op.name, " takes a symbol and defines a pointer")
         )
-    var target = cx.callees[].get(op.attrs[0].text())
-    if op.name == "funcaddr" and (not target or not target.value().index):
-        raise Unlowered.why(
-            String(
-                "the backend cannot take the address of external declaration ",
-                print_symbol(op.attrs[0].text()),
-            )
-        )
+    var name = op.attrs[0].text()
     ref p = op.results[0]
     _ = cx.width(p.name)
-    cx.asm.ins("leaq", String(symbol(op.attrs[0].text()), "(%rip), %rax"))
+    var target = cx.callees[].get(name)
+    if op.name == "funcaddr" and target and not target.value().index:
+        cx.asm.ins(
+            "movq", String(declared_symbol(name), "@GOTPCREL(%rip), %rax")
+        )
+    else:
+        cx.asm.ins("leaq", String(symbol(name), "(%rip), %rax"))
     cx.store(p.name, Reg.Rax)
 
 

@@ -32,9 +32,10 @@ struct Callee(Copyable, Movable):
 
     def accepts(self, op: Op) -> Bool:
         """Whether the `call_indirect` site `op` may pick this callee: its
-        written params and results are this callee's types."""
+        written params are this callee's parameter types, followed by any
+        others when it is variadic, and its results are this callee's."""
         return matches_types(
-            op.attrs[0], "params", self.signature.params, 0
+            op.attrs[0], "params", self.signature.params, 0, self.variadic
         ) and matches_types(op.attrs[1], "results", self.signature.results, 0)
 
     def marked(self) -> Bool:

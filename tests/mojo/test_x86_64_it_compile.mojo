@@ -146,20 +146,22 @@ def test_a_declaration_that_no_c_symbol_spells_is_reported_at_the_call() raises:
     )
 
 
-def test_a_declaration_s_address_reports_the_missing_native_abi() raises:
+def test_the_address_of_a_declaration_no_c_symbol_spells_is_reported() raises:
     var m = module(
-        "extern @abs(%x: i32) -> i32 {\n}\n\n"
-        "func @f() -> ptr {\n^e:\n"
-        "  %p: ptr = funcaddr @abs @0\n  ret %p @0\n}\n\n"
+        'extern @"a b"() {\n}\n\n'
+        'func @f() -> ptr {\n^e:\n  %p: ptr = funcaddr @"a b" @0\n'
+        "  ret %p @0\n}\n\n"
         "locs {\n  @0 = unknown\n}\n"
     )
     var ds = compile_err(m)
     assert_equal(len(ds), 1, shown(ds))
-    assert_true(ds[0].func == String("f"), shown(ds))
     assert_true(ds[0].op == Optional[Int](0), shown(ds))
     assert_equal(
         ds[0].message,
-        "the backend cannot take the address of external declaration @abs",
+        (
+            'the backend cannot name the C symbol of external declaration @"a'
+            ' b": it is not a word, or it starts with __funk'
+        ),
     )
 
 

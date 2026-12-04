@@ -41,6 +41,29 @@ as `add3`; and keeping names that start with `_`, since `_end` and
 `__bss_start` would silently become the linker's addresses
 (ADR-2026-10-30-1232).
 
+### Indirect calls to external declarations
+
+`funcaddr` of a declaration loads its C symbol's GOT entry
+(`@GOTPCREL`), so the module works in a PIE or shared library as well as in
+the executable that `monk build` links. That executable also holds an
+absolute `.quad` of each declaration whose address the module takes, which
+makes the linker give the function its canonical PLT address. C code in the
+executable and the module then see one pointer for it.
+
+A `call_indirect` places its arguments, then calls through the pointer
+(`%r11`). Two targets of the same koan types may need different extensions,
+so the site first compares the pointer with each target that marks a
+parameter, a definition by `leaq` and a declaration through a `.weakref`
+alias's GOT entry, and calls a match with its extensions. The weak alias
+keeps a candidate that nothing else names from having to link. The other
+targets take the unextended call, which sets `%al` when a variadic
+declaration is among the site's targets. The stack bound counts each
+declaration target as a call into C (#48).
+
+Rejected: taking a declaration's address with `leaq sym(%rip)`, which a PIE
+cannot link; and one unextended call for every target, which a C callee
+that relies on the extension of an `i8 sext` argument misreads.
+
 ## Arguments
 
 Integer arguments go in `%rdi`, `%rsi`, `%rdx`, `%rcx`, `%r8` and `%r9`, then on
