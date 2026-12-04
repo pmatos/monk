@@ -66,7 +66,7 @@ def test_a_float_and_an_int_share_one_integer_eightbyte() raises:
 
 def test_mixed_eightbytes_take_one_register_of_each_kind() raises:
     """`struct { double d; long l; }` passes in `%xmm0` and `%rdi`, and
-    comes back in `%xmm0` and `%eax`."""
+    comes back in `%xmm0` and `%rax`."""
     var a = one(one(Aggregate("dl", 0, 16, 8), f(11, 52), 0), i(64), 8)
     arg(a, words([Word.Sse, Word.Integer]))
     ret(a, words([Word.Sse, Word.Integer]))
