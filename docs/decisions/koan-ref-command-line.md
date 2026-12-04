@@ -185,7 +185,10 @@ remaining script. On a fault it keeps the events already consumed. The machine
 resumes in the same activation, so the caller, nested calls and operations
 advance one cursor. The default selector leaves ordinary operations on the
 existing memory path. The machine's equivalence proof checks the selected
-response against the dialect's installed scripted rule.
+response against the dialect's installed scripted rule. The callback machine
+selects the same operations, inside a callback body as well as around it, and
+its proof checks them in the same way. A response may consume answers but
+never lengthens the script, which bounds the machine's recursion.
 
 
 Rejected: bare JSON numbers. `i1` would read as booleans, and wide values lose

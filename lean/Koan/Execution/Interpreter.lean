@@ -1,4 +1,4 @@
-import Koan.Execution.ExtCall
+import Koan.Execution.Callback
 import Koan.Validation.Scope
 
 /-!
@@ -47,8 +47,9 @@ runs the entry block op by op:
   declaration that accepts the call's types, runs by the external-call
   rule (`Koan.Execution.ExtCall`), the human's ruling of 2026-11-21 on #51:
   it takes one step, and the values that the rule gives, of the call's
-  result types, are its results. In the layers with no world that rule is
-  UB.
+  result types, are its results. Without a world that rule is UB. A world
+  can instead request callbacks. Each executes the selected module function
+  on the shared fuel budget before the pending external call resumes.
 * Every function runs in a frame of its own, the callee of a call and the
   function that the run starts with alike: the run enters a frame before
   the function's first op and leaves it when the function returns, so that
@@ -86,17 +87,13 @@ makes each of these checks of a valid function:
   the kind of each region of an op be a dialect's;
 * a block ends with a terminator, and nothing follows its terminator.
 
-Two checks hold a dialect's terminators to the rules that validation
-makes of them. A terminator's rule may jump only to a successor that the
-terminator has, while validation fixes only how many it has; the branch
-obligations prove it of `br` and `cond_br`. And a terminator may return
-only values of the function's result types, which the dialect's own rule
-must ask, as the core rule for `ret` does. A third check holds the
+A terminator may jump only to one of its declared successors. The branch
+obligations prove this for `br` and `cond_br`. A returning terminator must
+give values of the function's result types, as the core rule for `ret`
+requires. A third check holds the
 external-call rule: it may give only values of the call's result types.
-The core's traced rule proves that property. Stage 3b-2c of #51 extends
-the generic obligation and the progress proof when validation admits calls
-to declarations. One more
-condition is no check of its own: a terminator that jumps gives no
+The core's traced rule proves that property, including
+when validation admits calls to declarations. One more condition is no check of its own: a terminator that jumps gives no
 results. The interpreter binds none for it, while validation puts them in
 scope in the blocks that its block dominates, so a use of one would be
 stuck. No core terminator has results. That condition is the dialect's
@@ -118,10 +115,8 @@ The interpreter's own steps never drop a path. Each step goes on, ends the
 path with a result, or ends it stuck; only an op's semantics can branch.
 A path is lost only where an op or the external-call rule has no outcome.
 The totality obligation rules that out for every op that the interpreter
-runs by its own rule: a terminator, or an op that calls no function. The core's external rule
-has a traced outcome from every state. Lifting that property into the
-generic obligation accompanies validation of calls to declarations (#51). An op that calls a function runs its callee,
-or the external-call rule, never its own semantics.
+runs by its own rule: a terminator, or an op that calls no function. The core's external rule has a traced outcome from every state.
+A call runs its callee or the external-call rule.
 
 Effects belong to the dialect, so the interpreter does not change when a
 dialect needs a new one. The core dialect's `freeze` chooses bits, and its
@@ -236,7 +231,7 @@ back `k` of them. The caller goes on with `min k n` steps, which is `k`
 (`Func.runOps_left_le`): the minimum only shows Lean that the budget
 shrinks, so that the recursion ends.
 -/
-def Func.runOps (M : Module d) : Nat → Func d → Env d → List (Operation d) →
+def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d → Env d → List (Operation d) →
     ExceptT Stuck m (Result (List (DVal d) × Nat))
   | 0, _, _, _ => pure .fuelExhausted
   | _ + 1, _, _, [] => liftExcept (stuck "a block ends without a terminator")
@@ -252,33 +247,47 @@ def Func.runOps (M : Module d) : Nat → Func d → Env d → List (Operation d)
         else liftExcept (stuck "the function returns values of types other than its result types")
       | .goto i =>
         let (b, env') ← liftExcept (f.jump env o.succs i)
-        Func.runOps M n f env' b.body
+        Func.runOps M (protocol := protocol) n f env' b.body
     else match callee? o.op with
       | none =>
         let rs ← ExceptT.lift (DialectDenote.denote o.op args)
         let env' ← liftExcept (env.bind (o.results.map (·.1)) rs.toDVals
           "an op names a number of results other than it gives")
-        Func.runOps M n f env' os
+        Func.runOps M (protocol := protocol) n f env' os
       | some (.fixed s) =>
         match M.func? s with
         | some g =>
           let (body, genv) ← liftExcept (g.enter args.toDVals)
-          match ← inFrame (Func.runOps M n g genv body) with
+          match ← inFrame (Func.runOps M (protocol := protocol) n g genv body) with
           | .fuelExhausted => pure .fuelExhausted
           | .ret (vs, k) =>
             if vs.map (·.1) = returnTypes o.op then
               let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
                 "an op names a number of results other than it gives")
-              Func.runOps M (min k n) f env' os
+              Func.runOps M (protocol := protocol) (min k n) f env' os
             else liftExcept (stuck s!"@{s} returns values of types other than its call's result types")
         | none =>
           if M.declares s (sig o.op) (returnTypes o.op) then
-            let vs ← ExceptT.lift (DialectExtCall.extCall s args.toDVals (returnTypes o.op))
-            if vs.map (·.1) = returnTypes o.op then
-              let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
-                "an op names a number of results other than it gives")
-              Func.runOps M n f env' os
-            else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
+            match protocol with
+            | .atomic call =>
+              let vs ← ExceptT.lift (call s args.toDVals (returnTypes o.op))
+              if vs.map (·.1) = returnTypes o.op then
+                let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
+                  "an op names a number of results other than it gives")
+                Func.runOps M (protocol := protocol) n f env' os
+              else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
+            | .interact apply =>
+              let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) => do
+                let (body, initial) ← liftExcept (target.enter vs)
+                inFrame (Func.runOps M (protocol := protocol) k target initial body)
+              match ← apply M s (sig o.op) args.toDVals (returnTypes o.op) n enter with
+              | .fuelExhausted => pure .fuelExhausted
+              | .ret (vs, k) =>
+                if vs.map (·.1) = returnTypes o.op then
+                  let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
+                    "an op names a number of results other than it gives")
+                  Func.runOps M (protocol := protocol) (min k n) f env' os
+                else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
           else liftExcept (stuck s!"@{s} is not a function or a declaration of the call's types")
       | some .picked => do
         let s ← ExceptT.lift
@@ -289,22 +298,36 @@ def Func.runOps (M : Module d) : Nat → Func d → Env d → List (Operation d)
         match M.func? s with
         | some g =>
           let (body, genv) ← liftExcept (g.enter args.tail.toDVals)
-          match ← inFrame (Func.runOps M n g genv body) with
+          match ← inFrame (Func.runOps M (protocol := protocol) n g genv body) with
           | .fuelExhausted => pure .fuelExhausted
           | .ret (vs, k) =>
             if vs.map (·.1) = returnTypes o.op then
               let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
                 "an op names a number of results other than it gives")
-              Func.runOps M (min k n) f env' os
+              Func.runOps M (protocol := protocol) (min k n) f env' os
             else liftExcept (stuck s!"@{s} returns values of types other than its call's result types")
         | none =>
           if M.declares s (sig o.op).tail (returnTypes o.op) then
-            let vs ← ExceptT.lift (DialectExtCall.extCall s args.tail.toDVals (returnTypes o.op))
-            if vs.map (·.1) = returnTypes o.op then
-              let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
-                "an op names a number of results other than it gives")
-              Func.runOps M n f env' os
-            else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
+            match protocol with
+            | .atomic call =>
+              let vs ← ExceptT.lift (call s args.tail.toDVals (returnTypes o.op))
+              if vs.map (·.1) = returnTypes o.op then
+                let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
+                  "an op names a number of results other than it gives")
+                Func.runOps M (protocol := protocol) n f env' os
+              else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
+            | .interact apply =>
+              let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) => do
+                let (body, initial) ← liftExcept (target.enter vs)
+                inFrame (Func.runOps M (protocol := protocol) k target initial body)
+              match ← apply M s (sig o.op).tail args.tail.toDVals (returnTypes o.op) n enter with
+              | .fuelExhausted => pure .fuelExhausted
+              | .ret (vs, k) =>
+                if vs.map (·.1) = returnTypes o.op then
+                  let env' ← liftExcept (env.bind (o.results.map (·.1)) vs
+                    "an op names a number of results other than it gives")
+                  Func.runOps M (protocol := protocol) (min k n) f env' os
+                else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
           else liftExcept (stuck s!"@{s} is not a function or a declaration of the call's types")
 termination_by n _ _ _ => n
 decreasing_by
@@ -320,7 +343,7 @@ that holds the parameters, in a frame of its own. It returns the values
 that `f` returns; the steps it leaves matter only to a caller.
 -/
 def Func.run (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2)))
-    (fuel : Nat) : ExceptT Stuck m (Result (List (DVal d))) := do
+    (fuel : Nat) [interaction : CallInteraction d m] : ExceptT Stuck m (Result (List (DVal d))) := do
   let (body, env) ← liftExcept (f.enter args.toDVals)
   match ← inFrame (Func.runOps M fuel f env body) with
   | .ret (vs, _) => pure (.ret vs)

@@ -88,6 +88,7 @@ theorem scriptRules (read : ReadAnswer W) :
   letI := memTreeDenote lay names items
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay names items
   have mapped := memMapsDenote lay names items
+  refine ⟨?_, scriptCall_sound lay names items read⟩
   constructor
   · intro o args
     by_cases h : opVolatile o = true
@@ -104,7 +105,6 @@ theorem scriptRules (read : ReadAnswer W) :
   · intro o good args
     rw [← (opExitPickLift lay names items o args).2 good, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
-  · exact scriptCall_sound lay names items read
 
 end Koan.Gpu
 
@@ -122,10 +122,10 @@ inductive WorldPath (A R : Type) where
 
 /-- The scripted tree's stateful result as an observable path. Every branch
 gets its own script cursor. An incomplete path reports its actual prefix. -/
-def worldEndParts (mod : Module CoreGpu) (total : Nat) (remaining : List W) (revActs : List ScriptActs)
+def worldEndParts {A : Type} (mod : Module CoreGpu) (total : Nat) (remaining : List W) (revActs : List A)
     (escaped : List (Nat × AllocId)) (result : Except Script.Fault (Except Stuck
       (Result (List (DVal CoreGpu) × Memories Nat (unitsOf mod.layout.entry))))) :
-    WorldPath ScriptActs (RunEnd mod) :=
+    WorldPath A (RunEnd mod) :=
   let tr := revActs.reverse
   match result with
   | .error (.misfit msg) => .misfit msg
@@ -141,10 +141,10 @@ def worldEndParts (mod : Module CoreGpu) (total : Nat) (remaining : List W) (rev
       | .ok (.ok (.ret (vs, mem))) => .done (.ok (.ret ⟨vs, mem, escaped⟩)) tr
 
 /-- Observe the stateful interpreter at its final cursor. -/
-def worldEnd (mod : Module CoreGpu) (total : Nat)
+def worldEnd {A : Type} (mod : Module CoreGpu) (total : Nat)
     (r : Except Script.Fault (Except Stuck (Result (List (DVal CoreGpu)))) ×
-      Script.State ScriptActs (TraceState Nat (unitsOf mod.layout.entry)) W) :
-    WorldPath ScriptActs (RunEnd mod) :=
+      Script.State A (TraceState Nat (unitsOf mod.layout.entry)) W) :
+    WorldPath A (RunEnd mod) :=
   worldEndParts mod total r.2.remaining r.2.revActs r.2.state.escaped (Script.packResult r.2.state.mem r.1)
 
 /-- The bounded interpreter at a scripted world, with the module's actual

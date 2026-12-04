@@ -1,0 +1,31 @@
+import VersoManual
+import Koan.Execution.CallbackRecording
+import KoanSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+#doc (Manual) "Open callbacks during execution" =>
+
+:::moduleDocs (fingerprint := "1997469171764234734")
+:::
+
+:::readable Koan.CallbackTrace.RecordedM Koan.CallbackTrace.Post Koan.CallbackTrace.Tracks Koan.CallbackTrace.post_after (fingerprint := "11457565076204720273")
+An invariant follows the list of phases, recorded most recent first, from a given number of open callbacks. A normal result can constrain the new depth. A fault or stuck path retains the recorded prefix up to that point.
+:::
+
+:::readable Koan.CallbackTrace.Tracks.pure Koan.CallbackTrace.Tracks.liftExcept Koan.CallbackTrace.Tracks.bind Koan.CallbackTrace.Tracks.bindSame Koan.CallbackTrace.Tracks.frame (fingerprint := "9805028951720323964")
+A pure result and a lifted syntax error leave the depth unchanged. Sequential evaluation starts with the first computation’s resulting depth and its recorded prefix. Entering and leaving local memory frames preserves the same phase history.
+:::
+
+:::readable Koan.CallbackTrace.returnedAt Koan.CallbackTrace.Tracks.bindResult (fingerprint := "12672387302464632689")
+A successful body must restore its entry depth when it returns. A body that exhausts while running inside a deeper callback may leave that callback open. The interpreter continues the caller only on a successful return.
+:::
+
+:::readable Koan.CallbackWorld.ordinary_recorded Koan.CallbackWorld.tracks_ordinary Koan.CallbackWorld.tracks_response (fingerprint := "2298373015480114522")
+Any finite list of ordinary instructions’ acts preserves the pending callback depth. At a declaration the response rule can finish, open a real callback, or report a fault with the current prefix. A response to a returned callback belongs to the same suspended call.
+:::
+
+:::readable Koan.CallInteraction.PublicM Koan.CallInteraction.exchange_tracks Koan.CallInteraction.Recording Koan.CallInteraction.tracks_stuck Koan.CallInteraction.runOps_tracks (fingerprint := "8732232377488219728")
+A suspended exchange records each body entry and return at the corresponding depth. Combining those exchanges with ordinary instructions preserves the pending stack through the entire interpreter. An invalid program can get stuck with the trace up to its error intact.
+:::

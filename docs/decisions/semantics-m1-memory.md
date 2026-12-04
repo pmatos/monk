@@ -135,6 +135,14 @@ pointer back through the ordered handles, and preserves the addressed bytes.
 A successful store writes the ordinary scalar or pointer encoding and
 consumes one empty answer. Both reject world actions.
 
+A callback world answers a volatile access in the same way, at the same
+script cursor as the calls and callbacks around it. The access is an
+ordinary phase at its own position, so inside a callback its event appears
+in that callback's nested trace. Its word is a plain answer at the access's result
+types. A word that names a callback target does not fit a volatile access.
+The rejected alternative let the callback world run a volatile access on its
+memory rule, which would reach the stand-in UB inside a world.
+
 The per-access rules and their refinement proofs are in
 `lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`, and the core
 dialect and `koan-ref run --world` install them. #50 still tracks the

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The state layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15448176843549206839")
+:::moduleDocs (fingerprint := "399501423548005188")
 :::
 
 :::readable Koan.instMonadChoiceStateT Koan.instMonadUBStateT Koan.instMonadFrameStateT Koan.instMonadMemoryStateT Koan.MonadMorphism.state (fingerprint := "5832137401275863749")
@@ -77,7 +77,7 @@ loads, stores and exposures when $`\varphi` keeps UB, since each either
 ends at once with a value or is UB.
 :::
 
-:::readable Koan.ChoiceTree.toSetState Koan.Func.run_toSetState (fingerprint := "16021637729687837813")
+:::readable Koan.ChoiceTree.toSetState Koan.Func.run_toSetState (fingerprint := "16150768958424785198")
 *Definition: the set of a tree, with memory.* The
 {ref "The-koan-specification--Execution--Choice-trees"}[set of a tree],
 $`\mathrm{set}`, translated through the layer, maps the state layer over

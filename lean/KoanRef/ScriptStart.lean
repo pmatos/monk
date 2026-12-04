@@ -67,7 +67,7 @@ theorem scriptEntry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := �
   | ok p =>
     obtain ⟨b, env⟩ := p
     dsimp only
-    rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem,
+    rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem, Callback.controlSem,
       runOps_congr fuel f _ env b (same_toEnv (agrees_ofEnv env))]
     change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
     rw [scriptAt_bind, scriptAt_frame]

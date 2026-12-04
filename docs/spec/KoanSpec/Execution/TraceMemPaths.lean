@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Memory paths before the first world interaction" =>
 
-:::moduleDocs (fingerprint := "3753653342850359411")
+:::moduleDocs (fingerprint := "8896468652466085402")
 :::
 
 :::readable Koan.MemoryTrace.MemoryMonad Koan.MemoryTrace.TracedMonad Koan.MemoryTrace.FollowsMem Koan.MemoryTrace.FollowsMem.liftMem (fingerprint := "580881580157278477")
@@ -25,7 +25,7 @@ starts in the memory the first leaves. An ordinary UB propagates with its
 original reason.
 :::
 
-:::readable Koan.MemoryTrace.FollowsMem.external Koan.MemoryTrace.FollowsMem.standIn Koan.OpFollowsMem Koan.OpLiftsMem.follows Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "8844890500719645713")
+:::readable Koan.MemoryTrace.FollowsMem.external Koan.MemoryTrace.FollowsMem.standIn Koan.OpFollowsMem Koan.OpLiftsMem.follows Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "3496317742565678824")
 *Induction on fuel.* An operation with a world-free stand-in places no silent-path requirement on its actual interaction. A memory call to a declaration ends only in the
 stand-in UB. Every path covered by the correspondence therefore goes
 through ordinary ops or calls to defined functions. Induction follows its

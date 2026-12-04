@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Progress with jumps and loops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5685214850721250832")
+:::moduleDocs (fingerprint := "17511176864223971357")
 :::
 
 :::readable Koan.Env.mapM_value_ok (pin := Koan.Env.value) (pin := Koan.Env.Holds) (fingerprint := "6329555784666623759")
@@ -32,7 +32,7 @@ there is none. A jump looks up the values that its successor passes this
 way.
 :::
 
-:::readable Koan.Func.op_ready_of_scoped (pin := Koan.Func.runOps) (fingerprint := "9725625193681069113")
+:::readable Koan.Func.op_ready_of_scoped (pin := Koan.Func.runOps) (fingerprint := "5010981411140019074")
 *Theorem: what a run needs of an op, from the values in scope.* Let $`f`
 be {ref "The-koan-specification--Validation--The-general-rules"}[valid] in
 a module context, $`b` a block of $`\mathrm{blocks}(f)`, and $`o` the op
@@ -141,7 +141,7 @@ place to go $`x`, then $`\mathrm{exit}_o(v^*)` may end with $`x`. It turns a
 step of the run back into a fact about the op's exit.
 :::
 
-:::readable Koan.Func.local_noStuck Koan.Func.local_hasPath (pin := Koan.NoStuck) (pin := Koan.HasPath) (fingerprint := "239364755851701005")
+:::readable Koan.Func.local_noStuck Koan.Func.local_hasPath (pin := Koan.NoStuck) (pin := Koan.HasPath) (fingerprint := "14074116320342726616")
 *Theorem: from any op of any block on, the run of a function that runs
 within itself has no stuck path, and has a path when its ops are total.*
 Let $`f` be valid in a module context and run within itself, and take any

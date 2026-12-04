@@ -125,7 +125,7 @@ theorem readResult_writable (ts : List Token) :
   obtain ⟨k₂, w₂⟩ := readAttrs_writable _ w₁ _ _ e₂
   exact ⟨⟨k₁, k₂⟩, w₂⟩
 
-/-- Reading an item's optional linkage and symbol leaves writable tokens. -/
+/-- Reading an item's optional modifier and symbol leaves writable tokens. -/
 theorem readItemName_writable (kind : String) (ts : List Token) :
     ReadsWritable (readItemName kind) (fun _ => True) ts := by
   intro hw x r h
@@ -169,7 +169,7 @@ theorem readItems_writable :
     intro hw i r h
     rw [readItem.eq_def] at h
     bind_step h with ⟨⟨name, rest, hr₀⟩, e₀, h⟩
-    obtain ⟨name, linkage⟩ := name
+    obtain ⟨name, modifier⟩ := name
     have w₀ := (readItemName_writable kind ts hw _ _ e₀).2
     bind_step h with ⟨⟨_, r₁, h₁⟩, e₁, h⟩
     have w₁ := (expect_writable _ _ _ w₀ _ _ e₁).2
