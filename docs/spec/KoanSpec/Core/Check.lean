@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "12397197903783614500")
 :::
 
-:::readable Koan.Core.Rejects.deadBlock_problems (pin := Koan.Core.Ty.Valid) (pin := Koan.Core.maxWidth) (pin := Koan.Core.Op.Valid) (fingerprint := "11307718839039572915")
+:::readable Koan.Core.Rejects.deadBlock_problems (pin := Koan.Core.Ty.Valid) (pin := Koan.Core.maxWidth) (pin := Koan.Core.Op.Valid) (fingerprint := "16289577816888744602")
 *Theorem: the check finds a problem in the rejected function, in every
 module.* For every module context $`C` and every lookup that agrees with
 $`C`, the check of the function `@f` of the section on

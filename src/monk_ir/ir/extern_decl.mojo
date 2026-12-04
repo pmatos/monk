@@ -48,6 +48,18 @@ struct Extern(Copyable, Equatable, Movable):
         """The attributes of the result at `i`: none past those held."""
         return attrs_of(self.result_attrs, i)
 
+    def accepts(self, operands: List[Type], results: List[Type]) -> Bool:
+        """An exact result list and fixed parameters, with extras after `...`.
+        """
+        if self.results != results or len(operands) < len(self.params):
+            return False
+        if not self.variadic and len(operands) != len(self.params):
+            return False
+        for i in range(len(self.params)):
+            if self.params[i].ty != operands[i]:
+                return False
+        return True
+
     def types(self) -> List[Type]:
         """Every type that the declaration states: its parameters' types,
         then its results (`Extern.types`)."""

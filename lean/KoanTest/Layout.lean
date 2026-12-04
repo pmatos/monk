@@ -56,7 +56,7 @@ def targetScopes : String :=
 
 -- A dialect's op rule sees the same target on either side of a sum.
 #guard
-  let ctx : OpContext CoreGpu := ⟨fun _ => none, [], fun _ => none, fun _ => none, some "gpu"⟩
+  let ctx : OpContext CoreGpu := ⟨fun _ => none, [], fun _ => none, fun _ => none, fun _ _ => false, some "gpu"⟩
   ((Dialect.sum.baseContext (base := CoreDialect) (e := GpuExt) ctx).bind (·.target) == some "gpu") &&
     (Dialect.sum.extContext (base := CoreDialect) (e := GpuExt) ctx).target == some "gpu"
 

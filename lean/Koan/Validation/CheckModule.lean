@@ -189,7 +189,10 @@ def SymbolTable.lookup (held : Std.HashSet LocRef) (t : SymbolTable d) : Lookup 
   let symbols := firsts (t.funcs.map fun f => (f.name, f.type))
   let layouts := firsts (t.aggregates.map fun a => (a.name, a.ref))
   let globals := firsts (t.globals.map fun g => (g.name, g.mem))
-  ⟨fun s => symbols[s]?, held.contains, fun s => layouts[s]?, fun s => globals[s]?, t.target⟩
+  let declarations := grouped (t.externs.map fun e => (e.name, [e]))
+  ⟨fun s => symbols[s]?, held.contains, fun s => layouts[s]?, fun s => globals[s]?,
+    (fun s accepts => !(symbols[s]?).isSome && (declarations.getD s []).any fun e =>
+      accepts (e.params.map (·.2)) e.results e.variadic), t.target⟩
 
 theorem SymbolTable.lookup_agrees (keys : List LocRef) (t : SymbolTable d) :
     (t.lookup (Std.HashSet.ofList keys)).Agrees (t.context keys) where
@@ -207,6 +210,23 @@ theorem SymbolTable.lookup_agrees (keys : List LocRef) (t : SymbolTable d) :
     funext s
     simp [SymbolTable.lookup, SymbolTable.context, SymbolTable.globalMems, getElem?_firsts,
       List.find?_map, Function.comp_def]
+
+  declarations := by
+    funext s accepts
+    have hmem (e : Extern d) :
+        e ∈ (grouped (t.externs.map fun a => (a.name, [a]))).getD s [] ↔
+          e ∈ t.externs ∧ e.name = s := by
+      rw [mem_getD_grouped]
+      constructor
+      · rintro ⟨_, hp, hs, he⟩
+        obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hp
+        obtain rfl : e = a := List.mem_singleton.1 he
+        exact ⟨ha, hs⟩
+      · rintro ⟨he, hs⟩
+        exact ⟨_, List.mem_map_of_mem he, hs, List.mem_singleton_self _⟩
+    apply Bool.eq_iff_iff.mpr
+    simp [SymbolTable.lookup, SymbolTable.context, SymbolTable.declarations, getElem?_firsts,
+      List.find?_map, Function.comp_def, List.any_eq_true, hmem, and_assoc]
 
 variable [DialectSignature d] [DialectValidation d] [DecidableEq d.Ty]
   [DecidableDialectValidation d]
@@ -258,7 +278,7 @@ theorem Module.problems_eq_nil_iff (m : Module d) : m.problems = [] ↔ m.Valid 
 instance (m : Module d) : Decidable m.Valid := decidable_of_iff _ m.problems_eq_nil_iff
 
 instance (ctx : ModuleContext d) (f : Func d) : Decidable (f.Valid ctx) :=
-  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.target⟩)
-    ⟨rfl, by simp, rfl, rfl, rfl⟩)
+  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.declarations, ctx.target⟩)
+    ⟨rfl, by simp, rfl, rfl, rfl, rfl⟩)
 
 end Koan

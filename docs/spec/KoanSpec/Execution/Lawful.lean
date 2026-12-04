@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "10382700897322058830")
 :::
 
-:::readable Koan.Func.Valid.typesValid (pin := Koan.TypesValid) (pin := Koan.Func.Valid) (pin := Koan.Func.OpValid) (fingerprint := "7395647727103720459")
+:::readable Koan.Func.Valid.typesValid (pin := Koan.TypesValid) (pin := Koan.Func.Valid) (pin := Koan.Func.OpValid) (fingerprint := "7811526678203599252")
 *Theorem: every op of a valid function is a valid op instance.* In every
 dialect with its validation rules, let the function $`f` be
 {ref "The-koan-specification--Validation--The-general-rules"}[valid]

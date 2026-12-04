@@ -112,7 +112,9 @@ class CoverageError(Exception):
     pass
 
 
-def reachable(functions: dict[str, koantext.Function], start: str) -> list[str]:
+def reachable(
+    functions: dict[str, koantext.Function], start: str, declarations: set[str]
+) -> list[str]:
     """`start` and every function that it calls, directly or through
     others."""
     seen, todo = [], [start]
@@ -123,14 +125,18 @@ def reachable(functions: dict[str, koantext.Function], start: str) -> list[str]:
         if f not in functions:
             raise CoverageError(f"there is no function {f}")
         seen.append(f)
-        todo += sorted(functions[f].callees())
+        for callee in sorted(functions[f].callees()):
+            if callee in functions or callee not in declarations:
+                todo.append(callee)
     return seen
 
 
-def exercised(functions: dict[str, koantext.Function], func: str) -> set[Cell]:
+def exercised(
+    functions: dict[str, koantext.Function], func: str, declarations: set[str]
+) -> set[Cell]:
     """The cells that a run of `func` exercises."""
     found = cells.results("func", functions[func].results)
-    for f in reachable(functions, func):
+    for f in reachable(functions, func, declarations):
         for op in functions[f].ops:
             found |= cells.of_op(op)
     return found
@@ -146,12 +152,14 @@ def count(root: Path) -> dict[str, Counter]:
         if not m.tests:
             continue
         try:
-            functions = koantext.read(m.path.read_text(encoding="utf-8"))
+            functions, declarations = koantext.read_items(
+                m.path.read_text(encoding="utf-8")
+            )
             for t in m.tests:
                 side = "differential" if t.expect is None else "interpreter"
                 if t.func not in functions:
                     raise CoverageError(f"there is no function {t.func}")
-                counts[side].update(exercised(functions, t.func))
+                counts[side].update(exercised(functions, t.func, declarations))
         except (koantext.TextError, cells.CellError, CoverageError) as e:
             raise CoverageError(f"{m.name}: {e}") from e
     return counts

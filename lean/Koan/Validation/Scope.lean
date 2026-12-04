@@ -113,6 +113,21 @@ structure FuncType (d : Dialect) where
   params : List d.Ty
   results : List d.Ty
 
+/-- A query on the external declarations of one symbol. Each candidate gives its
+fixed parameter types, its result types, and whether it has a variadic tail. -/
+abbrev DeclLookup (d : Dialect) := Name → (List d.Ty → List d.Ty → Bool → Bool) → Bool
+
+/-- A symbol used by an op: a direct callee may also be an external declaration.
+Every other function reference requires a definition. -/
+structure FuncRef where
+  name : Name
+  callee : Bool := false
+
+/-- The symbol exists in the enclosing table in the role the op gives it. -/
+def FuncRef.found (r : FuncRef) (symbols : Name → Option (FuncType d))
+    (declarations : DeclLookup d) : Bool :=
+  (symbols r.name).isSome || r.callee && declarations r.name (fun _ _ _ => true)
+
 /-- The type of a function. -/
 def Func.type (f : Func d) : FuncType d := ⟨f.params.map (·.2), f.results⟩
 
@@ -148,6 +163,12 @@ def SymbolTable.globals (t : SymbolTable d) : List Global :=
 /-- The external declarations of a symbol table, in order. -/
 def SymbolTable.externs (t : SymbolTable d) : List (Extern d) :=
   t.items.filterMap Item.extern?
+
+/-- Search the declarations of the current table. A definition with the same
+name takes precedence, including in an invalid table with duplicate names. -/
+def SymbolTable.declarations (t : SymbolTable d) : DeclLookup d := fun s accepts =>
+  !(t.funcs.find? (·.name == s)).isSome && t.externs.any fun e =>
+    e.name == s && accepts (e.params.map (·.2)) e.results e.variadic
 
 /-- The type of the function that each symbol of a table names: its first
 function with that symbol. -/
@@ -251,6 +272,7 @@ structure OpContext (d : Dialect) where
   results : List d.Ty
   layouts : Name → Option LayoutRef
   globals : Name → Option Nat
+  declarations : DeclLookup d := fun _ _ => false
   target : optParam (Option String) none := none
 
 /--
@@ -278,7 +300,7 @@ The rules a dialect adds to validation.
 
 * `validTy` says which of the dialect's types are valid.
 * `symbolRefs` lists the symbols an op refers to. Validation checks that each
-  one names a function of the module.
+  one names a definition, or, for a direct callee, a declaration of its table.
 * `validOp` is the dialect's own rule for an op, in its context, beyond the
   general rules below. For example, the core dialect requires that `ret`
   returns the function's result types and that `call` matches its callee's
@@ -339,7 +361,7 @@ The rules a dialect adds to validation.
 -/
 class DialectValidation (d : Dialect) where
   validTy : d.Ty → Prop
-  symbolRefs : d.Op → List Name
+  symbolRefs : d.Op → List FuncRef
   validOp : OpContext d → d.Op → Prop
   validFunc : {host : Dialect} → DialectView d host → FuncContext host → Func host → Prop
   regionKindNames : List Name := []

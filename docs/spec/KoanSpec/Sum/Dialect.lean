@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The sum of dialects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5512089125954791154")
+:::moduleDocs (fingerprint := "13634759905002393687")
 :::
 
 :::readable Koan.Dialect.over Koan.Dialect.sum (fingerprint := "16955901359127747737")
@@ -66,17 +66,18 @@ round. $`\uparrow` moves a vector of values of the base's types $`t^*` to
 the sum's types $`(\mathsf{inl}\ t)^*`, and $`\downarrow` moves it back.
 :::
 
-:::readable Koan.Dialect.sum.baseFuncType Koan.Dialect.sum.baseSymbols Koan.Dialect.sum.baseContext Koan.Dialect.sum.extContext (fingerprint := "15972229517776716439")
+:::readable Koan.Dialect.sum.baseFuncType Koan.Dialect.sum.baseSymbols Koan.Dialect.sum.baseContext Koan.Dialect.sum.extContext (fingerprint := "14774524669881076906")
 *Definition: the context that each side sees.* A function type of the sum
 is a function type of the base when all its types are the base's. The base
 sees the symbols whose types it can write, and no other. It sees the op
 context $`C` of the sum only when it can write the result types of $`C`:
 
-$$`\mathrm{base}(C) = (\mathrm{symtab}_C|_b,\ r^*,\ \mathrm{layouts}_C,\ \mathrm{globals}_C,\ \mathrm{target}_C) \quad\text{when } \mathrm{results}_C = (\mathsf{inl}\ r)^*`
+$$`\mathrm{base}(C) = (\mathrm{symtab}_C|_b,\ r^*,\ \mathrm{layouts}_C,\ \mathrm{globals}_C,\ \mathrm{baseDecls}_C,\ \mathrm{target}_C) \quad\text{when } \mathrm{results}_C = (\mathsf{inl}\ r)^*`
 
 and has no context otherwise. A layout and a global's memory name no
-type, so the base sees the layouts, globals, and target of $`C`. The extension $`e` sees all of $`C`, since
-its types are the sum's.
+type, and neither does a target, so the base sees all the layouts, globals
+and target of $`C`. The extension $`e` sees all of $`C`, since
+its types are the sum's. The base can use an external declaration when its fixed parameter and result types all project to the base. The variadic flag passes through.
 :::
 
 :::readable Koan.Dialect.sum.baseView Koan.Dialect.sum.extView (fingerprint := "14050245900161986030")
@@ -126,7 +127,7 @@ As for region kinds, the laws of names send each kind of item to the
 dialect that registers it.
 :::
 
-:::readable Koan.Dialect.sum.instDialectSignature Koan.Dialect.sum.instDialectValidation Koan.Dialect.sum.instDecidableDialectValidation (fingerprint := "4495232433951071552")
+:::readable Koan.Dialect.sum.instDialectSignature Koan.Dialect.sum.instDialectValidation Koan.Dialect.sum.instDecidableDialectValidation (fingerprint := "4350672712980338556")
 *Definition: the signature and the rules of a sum.* An op of the sum has
 the signature of its side. A base op's types are the base's, tagged
 $`\mathsf{inl}`:

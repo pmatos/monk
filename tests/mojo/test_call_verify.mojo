@@ -1,11 +1,10 @@
 """The rules of `call` (pmatos/funk#20) and how its text fails to decode.
 
-`call @f` decodes at any types, so a call that does not match its callee
-is a validation error: `call f ts rs` is valid when the module's symbol
-table gives `@f` the type `⟨ts, rs⟩` (`Op.Valid` in
-`lean/Koan/Core/Validation.lean`), and each symbol an op refers to must
-name a function (`Func.OpValid` in `lean/Koan/Validation/Rules.lean`). A
-callee that names no function breaks both, as in the spec. Each
+A call to a definition passes exactly its parameter types and defines its
+result types. A call to an external declaration follows the rules tested in
+`test_extern_decl.mojo`, including variadic arguments. A call to an unknown
+symbol fails both symbol lookup and signature validation (`Func.OpValid`,
+`Core.Op.Valid`). Each
 diagnostic names the function, the block, the op's index and its
 location reference.
 

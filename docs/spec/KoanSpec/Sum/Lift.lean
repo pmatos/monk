@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10256411450352461562")
+:::moduleDocs (fingerprint := "9582968387992429010")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -37,8 +37,8 @@ $`B`, $`\mathrm{Ty}_B \uplus \mathrm{Ty}_e`, by $`\iota` over $`e`'s own
 types. This inclusion is written $`\hat\iota` below.
 :::
 
-:::readable Koan.Dialect.lift.projFuncType Koan.Dialect.lift.projContext Koan.Dialect.lift.projView (fingerprint := "4527741043248563757")
-*Definition: the context that the lift sees.* A function type of the lift
+:::readable Koan.Dialect.lift.projFuncType Koan.Dialect.lift.projContext Koan.Dialect.lift.projView (fingerprint := "188483269760949685")
+*Definition: the context that the lift sees.* Each external declaration is available when its fixed parameter and result types project through the inclusion. It keeps its variadic flag. A function type of the lift
 is one of $`e` over $`d` when all its types project by $`\hat\iota`. The
 lift sees the symbols whose types project, and no other. It sees the op
 context $`C` only when the result types of $`C` project:
