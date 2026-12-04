@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced call of the target, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3732556797749777970")
+:::moduleDocs (fingerprint := "11913205412904958207")
 :::
 
-:::readable Koan.Func.TCallsAt.source Koan.Func.TCallsAt.extMonotone (pin := Koan.Func.TCallsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "5085589072312766303")
+:::readable Koan.Func.TCallsAt.source Koan.Func.TCallsAt.extMonotone (pin := Koan.Func.TCallsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "4804680660873803862")
 *Theorems: a traced call of the target is one of the source.* Let the
 operands $`\vec{v}` refine $`\vec{v}'`, the traced state $`s` refine
 $`s'`, the module $`M'` call each symbol that $`M` can call, and the rule

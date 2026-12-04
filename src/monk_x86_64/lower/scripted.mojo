@@ -25,7 +25,7 @@ struct ScriptedCalls(Copyable, Movable):
         var label = hex_symbol("__monk_world_call_", name)
         if signature.variadic:
             var extras = List[String]()
-            for i in range(signature.fixed, len(operands)):
+            for i in range(len(signature.signature.params), len(operands)):
                 extras.append(String(self.types[operands[i]]))
             label += hex_symbol("_v", ",".join(extras))
         return label^

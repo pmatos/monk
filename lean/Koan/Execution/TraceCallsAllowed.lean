@@ -58,7 +58,7 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
 
-variable {agree : CallInputRel d (TraceState Mem unit)}
+variable {agree : TraceAgree d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
   {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 
@@ -160,13 +160,15 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
               Step.actsOf_isRefinedBy ht⟩
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS
+          (hG.operation hGc rfl rfl hargs hargs' hreg hT hc) _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact early (.denoteUB hreg hargs hT hc he₀) hle
         · exact hle.elim
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS
+          (hG.operation hGc rfl rfl hargs hargs' hreg hT hc) _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨rs, t₀, s₀⟩
         · refine early (.denoteUB hreg hargs hT hc he₀) ?_
           rw [TraceEnd.trace_after]

@@ -179,6 +179,8 @@ world outside a run.
 
 {includeReadable "." Koan.Core.MemRules "The core's rules with memory" KoanSpec.Core.MemRules (level := 1)}
 
+{includeReadable "." Koan.Core.IndirectCallMemory "Indirect calls with memory" KoanSpec.Core.IndirectCallMemory (level := 1)}
+
 {includeReadable "." Koan.Core.AllocaLaws "Stack allocation obligations" KoanSpec.Core.AllocaLaws (level := 1)}
 
 {includeReadable "." Koan.Core.LoadLaws "Load obligations" KoanSpec.Core.LoadLaws (level := 1)}

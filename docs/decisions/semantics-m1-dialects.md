@@ -127,7 +127,7 @@ of one work-item, work-group memory, and the generic results restated
   callee that reaches no memory, with memory (`Gpu.replaceBody_isRefinedBy`,
   `Gpu.caller_isRefinedBy`; stage 4).
   Every module of a valid module's tables is valid (`Module.Valid.nest`).
-  No core statement changed. `tests/dialects/effects.cases` pins the
+  No core statement changed. `tests/dialects/effects-gpu.cases` pins the
   effects of each op of `gpu`, on the Lean and the Mojo side. Each op of
   the sum that runs by its own rule also ignores the memories where it
   declares no memory effect (`Gpu.opsIgnoreMemory`, from

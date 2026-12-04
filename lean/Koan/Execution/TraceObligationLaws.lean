@@ -89,12 +89,12 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DialectEffects d] [
 
 /-- An op monotone by its dialect's rule in the traced layer is monotone in
 the traced layer of marked traces, where it runs after a step. -/
-theorem OpTraceMonotone.stepAt {op : d.Op}
+theorem OpTraceMonotone.stepAt {op : d.Op} {opAgree : CallInputRel d (TraceState N (unitsOf lay))}
     (h : letI := DialectTrace.traceAt (d := d) lay ρ L
-      OpTraceMonotone (B := DialectTrace.Acts d) (σ := TraceState N (unitsOf lay)) op) :
+      OpTraceMonotone (B := DialectTrace.Acts d) (σ := TraceState N (unitsOf lay)) op opAgree) :
     letI := DialectTrace.stepAt (d := d) lay ρ L
-    OpTraceMonotone (B := Step (DialectTrace.Acts d)) (σ := TraceState N (unitsOf lay)) op :=
-  fun args args' hr => ⟨fun hT => ((h args args' hr).1 hT).step,
+    OpTraceMonotone (B := Step (DialectTrace.Acts d)) (σ := TraceState N (unitsOf lay)) op opAgree :=
+  fun args args' hr => ⟨fun hT s s' hs ha => TraceRefinedBy.step_from ((h args args' hr).1 hT s s' hs ha),
     fun hT => ((h args args' hr).2 hT).step⟩
 
 /-- A rule that picks a callee monotonically in the traced layer does so in
@@ -124,11 +124,11 @@ variable [DialectCall d]
 
 /-- A function whose ops are monotone by its dialect's rule in the traced
 layer has ops monotone in the traced layer of marked traces. -/
-theorem Func.TraceOpsMonotone.stepAt {f : Func d}
+theorem Func.TraceOpsMonotone.stepAt {f : Func d} {conds : TraceAgree d (TraceState N (unitsOf lay))}
     (h : letI := DialectTrace.traceAt (d := d) lay ρ L
-      f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree) :
+      f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) conds) :
     letI := DialectTrace.stepAt (d := d) lay ρ L
-    f.TraceOpsMonotone (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay)) agree :=
+    f.TraceOpsMonotone (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay)) conds :=
   fun b hb o ho => ⟨fun hc => OpTraceMonotone.stepAt lay ρ L ((h b hb o ho).1 hc),
     fun hT g hc => ExtTraceMonotone.stepAt lay ρ L ((h b hb o ho).2.1 hT g hc),
     fun hT hc => ⟨OpTracePickMonotone.stepAt lay ρ L ((h b hb o ho).2.2 hT hc).1,
@@ -215,7 +215,7 @@ theorem OpTraceMonotone.ofLift [DialectTrace d] {op : d.Op} (hl : OpLiftsMem lay
   intro args args' hr
   refine ⟨fun hT => ?_, fun hT => ?_⟩
   · rw [← (hl args).1, ← (hl args').1]
-    exact TraceRefinedBy.liftMem ((h args args' hr).1 hT)
+    exact fun s s' hs _ => TraceRefinedBy.liftMem ((h args args' hr).1 hT) s s' hs
   · rw [← (hl args).2.1, ← (hl args').2.1]
     exact TraceRefinedBy.liftMem ((h args args' hr).2 hT)
 

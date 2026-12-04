@@ -1,0 +1,117 @@
+global @targets() size(24) align(8) const addr(@inc) addr(@dec) addr(@wide) {
+}
+
+func @inc(%x: i32) -> i32 {
+^entry:
+  %one: i32 = const 1 @0
+  %result: i32 = add %x, %one @0
+  ret %result @0
+}
+
+func @dec(%x: i32) -> i32 {
+^entry:
+  %one: i32 = const 1 @0
+  %result: i32 = sub %x, %one @0
+  ret %result @0
+}
+
+func @wide(%x: i64) -> i64 {
+^entry:
+  ret %x @0
+}
+
+func @dispatch(%slot: i64, %x: i32) -> i32 {
+^entry:
+  %table: ptr = globaladdr @targets @0
+  %stride: i64 = const 8 @0
+  %offset: i64 = mul %stride, %slot @0
+  %entry: ptr = ptradd %table, %offset @0
+  %p: ptr = load nonatomic %entry @0
+  %result: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %result @0
+}
+
+func @offset(%n: i64, %x: i32) -> i32 {
+^entry:
+  %start: ptr = funcaddr @inc @0
+  %p: ptr = ptradd %start, %n @0
+  %result: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %result @0
+}
+
+func @data(%x: i32) -> i32 {
+^entry:
+  %p: ptr = globaladdr @targets @0
+  %result: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %result @0
+}
+
+func @many(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64) -> i64, i64, i64 {
+^entry:
+  ret %a, %f, %g @0
+}
+
+func @area() -> i64, i64, i64 {
+^entry:
+  %target: ptr = funcaddr @many @0
+  %one: i64 = const 1 @0
+  %six: i64 = const 6 @0
+  %seven: i64 = const 7 @0
+  %a: i64, %f: i64, %g: i64 = call_indirect params(i64, i64, i64, i64, i64, i64, i64) results(i64, i64, i64) %target, %one, %one, %one, %one, %one, %six, %seven @0
+  ret %a, %f, %g @0
+}
+
+func @unit() {
+^entry:
+  ret @0
+}
+
+func @empty() {
+^entry:
+  %p: ptr = funcaddr @unit @0
+  call_indirect params() results() %p @0
+  ret @0
+}
+
+func @through_arg(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %r @0
+}
+
+func @unexposed(%n: i64, %x: i32) -> i32 {
+^entry:
+  %p: ptr = ptr_from_int %n @0
+  %r: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %r @0
+}
+
+func @negate(%x: i8 sext) -> i8 {
+^entry:
+  %zero: i8 = const 0 @0
+  %r: i8 = sub %zero, %x @0
+  ret %r @0
+}
+
+func @same(%x: i8) -> i8 {
+^entry:
+  ret %x @0
+}
+
+func @marked(%x: i8) -> i8 {
+^entry:
+  %p: ptr = funcaddr @negate @0
+  %r: i8 = call_indirect params(i8) results(i8) %p, %x @0
+  ret %r @0
+}
+
+func @unmarked(%x: i8) -> i8 {
+^entry:
+  %p: ptr = funcaddr @same @0
+  %r: i8 = call_indirect params(i8) results(i8) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
