@@ -16,7 +16,7 @@ branch copies the values it passes into its successor's arguments as one
 parallel move (`moves.mojo`,
 `docs/decisions/x86-64-backend-lowering.md#block-arguments`). A call
 follows System V, with no extension of its arguments (`call.mojo`,
-`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
+`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`).
 `ret` and `call` place and read any number of results as `abi.results`
 lays them out (ADR-2026-10-30-1232). The module's text ends with each
 runtime helper that one of its functions calls, once (`helpers.mojo`).

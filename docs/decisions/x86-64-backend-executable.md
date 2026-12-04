@@ -168,7 +168,8 @@ uses saturating arithmetic.
 A call to opaque C puts its function and transitive local callers under the
 recursive-run reservation below. Its known minimum counts the caller's
 frame, outgoing stack arguments with padding, and the return address pushed
-by the call. For a call that permits callbacks, it also counts the known
+by the call. For a call that permits callbacks, which every call to a
+declaration does, it also counts the known
 Koan stack for exported functions and functions whose addresses can escape.
 A nested chain can activate each callback that calls back into C once
 before repeating a target and can end in one terminal callback. The static

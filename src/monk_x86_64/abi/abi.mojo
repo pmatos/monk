@@ -106,7 +106,7 @@ def call_symbol(
 
     This owns placement and accounting for both koan calls and executable
     entry code
-    (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-funk-calls`)."""
+    (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-monk-calls`)."""
     var classes = List[Class](capacity=len(args))
     for a in args:
         classes.append(a.class_)
@@ -194,6 +194,17 @@ def stack_arg_offset(at: UInt) -> Optional[Int32]:
     if at > UInt(Int32.max) - 16:
         return None
     return Int32(at) + 16
+
+
+def c_symbol(name: String) -> Optional[String]:
+    """The symbol of the external declaration `name`: the name itself, so
+    that a declaration such as `@_exit` or `@__errno_location` names the C
+    function it declares. None when the name is not a word, which GNU `as`
+    and the ELF symbol table could not take as it is, or starts with
+    `__funk`, which monk's runtime and `symbol` own."""
+    if not is_word(name) or name.startswith("__funk"):
+        return None
+    return name
 
 
 def symbol(name: String) -> String:

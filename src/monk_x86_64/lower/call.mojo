@@ -2,10 +2,10 @@
 
 Width checks and result storage live here. `abi.call` owns outgoing
 argument placement, symbol spelling and stack cleanup
-(`docs/decisions/x86-64-backend-abi.md#one-emitter-for-funk-calls`).
+(`docs/decisions/x86-64-backend-abi.md#one-emitter-for-monk-calls`).
 Unmarked arguments pass as their slots hold them. Marked fixed arguments
 are extended before the call
-(`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
+(`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`).
 Every value lives in its slot, so nothing needs saving around the call.
 A call has any number of results, which `abi.results` lays out
 (ADR-2026-10-30-1232): when they go in memory, the call passes the
@@ -20,6 +20,7 @@ or `f64` passes and comes back in an SSE register
 """
 
 from monk_ir.ir.body import Op
+from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
@@ -48,6 +49,21 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not resolved:
         raise Unlowered.why("call names no definition or external declaration")
     ref signature = resolved.value()
+    var target_symbol = abi.symbol(name)
+    if not signature.index:
+        var c = abi.c_symbol(name)
+        if not c:
+            raise Unlowered.why(
+                String(
+                    (
+                        "the backend cannot name the C symbol of external"
+                        " declaration "
+                    ),
+                    print_symbol(name),
+                    ": it is not a word, or it starts with __funk",
+                )
+            )
+        target_symbol = c.value()
     var args = List[Arg](capacity=len(op.operands) + 1)
     for i in range(len(op.operands)):
         ref x = op.operands[i]
@@ -77,7 +93,9 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         layout.pass_area(cx.asm, area.value())
     var outgoing: UInt64
     try:
-        outgoing = abi.call(cx.asm, name, args, signature.variadic)
+        outgoing = abi.call_symbol(
+            cx.asm, target_symbol, args, signature.variadic
+        )
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)

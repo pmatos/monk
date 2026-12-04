@@ -22,6 +22,13 @@ The mapping is one-to-one, and never gives a name that the toolchain, such as
 `ld`'s `_end` and `__bss_start`, or monk's runtime (`__funk_`) defines
 (ADR-2026-10-30-1232).
 
+An external declaration's symbol is its name, as it is, so that `@_exit` and
+`@__errno_location` name the C functions they declare. The backend reports a
+call to a declaration whose name is not a word, or starts with `__funk`, which
+the runtime and the mapping above own. Rejected: mapping a declaration's name
+as a definition's, which would turn every C name that starts with `_` into an
+undefined `__funk_sym_` symbol.
+
 C can call an exported function whose name is a word starting with a letter
 by that name. The C and C++ frontend (M4) will need exact link names, such as
 `_ZN3foo3barEv`. How a function states its link name is then decided by
@@ -161,7 +168,10 @@ argument register or stack eightbyte. This applies to local definitions,
 external declarations, and executable entry wrappers. A `zext` `i1`
 passes as a C `_Bool`. A variadic declaration sets `%al` to the number
 of SSE registers occupied by all of its arguments, from zero to eight,
-including fixed parameters (ADR-2026-11-09-1547).
+including fixed parameters (ADR-2026-11-09-1547). An argument after `...`
+passes as its type says, with no extension and no promotion: a frontend
+applies C's default argument promotions, an `i8` or `i16` to `i32` and an
+`f32` to `f64`, before the call.
 
 Rejected: extending as C does, `i8` and `i16` to 32 bits and `i1` to 0 or 1.
 koan types carry no sign, so a monk caller would have to guess one, and a monk

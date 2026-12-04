@@ -6,7 +6,10 @@ the most that its `alloca`s move `%rsp` down when each runs at most once
 per call, plus its deepest call or runtime helper. Calls inside one cycle
 do not count; the cycle and every function reaching it are marked
 unbounded, as is a function with an `alloca` that may run more than once
-per call, and every function reaching it. All arithmetic saturates.
+per call, a function that calls C, and every function reaching either.
+The need of a function that calls C counts its outgoing arguments and
+return address, and the known frames of the callbacks C may make. All
+arithmetic saturates.
 Tarjan's traversal keeps its path on the heap, so a chain of calls, or
 of blocks, takes no native stack per function or block.
 
@@ -25,8 +28,9 @@ struct Need(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     than once."""
     var unbounded: Bool
     """Whether a run may need more than `bytes`, as many more as its
-    arguments say: a cycle of calls is reachable from the function, or
-    an `alloca` that may run more than once per call is."""
+    arguments say: a cycle of calls is reachable from the function, an
+    `alloca` that may run more than once per call is, or a call to C,
+    whose own frames and repeated callbacks have no known depth."""
 
     def __init__(out self):
         """No bytes, and bounded."""

@@ -14,7 +14,7 @@ callee writes every result there and returns the address in `%rax`.
 A narrow integer result marked `sext` or `zext` is extended at return
 (ADR-2026-11-09-1547). An unmarked `i1` is 0 or 1 in its eightbyte. The caller stores
 each eightbyte in a slot as it comes
-(`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
+(`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`).
 
 `ret`, `call` and the entry wrapper all lay out and move their results
 here, so the convention has one definition.
@@ -211,7 +211,7 @@ struct Layout(Copyable, Equatable, Movable):
         """What a caller does before the call when the results go in memory:
         it stores the address of its frame's result area in the slot that
         the call passes first
-        (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-funk-calls`)."""
+        (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-monk-calls`)."""
         var rax = RESULT_REG.q()
         asm.ins("leaq", String(area.base, ", ", rax))
         asm.ins("movq", String(rax, ", ", area.address))
