@@ -2,10 +2,14 @@
 
 `@functions.table` stores the addresses of two functions, taken with
 `funcaddr`, into a stack table in an order that the seed chooses, and
-returns the one at its argument's low bit. Its two runs, one for each
-entry, are built to stay defined, and the harness relates the pointer that
-native code returns to the function that `koan-ref` names. Calls through a
-pointer wait for #48's indirect calls.
+returns the entry at its argument's low bit, then the other entry. Its two
+runs, one for each low bit, are built to stay defined. The harness relates
+each native pointer to the start of a function of the module, one to one,
+so a native `funcaddr` that gives both functions one address, or an address
+that starts no function, fails. `koan-ref` does not name the function that
+a pointer points to, so a table whose entries native code swapped would
+pass (#160); calls through a pointer, after #48's indirect calls, will tell
+them apart.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type
@@ -89,9 +93,26 @@ def add(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
         .result("entry", ptr_type(0))
     )
     e.ops.append(load(loc, "entry", "p", ptr_type(0)))
-    e.ops.append(Op("ret", loc).operand("p"))
+    e.ops.append(
+        Op("sub", loc)
+        .operand("eight")
+        .operand("offset")
+        .result("rest", int_type(64))
+    )
+    e.ops.append(
+        Op("ptradd", loc)
+        .operand("table")
+        .operand("rest")
+        .result("other", ptr_type(0))
+    )
+    e.ops.append(load(loc, "other", "q", ptr_type(0)))
+    e.ops.append(Op("ret", loc).operand("p").operand("q"))
     module = module^.func(
-        Func(FUNCTION).param("i", int_type(64)).result(ptr_type(0)).block(e^)
+        Func(FUNCTION)
+        .param("i", int_type(64))
+        .result(ptr_type(0))
+        .result(ptr_type(0))
+        .block(e^)
     )
     var even = Int128(Int64(rng.next_u64())) & ~Int128(1)
     var symbol = print_symbol(String(FUNCTION))

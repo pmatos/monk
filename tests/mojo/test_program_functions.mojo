@@ -1,6 +1,6 @@
 """Checks of the function addresses in generated programs (#47): each
 program has `@functions.table`, which holds the addresses of both target
-functions, and a run for each entry of its table."""
+functions and returns both, and a run for each low bit of its argument."""
 
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -27,6 +27,7 @@ def test_the_table_holds_both_functions_in_either_order() raises:
                 found += 1
             if f.name != func_table.FUNCTION:
                 continue
+            assert_equal(len(f.results), 2, String("seed ", seed))
             for op in top_ops(f):
                 if op.name == "funcaddr":
                     taken.append(op.attrs[0].text())

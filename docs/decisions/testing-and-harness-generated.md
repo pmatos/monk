@@ -66,14 +66,20 @@ exact runnable module byte for byte with `fmt --check`.
 
 Each program also has `@functions.table` (`func_table.mojo`, #47, #48). It
 stores the addresses of `@functions.first` and `@functions.second`, taken
-with `funcaddr`, into a stack table in an order that the seed chooses, and
-returns the entry at its argument's low bit. Two runs, one on each entry,
-and a run of each target are built to stay defined. The harness relates the
-pointer that native code returns to the function that `koan-ref` names. In
-a planted backend bug, `funcaddr` gave the symbol's address plus 16. All 32
-table runs of seeds 0 to 15 then failed. On seed 0, `koan-ref` returned
-`ptr(16, 0)` and native code an address of no function. Calls through a
-pointer wait for #48's indirect calls.
+with `funcaddr`, into a stack table in an order that the seed chooses. It
+returns the entry at its argument's low bit, then the other entry. Two
+runs, one for each low bit, and a run of each target are built to stay
+defined. The harness relates each native pointer to the start of a function
+of the module, one to one. `koan-ref` does not name the function, so a
+swap of the two entries in native code would pass (#160); calls through a
+pointer, after #48's indirect calls, will tell them apart.
+
+In a planted backend bug, `funcaddr` gave the symbol's address plus 16. All
+32 table runs of seeds 0 to 15 then failed. On seed 0, `koan-ref` returned
+`ptr(16, 0)` and native code an address of no function. In a second,
+`funcaddr @functions.second` gave the address of `@functions.first`. All 32
+table runs then failed, since two koan-ref functions met one native
+address. A table that returned only one entry passed that bug.
 
 ### Float functions
 
