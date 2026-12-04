@@ -1,4 +1,4 @@
-# Every change reaches main as a squash-merged PR with a Conventional Commit title, up to date with main
+# Every change reaches main as a squash-merged PR with a Conventional Commit title, through a Mergify queue
 
 Status: accepted
 Tier: direction; area: process
@@ -11,11 +11,17 @@ Tier: direction; area: process
   no bypass actors: nobody, admins included, pushes to `main` directly. In an
   emergency the human edits the ruleset in GitHub settings, then restores it
   from the file.
-- The ruleset sets `strict_required_status_checks_policy` to `true`. A pull
-  request merges only when its branch contains the head of `main` and the
-  required checks passed on the branch's own head. A pull request that is
-  behind merges `main` into its branch, or uses GitHub's "Update branch", and
-  waits for both checks on the new head.
+- Every pull request merges through the Mergify merge queue, configured in
+  `.mergify.yml`. A pull request enters the queue when its own `pre-commit`
+  and `PR title` checks pass. The queue tests up to five queued pull requests
+  together on top of the latest `main`, in a draft pull request, and squash
+  merges each of them only when `pre-commit` passes there. A failed batch is
+  split to find the pull request that broke it. Agents queue a pull request
+  with `@mergifyio queue` or `mergify queue add`, never with `gh pr merge`.
+- The ruleset sets `strict_required_status_checks_policy` to `false`, so a
+  pull request need not contain the head of `main`: the queue checks the
+  combination instead. A pull request that conflicts with `main` still merges
+  `main` into its branch.
 - The live ruleset follows the file. It was created with
   `gh api -X POST repos/pmatos/monk/rulesets --input .github/rulesets/main.json`.
   An edit is applied with
@@ -29,8 +35,10 @@ Tier: direction; area: process
   PR-title workflow uses `pull_request`, not `pull_request_target`; it needs
   no secrets. Dependabot's commit prefix is `ci`.
 
-The human set the PR rules on 2026-10-28 in pmatos/funk#2, and ruled on 2026-11-03 in
-pmatos/funk#121 that a pull request is up to date with `main` before it merges.
+The human set the PR rules on 2026-10-28 in pmatos/funk#2. On 2026-12-04 the
+human installed Mergify and dropped the up-to-date rule that they had ruled on
+2026-11-03 in pmatos/funk#121
+([#44](https://github.com/pmatos/monk/issues/44#issuecomment-7413610102)).
 
 ## Why
 
@@ -38,13 +46,19 @@ Many agents commit to monk at once. Every change must be reviewable and gated
 by CI, history on `main` must stay linear and readable, and commit messages
 must be machine-readable. Checks that ran on an older `main` no longer
 describe what a merge produces: two pull requests that each pass alone can
-break `main` together. pmatos/funk#108 and pmatos/funk#110 were open at once with ADRs for the same
+break `main` together. The queue runs the checks on what the merge produces.
+With a 40-minute CI run, requiring each pull request to be up to date let only
+one pull request merge per run, while a batch merges up to five. pmatos/funk#108 and pmatos/funk#110 were open at once with ADRs for the same
 minute.
 
 ## Rejected alternatives
 
-- **A merge queue.** GitHub offers one only to repositories that an
+- **The up-to-date policy, merging one pull request at a time.** Each merge
+  left every other pull request behind, so about one merged per CI run.
+- **GitHub's merge queue.** GitHub offers one only to repositories that an
   organization owns, and a user owns `pmatos/monk`.
+- **A serial Mergify queue, one pull request per run.** It saves the manual
+  updates but merges no faster.
 - **Up-to-date policy off, relying on CI on `main`.** A clash is found only
   after it lands, and every later pull request fails until `main` is fixed.
 - **Also lint commits pushed to `main`.** Every commit on `main` is a squash

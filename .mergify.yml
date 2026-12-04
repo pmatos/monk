@@ -1,0 +1,21 @@
+# Mergify merges every pull request to main (ADR-2026-10-28-0725). A pull
+# request enters the queue once its own checks pass. The queue then tests a
+# batch of queued pull requests together on top of the latest main, in a draft
+# pull request, and squash merges each one when that run passes. A failed batch
+# is split to find the pull request that broke it.
+merge_queue:
+  max_parallel_checks: 1
+
+queue_rules:
+  - name: default
+    queue_conditions:
+      - base = main
+      - check-success = pre-commit
+      - check-success = PR title
+    # The draft pull request's title is Mergify's, not a Conventional Commit,
+    # so only pre-commit is required on the batch.
+    merge_conditions:
+      - check-success = pre-commit
+    merge_method: squash
+    batch_size: 5
+    batch_max_wait_time: 5 min

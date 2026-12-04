@@ -118,15 +118,18 @@ checks, `pre-commit` and `PR title`, are green.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
 3. Open a PR whose title is a Conventional Commit header: squash merging makes
    it the commit message on `main`. Body: what changed and why, `Closes #N`.
-4. If the PR is behind `main`, merge `main` into it, or use GitHub's "Update
-   branch", and wait for its checks on the new head. The ruleset blocks a PR
-   that is behind `main` from merging (ADR-2026-10-28-0725).
+4. A PR need not be up to date with `main`: the Mergify queue tests it with
+   the latest `main` before it merges (ADR-2026-10-28-0725). If it conflicts
+   with `main`, merge `main` into it.
 
    `docs/adrs/INDEX.md` is generated, so never resolve a conflict in it by hand.
    Resolve and stage every other conflict first. Then run
    `python3 scripts/adr_index.py --write` and stage the result. Run earlier, the
    script writes duplicate rows for an ADR that is still unmerged.
-5. Merge by squash once CI is green (auto-merge is fine). Never merge red.
+5. Once CI is green, queue the PR with a `@mergifyio queue` comment or
+   `mergify queue add <url>`; the queue squash merges it. Never merge with
+   `gh pr merge`, which skips the queue's test. A push to a queued PR takes it
+   out of the queue: queue it again.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. `!` marks a breaking
