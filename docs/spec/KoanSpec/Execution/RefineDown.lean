@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Running out of fuel, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5909381490255556814")
+:::moduleDocs (fingerprint := "16608558375970478391")
 :::
 
 :::readable Koan.AllowedBelow (pin := Koan.SomeUB) (fingerprint := "484835013689542770")
@@ -54,7 +54,7 @@ The third is how the proof below steps back from what the source does
 after one op to the whole.
 :::
 
-:::readable Koan.BlackBox.allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.BlackBox) (fingerprint := "15851724800984418279")
+:::readable Koan.BlackBox.allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.BlackBox) (fingerprint := "14933812476384794083")
 *Theorem: a black box's source allows its target's path at a budget.* Let
 $`(g, g')` be a
 {ref "The-koan-specification--Execution--Calls-as-black-boxes"}[black box]
@@ -81,7 +81,7 @@ returns at $`N_0` what the black box allows, leaving at most $`N_0`
 steps, which keeps the ratio.
 :::
 
-:::readable Koan.CallsRefined.callee_allowedBelow (pin := Koan.CallsRefined) (pin := Koan.AllowedBelow) (fingerprint := "199434785287291520")
+:::readable Koan.CallsRefined.callee_allowedBelow (pin := Koan.CallsRefined) (pin := Koan.AllowedBelow) (fingerprint := "5158886188624847933")
 *Theorem: the source's callee allows what the target's callee does, at a
 budget.* Let the target module $`M'` run each call as the source $`M`
 does, with the bound $`\beta`, each symbol naming the same function in
@@ -106,7 +106,7 @@ The same function is covered by the induction, and a black box by the
 previous theorem.
 :::
 
-:::readable Koan.Func.runOps_allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "746642081285532237")
+:::readable Koan.Func.runOps_allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "5427815469717183321")
 *Theorem: every path of the target that runs out of fuel or returns is
 allowed by the source at a budget.* Let the target module $`M'` run each
 call as the source $`M` does, with the bound $`\beta`: each symbol names

@@ -2,6 +2,7 @@ import KoanSpec.Prelude
 import KoanSpec.Syntax.Dialect
 import KoanSpec.Syntax.Location
 import KoanSpec.Syntax.Module
+import KoanSpec.Syntax.ModuleItems
 import KoanSpec.Syntax.FuncAttrs
 import KoanSpec.Syntax.Layout
 import KoanSpec.Syntax.Global
@@ -388,6 +389,25 @@ import KoanSpec.Gpu.EndModes
 import KoanSpec.Sum.RunLaws
 import KoanSpec.Sum.Pointers
 import KoanSpec.Sum.Trace
+import KoanSpec.Execution.ScriptTree
+import KoanSpec.Execution.CallbackRefine
+import KoanSpec.Execution.CallbackRuns
+import KoanSpec.Execution.CallbackFinite
+import KoanSpec.Execution.CallbackRecording
+import KoanSpec.Execution.CallbackObservation
+import KoanSpec.Core.CallbackRules
+import KoanSpec.Gpu.CallbackRules
+import KoanSpec.Execution.Callback
+import KoanSpec.Execution.CallbackWorld
+import KoanSpec.Execution.CallbackTrace
+import KoanSpec.Execution.CallbackScript
+import KoanSpec.Execution.CallbackNesting
+import KoanSpec.Execution.CallbackSound
+import KoanSpec.Gpu.CallbackRun
+import KoanSpec.Execution.ScriptTreeRuns
+import KoanSpec.Core.ScriptCall
+import KoanSpec.Gpu.ScriptedRuns
+import KoanSpec.Gpu.ScriptedSound
 import KoanSpec.Validation.Nest
 
 /-!

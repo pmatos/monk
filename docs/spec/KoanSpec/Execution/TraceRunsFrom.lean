@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7184498361855176553")
+:::moduleDocs (fingerprint := "14461846253028777272")
 :::
 
 :::readable Koan.Func.traceRunsFrom Koan.Func.traceRunsFrom_truncates Koan.Func.traceRunsFrom_finitelyMany (fingerprint := "1839898195255563374")
@@ -25,7 +25,7 @@ has finitely many outcomes given the world's answers, they
 have finitely many traces at each budget.
 :::
 
-:::readable Koan.Func.traceRunsFrom_path_allowed (fingerprint := "13758698153569806648")
+:::readable Koan.Func.traceRunsFrom_path_allowed (fingerprint := "15206143386612041029")
 *Theorem.* For a dialect whose operations and external calls are unconditionally
 monotone, run one function in one module from two pairs of arguments and
 traced states ordered by refinement. Each target path that returns, exhausts

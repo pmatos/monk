@@ -27,10 +27,10 @@ from monk_ir.ir.attr import Type
 from monk_ir.ir.body import Def
 from monk_ir.ir.module import Func
 
-from monk_x86_64.abi.results import Area, Layout
+from monk_x86_64.abi.results import Area, Layout, result_extensions
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.lower.callee import callee
-from monk_x86_64.width import words
+from monk_x86_64.width import Ext, words
 
 comptime PAGE: Int32 = 4096
 """The size of a page: the stack grows, and a frame is probed, a page at a
@@ -50,6 +50,8 @@ struct Frame(Copyable, Movable):
     """The slot of each value, by name."""
     var results: Optional[Mem]
     """The slot of the address of the function's own result area."""
+    var return_extensions: List[Optional[Ext]]
+    """The signature's extension markers, by result eightbyte."""
     var area: Optional[Area]
     """The result area for the function's calls."""
     var size_: Int32
@@ -78,6 +80,7 @@ struct Frame(Copyable, Movable):
                 self.slots[d.name] = Mem(disp.value())
         var count = used
         var returns = Layout.of_types(f.results)
+        self.return_extensions = result_extensions(f)
         self.results = None
         if returns.in_memory():
             count += 1

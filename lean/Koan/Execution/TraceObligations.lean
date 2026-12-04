@@ -217,6 +217,32 @@ end
 /-! # The obligation -/
 
 section
+variable {d : Dialect} [TyDenote d.Ty]
+
+/-- The progress obligation on a dialect's traced external rule. From each
+state it admits an outcome (which may be UB), and each successful reply
+has the requested result types. -/
+structure ExtTraceProgress (d : Dialect) [TyDenote d.Ty] (B σ : Type)
+    [DialectExtCall d (TraceM B σ)] : Prop where
+  hasOutcome : ∀ g args rs s, ∃ e,
+    DialectExtCall.extCall (d := d) (m := TraceM B σ) g args rs s e
+  resultTypes : ∀ g args rs s vs tr s',
+    DialectExtCall.extCall (d := d) (m := TraceM B σ) g args rs s (.ok (vs, tr, s')) →
+      vs.map (·.1) = rs
+
+/-- After a successful external reply, both the interpreter's result-type
+check and binding the valid op's result names succeed. -/
+theorem ExtTraceProgress.bind [DialectExtCall d (TraceM B σ)] (p : ExtTraceProgress d B σ)
+    {g : Name} {args vs : List (DVal d)} {rs : List d.Ty} {s s' : σ} {tr : List B}
+    (h : DialectExtCall.extCall (d := d) (m := TraceM B σ) g args rs s (.ok (vs, tr, s')))
+    (env : Env d) (names : List Name) (why : String) (hn : names.length = rs.length) :
+    vs.map (·.1) = rs ∧ env.bind names vs why = .ok (names.zip vs ++ env) := by
+  have ht := p.resultTypes _ _ _ _ _ _ _ h
+  exact ⟨ht, Env.bind_ok _ _ (hn.trans (by rw [← ht, List.length_map]))⟩
+
+end
+
+section
 
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [TyRefinement d.Ty]
   [HRefinement B B] [HRefinement σ σ]

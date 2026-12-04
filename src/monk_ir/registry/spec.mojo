@@ -31,7 +31,6 @@ struct OpTypes(Copyable, Movable):
     """The types of the op's results, in order."""
 
 
-@fieldwise_init
 struct OpShape(Copyable, Equatable, Movable):
     """What a decoded op instance says about itself: the rest of its
     `DialectSignature` and the symbols it refers to."""
@@ -41,17 +40,35 @@ struct OpShape(Copyable, Equatable, Movable):
     var successors: Int
     """How many successors the op has. Only terminators have any."""
     var symbols: List[String]
-    """The symbols the op refers to. Each must name an item of the module."""
+    """Function symbols referenced by the op, in order."""
     var regions: List[String]
     """The kind of each region that the op owns, in order: each a region
     kind of a dialect, never the core's (`regionKinds`)."""
 
+    var callee_refs: List[Int]
+    """Indices in `symbols` that may name declarations as well as definitions."""
+
+    def __init__(
+        out self,
+        terminator: Bool,
+        successors: Int,
+        var symbols: List[String],
+        var regions: List[String],
+    ):
+        self.terminator = terminator
+        self.successors = successors
+        self.symbols = symbols^
+        self.regions = regions^
+        self.callee_refs = List[Int]()
+
     def __init__(out self):
         """The shape of an op that ends no block and refers to nothing."""
-        self.terminator = False
-        self.successors = 0
-        self.symbols = List[String]()
-        self.regions = List[String]()
+        self = Self(False, 0, [], [])
+
+    def add_callee_ref(mut self, var symbol: String):
+        """Refer to a definition or a declaration as a direct callee."""
+        self.callee_refs.append(len(self.symbols))
+        self.symbols.append(symbol^)
 
 
 @fieldwise_init

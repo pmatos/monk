@@ -126,6 +126,12 @@ def order : TraceState Nat w := st [blk [frag 1, frag 2], blk [.bits 1], blk [.b
 #guard (order.escapeCall id []).escaped == [(0, 0), (0, 1), (0, 2)]
 #guard (order.escapeCall id [(0, ⟨some 2, 0⟩)]).escaped == [(0, 0), (0, 2), (0, 1)]
 
+-- With no pointer operands, the old handle 0 still denotes allocation 1.
+-- Its pointer makes allocation 2 reachable as handle 1; the world may write
+-- that allocation even though nothing was passed at this call.
+#guard ((WorldAct.applyAll id [.store 1 0 [.bits 7]] (earlier.escapeCall id [])).map
+    fun t => (t.mem.mem 0).blocks[2]?.map (·.units)) == some (some [.bits 7])
+
 /-! # Reading back the world's reply -/
 
 /-- A traced state in which allocation `0` has the handle 0. -/

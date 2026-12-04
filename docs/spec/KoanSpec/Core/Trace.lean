@@ -14,7 +14,11 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9286950905583617576")
+:::moduleDocs (fingerprint := "9784764657351092987")
+:::
+
+:::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
+*Theorem.* The core satisfies the traced progress obligation at every layout and naming. The world can return poison at each result type with no actions from every state, and the reply reader admits only the requested types.
 :::
 
 :::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "16976317735189353881")

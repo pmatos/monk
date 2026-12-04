@@ -77,7 +77,7 @@ every core op $`o` that is not a call, $`\mathrm{callee}(o)` is none: in
 the core dialect, only $`\mathsf{call}` calls a function.
 :::
 
-:::readable Koan.Core.local_of_valid (pin := Koan.Func.Local) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (fingerprint := "13456307416922680041")
+:::readable Koan.Core.local_of_valid (pin := Koan.Func.Local) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (fingerprint := "11875341183925363948")
 *Theorem: every valid core function without calls runs within itself.*
 Let $`f` be a core function that is
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in a

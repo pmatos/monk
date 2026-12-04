@@ -15,7 +15,7 @@ whole core with memory (`docs/decisions/semantics-m1-memory.md#the-cores-guarant
 at every work-item, and for the functions of every symbol table of a valid
 module: its own, and that of each module nested in it at any depth, such as a
 device module's kernels. A function of a nested table runs in the module of
-its table (`Module.nest`): a call names a function of that table, and its
+its table (`Module.nest`): a call names a definition or declaration of that table, and its
 memories are those of the host's data layout.
 
 * _The sum is lawful in its effects, its totality, its monotonicity and its
@@ -27,7 +27,7 @@ memories are those of the host's data layout.
   included. A valid function of the sum
   runs within its module: validation's rule for a core op in the sum is
   the core's rule over the symbols whose types are all the core's, so a
-  `call` names a function of the module of its type, and the core's
+  `call` names a definition or declaration accepting its signature, and the core's
   terminators keep to their rules. Every terminator is the core's, and is
   tied to the set monad.
 * _Refined arguments_: on arguments that refine others, the runs with
@@ -85,7 +85,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
     f.InModule M where
   calls b hb o ho _ s h := by
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals⟩ b.body[i].op :=
+    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations⟩ b.body[i].op :=
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     generalize b.body[i].op = op at h hvalid ⊢
     rcases op with op | op
@@ -95,17 +95,31 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
       split at hvalid
       · rename_i c hc
         obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp hc
-        obtain ⟨t, ht, hb⟩ := Option.bind_eq_some_iff.mp hvalid
-        obtain ⟨ps, hps, hb⟩ := Option.bind_eq_some_iff.mp hb
-        obtain ⟨rs', hrs, hb⟩ := Option.bind_eq_some_iff.mp hb
-        cases hb
-        change M.symbols s = some t at ht
-        rw [ht]
-        obtain ⟨tp, tr⟩ := t
-        change tp.mapM _ = _ at hps
-        change tr.mapM _ = _ at hrs
-        rw [Dialect.sum.eq_map_of_mapM_getLeft hps, Dialect.sum.eq_map_of_mapM_getLeft hrs]
-        rfl
+        apply (M.callable_iff_valid s (ts.map .inl) (rs.map .inl)).2
+        rcases hvalid with hvalid | hdecl
+        · left
+          obtain ⟨t, ht, hb⟩ := Option.bind_eq_some_iff.mp hvalid
+          obtain ⟨ps, hps, hb⟩ := Option.bind_eq_some_iff.mp hb
+          obtain ⟨rs', hrs, hb⟩ := Option.bind_eq_some_iff.mp hb
+          cases hb
+          change M.symbols s = some t at ht
+          rw [ht]
+          obtain ⟨tp, tr⟩ := t
+          change tp.mapM _ = _ at hps
+          change tr.mapM _ = _ at hrs
+          rw [Dialect.sum.eq_map_of_mapM_getLeft hps, Dialect.sum.eq_map_of_mapM_getLeft hrs]
+          rfl
+        · right
+          dsimp only [OpContext.declarations, Module.context, ModuleContext.declarations] at hdecl
+          unfold SymbolTable.declarations at hdecl ⊢
+          simp only [Bool.and_eq_true, List.any_eq_true] at hdecl ⊢
+          obtain ⟨hnone, e, he, hname, hcall⟩ := hdecl
+          refine ⟨hnone, e, he, hname, ?_⟩
+          split at hcall
+          · rename_i ps qs hp hq
+            rw [Dialect.sum.eq_map_of_mapM_getLeft hp, Dialect.sum.eq_map_of_mapM_getLeft hq]
+            exact acceptsCall_map (a := CoreDialect) (b := CoreGpu) Sum.inl hcall
+          · contradiction
       · exact hvalid.elim
     · cases op <;> cases h
   jumps _ _ o _ hT args i h := by
@@ -116,7 +130,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
     · cases op <;> cases hT
   returns b hb o ho hT args h := by
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals⟩ b.body[i].op :=
+    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations⟩ b.body[i].op :=
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     generalize b.body[i].op = op at hT args h hvalid ⊢
     rcases op with op | op

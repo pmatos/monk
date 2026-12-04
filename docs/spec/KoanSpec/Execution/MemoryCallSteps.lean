@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8571177093350580195")
+:::moduleDocs (fingerprint := "8897825603718799155")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -41,7 +41,7 @@ each result it ends with from $`S`, with the memories $`S'`, is one that
 $`c(S)` may end with.
 :::
 
-:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns (fingerprint := "14809727833689166888")
+:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns (fingerprint := "4560548095555733301")
 *Definition and theorems: a function returns values of its result types,
 with memory.* A run of ops $`x` _returns values of the types_ $`t^*` with
 memory when, from any memories, every return of $`x` returns values of the
@@ -55,13 +55,12 @@ the interpreter checks them before it returns, whatever the ops do to the
 memories.
 :::
 
-:::readable Koan.Func.MemInModule (fingerprint := "8026871911213332303")
+:::readable Koan.Func.MemInModule (fingerprint := "7018455225161609770")
 *Definition: a function that runs within a module, with memory.* The ops
 of a function $`f` _run within the module $`M` with memory_ when, for every
 op $`o` of every block of $`f`:
 
-* if $`o` is not a terminator and calls the symbol $`s`, the symbol table
-  of $`M` gives $`s` the type of the call, as for a function that
+* if $`o` is not a terminator and calls the symbol $`s`, the module accepts its argument and result types for a definition or external declaration, as for a function that
   {ref "The-koan-specification--Execution--Progress-with-calls"}[runs within a module];
 * if $`o` is not a terminator and its callee is picked, every symbol $`s`
   that $`\mathrm{pick}_o` may give from any memories, on any operands, is
@@ -93,7 +92,7 @@ memories, whatever the function's other ops do to them. So, in a dialect that li
 every function that runs within its module runs within it with memory.
 :::
 
-:::readable Koan.Func.memRuns_enter (pin := Koan.Func.memRuns) (fingerprint := "12452390280906946774")
+:::readable Koan.Func.memRuns_enter (pin := Koan.Func.memRuns) (fingerprint := "15030581481504025901")
 *Theorem: a run with memory that starts.* When a function $`f` starts on
 its arguments, at its entry block's ops $`o^*` with the environment $`E`,
 its runs with memory at a naming, at the budget $`n`, are

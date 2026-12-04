@@ -118,7 +118,7 @@ depth. -/
 theorem decodeItem_wellFormed : ∀ {si : SItem} {i : Item d}, decodeItem si = .ok i →
     si.Writable → i.WellFormed
   | ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs,
-      .items ds sis, linkage⟩, i, h, hw => by
+      .items ds sis, modifier⟩, i, h, hw => by
     obtain ⟨hp, hr, ha, ⟨hd, hs⟩, hpw, hrw, hpl, hrl⟩ := hw
     rw [decodeItem.eq_def] at h
     dsimp only at h
@@ -150,7 +150,7 @@ theorem decodeItem_wellFormed : ∀ {si : SItem} {i : Item d}, decodeItem si = .
         · exact decodeDialectItem_wellFormed h (by assumption) hp hr ha
         · cases h
   | ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs,
-      .blocks bs, linkage⟩, i, h, hw => by
+      .blocks bs, modifier⟩, i, h, hw => by
     obtain ⟨hp, hr, ha, hb, hpw, hrw, hpl, hrl⟩ := hw
     rw [decodeItem.eq_def] at h
     dsimp only at h

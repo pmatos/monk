@@ -60,9 +60,10 @@ def extUB : RunReport :=
 #guard runText (callsG "(%a: i32) -> i32") "@f" ["1"] == extUB
 #guard runText (callsG "(...) -> i32") "@f" ["1"] == extUB
 #guard runText (callsG "(%a: i32, ...) -> i32") "@f" ["poison"] == extUB
--- With a world given, `koan-ref run --world` sees the same UB.
-#guard (runBytes "t.koan" (callsG "(%a: i32) -> i32").toUTF8 defaultFuel "@f" ["1"]
-  (world := some [])).out.startsWith ("{\"kind\":\"ub\",\"reason\":\"" ++ extCallUB ++ "\"")
+-- An empty world cannot supply the typed reply to the declaration.
+#guard runBytes "t.koan" (callsG "(%a: i32) -> i32").toUTF8 defaultFuel "@f" ["1"]
+    (world := some []) == { err := "koan-ref: @f: the world's script does not fit the run: " ++
+        "there is no answer for the call to @g", status := 2 }
 -- A declaration of other types, and no declaration: the call is stuck.
 #guard runText (callsG "(%a: i64) -> i32") "@f" ["1"] ==
   stuckBy "@g is not a function or a declaration of the call's types"
@@ -228,6 +229,16 @@ def yMain : Func YDialect where
 def yModule : Module YDialect :=
   { items := [.extern { name := "puts", params := [], results := [] }, .func yMain],
     locs := [(0, .unknown)] }
+
+/-- The progress obligation excludes that same concrete reply in a dialect
+that claims all successful results have the requested types. -/
+example (s : TraceState Unit (unitsOf lay)) :
+    letI := ysem
+    ¬ ExtTraceProgress YDialect (DialectTrace.Acts YDialect) (TraceState Unit (unitsOf lay)) := by
+  letI := ysem
+  intro hp
+  have ht := hp.resultTypes "puts" [] [] s [⟨.int 8, (.poison : PoisonOr (BitVec 8))⟩] [] s rfl
+  cases ht
 
 /-- The rule gives an `i8` where the call asked for no result, so the
 path is stuck, as the interpreter checks the rule's results. -/

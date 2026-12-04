@@ -98,6 +98,18 @@ theorem SymbolTable.summary_closed : t.Closed t.summary where
   calls _ _ hf o ho _ hoc hcs :=
     t.summary_le_of_callee hf (SymbolTable.mem_callees.2 ⟨hcs, o, ho, hoc⟩)
 
+/-- A direct call resolved to a declaration contributes every effect a caller
+can see. The world may touch previously escaped allocations without receiving
+a pointer in this call, allocate in any memory, or call back into monk. -/
+theorem SymbolTable.all_le_opOwn_of_declaration {o : Operation d} {s : Name}
+    {accepts : List d.Ty → List d.Ty → Bool → Bool} (hc : o.call? = some s)
+    (hd : t.declarations s accepts = true) : Effects.all.callerView ≤ t.opOwn o := by
+  have hn := (Bool.and_eq_true_iff.mp hd).1
+  change (!(t.func? s).isSome) = true at hn
+  have hn' : (t.func? s).isSome = false := by cases h : (t.func? s).isSome <;> simp_all
+  simp only [SymbolTable.opOwn, hc, hn', Bool.false_eq_true, ↓reduceIte]
+  exact Effects.callerView_mono (Effects.le_join_right _ _)
+
 /-- What a caller sees of an op that picks its callee is every effect but
 control: its callee is unknown. -/
 theorem SymbolTable.all_le_opOwn {o : Operation d} (hp : o.picks = true) :

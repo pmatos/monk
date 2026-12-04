@@ -425,6 +425,7 @@ def extern_item(s: SItem, reg: Registry) raises ParseError -> Extern:
     e.param_attrs = d.param_attrs.copy()
     e.result_attrs = d.result_attrs.copy()
     e.variadic = d.variadic
+    e.nocallback = s.nocallback
     return e^
 
 

@@ -204,18 +204,21 @@ is seen as a value of type `R`, and whether it is stuck; or the op without
 rules that the path reaches. -/
 abbrev Fields (R : Type) := PathEnd R Core.Op → Except Core.Op (List (String × String) × Bool)
 
-variable {R : Type} (fields : Fields R)
+/-- Formatting a leaf can produce a program result or a command-line error. -/
+abbrev LeafFields (L : Type) := L → Except RunReport (List (String × String) × Bool)
+
+variable {L : Type} (leafFields : LeafFields L)
 
 /-- The report of scripted mode on a run of the function whose symbol is
 written `name`: the one path that the choices name, or why they do not fit
 the run. -/
-def scriptedReportWith (name : String) :
-    Except (ChoiceTree.Misfit String) (ChoiceTree.Leaf Core.Op (Except Stuck (Result R)) × Nat) →
+def scriptedLeafReport (name : String) :
+    Except (ChoiceTree.Misfit String) (L × Nat) →
       RunReport
   | .error m => { err := s!"koan-ref: {name}: the choices do not fit the run: {misfitText m}",
                   status := 2 }
-  | .ok (l, c) => match fields l.pathEnd with
-    | .error op => noRules name op
+  | .ok (l, c) => match leafFields l with
+    | .error failure => failure
     | .ok (fs, stuck) =>
       { out := jsonObject (fs ++ [("choices", toString c)]), status := if stuck then 1 else 0 }
 
@@ -227,10 +230,10 @@ def chosenText : ChoiceTree.Chosen → String
 /-- The report of sampled mode on a run of the function whose symbol is
 written `name`: the one path that the generator draws, and the values it
 drew on it. -/
-def sampledReportWith (name : String) :
-    ChoiceTree.Leaf Core.Op (Except Stuck (Result R)) × List ChoiceTree.Chosen → RunReport
-  | (l, cs) => match fields l.pathEnd with
-    | .error op => noRules name op
+def sampledLeafReport :
+    L × List ChoiceTree.Chosen → RunReport
+  | (l, cs) => match leafFields l with
+    | .error failure => failure
     | .ok (fs, stuck) =>
       { out := jsonObject (fs ++ [("choices", toString cs.length),
           ("sequence", jsonArray (cs.map (jsonString ∘ chosenText)))]),
@@ -240,11 +243,11 @@ def sampledReportWith (name : String) :
 is written `name`, with a choice budget of `budget` bits: every way its
 paths end, each once, with the fields `more` after the choices, or that some
 path chooses more than the budget. -/
-def outcomesReportWith (name : String) (budget : Nat) (more : List (String × String)) :
-    Option (List (ChoiceTree.Leaf Core.Op (Except Stuck (Result R)) × Nat)) → RunReport
+def outcomesLeafReport (budget : Nat) (more : List (String × String)) :
+    Option (List (L × Nat)) → RunReport
   | none => { out := resultJson "choice-budget-exceeded" [("budget", toString budget)], status := 0 }
-  | some ls => match ls.mapM (fun (l, c) => (fields l.pathEnd).map (·, c)) with
-    | .error op => noRules name op
+  | some ls => match ls.mapM (fun (l, c) => (leafFields l).map (·, c)) with
+    | .error failure => failure
     | .ok ps =>
       let choices := ps.foldl (fun m p => max m p.2) 0
       { out := resultJson "outcomes" ([("choices", toString choices)] ++ more ++
@@ -253,21 +256,32 @@ def outcomesReportWith (name : String) (budget : Nat) (more : List (String × St
 
 /-- The report of exhaustive mode on a run of the function whose symbol is
 written `name`, with a choice budget of `budget` bits. -/
-def exhaustiveReportWith (name : String) (budget : Nat) :
-    Option (List (ChoiceTree.Leaf Core.Op (Except Stuck (Result R)) × Nat)) → RunReport :=
-  outcomesReportWith fields name budget []
+def exhaustiveLeafReport (budget : Nat) :
+    Option (List (L × Nat)) → RunReport :=
+  outcomesLeafReport leafFields budget []
 
 /-- The report of exhaustive mode that tries a few NaNs, `--exhaustive
 --nans`, on a run of the function whose symbol is written `name`, with a
 choice budget of `budget` bits: exhaustive mode's, with whether the
 outcomes are the whole set, `complete`, which they are when no path made a
 NaN choice (`Gpu.exhaustiveNaN_exact`). -/
-def exhaustiveNaNReportWith (name : String) (budget : Nat)
-    (r : Option (List (ChoiceTree.Leaf Core.Op (Except Stuck (Result R)) × Nat × Nat))) :
+def exhaustiveNaNLeafReport (budget : Nat)
+    (r : Option (List (L × Nat × Nat))) :
     RunReport :=
   let complete := if (r.getD []).all (·.2.2 == 0) then "true" else "false"
-  outcomesReportWith fields name budget [("complete", complete)]
+  outcomesLeafReport leafFields budget [("complete", complete)]
     (r.map (·.map fun (l, c, _) => (l, c)))
+
+variable {R : Type} (fields : Fields R)
+
+/-- The fields of an ordinary run, including its no-rule diagnostic. -/
+def ordinaryLeaf (name : String) : LeafFields (ChoiceTree.Leaf Core.Op (Except Stuck (Result R))) :=
+  fun l => (fields l.pathEnd).mapError (noRules name)
+
+abbrev scriptedReportWith (name : String) := scriptedLeafReport (ordinaryLeaf fields name) name
+abbrev sampledReportWith (name : String) := sampledLeafReport (ordinaryLeaf fields name)
+abbrev exhaustiveReportWith (name : String) := exhaustiveLeafReport (ordinaryLeaf fields name)
+abbrev exhaustiveNaNReportWith (name : String) := exhaustiveNaNLeafReport (ordinaryLeaf fields name)
 
 /-! # The reports that see a return as its values -/
 
@@ -297,7 +311,7 @@ the path's trace and, at a return, what escaped and the memory that an
 observer reaches, so that a judge can compare two runs as the spec's end of
 a return does (`ObservedEnd`), up to a one-to-one renaming of allocations,
 with no address compared (`docs/decisions/koan-ref-run-end.md#results`).
-Neither the core nor `gpu` shows an event yet, so the trace is empty. A
+A
 unit is spelled `0x` and its bits in hexadecimal, `poison`, or the fragment
 `I` of a pointer of the memory `N`, `frag(N, ptr(A, O), I)`; no address is
 printed.
@@ -335,13 +349,12 @@ def allocJson (S : Memories Nat unit) (xa : Nat × AllocId) : String :=
       ("live", if b.live then "true" else "false")] ++
       if b.live then [("units", jsonArray (b.units.map (jsonString ∘ unitText)))] else [])
 
-/-- The fields that report the end of a return, after its values: its trace,
-which is empty, the allocations that escaped, and the memory that an
+/-- The fields that report the end of a return, after its values and trace: the allocations that escaped, and the memory that an
 observer reaches, or `null` when the walk runs out of steps, which its
 bound is argued, not proved, to rule out (`KoanRef.Reach`). -/
 def endJson {ar : AddrRule} {V : Type} [HRefinement V V] [HasPtrs V] (e : End unit id ar V) :
     List (String × String) :=
-  [("trace", "[]"), ("escaped", jsonArray (e.escaped.map (jsonObject ∘ allocRef))),
+  [("escaped", jsonArray (e.escaped.map (jsonObject ∘ allocRef))),
     ("memory", match endReach e with
       | some L => jsonArray (L.map (allocJson e.mem))
       | none => "null")]
@@ -350,8 +363,8 @@ def endJson {ar : AddrRule} {V : Type} [HRefinement V V] [HasPtrs V] (e : End un
 (`Gpu.RunEnd`): those of `pathFields`, with the trace of every path after
 its values or its reason, and at a return the allocations that escaped and
 the memory that an observer reaches. -/
-def endFields [Gpu.WorkItem] {M : Module CoreGpu} : Fields (Gpu.RunEnd M) := fun p =>
-  (pathFields (V := DVal CoreGpu) (vals p)).map fun (fs, st) => (fs ++ more p, st)
+def endFields [Gpu.WorkItem] {M : Module CoreGpu} (trace : String) : Fields (Gpu.RunEnd M) := fun p =>
+  (pathFields (V := DVal CoreGpu) (vals p)).map fun (fs, st) => (fs ++ [("trace", trace)] ++ more p, st)
 where
   vals : PathEnd (Gpu.RunEnd M) Core.Op → PathEnd (List (DVal CoreGpu)) Core.Op
     | .outcome (.ret e) => .outcome (.ret e.vals)
@@ -361,12 +374,6 @@ where
     | .noOutcome op => .noOutcome op
   more : PathEnd (Gpu.RunEnd M) Core.Op → List (String × String)
     | .outcome (.ret e) => endJson e
-    | _ => [("trace", "[]")]
-
-/-- Why a scripted world does not fit a run that shows no event: it
-answers some. -/
-def worldMisfit (name : String) (answers : Nat) : RunReport :=
-  { err := s!"koan-ref: {name}: the world's script does not fit the run: the run shows no " ++
-      s!"event, and the script answers {answers}", status := 2 }
+    | _ => []
 
 end KoanRef

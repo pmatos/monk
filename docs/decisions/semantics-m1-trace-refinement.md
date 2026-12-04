@@ -195,3 +195,13 @@ semantics-m1-trace.md.
   ruling of 2026-11-21 and 2026-11-22 on #51 (Q3–Q6). Rejected: a
   hypothesis over memory runs alone, which cannot observe the callee's
   interactions with the world.
+
+
+For ordinary execution with callbacks, `CallbackWorld.observedRuns` marks
+the initial external call once. A callback return continues that call and
+records the next world response at the current position. Erasing marks
+gives the same ordered phases. At each budget the core and combined GPU
+rules have finitely many exhausted traces for a fixed answer stream.
+Every finite prefix of a return, UB, silent divergence or reactive
+divergence has a nested public projection that expands to exactly those
+phases (`CallbackWorld.observed_projects`).
