@@ -1,0 +1,48 @@
+extern @fixed(%x: i8 sext) -> i16 zext {
+}
+
+extern @variadic(%x: i32, ...) -> i32 {
+}
+
+extern @empty(...) {
+}
+
+func @fixed_caller(%x: i8) -> i16 {
+^entry:
+  %r: i16 = call @fixed %x @0
+  ret %r @0
+}
+
+func @prefix_only(%x: i32) -> i32 {
+^entry:
+  %r: i32 = call @variadic %x @0
+  ret %r @0
+}
+
+func @extra(%x: i32, %y: i8) -> i32 {
+^entry:
+  %r: i32 = call @variadic %x, %y, %x @0
+  ret %r @0
+}
+
+func @no_args() {
+^entry:
+  call @empty @0
+  ret @0
+}
+
+module @dev() {
+  extern @fixed(%x: i32) {
+  }
+
+  func @local(%x: i32) {
+  ^entry:
+    call @fixed %x @0
+    ret @0
+  }
+
+}
+
+locs {
+  @0 = unknown
+}

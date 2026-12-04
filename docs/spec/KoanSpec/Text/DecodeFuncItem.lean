@@ -78,7 +78,7 @@ back by the theorems above, and its parameters' attributes, held in the
 short form, and whether it ends in `...` read back as $`f` holds them.
 :::
 
-:::readable Koan.Extern.decodeItem_eq (pin := Koan.Text.decodeExternItem) (pin := Koan.Extern.tree) (fingerprint := "6270822265092761388")
+:::readable Koan.Extern.decodeItem_eq (pin := Koan.Text.decodeExternItem) (pin := Koan.Extern.tree) (fingerprint := "3603368074064745")
 *Theorem: an external declaration decodes back.* For every dialect with
 signatures, validation rules and a lawful text, and every external
 declaration $`e` whose header, the function with no blocks that it writes,
@@ -87,5 +87,6 @@ as the item that is $`e`, at any positions. Its tree is that of the
 function, of kind `extern`, so its body is no blocks, the attributes of its
 results decode as the function's do, and its signature decodes as the
 function's, by the theorems above; its parameters' attributes and whether
-it ends in `...` read back as $`e` holds them.
+it ends in `...` read back as $`e` holds them. Its `nocallback` field is true
+exactly when its tree carries that word.
 :::
