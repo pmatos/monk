@@ -36,8 +36,9 @@ from monk_ir.dialects.core.types import (
     PTR_KIND,
     CoreType,
     core_type,
+    int_width,
 )
-from monk_ir.ir.attr import Type
+from monk_ir.ir.attr import Attr, Type
 
 from monk_x86_64.asm import Asm, Reg
 
@@ -188,6 +189,38 @@ struct Ext(Copyable, Equatable, ImplicitlyCopyable, Movable):
     """Copy the value's top bit: the value read as a signed integer."""
     comptime Zero = Ext(False)
     """Clear them: the value read as an unsigned integer."""
+
+    @staticmethod
+    def marker(attrs: List[Attr]) -> Optional[Ext]:
+        """The extension requested by a core signature attribute list."""
+        if len(attrs) == 1:
+            if attrs[0].is_word("sext"):
+                return Ext.Sign
+            if attrs[0].is_word("zext"):
+                return Ext.Zero
+        return None
+
+
+@fieldwise_init
+struct MarkedInt(Copyable, Equatable, ImplicitlyCopyable, Movable):
+    """A narrow integer that has to cross the ABI with an extension."""
+
+    var width: UInt32
+    var ext: Ext
+
+    @staticmethod
+    def of_type(ty: Type, attrs: List[Attr]) -> Optional[Self]:
+        var ext = Ext.marker(attrs)
+        if ext:
+            var width = int_width(ty)
+            if width:
+                var bits = width.value()
+                if bits == 1 or bits == 8 or bits == 16:
+                    return Self(bits, ext.value())
+        return None
+
+    def emit(self, mut asm: Asm, reg: Reg):
+        extend(asm, self.ext, self.width, reg)
 
 
 def extend(mut asm: Asm, ext: Ext, width: UInt32, reg: Reg):
