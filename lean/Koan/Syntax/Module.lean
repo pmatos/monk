@@ -312,7 +312,7 @@ layout of an aggregate (ADR-2026-11-16-1546), a global
 
 A module is a symbol table, and G0 requires that symbol tables can nest, for
 example a device module inside a host module. A `module` item is such a
-table: its symbol, its own dialect set and its items. Its set is its own,
+table: its symbol, its own dialect set, target and items. Its set is its own,
 not its parent's, and its symbols are its own: an op refers by symbol only
 to an item of its own table. The text format writes every item with one
 generic production (N2), so a nested module needs no new production, only
@@ -322,7 +322,7 @@ a global and an external declaration, kinds of item of the core.
 -/
 inductive Item (d : Dialect) where
   | func (f : Func d)
-  | module (name : Name) (dialects : List Name) (items : List (Item d))
+  | module (name : Name) (dialects : List Name) (items : List (Item d)) (target : Option String := none)
   | dialect (i : DialectItem d)
   | aggregate (a : Aggregate d)
   | global (g : Global)
@@ -347,6 +347,8 @@ structure Module (d : Dialect) where
   layout : DataLayout := []
   items : List (Item d)
   locs : LocTable
+  /-- The module's declared target. Nested modules declare their own. -/
+  target : optParam (Option String) none := none
 
 /-- The symbol of an item. -/
 def Item.name : Item d → Name

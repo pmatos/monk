@@ -12,7 +12,7 @@ names where the rule broke and carries the IR location of the op.
 
 from std.collections import Set
 
-from monk_ir.ir.module import Module, SymbolTable, item_name
+from monk_ir.ir.module import OWN, Module, SymbolTable, item_name
 from monk_ir.registry.registry import Registry
 from monk_ir.registry.spec import FuncContext, OpContext
 from monk_ir.text.chars import print_symbol
@@ -91,7 +91,8 @@ def check_table(
         seen.add(name)
     var symbols = SymbolTable(items, m.nested)
     var fcx = FuncContext(symbols.copy())
-    var ocx = OpContext(symbols^, String(), [])
+    var target = m.target.copy() if t == OWN else m.nested[t].target.copy()
+    var ocx = OpContext(symbols^, String(), [], target^)
     for item in items:
         match item:
             case .func(f):

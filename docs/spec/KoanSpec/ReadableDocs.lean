@@ -76,6 +76,7 @@ import KoanSpec.Text.ReadOps
 import KoanSpec.Text.ReadBlocks
 import KoanSpec.Text.ReadFunc
 import KoanSpec.Text.ReadTable
+import KoanSpec.Text.ReadHeaders
 import KoanSpec.Text.ReadModule
 import KoanSpec.Text.DecodeScope
 import KoanSpec.Text.DecodeBlocks
@@ -419,6 +420,16 @@ import KoanSpec.Validation.Nest
 import KoanSpec.Core.VolatileDispatch
 import KoanSpec.Sum.TraceOperation
 import KoanSpec.Gpu.ScriptedVolatile
+import KoanSpec.Execution.CallbackBudget
+import KoanSpec.Execution.CallbackExchanges
+import KoanSpec.Execution.CallbackRequests
+import KoanSpec.Execution.CallbackDispatches
+import KoanSpec.Execution.CallbackInstructions
+import KoanSpec.Execution.CallbackControl
+import KoanSpec.Execution.CallbackSites
+import KoanSpec.Execution.CallbackContracts
+import KoanSpec.Execution.CallbackCompleted
+import KoanSpec.Execution.CallbackObservedEnds
 import KoanSpec.Core.AsmPrimitive
 import KoanSpec.Core.AsmValueLaws
 import KoanSpec.Core.AsmMemoryLaws

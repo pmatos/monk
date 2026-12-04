@@ -95,7 +95,7 @@ def SItem.Writable : SItem → Prop
 set and its items. -/
 def SBody.Writable : SBody → Prop
   | .blocks bs => SBlock.WritableList bs
-  | .items ds is => (∀ x ∈ ds, isWord x) ∧ SItem.WritableList is
+  | .items ds is _ => (∀ x ∈ ds, isWord x) ∧ SItem.WritableList is
 
 /-- Items as read can be written. -/
 def SItem.WritableList : List SItem → Prop

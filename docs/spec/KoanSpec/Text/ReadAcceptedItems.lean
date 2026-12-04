@@ -15,16 +15,17 @@ when the Lean changes under it.
 
 #doc (Manual) "Accepted items: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4478132530889472261")
+:::moduleDocs (fingerprint := "5637411093283600593")
 :::
 
-:::readable Koan.Text.readDialectName_writable Koan.Text.readDialects_writable (pin := Koan.Text.readDialectName) (pin := Koan.Text.readDialects) (fingerprint := "14548402827105540411")
+:::readable Koan.Text.readDialectName_writable Koan.Text.readTarget_writable Koan.Text.readDialects_writable (pin := Koan.Text.readDialectName) (pin := Koan.Text.readDialects) (fingerprint := "6141700804342050159")
 *Theorems: the names of a dialect set as read are words.* For every list
 of tokens that can be written, the reader of a dialect's name gives a
 word, since it reads a word token, and the reader of a dialect set gives
 words only: the name after `dialects`, and each name after a comma, at the
 start of a module or of a body of items. Each leaves tokens that can be
 written.
+Reading the target header consumes at most two writable tokens.
 :::
 
 :::readable Koan.Text.readLayout_writable (pin := Koan.Text.readLayout) (fingerprint := "6054548646648425891")
@@ -48,7 +49,7 @@ Reading an optional `export` and an item symbol consumes only those tokens.
 The remaining tokens can still be written.
 :::
 
-:::readable Koan.Text.readItems_writable (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Text.ReadsWritable) (pin := Koan.Text.SItem.Writable) (pin := Koan.Text.SBody.Writable) (pin := Koan.Text.decodeItem) (fingerprint := "11209306261782572471")
+:::readable Koan.Text.readItems_writable (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Text.ReadsWritable) (pin := Koan.Text.SItem.Writable) (pin := Koan.Text.SBody.Writable) (pin := Koan.Text.decodeItem) (fingerprint := "12295841962120963913")
 *Theorem: items as read can be written.* For every list of tokens
 $`\mathit{ts}`, at the top of the module or inside the body of an item,
 the {ref "The-koan-specification--Text-format--Reading-the-grammar"}[reader of items]

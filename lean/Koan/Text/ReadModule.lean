@@ -1,11 +1,12 @@
 import Koan.Text.ReadFunc
+import Koan.Text.ReadHeaders
 import Koan.Text.ReadTable
 
 /-!
 # Reading a printed module
 
-A module's dialect set reads back first, then its items before the word
-`locs`, which starts its location table, and the table before `eof`. A
+A module’s dialect set, target and data layout read back before its items. The word
+`locs` starts the location table, which ends before `eof`. A
 function, an item of a dialect's kind, an aggregate's layout and a global,
 which are written as such items of kind `aggregate` and `global`, read back
 as the previous sections show, and so does an external declaration, which
@@ -32,65 +33,6 @@ open Text
 
 variable {d : Dialect} [DialectText d]
 
-/-- `readDialectName` reads a word as the name it is, before any token. -/
-theorem readDialectName_reads (x : Name) :
-    Reads readDialectName id x [.word x] (fun _ => True) := by
-  intro ts rest h _
-  take_tok h
-  exact ⟨x, _, rfl, rfl, h⟩
-
-/-- `readDialects` reads the tokens of a module's dialect set as the set,
-before any token but a comma and the word `dialects`. -/
-theorem readDialects_reads (ns : List Name) :
-    Reads readDialects id ns (dialectsTokens ns) (fun t => t ≠ .comma ∧ t ≠ .word "dialects") := by
-  intro ts rest h hs
-  cases ns with
-  | nil =>
-    simp only [dialectsTokens, List.isEmpty_nil, ite_true, List.nil_append] at h
-    rw [readDialects.eq_2 _ fun p ts' he => not_cons_of_head h (fun u hu => (hs u hu).2) p ts' he]
-    exact ⟨[], _, rfl, rfl, h⟩
-  | cons n ns =>
-    simp only [dialectsTokens, List.isEmpty_cons, Bool.false_eq_true, ite_false, List.map_cons,
-      intercalate_cons, List.cons_append, List.nil_append] at h
-    take_tok h
-    take_tok h
-    have hm := Reads.more (item := readDialectName) (f := id) (g := id)
-      (toks := fun x => [Tok.word x]) (stop := fun _ => True) trivial
-      (stop' := fun t => t ≠ .comma ∧ t ≠ .word "dialects") (fun t ht => ⟨trivial, ht.1⟩) (xs := ns) (fun x _ => readDialectName_reads x)
-    obtain ⟨xs, ⟨r, hr⟩, h₁, h₂, h₃⟩ := hm _ rest
-      (by simpa [List.flatMap_map] using h) hs
-    rw [readDialects.eq_1]
-    simp only [readDialectName, ok_bind, h₁]
-    exact ⟨_, _, rfl, by simpa using h₂, h₃⟩
-
-/-- `readLayout` reads the tokens of a data layout as the attributes that
-its entries write, before any token but a comma, `(` and the word
-`layout`. -/
-theorem readLayout_reads (l : DataLayout) :
-    Reads readLayout (List.map eraseAt) (l.map (·.attr, TextPos.zero)) (layoutTokens l)
-      (fun t => t ≠ .comma ∧ t ≠ .lparen ∧ t ≠ .word "layout") := by
-  intro ts rest h hs
-  cases l with
-  | nil =>
-    simp only [layoutTokens, List.isEmpty_nil, ite_true, List.nil_append] at h
-    rw [readLayout.eq_2 _ fun p ts' he => not_cons_of_head h (fun u hu => (hs u hu).2.2) p ts' he]
-    exact ⟨[], _, rfl, rfl, h⟩
-  | cons e es =>
-    simp only [layoutTokens, List.isEmpty_cons, Bool.false_eq_true, ite_false, List.map_cons,
-      intercalate_cons, flatMap_comma_map, List.cons_append, List.append_assoc] at h
-    take_tok h
-    replace h := readType_reads (MemLayout.attr_isType e) _ _ h
-      (head?_append _ (by cases es <;> simp) fun t ht => (hs t ht).2.1)
-    obtain ⟨⟨a, q⟩, ⟨r₁, hr₁⟩, hT, hT', h⟩ := h
-    replace h := Reads.more (stop := (· ≠ .lparen)) (by decide)
-      (stop' := fun t => t ≠ .comma ∧ t ≠ .lparen ∧ t ≠ .word "layout")
-      (fun t ht => ⟨ht.2.1, ht.1⟩)
-      (fun y _ => readType_reads (MemLayout.attr_isType y)) _ _ h hs
-    obtain ⟨more, r, hM, hM', h⟩ := h
-    rw [readLayout.eq_1]
-    simp only [hT, ok_bind, hM]
-    exact ⟨_, _, rfl, by simp [hT', hM'], h⟩
-
 /-- The word that starts an item: its kind. -/
 def Item.kind : Item d → String
   | .func _ => "func"
@@ -108,7 +50,7 @@ mutual
 the kind of an item of a dialect's kind is a word of a dialect. -/
 def Item.TypesWritable : Item d → Prop
   | .func f => ∀ t ∈ f.types, (tyAttr t).IsType
-  | .module _ _ is => Item.TypesWritableList is
+  | .module _ _ is _ => Item.TypesWritableList is
   | .dialect i => isDialectWord i.kind ∧ ∀ t ∈ i.types, (tyAttr t).IsType
   | .aggregate _ => True
   | .global _ => True
@@ -169,7 +111,7 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
     | true =>
       simpa [Item.kind, Item.tree, Item.tokens, Extern.tree, Extern.tokens, h] using
         Func.readsAs "extern" e.func ht p (some "nocallback") (by simp [itemModifier])
-  | .module name ds is, ht, p => by
+  | .module name ds is target, ht, p => by
     have his := Item.readsList false is ht
     rintro ts rest h -
     simp only [Item.tokens, List.tail_cons, List.cons_append, List.append_assoc] at h
@@ -179,7 +121,7 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
     simp only [readItemName, After.next, After.here, expect_cons, ok_bind]
     -- No parameters, since `)` follows the `(`.
     refine bind_reads (fun v => v.1 = ([], none) ∧ v.2.1.map (·.tok) = .rparen :: .lbrace ::
-      (dialectsTokens ds ++ (Item.tokensList is ++ .rbrace :: rest))) ?_ ?_
+      (dialectsTokens ds ++ (targetTokens target ++ (Item.tokensList is ++ .rbrace :: rest)))) ?_ ?_
     · split
       case h_1 => exact ⟨_, rfl, rfl, h⟩
       case h_2 hne =>
@@ -190,7 +132,7 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
     simp only [expect_cons, ok_bind]
     -- No results, since `{` follows the `)`.
     refine bind_reads (fun v => v.1 = [] ∧ v.2.1.map (·.tok) = .lbrace ::
-      (dialectsTokens ds ++ (Item.tokensList is ++ .rbrace :: rest))) ?_ ?_
+      (dialectsTokens ds ++ (targetTokens target ++ (Item.tokensList is ++ .rbrace :: rest)))) ?_ ?_
     · split
       case h_1 => simp at h
       case h_2 => exact ⟨_, rfl, rfl, h⟩
@@ -203,11 +145,11 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
     simp only [hA, ok_bind, expect_cons]
     -- The body: no blocks when `}` follows the `{`, and a dialect set and
     -- items otherwise, which start with a word.
-    refine bind_reads (fun v => v.1.erase = moduleBody ds (Item.treeList is) ∧
+    refine bind_reads (fun v => v.1.erase = moduleBody ds (Item.treeList is) target ∧
       v.2.1.map (·.tok) = .rbrace :: rest) ?_ ?_
-    · by_cases he : ds = [] ∧ is = []
-      · obtain ⟨rfl, rfl⟩ := he
-        simp only [dialectsTokens, List.isEmpty_nil, ite_true, Item.tokensList,
+    · by_cases he : ds = [] ∧ is = [] ∧ target = none
+      · obtain ⟨rfl, rfl, rfl⟩ := he
+        simp only [dialectsTokens, List.isEmpty_nil, ite_true, Item.tokensList, targetTokens,
           List.nil_append] at h
         split
         case h_1 w q tl _ _ => simp at h
@@ -217,38 +159,47 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
           simp only [hB, ok_bind]
           refine ⟨_, rfl, ?_, h⟩
           simp only [SBody.erase, moduleBody, Item.treeList, List.isEmpty_nil, and_self,
-            ite_true]
+            Option.isNone_none, ite_true]
           simpa [Block.treeList] using hB'
       · obtain ⟨w, L, hL⟩ : ∃ w L,
-            dialectsTokens ds ++ (Item.tokensList is ++ .rbrace :: rest) = .word w :: L := by
+            dialectsTokens ds ++ (targetTokens target ++ (Item.tokensList is ++ .rbrace :: rest)) = .word w :: L := by
           rcases ds with _ | ⟨x, xs⟩
-          · rcases is with _ | ⟨i, is⟩
-            · exact absurd ⟨rfl, rfl⟩ he
-            · cases i <;> simp [dialectsTokens, Item.tokensList, Item.tokens, Func.tokens,
-                DialectItem.tokens, Aggregate.item, Global.item, Extern.tokens]
+          · cases target with
+            | some => simp [dialectsTokens, targetTokens]
+            | none =>
+              rcases is with _ | ⟨i, is⟩
+              · exact absurd ⟨rfl, rfl, rfl⟩ he
+              · cases i <;> simp [dialectsTokens, targetTokens, Item.tokensList, Item.tokens,
+                  Func.tokens, DialectItem.tokens, Aggregate.item, Global.item, Extern.tokens]
           · simp [dialectsTokens]
         rw [hL] at h
         obtain ⟨q, tl, rfl, h⟩ := map_tok_cons h
         dsimp only
         · have h' : (⟨.word w, q⟩ :: tl : List Token).map (·.tok) =
-              dialectsTokens ds ++ (Item.tokensList is ++ .rbrace :: rest) := by
+              dialectsTokens ds ++ (targetTokens target ++ (Item.tokensList is ++ .rbrace :: rest)) := by
             rw [hL]; simp [h]
           have hst : ∀ t ∈ (Item.tokensList is ++ .rbrace :: rest).head?,
-              t ≠ .comma ∧ t ≠ .word "dialects" :=
+              t ≠ .comma ∧ t ≠ .word "dialects" ∧ t ≠ .word "target" :=
             head_items _ _ _ ⟨by simp, by simp, by simp, by simp, by simp, fun w hw => by
-              simp [(isDialectWord_not_reserved hw).1]⟩
+              have hn : w ≠ "target" := by rintro rfl; exact absurd hw (by decide)
+              simp [(isDialectWord_not_reserved hw).1, hn]⟩
               (fun i hi => by
                 cases is with
                 | nil => cases hi
                 | cons j _ => cases hi; exact ht.1) (by simp)
-          obtain ⟨ns, ⟨r, hr⟩, hD, hD', h⟩ := readDialects_reads ds _ _ h' hst
-          obtain ⟨sis, ⟨r', hr'⟩, hI, hI', h⟩ := his r _ h (by simp [itemsEnd])
-          simp only [hD, ok_bind, hI]
+          obtain ⟨ns, ⟨r, hr⟩, hD, hD', h⟩ := readDialects_reads ds _ _ h' <|
+            head?_append _ (by cases target <;> simp [targetTokens])
+              fun t ht => ⟨(hst t ht).1, (hst t ht).2.1⟩
+          obtain ⟨rt, hT, h⟩ := readTarget_reads target r _ h fun t ht => (hst t ht).2.2
+          have hrest : (readTarget "module" r).2.1.map (·.tok) =
+              Item.tokensList is ++ .rbrace :: rest := by rw [hT]; exact h
+          obtain ⟨sis, ⟨r', hr'⟩, hI, hI', h⟩ := his _ _ hrest (by simp [itemsEnd])
+          simp only [hD, ok_bind, Item.kind, hI]
           refine ⟨_, rfl, ?_, h⟩
           obtain rfl : ns = ds := hD'
-          have hne : ¬(ns.isEmpty = true ∧ (Item.treeList is).isEmpty = true) := by
+          have hne : ¬(ns.isEmpty = true ∧ (Item.treeList is).isEmpty = true ∧ target.isNone = true) := by
             rcases ns with _ | _ <;> rcases is with _ | _ <;> simp_all [Item.treeList]
-          simp only [SBody.erase, moduleBody, hne, ite_false, hI']
+          simp only [SBody.erase, moduleBody, hne, ite_false, hI', hT]
     rintro ⟨body, ⟨r₇, hr₇⟩⟩ ⟨hB, h⟩
     take_tok h
     simp only [expect_cons, ok_bind]
@@ -303,12 +254,13 @@ theorem readModule_tokens {m : Module d}
   simp only [Module.tokens, List.append_assoc] at h
   rw [← Item.tokensList_eq_flatMap] at h
   have hI : ∀ t ∈ (Item.tokensList m.items ++ (m.locs.tokens ++ [Tok.eof])).head?,
-      t ≠ .comma ∧ t ≠ .lparen ∧ t ≠ .word "dialects" ∧ t ≠ .word "layout" := by
+      t ≠ .comma ∧ t ≠ .lparen ∧ t ≠ .word "dialects" ∧ t ≠ .word "layout" ∧ t ≠ .word "target" := by
     apply head?_append
     · simpa using head_items m.items []
-        (fun t => t ≠ .comma ∧ t ≠ .lparen ∧ t ≠ .word "dialects" ∧ t ≠ .word "layout")
+        (fun t => t ≠ .comma ∧ t ≠ .lparen ∧ t ≠ .word "dialects" ∧ t ≠ .word "layout" ∧ t ≠ .word "target")
         ⟨by simp, by simp, by simp, by simp, by simp, fun w hw => by
-          simp [(isDialectWord_not_reserved hw).1, (isDialectWord_not_reserved hw).2.2]⟩
+          have hn : w ≠ "target" := by rintro rfl; exact absurd hw (by decide)
+          simp [(isDialectWord_not_reserved hw).1, (isDialectWord_not_reserved hw).2.2, hn]⟩
         (fun i hi => ht i (List.mem_of_mem_head? hi)) (by simp)
     · simp [LocTable.tokens]
   have hL : ∀ t ∈ (layoutTokens m.layout ++
@@ -317,9 +269,12 @@ theorem readModule_tokens {m : Module d}
     apply head?_append
     · unfold layoutTokens; split <;> simp
     · exact fun t ht => ⟨(hI t ht).1, (hI t ht).2.2.1⟩
-  obtain ⟨ns, ⟨r₀, hr₀⟩, h₀, h₀', h₀''⟩ := readDialects_reads m.dialects ts _ h hL
-  obtain ⟨es, ⟨r₁, hr₁⟩, h₁, h₁', h₁''⟩ := readLayout_reads m.layout r₀ _ h₀''
-    fun t ht => ⟨(hI t ht).1, (hI t ht).2.1, (hI t ht).2.2.2⟩
+  obtain ⟨ns, ⟨r₀, hr₀⟩, h₀, h₀', h₀''⟩ := readDialects_reads m.dialects ts _ h <|
+    head?_append _ (by cases m.target <;> simp [targetTokens]) hL
+  obtain ⟨rt, hT, hrest⟩ := readTarget_reads m.target r₀ _ h₀'' <|
+    head?_append _ (by unfold layoutTokens; split <;> simp) fun t ht => (hI t ht).2.2.2.2
+  obtain ⟨es, ⟨r₁, hr₁⟩, h₁, h₁', h₁''⟩ := readLayout_reads m.layout rt.1 _ hrest
+    fun t ht => ⟨(hI t ht).1, (hI t ht).2.1, (hI t ht).2.2.2.1⟩
   obtain ⟨items, ⟨r, hr⟩, h₂, h₂', h₃⟩ := Item.readsList true m.items
     ((Item.typesWritableList_iff _).mpr ht) r₁ _ h₁'' (by simp [LocTable.tokens, itemsEnd])
   have h₃' : r.map (·.tok) = .word "locs" :: (m.locs.tokens.tail ++ [.eof]) := by
@@ -328,7 +283,9 @@ theorem readModule_tokens {m : Module d}
   obtain ⟨locs, ⟨r₂, hr₂⟩, h₄, h₅, h₆⟩ := LocTable.reads m.locs hl _ [.eof] h₃ fun _ _ => trivial
   take_tok h₆
   rw [readModule.eq_1]
-  simp only [h₀, ok_bind, h₁, h₂, h₄, expect_cons]
+  simp only [h₀, ok_bind]
+  rw [hT]
+  simp only [h₁, h₂, h₄, ok_bind, expect_cons]
   exact ⟨_, rfl, by
     simp [SModule.erase, Module.tree, ← h₀', h₁', ← Item.treeList_eq_map, h₂', ← h₅]⟩
 
@@ -338,7 +295,7 @@ mutual
 /-- Each type that a well-formed item writes is written as a type. -/
 theorem Item.WellFormed.typesWritable : ∀ {i : Item d}, i.WellFormed → i.TypesWritable
   | .func _, h => fun t ht => (Func.WellFormed.types h t ht).1
-  | .module _ _ _, h => Item.WellFormed.typesWritableList h.2
+  | .module _ _ _ _, h => Item.WellFormed.typesWritableList h.2
   | .dialect _, h => ⟨h.kind, fun t ht => (h.types t ht).1⟩
   | .aggregate _, _ => trivial
   | .global _, _ => trivial

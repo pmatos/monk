@@ -25,9 +25,11 @@ The mapping is one-to-one, and never gives a name that the toolchain, such as
 An external declaration's symbol is its name, as it is, so that `@_exit` and
 `@__errno_location` name the C functions they declare. The backend reports a
 call to a declaration whose name is not a word, or starts with `__funk`, which
-the runtime and the mapping above own. Rejected: mapping a declaration's name
-as a definition's, which would turn every C name that starts with `_` into an
-undefined `__funk_sym_` symbol.
+the runtime and the mapping above own. The scripted native test build is
+the exception: it hex-encodes every declaration's name into its observer
+symbol ([x86-64-backend.md](x86-64-backend.md#scripted-native-test-builds)).
+Rejected: mapping a declaration's name as a definition's, which would turn
+every C name that starts with `_` into an undefined `__funk_sym_` symbol.
 
 C can call an exported function whose name is a word starting with a letter
 by that name. The C and C++ frontend (M4) will need exact link names, such as

@@ -82,6 +82,14 @@ with the word `layout`, and a module with the empty layout writes none:
 [text-format-layout.md](text-format-layout.md) gives its spelling and rules
 (ADR-2026-11-12-1821).
 
+## Module targets
+
+A module may write `target "host"` on its own line after its dialect set and
+before its layout or first item. The target uses the ordinary quoted-string
+escapes. A nested module may declare a different target in its own body.
+Without that declaration the nested module has no target, even when its parent
+declares one (the human ruled on 2026-12-03, ADR-2026-11-09-1552).
+
 ## Nested modules
 
 A `module` item is a module nested in another: `module @dev() { ... }`, with
