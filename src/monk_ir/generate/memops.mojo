@@ -56,7 +56,7 @@ struct Buffer(Movable):
         return String(stem, self.next)
 
     def length(mut self, mut rng: Rng, n: Int) -> String:
-        """A constant `n` at a random width of `LENGTH_WIDTHS`."""
+        """A constant `n` at a random width of `length_widths()`."""
         var widths = length_widths()
         var w = widths[pick(rng, len(widths))]
         var name = self.fresh("n")
