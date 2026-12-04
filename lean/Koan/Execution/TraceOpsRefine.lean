@@ -189,13 +189,13 @@ theorem Func.traceOps_allowed {M : Module d}
             hle₁.after ht⟩
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact ⟨_, ub (.denoteUB hreg hargs hT hc he₀), hle⟩
         · exact hle.elim
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨rs, t₀, s₀⟩
         · exact ⟨_, ub (.denoteUB hreg hargs hT hc he₀), TraceEnd.Allows.ub_prefix hle _⟩
         · obtain ⟨hrs, ht, hs₀⟩ := hle

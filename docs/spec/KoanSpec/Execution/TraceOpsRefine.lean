@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced run of ops on refined environments and states: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4071982187926037685")
+:::moduleDocs (fingerprint := "16239462266657128661")
 :::
 
 :::readable Koan.Result.InStep Koan.TraceEnd.Allows.exitFrame Koan.TraceEnd.Allows.ub_prefix (fingerprint := "16701715939694165404")
@@ -27,7 +27,7 @@ $`t` that are a refined prefix of $`t'` allows every way that the target
 ends after $`t'`.
 :::
 
-:::readable Koan.Func.traceCall_allowed Koan.Func.traceOps_allowed (fingerprint := "14354016665645810010")
+:::readable Koan.Func.traceCall_allowed Koan.Func.traceOps_allowed (fingerprint := "6750656822012747066")
 *Theorem: traced runs of ops in step.* When every terminator and every op
 with no callee of the module's functions, of the function $`f` and of
 $`os` is monotone in the traced layer, and so is the external-call rule at

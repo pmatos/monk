@@ -82,6 +82,7 @@ private theorem after_return {G : TCfg CoreDialect Nat w → _ → Prop} {entry 
     rfl rfl ct rfl rfl ⟨a, [], q4, cs, ⟨trivial, trivial⟩, trivial, TraceState.isRefinedBy_refl _⟩
   obtain ⟨eqv, rfl⟩ := fixed_args matched
   rw [eqv] at ag
+  change agree _ _ _ _ at ag
   unfold agree ExtAgree.escaped TraceState.escapeCall at ag
   rw [TraceState.reach, dite_eq_right (by decide), TraceState.reach, dite_eq_left (by decide),
     TraceState.reach, dite_eq_right (by decide)] at ag

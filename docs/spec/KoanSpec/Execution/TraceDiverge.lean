@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs, divergence included: readable blocks" =>
 
-:::moduleDocs (fingerprint := "498769224477260738")
+:::moduleDocs (fingerprint := "16090817984124205253")
 :::
 
 :::readable Koan.Func.traceRuns_exhausted_iff Koan.Func.traceRuns_exhausted_iff_from Koan.Func.traceRuns_truncates Koan.Func.traceRuns_finitelyMany (fingerprint := "2126769743389399369")
@@ -32,11 +32,11 @@ the world's answers, they have finitely many traces at each budget. Both hold be
 of the traced runs from a traced state.
 :::
 
-:::readable Koan.Func.traceRuns_isRefinedBy_of_args (fingerprint := "16800329963583983936")
+:::readable Koan.Func.traceRuns_isRefinedBy_of_args (fingerprint := "18410582645168958667")
 *Theorem: refined arguments over traced runs.* For a dialect whose ops
 show events, let every terminator and every op with no callee of $`f` and
-of the module's functions be monotone in the traced layer,
-the external-call rule at each of their calls included, every op and every
+of the module's functions be unconditionally monotone in the traced layer,
+including the rule at each external call, every op and every
 external call have finitely many outcomes given the world's answers (the hypothesis the human
 ruled on 2026-11-20, in its form by position), and refinement of values be transitive. Then on arguments
 $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, at $`\ell`,

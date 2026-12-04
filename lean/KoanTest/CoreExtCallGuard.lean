@@ -154,6 +154,7 @@ private theorem call_guard (a b : Args) (s u : S) (same : agree a.toDVals s b.to
   let G := fun c d => (c = cfg a s ∧ d = cfg b u) ∨ (d.os = [ret])
   refine ⟨G, ?_, .inl ⟨rfl, rfl⟩⟩
   constructor
+  · intros; trivial
   · intro c d d₁ t F hG step matched
     obtain ⟨c₁, t₁, F₁, move, hm, ht⟩ := matched
     refine ⟨_, _, _, move, hm, ht, .inr ?_⟩
