@@ -1,7 +1,8 @@
 """Writes what the differential harness runs (pmatos/funk#165): for each
 seed, `programs/program-SEED.koan` and its runs,
-`programs/program-SEED.toml`, and a random text for `koan-ref fmt`,
-`texts/soup-SEED.koan`.
+`programs/program-SEED.toml`, the module that calls the world,
+`programs/program-SEED-world.koan`, with its runs, and a random text for
+`koan-ref fmt`, `texts/soup-SEED.koan`.
 
 The port of funk's example `fir_programs`.
 
@@ -12,6 +13,7 @@ The seeds are FIRST to FIRST + COUNT - 1, and each SEED.
 
 from monk_ir.generate.program import program
 from monk_ir.generate.rng import Rng
+from monk_ir.generate.world import world_program
 from monk_ir.generate.soup import random_bytes, token_soup
 from monk_ir.text.printer import print_module
 
@@ -32,6 +34,10 @@ def write_seed(programs: String, texts: String, s: UInt64) raises:
     var stem = join(programs, String("program-", s))
     write_file(stem + ".koan", print_module(p.module).as_bytes())
     write_file(stem + ".toml", p.sidecar().as_bytes())
+    var world_rng = Rng(s)
+    var world = world_program(world_rng)
+    write_file(stem + "-world.koan", print_module(world.module).as_bytes())
+    write_file(stem + "-world.toml", world.sidecar().as_bytes())
     var soup_rng = Rng(s)
     var text: List[Byte]
     if soup_rng.one_in(2):
