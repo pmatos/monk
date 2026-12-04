@@ -3,9 +3,9 @@
 declaration at the same place and the two validators give the same
 problems for each declaration: the text reads back and prints as itself, a
 header that does not decode is a parse error where it stops, and validation
-checks the markers, types and memories of the declaration. A call to a
-declaration stays rejected until the run can make one (#51), by both
-validators in their own words. The port of funk's
+checks the declaration's markers, types and memories. Calls use signatures
+in their own table, including the fixed prefix of a variadic declaration.
+The port of funk's
 `crates/funk-ir/tests/extern_decl.rs`."""
 
 from std.testing import assert_equal, assert_true, TestSuite
@@ -132,23 +132,66 @@ def test_validation_checks_markers_types_and_memories() raises:
     )
 
 
-def test_a_call_to_a_declaration_is_rejected() raises:
-    """A call to a declaration does not validate yet: the run cannot make one
-    until the external call rule (#51). Both validators reject it, but they
-    word a call's problems differently, so only the verdict is shared."""
-    var text = one_func(
-        "extern @g(%a: i32) -> i32 {\n}\n\nfunc @f(%a: i32) -> i32 {\n^e:\n "
-        " %r: i32 = call @g %a @0\n  ret %r @0\n}\n"
+def caller(declarations: String, args: String) -> String:
+    """A call returning i32 in a function with operands of two types."""
+    return one_func(
+        String(
+            declarations,
+            "\nfunc @f(%x: i32, %y: i8) -> i32 {\n^e:\n",
+            "  %r: i32 = call @g ",
+            args,
+            " @0\n  ret %r @0\n}\n",
+        )
+    )
+
+
+def test_a_call_checks_the_fixed_prefix_and_all_results() raises:
+    var fixed = "extern @g(%a: i32) -> i32 {\n}\n"
+    var variadic = "extern @g(%a: i32, ...) -> i32 {\n}\n"
+    assert_messages(messages(caller(fixed, "%x")), [])
+    assert_messages(messages(caller(variadic, "%x")), [])
+    assert_messages(messages(caller(variadic, "%x, %y")), [])
+    assert_messages(messages(caller("extern @g(...) -> i32 {\n}\n", "")), [])
+    assert_messages(
+        messages(caller(fixed, "%x, %y")),
+        [
+            "call @g passes (i32, i8) and defines (i32), but no declaration of"
+            " @g accepts these types"
+        ],
     )
     assert_messages(
-        messages(text),
+        messages(caller(variadic, "%y, %x")),
         [
-            "op call refers to @g, which names no function",
+            "call @g passes (i8, i32) and defines (i32), but no declaration of"
+            " @g accepts these types"
+        ],
+    )
+    assert_messages(
+        messages(caller("extern @g(...) -> i32, i8 {\n}\n", "%x")),
+        [
+            "call @g passes (i32) and defines (i32), but no declaration of @g"
+            " accepts these types"
+        ],
+    )
+
+
+def test_duplicate_symbols_keep_definition_precedence() raises:
+    var decl = "extern @g(%a: i8) -> i32 {\n}\n"
+    var definition = "func @g(%x: i32) -> i32 {\n^e:\n  ret %x @0\n}\n"
+    assert_messages(
+        messages(caller(String(decl, "\n", definition), "%y")),
+        [
+            "the symbol @g names more than one item",
             (
-                "call @g passes (i32) and defines (i32), but no function is"
-                " named @g"
+                "call @g passes (i8) and defines (i32), but @g takes (i32) and"
+                " returns (i32)"
             ),
         ],
+    )
+    var matching = "extern @g(%a: i32) -> i32 {\n}\n"
+    assert_messages(
+        messages(caller(String(decl, "\n", matching), "%x")),
+        ["the symbol @g names more than one item"],
     )
 
 

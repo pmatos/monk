@@ -107,7 +107,7 @@ functions, blocks and ops.
 
 {includeReadable "." Koan.Syntax.Location "Locations" KoanSpec.Syntax.Location (level := 2)}
 
-{includeReadable "." Koan.Syntax.Module "Modules, functions, blocks and ops" KoanSpec.Syntax.Module (level := 2)}
+{includeReadable "." Koan.Syntax.Module "Modules, functions, blocks and ops" KoanSpec.Syntax.Module (level := 2) (more := KoanSpec.Syntax.ModuleItems)}
 
 {includeReadable "." Koan.Syntax.FuncAttrs "A signature's attributes" KoanSpec.Syntax.FuncAttrs (level := 2)}
 

@@ -49,6 +49,7 @@ def test_call_decodes_at_any_core_types_as_the_spec_reads_it() raises:
     for c in cases:
         var shape = decode(f, c[0], c[1])
         assert_true(shape.symbols == ["f"])
+        assert_true(shape.callee_refs == [0])
         assert_true(not shape.terminator and shape.successors == 0)
     var quoted = decode([Attr.sym("1")], empty, empty)
     assert_true(quoted.symbols == ["1"])

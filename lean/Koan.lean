@@ -261,6 +261,7 @@ import Koan.Execution.MemoryEndModes
 import Koan.Core.Observe
 import Koan.Core.Event
 import Koan.Core.ExtCallRule
+import Koan.Core.VolatileLaws
 import Koan.Core.Trace
 import Koan.Memory.Model
 import Koan.Memory.Ordering
@@ -378,3 +379,6 @@ import Koan.Gpu.Modes
 import Koan.Gpu.TraceExtCall
 import Koan.Gpu.Trace
 import Koan.Gpu.EndModes
+import Koan.Gpu.ScriptedSound
+import Koan.Execution.CallbackNesting
+import Koan.Gpu.CallbackRun

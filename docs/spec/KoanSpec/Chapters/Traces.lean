@@ -146,6 +146,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.ExtCallRule "The core's traced external-call rule" KoanSpec.Core.ExtCallRule (level := 1)}
 
+{includeReadable "." Koan.Core.VolatileRule "Volatile memory access" KoanSpec.Core.VolatileRule (level := 1)}
+
+{includeReadable "." Koan.Core.VolatileLaws "Refinement of volatile accesses" KoanSpec.Core.VolatileLaws (level := 1)}
+
 {includeReadable "." Koan.Gpu.TraceExtCall "External calls of the core and GPU" KoanSpec.Gpu.TraceExtCall (level := 1)}
 
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
@@ -153,3 +157,27 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first external call" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}
+
+{includeReadable "." Koan.Execution.ScriptTree "State and paths of a scripted world" KoanSpec.Execution.ScriptTree (level := 1)}
+
+{includeReadable "." Koan.Execution.ScriptTreeRuns "Scripted function paths" KoanSpec.Execution.ScriptTreeRuns (level := 1)}
+
+{includeReadable "." Koan.Core.ScriptCall "Answering a declared call" KoanSpec.Core.ScriptCall (level := 1)}
+
+{includeReadable "." Koan.Gpu.ScriptedRuns "Running a script on the core and GPU" KoanSpec.Gpu.ScriptedRuns (level := 1)}
+
+{includeReadable "." Koan.Gpu.ScriptedSound "Scripted paths in the observed semantics" KoanSpec.Gpu.ScriptedSound (level := 1)}
+
+{includeReadable "." Koan.Execution.Callback "Suspending a declaration for a callback" KoanSpec.Execution.Callback (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackWorld "Typed callback requests and grants" KoanSpec.Execution.CallbackWorld (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackTrace "Observing nested callbacks" KoanSpec.Execution.CallbackTrace (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackScript "Reading the world at a callback boundary" KoanSpec.Execution.CallbackScript (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackNesting "Nesting of callback trace prefixes" KoanSpec.Execution.CallbackNesting (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackSound "Scripted paths through callback bodies" KoanSpec.Execution.CallbackSound (level := 1)}
+
+{includeReadable "." Koan.Gpu.CallbackRun "Callback execution on the core and GPU" KoanSpec.Gpu.CallbackRun (level := 1)}

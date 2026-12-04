@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The external-call rule: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8738563243787628957")
+:::moduleDocs (fingerprint := "17284407236470179756")
 :::
 
 :::readable Koan.DialectExtCall (fingerprint := "18042849512650875328")
@@ -44,7 +44,7 @@ $$`\mathrm{ext}(g, \mathit{args}, \mathit{rs}) = \mathrm{ub}.`
 whatever the symbol, the arguments and the result types.
 :::
 
-:::readable Koan.Extern.accepts (pin := Koan.Extern) (fingerprint := "17349100483979523580")
+:::readable Koan.Extern.accepts (pin := Koan.Extern) (fingerprint := "14229035289025639509")
 *Definition: a declaration accepts a call.* An external declaration with
 the parameter types $`p_1, \dots, p_m` and the result types
 $`r'_1, \dots, r'_l` accepts a call on operands of the types
@@ -58,7 +58,7 @@ $`[r'_1, \dots, r'_l] = [r_1, \dots, r_k]` and
   `...`: the operands after the first $`m` are its variadic arguments.
 :::
 
-:::readable Koan.Module.declares (pin := Koan.Extern.accepts) (fingerprint := "14476610480064849372")
+:::readable Koan.Module.declares (pin := Koan.Extern.accepts) (fingerprint := "5012770495859248249")
 *Definition: a module declares a symbol for a call.* A module $`M`
 declares the symbol $`g` for operands of the types $`t_1, \dots, t_n` and
 results of the types $`r_1, \dots, r_k` when one of its items is an

@@ -119,6 +119,19 @@ A `volatile` attribute on loads and stores makes the access an event of the
 trace. The access cannot be removed, duplicated or reordered with other events
 (ADR-2026-11-09-1548).
 
+The executable rule checks a volatile access with the ordinary memory
+layout and access permissions. A fault is UB before any event. A successful
+load takes one scripted value of its result type. It translates a world
+pointer back through the ordered handles, and preserves the addressed bytes.
+A successful store writes the ordinary scalar or pointer encoding and
+consumes one empty answer. Both reject world actions. These choices for
+applying the script are recorded in #50.
+
+The per-access rules and their refinement proofs are in
+`lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`. #50 tracks
+their installation in the dialect, the command-line interpreter, and the
+native comparison.
+
 ## The memories of a run
 
 The spec gives one memory of this model, for a unit of any width, in

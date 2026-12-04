@@ -2,8 +2,8 @@
 # monk did not compile (ADR-2026-11-09-1547): a header as a func's, with
 # its markers and `...`, and an empty body. A declaration's markers obey
 # the core's rule as a func's do, and its types name memories that the
-# data layout declares. A call to a declaration does not validate yet: the
-# run has no rule for one, and stage 3 of #51 gives it.
+# data layout declares. A call must match a declaration in its own symbol table, including
+# the fixed prefix of a variadic declaration and the complete result list.
 
 [[reject]]
 verdict = "parse-error"
@@ -185,15 +185,111 @@ locs {
 
 [[reject]]
 verdict = "validation-error"
-rule = "a call names a function: not an external declaration, until the run can call one (#51)"
+rule = "a fixed declaration rejects extra operands"
 text = '''
 extern @g(%a: i32) -> i32 {
 }
 
 func @f(%a: i32) -> i32 {
-^e:
+^entry:
+  %r: i32 = call @g %a, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a variadic call supplies every operand in the fixed prefix"
+text = '''
+extern @g(%a: i32, %b: i16, ...) -> i32 {
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
   %r: i32 = call @g %a @0
   ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a variadic call matches the types of its fixed prefix"
+text = '''
+extern @g(%a: i8, ...) -> i32 {
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  %r: i32 = call @g %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a variadic call returns exactly the declared types"
+text = '''
+extern @g(...) -> i16 {
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  %r: i32 = call @g %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "calls cannot reach an external declaration in a nested table"
+text = '''
+module @dev() {
+  extern @g() {
+  }
+
+}
+
+func @f() {
+^entry:
+  call @g @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "calls cannot reach an external declaration of an enclosing table"
+text = '''
+extern @g() {
+}
+
+module @dev() {
+  func @f() {
+  ^entry:
+    call @g @0
+    ret @0
+  }
+
 }
 
 locs {

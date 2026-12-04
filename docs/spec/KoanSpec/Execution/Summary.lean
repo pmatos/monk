@@ -89,7 +89,7 @@ function it reaches calls.
 op $`o` of a function of $`t`, $`\mathrm{own}_t(o)` is
 $`\mathrm{caller}(\mathrm{eff}(o))`, or
 $`\mathrm{caller}(\mathrm{eff}(o) \sqcup \top_{\mathit{eff}})` when $`o`
-calls a symbol that names no function of $`t`, or picks its callee:
+calls a symbol with no definition, including a declared external callee, or picks its callee:
 nothing narrower is known of such a call. For a function $`f`,
 $`\mathrm{own}_t(f) = \bigsqcup_{o} \mathrm{own}_t(o)` over the ops of
 $`f` at any depth.

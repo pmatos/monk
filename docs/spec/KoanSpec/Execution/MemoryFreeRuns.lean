@@ -17,14 +17,14 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5183757757202172065")
 :::
 
-:::readable Koan.Func.memCall_ignoresMemory (pin := Koan.Func.memCall) (fingerprint := "17253877383720598308")
+:::readable Koan.Func.memCall_ignoresMemory (pin := Koan.Func.memCall) (fingerprint := "13880781837665697844")
 *Theorem: a call's frame keeps memories that its ops ignore.* When the run
 of a callee's ops from $`\mathrm{enter}(S)` ignores the memories, so does
 the run in the call's frame from $`S`: each return of the ops ends with
 $`\mathrm{enter}(S)`, and leaving the frame gives back $`S`.
 :::
 
-:::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (fingerprint := "2652934117823676183")
+:::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (fingerprint := "11966741436566280893")
 *Theorem: runs of a function that touches no memory ignore the memories.*
 Let the ops of the dialect ignore the memories where they touch none. Let
 $`f` be the function of $`M` with the symbol $`s`, which reaches no
@@ -44,7 +44,7 @@ memory, so its rule ignores the memories and its callee reaches no
 memory.
 :::
 
-:::readable Koan.Func.memRunsFrom_ignoresMemory Koan.Func.memRunsFrom_exhausted_iff (pin := Koan.Func.memRunsFrom) (fingerprint := "4374380578193848329")
+:::readable Koan.Func.memRunsFrom_ignoresMemory Koan.Func.memRunsFrom_exhausted_iff (pin := Koan.Func.memRunsFrom) (fingerprint := "2773261643368409914")
 *Theorems: a function that touches no memory runs the same from any
 memories.* For such a function, every way its run from given memories
 $`S` ends that is not stuck returns $`S` if it returns, and the run from

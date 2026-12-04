@@ -60,6 +60,21 @@ theorem Module.func?_of_symbols {M : Module d} {s : Name} {ft : FuncType d}
   subst hty
   exact ⟨g, hg, List.mem_of_find?_eq_some hg, rfl, rfl⟩
 
+/-- The op validator and evaluator resolve a fixed callee in the same table:
+a matching definition, or a declaration accepting the call when it has no definition. -/
+theorem Module.callable_iff_valid [DecidableEq d.Ty] (M : Module d) (s : Name)
+    (ts rs : List d.Ty) :
+    M.callable ts rs s = true ↔ M.symbols s = some ⟨ts, rs⟩ ∨
+      M.table.declarations s (acceptsCall (d := d) ts rs) = true := by
+  unfold Module.callable SymbolTable.declarations
+  change _ ↔ (M.func? s).map Func.type = _ ∨ (!(M.func? s).isSome && _) = true
+  cases h : M.func? s with
+  | none =>
+    simp [Module.declares, SymbolTable.externs, Module.table, Extern.accepts]
+    constructor <;> rintro ⟨i, hi, he⟩ <;> refine ⟨i, hi, ?_⟩ <;>
+      cases hx : i.extern? <;> simp_all
+  | some g => simp [Func.type]
+
 variable [TyDenote d.Ty]
 
 /-- Every return of `s` returns values of the types `ts`. -/

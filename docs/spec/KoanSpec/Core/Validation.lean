@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15829129013879860949")
+:::moduleDocs (fingerprint := "7327011956405963727")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -50,19 +50,18 @@ in every module, and $`\mathsf{ptr}\langle N \rangle` with $`N \ge 1` is in
 a module whose layout declares memory $`N` (ADR-2026-11-12-1821).
 :::
 
-:::readable Koan.Core.Op.symbolRefs (fingerprint := "2434149550149065793")
+:::readable Koan.Core.Op.symbolRefs (fingerprint := "15654130487471448422")
 *Definition: the symbols a core op refers to.* $`\mathsf{call}~f : t^* \to r^*`
-refers to the symbol $`f` of its callee, and $`\mathsf{funcaddr}_N~f` to
-the symbol $`f` of the function whose address it gives: the list of
-symbols of each is the one-element sequence $`(f)`. No other core op
+refers to the symbol of the definition whose address it gives. The references record
+the callee role on a call and the definition role on an address. No other core op
 refers to a function: $`\mathsf{fieldaddr}` names a layout and
 $`\mathsf{globaladdr}` a global, which their own rules check.
 
-$$`\mathrm{refs}(\mathsf{call}~f : t^* \to r^*) = (f) \qquad \mathrm{refs}(\mathsf{funcaddr}_N~f) = (f)`
+$$`\mathrm{refs}(\mathsf{call}~f : t^* \to r^*) = (\mathsf{callee}(f)) \qquad \mathrm{refs}(\mathsf{funcaddr}_N~f) = (\mathsf{definition}(f))`
 
 $$`\mathrm{refs}(\mathit{op}) = \epsilon \ \text{ for every other op}`
 
-The general rules check that $`f` names a function of the module.
+The general rules accept a definition or declaration for a direct call and require a definition for a function address.
 :::
 
 :::readable Koan.Core.Op.attrTypes (fingerprint := "12563484832045012837")
@@ -135,14 +134,14 @@ So every core type may be a field (pmatos/funk#236). These are the units and the
 alignment that $`\mathsf{alloca}` gives one value of a field's type.
 :::
 
-:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "3561580407897497653")
+:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "11828927752377657256")
 *Definition: the core rules of an op.* Beyond its signature, which the
 {ref "The-koan-specification--Validation--The-general-rules"}[general rules]
 check, a core op obeys these rules in its op context $`C`:
 
 $$`\frac{t^* = \mathrm{results}_C}{C \vdash \mathsf{ret}~t^*~\text{valid}}`
 
-$$`\frac{\mathrm{symtab}_C(f) = (t^* \to r^*)}{C \vdash \mathsf{call}~f : t^* \to r^*~\text{valid}}`
+$$`\frac{\mathrm{callable}_C(f,t^*,r^*)}{C \vdash \mathsf{call}~f : t^* \to r^*~\text{valid}}`
 
 $$`\frac{M < N}{C \vdash \mathsf{zext}_{M \to N}~\text{valid}}`
 
@@ -206,7 +205,9 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
 * $`\mathsf{ret}` returns values of the function's result types, any number
   of them.
 * $`\mathsf{call}` passes and receives the types that the symbol table gives
-  its callee, any number of each.
+  its callee. A definition requires exact inputs and results. A declaration
+  with a variadic tail accepts additional inputs after its fixed parameter
+  types. Its results must still match exactly.
 * $`\mathsf{zext}` and $`\mathsf{sext}` strictly widen and
   $`\mathsf{trunc}` strictly narrows. A width change to the same width is
   not an op: the value itself is.
@@ -289,7 +290,7 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
 * $`\mathsf{funcaddr}` gives a pointer of memory 0, where every
   function's allocation is (the human's ruling of 2026-11-19 on #48). It
   refers to its function's symbol, so the general rules check that it
-  names a function of its own table, as they check $`\mathsf{call}`'s.
+  names a function definition of its own table.
 * $`\mathsf{memcpy}`, $`\mathsf{memmove}` and $`\mathsf{memset}` have the
   ordering $`\mathsf{nonatomic}`. Their operand types are checked as every
   type is, and the data layout checks that a $`\mathsf{memset}`'s value
@@ -300,8 +301,7 @@ are what the core dialect
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[adds to validation].
 In short, beyond the types of each op's operands and results, which every
 dialect checks: a width change strictly widens or narrows, $`\mathsf{ret}`
-returns its function's result types, $`\mathsf{call}` names a function of
-its type, a conversion between formats goes the way its name says, the
+returns its function's result types, $`\mathsf{call}` names a definition or declaration accepting its signature, a conversion between formats goes the way its name says, the
 ops that round carry the mode $`\mathsf{rne}`, the float ops carry no
 reserved word of their fast-math flags, $`\mathsf{fieldaddr}` names a
 layout of its memory with the field it asks, $`\mathsf{globaladdr}` names

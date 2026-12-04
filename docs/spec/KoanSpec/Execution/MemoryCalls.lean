@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Runs from given memories: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8489856806414627889")
+:::moduleDocs (fingerprint := "8387019545134816129")
 :::
 
 :::readable Koan.Result.withMem Koan.Result.finish_id_run (pin := Koan.Result.finish) (pin := Koan.Ev.dropLeft) (fingerprint := "6920327483227784948")
@@ -35,7 +35,7 @@ $`j` more steps runs out of fuel with fewer, from the same memories: it
 takes the same path, and runs out sooner.
 :::
 
-:::readable Koan.Func.memRunsFrom Koan.Func.memRunsFrom_enter Koan.Func.memRunsFrom_run (pin := Koan.Func.run) (fingerprint := "9623282627991909271")
+:::readable Koan.Func.memRunsFrom Koan.Func.memRunsFrom_enter Koan.Func.memRunsFrom_run (pin := Koan.Func.run) (fingerprint := "4735426226280157718")
 *Definition and theorems: the runs of a function from given memories.* The
 runs of $`f` of $`M` from given memories are its runs with memory, on each
 argument vector $`\vec{v}` and from each memories $`S`, at each budget, each
@@ -57,7 +57,7 @@ are ({ref "The-koan-specification--Memory--Runs-with-memory-at-every-budget"}[ru
 and one that runs out of fuel runs out of fuel with fewer steps.
 :::
 
-:::readable Koan.Func.memRuns_eq_fromState Koan.Func.memRuns_ret_iff Koan.Func.memRuns_ub_iff Koan.Func.memRuns_exhausted_iff (pin := Koan.Func.memRuns) (fingerprint := "17164420411438349325")
+:::readable Koan.Func.memRuns_eq_fromState Koan.Func.memRuns_ret_iff Koan.Func.memRuns_ub_iff Koan.Func.memRuns_exhausted_iff (pin := Koan.Func.memRuns) (fingerprint := "14837071985617556913")
 *Theorems: runs with memory are the runs from the memories a run starts
 with.* The
 {ref "The-koan-specification--Memory--Runs-with-memory"}[runs with memory]
@@ -69,7 +69,7 @@ $`(\vec{w}, T)` for some memories $`T`, and hits UB, or runs out of fuel,
 exactly when the run from $`\mathrm{start}(L)` does.
 :::
 
-:::readable Koan.Func.memRuns_isRefinedBy_of_from (pin := Koan.Func.memRuns) (fingerprint := "5057912162350281685")
+:::readable Koan.Func.memRuns_isRefinedBy_of_from (pin := Koan.Func.memRuns) (fingerprint := "17007148615327846534")
 *Theorem: runs with memory refine when runs from the memories a run starts
 with do.*
 The {ref "The-koan-specification--Memory--Runs-with-memory"}[runs with memory]

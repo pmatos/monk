@@ -285,6 +285,21 @@ structure Extern (d : Dialect) where
   /-- The external callee promises to make no callback. -/
   nocallback : Bool := false
 
+/-- Whether fixed parameter types and results admit this call. A variadic
+declaration accepts further operands after its fixed parameter list. -/
+def acceptsCall {d : Dialect} [DecidableEq d.Ty] (ts rs ps results : List d.Ty) (variadic : Bool) : Bool :=
+  (if variadic then ps.isPrefixOf ts else ps == ts) && results == rs
+
+/-- Mapping the types of an accepted signature into another dialect preserves
+both equality and the fixed prefix of a variadic declaration. -/
+theorem acceptsCall_map {a b : Dialect} [DecidableEq a.Ty] [DecidableEq b.Ty]
+    (f : a.Ty → b.Ty) {ts rs ps qs : List a.Ty} {v : Bool}
+    (h : acceptsCall (d := a) ts rs ps qs v = true) :
+    acceptsCall (d := b) (ts.map f) (rs.map f) (ps.map f) (qs.map f) v = true := by
+  cases v <;> simp [acceptsCall] at h ⊢
+  · exact ⟨congrArg _ h.1, congrArg _ h.2⟩
+  · exact ⟨h.1.map _, congrArg _ h.2⟩
+
 /-- Every type that an external declaration states: its parameters' types,
 then its results. -/
 def Extern.types (e : Extern d) : List d.Ty := e.params.map (·.2) ++ e.results
