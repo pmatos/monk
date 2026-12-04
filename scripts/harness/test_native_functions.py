@@ -160,7 +160,9 @@ __funk_sym_612062: .byte 7
                 refines(Outcome(RETURN, ("1",)), scalar, ("i8",)).status, PASSED
             )
             self.assertEqual(nm.call_count, 1)  # module data bindings
-            functions = {f.name: f.address for f in exe.functions}
+            observed = exe.functions
+            self.assertIsInstance(observed, tuple, observed)
+            functions = {f.name: f.address for f in observed}
             self.assertEqual(
                 set(functions), {"first", "__funk_sym_", "__funk_sym_636166c3a9"}
             )

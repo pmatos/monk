@@ -146,6 +146,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.ExtCallRule "The core's traced external-call rule" KoanSpec.Core.ExtCallRule (level := 1)}
 
+{includeReadable "." Koan.Core.VolatileRule "Volatile memory access" KoanSpec.Core.VolatileRule (level := 1)}
+
+{includeReadable "." Koan.Core.VolatileLaws "Refinement of volatile accesses" KoanSpec.Core.VolatileLaws (level := 1)}
+
 {includeReadable "." Koan.Gpu.TraceExtCall "External calls of the core and GPU" KoanSpec.Gpu.TraceExtCall (level := 1)}
 
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}

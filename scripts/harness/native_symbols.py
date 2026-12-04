@@ -46,7 +46,8 @@ def symbols(path: Path):
         stderr=subprocess.STDOUT,
         text=True,
         errors="backslashreplace",
-        timeout=10,
+        # The harness's tool limit (tools.TIMEOUT): CI runners are loaded.
+        timeout=120,
     )
     rows = []
     for line in output.splitlines():
