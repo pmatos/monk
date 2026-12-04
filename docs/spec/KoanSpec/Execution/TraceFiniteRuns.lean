@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Finitely many traces at one budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14389358284682764405")
+:::moduleDocs (fingerprint := "9066372923412679673")
 :::
 
 :::readable Koan.ExceptStepFinite Koan.ExceptStepFinite.pure Koan.ExceptStepFinite.liftExcept Koan.ExceptStepFinite.lift Koan.ExceptStepFinite.bind Koan.ExceptStepFinite.inFrame (fingerprint := "547016836578427082")
@@ -30,7 +30,7 @@ rest of the stream after the first's acts. A run in a call's frame has its
 ops' outcomes, its frame left.
 :::
 
-:::readable Koan.Func.traceOps_finite (fingerprint := "16460579486919965912")
+:::readable Koan.Func.traceOps_finite (fingerprint := "513245634074899900")
 *Theorem.* When every op that runs by its own rule, and every external call,
 has finitely many
 outcomes in the traced layer of marked traces, given the world's answers,

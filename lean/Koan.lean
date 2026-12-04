@@ -397,3 +397,6 @@ import Koan.Core.AsmCapabilities
 import Koan.Core.AsmFinishRenaming
 import Koan.Core.AsmAnswerRenaming
 import Koan.Core.AsmMatchRuns
+import Koan.Gpu.ScriptedSound
+import Koan.Execution.CallbackNesting
+import Koan.Gpu.CallbackRun

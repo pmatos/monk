@@ -59,7 +59,7 @@ poison value of each valid core type is refined by every value of the
 type.
 :::
 
-:::readable Koan.Core.funcRuns (pin := Koan.Func.memRuns) (fingerprint := "5149416705153741827")
+:::readable Koan.Core.funcRuns (pin := Koan.Func.memRuns) (fingerprint := "7576779046936492152")
 *Definition: the runs of a function of a core module.* For a core module
 $`M` and a core function $`f`, the runs of $`f` are its
 {ref "The-koan-specification--Memory--Runs-with-memory"}[runs with memory]
