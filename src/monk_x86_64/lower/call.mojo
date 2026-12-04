@@ -18,12 +18,16 @@ or `f64` passes and comes back in an SSE register
 (`docs/decisions/x86-64-backend-abi.md#floats-in-sse-registers`).
 
 `call_indirect` places its arguments after the pointer operand and calls
-through the code address that the pointer's slot holds. A definition that
-marks a parameter needs its caller to extend that argument, so for each
-definition of the site's types with a marked parameter the call compares
-the pointer with its address first and, when they agree, calls it with
-those extensions; any other target takes the call with no extension. The
-stack bound gets an edge to every definition of the site's types.
+through the code address that the pointer's slot holds. A caller extends
+the argument of a marked parameter
+(`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`), so
+for each definition of the site's types with a marked parameter the call
+compares the pointer with its address first and, when they agree, calls it
+with those extensions; any other target takes the call with no extension.
+A monk callee reads only the low bits, so this keeps the rule rather than
+feeding a callee that needs it. The stack bound gets an edge to every
+definition of the site's types: a table's symbols are distinct, so the
+first-definition map holds every one.
 
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
@@ -148,6 +152,7 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
     var slot = cx.slot(op.operands[0])
     var callees = cx.callees
     var done = String()
+    var most: UInt64 = 0
     for name in callees[]:
         var found = callees[].get(name)
         ref c = found.value()
@@ -159,10 +164,10 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         cx.asm.ins("leaq", String(abi.symbol(name), "(%rip), %rax"))
         cx.asm.ins("cmpq", String(slot, ", %rax"))
         cx.asm.ins("jne", next)
-        _ = emit_call(cx, op, 1, "", slot, c.extensions, False)
+        most = max(most, emit_call(cx, op, 1, "", slot, c.extensions, False))
         cx.asm.ins("jmp", done)
         cx.asm.label(next)
-    var outgoing = emit_call(cx, op, 1, "", slot, [], False)
+    var outgoing = max(most, emit_call(cx, op, 1, "", slot, [], False))
     if done:
         cx.asm.label(done)
     for name in callees[]:
