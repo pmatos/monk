@@ -14,19 +14,16 @@ when the Lean changes under it.
 
 #doc (Manual) "Progress with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3557741746577321540")
+:::moduleDocs (fingerprint := "2506531641021024107")
 :::
 
-:::readable Koan.Func.InModule (fingerprint := "6108709683769950262")
+:::readable Koan.Func.InModule (fingerprint := "10804768236891341453")
 *Definition: a function that runs within a module.* The ops of a function
 $`f` _run within the module $`M`_ when, for every op $`o` of every block
 of $`f`:
 
 * if $`o` is not a terminator and calls the symbol $`s`,
-  $`\mathrm{callee}(o) = s`, then the
-  {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]
-  of $`M` gives $`s` the type of the call:
-  $`\mathrm{symtab}_M(s) = (\mathrm{sig}(o) \to \mathrm{ret}(o))`;
+  $`\mathrm{callee}(o) = s`, then the module can call that symbol on the operand types and for the result types of the op;
 * if $`o` is not a terminator and its callee is picked, every symbol $`s`
   that $`\mathrm{pick}_o` may give, on any operands, is one the run can
   call: the module has a function, or an external declaration, with the
@@ -46,8 +43,8 @@ what the dialect
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[says of the op].
 The two rules for terminators are those of a function that
 {ref "The-koan-specification--Execution--Progress-with-jumps-and-loops"}[runs within itself].
-The first is what a call needs: its callee is a function of the module,
-which takes the call's operands and gives its results. A dialect's own
+The first is what a call needs: its symbol names a definition or declaration
+accepting the call in the enclosing table. A dialect's own
 validation rule for a call must ask it, as the
 {ref "The-koan-specification--Validation--Core-rules"}[core rule] for
 $`\mathsf{call}` does. Here, as in every block of this section, the
@@ -77,8 +74,7 @@ not end stuck.
 Here $`\mathrm{run}_M(n, f, E, o^*)` is the
 {ref "The-koan-specification--Execution--The-interpreter"}[interpreter]'s
 run of the ops $`o^*` of $`f`, in the set monad, in the environment
-$`E`, with $`n` steps of fuel; a call runs its callee, a function of
-$`M`, with the steps the caller has left.
+$`E`, with $`n` steps of fuel; a call to a definition runs its body with the steps the caller has left. A call to a declaration ends in the external-call UB of this world-free layer.
 
 The proof is by induction on $`n`, for every function of $`M` at once,
 calls, recursion and mutual recursion included. A call is the one step
