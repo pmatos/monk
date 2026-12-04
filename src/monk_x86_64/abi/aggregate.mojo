@@ -3,7 +3,7 @@
 `docs/decisions/x86-64-backend-abi.md#aggregates`).
 
 The layout is read in bytes: the backend realises a memory of 8-bit units
-(`lower.realise`). Each eightbyte of the layout gets a class from the
+(`lower.realise`), and `classify` raises for a layout of any other. Each eightbyte of the layout gets a class from the
 fields that overlap it, merged by the psABI's rules (section 3.2.3):
 equal classes stay; NO_CLASS gives way to the other; MEMORY wins; then
 INTEGER; then X87 or X87UP with anything else gives MEMORY; and SSE
@@ -25,8 +25,9 @@ exactly X87 then X87UP comes back in `%st0`. An eightbyte that no field
 overlaps is NO_CLASS and passes in no register, as gcc and clang leave it,
 and an aggregate of size 0 passes nothing.
 
-`tests/mojo/test_x86_64_abi_aggregate.mojo` pins these classes to what
-gcc 16 gives the same C structures.
+`tests/mojo/test_x86_64_abi_aggregate.mojo` pins each case that C can
+write to what gcc 16 gives the same C structure; the cases that only koan
+can write, such as `i24` fields, follow the rules above.
 """
 
 from monk_ir.dialects.core.types import FLOAT_KIND, INT_KIND, core_type
@@ -144,6 +145,18 @@ def classify(a: Aggregate, entries: MemEntries, result: Bool) raises -> Classes:
     as an argument, or as a result when `result` is true. Raises when a
     field's type is not one a layout may hold, which validation rules
     out."""
+    var unit = entries.entry(a.memory).unit
+    if unit != 8:
+        raise Error(
+            String(
+                "the x86-64 backend passes a layout of 8-bit units by value,",
+                " not @",
+                a.name,
+                " of ",
+                unit,
+                "-bit units",
+            )
+        )
     if a.size == 0:
         return Classes(False, List[Word]())
     if a.size > 2 * EIGHTBYTE:

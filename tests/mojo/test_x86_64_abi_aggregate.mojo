@@ -1,14 +1,16 @@
-"""The System V classes of aggregates (`abi.aggregate`), each pinned to
-what gcc 16 gives the C structure in its comment, at `-O1` on x86-64
-Linux: the registers it passes the structure in as an argument, or
-returns it in."""
+"""The System V classes of aggregates (`abi.aggregate`). Each case that C
+can write is pinned to what gcc 16 gives the C structure in its comment, at
+`-O1` on x86-64 Linux: the registers it passes the structure in as an
+argument, or returns it in. The cases that only koan can write, `i24`
+elements, a float format that C lacks and a `long double` that shares its
+eightbyte, follow the module's rules."""
 
 from std.testing import TestSuite, assert_true
 
 from monk_ir.dialects.core.types import float_type, int_type, ptr_type
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Type
-from monk_ir.ir.layout import MemLayout
+from monk_ir.ir.layout import LITTLE, MemLayout
 from monk_ir.registry.spec import MemEntries
 from monk_x86_64.abi.aggregate import Classes, Word, classify, merge
 
@@ -149,6 +151,32 @@ def test_an_empty_layout_passes_nothing() raises:
     arg(Aggregate("empty", 0, 0, 1), words(List[Word]()))
     var a = rep(one(Aggregate("flex", 0, 4, 4), i(32), 0), i(8), 4, 0)
     arg(a, words([Word.Integer]))
+
+
+def test_results_come_back_by_the_same_classes() raises:
+    """`struct { __int128 w; }` comes back in `%rax` and `%rdx`, and
+    `struct { void *p; double d; }` in `%rax` and `%xmm0`."""
+    ret(
+        one(Aggregate("w", 0, 16, 16), i(128), 0),
+        words([Word.Integer, Word.Integer]),
+    )
+    var pd = one(one(Aggregate("pd", 0, 16, 8), ptr_type(0), 0), f(11, 52), 8)
+    ret(pd, words([Word.Integer, Word.Sse]))
+    ret(Aggregate("empty", 0, 0, 1), words(List[Word]()))
+
+
+def test_a_layout_of_other_units_is_not_classified() raises:
+    """A layout in a memory of 16-bit units has no bytes to classify."""
+    var e = MemEntries(
+        [MemLayout.default(), MemLayout(1, 16, 64, LITTLE, None, False)]
+    )
+    var a = one(Aggregate("w16", 1, 2, 1), i(16), 0)
+    var why = String()
+    try:
+        _ = classify(a, e, False)
+    except err:
+        why = String(err)
+    assert_true("16-bit units" in why, String("not refused by unit: ", why))
 
 
 def test_the_merge_rules_follow_the_psabi_order() raises:
