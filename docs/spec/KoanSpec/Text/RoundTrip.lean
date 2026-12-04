@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Round trips: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7950717441220428973")
+:::moduleDocs (fingerprint := "12265411199631298553")
 :::
 
 :::readable Koan.Func.OpWellFormed (pin := Koan.Func.typeOf) (pin := Koan.DialectSignature) (pin := Koan.Location.limit) (fingerprint := "18370833757371018914")
@@ -149,7 +149,7 @@ and two different valid modules never print the same text. The next block
 shows that every dialect whose text is lawful meets it.
 :::
 
-:::readable Koan.Extern.func_allBlocks Koan.Extern.func_defs Koan.Extern.Valid.wellFormed (pin := Koan.Extern.Valid) (pin := Koan.Extern.func) (fingerprint := "15822210056820799355")
+:::readable Koan.Extern.func_allBlocks Koan.Extern.func_defs Koan.Extern.Valid.wellFormed (pin := Koan.Extern.Valid) (pin := Koan.Extern.func) (fingerprint := "1585794950169400312")
 *Theorems: a valid external declaration is well formed.* The function
 whose header an external declaration writes has no blocks, and defines its
 parameters alone. So for every dialect whose text is
@@ -161,7 +161,7 @@ attributes have the short form, and can be written since its types allow
 them.
 :::
 
-:::readable Koan.Func.Valid.wellFormed Koan.SymbolTable.Valid.itemsWellFormed Koan.MemLayout.Valid.inLimits Koan.validIsWellFormed (pin := Koan.Func.Valid) (pin := Koan.LocTable.Valid) (pin := Koan.Module.Valid) (pin := Koan.SymbolTable.Valid) (pin := Koan.Location.limit) (fingerprint := "6795462279293366980")
+:::readable Koan.Func.Valid.wellFormed Koan.SymbolTable.Valid.itemsWellFormed Koan.MemLayout.Valid.inLimits Koan.validIsWellFormed (pin := Koan.Func.Valid) (pin := Koan.LocTable.Valid) (pin := Koan.Module.Valid) (pin := Koan.SymbolTable.Valid) (pin := Koan.Location.limit) (fingerprint := "11828055706318905405")
 *Theorems: a valid function is well formed, and so is every valid module.*
 Let $`d` be a dialect with a signature, a text and validation rules, whose
 text is {ref "The-koan-specification--Text-format--Grammar"}[lawful]. Then:

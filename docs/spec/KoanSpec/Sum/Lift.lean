@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17189123648356047939")
+:::moduleDocs (fingerprint := "3394432624520018098")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -60,7 +60,7 @@ This is the rule for a base op in a sum (ADR-2026-11-09-2353), with $`e` in
 place of the base. It can be decided when $`e`'s rule can.
 :::
 
-:::readable Koan.Dialect.lift.instDialectSignature Koan.Dialect.lift.instDialectValidation Koan.Dialect.lift.instDecidableDialectValidation (fingerprint := "3192147450900197870")
+:::readable Koan.Dialect.lift.instDialectSignature Koan.Dialect.lift.instDialectValidation Koan.Dialect.lift.instDecidableDialectValidation (fingerprint := "9895584928185393591")
 *Definition: the signature and the rules of the lift.* An op of the lift
 has $`e`'s signature, with its types included by $`\hat\iota`:
 

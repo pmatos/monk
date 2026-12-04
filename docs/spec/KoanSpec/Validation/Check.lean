@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The validation check: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16713930780610762433")
+:::moduleDocs (fingerprint := "15255686048239871206")
 :::
 
-:::readable Koan.DecidableDialectValidation (fingerprint := "11342399209187676676")
+:::readable Koan.DecidableDialectValidation (fingerprint := "6922779994551611431")
 *Definition: a dialect whose own rules can be decided.* A dialect $`d` is
 _decidable_ when there is an algorithm that tells, for every type $`t` of
 $`d`, whether $`\vdash_d t~\text{valid}`, another that tells, for every
@@ -29,8 +29,8 @@ $`v`, kind $`k`, function context $`C`, function $`f` and region $`r`,
 whether $`C, v, f \vdash_d r : k~\text{valid}`, and a fifth that tells,
 for every view $`v`, function context $`C` and item $`i` of a dialect's
 kind, whether $`C, v \vdash_d i~\text{valid}`, and a sixth that tells,
-for every type $`t` and list of attributes $`a^*`, whether
-$`\vdash_d t~a^*~\text{valid}`. These are the dialect's
+for every table's layouts, place in a signature, type $`t` and list of
+attributes $`a^*`, whether $`\vdash_d t~a^*~\text{valid}` there. These are the dialect's
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[own rules]; the
 check runs the six algorithms wherever the rules ask them. A dialect that
 registers no region kind decides the fourth by default: no region of a kind

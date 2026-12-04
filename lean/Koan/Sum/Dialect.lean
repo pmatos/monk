@@ -320,9 +320,9 @@ instance instDialectValidation [DialectValidation base] [DialectValidation (base
   fieldShape lay n
     | .inl t => fieldShape lay n t
     | .inr t => fieldShape (d := base.over e) lay n (.inr t)
-  validSigAttrs
-    | .inl t => validSigAttrs t
-    | .inr t => validSigAttrs (d := base.over e) (.inr t)
+  validSigAttrs L p
+    | .inl t => validSigAttrs L p t
+    | .inr t => validSigAttrs (d := base.over e) L p (.inr t)
 
 /-- The sum's rules can be decided when each side's can. -/
 instance instDecidableDialectValidation [DialectValidation base] [DialectValidation (base.over e)]
@@ -342,9 +342,10 @@ instance instDecidableDialectValidation [DialectValidation base] [DialectValidat
   decValidItem v ctx i := by
     show Decidable (ValidItem v ctx i)
     unfold ValidItem; infer_instance
-  decValidSigAttrs
-    | .inl t, as => inferInstanceAs (Decidable (validSigAttrs t as))
-    | .inr t, as => DecidableDialectValidation.decValidSigAttrs (d := base.over e) (.inr t) as
+  decValidSigAttrs L p
+    | .inl t, as => inferInstanceAs (Decidable (validSigAttrs L p t as))
+    | .inr t, as =>
+      DecidableDialectValidation.decValidSigAttrs (d := base.over e) L p (.inr t) as
 
 /-- The memories of the sum are `e`'s, which hold the base's: so a memory
 has one name in the sum, whichever side names it. An op of the sum has its

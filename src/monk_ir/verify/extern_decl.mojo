@@ -10,16 +10,19 @@ Its parameters may end in `...`. The port of funk's
 from std.collections import Set
 
 from monk_ir.ir.extern_decl import Extern
-from monk_ir.ir.module import attrs_trimmed
+from monk_ir.ir.module import SymbolTable, attrs_trimmed
 from monk_ir.ir.names import is_name
 from monk_ir.registry.registry import Registry
-from monk_ir.registry.spec import TypeCheck
+from monk_ir.registry.spec import SigPlace, TypeCheck
 from monk_ir.verify.diagnostic import Diagnostic
 from monk_ir.verify.items import value_ref
 
 
-def check(e: Extern, reg: Registry, mut out: List[Diagnostic]):
-    """Checks the external declaration `e`."""
+def check(
+    e: Extern, reg: Registry, symbols: SymbolTable, mut out: List[Diagnostic]
+):
+    """Checks the external declaration `e`, an item of the table
+    `symbols`."""
     for p in e.params:
         if not is_name(p.name):
             out.append(
@@ -65,7 +68,9 @@ def check(e: Extern, reg: Registry, mut out: List[Diagnostic]):
             )
         )
     for i in range(len(e.params)):
-        if not reg.sig_attrs(e.params[i].ty, e.param_attrs_of(i)):
+        if not reg.sig_attrs(
+            e.params[i].ty, e.param_attrs_of(i), SigPlace.param(), symbols
+        ):
             out.append(
                 Diagnostic.at_func(
                     e.name,
@@ -77,7 +82,12 @@ def check(e: Extern, reg: Registry, mut out: List[Diagnostic]):
                 )
             )
     for i in range(len(e.results)):
-        if not reg.sig_attrs(e.results[i], e.result_attrs_of(i)):
+        if not reg.sig_attrs(
+            e.results[i],
+            e.result_attrs_of(i),
+            SigPlace.of_result(len(e.results)),
+            symbols,
+        ):
             out.append(
                 Diagnostic.at_func(
                     e.name,

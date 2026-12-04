@@ -254,7 +254,32 @@ def no_memory(ty: Type) -> Optional[UInt32]:
     return None
 
 
-def no_sig_attrs(ty: Type, attrs: List[Attr]) -> Bool:
+@fieldwise_init
+struct SigPlace(Copyable, Equatable, ImplicitlyCopyable, Movable):
+    """Where the attributes of a signature sit (`SigPlace` in
+    `lean/Koan/Validation/Scope.lean`): after a parameter's type, or after
+    the type of one of a function's `count` results."""
+
+    var result: Bool
+    """Whether the attributes are a result's."""
+    var count: Int
+    """The number of the function's results, for a result; 0 for a
+    parameter."""
+
+    @staticmethod
+    def param() -> SigPlace:
+        """A parameter's place."""
+        return SigPlace(False, 0)
+
+    @staticmethod
+    def of_result(count: Int) -> SigPlace:
+        """The place of one of `count` results."""
+        return SigPlace(True, count)
+
+
+def no_sig_attrs(
+    ty: Type, attrs: List[Attr], place: SigPlace, symbols: SymbolTable
+) -> Bool:
     """A type that carries no attributes in a function's signature."""
     return len(attrs) == 0
 
@@ -277,9 +302,10 @@ struct TypeSpec(Copyable, Movable):
     var memory: def(Type) thin -> Optional[UInt32]
     """The memory that a pointer type of the dialect points into
     (`DialectValidation.tyMemory`)."""
-    var sig_attrs: def(Type, List[Attr]) thin -> Bool
+    var sig_attrs: def(Type, List[Attr], SigPlace, SymbolTable) thin -> Bool
     """Whether a parameter or result of the type may carry the attributes
-    after its type (`DialectValidation.validSigAttrs`)."""
+    after its type, at its place, given the layouts of the function's table
+    (`DialectValidation.validSigAttrs`)."""
     var field_shape: def(Type, MemEntries, UInt64) thin -> Optional[
         Tuple[UInt128, UInt128]
     ]
@@ -302,7 +328,7 @@ struct TypeSpec(Copyable, Movable):
         return self^
 
     def with_sig_attrs(
-        var self, f: def(Type, List[Attr]) thin -> Bool
+        var self, f: def(Type, List[Attr], SigPlace, SymbolTable) thin -> Bool
     ) -> TypeSpec:
         """The types with the signature attributes that `f` allows."""
         self.sig_attrs = f

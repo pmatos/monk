@@ -248,9 +248,9 @@ theorem Func.Valid.wellFormed {locs : LocTable} {syms : Name → Option (FuncTyp
   · exact ((hgen o ho).1.2 r hr k (Option.mem_def.mp hk)).1
   · rcases List.mem_append.mp has with has | has
     · obtain ⟨x, hx⟩ := mem_zip_padAttrs hf.signature.paramAttrs.1 has
-      exact LawfulDialectText.sigAttrs_writable _ _ (hf.signature.params _ hx)
+      exact LawfulDialectText.sigAttrs_writable _ _ _ _ (hf.signature.params _ hx)
     · obtain ⟨x, hx⟩ := mem_zip_padAttrs hf.signature.resultAttrs.1 has
-      exact LawfulDialectText.sigAttrs_writable _ _ (hf.signature.results _ hx)
+      exact LawfulDialectText.sigAttrs_writable _ _ _ _ (hf.signature.results _ hx)
 
 omit [DialectSignature d] [DialectText d] [DialectValidation d] [LawfulDialectText d] in
 /-- The function whose header an external declaration writes has no
@@ -265,7 +265,8 @@ theorem Extern.func_defs (e : Extern d) : e.func.defs = e.params := by
 
 /-- A valid external declaration's header, a function's with no blocks,
 can be written and read back. -/
-theorem Extern.Valid.wellFormed {e : Extern d} (h : e.Valid) : e.func.WellFormed := by
+theorem Extern.Valid.wellFormed {layouts : Name → Option LayoutRef} {e : Extern d}
+    (h : e.Valid layouts) : e.func.WellFormed := by
   have hty : ∀ t ∈ e.func.types, validTy t := fun t ht => h.types t (by
     simp only [Func.types, e.func_defs, List.mem_append] at ht
     simp only [Extern.types, List.mem_append]
@@ -278,9 +279,9 @@ theorem Extern.Valid.wellFormed {e : Extern d} (h : e.Valid) : e.func.WellFormed
     fun as has => ?_⟩
   rcases List.mem_append.mp has with has | has
   · obtain ⟨x, hx⟩ := mem_zip_padAttrs h.paramAttrs.1 has
-    exact LawfulDialectText.sigAttrs_writable _ _ (h.params _ hx)
+    exact LawfulDialectText.sigAttrs_writable _ _ _ _ (h.params _ hx)
   · obtain ⟨x, hx⟩ := mem_zip_padAttrs h.resultAttrs.1 has
-    exact LawfulDialectText.sigAttrs_writable _ _ (h.results _ hx)
+    exact LawfulDialectText.sigAttrs_writable _ _ _ _ (h.results _ hx)
 
 /-- The items of a valid symbol table are well formed when the tables
 nested in them are valid too, the aggregates' layouts of all of them are

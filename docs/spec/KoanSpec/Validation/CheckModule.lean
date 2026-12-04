@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking modules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3983659744293727983")
+:::moduleDocs (fingerprint := "15102236912049301661")
 :::
 
 :::readable Koan.Location.malformed (pin := Koan.Location.WellFormed) (fingerprint := "4614977038524167863")
@@ -133,7 +133,7 @@ check of a function apply to every function of $`T`, checked with the
 lookup of $`T`.
 :::
 
-:::readable Koan.SymbolTable.problems (pin := Koan.Text.printSymbol) (pin := Koan.isWord) (fingerprint := "2913435012804357284")
+:::readable Koan.SymbolTable.problems (pin := Koan.Text.printSymbol) (pin := Koan.isWord) (fingerprint := "14796336488595959230")
 *Definition: the check of a symbol table.* The check of the table $`T`,
 given a hash set of the references of the module's location table, builds
 the lookup of $`T` once, and gives, in this order:
