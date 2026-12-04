@@ -96,7 +96,7 @@ def funcs(m: Module) -> List[Func]:
 
 
 def module(
-    m: Module, scripted: Bool = False
+    m: Module, scripted: Bool = False, observe_memory: Bool = False
 ) raises List[Diagnostic] -> Lowered:
     """The assembly of every function of `m`, followed by each runtime
     helper whose routine a function calls, or raises a diagnostic for each
@@ -117,7 +117,9 @@ def module(
         prefixes = ArcPointer(variadic_prefixes(m))
     asm.directive(".text")
     for i in range(len(all)):
-        var lowered = func(i, all[i], shared, m.layout, places, out, prefixes)
+        var lowered = func(
+            i, all[i], shared, m.layout, places, out, prefixes, observe_memory
+        )
         if lowered:
             var l = lowered.take()
             asm.raw(l.code)
@@ -140,6 +142,7 @@ def func(
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
     prefixes: Optional[ArcPointer[Dict[String, Int]]] = None,
+    observe_memory: Bool = False,
 ) -> Optional[FuncCode]:
     """The code of the `i`-th function, `f`, and the size of its frame, or
     `None` when it has a part that the backend cannot lower, which goes to
@@ -169,6 +172,7 @@ def func(
         places,
         looping(f),
         scripted^,
+        observe_memory,
     )
     for b in f.body.blocks:
         if b.label not in cx.params:
@@ -281,4 +285,6 @@ def block(i: Int, f: Func, mut cx: Cx, bi: Int, mut out: List[Diagnostic]):
                     pass
             continue
         if helpers.mark(op, cx.helpers):
-            cx.stack.helper_stack = helpers.helper_stack()
+            cx.stack.helper_stack = max(
+                cx.stack.helper_stack, helpers.helper_stack()
+            )
