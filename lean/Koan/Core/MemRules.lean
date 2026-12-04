@@ -1,3 +1,4 @@
+import Koan.Core.AsmPrimitive
 import Koan.Core.FloatArithLaws
 import Koan.Core.FloatOfIntLaws
 import Koan.Core.FloatConvertLaws
@@ -50,15 +51,16 @@ there, as in the set monad.
 Lifting a computation of the set monad into the state layer keeps choice
 and UB, so it maps each rule in the set monad to the same rule with memory.
 So each core op but `alloca`, the loads and stores, `fieldAddr`,
-`globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` is tied: it runs with memory by its rule in the set monad
+`globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
+`ptrFromInt` and `asmBlock` is tied: it runs with memory by its rule in the set monad
 and keeps the memories. Each obligation with memory of a tied op follows from
 its own tie and its obligation in the set monad, and `alloca`, the loads
 and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`
 and `ptrFromInt` meet each by their own proofs (the sections on the stack
 allocation, load, store, pointer load, pointer store, float load, float
 store, field address, global address, copy and move, fill, and pointers
-as integers obligations). No theorem asks that the whole core dialect lift the set monad.
+as integers obligations). `asmBlock` runs by `Koan.Core.AsmPrimitive`.
+No theorem asks that the whole core dialect lift the set monad.
 -/
 
 namespace Koan.Core
@@ -137,7 +139,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _ | .loadFloat .., _
       | .storeFloat .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
-      | .funcAddr .., _ => hz _
+      | .funcAddr .., _ | .asmBlock .., _ => hz _
     exit := fun
       | .br, _ | .ret _, _ => φ.map_pure _
       | .condBr, .cons c .nil => exitOfEv_map φ hk (condBrExit c)
@@ -152,7 +154,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .storePtr .., _ | .loadFloat .., _ | .storeFloat .., _ | .fptosi .., _
       | .fptoui .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
-      | .funcAddr .., _ => hz _
+      | .funcAddr .., _ | .asmBlock .., _ => hz _
     pick := fun op _ _ => hz op }
 
 end
@@ -337,11 +339,14 @@ theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [Mo
     (fun op _ _ => hz op)
 
 /-- The core's semantics with memory: in the state layer over the set monad,
-each op runs by its rule with memory, and an op with no rule has no
-outcome, as in the set monad. -/
+each op runs by its rule with memory, assembly by the projection of every
+world (`Koan.Core.AsmPrimitive`), and an op with no rule has no outcome. -/
 @[instance_reducible] def memDenoteAt [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N)
     (L : RunItems) : DialectDenote CoreDialect (StateT (Memory.Memories N (unitsOf lay)) SetM) :=
-  memDenoteIn lay ρ L fun _ _ _ => False
+  let base := memDenoteIn lay ρ L fun _ _ _ => False
+  { base with denote op args := match op, args with
+      | .asmBlock b ts rs, args => asmMemoryStep ρ b ts rs args
+      | op, args => base.denote op args }
 
 end
 
@@ -373,7 +378,7 @@ theorem Op.liftsSetM (op : Op) (hm : op.touchesMemory = false) (hi : op.readsIte
   obtain ⟨hd, he, hp⟩ := h
   cases op with
   | alloca | load | store | loadPtr | storePtr | loadFloat | storeFloat | memCopy | memSet
-  | ptrExpose | ptrFromInt => cases hm
+  | ptrExpose | ptrFromInt | asmBlock => cases hm
   | fieldAddr | globalAddr | funcAddr => cases hi
   | _ => exact ⟨(hd _ args).symm, (he _ args).symm, fun ok => (hp _ ok args).symm⟩
 

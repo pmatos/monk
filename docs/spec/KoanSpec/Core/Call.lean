@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "Call rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2276464506639564418")
+:::moduleDocs (fingerprint := "12043412005123127062")
 :::
 
-:::readable Koan.Core.Op.callTarget? (fingerprint := "2276464506639564418")
+:::readable Koan.Core.Op.callTarget? (fingerprint := "12043412005123127062")
 *Definition: the function that a core op calls.*
 $`\mathsf{call}~f : t^* \to r^*` calls the function with the symbol $`f`,
 and no other core op calls a function:

@@ -220,8 +220,9 @@ example {f : Func AllocDialect} (hf : f ∈ allocModule.funcs)
   case hr => exact noBlocks_refines
   exact h.2 a
 
-/-- The core dialect is lawful in its monotonicity. -/
-example : LawfulDialectMonotone CoreDialect := inferInstance
+/-- Ordinary core instructions preserve memory and argument refinement. -/
+example : letI := Core.ordinaryMemory; LawfulDialectMonotone CoreDialect :=
+  Core.ordinary_lawfulMonotone
 
 /-- info: 'Koan.Func.memRunsFrom_isRefinedBy_of_calls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Koan.Func.memRunsFrom_isRefinedBy_of_calls
@@ -244,7 +245,7 @@ example : LawfulDialectMonotone CoreDialect := inferInstance
 /-- info: 'Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite
 
-/-- info: 'Koan.Core.opsFinite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Core.opsFinite
+/-- info: 'Koan.Core.ordinary_opsFinite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Koan.Core.ordinary_opsFinite
 
 end KoanTest.MemoryRefine

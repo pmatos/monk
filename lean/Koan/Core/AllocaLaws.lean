@@ -49,7 +49,8 @@ theorem Op.memCases {P : Op → Prop} (op : Op)
     (hsf : ∀ o e m a n, P (.storeFloat o e m a n)) (hf : ∀ s j n w, P (.fieldAddr s j n w))
     (hg : ∀ s n, P (.globalAddr s n)) (hfa : ∀ s n, P (.funcAddr s n))
     (hmc : ∀ k o w n, P (.memCopy k o w n)) (hms : ∀ o v w n, P (.memSet o v w n))
-    (hexp : ∀ n w, P (.ptrExpose n w)) (hfrom : ∀ n w, P (.ptrFromInt n w)) :
+    (hexp : ∀ n w, P (.ptrExpose n w)) (hfrom : ∀ n w, P (.ptrFromInt n w))
+    (hasm : ∀ b ts rs, P (.asmBlock b ts rs)) :
     P op := by
   cases hm : op.touchesMemory
   · cases hi : op.readsItems
@@ -57,7 +58,7 @@ theorem Op.memCases {P : Op → Prop} (op : Op)
     · cases op <;> first | exact hf .. | exact hg .. | exact hfa .. | cases hi
   · cases op <;> first
       | exact ha .. | exact hl .. | exact hs .. | exact hlp .. | exact hsp .. | exact hlf ..
-      | exact hsf .. | exact hmc .. | exact hms .. | exact hexp .. | exact hfrom .. | cases hm
+      | exact hsf .. | exact hmc .. | exact hms .. | exact hexp .. | exact hfrom .. | exact hasm .. | cases hm
 
 /-- A core op with an outcome in the set monad touches no memory: `alloca`,
 the loads and stores, `load`, `store`, `loadPtr`, `storePtr`,
@@ -70,7 +71,7 @@ theorem Op.touchesMemory_false_of_denote {op : Op}
     op.touchesMemory = false := by
   cases op with
   | alloca | load | store | loadPtr | storePtr | loadFloat | storeFloat | memCopy | memSet
-  | ptrExpose | ptrFromInt => exact h.elim
+  | ptrExpose | ptrFromInt | asmBlock => exact h.elim
   | _ => rfl
 
 /-- A core op with an outcome in the set monad reads no item of the run:

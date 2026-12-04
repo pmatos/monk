@@ -78,7 +78,7 @@ poison class through `DialectEffects`: `propagates` or `exception`
 (ADR-2026-10-29-2006). Rejected: propagation in prose only, as LLVM's reference
 states it. An op whose rules forget to propagate poison would go unnoticed.
 
-In the core dialect, 46 ops propagate and eight are exceptions. The 46 are
+In the core dialect, 47 ops propagate and eight are exceptions. The 47 are
 `const`, the float constant and `poison`, which have no operands, `add`, `sub`
 and `mul`, the four divisions, the bitwise ops and shifts, `icmp`, the width
 changes, `fcmp`, the three ops of float arithmetic, the two bit casts, the
@@ -101,7 +101,9 @@ as some length, chosen, so that it is UB only where some length is, and
 as poison units (ADR-2026-11-18-2131; the human's ruling of 2026-11-19 on
 pmatos/funk#234), and `ptr_from_int` (`ptrFromInt`), which gives a poison pointer for
 a poison integer and counts the call as a defined integer does, so that
-memories that refine others keep counting as many calls (pmatos/funk#232).
+memories that refine others keep counting as many calls (pmatos/funk#232),
+and `asm`, whose every answer on a poison operand, whatever the world,
+has only poison results (`Core.asm_memPropagates`, ADR-2026-11-09-1552).
 `ptr_expose` (`ptrExpose`) is an exception: a poison pointer is immediate
 UB. It cannot propagate: exposing a defined pointer may give its allocation
 an address, refinement of memories compares addresses, so a poison result

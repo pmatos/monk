@@ -14,44 +14,30 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1477507201944857289")
+:::moduleDocs (fingerprint := "178854409537653398")
 :::
 
-:::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.coreGpu_lawfulMonotone Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "14408073380307166169")
-*Theorems: the sum is lawful.* At every work-item, the sum of the core and
-`gpu` is lawful in its effects, its totality, its monotonicity and its
-poison with memory, since both sides are and `gpu` accepts each type that
-the core accepts.
+:::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.ordinary_lawfulMonotone Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "17319549193693015608")
+At every work-item, the sum is lawful in its effects, totality and poison propagation with memory. Its restriction to ordinary instructions also preserves memory monotonicity.
 :::
 
-:::readable Koan.Gpu.memMonotone_all (fingerprint := "13592772380030725366")
-*Theorem: every op of the sum is monotone with memory.* Each op of `gpu`
-is monotone with memory at every width (the section on work-group
-allocation). So each op of the sum that runs by its own rule, a terminator or an op with no
-callee, is monotone with memory at every width, valid or not: a core op by
-the core's guarantee, and an op of `gpu` by its own.
+:::readable Koan.Gpu.ordinary_memMonotone (fingerprint := "9316318093638388733")
+Each ordinary instruction of the sum preserves memory refinement at every work-item when its own semantics runs.
 :::
 
-:::readable Koan.Gpu.isRefinedBy_refl Koan.Gpu.isRefinedBy_trans Koan.Gpu.memOpsMonotone (fingerprint := "299790305518170657")
-*Theorems: refinement in the sum, and monotone functions.* Refinement of
-values of the sum is reflexive and transitive, since the core's is and
-`gpu` has no type of its own. At every work-item, layout and naming of the
-memories, each op of every function of the sum that runs by its own rule
-is monotone with memory, by the theorem above.
+:::readable Koan.Gpu.isRefinedBy_refl Koan.Gpu.isRefinedBy_trans Koan.Gpu.ordinary_memOpsMonotone (fingerprint := "8194465732514098366")
+Value refinement for the sum is reflexive and transitive. The ordinary rules of each core or GPU instruction are monotone.
 :::
 
-:::readable Koan.Gpu.inModule_of_valid Koan.Gpu.callee_ne_picked Koan.Gpu.inModuleAt_of_valid (fingerprint := "11565026183178244753")
+:::readable Koan.Gpu.inModule_of_valid  Koan.Gpu.inModuleAt_of_valid (fingerprint := "8325728237136166787")
 *Theorems: a valid function of the sum runs within its module.* A core op
 of the sum is valid when the core can write the function's result types
 and the op obeys the core's rule over the symbols whose types are all the
-core's. So a valid `call` names a function of the module whose type is the
-call's, `ret` returns the function's result types, and the core's jumps
+core's. So a valid `call` names a function of the module whose type is the call's, `ret` returns the function's result types, and the core's jumps
 keep to their successors. An op of `gpu` is no terminator and calls no
 function. So a valid function of the sum runs within its module, and,
 since each of its terminators is the core's and is tied, it runs within it
 with memory, wherever a run names the sum's memories.
-No op of the sum picks its callee: a core op by the core's theorem, and an
-op of `gpu` calls no function.
 :::
 
 :::readable Koan.Gpu.fuelMonotone Koan.Gpu.progress Koan.Gpu.neverStuck (fingerprint := "6493496520403515112")
@@ -65,34 +51,19 @@ stuck, calls and recursion included. These are the core's guarantees of
 progress, for the sum, and for a device module's kernels.
 :::
 
-:::readable Koan.Gpu.args_isRefinedBy (fingerprint := "12958737751551378049")
-*Theorem: refined arguments.* At every work-item, wherever a run names the
-sum's memories, on arguments that refine others, the observable runs with
-memory of every function of every module of the sum, the module of a nested
-table included, refine its observable runs on those others, calls and
-recursion included.
+:::readable Koan.Gpu.args_isRefinedBy (fingerprint := "14543955071731016328")
+Refining the arguments refines the observed memory runs of a function whose reachable code is assembly-free, including kernels of nested tables.
 :::
 
-:::readable Koan.Gpu.opsFinite_gpu Koan.Gpu.opsFinite (fingerprint := "689191536049784427")
-*Theorems: the sum's ops have finitely many outcomes.* Each op of `gpu` has
-one outcome with memory, at every layout and naming: a question its
-results, and an allocation its one allocation. So each op of the sum
-that runs by its own rule has finitely many outcomes with memory, a core
-op by the core's own count.
+:::readable Koan.Gpu.opsFinite_gpu Koan.Gpu.ordinary_opsFinite (fingerprint := "5121915337817805372")
+GPU extension operations have finitely many results per operation. The ordinary rules of the combined dialect also have finitely many outcomes at fixed inputs and state.
 :::
 
-:::readable Koan.Gpu.opsIgnoreMemory_gpu Koan.Gpu.opsIgnoreMemory (fingerprint := "5303339163761317919")
-*Theorems: the sum's ops ignore the memories where they touch none.* At
-every layout and naming, a question of `gpu` declares no memory effect,
-runs by its rule in the set monad and keeps the memories, so it ignores
-them; `gpu.work_group_alloca` declares an allocation in the memory of its
-result, so it is not asked to. So each op of the sum that runs by its own
-rule and declares no memory effect ignores the memories, a core op by the
-core's own guarantee. This is what the congruence for a callee that
-reaches no memory asks of the ops (`KoanTest.GpuG0Runs`).
+:::readable Koan.Gpu.opsIgnoreMemory_gpu Koan.Gpu.ordinary_opsIgnoreMemory (fingerprint := "15056569646730113574")
+A GPU operation whose effects touch no memory preserves memory and its result is independent of memory contents. The combined dialect retains that property for ordinary instructions.
 :::
 
-:::readable Koan.Gpu.replaceBody_isRefinedBy_of_from (fingerprint := "12516144056846977988")
+:::readable Koan.Gpu.replaceBody_isRefinedBy_of_from (fingerprint := "18165091419033171962")
 *Theorem: congruence in the callee.* At every work-item, wherever a run
 names the sum's memories, let $`t` be a table of a valid module $`M` and
 $`g` a function of $`t`. Replace the body of $`g` in $`M.\mathrm{nest}(t)`
@@ -101,16 +72,22 @@ refines $`g` in the old. Then every function of $`t` is refined with memory
 in the new module, calls and recursion included. It asks for no budget,
 whatever the parameter types of $`g` and whatever its new body does to the
 memories.
+
+The theorem asks that $`f`, $`g` and their replacements reach no
+inline assembly (`AssemblyFreeReplacement`).
 :::
 
-:::readable Koan.Gpu.caller_isRefinedBy_of_from (fingerprint := "3192698917502280200")
+:::readable Koan.Gpu.caller_isRefinedBy_of_from (fingerprint := "3257225255993245279")
 *Theorem: the callers.* Under the hypotheses of congruence in the callee
 from given memories, every function of $`t` other than $`g`, a caller of
 $`g` or not, is refined with memory by itself in the module with $`g`'s new
 body.
+
+The theorem asks that $`f`, $`g` and their replacements reach no
+inline assembly (`AssemblyFreeReplacement`).
 :::
 
-:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "15251369773138023827")
+:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "5671334270138105021")
 *Theorems: congruence for a callee that reaches no memory.* At every
 work-item, wherever a run names the sum's memories, let $`t` be a table of
 a valid module $`M` and $`g` a function of $`t` that reaches no memory in
@@ -121,4 +98,7 @@ calls and recursion included, and every function other than $`g` is
 refined by itself. It asks for no budget and nothing of the parameter types
 of $`g`: every op of the sum has finitely many outcomes and ignores the
 memories where it touches none.
+
+The theorem asks that $`f`, $`g` and their replacements reach no
+inline assembly (`AssemblyFreeReplacement`).
 :::

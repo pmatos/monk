@@ -18,7 +18,9 @@ memory that `ptrExpose` and `ptrFromInt` ask of their memory's pointers
 (pmatos/funk#232), the rule of `fieldAddr`,
 which reads the layouts of the op's table (pmatos/funk#236), the rule of
 `globalAddr`, which reads the globals of the op's table (#49), the
-memory of `funcAddr` (#48), the
+memory of `funcAddr` (#48), the rule of `asmBlock`, whose target is the
+one its enclosing table declares, and the memories its effects name, which
+the module's data layout checks (#52), the
 units and alignment of a field of an aggregate's layout
 (ADR-2026-11-16-1546), and the extension markers that a parameter or a
 result may carry (ADR-2026-11-09-1547).
@@ -115,10 +117,13 @@ def Ty.fieldShape (lay : Nat → MemLayout) (n : Nat) : Ty → Option (Nat × Na
 attributes, so that the data layout checks the memory a pointer type there
 names. A type that is not valid, such as a pointer of a memory above the
 bound, breaks `alloca`'s own rule and names no memory to check, as a type
-written for a value cannot be out of bounds. No other core op carries a
-type of its own: `call`'s are its callee's, and `ret`'s the function's
-results. -/
+written for a value cannot be out of bounds. An assembly block carries
+the memories its effects name explicitly, each checked as the memory of a
+pointer type, even when no operand points into it (ADR-2026-11-09-1552).
+No other core op carries a type of its own: `call`'s are its callee's, and
+`ret`'s the function's results. -/
 def Op.attrTypes : Op → List Ty
+  | .asmBlock b _ _ => b.decl.memories.map Ty.ptr
   | .alloca _ t _ _ _ => if t.Valid then [t] else []
   | _ => []
 
@@ -261,11 +266,15 @@ The core rules of an op beyond its signature.
   of the pointer's memory, and that the memory is not non-integral
   (`Op.addrWidths`): no pointer of a non-integral memory becomes an
   integer, as in LLVM.
+* `asmBlock` names the target that its enclosing table declares. A table
+  without a target, or with another one, rejects it (the human's ruling of
+  2026-12-03 on #52, ADR-2026-11-09-1552).
 
 Every other op has no rule beyond its signature.
 -/
 def Op.Valid (ctx : OpContext CoreDialect) : Op → Prop
   | .ret ts => ts = ctx.results
+  | .asmBlock b _ _ => ctx.target = some b.target
   | .call f ts rs => ctx.symbols f = some ⟨ts, rs⟩
   | .zext m n | .sext m n => m < n
   | .trunc m n => n < m

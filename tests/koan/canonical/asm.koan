@@ -1,0 +1,33 @@
+target "host"
+
+layout memory(17, unit(8), pointer(64), little)
+
+func @pure(%x: i32) -> i32 {
+^e:
+  %r: i32 = asm "host" "mov $1, $0" "=r,r" clobbers("cc") effects() %x @0
+  ret %r @0
+}
+
+func @effects(%p: ptr, %q: ptr(17)) -> i32 {
+^e:
+  asm "host" "" "" clobbers() effects(reads(0, 17), writes(17), may_poison) %p, %q @0
+  asm "host" "" "" clobbers("memory") effects(writes(all), allocates(0), may_ub, observable) %p @1
+  %r: i32 = asm "host" "" "=r" clobbers("cc", "memory") effects(all) @1
+  ret %r @1
+}
+
+module @device() {
+  target "spirv64"
+
+  func @k() {
+  ^e:
+    asm "spirv64" "OpNop" "" clobbers() effects(observable) @0
+    ret @0
+  }
+
+}
+
+locs {
+  @0 = unknown
+  @1 = "asm.c":3:5 to 3:9
+}

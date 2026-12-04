@@ -27,7 +27,7 @@ that refines the other's: a poison operand gives poison, which every
 pointer refines, and a pointer or an integer is refined only by itself.
 :::
 
-:::readable Koan.Core.ptradd_propagatesPoison Koan.Core.ptradd_returnsOnDefined Koan.Core.ptradd_total Koan.Core.ptradd_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.ptraddValue) (fingerprint := "4023311939089523435")
+:::readable Koan.Core.ptradd_propagatesPoison Koan.Core.ptradd_returnsOnDefined Koan.Core.ptradd_total Koan.Core.ptradd_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.ptraddValue) (fingerprint := "10753027095493238593")
 *Theorem: the pointer offset is lawful.* For every memory $`N` and width
 $`W`, under koan's execution rules, $`\mathsf{ptradd}_{N,W}` meets every
 obligation of an op that
@@ -46,7 +46,7 @@ The theorems hold at every memory and every width, even ones that
 validation rejects.
 :::
 
-:::readable Koan.Core.ptradd_neverUB Koan.Core.ptradd_makesNoPoison (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.ptraddValue) (fingerprint := "3606955165628054033")
+:::readable Koan.Core.ptradd_neverUB Koan.Core.ptradd_makesNoPoison (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.ptraddValue) (fingerprint := "3591870827194465723")
 *Theorems: the pointer offset is pure.* $`\mathsf{ptradd}_{N,W}` is
 never UB, and on a pointer and an integer, neither poison, it gives a
 pointer, not poison. So it meets the

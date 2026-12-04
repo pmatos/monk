@@ -17,8 +17,8 @@ be met, and the axioms of their proofs.
   which calls `@count` back, the module is still valid, and each of its
   functions is refined by its counterpart: `@count` hits UB in the old
   module and runs out of fuel in the new. No core function reaches memory.
-  A second instance
-  gives `@odd` its own body, in the mutual recursion of `@even` and `@odd`.
+  A second instance, in `KoanTest.RefineCallsSelf`, gives `@odd` its own
+  body, in the mutual recursion of `@even` and `@odd`.
 * Congruence in the callee from given memories is tested in
   `KoanTest.RefineCallsFrom`.
 -/
@@ -26,6 +26,29 @@ be met, and the axioms of their proofs.
 namespace KoanTest
 
 open Koan Core Example
+
+/-- The arithmetic examples use scalar operations throughout both tables. -/
+abbrev ScalarTable (M : Module CoreDialect) : Prop :=
+  ∀ f ∈ M.table.funcs, ∀ o ∈ f.allOps, o.op.touchesMemory = false
+
+theorem scalarEntry {M : Module CoreDialect} (scalar : ScalarTable M) {f} (member : f ∈ M.funcs) :
+    reachesAssembly M.table f = false := by
+  have quiet {g} (hg : g ∈ M.table.funcs) : hasAssembly g = false := by
+    apply List.any_eq_false.mpr
+    intro o ho selected
+    have ordinary := scalar g hg o ho
+    cases op : o.op <;> first | solve | simp [op, Op.isAssembly] at selected | simp [op, Op.touchesMemory] at ordinary
+  exact (reachesAssembly_eq_false _ _).mpr ⟨quiet member, fun _ _ _ found => quiet (List.mem_of_find?_eq_some found)⟩
+
+theorem scalarReplacement {M : Module CoreDialect} {f g : Func CoreDialect} {b : Region CoreDialect}
+    (before : ScalarTable M) (after : ScalarTable (M.replaceBody g.name b))
+    (caller : f ∈ M.funcs) (callee : g ∈ M.funcs) : AssemblyFreeReplacement M f g b := by
+  have present {x : Func CoreDialect} (h : x ∈ M.funcs) :
+      x.replaceBody g.name b ∈ (M.replaceBody g.name b).funcs := by
+    rw [Module.funcs_replaceBody]
+    exact List.mem_map.mpr ⟨x, h, rfl⟩
+  exact ⟨scalarEntry before caller, scalarEntry before callee, scalarEntry after (present caller),
+    scalarEntry after (present callee)⟩
 
 /-! # Refined arguments -/
 
@@ -35,14 +58,14 @@ theorem fact_args :
         .poison .nil)) ⊑
       observable (factFn.memRuns recModule.layout.entry id recModule.runItems recModule (.cons
           (.value 5) .nil)) :=
-  Core.args_isRefinedBy _ _ _ recModule factFn ⟨trivial, trivial⟩
+  Core.args_isRefinedBy _ _ _ recModule factFn (scalarEntry (by decide +kernel) (by simp [recModule, Module.funcs])) ⟨trivial, trivial⟩
 
 /-- `@even` on any argument refines itself on a refined one, with memory. -/
 theorem even_args {a a' : HVector toType (evenFn.params.map (·.2))}
     (h : a.Forall₂ TyRefinement.IsRefinedBy a') :
     observable (evenFn.memRuns recModule.layout.entry id recModule.runItems recModule a) ⊑
       observable (evenFn.memRuns recModule.layout.entry id recModule.runItems recModule a') :=
-  Core.args_isRefinedBy _ _ _ recModule evenFn h
+  Core.args_isRefinedBy _ _ _ recModule evenFn (scalarEntry (by decide +kernel) (by simp [recModule, Module.funcs])) h
 
 /-! # A callee that always hits UB -/
 
@@ -278,147 +301,17 @@ theorem g_isRefinedBy :
 /-- So `@count`, which calls `@g` and itself, is refined with memory by
 itself in the module with `@g`'s new body, which calls `@count` back. -/
 theorem count_isRefinedBy : countFn.memRuns lay ρ L ubModule ⊑ countFn.memRuns lay ρ L ubModule' :=
-  Core.caller_isRefinedBy lay ρ L ubModule_valid (by simp [ubModule, Module.funcs])
-    gBody (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
+  Core.caller_isRefinedBy lay ρ L ubModule_valid (g := gFn) (by simp [ubModule, Module.funcs])
+    gBody (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ubModule, Module.funcs]) (by simp [ubModule, Module.funcs])) (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
     (g_isRefinedBy lay ρ L) (by simp [ubModule, Module.funcs]) (by decide)
 
 /-- Every function of the module is refined with memory by its counterpart
 with `@g`'s new body. -/
 theorem ubModule_isRefinedBy {f : Func CoreDialect} (hf : f ∈ ubModule.funcs) :
     f.memRuns lay ρ L ubModule ⊑ (f.replaceBody gFn.name gBody).memRuns lay ρ L ubModule' :=
-  Core.replaceBody_isRefinedBy lay ρ L ubModule_valid (by simp [ubModule, Module.funcs])
-    gBody (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
+  Core.replaceBody_isRefinedBy lay ρ L ubModule_valid (g := gFn) (by simp [ubModule, Module.funcs])
+    gBody (scalarReplacement (by decide +kernel) (by decide +kernel) hf (by simp [ubModule, Module.funcs])) (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
     (g_isRefinedBy lay ρ L) hf
-
-/-! # A callee replaced by itself, in mutual recursion -/
-
-/-- Replacing `@odd`'s body with itself leaves the module as it was. -/
-theorem recModule_replace_odd : recModule.replaceBody oddFn.name oddFn.body = recModule := by
-  simp [Module.replaceBody, Item.replaceBody, recModule, Func.replaceBody, factFn, evenFn, oddFn,
-    parityFn]
-
-/-- `@odd` with its own body refines `@odd` with memory. -/
-theorem odd_self_isRefinedBy :
-    oddFn.memRuns lay ρ L recModule ⊑
-      (oddFn.replaceBody oddFn.name oddFn.body).memRuns lay ρ L
-        (recModule.replaceBody oddFn.name oddFn.body) := by
-  rw [recModule_replace_odd]
-  show oddFn.memRuns lay ρ L recModule ⊑
-    Func.memRuns lay ρ L recModule
-      { oddFn with body := if oddFn.name = oddFn.name then oddFn.body else oddFn.body }
-  rw [ite_self]
-  exact Core.funcRuns_isRefinedBy_refl _
-
-/-- So `@even`, which calls `@odd`, which calls it back, is refined with
-memory by itself. -/
-theorem even_replace_isRefinedBy :
-    evenFn.memRuns lay ρ L recModule ⊑
-      evenFn.memRuns lay ρ L (recModule.replaceBody oddFn.name oddFn.body) :=
-  Core.caller_isRefinedBy lay ρ L recModule_valid (by simp [recModule, Module.funcs])
-    oddFn.body (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
-    (odd_self_isRefinedBy lay ρ L)
-    (by simp [recModule, Module.funcs]) (by decide)
-
-/-! # Axioms
-
-The steps of a run, the engine and its two inductions, the general
-theorems, their core instances and the tests above. -/
-
-/-- info: 'Koan.Func.stepPath_iff' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.stepPath_iff
-
-/-- info: 'Koan.Func.runOps_exhausted_down' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runOps_exhausted_down
-
-/-- info: 'Koan.Env.IsRefinedBy.operands' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Env.IsRefinedBy.operands
-
-/-- info: 'Koan.Func.enter_isRefinedBy' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.enter_isRefinedBy
-
-/-- info: 'Koan.Env.IsRefinedBy.jump' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Env.IsRefinedBy.jump
-
-/-- info: 'Koan.Func.call_cont' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.call_cont
-
-/-- info: 'Koan.BlackBox.allowed' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.BlackBox.allowed
-
-/-- info: 'Koan.Func.runOps_allowed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runOps_allowed
-
-/-- info: 'Koan.BlackBox.allowedBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.BlackBox.allowedBelow
-
-/-- info: 'Koan.Func.runOps_allowedBelow' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runOps_allowedBelow
-
-/-- info: 'Koan.Func.runs_isRefinedBy_of_calls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runs_isRefinedBy_of_calls
-
-/-- info: 'Koan.Func.runs_args_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runs_args_isRefinedBy
-
-/-- info: 'Koan.Func.runs_exhausted_down' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runs_exhausted_down
-
-/-- info: 'Koan.exists_common_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.exists_common_bound
-
-/-- info: 'Koan.Module.valid_replaceBody' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Module.valid_replaceBody
-
-/-- info: 'Koan.Func.runs_replaceBody_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.runs_replaceBody_isRefinedBy
-
-/-- info: 'Koan.Func.memRunsFrom_isRefinedBy_of_memRuns' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.memRunsFrom_isRefinedBy_of_memRuns
-
-/-- info: 'Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns
-
-/--
-info: 'Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns
-
-/-- info: 'Koan.Core.Op.monotone_all' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Core.Op.monotone_all
-
-/-- info: 'Koan.Core.args_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Core.args_isRefinedBy
-
-/-- info: 'Koan.Core.replaceBody_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Core.replaceBody_isRefinedBy
-
-/-- info: 'Koan.Core.caller_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Core.caller_isRefinedBy
-
-/-- info: 'KoanTest.fact_args' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.fact_args
-
-/-- info: 'KoanTest.even_args' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.even_args
-
-/-- info: 'KoanTest.g_ub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.g_ub
-
-/-- info: 'KoanTest.ubModule'_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.ubModule'_valid
-
-/-- info: 'KoanTest.g_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.g_isRefinedBy
-
-/-- info: 'KoanTest.count_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.count_isRefinedBy
-
-/-- info: 'KoanTest.ubModule_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.ubModule_isRefinedBy
-
-/-- info: 'KoanTest.even_replace_isRefinedBy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.even_replace_isRefinedBy
 
 end KoanTest

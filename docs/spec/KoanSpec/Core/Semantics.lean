@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3411884935076676919")
+:::moduleDocs (fingerprint := "10767432567577515755")
 :::
 
-:::readable Koan.Core.Op.denote? (fingerprint := "10855329708558721234")
+:::readable Koan.Core.Op.denote? (fingerprint := "17011349097692879104")
 *Definition: the rule of each core op that is not a terminator.* For
 every way of computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[choice and UB effects],
@@ -95,7 +95,7 @@ effects, so the spec's set of the ways a run may end and the tree of
 choices that `koan-ref run` walks share them.
 :::
 
-:::readable Koan.Core.Op.exit? (fingerprint := "715332952645701363")
+:::readable Koan.Core.Op.exit? (fingerprint := "18017023321047632326")
 *Definition: the rule of each core terminator.* For every way of
 computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[UB effect],
@@ -120,7 +120,7 @@ tree of choices and the state layer use the same tables, or tables with
 memory, with their own $`z`.
 :::
 
-:::readable Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "5673920757107763712")
+:::readable Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "15624533589734411604")
 *Definition: the core ops that touch memory.* $`\mathsf{alloca}`, which
 allocates, $`\mathsf{load}`, which reads, and $`\mathsf{store}`, which
 writes, an integer, a pointer or a float (`loadPtr`, `storePtr`,

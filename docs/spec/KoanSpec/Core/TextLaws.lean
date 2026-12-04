@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "The core dialect's text is lawful: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1532179680991190927")
+:::moduleDocs (fingerprint := "9357931971786007082")
 :::
 
 :::readable Koan.Core.decodeWrap_attrs Koan.Core.attrs_of_decodeWrap Koan.Core.attrs_of_decodeExact (pin := Koan.Core.WrapFlags.attrs) (pin := Koan.Core.decodeWrap) (pin := Koan.Core.decodeExact) (fingerprint := "9332845701646075791")
@@ -49,38 +49,7 @@ read as signed; and every 1-bit value is 1 or 0. They split the proofs for
 $`\mathsf{const}` into its two spellings.
 :::
 
-:::readable Koan.Core.binWidth_eq Koan.Core.binOp_eq Koan.Core.bare_eq Koan.Core.decodeCast_eq Koan.Core.plainBinOps_lookup (pin := Koan.Core.binWidth) (pin := Koan.Core.bare) (pin := Koan.Core.decodeCast) (pin := Koan.Core.plainBinOps) (fingerprint := "10802874382417787695")
-*Theorems: what each step of reading an op back accepts.* Each says that a
-helper of $`\mathrm{decodeop}` succeeds only on the shape it reads:
-
-* if $`\mathrm{width}(t^*, r^*) = A`, then $`t^* = \mathsf{i}A~\mathsf{i}A`
-  and $`r^* = \mathsf{i}A`;
-* an op read from its width and flags, as $`\mathsf{add}` and
-  $`\mathsf{sdiv}` are, has two operands $`\mathsf{i}A`, one result
-  $`\mathsf{i}A`, and flags read from its attributes;
-* an op read without attributes was given none;
-* a width change was read from no attributes, one operand type
-  $`\mathsf{i}M` and one result type $`\mathsf{i}N`, as the width change
-  from $`M` to $`N`;
-* each of the eight ops $`\mathsf{srem}` to $`\mathsf{ashr}`, found by a
-  name, has that name, no attributes, the operand types
-  $`\mathsf{i}A~\mathsf{i}A` and the result type $`\mathsf{i}A` at every
-  width $`A`.
-
-They are the steps of the proof that an op reads back only from its own
-spelling.
-:::
-
-:::readable Koan.Core.decodePtrAdd_eq (pin := Koan.Core.decodePtrAdd) (fingerprint := "3528587404333352082")
-*Theorem: a pointer offset decodes only from its own spelling.* If
-$`\mathtt{ptradd}` decodes from the attributes $`a^*` and the types
-$`t^*` and $`r^*`, the op it gives is written $`\mathtt{ptradd}`, has no
-attributes, so $`a^*` is empty, and has the operand and result types
-$`t^*` and $`r^*`: a pointer and an integer, and a pointer of the same
-memory.
-:::
-
-:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "10631498436910321664")
+:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "320513775647509531")
 *Theorems: every core op instance reads back from its spelling, and only
 from it.* For every core op instance $`o`, valid or not:
 

@@ -108,7 +108,7 @@ theorem Op.total : (op : Op) → op.isCall = false → op.touchesMemory = false 
   | .call .., h, _, _ => nomatch h
   | .alloca .., _, h, _ | .load .., _, h, _ | .store .., _, h, _ | .loadPtr .., _, h, _
   | .storePtr .., _, h, _ | .loadFloat .., _, h, _ | .storeFloat .., _, h, _
-  | .memCopy .., _, h, _ | .memSet .., _, h, _ => nomatch h
+  | .memCopy .., _, h, _ | .memSet .., _, h, _ | .asmBlock .., _, h, _ => nomatch h
   | .fieldAddr .., _, _, h | .globalAddr .., _, _, h | .funcAddr .., _, _, h => nomatch h
 
 /-- A core terminator that jumps goes to a successor that it has, and gives

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15829129013879860949")
+:::moduleDocs (fingerprint := "8764464786123829929")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -50,7 +50,7 @@ in every module, and $`\mathsf{ptr}\langle N \rangle` with $`N \ge 1` is in
 a module whose layout declares memory $`N` (ADR-2026-11-12-1821).
 :::
 
-:::readable Koan.Core.Op.symbolRefs (fingerprint := "2434149550149065793")
+:::readable Koan.Core.Op.symbolRefs (fingerprint := "3754874859349937027")
 *Definition: the symbols a core op refers to.* $`\mathsf{call}~f : t^* \to r^*`
 refers to the symbol $`f` of its callee, and $`\mathsf{funcaddr}_N~f` to
 the symbol $`f` of the function whose address it gives: the list of
@@ -65,7 +65,7 @@ $$`\mathrm{refs}(\mathit{op}) = \epsilon \ \text{ for every other op}`
 The general rules check that $`f` names a function of the module.
 :::
 
-:::readable Koan.Core.Op.attrTypes (fingerprint := "12563484832045012837")
+:::readable Koan.Core.Op.attrTypes (fingerprint := "5333479572123359187")
 *Definition: the types a core op carries.* $`\mathsf{alloca}_N~k~t~c~a`
 carries the type $`t` that it allocates values of in its attributes, when
 $`t` is valid:
@@ -81,7 +81,7 @@ core op carries a type of its own: $`\mathsf{call}`'s are its callee's, and
 $`\mathsf{ret}`'s the function's results.
 :::
 
-:::readable Koan.Core.Op.addrWidths (fingerprint := "15333808995594083655")
+:::readable Koan.Core.Op.addrWidths (fingerprint := "8476027428731252550")
 *Definition: the pointer widths a core op asks.*
 $`\mathsf{ptr\_expose}_N~W` and $`\mathsf{ptr\_from\_int}_N~W` turn
 pointers of memory $`N` into integers of $`\mathsf{i}W`, or back, so each
@@ -96,7 +96,7 @@ $`\mathsf{ptr}` into an $`\mathsf{i32}` is not valid where memory 0 has
 64-bit pointers, and neither is one of a non-integral memory.
 :::
 
-:::readable Koan.Core.Op.unitWidths (fingerprint := "3194944786455413766")
+:::readable Koan.Core.Op.unitWidths (fingerprint := "10902363295986135338")
 *Definition: the unit widths a core op asks.* $`\mathsf{memset}_N~o~V~W`
 writes values of $`\mathsf{i}V` in the units of memory $`N`, so it asks
 that they be $`V` bits wide (the human's ruling on pmatos/funk#251: a fill writes
@@ -135,7 +135,7 @@ So every core type may be a field (pmatos/funk#236). These are the units and the
 alignment that $`\mathsf{alloca}` gives one value of a field's type.
 :::
 
-:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "3561580407897497653")
+:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "10389890482579812744")
 *Definition: the core rules of an op.* Beyond its signature, which the
 {ref "The-koan-specification--Validation--The-general-rules"}[general rules]
 check, a core op obeys these rules in its op context $`C`:

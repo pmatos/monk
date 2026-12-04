@@ -76,6 +76,27 @@ abbrev shlOne (w : Nat) : Func CoreDialect := unary "shl_one" w [
 def pairs (w : Nat) : Module CoreDialect :=
   ⟨[], [], [addSelf w, shlOne w, mulTwo w, addNswSelf w, mulNswTwo w].map .func, [(0, .unknown)], none⟩
 
+theorem addSelfWith_ordinary (M : Module CoreDialect) (name : Name) (flags : WrapFlags) (w : Nat) :
+    funcRuns M (addSelfWith name flags w) = (addSelfWith name flags w).memRuns M.layout.entry id M.runItems M := by
+  apply funcRuns_of_no_reachable_assembly
+  simp [reachesAssembly, hasAssembly, Func.allOps, Func.allBlocks, Region.allBlocks, Block.allBlocks,
+    Operation.regionBlocks, SymbolTable.callees, Func.blocks, Op.isAssembly, Core.op, Operation.call?,
+    Koan.isTerminator, Koan.callee?, Core.Op.callTarget?, SymbolTable.reach]
+
+theorem mulTwoWith_ordinary (M : Module CoreDialect) (name : Name) (flags : WrapFlags) (w : Nat) :
+    funcRuns M (mulTwoWith name flags w) = (mulTwoWith name flags w).memRuns M.layout.entry id M.runItems M := by
+  apply funcRuns_of_no_reachable_assembly
+  simp [reachesAssembly, hasAssembly, Func.allOps, Func.allBlocks, Region.allBlocks, Block.allBlocks,
+    Operation.regionBlocks, SymbolTable.callees, Func.blocks, Op.isAssembly, Core.op, Operation.call?,
+    Koan.isTerminator, Koan.callee?, Core.Op.callTarget?, SymbolTable.reach]
+
+theorem shlOne_ordinary (M : Module CoreDialect) (w : Nat) :
+    funcRuns M (shlOne w) = (shlOne w).memRuns M.layout.entry id M.runItems M := by
+  apply funcRuns_of_no_reachable_assembly
+  simp [reachesAssembly, hasAssembly, Func.allOps, Func.allBlocks, Region.allBlocks, Block.allBlocks,
+    Operation.regionBlocks, SymbolTable.callees, Func.blocks, Op.isAssembly, Core.op, Operation.call?,
+    Koan.isTerminator, Koan.callee?, Core.Op.callTarget?, SymbolTable.reach]
+
 /-- The module's text, as `koan-ref` reads it. -/
 def pairsText (w : Nat) : String := (pairs w).print
 

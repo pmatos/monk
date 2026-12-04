@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's events: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2702181132127955256")
+:::moduleDocs (fingerprint := "9937302788599840527")
 :::
 
-:::readable Koan.Core.Event Koan.Core.Reply (fingerprint := "17716218238410745649")
+:::readable Koan.Core.Event Koan.Core.Reply (fingerprint := "923445224597749814")
 *Definition: the core's events.* An event asks the world a question. The
 event and the world's answer together form one act in the trace.
 
@@ -26,6 +26,7 @@ event and the world's answer together form one act in the trace.
 call          \mathsf{call}~g~\vec{v}~\vec{u}
 volatileLoad  \mathsf{volatileLoad}~n~p~t
 volatileStore \mathsf{volatileStore}~n~p~v
+asm           \mathsf{asm}~r
 ```
 
 A call shows the declaration $`g`, its arguments $`\vec{v}` and the
@@ -35,10 +36,13 @@ type $`t` from location $`p` in memory $`n`. Its answer supplies the
 value read. A volatile store shows its location and the typed value
 $`v` it writes. Its answer is empty. The two accesses project pointers
 using world handles. A live private location has no handle and projects to
-poison.
+poison. Observable inline assembly shows its request $`r`: the block, its
+result types, its operands, and the handles and units of the escaped
+allocations its declared reads can reach. The world answers with the
+block's results and its actions on memory.
 :::
 
-:::readable Koan.Core.Event.IsRefinedBy Koan.Core.Event.isRefinedBy_refl Koan.Core.Event.isRefinedBy_trans (fingerprint := "522583810799532055")
+:::readable Koan.Core.Event.IsRefinedBy Koan.Core.Event.isRefinedBy_refl Koan.Core.Event.isRefinedBy_trans (fingerprint := "3870359376155928951")
 *Definition: refinement of events.* A call refines a call to the same
 symbol when its arguments and escaped units refine element by element.
 Volatile accesses match at the same kind and memory number, with refining
@@ -50,7 +54,8 @@ Event refinement is reflexive and transitive. The existing refinement of
 acts also requires equal world answers. On a return, acts refine at the
 same positions in traces of equal length. Deleting, duplicating or swapping
 distinguishable accesses can therefore change the outcome even if the
-return values and final memory agree.
+return values and final memory agree. Assembly requests match at the same
+block, result types and handles, with refining operands and units.
 :::
 
 :::readable Koan.Core.Event.ofCall Koan.Core.Event.ofCall_isRefinedBy (fingerprint := "417733608369900225")

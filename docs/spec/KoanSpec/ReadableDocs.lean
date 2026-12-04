@@ -14,6 +14,7 @@ import KoanSpec.Core.Ops
 import KoanSpec.Core.Signature
 import KoanSpec.Core.Poison
 import KoanSpec.Core.OpEffects
+import KoanSpec.Core.ScalarEffectLaws
 import KoanSpec.Core.EffectLaws
 import KoanSpec.Core.EffectUnlawful
 import KoanSpec.Core.AddressLaws
@@ -165,6 +166,7 @@ import KoanSpec.Text.SigAttrs
 import KoanSpec.Text.RoundTrip
 import KoanSpec.Core.TypeTextLaws
 import KoanSpec.Core.FloatOpTextLaws
+import KoanSpec.Core.TextDecode
 import KoanSpec.Core.TextLaws
 import KoanSpec.Core.FloatText
 import KoanSpec.Core.RoundingText
@@ -409,6 +411,15 @@ import KoanSpec.Core.AsmCapabilities
 import KoanSpec.Core.AsmFinishRenaming
 import KoanSpec.Core.AsmAnswerRenaming
 import KoanSpec.Core.AsmMatchRuns
+import KoanSpec.Core.AsmRuns
+import KoanSpec.Gpu.Asm
+import KoanSpec.Gpu.AsmRuns
+import KoanSpec.Execution.ReachMorphism
+import KoanSpec.Execution.ReachOp
+import KoanSpec.Core.AsmQuietRuns
+import KoanSpec.Core.AsmOrdinaryRefine
+import KoanSpec.Core.AsmOrdinaryFinite
+import KoanSpec.Gpu.AsmQuietRuns
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

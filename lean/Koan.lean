@@ -397,3 +397,14 @@ import Koan.Core.AsmCapabilities
 import Koan.Core.AsmFinishRenaming
 import Koan.Core.AsmAnswerRenaming
 import Koan.Core.AsmMatchRuns
+import Koan.Core.TextDecode
+import Koan.Core.ScalarEffectLaws
+import Koan.Execution.ReachMorphism
+import Koan.Execution.ReachOp
+import Koan.Core.AsmRuns
+import Koan.Core.AsmQuietRuns
+import Koan.Core.AsmOrdinaryRefine
+import Koan.Core.AsmOrdinaryFinite
+import Koan.Gpu.Asm
+import Koan.Gpu.AsmRuns
+import Koan.Gpu.AsmQuietRuns

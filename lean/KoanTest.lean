@@ -68,6 +68,7 @@ import KoanTest.RunsCalls
 import KoanTest.RefineCalls
 import KoanTest.RefineCallsFrom
 import KoanTest.RefineCallsPtr
+import KoanTest.RefineCallsSelf
 import KoanTest.Lawful
 import KoanTest.LawfulRefine
 import KoanTest.Effects

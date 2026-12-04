@@ -207,38 +207,39 @@ theorem summary_noPoison (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [TyPoi
 The core dialect declares a class and a set of effects for each of its ops,
 case by case: `Core.Op.poisonClass` and `Core.Op.effects` have no case for
 the rest, so a new core op does not build until it has both, and
-`scripts/check_g0.py` fails if a case for the rest comes back. Forty-six
+`scripts/check_g0.py` fails if a case for the rest comes back. Forty-seven
 ops propagate poison and eight are exceptions (ADR-2026-10-29-2006). The
-samples of the core ops name all 56 of their names, the float constant
+samples of the core ops name all 57 of their names, the float constant
 sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `memcpy` and `memmove`, a fill `memset`, and `ptr_expose` and
 `ptr_from_int`, and the checks below pin both on them.
 `alloca` allocates in the memory of its result, `load` reads the memory of
 its pointer, `store` and `memset` write it, `memcpy` and `memmove` read
 and write it, and `ptr_expose` and `ptr_from_int` read it and allocate in
-it; no other core op declares an effect on memory, and no core op is observable, since the core dialect has no trace
-yet (ADR-2026-11-09-1541).
+it; `asm` declares the effects that its block names, and is the only core
+op that can be observable (ADR-2026-11-09-1552); no other core op declares
+an effect on memory (ADR-2026-11-09-1541).
 -/
 
-#guard (Core.samples.map Core.Op.name).eraseDups.length == 56
+#guard (Core.samples.map Core.Op.name).eraseDups.length == 57
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .propagates)).map Core.Op.name).eraseDups ==
   ["const", "add", "sub", "mul", "sdiv", "udiv", "srem", "urem", "and", "or", "xor", "shl", "lshr",
    "ashr", "zext", "sext", "trunc", "poison", "icmp", "fcmp", "fadd", "fsub", "fmul", "fdiv", "fneg",
    "fabs", "sqrt", "fma", "frem", "fmod", "bitcast", "sitofp", "uitofp",
    "fpext", "fptrunc", "ptradd", "fieldaddr", "globaladdr", "funcaddr", "alloca", "load", "store",
-   "fptosi", "fptoui", "memcpy", "memmove", "memset", "ptr_from_int"]
+   "fptosi", "fptoui", "asm", "memcpy", "memmove", "memset", "ptr_from_int"]
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name).eraseDups ==
   ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "ptr_expose"]
 #guard ((Core.samples.filter (Core.Op.effects · == {})).map Core.Op.name).eraseDups ==
   ["const", "add", "and", "or", "xor", "select", "zext", "sext", "trunc", "freeze", "call", "icmp",
    "fcmp", "fadd", "fdiv", "fneg", "fabs", "bitcast", "sitofp", "uitofp", "fpext", "fptrunc",
-   "ptradd", "fieldaddr", "globaladdr", "funcaddr"]
+   "ptradd", "fieldaddr", "globaladdr", "funcaddr", "asm"]
 #guard ((Core.samples.filter (·.effects.mayUB)).map Core.Op.name).eraseDups ==
-  ["sdiv", "udiv", "srem", "urem", "cond_br", "unreachable", "load", "store", "memcpy", "memmove",
-   "memset", "ptr_expose"]
+  ["sdiv", "udiv", "srem", "urem", "cond_br", "unreachable", "load", "store", "asm", "memcpy",
+   "memmove", "memset", "ptr_expose"]
 #guard ((Core.samples.filter (·.effects.mayPoison)).map Core.Op.name).eraseDups ==
   ["add", "sub", "mul", "sdiv", "shl", "lshr", "ashr", "poison", "fcmp", "fsub", "fmul", "sqrt",
-   "fma", "frem", "fmod", "load", "fptosi", "fptoui"]
+   "fma", "frem", "fmod", "load", "fptosi", "fptoui", "asm"]
 #guard ((Core.samples.filter (·.effects.control)).map Core.Op.name).eraseDups ==
   ["br", "cond_br", "ret", "unreachable"]
 -- The sets that depend on an attribute, at each value of it.
@@ -255,13 +256,13 @@ yet (ADR-2026-11-09-1541).
 #guard [({ nnan := true } : Core.FastMath), { ninf := true }, { nnan := true, nsz := true }].all
   fun fl => [Core.Op.fcmp .olt fl 8 23, .fbin (.fadd .rne) fl 8 23, .funary .fneg fl 8 23,
     .fma fl .rne 8 23].all (·.effects == { mayPoison := true })
-#guard Core.samples.all fun o => !o.effects.observable
+#guard ((Core.samples.filter (·.effects.observable)).map Core.Op.name).eraseDups == ["asm"]
 #guard ((Core.samples.filter (·.effects.writes != .these [])).map Core.Op.name).eraseDups ==
-  ["store", "memcpy", "memmove", "memset"]
+  ["store", "asm", "memcpy", "memmove", "memset"]
 #guard ((Core.samples.filter (·.effects.reads != .these [])).map Core.Op.name).eraseDups ==
-  ["load", "memcpy", "memmove", "ptr_expose", "ptr_from_int"]
+  ["load", "asm", "memcpy", "memmove", "ptr_expose", "ptr_from_int"]
 #guard ((Core.samples.filter (·.effects.allocates != .these [])).map Core.Op.name).eraseDups ==
-  ["alloca", "ptr_expose", "ptr_from_int"]
+  ["alloca", "asm", "ptr_expose", "ptr_from_int"]
 #guard (Core.samples.filter (·.touchesMemory)).all fun o =>
   if o.name == "load" then
     o.effects == { o.effects with reads := .these (o.sig.filterMap Core.Ty.memory) } &&
@@ -281,6 +282,7 @@ yet (ADR-2026-11-09-1541).
     let m := (o.sig.head?.bind Core.Ty.memory).toList
     o.effects == { reads := .these m, writes := .these m, mayUB := true } &&
       o.effects.writes != .these []
+  else if let .asmBlock b _ _ := o then o.effects == b.decl.effects
   else o.effects == { allocates := .these (o.returnTypes.filterMap Core.Ty.memory) }
 
 end KoanTest.G0

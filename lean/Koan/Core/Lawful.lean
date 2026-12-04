@@ -179,6 +179,7 @@ theorem Op.propagates_all : (op : Op) → Koan.poisonClass (d := CoreDialect) op
   | .funcAddr s n, _ => funcAddr_propagatesPoison s n
   | .fptosi e m n, _ => floatToInt_propagatesPoison e m n true
   | .fptoui e m n, _ => floatToInt_propagatesPoison e m n false
+  | .asmBlock .., _ => ⟨fun _ _ _ h => h.elim, fun _ _ _ h => h.elim⟩
   | .poison w, _ => poison_propagatesPoison w
   | .select _, h | .freeze _, h | .br, h | .condBr, h | .ret _, h | .unreachable, h
   | .call .., h | .ptrExpose .., h => nomatch h

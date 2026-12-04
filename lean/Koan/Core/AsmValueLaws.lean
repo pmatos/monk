@@ -1,5 +1,4 @@
-import Koan.Core.AsmPrimitive
-import Koan.Core.Poison
+import Koan.Core.MemRules
 import Koan.Execution.EffectLaws
 
 /-!
@@ -7,7 +6,9 @@ import Koan.Execution.EffectLaws
 
 The permitted answers are checked at the actual result types in both
 the ordered and the keyed world. Forgetting the trace cannot introduce a
-possibility the declaration denied.
+possibility the declaration denied. So a block whose effects omit UB never
+faults (`asm_neverUB`), and one whose effects omit poison makes none from
+defined operands (`asm_makesNoPoison`).
 -/
 
 namespace Koan.Core
@@ -30,6 +31,14 @@ theorem traceAsm_ub_effect {b : AsmBlock} {oracle : AsmOracle N} {rs args}
     · exact h.1
     · obtain ⟨_, _, _, he⟩ := h
       cases he
+
+theorem asm_neverUB (b : AsmBlock) (ts rs : List Ty) (h : b.decl.effects.mayUB = false) :
+    NeverUB (d := CoreDialect) (.asmBlock b ts rs) := by
+  intro N _ lay μ L args
+  refine ⟨fun _ S r hr => ?_, fun h => nomatch h⟩
+  change asmMemoryStep μ b ts rs args S (.ub r) at hr
+  obtain ⟨oracle, tr, hh⟩ := hr
+  exact Bool.noConfusion (h.symm.trans (traceAsm_ub_effect μ hh))
 
 theorem asmGuard_true {p : Prop} [Decidable p] {u : Unit} (h : guard (f := Option) p = some u) : p := by
   by_cases hp : p
@@ -84,5 +93,17 @@ theorem asmAnyPoison_iff {ts : List Ty} (vs : HVector toType ts) :
   | @cons t _ v vs ih =>
     simp only [HVector.toDVals, List.any_cons, Bool.or_eq_true, HVector.Any, ih]
     exact or_congr (asmPoisoned_iff ⟨t, v⟩) Iff.rfl
+
+theorem asm_makesNoPoison (b : AsmBlock) (ts rs : List Ty) (h : b.decl.effects.mayPoison = false) :
+    MakesNoPoison (d := CoreDialect) (.asmBlock b ts rs) := by
+  intro _ N _ lay μ L args ha S values S' hv hp
+  change asmMemoryStep μ b ts rs args S (.ok (values, S')) at hv
+  obtain ⟨st, ⟨oracle, tr, hh⟩, _⟩ := hv
+  have allowed : (if args.toDVals.any asmPoisoned then values.toDVals.all asmPoisoned
+      else b.decl.effects.mayPoison || !values.toDVals.any asmPoisoned) = true := traceAsm_values μ hh
+  have clean := Bool.eq_false_iff.mpr (fun bad => ha ((asmAnyPoison_iff args).mp bad))
+  have bad := (asmAnyPoison_iff values).mpr hp
+  rw [clean, h, bad] at allowed
+  cases allowed
 
 end Koan.Core

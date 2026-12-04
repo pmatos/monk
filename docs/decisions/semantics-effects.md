@@ -253,7 +253,7 @@ effect tests are stated over runs with memory. Congruence in the callee is too:
 for a callee that touches no memory it asks that each op that declares no
 memory effect ignore the memories (`OpsIgnoreMemory`, in
 `lean/Koan/Execution/MemoryFree.lean`), which each tied core op meets by its
-tie and `fieldAddr`, `globalAddr` and `funcAddr` by their own rules (`Core.opsIgnoreMemory`;
+tie and `fieldAddr`, `globalAddr` and `funcAddr` by their own rules (`Core.ordinary_opsIgnoreMemory`;
 semantics-refinement.md#refinement-with-memory); the ops that touch memory
 declare a memory effect, so they are not asked. The
 test of the tie, that the core's runs with memory are its runs in the set
@@ -298,8 +298,9 @@ registered dialect has a memory yet, so how monk keeps each dialect's
 memories apart is left to the first dialect that adds one.
 
 `tests/dialects/effects.cases` pins the set of every core op, at each
-attribute that changes it. `lean/KoanTest/EffectCases.lean` and
-`tests/mojo/test_effects.mojo` read it, so the `koan-spec` and `mojo-test`
+attribute that changes it, and `effects-asm.cases` those of `asm`.
+`lean/KoanTest/EffectCases.lean` and `tests/mojo/test_effects_cases.mojo`
+read both, so the `koan-spec` and `mojo-test`
 hooks check that monk's sets equal `Core.Op.effects`, as the use-once cases
 check the two validators (ADR-2026-11-09-2257).
 

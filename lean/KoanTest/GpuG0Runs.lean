@@ -9,15 +9,17 @@ sum of the core and `gpu`, `CoreGpu`, or at the core as a base with `gpu`'s
 extension, `GpuExt`, at every work-item and wherever a run names the sum's
 memories. The sum meets each hypothesis with no assumption of its own:
 
-* it is lawful in its totality, its monotonicity and its poison with
-  memory (`Gpu.coreGpu_lawfulTotal`, `coreGpu_lawfulMonotone`,
-  `coreGpu_lawfulMemPoison`), by the theorems for every sum restated
-  below;
+* it is lawful in its totality and its poison with memory
+  (`Gpu.coreGpu_lawfulTotal`, `coreGpu_lawfulMemPoison`), and in its
+  monotonicity under the ordinary projection, in which inline assembly has
+  no computation (`Gpu.ordinary_lawfulMonotone`), by the theorems for every
+  sum restated below, which run that projection;
 * a valid function of the sum runs within its module, with memory
   (`Gpu.inModule_of_valid`, `Gpu.inModuleAt_of_valid`);
 * each of its ops that runs by its own rule is monotone with memory, has
   finitely many outcomes, and ignores the memories where it touches none
-  (`Gpu.memOpsMonotone`, `Gpu.opsFinite`, `Gpu.opsIgnoreMemory`), and
+  under that projection (`Gpu.ordinary_memOpsMonotone`,
+  `Gpu.ordinary_opsFinite`, `Gpu.ordinary_opsIgnoreMemory`), and
   refinement of its values is reflexive and transitive
   (`Gpu.isRefinedBy_refl`, `Gpu.isRefinedBy_trans`).
 
@@ -75,7 +77,12 @@ theorem memProgress (hM : M.Valid) (ht : t ∈ M.tables) (hf : f ∈ t.funcs)
   G0.memProgress CoreGpu lay ρ L (hM.nest ht).funcs
     (fun _ hg => inModuleAt_of_valid lay ρ L ((hM.nest ht).funcs _ hg)) hf args
 
-/-! # Refinement with memory -/
+/-! # Refinement with memory on the ordinary part of the sum -/
+
+section
+local instance : DialectMemDenote CoreGpu := Gpu.ordinaryMemory
+local instance : LawfulDialectMonotone CoreGpu := Gpu.ordinary_lawfulMonotone
+
 
 /-- Refined arguments and memories, for every function of every module of
 the sum: from memories that refine others, on arguments that refine others,
@@ -86,8 +93,8 @@ theorem memRunsFrom_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M (a', S')) :=
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
-  G0.memRunsFrom_args_isRefinedBy CoreGpu M (fun g _ => memOpsMonotone lay ρ L g) f
-    (memOpsMonotone lay ρ L f) ha hS
+  G0.memRunsFrom_args_isRefinedBy CoreGpu M (fun g _ => ordinary_memOpsMonotone lay ρ L g) f
+    (ordinary_memOpsMonotone lay ρ L f) ha hS
 
 /-- Refined arguments, with memory, for every function of each table of a
 valid module of the sum, in the module of its table. -/
@@ -128,7 +135,7 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite (hM : M.Valid) (ht : t ∈ 
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
   G0.memRuns_replaceBody_isRefinedBy_of_opsFinite CoreGpu lay ρ L isRefinedBy_refl isRefinedBy_trans
-    (opsFinite lay ρ L) (hM.nest ht) hg b h hf
+    (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf
 
 /-- Congruence in the callee, with memory, with no budget, in the module of
 each table of a valid module of the sum, when the callee reaches no memory
@@ -145,7 +152,7 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hM : M.Valid) (ht 
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
   G0.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns CoreGpu lay ρ L isRefinedBy_refl
-    isRefinedBy_trans (opsIgnoreMemory lay ρ L) (opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
+    isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
 
 /-- Refinement from given memories with black boxes that need no budget,
 for every function of every module of the sum. -/
@@ -157,8 +164,10 @@ theorem memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module CoreGpu}
     letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M' (a', S')) :=
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
-  G0.memRunsFrom_isRefinedBy_of_opsFinite CoreGpu (fun g _ => memOpsMonotone lay ρ L g)
-    (opsFinite lay ρ L) hcalls f (memOpsMonotone lay ρ L f) ha hS
+  G0.memRunsFrom_isRefinedBy_of_opsFinite CoreGpu (fun g _ => ordinary_memOpsMonotone lay ρ L g)
+    (ordinary_opsFinite lay ρ L) hcalls f (ordinary_memOpsMonotone lay ρ L f) ha hS
+
+end
 
 /-! # Refinement over traced runs -/
 
@@ -203,7 +212,9 @@ theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (μ : Nat → N) (ar : 
 
 /-- The sum of the core and `gpu` is lawful in its monotonicity, by the
 theorem for every sum. -/
-theorem sum_lawfulMonotone : LawfulDialectMonotone (CoreDialect ⊞ GpuExt) :=
+theorem sum_lawfulMonotone : letI := Core.ordinaryMemory; LawfulDialectMonotone (CoreDialect ⊞ GpuExt) :=
+  letI := Core.ordinaryMemory
+  letI := Core.ordinary_lawfulMonotone
   G0.sum_lawfulMonotone CoreDialect GpuExt fun _ h => h
 
 /-- The sum of the core and `gpu` is lawful in its poison with memory, by

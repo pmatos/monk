@@ -14,28 +14,9 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The core dialect in the tree of choices: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18310315268354626395")
+:::moduleDocs (fingerprint := "17129384242833423196")
 :::
 
-:::readable Koan.Core.memTreeDenote Koan.Core.memMapsDenote (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "954100012794624966")
-*Definition: the core ops in the tree of choices, with memory.* In the
-{ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
-the tree of choices, where the run's memories have the layout entries
-$`\ell`, the run names the core's memories by $`\rho` and gives each op
-the {ref "The-koan-specification--Memory--The-items-a-run-gives-each-op"}[items]
-$`L`, each core op
-runs by its
-{ref "The-koan-specification--Memory--The-core___s-rules-with-memory"}[rule with memory],
-as in the core's semantics with memory in the layer over the set monad;
-an op with no rule ends its path with $`\mathsf{no\_outcome}~p`.
-
-*Theorem: every core op has the same meaning with memory in both monads.*
-At every naming $`\rho` of the core's memories, all layout entries
-$`\ell` of the run's memories and every record of items $`L`, the core's
-semantics in the layer over the tree
-{ref "The-koan-specification--Memory--Modes-with-memory"}[denotes] its
-semantics with memory at $`\ell`, $`\rho` and $`L`: the set of a tree, translated
-through the layer, keeps choice and UB, so it maps each core op's rule
-with memory in the one layer to its rule with memory in the other, op by
-op.
+:::readable Koan.Core.memTreeDenote Koan.Core.ordinary_memMapsDenote Koan.Core.memTree_toSet_of_no_reachable_assembly (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "4474096643625871741")
+The choice tree enumerates the ordinary memory rule for each core instruction. Taking its set of leaves gives exactly the ordinary interpreter. When no assembly is reachable from the selected entry, this is also the full interpreter at each fuel budget.
 :::

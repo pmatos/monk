@@ -6,8 +6,9 @@ effects of the op it pins: the first op of the entry block of `@f`. The
 effects are `pure`, or a comma-separated list in this order: `reads(M)`,
 `writes(M)`, `allocates(M)`, `may-ub`, `may-poison`, `observable` and
 `control`, where `M` is `*` for every memory, or the memories joined by `+`.
-The cases cover every core op, each flag set of `add`, `sub` and `mul`, and
-`exact` on `sdiv` and `udiv`: the attributes that change an op's set; and
+The cases cover every core op but `asm`, which `effects-asm.cases` covers,
+each flag set of `add`, `sub` and `mul`, and `exact` on `sdiv` and `udiv`:
+the attributes that change an op's set; and
 every op of `gpu`: a question's set is empty, and `gpu.work_group_alloca`
 allocates in its result's memory, as `alloca` does. `memcpy` and `memmove`
 read and write the memory of their pointers, a `gpu` memory included, and

@@ -1,19 +1,12 @@
 import Koan.Core.OpAttrs
-import Koan.Core.Types
+import Koan.Core.AsmBlock
 import Koan.Memory.Model
 import Koan.Memory.Ordering
 import Koan.Syntax.Dialect
 
 /-!
-The core dialect's ops: constants, integer arithmetic, bitwise ops and
-shifts, comparison and selection, width changes, `freeze` and `poison`,
-branches and calls, the float constants, comparisons, arithmetic, bit
-casts, conversions from integers, conversions between formats and
-conversions to integers, pointer offsets, field addresses, the
-addresses of globals and of functions, stack allocation, loads and
-stores, of integers, pointers and floats, copies and moves of units,
-fills of units, and the exposure of pointers as integers and back.
-Each op below is an op instance: it carries its
+The core dialect's ops, in the families listed below, from constants to
+inline assembly. Each op below is an op instance: it carries its
 attributes and the widths it is used at, so that its operand and result
 types follow from it.
 
@@ -42,6 +35,8 @@ that ADR records them:
 * `select` with a poison condition gives poison.
 * A branch on poison is immediate UB.
 * Reaching `unreachable` is immediate UB.
+* Inline assembly `asm` gives only poison results on a poison operand, and
+  is immediate UB only where its block's declared effects allow UB.
 
 The UB of a poison divisor, and of a poison dividend by `-1`, follows from
 one principle of LLVM's reference (LangRef, "Poison Values"; Alive2's
@@ -357,6 +352,12 @@ Calls:
   of types `ts` and receiving results of types `rs`, any number of each.
   Poison passes through: a poison operand is a poison argument, and a
   poison that the callee returns is a poison result. Recursion is allowed.
+
+Inline assembly (ADR-2026-11-09-1552):
+
+* `asmBlock b ts rs`: runs the target-tagged block `b` (`Koan.Core.AsmBlock`)
+  on operands of types `ts`, giving results of types `rs`. Its effects are
+  those `b` declares, and the world answers it within them.
 -/
 inductive Op where
   | const (w : Nat) (v : BitVec w)
@@ -412,6 +413,7 @@ inductive Op where
   | condBr
   | ret (ts : List Ty)
   | unreachable
+  | asmBlock (block : AsmBlock) (params results : List Ty)
   | call (f : String) (ts rs : List Ty)
   deriving Repr, DecidableEq
 

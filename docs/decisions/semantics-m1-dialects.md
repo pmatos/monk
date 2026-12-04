@@ -118,10 +118,10 @@ of one work-item, work-group memory, and the generic results restated
   (semantics-m1-memory.md#the-cores-guarantees), at every work-item, for
   the functions of every table of a valid module, nested at any depth: the
   four lawful classes with memory (`Gpu.coreGpu_lawfulEffects`,
-  `coreGpu_lawfulTotal`, `coreGpu_lawfulMonotone`,
+  `coreGpu_lawfulTotal`, `ordinary_lawfulMonotone`,
   `coreGpu_lawfulMemPoison`), progress and no stuck path
   (`Gpu.progress`, `Gpu.neverStuck`), refined arguments for every function
-  of every module (`Gpu.args_isRefinedBy`) and congruence in the callee
+  of every module that reaches no `asm` (`Gpu.args_isRefinedBy`) and congruence in the callee
   from given memories with no budget (`Gpu.replaceBody_isRefinedBy_of_from`,
   and `Gpu.caller_isRefinedBy_of_from` for the other functions), and, for a
   callee that reaches no memory, with memory (`Gpu.replaceBody_isRefinedBy`,
@@ -130,7 +130,7 @@ of one work-item, work-group memory, and the generic results restated
   No core statement changed. `tests/dialects/effects.cases` pins the
   effects of each op of `gpu`, on the Lean and the Mojo side. Each op of
   the sum that runs by its own rule also ignores the memories where it
-  declares no memory effect (`Gpu.opsIgnoreMemory`, from
+  declares no memory effect (`Gpu.ordinary_opsIgnoreMemory`, from
   `Dialect.sum.opsIgnoreMemory` for every sum), as the congruence for a
   callee that reaches no memory asks.
 - **The pmatos/funk#231 check at run time** (stage 2, the Ordering comment on pmatos/funk#212).

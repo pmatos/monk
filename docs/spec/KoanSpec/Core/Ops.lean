@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Core ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12254749495742731318")
+:::moduleDocs (fingerprint := "14569728437875136437")
 :::
 
-:::readable Koan.Core.Op (fingerprint := "12254749495742731318")
+:::readable Koan.Core.Op (fingerprint := "14569728437875136437")
 *Ops.* An op of the core dialect carries the width $`N` of the integers it
 works on, or the format $`\mathsf{float}\langle e,m \rangle` of the floats
 it works on, so the types of its operands and results follow from it.
@@ -290,54 +290,44 @@ alloca \mathsf{alloca}_{N}~k~t~c~a
   valid type: an integer, a pointer or a float (pmatos/funk#264); the count has no
   bound (ADR-2026-11-14-0915).
 
-*Loads* read a value from memory (pmatos/funk#231, pmatos/funk#264).
+*Loads and stores* read and write a value in memory (pmatos/funk#231,
+pmatos/funk#264).
 
 ```grammar Koan.Core.Op
 \mathit{op}
--    \dots
-load      \mathsf{load}_{N}~o~W~a
-loadPtr   \mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a
-loadFloat \mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a
-```
-
-* $`\mathsf{load}_{N}~o~W~a` loads an $`\mathsf{i}W` through a pointer of
-  $`\mathsf{ptr}\langle N \rangle`, with the ordering $`o`, as an access
-  aligned to $`a` units, or to the natural alignment of $`\mathsf{i}W` in
-  memory $`N` when $`a` is none. Units that are not an integer's encoding,
-  as fresh memory's, give poison. A poison pointer, and an access out of
-  bounds, to a freed allocation, without provenance or misaligned, is
-  immediate UB. The
-  {ref "The-koan-specification--Validation--Core-rules"}[core rules]
-  accept only the ordering $`\mathsf{nonatomic}` and an alignment that is
-  a power of two no larger than $`2^{24} - 1`.
-* $`\mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a` (`loadPtr`)
-  loads a pointer of memory $`M` in the same way. Only one such pointer's
-  fragments, in order, give it; other units give poison (pmatos/funk#231, Q3).
-* $`\mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a`
-  (`loadFloat`) loads a float as $`\mathsf{load}_{N}~o~(1+e+m)~a` loads
-  the integer of its width, and gives the float whose bit pattern that
-  integer is: a NaN keeps its payload and sign.
-
-*Stores* write a value to memory (pmatos/funk#231, pmatos/funk#264).
-
-```grammar Koan.Core.Op
-\mathit{op}
--     \dots
+-          \dots
+load       \mathsf{load}_{N}~o~W~a
+loadPtr    \mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a
+loadFloat  \mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a
 store      \mathsf{store}_{N}~o~W~a
 storePtr   \mathsf{store}_{N}~o~\mathsf{ptr}\langle M \rangle~a
 storeFloat \mathsf{store}_{N}~o~\mathsf{float}\langle e,m \rangle~a
 ```
 
-* $`\mathsf{store}_{N}~o~W~a` stores an $`\mathsf{i}W` through a pointer
-  of $`\mathsf{ptr}\langle N \rangle` and gives no result, aligned as a
-  load of $`\mathsf{i}W` is. It writes the value's encoding, with zero bits
-  past $`W`, or poison units for poison. A poison pointer, and an access
-  that faults, is immediate UB. The core rules are those of a load.
+Each accesses memory through a pointer of $`\mathsf{ptr}\langle N \rangle`,
+with the ordering $`o`, aligned to $`a` units, or to the natural alignment
+of its value's type in memory $`N` when $`a` is none. A poison pointer, and
+an access out of bounds, to a freed allocation, without provenance or
+misaligned, is immediate UB. The
+{ref "The-koan-specification--Validation--Core-rules"}[core rules]
+accept only the ordering $`\mathsf{nonatomic}` and an alignment that is
+a power of two no larger than $`2^{24} - 1`.
+
+* $`\mathsf{load}_{N}~o~W~a` loads an $`\mathsf{i}W`. Units that are not
+  an integer's encoding, as fresh memory's, give poison.
+* $`\mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a` (`loadPtr`)
+  loads a pointer of memory $`M`. Only one such pointer's fragments, in
+  order, give it; other units give poison (pmatos/funk#231, Q3).
+* $`\mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a`
+  (`loadFloat`) loads the integer of width $`1+e+m` and gives the float
+  whose bits it is: a NaN keeps its payload and sign.
+* $`\mathsf{store}_{N}~o~W~a` stores an $`\mathsf{i}W` and gives no
+  result. It writes the value's encoding, with zero bits past $`W`, or
+  poison units for poison.
 * $`\mathsf{store}_{N}~o~\mathsf{ptr}\langle M \rangle~a` (`storePtr`)
-  stores a pointer's fragments, or poison units, in the same way.
+  stores a pointer's fragments, or poison units.
 * $`\mathsf{store}_{N}~o~\mathsf{float}\langle e,m \rangle~a`
-  (`storeFloat`) stores a float as $`\mathsf{store}_{N}~o~(1+e+m)~a`
-  stores the integer of its bits.
+  (`storeFloat`) stores the integer of its bits.
 
 *Copies and moves* carry units from one place of a memory to another
 (pmatos/funk#234; ADR-2026-11-09-1551; the human's rulings of 2026-11-18 on pmatos/funk#234).
@@ -469,6 +459,22 @@ call \mathsf{call}~f : t^* \to r^*
   $`r^*`, any number of each. Poison passes through both ways: a poison
   operand is a poison argument, and a poison that the callee returns is a
   poison result. A function may call itself.
+
+*Inline assembly* runs a block for its module's target
+(ADR-2026-11-09-1552).
+
+```grammar Koan.Core.Op
+\mathit{op}
+-        \dots
+asmBlock \mathsf{asm}~b : t^* \to r^*
+```
+
+* $`\mathsf{asm}~b : t^* \to r^*` (`asmBlock`) runs the block $`b`
+  (a target, template, constraints, clobbers and declared effects) on
+  operands of the types $`t^*`, giving results of the types $`r^*`. The
+  world answers it within the declared effects; without a world, each
+  answer that obeys them is possible. Validation asks that $`b`'s target
+  be its module's.
 
 *Validation.* The grammar allows ops that no program may hold: the
 {ref "The-koan-specification--Validation--Core-rules"}[core rules] of

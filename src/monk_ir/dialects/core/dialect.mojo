@@ -45,6 +45,7 @@ from monk_ir.dialects.core import (
     freeze,
     func_addr,
     global_addr,
+    inline_asm,
     int_to_float,
     load,
     memcopy,
@@ -94,6 +95,7 @@ def dialect() -> Dialect:
         .op(control.ret())
         .op(control.unreachable())
         .op(call.call())
+        .op(inline_asm.asm_op())
         .op(bitcast.bitcast())
         .op(int_to_float.sitofp())
         .op(int_to_float.uitofp())

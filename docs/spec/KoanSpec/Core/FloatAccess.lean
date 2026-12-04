@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "7449713933254688831")
 :::
 
-:::readable Koan.Core.loadFloatResult Koan.Core.loadFloatRule Koan.Core.storeFloatRule (pin := Koan.Core.loadShape) (pin := Koan.Core.storeAlign) (pin := Koan.Core.storeUnits) (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.Memory.decodeInt) (pin := Koan.Memory.encodeInt) (pin := Koan.Core.Op) (fingerprint := "2520780285916398352")
+:::readable Koan.Core.loadFloatResult Koan.Core.loadFloatRule Koan.Core.storeFloatRule (pin := Koan.Core.loadShape) (pin := Koan.Core.storeAlign) (pin := Koan.Core.storeUnits) (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.Memory.decodeInt) (pin := Koan.Memory.encodeInt) (pin := Koan.Core.Op) (fingerprint := "17023455880355517147")
 *Definition: the rules of the load and store of a float.* Let a run's
 memories have the layout entries $`\ell`, and let the run name the core's
 memory $`x` as $`\rho(x)`. For $`\mathsf{load}_N~o~\mathsf{float}\langle e,m \rangle~a`

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3965474883885311583")
+:::moduleDocs (fingerprint := "6542906088603681180")
 :::
 
-:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "16976317735189353881")
+:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "3262905170329708244")
 *Semantics.* Each ordinary op computes its result, exit or callee from the
 memories of the traced state. A call to a declaration shows the symbol,
 arguments and reachable escaped memory to the world, then runs the world's
@@ -31,7 +31,7 @@ The resulting lists must agree position by position. Each position is a
 handle that a world action or reply may use.
 :::
 
-:::readable Koan.Core.opLiftsMem Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "4841279405087254775")
+:::readable Koan.Core.opLiftsMem Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "13286970824364166709")
 *Theorems.* Ordinary core ops lift their memory rules, including their
 monotonicity and finiteness. At a declaration the source matches a target
 outcome when the selected calls agree on their ordered escapes. Fixing the

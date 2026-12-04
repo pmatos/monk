@@ -104,7 +104,7 @@ theorem Op.monotone_all : (op : Op) →
   | .call .., h => by rcases h with h | h <;> cases h
   | .alloca .., _ | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _
   | .loadFloat .., _ | .storeFloat .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
-  | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _ | .funcAddr .., _ =>
+  | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _ | .funcAddr .., _ | .asmBlock .., _ =>
     fun _ _ _ => ⟨fun _ _ he => he.elim, fun h => nomatch h⟩
 
 /-- Every terminator and every op with no callee of every core function is

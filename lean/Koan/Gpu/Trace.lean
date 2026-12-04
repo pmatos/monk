@@ -6,10 +6,16 @@ import Koan.Gpu.TraceExtCall
 At each work-item, ordinary GPU and core operations lift their memory rules.
 Declaration calls use the core rule and compare ordered lists of escaped
 allocations. The guard follows a matching source path through direct calls,
-recursion, and replacement in a nested table.
+recursion, and replacement in a nested table. As in the core's traces,
+the core's memory rules here are its ordinary projection, in which inline
+assembly has no computation.
 -/
 
 namespace Koan.Gpu
+
+/-- Fixed-alphabet traces use the ordinary projection of the core, as the
+core's own traces do. -/
+local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
 
 variable [WorkItem]
 
@@ -44,7 +50,7 @@ theorem traceOpsMonotone (g : Func CoreGpu) :
     g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))
       (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) :=
   Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
-    (extCall_monotone lay ρ L) (memOpsMonotone lay ρ L g)
+    (extCall_monotone lay ρ L) (ordinary_memOpsMonotone lay ρ L g)
 
 /-- At fixed world answers every op, including a declaration call, has
 finitely many outcomes. -/
@@ -52,7 +58,7 @@ theorem opsTraceFinite :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     OpsTraceFinite CoreGpu (DialectTrace.Event CoreGpu) (DialectTrace.Answer CoreGpu)
       (TraceState N (unitsOf lay)) :=
-  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (extCall_finite lay ρ L) (opsFinite lay ρ L)
+  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (extCall_finite lay ρ L) (ordinary_opsFinite lay ρ L)
 
 /-- Refined arguments give refining observable runs when the entry guard
 can keep the two calls' escaped lists equal at each declaration. -/

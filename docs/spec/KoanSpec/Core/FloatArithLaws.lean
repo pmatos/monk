@@ -37,7 +37,7 @@ runs $`s` and gives its value as the one result of an op. When $`s` ends:
 A result vector of one defined float holds no poison.
 :::
 
-:::readable Koan.Core.fbin_propagatesPoison Koan.Core.fbin_returnsOnDefined Koan.Core.fbin_total Koan.Core.fbin_monotone Koan.Core.fbin_neverUB Koan.Core.fbin_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "13248290126887213745")
+:::readable Koan.Core.fbin_propagatesPoison Koan.Core.fbin_returnsOnDefined Koan.Core.fbin_total Koan.Core.fbin_monotone Koan.Core.fbin_neverUB Koan.Core.fbin_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "18277998687105005875")
 *Theorem: $`\mathsf{fadd}`, $`\mathsf{fsub}`, $`\mathsf{fmul}`,
 $`\mathsf{fdiv}`, $`\mathsf{frem}` and $`\mathsf{fmod}` are lawful, at
 every format.* Under koan's execution
@@ -60,7 +60,7 @@ and the obligations of a pure op:
   that it may produce poison, so there is nothing to show.
 :::
 
-:::readable Koan.Core.funary_propagatesPoison Koan.Core.funary_returnsOnDefined Koan.Core.funary_total Koan.Core.funary_monotone Koan.Core.funary_neverUB Koan.Core.funary_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "1398154245797707974")
+:::readable Koan.Core.funary_propagatesPoison Koan.Core.funary_returnsOnDefined Koan.Core.funary_total Koan.Core.funary_monotone Koan.Core.funary_neverUB Koan.Core.funary_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "3207943344772102388")
 *Theorem: $`\mathsf{fneg}`, $`\mathsf{fabs}` and $`\mathsf{sqrt}` are
 lawful, at every format.* They meet the same obligations as the ops of two
 operands, by the same reasons, on one operand: a poison operand gives
@@ -69,7 +69,7 @@ operands give refined results, and none is ever UB or, without
 $`\mathsf{nnan}` and $`\mathsf{ninf}`, gives poison on a defined operand.
 :::
 
-:::readable Koan.Core.fma_propagatesPoison Koan.Core.fma_returnsOnDefined Koan.Core.fma_total Koan.Core.fma_monotone Koan.Core.fma_neverUB Koan.Core.fma_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "3109687473905797293")
+:::readable Koan.Core.fma_propagatesPoison Koan.Core.fma_returnsOnDefined Koan.Core.fma_total Koan.Core.fma_monotone Koan.Core.fma_neverUB Koan.Core.fma_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "14415058166561433391")
 *Theorem: $`\mathsf{fma}` is lawful, at every format and rounding mode.* It meets the same
 obligations on three operands: any poison operand gives poison, three
 $`+0` give a result, every operand vector has a way to end, refined

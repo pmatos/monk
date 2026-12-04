@@ -193,3 +193,21 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Core.AsmAnswerRenaming "Replaying ordered and keyed assembly responses" KoanSpec.Core.AsmAnswerRenaming (level := 1)}
 
 {includeReadable "." Koan.Core.AsmMatchRuns "Assembly refinement under an allocation renaming" KoanSpec.Core.AsmMatchRuns (level := 1)}
+
+{includeReadable "." Koan.Core.AsmRuns "A world shared across core calls" KoanSpec.Core.AsmRuns (level := 1)}
+
+{includeReadable "." Koan.Gpu.Asm "Assembly sites in a mixed module" KoanSpec.Gpu.Asm (level := 1)}
+
+{includeReadable "." Koan.Gpu.AsmRuns "Possible assembly worlds in a mixed module" KoanSpec.Gpu.AsmRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.ReachMorphism "Transporting execution along reachable functions" KoanSpec.Execution.ReachMorphism (level := 1)}
+
+{includeReadable "." Koan.Execution.ReachOp "Which instructions an entry can execute" KoanSpec.Execution.ReachOp (level := 1)}
+
+{includeReadable "." Koan.Core.AsmQuietRuns "Assembly-free core entries" KoanSpec.Core.AsmQuietRuns (level := 1)}
+
+{includeReadable "." Koan.Core.AsmOrdinaryRefine "Argument refinement for assembly-free core code" KoanSpec.Core.AsmOrdinaryRefine (level := 1)}
+
+{includeReadable "." Koan.Core.AsmOrdinaryFinite "Finite ordinary memory runs" KoanSpec.Core.AsmOrdinaryFinite (level := 1)}
+
+{includeReadable "." Koan.Gpu.AsmQuietRuns "Assembly-free entries at a GPU work-item" KoanSpec.Gpu.AsmQuietRuns (level := 1)}

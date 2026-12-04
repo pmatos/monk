@@ -6,9 +6,9 @@ import Koan.Core.OpEffects
 /-!
 # The poison classes of the core ops
 
-Every one of the 54 core ops has a class (ADR-2026-10-29-2006).
+Every one of the 55 core ops has a class (ADR-2026-10-29-2006).
 
-Forty-six ops propagate poison: `const`, the float constant `fconst`,
+Forty-seven ops propagate poison: `const`, the float constant `fconst`,
 `poison`, `add`, `sub`, `mul`, `sdiv`, `udiv`, `srem`, `urem`, `and`, `or`,
 `xor`, `shl`, `lshr`, `ashr`, `icmp`, `fcmp`, `zext`, `sext`, `trunc`, the
 three ops of float arithmetic: `fbin` (`fadd`, `fsub`, `fmul`, `fdiv`,
@@ -32,7 +32,9 @@ length is. The fill of units `memSet` is as `memCopy` in its pointer and
 its length, and writes the poison units of a poison value, as `store`
 does. `ptrFromInt` gives a poison pointer for a poison integer, and
 counts the call as a defined integer does, so memories that refine others
-keep counting as many calls.
+keep counting as many calls. Inline assembly `asmBlock` propagates too: on
+a poison operand each answer the world may give has only poison results
+(`Core.asm_memPropagates`).
 `const`, `fconst`, `poison`, `globalAddr`, `funcAddr` and `alloca` have
 no operands,
 so they propagate poison whatever their semantics. `poison` meets the
@@ -107,7 +109,7 @@ def Op.poisonClass : Op → PoisonClass
   | .toBits .. | .ofBits .. | .sitofp .. | .uitofp .. | .fpext .. | .fptrunc .. | .ptradd ..
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. | .fptosi .. | .fptoui .. | .alloca .. | .load .. | .store ..
   | .loadPtr .. | .storePtr .. | .loadFloat .. | .storeFloat .. | .memCopy .. | .memSet ..
-  | .ptrFromInt .. => .propagates
+  | .ptrFromInt .. | .asmBlock .. => .propagates
   | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. => .exception
 
 /-- A core value is poison when it is the poison of its type: `iN`, a

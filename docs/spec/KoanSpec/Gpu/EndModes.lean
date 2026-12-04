@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu that see the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1401983143514111223")
+:::moduleDocs (fingerprint := "4135462919143163600")
 :::
 
 :::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "15094034990996775015")
@@ -31,21 +31,25 @@ tree as they walk the tree that sees a return as its values.
 `koan-ref run --world` computes these four.
 :::
 
-:::readable Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "12270117915201378638")
+:::readable Koan.Gpu.quiet_memEndRuns Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "2437666596966864903")
 *Theorems: the modes give the outcomes of the run with memory, seen at
 their ends.* At every work-item, within its choice budget, exhaustive mode
-on a function of the sum lists exactly the outcomes of its run with memory
+on a function of the sum from which no assembly is reachable lists exactly the outcomes of its run with memory
 at the fuel it runs with, each return seen at its end. Each outcome that
 the walk that tries a few NaNs lists is one of them, and all of them when
 no path it lists made a NaN choice. Scripted mode on a sequence that fits
 gives one of them, and so does sampled mode, whatever the generator: the
 values it draws are a sequence that fits the run.
+
+From such an entry the full interpreter and its ordinary restriction
+see the same ends at every fuel, so the modes, which walk the ordinary
+rules, cover the full run with memory.
 :::
 
-:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "11650262085250890573")
-*Theorem.* Each return and each UB other than the external-call stand-in
-that a mode reports also occurs in the spec's traced runs, with an empty
-trace. The memory path producing it never took the rule for a declaration.
+:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "16208266253870260691")
+*Theorem.* For an entry from which no assembly is reachable, each return
+and each UB other than the external-call stand-in that a mode reports also
+occurs in the spec's traced runs, with an empty trace. The memory path producing it never took the rule for a declaration.
 The matching traced path makes the same choices and sees the same memory
 at a return.
 :::

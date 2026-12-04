@@ -77,6 +77,8 @@ its own so that `KoanSpec.lean` keeps within the file-size budget
 
 {includeReadable "." Koan.Core.FloatOpTextLaws "The float ops read back" KoanSpec.Core.FloatOpTextLaws (level := 1)}
 
+{includeReadable "." Koan.Core.TextDecode "Integer ops read back" KoanSpec.Core.TextDecode (level := 1)}
+
 {includeReadable "." Koan.Core.TextLaws "The core dialect's text is lawful" KoanSpec.Core.TextLaws (level := 1)}
 
 {includeReadable "." Koan.Core.FloatTextLaws "Float constants read back" KoanSpec.Core.FloatTextLaws (level := 1)}

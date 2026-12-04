@@ -46,7 +46,7 @@ $`\mathsf{bf16}` are aligned to 2 units, $`\mathsf{f32}` to 4,
 $`\mathsf{f64}` to 8 and $`\mathsf{f128}` to 16.
 :::
 
-:::readable Koan.Core.Ty.defaultAlign Koan.Core.allocaShape Koan.Core.allocaRule (pin := Koan.MonadMemory) (pin := Koan.Core.Op) (fingerprint := "288621030855830922")
+:::readable Koan.Core.Ty.defaultAlign Koan.Core.allocaShape Koan.Core.allocaRule (pin := Koan.MonadMemory) (pin := Koan.Core.Op) (fingerprint := "13908580871688950881")
 *Definition: the rule of $`\mathsf{alloca}`.* Let a run's memories have
 the layout entries $`\ell`, and let the run name the core's memory $`x`
 as $`\rho(x)`. For $`\mathsf{alloca}_N~k~t~c~a`, which allocates $`c`

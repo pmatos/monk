@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The traced runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4570866150940465777")
+:::moduleDocs (fingerprint := "11032237679504696765")
 :::
 
 :::readable Koan.Gpu.coreGpu_instInhabitedAnswer Koan.Gpu.event_isRefinedBy_refl Koan.Gpu.event_isRefinedBy_trans (fingerprint := "6148549746686832779")
@@ -22,7 +22,7 @@ when the Lean changes under it.
 refine themselves, and successive refinements compose.
 :::
 
-:::readable Koan.Gpu.opLiftsMem Koan.Gpu.traceOpsMonotone Koan.Gpu.opsTraceFinite (fingerprint := "8435677059321619505")
+:::readable Koan.Gpu.opLiftsMem Koan.Gpu.traceOpsMonotone Koan.Gpu.opsTraceFinite (fingerprint := "10583426476434232645")
 *Theorems.* Each ordinary op lifts the memory rule on its side of the
 dialect sum. Calls to declarations inherit the core's monotonicity on
 equal ordered escapes and its finite branching at fixed world answers.

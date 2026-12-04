@@ -1,4 +1,5 @@
 import Koan.Core.MemoryCallRefine
+import Koan.Core.AsmOrdinaryFinite
 import Koan.Core.ExtCallRule
 import Koan.Core.Observe
 import Koan.Execution.TraceRefine
@@ -16,9 +17,16 @@ for memories to compare the two lists of escaped allocations at each call.
 A guard selects a matching source path on which those lists agree in order.
 Replacing a callee compares its old and new traced runs on identical
 arguments and identical traced states, including what escaped before entry.
+These traces use the core's ordinary projection, in which inline assembly
+has no computation; the matching-access law covers assembly sites.
 -/
 
 namespace Koan
+
+/-- Fixed-alphabet external traces use the ordinary projection. Assembly
+uses its own typed ordered answer (`Core.traceAsm`), and an entry that
+cannot reach it has this same projection. -/
+local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
 
 /-- The core lifts ordinary ops and runs external calls in the world. -/
 instance Core.instDialectTrace : DialectTrace CoreDialect where
@@ -61,7 +69,7 @@ theorem traceOpsMonotone (g : Func CoreDialect) :
       (ExtAgree.escaped (d := CoreDialect) ρ) :=
   Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
     (fun g _ rs _ _ ha _ _ hs hesc =>
-      traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
+      traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => o.op.ordinaryMonotone hc lay ρ L,
       fun hc => absurd hc (Op.callee_ne_picked o.op)⟩)
 
 /-- At fixed world answers every op, including a declaration call, has
@@ -70,7 +78,7 @@ theorem opsTraceFinite :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     OpsTraceFinite CoreDialect (DialectTrace.Event CoreDialect) (DialectTrace.Answer CoreDialect)
       (TraceState N (unitsOf lay)) :=
-  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (traceExtCall_finite ρ) (opsFinite lay ρ L)
+  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (traceExtCall_finite ρ) (ordinary_opsFinite lay ρ L)
 
 /-- Refined arguments give refining observable runs when the entry guard
 can keep the two calls' escaped lists equal at each declaration. -/

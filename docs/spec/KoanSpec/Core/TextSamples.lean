@@ -14,10 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The core dialect's text, checked: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16354603427608635875")
+:::moduleDocs (fingerprint := "4417391243336751332")
 :::
 
-:::readable Koan.Core.samples (pin := Koan.instDialectTextCoreDialect) (fingerprint := "17601078075374577999")
+:::readable Koan.Core.samples (pin := Koan.instDialectTextCoreDialect) (fingerprint := "6512326693583665124")
 *Definition: the core dialect's text, and one instance of every core op.*
 The functions of the
 {ref "The-koan-specification--Text-format--The-core-dialect-in-text"}[previous section],

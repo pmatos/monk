@@ -183,6 +183,8 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Core.Lawful "The core dialect's poison obligations" KoanSpec.Core.Lawful (level := 1)}
 
+{includeReadable "." Koan.Core.ScalarEffectLaws "Scalar effect obligations" KoanSpec.Core.ScalarEffectLaws (level := 1)}
+
 {includeReadable "." Koan.Core.EffectLaws "The core dialect's effect obligations" KoanSpec.Core.EffectLaws (level := 1)}
 
 {includeReadable "." Koan.Core.EffectUnlawful "A declaration that the obligations reject" KoanSpec.Core.EffectUnlawful (level := 1)}

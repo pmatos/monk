@@ -7,7 +7,8 @@ result types of every core op, and says which ops end a block and how many
 successors they have.
 
 This section gives, in order: the core dialect, the types of each op's
-operands and results, the terminators and their successors with the
+operands and results, among them those that `asm` and `call` carry in
+their instances, the terminators and their successors with the
 signature that these make up, and a shorthand that the examples use to
 write an op.
 -/
@@ -50,7 +51,7 @@ def Op.sig : Op → List Ty
   | .freeze w => [i w]
   | .condBr => [i 1]
   | .ret ts => ts
-  | .call _ ts _ => ts
+  | .asmBlock _ ts _ | .call _ ts _ => ts
 
 /-- The result types of each core op. -/
 def Op.returnTypes : Op → List Ty
@@ -74,7 +75,7 @@ def Op.returnTypes : Op → List Ty
   | .loadFloat _ e m _ _ => [.float e m]
   | .br | .condBr | .ret _ | .unreachable | .store .. | .storePtr .. | .storeFloat ..
   | .memCopy .. | .memSet .. => []
-  | .call _ _ rs => rs
+  | .asmBlock _ _ rs | .call _ _ rs => rs
 
 /-- `br`, `cond_br`, `ret` and `unreachable` end a block. -/
 def Op.isTerminator : Op → Bool
