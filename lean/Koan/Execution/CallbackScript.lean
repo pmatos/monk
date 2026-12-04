@@ -97,7 +97,9 @@ def Reader.word (reader : Reader d W) (surface : Surface d E A) (access : Permis
     (mod : Module d) (name : Name) (params results : List d.Ty) (phase : CallBoundary d) (word : W)
     (s : TraceState N w) : Except String (Except String (CallResponse d) × Phases d E A × TraceState N w) :=
   match reader.decode mod results word with
-  | .error msg => .error msg
+  | .error msg => .error (match reader.target word with
+    | none => s!"in the answer for @{name}: {msg}"
+    | some _ => msg)
   | .ok choice => match step surface access names mod name params results phase choice s with
     | .error msg => .error msg
     | .ok r => .ok (r.transfer, r.act, r.state)

@@ -245,6 +245,6 @@ where
         else match worldActWords (first :: rest), acc with
           | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
           | some _, [] => throw s!"line {n}: an action of the world comes before any response"
-          | none, _ => throw s!"line {n}: {shown line} is not a response or an action of the world"
+          | none, _ => throw s!"line {n}: {shown line} is not an answer or an action of the world"
 
 end KoanRef.CallbackCalls

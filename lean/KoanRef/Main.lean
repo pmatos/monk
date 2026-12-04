@@ -143,8 +143,8 @@ def validateFile (file : String) : IO UInt32 := do
     return status
 
 /-- The scripted world that the file `p` holds, or `-` for standard input
-(`readWorld`), or why it cannot be read. -/
-def worldFile (p : String) : IO (Except String (List WorldAnswer)) := do
+(`CallbackCalls.read`), or why it cannot be read. -/
+def worldFile (p : String) : IO (Except String (List CallbackCalls.Raw)) := do
   let what := if p == "-" then "standard input" else shown p
   match ← (readInput p).toBaseIO with
   | .error e =>
@@ -152,7 +152,7 @@ def worldFile (p : String) : IO (Except String (List WorldAnswer)) := do
     pure (.error s!"cannot read {what}: {why}")
   | .ok bytes => match String.fromUTF8? bytes with
     | none => pure (.error s!"{what}: the world's script is not UTF-8")
-    | some t => pure ((readWorld t).mapError (s!"{what}: " ++ ·))
+    | some t => pure ((CallbackCalls.read t).mapError (s!"{what}: " ++ ·))
 
 /-- What `run` reports on its arguments, and its exit status. -/
 def runFile (a : RunArgs) : IO UInt32 := do
@@ -171,7 +171,7 @@ def runFile (a : RunArgs) : IO UInt32 := do
       IO.eprintln s!"koan-ref: {why}"
       return 2
     | .ok world =>
-      let r := runBytes a.file bytes a.fuel a.func a.args a.mode a.workItem world
+      let r := runBytesWithWorld a.file bytes a.fuel a.func a.args a.mode a.workItem world
       if !r.out.isEmpty then IO.println r.out
       if !r.err.isEmpty then IO.eprintln r.err
       return r.status

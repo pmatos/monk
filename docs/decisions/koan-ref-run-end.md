@@ -113,10 +113,14 @@ from the source's after it.
 
 ## The scripted world
 
-WORLD is UTF-8 text, one line at a time:
+WORLD is UTF-8 text with one response or action per line.
 
-- `answer V...` starts the answer to the next event: its results, each
-  spelled as `koan-ref run` spells a value;
+- `answer V...` supplies the final values of the current event, using the
+  same spelling as command-line arguments.
+- `callback @name V...` asks the current external invocation to run that
+  function. Nested declarations consume subsequent responses from the same
+  file. After the callback returns, the world can request another callback
+  or supply the enclosing call’s final answer.
 - `store H O U...` writes the units `U...`, spelled as above but with
   `frag(M,H,O,I)` naming the escaped allocation by its handle `H`, or `none`,
   into the escaped allocation of handle `H`, from the offset `O`;
@@ -124,9 +128,9 @@ WORLD is UTF-8 text, one line at a time:
   the memory `M`, which escapes at once;
 - `free H` frees the escaped heap allocation of handle `H`.
 
-Each action belongs to the answer before it (`WorldAct`,
+Each action belongs to the preceding answer or callback request (`WorldAct`,
 `lean/Koan/Execution/TraceWorld.lean`). A blank line, or one whose first
-word starts with `#`, says nothing. An action before any answer, or a line
+word starts with `#`, says nothing. An action before any response, or a line
 that is none of these, is an error: `koan-ref: WORLD: line N: ...` on
 standard error and exit status 2.
 
@@ -174,6 +178,20 @@ callback pointer identifies a granted allocation in its named memory.
 Function eligibility uses the module’s exported names and its already
 escaped function allocations. Requesting an eligible callback from a
 `nocallback` declaration records the attempted callback and faults before
-the body runs. The generic execution accepts the declaration and function
-metadata from the caller. #51 tracks connecting those fields to the normal
-`--world` entry point and the universal replacement theorem.
+the body runs. All four `koan-ref run --world` modes read these permissions from the
+current module. An exported function can be named directly. A private
+function must already have an escaped function address. A pointer
+argument with a grant must name its escaped handle, including one created
+by the actions on this request.
+
+For example, the following script passes the callback a newly allocated
+byte containing `0x7f`, answers a declaration inside its body with 9,
+and finishes the enclosing call with 37.
+
+```text
+callback @"read again" ptr(0, 0)
+alloc 0 1 0
+store 0 0 0x7f
+answer 9
+answer 37
+```

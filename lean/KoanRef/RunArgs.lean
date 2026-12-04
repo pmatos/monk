@@ -177,9 +177,9 @@ that `func` names, a function of the module or a kernel of one of its
 nested modules (`findFunc`), as the work-item `w`, on the arguments `args`,
 with `fuel` steps, in the mode `mode`, and with the scripted world `world`
 when it is given one. -/
-def runBytes (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
+def runBytesWithWorld (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
     (args : List String) (mode : Mode := .scripted []) (w : Gpu.WorkItem := .single)
-    (world : Option (List WorldAnswer) := none) : RunReport :=
+    (world : Option (List CallbackCalls.Raw) := none) : RunReport :=
   letI := w
   match parseBytes (d := CoreGpu) bytes with
   | .error e => { err := s!"{file}:{e.pos.line}:{e.pos.col}: parse error: {e.reason}", status := 1 }
@@ -203,6 +203,13 @@ def runBytes (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
           exhaustiveNaNReport name b (Gpu.exhaustiveNaN n f vs fuel b nans)
         | .ok vs, .sampled s, none =>
           sampledReport name (Gpu.sampled draw n f vs fuel ⟨s.toUInt64⟩)
-        | .ok vs, mode, some script => worldRun n f vs fuel script mode name
+        | .ok vs, mode, some script =>
+          CallbackCalls.run n ⟨fun f => f.linkage == .exported, (·.nocallback)⟩ f vs fuel script mode name
+
+/-- Execute a program with an answer-only script supplied directly by a caller. -/
+def runBytes (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
+    (args : List String) (mode : Mode := .scripted []) (w : Gpu.WorkItem := .single)
+    (world : Option (List WorldAnswer) := none) : RunReport :=
+  runBytesWithWorld file bytes fuel func args mode w (world.map (·.map fun answer => ⟨none,answer⟩))
 
 end KoanRef
