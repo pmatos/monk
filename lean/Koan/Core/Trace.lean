@@ -148,7 +148,8 @@ theorem opsTraceFinite :
     · exact FinitelyMany.liftMem ((hm.1 op hc args).2 hT)
 
 /-- Refined arguments give refining observable runs when the entry guard
-can keep the two calls' escaped lists equal at each declaration. -/
+can keep the two calls' escaped lists equal at each declaration and at each
+volatile store, whose stored values must grant the same handles. -/
 theorem trace_args_isRefinedBy (M : Module CoreDialect) (f : Func CoreDialect)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L

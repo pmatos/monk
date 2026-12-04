@@ -46,7 +46,7 @@ divisor, and propagate a poison dividend, but for one case: `sdiv` and
 allows both kinds of UB, because a defined value in place of the poison
 would be UB too: a zero divisor, or a dividend that is the signed minimum.
 
-Eight ops are exceptions, each with its own rule:
+Ten ops are exceptions, each with its own rule:
 
 * `ptrExpose`: a poison pointer is immediate UB. It cannot propagate
   poison: exposing a defined pointer may give its allocation an address,
@@ -61,6 +61,10 @@ Eight ops are exceptions, each with its own rule:
 * `br`, `ret` and `call` pass values on as they are, poison included: to
   block arguments, to the caller, or to the callee and back.
 * `unreachable` has no operands, and reaching it is immediate UB.
+* `volatileLoad` and `volatileStore`: the world-free semantics stops on
+  either at its distinct stand-in UB. With a world, a poison destination
+  faults before any event; a valid store can hand poison to the world, and
+  a valid load can receive poison from it.
 
 Each op family has its execution rules and the proofs of its obligations in
 sections of their own, after the interpreter: the sections from arithmetic
@@ -93,10 +97,6 @@ given after the interpreter, and these theorems take it as a parameter.
 Their totality and their results on defined operands follow from their
 rules, with the obligations of `add` and `ret`, in the sections after the
 interpreter.
-Volatile `load` and `store` also state their own poison rule. The world-free
-semantics stops on either operation at its distinct stand-in UB. With a world a
-poison destination faults before any event; a valid store can hand poison to
-the world, and a valid load can receive poison from it.
 -/
 
 namespace Koan.Core

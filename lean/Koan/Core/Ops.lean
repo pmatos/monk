@@ -232,8 +232,10 @@ Scalar memory accesses (#231, #264, #50):
 These operations take their explicit alignment in units, or use the
 accessed type's default alignment. M1 validates the ordering `nonatomic`
 and an explicit power-of-two alignment bounded by `MemLayout.limit`.
-The integer load and store rules, pointer access rules and float access
-rules give the unit encodings, memory layout and access faults in detail.
+The modules `Koan.Core.Load` and `Koan.Core.Store`, `Koan.Core.PtrAccess`
+and `Koan.Core.FloatAccess` give the unit encodings, the default
+alignments, the zero padding past an integer's width and the access
+faults in detail, with the rulings behind them.
 
 Copies and moves of units (#234; ADR-2026-11-09-1551 and the human's
 rulings of 2026-11-18 on #234):

@@ -5,7 +5,7 @@ import Koan.Execution.OpEffects
 # The effects of the core ops
 
 Every core op of M0 is pure, may produce poison, may hit UB, or is a
-terminator, as its rules say (ADR-2026-11-09-1541). The core dialect names
+terminator, and a volatile access of M1 is observable too, as its rules say (ADR-2026-11-09-1541). The core dialect names
 the memories of a module by their numbers, as a pointer type `ptr<N>` names
 memory `N`, and the module's data layout says which of them it has. The
 stack allocation `alloca` allocates in the memory of its result, `load`
@@ -55,6 +55,13 @@ frees its call's stack allocations when the call returns.
   faults depends on the allocations of its memory, not on what their units
   hold. Each gives no result, so it makes no poison, though it may store a
   poison value's units.
+* Reads memory `N`, may-UB, may produce poison and observable:
+  `volatileLoad` through a pointer of `ptr<N>`. It faults as `load` does,
+  and its value comes from the world, which may give poison.
+* Writes memory `N`, may-UB and observable: `volatileStore` through a
+  pointer of `ptr<N>`. It faults as `store` does, and shows the world the
+  value it writes. Being observable, neither volatile access may be
+  removed, duplicated or reordered with another event.
 * Reads and writes memory `N`, and may-UB: `memCopy`, a copy or a move,
   over a pointer of `ptr<N>`. It reads the units it carries and writes
   them, and is UB on a poison pointer, on an access that faults and, for a

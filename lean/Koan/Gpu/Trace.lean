@@ -153,7 +153,8 @@ theorem opsTraceFinite :
         fun ht => absurd ht (by simp [hn])⟩
 
 /-- Refined arguments give refining observable runs when the entry guard
-can keep the two calls' escaped lists equal at each declaration. -/
+can keep the two calls' escaped lists equal at each declaration and at each
+volatile store, whose stored values must grant the same handles. -/
 theorem trace_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L

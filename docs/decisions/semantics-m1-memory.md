@@ -128,6 +128,20 @@ it excludes the external-call stand-in. The rejected alternative allowed a
 world-free load to choose a value and a world-free store to continue.
 See the [ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7384822622).
 
+The executable rule checks a volatile access with the ordinary memory
+layout and access permissions. A fault is UB before any event. A successful
+load takes one scripted value of its result type. It translates a world
+pointer back through the ordered handles, and preserves the addressed bytes.
+A successful store writes the ordinary scalar or pointer encoding and
+consumes one empty answer. Both reject world actions.
+
+The per-access rules and their refinement proofs are in
+`lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`, and the core
+dialect and `koan-ref run --world` install them. #50 still tracks the
+instrumented native test build and the native comparison of volatile
+accesses. Until that comparison lands, the harness reads the world-free
+stand-in as UB, so no corpus test runs a volatile access natively.
+
 ## The memories of a run
 
 The spec gives one memory of this model, for a unit of any width, in

@@ -316,7 +316,8 @@ can fault on bounds, freed allocations, missing provenance or alignment.
 Writing a constant allocation also faults.
 
 An ordinary load of an integer reads its bits. A pointer load requires
-one pointer's fragments of the requested memory in order. Units that
+one pointer's fragments of the requested memory in order
+(pmatos/funk#231, Q3). Units that
 cannot supply the requested type, including fresh poison units, give
 poison. Floats read the integer bit pattern, including a NaN's sign and
 payload. A store writes the corresponding units and returns no values.

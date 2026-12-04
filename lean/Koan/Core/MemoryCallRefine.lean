@@ -64,8 +64,8 @@ namespace Koan.Core
 
 /-- A core op that touches no memory, every core op but `alloca`, the
 loads and stores, `load`, `store`, `loadPtr`, `storePtr`, `loadFloat` and
-`storeFloat`, `memCopy`, `memSet`, `ptrExpose` and `ptrFromInt`, declares
-no memory effect. -/
+`storeFloat`, `memCopy`, `memSet`, `ptrExpose` and `ptrFromInt`, and that
+is not a volatile access, declares no memory effect. -/
 theorem Op.effects_touchesNoMemory (op : Op) (hm : op.touchesMemory = false) (quiet : op.isVolatile = false) :
     (Koan.effects (d := CoreDialect) op).TouchesNoMemory := fun _ => by
   cases op with
