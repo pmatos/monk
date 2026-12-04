@@ -114,7 +114,8 @@ $`T` with a symbol $`f` in memory 0, after the globals of $`T` in memory
 then its declarations (`callableId?`): the $`i`th definition, counted from
 0, of a table with $`g` globals in memory 0 has the id $`g + i`, and with
 $`d` definitions the $`j`th declaration has the id $`g + d + j`. An
-address in a global's initializer reads the same ids. A module's own
+address in a global's initializer reads the same ids; it names a global or
+a definition, as validation reads it (`Global.targetMem?`). A module's own
 items,
 $`\mathrm{items}(M)`, are those of its own table, in its data layout:
 the items that the runs the modes report give each op.
