@@ -175,6 +175,7 @@ struct Access(Copyable, Movable):
         var n = self.memory(op)
         var memory = MemSet.these([String(n.value())]) if n else MemSet.none()
         var effects = self.effects_on(memory)
-        if self.allows_volatile and _volatile(op.attrs):
+        var a = access_attrs(op.attrs, self.aligns, self.allows_volatile)
+        if a and a.value().is_volatile:
             effects.observable = True
         return effects^
