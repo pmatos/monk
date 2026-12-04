@@ -118,7 +118,9 @@ _start:
                 refines(Outcome(RETURN, ("1",)), scalar, ("i8",)).status, PASSED
             )
             nm.assert_not_called()
-            functions = {f.name: f.address for f in exe.functions}
+            observed = exe.functions
+            self.assertIsInstance(observed, tuple, observed)
+            functions = {f.name: f.address for f in observed}
             self.assertEqual(
                 set(functions), {"first", "__funk_sym_", "__funk_sym_636166c3a9"}
             )
