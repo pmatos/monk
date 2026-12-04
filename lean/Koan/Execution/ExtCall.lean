@@ -72,8 +72,7 @@ variable [DecidableEq d.Ty]
 for results of the types `rs`: its parameter types start `ts`, and are
 all of them unless it ends in `...`, and its result types are `rs`. -/
 def Extern.accepts (e : Extern d) (ts rs : List d.Ty) : Bool :=
-  (if e.variadic then (e.params.map (·.2)).isPrefixOf ts else e.params.map (·.2) == ts) &&
-    e.results == rs
+  acceptsCall (d := d) ts rs (e.params.map (·.2)) e.results e.variadic
 
 /-- The module `M` declares the symbol `g` as an external declaration that
 accepts a call on operands of the types `ts` for results of the types

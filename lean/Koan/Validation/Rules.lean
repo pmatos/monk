@@ -54,6 +54,7 @@ structure ModuleContext (d : Dialect) where
   locKeys : List LocRef
   layouts : Name → Option LayoutRef
   globals : Name → Option Nat
+  declarations : DeclLookup d := fun _ _ => false
 
 /--
 A successor is valid when it names a block of the function other than the
@@ -104,8 +105,8 @@ def Func.OpValid (ctx : ModuleContext d) (f : Func d) (b : Block d) (i : Nat)
   (isTerminator o.op = false → o.succs = []) ∧
   (∀ s ∈ o.succs, f.SuccValid s) ∧
   (∀ x ∈ o.uses, f.InScope x b.label i) ∧
-  (∀ g ∈ symbolRefs o.op, (ctx.symbols g).isSome) ∧
-  validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals⟩ o.op ∧
+  (∀ g ∈ symbolRefs o.op, g.found ctx.symbols ctx.declarations) ∧
+  validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations⟩ o.op ∧
   o.loc ∈ ctx.locKeys
 
 /--
@@ -123,8 +124,8 @@ def Func.InnerOpValid (ctx : ModuleContext d) (f : Func d) (o : Operation d) : P
   o.succs.length = succCount o.op ∧
   (isTerminator o.op = false → o.succs = []) ∧
   (∀ s ∈ o.succs, isName s.label ∧ ∀ a ∈ s.args, (f.typeOf a).isSome) ∧
-  (∀ g ∈ symbolRefs o.op, (ctx.symbols g).isSome) ∧
-  validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals⟩ o.op ∧
+  (∀ g ∈ symbolRefs o.op, g.found ctx.symbols ctx.declarations) ∧
+  validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations⟩ o.op ∧
   o.loc ∈ ctx.locKeys
 
 /-- The ops of the regions of the op `o`: those of each block of each of its
@@ -175,14 +176,14 @@ structure Func.Valid (ctx : ModuleContext d) (f : Func d) : Prop where
 
 /-- The context in which a module's functions are checked. -/
 def Module.context (m : Module d) : ModuleContext d :=
-  ⟨m.symbols, m.locs.map (·.1), m.table.layouts, m.table.globalMems⟩
+  ⟨m.symbols, m.locs.map (·.1), m.table.layouts, m.table.globalMems, m.table.declarations⟩
 
 /-- The context in which the functions of a symbol table are checked, in a
 module whose location table has the references `keys`: the table's own
 symbols, the module's one location table, and the table's own layouts and
 globals. -/
 def SymbolTable.context (keys : List LocRef) (t : SymbolTable d) : ModuleContext d :=
-  ⟨t.symbols, keys, t.layouts, t.globalMems⟩
+  ⟨t.symbols, keys, t.layouts, t.globalMems, t.declarations⟩
 
 /--
 An item of a dialect's kind is valid, in the context of its table's
