@@ -111,8 +111,9 @@ For every dialect, each is proved to give what `ChoiceTree.script`,
 modes that `koan-ref run` calls (pmatos/funk#212), and the first three over the
 core's own, `Core.scripted`, `Core.exhaustive` and `Core.sampled`, and over
 `Gpu.scriptedEnd`, `Gpu.exhaustiveEnd`, `Gpu.exhaustiveNaNEnd` and
-`Gpu.sampledEnd`, which see each return at its end, for `--world`, before
-`runBytes`. `koan-ref run` reports fuel exhaustion
+`Gpu.sampledEnd`, which see each return at its end. For `--world`, `worldTree_eq` proves
+that the machine suspends at declarations and resumes with the typed answer
+and updated memories. The same choice walkers traverse its suspended tree. `koan-ref run` reports fuel exhaustion
 at any budget. Its frames and environments are on the heap, so a deep
 recursion costs memory, not stack.
 
