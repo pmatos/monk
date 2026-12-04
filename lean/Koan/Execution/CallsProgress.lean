@@ -78,32 +78,39 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         rw [Env.bind_ok _ _ hlen]
         rfl
       · rename_i s heq
-        obtain ⟨g, hg, hgm, hgp, hgr⟩ :=
-          Module.func?_of_symbols ((hm f hf).calls b hb _ ho hTf s heq)
-        have hvg := hv g hgm
-        obtain ⟨e, he, hep⟩ := hvg.entry
-        have hem : e ∈ g.blocks := List.mem_of_mem_head? he
-        have hty : args.toDVals.map (·.1) = g.params.map (·.2) :=
-          (HVector.toDVals_types args).trans hgp.symm
-        simp only [hg, Func.enter_ok he hep hty]
-        refine HasPath.bind_ok (a := (e.body, _)) rfl ?_
-        have hhp := ih n (by omega) g hgm e hem 0 _
-          (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
-        rw [List.drop_zero] at hhp
-        refine HasPath.bind hhp fun r hr => ?_
-        match r, hr with
-        | .fuelExhausted, _ => exact HasPath.pure'
-        | .ret (vs, k), hr =>
-          have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-            (Func.runOps_returns M n g _ _ vs k hr).trans hgr
-          have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
-            have h1 := congrArg List.length hvs
-            have h2 := congrArg List.length hrty
-            simp only [List.length_map] at h1 h2 ⊢
-            omega
-          simp only [hvs, ite_true, Env.bind_ok _ _ hlen]
-          exact HasPath.bind_ok rfl (ih (min k n) (Nat.lt_succ_of_le (Nat.min_le_right _ _)) f hf
-            b hb (i + 1) _ (hnext hTf) (Func.scoped_results hvf hb hi hold (hvs.trans hrty.symm)))
+        have hok := (hm f hf).calls b hb _ ho hTf s heq
+        unfold Module.callable at hok
+        split at hok
+        · rename_i g hg
+          simp only [Bool.and_eq_true, beq_iff_eq] at hok
+          obtain ⟨hgp, hgr⟩ := hok
+          have hgm : g ∈ M.funcs := List.mem_of_find?_eq_some hg
+          have hvg := hv g hgm
+          obtain ⟨e, he, hep⟩ := hvg.entry
+          have hem : e ∈ g.blocks := List.mem_of_mem_head? he
+          have hty : args.toDVals.map (·.1) = g.params.map (·.2) :=
+            (HVector.toDVals_types args).trans hgp.symm
+          simp only [Func.enter_ok he hep hty]
+          refine HasPath.bind_ok (a := (e.body, _)) rfl ?_
+          have hhp := ih n (by omega) g hgm e hem 0 _
+            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
+          rw [List.drop_zero] at hhp
+          refine HasPath.bind hhp fun r hr => ?_
+          match r, hr with
+          | .fuelExhausted, _ => exact HasPath.pure'
+          | .ret (vs, k), hr =>
+            have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
+              (Func.runOps_returns M n g _ _ vs k hr).trans hgr
+            have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
+              have h1 := congrArg List.length hvs
+              have h2 := congrArg List.length hrty
+              simp only [List.length_map] at h1 h2 ⊢
+              omega
+            simp only [hvs, ite_true, Env.bind_ok _ _ hlen]
+            exact HasPath.bind_ok rfl (ih (min k n) (Nat.lt_succ_of_le (Nat.min_le_right _ _)) f hf
+              b hb (i + 1) _ (hnext hTf) (Func.scoped_results hvf hb hi hold (hvs.trans hrty.symm)))
+        · simp only [hok, ↓reduceIte]
+          exact HasPath.bind_lift ⟨_, rfl⟩ fun _ hvs => by cases hvs
       · rename_i heq
         refine HasPath.bind_lift (hpt f hf b hb _ ho heq _ args) fun s hs => ?_
         cases n with

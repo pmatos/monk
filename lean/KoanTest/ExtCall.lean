@@ -229,6 +229,16 @@ def yModule : Module YDialect :=
   { items := [.extern { name := "puts", params := [], results := [] }, .func yMain],
     locs := [(0, .unknown)] }
 
+/-- The progress obligation excludes that same concrete reply in a dialect
+that claims all successful results have the requested types. -/
+example (s : TraceState Unit (unitsOf lay)) :
+    letI := ysem
+    ¬ ExtTraceProgress YDialect (DialectTrace.Acts YDialect) (TraceState Unit (unitsOf lay)) := by
+  letI := ysem
+  intro hp
+  have ht := hp.resultTypes "puts" [] [] s [⟨.int 8, (.poison : PoisonOr (BitVec 8))⟩] [] s rfl
+  cases ht
+
 /-- The rule gives an `i8` where the call asked for no result, so the
 path is stuck, as the interpreter checks the rule's results. -/
 theorem yMain_stuck (s : TraceState Unit (unitsOf lay)) :

@@ -13,12 +13,14 @@ neither hit UB nor run out of fuel: the generator is a second opinion on
 `koan-ref` there. `planted.mojo` adds functions that must end one way, and
 `floats.mojo` float functions at `f32` and `f64`, whose NaN results the
 harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
-`memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47).
+`memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47),
+`memops.mojo` one of `memcpy`, `memmove` and `memset` on a stack buffer, and
+`exposure.mojo` one that turns a stack address into an integer and back.
 """
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
-from monk_ir.generate import device
+from monk_ir.generate import device, exposure, global_fields, memops
 from monk_ir.generate.device import WorkItem
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
@@ -217,6 +219,9 @@ def program(mut rng: Rng) -> Program:
         )
     )
     module = module^.func(memory^)
+    memops.add(rng, module, runs, loc)
+    exposure.add(rng, module, runs, loc)
+    global_fields.add(rng, module, runs, loc)
     device.add(rng, module, runs, loc)
     return Program(module^, runs^)
 
@@ -233,6 +238,12 @@ def argument(mut rng: Rng, w: UInt32) -> String:
     """A value of `iN`, often at a boundary, spelled as a constant."""
     if w == 1:
         return "true" if rng.one_in(2) else "false"
+    return String(boundary_value(rng, w))
+
+
+def boundary_value(mut rng: Rng, w: UInt32) -> Int128:
+    """A value of `iN` for `N` from 2, read as signed, often at a
+    boundary."""
     var shift = Int128(128 - Int(w))
     var low = Int128.min >> shift
     var high = ~low
@@ -253,4 +264,4 @@ def argument(mut rng: Rng, w: UInt32) -> String:
         var lo = UInt128(rng.next_u64())
         var bits = (hi << 64) | lo
         v = (Int128(bits) << shift) >> shift
-    return String(v)
+    return v

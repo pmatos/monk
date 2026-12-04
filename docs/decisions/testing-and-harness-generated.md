@@ -69,6 +69,38 @@ returned `[-127, -127]` where `koan-ref` returned `[-128, -127]`.
 The sidecar marks this run as defined. Both tools must also reprint the
 exact runnable module byte for byte with `fmt --check`.
 
+### Memory intrinsics
+
+Each program also has `@memory.ops` (`memops.mojo`, #47, pmatos/funk#234).
+It sets a 32-byte stack buffer with `memset` and stores its `i64` argument
+and a second word whose bytes differ. It then moves one overlapping range
+up and another down with `memmove`, copies a range of the first half into
+the second with `memcpy`, and sets a short range of the second half. It
+returns the buffer as four `i64`s. The seed chooses the offsets, the
+lengths, the bytes and each length's width among `i8` to `i64`.
+
+The generator replays the ops on bytes and states the results of one run,
+which `koan-ref` must return. A second run is built to stay defined and is
+compared with native code. In a planted backend bug, `memmove` always
+copied first to last. All 16 of seeds 0 to 15 then failed. On seed 0,
+native code returned 8318992936683438080 as the second word, where
+`koan-ref` returned 8318998295638011904.
+
+### Pointers as integers
+
+Each program also has `@memory.exposed` (`exposure.mojo`, #47,
+pmatos/funk#232). It exposes a stack array of `i8` to `i64` elements with
+`ptr_expose`, adds an element's offset to the address and stores its
+argument through the pointer that `ptr_from_int` rebuilds. It reads the
+argument back through `ptradd`. It then stores the argument with its low bit
+flipped through the array's own pointer and reads it back through a pointer
+rebuilt from the address, which half the seeds pass through a stack slot
+first. No result depends on the address, so the runs make no choice. One
+run has stated results and a second, built to stay defined, is compared
+with native code. In a planted backend bug, `ptr_from_int` added 4 to the
+address. All 16 of seeds 0 to 15 then failed. On seed 0, native code
+returned `[-4294967296, 4294967295]` where `koan-ref` returned `[-1, -2]`.
+
 ### Float functions
 
 Each program also has one or two float functions (`floats.mojo`, pmatos/funk#219), at
@@ -109,6 +141,16 @@ day, so the failing program also joins `tests/koan/` as a test.
 
 Rejected: a fresh seed on each pull request, whose failure could land on an
 unrelated pull request (ADR-2026-11-08-2116).
+
+Each seed also creates a mutable global and a constant pointer to a record
+inside it. The generator varies the record offset, field offset, element size,
+element count and linkage. A function reads a selected element with `fieldaddr`,
+writes it, and independently reads it back by byte offset. One run checks the
+initialized and stored values against the generator's prediction. A second
+argument exercises native comparison. For seed 0, the reference and native
+both returned `[9, 121]`. Dropping the global relocation's addend produced
+`[8, 9]` in the native run. Omitting the field's index scaling produced
+`[2304, 0]`. Both planted changes failed the differential check.
 
 ## Fuzzing
 

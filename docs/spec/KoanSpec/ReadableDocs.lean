@@ -2,6 +2,7 @@ import KoanSpec.Prelude
 import KoanSpec.Syntax.Dialect
 import KoanSpec.Syntax.Location
 import KoanSpec.Syntax.Module
+import KoanSpec.Syntax.ModuleItems
 import KoanSpec.Syntax.FuncAttrs
 import KoanSpec.Syntax.Layout
 import KoanSpec.Syntax.Global
