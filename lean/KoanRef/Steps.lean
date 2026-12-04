@@ -90,7 +90,7 @@ theorem jump_congr (f : Func d) {e₁ e₂ : Env d} (h : Same e₁ e₂) (succs 
         · simp only [hl, ite_false, Agree]
 
 variable [DialectSignature d] [DialectCall d] {m : Type → Type} [Monad m] [MonadFrame m]
-  [DialectDenote d m] [DialectExtCall d m]
+  [DialectDenote d m] [interaction : CallInteraction d m]
 
 /-- The spec's computation of the rest of a run of `f` after its
 terminator `o`, on the operands `args`, exits to `x`, with `n` steps
@@ -155,8 +155,15 @@ def callAt (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operation d)
     inFrame (Func.runOps M n g genv body) >>= afterCall M n f env o os s
   | none =>
     if M.declares s ts (returnTypes o.op) then
-      ExceptT.lift (DialectExtCall.extCall s cargs.toDVals (returnTypes o.op)) >>=
-        afterExt M n f env o os s
+      match interaction with
+      | .atomic call => ExceptT.lift (call s cargs.toDVals (returnTypes o.op)) >>= afterExt M n f env o os s
+      | .interact apply => do
+        let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) => do
+          let (body, initial) ← liftExcept (target.enter vs)
+          inFrame (Func.runOps M k target initial body)
+        match ← apply M s ts cargs.toDVals (returnTypes o.op) n enter with
+        | .fuelExhausted => pure .fuelExhausted
+        | .ret (vs,k) => afterExt M (min k n) f env o os s vs
     else liftExcept (stuck s!"@{s} is not a function or a declaration of the call's types")
 
 /-- The spec's computation of the rest of a run of `f` after the rule of its
@@ -260,10 +267,11 @@ theorem callAt_noFunc (hg : M.func? s = none) (hd : M.declares s ts (returnTypes
       liftExcept (stuck s!"@{s} is not a function or a declaration of the call's types") := by
   simp only [callAt, hg, hd, Bool.false_eq_true, ↓reduceIte]
 
-theorem callAt_ext (hg : M.func? s = none) (hd : M.declares s ts (returnTypes o.op) = true) :
-    callAt (m := m) M n f env o os s cargs =
+omit interaction in
+theorem callAt_ext [DialectExtCall d m] (hg : M.func? s = none) (hd : M.declares s ts (returnTypes o.op) = true) :
+    callAt (interaction := defaultCallInteraction) (m := m) M n f env o os s cargs =
       ExceptT.lift (DialectExtCall.extCall s cargs.toDVals (returnTypes o.op)) >>=
-        afterExt M n f env o os s := by
+        afterExt (interaction := defaultCallInteraction) M n f env o os s := by
   simp only [callAt, hg, hd, ↓reduceIte]
 
 theorem callAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g) {e : Stuck}
@@ -356,20 +364,31 @@ theorem callAt_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : 
     {e₁ e₂ : Env d} (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d)) (s : Name)
     {ts : List d.Ty} (cargs : HVector toType ts) :
     callAt (m := m) M n f e₁ o os s cargs = callAt M n f e₂ o os s cargs := by
-  unfold callAt
-  split
-  · congr 1
-    funext p
-    obtain ⟨body, genv⟩ := p
-    show _ >>= _ = _ >>= _
-    congr 1
-    funext r
-    exact afterCall_congr hrun f h o os s r
-  · split
-    · congr 1
-      funext vs
-      exact afterExt_congr (hrun n (Nat.le_refl n)) f h o os s vs
-    · rfl
+  cases interaction with
+  | atomic call =>
+    letI : CallInteraction d m := .atomic call
+    unfold callAt; split
+    · congr 1; funext p; obtain ⟨body, genv⟩ := p
+      show _ >>= _ = _ >>= _
+      congr 1; funext r
+      exact afterCall_congr hrun f h o os s r
+    · split
+      · dsimp only; congr 1; funext vs; exact afterExt_congr (hrun n (Nat.le_refl n)) f h o os s vs
+      · rfl
+  | interact apply =>
+    letI : CallInteraction d m := .interact apply
+    unfold callAt; split
+    · congr 1; funext p; obtain ⟨body, genv⟩ := p
+      show _ >>= _ = _ >>= _
+      congr 1; funext r
+      exact afterCall_congr hrun f h o os s r
+    · split
+      · dsimp only
+        congr 1; funext r
+        cases r with
+        | fuelExhausted => rfl
+        | ret v => exact afterExt_congr (hrun _ (Nat.min_le_right _ n)) f h o os s v.1
+      · rfl
 
 theorem afterPick_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : Func d)
     {e₁ e₂ : Env d} (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d))

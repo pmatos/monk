@@ -44,48 +44,42 @@ theorem tryBits_eq (nans : List Nat) (w : Nat) (c : ChoiceKind) :
     tryBits nans w c = (ChoiceTree.tryAt nans w c).2.1 := by
   cases c <;> rfl
 
-variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [DialectCall d]
-  {N : Type} [DecidableEq N] {unit : N → Nat}
-  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))] (M : Module d)
-
-local notation "Mems" => Memories N unit
-
-variable (S₀ : Memories N unit) {R : Type} (fin : List (DVal d) → Memories N unit → R)
+variable {H : Type} (walker : Walker H ε α)
 
 /-- Each leaf of a path that has made `made` choices more, `nan` of them
 NaN choices, with both counted. -/
-def shiftNaN (made nan : Nat) : Leaf d ε R × Nat × Nat → Leaf d ε R × Nat × Nat :=
+def shiftNaN (made nan : Nat) : ChoiceTree.Leaf ε α × Nat × Nat → ChoiceTree.Leaf ε α × Nat × Nat :=
   fun p => (p.1, p.2.1 + made, p.2.2 + nan)
 
 /-- An entry of the work list: a state to explore, with its choice budget
 and the choices and NaN choices made before it, or the values of a choice
 still to try, with the budget and the counts that the state after each of
 them starts from. -/
-inductive NaNWork (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (ε σ : Type) where
-  | state (s : Cur d ε σ × List (Frame d)) (budget made nan : Nat)
-  | values (w : Nat) (k : BitVec w → Cur d ε σ × List (Frame d)) (bs : List (BitVec w))
+inductive NaNWork (H : Type) where
+  | state (s : H) (budget made nan : Nat)
+  | values (w : Nat) (k : BitVec w → H) (bs : List (BitVec w))
       (budget made nan : Nat)
 
 /-- What the walk gives for a state: the spec's `ChoiceTree.exploreNaN` on
 its tree. -/
-def nanState (nans : List Nat) (s : Cur d ε Mems × List (Frame d)) (budget made nan : Nat) :
-    Option (List (Leaf d ε R × Nat × Nat)) :=
-  ((tree M fin s.1 s.2).exploreNaN nans budget).map (List.map (shiftNaN made nan))
+def nanState (nans : List Nat) (s : H) (budget made nan : Nat) :
+    Option (List (ChoiceTree.Leaf ε α × Nat × Nat)) :=
+  ((walker.meaning s).exploreNaN nans budget).map (List.map (shiftNaN made nan))
 
 /-- What the walk gives for an entry of the work list. -/
-def nanExplored (nans : List Nat) : NaNWork d ε Mems → Option (List (Leaf d ε R × Nat × Nat))
-  | .state s budget made nan => nanState M fin nans s budget made nan
+def nanExplored (nans : List Nat) : NaNWork H → Option (List (ChoiceTree.Leaf ε α × Nat × Nat))
+  | .state s budget made nan => nanState walker nans s budget made nan
   | .values _ k bs budget made nan =>
-    ChoiceTree.collect (fun b => nanState M fin nans (k b) budget made nan) bs []
+    ChoiceTree.collect (fun b => nanState walker nans (k b) budget made nan) bs []
 
 /-- A measure of an entry of the work list. -/
-def NaNWork.size (nans : List Nat) : NaNWork d ε Mems → Nat
-  | .state s _ _ _ => nanSize nans (tree M fin s.1 s.2)
-  | .values _ k bs _ _ _ => (bs.map fun b => nanSize nans (tree M fin (k b).1 (k b).2) + 1).sum + 1
+def NaNWork.size (nans : List Nat) : NaNWork H → Nat
+  | .state s _ _ _ => nanSize nans (walker.meaning s)
+  | .values _ k bs _ _ _ => (bs.map fun b => nanSize nans (walker.meaning (k b)) + 1).sum + 1
 
 /-- A measure of the work list that each step of `exploreNaNFrom` lowers. -/
-def nanWorkSize (nans : List Nat) (ps : List (NaNWork d ε Mems)) : Nat :=
-  (ps.map (NaNWork.size M fin nans)).sum
+def nanWorkSize (nans : List Nat) (ps : List (NaNWork H)) : Nat :=
+  (ps.map (NaNWork.size walker nans)).sum
 
 set_option wf.preprocess false in
 /-- The walk that tries a few NaNs, on a work list, after the leaves `acc`,
@@ -93,9 +87,9 @@ the last first: the spec's `ChoiceTree.collect` of `nanExplored` over the
 work list. At a choice it tries the values one at a time, in order, and
 stops at the first path over the budget, as the spec does. -/
 def exploreNaNFrom (nans : List Nat) :
-    List (NaNWork d ε Mems) → List (Leaf d ε R × Nat × Nat) → Option (List (Leaf d ε R × Nat × Nat))
+    List (NaNWork H) → List (ChoiceTree.Leaf ε α × Nat × Nat) → Option (List (ChoiceTree.Leaf ε α × Nat × Nat))
   | [], acc => some acc.reverse
-  | .state s budget made nan :: rest, acc => match _h : advance M fin s.1 s.2 with
+  | .state s budget made nan :: rest, acc => match _h : walker.next s with
     | .leaf l => exploreNaNFrom nans rest ((l, made, nan) :: acc)
     | .choose w c k =>
       if tryBits nans w c ≤ budget then
@@ -105,15 +99,15 @@ def exploreNaNFrom (nans : List Nat) :
   | .values _ _ [] _ _ _ :: rest, acc => exploreNaNFrom nans rest acc
   | .values w k (b :: bs) budget made nan :: rest, acc =>
     exploreNaNFrom nans (.state (k b) budget made nan :: .values w k bs budget made nan :: rest) acc
-termination_by ps => nanWorkSize M fin nans ps
+termination_by ps => nanWorkSize walker nans ps
 decreasing_by
-  · have := nanSize_pos nans (tree M fin s.1 s.2)
+  · have := nanSize_pos nans (walker.meaning s)
     simp only [nanWorkSize, NaNWork.size, List.map_cons, List.sum_cons]
     omega
-  · have hs : nanSize nans (tree M fin s.1 s.2) =
+  · have hs : nanSize nans (walker.meaning s) =
         ((ChoiceTree.tryAt nans w c).1.map
-          fun b => nanSize nans (tree M fin (k b).1 (k b).2) + 1).sum + 2 := by
-      rw [tree_of_choose M fin _h]; rfl
+          fun b => nanSize nans (walker.meaning (k b)) + 1).sum + 2 := by
+      rw [walker.tree_of_choose _h]; rfl
     simp only [nanWorkSize, NaNWork.size, List.map_cons, List.sum_cons]
     omega
   · simp only [nanWorkSize, NaNWork.size, List.map_cons, List.sum_cons, List.map_nil,
@@ -122,30 +116,26 @@ decreasing_by
   · simp only [nanWorkSize, NaNWork.size, List.map_cons, List.sum_cons]
     omega
 
-omit [DialectSignature d] [DecidableEq d.Ty] [DialectCall d] [DecidableEq N]
-  [DialectDenote d (StateT Mems (ChoiceTree ε))] in
 theorem shiftNaN_shiftNaN (made nan k : Nat) :
-    shiftNaN (d := d) (ε := ε) (R := R) made nan ∘ shiftNaN 1 k = shiftNaN (made + 1) (nan + k) := by
+    shiftNaN (ε := ε) (α := α) made nan ∘ shiftNaN 1 k = shiftNaN (made + 1) (nan + k) := by
   funext p
   simp only [shiftNaN, Function.comp_apply, Prod.mk.injEq, true_and]
   omega
 
-omit [DialectSignature d] [DecidableEq d.Ty] [DialectCall d] [DecidableEq N]
-  [DialectDenote d (StateT Mems (ChoiceTree ε))] in
-theorem exploreNaN_leafTree (nans : List Nat) (l : Leaf d ε R) (budget : Nat) :
+theorem exploreNaN_leafTree (nans : List Nat) (l : ChoiceTree.Leaf ε α) (budget : Nat) :
     (leafTree l).exploreNaN nans budget = some [(l, 0, 0)] := by
   cases l <;> rfl
 
-theorem exploreNaNFrom_eq (nans : List Nat) (ps : List (NaNWork d ε Mems))
-    (acc : List (Leaf d ε R × Nat × Nat)) :
-    exploreNaNFrom M fin nans ps acc = ChoiceTree.collect (nanExplored M fin nans) ps acc := by
-  fun_induction exploreNaNFrom M fin nans ps acc with
+theorem exploreNaNFrom_eq (nans : List Nat) (ps : List (NaNWork H))
+    (acc : List (ChoiceTree.Leaf ε α × Nat × Nat)) :
+    exploreNaNFrom walker nans ps acc = ChoiceTree.collect (nanExplored walker nans) ps acc := by
+  fun_induction exploreNaNFrom walker nans ps acc with
   | case1 acc => rfl
   | case2 s budget made nan rest acc l h ih =>
     rw [ih, ChoiceTree.collect]
-    have he : nanExplored M fin nans (.state s budget made nan) = some [(l, made, nan)] := by
+    have he : nanExplored walker nans (.state s budget made nan) = some [(l, made, nan)] := by
       simp only [nanExplored, nanState]
-      rw [tree_of_leaf M fin h, exploreNaN_leafTree]
+      rw [walker.tree_of_leaf h, exploreNaN_leafTree]
       simp [shiftNaN]
     rw [he]
     rfl
@@ -153,35 +143,35 @@ theorem exploreNaNFrom_eq (nans : List Nat) (ps : List (NaNWork d ε Mems))
     rw [tryBits_eq] at hw
     rw [ih]
     simp only [ChoiceTree.collect]
-    have hE : ∀ φ : Leaf d ε R × Nat × Nat → Leaf d ε R × Nat × Nat,
-        ChoiceTree.collect (fun b => ((tree M fin (k b).1 (k b).2).exploreNaN nans (budget - t.2.1)).map
+    have hE : ∀ φ : ChoiceTree.Leaf ε α × Nat × Nat → ChoiceTree.Leaf ε α × Nat × Nat,
+        ChoiceTree.collect (fun b => ((walker.meaning (k b)).exploreNaN nans (budget - t.2.1)).map
           (List.map φ)) t.1 [] =
-        (ChoiceTree.collect (fun b => (tree M fin (k b).1 (k b).2).exploreNaN nans (budget - t.2.1))
+        (ChoiceTree.collect (fun b => (walker.meaning (k b)).exploreNaN nans (budget - t.2.1))
           t.1 []).map (List.map φ) :=
       fun φ => collect_map_list _ φ _ []
-    have hv : nanExplored M fin nans (.values w k t.1 (budget - t.2.1) (made + 1) (nan + t.2.2)) =
-        ChoiceTree.collect (fun b => ((tree M fin (k b).1 (k b).2).exploreNaN nans
+    have hv : nanExplored walker nans (.values w k t.1 (budget - t.2.1) (made + 1) (nan + t.2.2)) =
+        ChoiceTree.collect (fun b => ((walker.meaning (k b)).exploreNaN nans
           (budget - t.2.1)).map (List.map (shiftNaN (made + 1) (nan + t.2.2)))) t.1 [] :=
       rfl
-    have hs : nanExplored M fin nans (.state s budget made nan) =
-        (ChoiceTree.collect (fun b => ((tree M fin (k b).1 (k b).2).exploreNaN nans
+    have hs : nanExplored walker nans (.state s budget made nan) =
+        (ChoiceTree.collect (fun b => ((walker.meaning (k b)).exploreNaN nans
           (budget - t.2.1)).map (List.map (shiftNaN 1 t.2.2))) t.1 []).map
           (List.map (shiftNaN made nan)) := by
       simp only [nanExplored, nanState]
-      rw [tree_of_choose M fin h]
+      rw [walker.tree_of_choose h]
       simp only [ChoiceTree.exploreNaN, t, ite_eq_left hw]
       rfl
     rw [hv, hs, hE, hE]
-    cases ChoiceTree.collect (fun b => (tree M fin (k b).1 (k b).2).exploreNaN nans (budget - t.2.1))
+    cases ChoiceTree.collect (fun b => (walker.meaning (k b)).exploreNaN nans (budget - t.2.1))
       t.1 [] with
     | none => rfl
     | some L => simp only [Option.map_some, List.map_map, shiftNaN_shiftNaN]
   | case4 s budget made nan rest acc w c k h hw =>
     rw [tryBits_eq] at hw
     rw [ChoiceTree.collect]
-    have h2 : nanExplored M fin nans (.state s budget made nan) = none := by
+    have h2 : nanExplored walker nans (.state s budget made nan) = none := by
       simp only [nanExplored, nanState]
-      rw [tree_of_choose M fin h]
+      rw [walker.tree_of_choose h]
       simp only [ChoiceTree.exploreNaN, ite_eq_right hw, Option.map_none]
     rw [h2]
   | case5 w k budget made nan rest acc ih =>
@@ -190,20 +180,36 @@ theorem exploreNaNFrom_eq (nans : List Nat) (ps : List (NaNWork d ε Mems))
   | case6 w k b bs budget made nan rest acc ih =>
     rw [ih]
     simp only [ChoiceTree.collect, nanExplored]
-    cases nanState M fin nans (k b) budget made nan with
+    cases nanState walker nans (k b) budget made nan with
     | none => rfl
     | some l =>
       simp only
       rw [collect_acc _ bs (l.reverseAux [])]
-      cases ChoiceTree.collect (fun b => nanState M fin nans (k b) budget made nan) bs [] with
+      cases ChoiceTree.collect (fun b => nanState walker nans (k b) budget made nan) bs [] with
       | none => rfl
       | some L => simp [List.reverseAux_eq]
 
-omit [DialectSignature d] [DecidableEq d.Ty] [DialectCall d] [DecidableEq N]
-  [DialectDenote d (StateT Mems (ChoiceTree ε))] in
-theorem map_shiftNaN_zero : ∀ l : List (Leaf d ε R × Nat × Nat), l.map (shiftNaN 0 0) = l
+theorem map_shiftNaN_zero : ∀ l : List (ChoiceTree.Leaf ε α × Nat × Nat), l.map (shiftNaN 0 0) = l
   | [] => rfl
   | _ :: l => by rw [List.map_cons, map_shiftNaN_zero l]; rfl
+
+/-- Explore selected NaNs on an already suspended tree with the same explicit work list. -/
+def exploreNaNTree (t : ChoiceTree ε α) (nans : List Nat) (budget : Nat) :=
+  exploreNaNFrom Walker.ofTree nans [.state t budget 0 0] []
+
+theorem exploreNaNTree_eq (t : ChoiceTree ε α) (nans : List Nat) (budget : Nat) :
+    exploreNaNTree t nans budget = t.exploreNaN nans budget := by
+  rw [exploreNaNTree, exploreNaNFrom_eq, ChoiceTree.collect]
+  simp only [nanExplored, nanState, Walker.ofTree, id_eq]
+  cases t.exploreNaN nans budget <;> simp [ChoiceTree.collect, map_shiftNaN_zero]
+
+variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [DialectCall d]
+  {N : Type} [DecidableEq N] {unit : N → Nat}
+  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))] (M : Module d)
+
+local notation "Mems" => Memories N unit
+
+variable (S₀ : Memories N unit) {R : Type} (fin : List (DVal d) → Memories N unit → R)
 
 /-- The walk that tries a few NaNs on the run with memory of the function
 `f` of the module `M` on `args` with `fuel` steps, a choice budget of
@@ -214,7 +220,7 @@ def exhaustiveNaNWith (f : Func d) (args : HVector toType (f.params.map (·.2)))
   match f.enter args.toDVals with
   | .error e => some [(.ok (.error e), 0, 0)]
   | .ok (body, env) =>
-    exploreNaNFrom M fin nans [.state (start S₀ f fuel body env) budget 0 0] []
+    exploreNaNFrom (memoryWalker M fin) nans [.state (start S₀ f fuel body env) budget 0 0] []
 
 /-- The walk by the machine is the spec's `ChoiceTree.exploreNaN` on the
 tree of the run with memory. -/
@@ -227,11 +233,11 @@ theorem exhaustiveNaNWith_eq (f : Func d) (args : HVector toType (f.params.map (
   cases f.enter args.toDVals with
   | error e => rfl
   | ok p =>
-    show exploreNaNFrom M fin nans [.state (start S₀ f fuel p.1 p.2) budget 0 0] [] =
+    show exploreNaNFrom (memoryWalker M fin) nans [.state (start S₀ f fuel p.1 p.2) budget 0 0] [] =
       (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).exploreNaN nans
         budget
-    rw [exploreNaNFrom_eq M fin, ChoiceTree.collect]
-    simp only [nanExplored, nanState]
+    rw [exploreNaNFrom_eq (memoryWalker M fin), ChoiceTree.collect]
+    simp only [nanExplored, nanState, memoryWalker]
     cases (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).exploreNaN
       nans budget <;> simp [ChoiceTree.collect, map_shiftNaN_zero]
 

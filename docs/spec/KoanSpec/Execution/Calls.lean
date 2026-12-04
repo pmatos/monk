@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Progress with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2506531641021024107")
+:::moduleDocs (fingerprint := "9926693373898109692")
 :::
 
 :::readable Koan.Func.InModule (fingerprint := "10804768236891341453")
@@ -59,7 +59,7 @@ $`M`: it calls no function, so the rules for calls hold of none of its
 ops, and its terminators keep to the same two rules.
 :::
 
-:::readable Koan.Module.calls_noStuck (pin := Koan.NoStuck) (fingerprint := "3352394444339217550")
+:::readable Koan.Module.calls_noStuck (pin := Koan.NoStuck) (fingerprint := "17640600063475680281")
 *Theorem: in a module whose functions are all valid and run within it,
 the run from any op of any of its functions has no stuck path.* Let every
 function of the module $`M` be valid in a module context $`C` and run

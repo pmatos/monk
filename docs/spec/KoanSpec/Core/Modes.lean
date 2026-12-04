@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "6356731285395381467")
 :::
 
-:::readable Koan.Core.modeTree Koan.Core.exhaustive Koan.Core.scripted (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.script) (pin := Koan.Func.memTree) (fingerprint := "1623760591237770869")
+:::readable Koan.Core.modeTree Koan.Core.exhaustive Koan.Core.scripted (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.script) (pin := Koan.Func.memTree) (fingerprint := "7387374337073894611")
 *Definition: exhaustive and scripted mode on a core function.* For a core
 function $`f` of a module $`M`, arguments $`\vec{v}` of its parameter
 types and fuel $`k`, let
