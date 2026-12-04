@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "17195877643651595560")
 :::
 
-:::readable Koan.Func.memRunsFrom_isRefinedBy_of_opsFinite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "2116952654865417276")
+:::readable Koan.Func.memRunsFrom_isRefinedBy_of_opsFinite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "2876655658260575243")
 *Theorem: two modules with memory, compared call by call, with no budget.*
 Let the target module $`M'` run each call with memory as the source $`M`
 does, the ops of the dialect have finitely many outcomes, and every op of

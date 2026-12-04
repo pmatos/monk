@@ -184,6 +184,22 @@ def test_calls_of_float_arguments_place_them_where_the_layout_says() raises:
         check_classes(mixed)
 
 
+def test_variadic_calls_count_the_vector_registers_after_placing_every_argument() raises:
+    for count in [0, 1, 7, 8, 9]:
+        var args: List[Arg] = [Arg(Mem(-8), Class.Int)]
+        for i in range(count):
+            args.append(Arg(Mem(Int32(-16 - i * 8)), Class.Sse))
+        args.append(Arg(Mem(-96), Class.Pair))
+        var asm = Asm()
+        _ = call(asm, "variadic", args, True)
+        var code = asm^.finish()
+        assert_true(
+            String("movl\t$", min(count, 8), ", %eax\n\tcall\tvariadic")
+            in code,
+            code,
+        )
+
+
 def test_outgoing_space_fits_the_cleanup_immediate_without_overflow() raises:
     """Extreme sizes cannot be exercised with actual argument slots without
     allocating GiB. Check the emitter's arithmetic at the encoding limit."""

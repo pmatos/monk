@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Memory paths before the first external call" =>
 
-:::moduleDocs (fingerprint := "6729081742808794041")
+:::moduleDocs (fingerprint := "6869308281669716597")
 :::
 
 :::readable Koan.MemoryTrace.MemoryMonad Koan.MemoryTrace.TracedMonad Koan.MemoryTrace.FollowsMem Koan.MemoryTrace.FollowsMem.liftMem (fingerprint := "10126571107121850445")
@@ -25,7 +25,7 @@ starts in the memory the first leaves. An ordinary UB propagates with its
 original reason.
 :::
 
-:::readable Koan.MemoryTrace.FollowsMem.external Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "10996039616716733283")
+:::readable Koan.MemoryTrace.FollowsMem.external Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "16729641677838571311")
 *Induction on fuel.* A memory call to a declaration ends only in the
 stand-in UB. Every path covered by the correspondence therefore goes
 through ordinary ops or calls to defined functions. Induction follows its

@@ -1,3 +1,4 @@
+import Koan.Text.Lex
 import KoanRef.Run
 
 /-!
@@ -208,3 +209,42 @@ def typedAnswer : Gpu.ReadAnswer WorldAnswer := fun ts ans => do
   pure (← readWorldValues ts (resultWords ans.results), ans.acts)
 
 end KoanRef
+
+namespace KoanRef.CallbackCalls
+open Koan
+
+/-- An answer or a named callback request, plus its argument words and
+ordered world actions. Only the name uses the Koan symbol grammar. -/
+structure Raw where
+  target : Option Name
+  body : WorldAnswer
+
+/-- Only the leading symbol uses Koan lexical quoting. The remaining
+arguments use the existing typed world-value reader, including ptr(H, O). -/
+def callbackHead (tail : List Char) : Except String (Name × List String) := do
+  let '@' :: rest := tail.dropWhile Char.isWhitespace | throw "expected a callback symbol beginning with @"
+  let (token, rest, _) ← (Text.lexAt rest ⟨0, 0⟩).mapError (·.reason)
+  let .sym name := token | throw "expected a callback symbol, found a location reference"
+  unless rest.1.head?.all Char.isWhitespace do throw "expected whitespace after the callback symbol"
+  return (name, words (String.ofList rest.1))
+
+def read (text : String) : Except String (List Raw) := go (text.splitOn "\n") 1 []
+where
+  go : List String → Nat → List Raw → Except String (List Raw)
+    | [], _, acc => .ok (acc.reverse.map fun a => { a with body.acts := a.body.acts.reverse })
+    | line :: ls, n, acc =>
+      match words line with
+      | [] => go ls (n + 1) acc
+      | first :: rest =>
+        if first.startsWith "#" then go ls (n + 1) acc
+        else if first == "answer" then go ls (n + 1) (⟨none, ⟨rest, []⟩⟩ :: acc)
+        else if first == "callback" then do
+          let tail := (line.toList.dropWhile Char.isWhitespace).drop "callback".length
+          let (name, values) ← (callbackHead tail).mapError (fun e => s!"line {n}: {e}")
+          go ls (n + 1) (⟨some name, ⟨values, []⟩⟩ :: acc)
+        else match worldActWords (first :: rest), acc with
+          | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
+          | some _, [] => throw s!"line {n}: an action of the world comes before any response"
+          | none, _ => throw s!"line {n}: {shown line} is not a response or an action of the world"
+
+end KoanRef.CallbackCalls
