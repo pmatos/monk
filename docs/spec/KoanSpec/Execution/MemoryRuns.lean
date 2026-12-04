@@ -14,20 +14,15 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18400587695228344259")
+:::moduleDocs (fingerprint := "13575267926270655514")
 :::
 
-:::readable Koan.MonadMorphism.liftState Koan.MonadMorphism.liftState_mapsFrame (fingerprint := "6192233479960039484")
+:::readable Koan.MonadMorphism.liftState (fingerprint := "12108480238650828783")
 *Definition: a computation with no memory, in the layer.* For a lawful
 monad $`m`, a computation $`x` of $`m` runs in the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] by
 keeping the state: $`\mathrm{lift}(x)(S) = \mathrm{map}_{a \mapsto (a, S)}(x)`.
 This is a monad morphism from $`m` to the layer over it.
-
-*Theorem: lifting keeps frames.* When a frame of $`m` is the computation
-itself, as in the set monad, lifting keeps frames: entering a call and
-leaving it at once gives back the memories,
-$`\mathrm{exit}(\mathrm{enter}(S)) = S`.
 :::
 
 :::readable Koan.MonadMorphism.liftState_keeps Koan.SetM.ub_bind (pin := Koan.MonadMorphism.KeepsChoiceUB) (fingerprint := "10736236600192329152")
@@ -92,6 +87,17 @@ a dialect that lifts the set monad every op is tied, and a dialect whose
 every op is tied lifts the set monad, since semantics are equal op by op.
 :::
 
+:::readable Koan.Func.memOps_agrees (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "3219954396125221761")
+*Theorem: with no memory touched, a run of ops keeps the memories.* For a
+dialect whose semantics in the layer is its semantics in the set monad,
+lifted, the run with memory of the ops of every function
+{ref "The-koan-specification--Memory--Computations-that-keep-the-memories"}[agrees]
+with their run in the set monad from settled memories: from each, it ends
+as the run in the set monad does, and keeps the memories. The proof is by
+strong induction on the budget, through each op, each call's frame and
+each tail call.
+:::
+
 :::readable Koan.Func.memRun_eq (fingerprint := "12488564964125148524")
 *Theorem: with no memory touched, a run with memory is a run.* For a
 dialect whose semantics in the layer is its semantics in the set monad,
@@ -100,10 +106,10 @@ its run in the set monad, each path keeping $`S`:
 
 $$`\mathrm{run}^{\mathrm{mem}}_{M,f}(\vec{v}, k)(S) = \mathrm{map}_{r \mapsto (r, S)}(\mathrm{run}_{M,f}(\vec{v}, k))`
 
-The proof is the
-{ref "The-koan-specification--Execution--Monad-morphisms"}[interpreter's morphism theorem]
-for the lift, which keeps each op's semantics, keeps the external-call
-rule, UB in both, and keeps frames.
+The run enters a frame, which settles the memories, so this is the
+previous theorem. A morphism does not give it: a tail call's callee leaves
+its caller's frame and enters an empty one, which keeps the memories only
+when the caller's frame holds no allocation.
 :::
 
 :::readable Koan.Func.memRuns (pin := Koan.RunItems.start) (fingerprint := "11676425837239856682")

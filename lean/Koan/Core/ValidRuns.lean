@@ -64,6 +64,11 @@ theorem inModule_of_valid {M : Module CoreDialect} {f : Func CoreDialect}
     rw [hop] at hvalid ⊢
     exact (M.callable_iff_valid s ts rs).2 hvalid
   picks _ _ o _ _ hc args s picked := setPicked_callable o.op hc _ args s picked
+  tails _ _ o _ hT s h := by
+    obtain ⟨ts, rs, hop⟩ := Op.eq_call_of_callee h
+    rw [hop] at hT
+    cases hT
+  tailPicks _ _ o _ _ hc args s picked := setPicked_callable o.op hc _ args s picked
   jumps _ _ o _ hT args _ h := Op.exit_goto o.op args hT h
   returns b hb o ho _ args h := by
     obtain ⟨ts, hts⟩ := Op.exit_ret o.op args h

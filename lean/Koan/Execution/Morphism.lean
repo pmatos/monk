@@ -93,15 +93,24 @@ structure MonadMorphism.KeepsChoiceUB [MonadChoice m] [MonadChoice n] [MonadUB m
 variable [MonadFrame m] [MonadFrame n]
 
 /-- The morphism maps running a computation as a call's frame in `m` to
-running its image as a call's frame in `n`. -/
-def MonadMorphism.MapsFrame : Prop :=
-  ∀ {α : Type} (x : m α), φ.map (MonadFrame.frame x) = MonadFrame.frame (φ.map x)
+running its image as a call's frame in `n`, and running a computation as a
+tail call's callee in `m` to running its image so in `n`. -/
+structure MonadMorphism.MapsFrame : Prop where
+  frame : ∀ {α : Type} (x : m α), φ.map (MonadFrame.frame x) = MonadFrame.frame (φ.map x)
+  tail : ∀ {α : Type} (x : m α), φ.map (MonadFrame.tail x) = MonadFrame.tail (φ.map x)
 
 /-- A morphism that maps frames maps them in `ExceptT ε m` too. -/
 theorem MonadMorphism.except_inFrame (hf : φ.MapsFrame) {ε α : Type} (x : ExceptT ε m α) :
     (φ.except ε).map (inFrame x) = inFrame ((φ.except ε).map x) := by
   simp only [MonadMorphism.except, inFrame, ExceptT.run, ExceptT.mk]
-  exact hf _
+  exact hf.frame _
+
+/-- A morphism that maps frames maps a tail call's callee in `ExceptT ε m`
+too. -/
+theorem MonadMorphism.except_inTail (hf : φ.MapsFrame) {ε α : Type} (x : ExceptT ε m α) :
+    (φ.except ε).map (inTail x) = inTail ((φ.except ε).map x) := by
+  simp only [MonadMorphism.except, inTail, ExceptT.run, ExceptT.mk]
+  exact hf.tail _
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d m] [DialectDenote d n] [DialectExtCall d m] [DialectExtCall d n]
@@ -146,7 +155,8 @@ theorem Func.runOps_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := 
         | (apply bind_congr; intro _)
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame hf, h.denote, h.exit, h.pick, hx',
+            φ.except_liftExcept, φ.except_lift, φ.except_inFrame hf,
+            φ.except_inTail hf, h.denote, h.exit, h.pick, hx',
             ih])
 
 /-- The interpreter cannot tell monads apart: a morphism that maps each

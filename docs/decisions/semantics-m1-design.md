@@ -89,6 +89,18 @@ it with deep tail recursion in the corpus. A tail call's effects are those of a
 call, plus control. If the conditions or the promise meet a blocker in
 implementation, ADR-2026-11-09-1553 and this page are edited in place.
 
+In the spec, frame depth is the length of the memories' stack of frames
+(`Memories.frames`). The frame effect has a tail form, `MonadFrame.tail`:
+it leaves the caller's frame, freeing its stack allocations, and enters the
+callee's, so the depth stays (`Memories.exit_enter_frames_length`). The
+interpreter runs a tail call by it, and charges it one step, as a call. A
+tail call names, or picks, only a function of the module, never a
+declaration, pending the human's ruling on #54. `koan-ref`'s machine runs a
+tail call without a waiting caller, and the spec proves that in a module
+whose calls are all tail calls no state it reaches has one, whatever the
+fuel (`Machine.reaches_noCaller`, `lean/KoanRef/MachineSpace.lean`).
+Rejected: a tail call as a call and a return, which grows the stack.
+
 The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed it on
 2026-11-11, on #42. Rejected: every call in tail position is proper, as in

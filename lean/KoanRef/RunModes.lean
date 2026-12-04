@@ -1,4 +1,5 @@
 import KoanRef.MachineTree
+import KoanRef.MachineSpace
 
 /-!
 `koan-ref run` walks the spec's tree of a run in one of three modes, the spec's

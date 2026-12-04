@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monotonicity in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5059953208179547525")
+:::moduleDocs (fingerprint := "16153777875630298147")
 :::
 
 :::readable Koan.Step.IsRefinedBy Koan.Step.list_isRefinedBy_refl (pin := Koan.instHRefinementStep) (fingerprint := "15470488941565981722")
@@ -116,7 +116,7 @@ different operands. A call may hand out every pointer argument, while a
 volatile store hands out only the pointers in its stored value.
 :::
 
-:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "4585159607764755514")
+:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "2849218350802967644")
 *Definition: an op monotone in the traced layer.* Consider an op whose
 operands $`\vec{v} \sqsubseteq \vec{v}'` and input states are ordered by
 refinement. For a nonterminator whose inputs satisfy its agreement, the
@@ -135,9 +135,9 @@ monotone when each that runs by its own rule meets its obligation under
 the operation's agreement, and each terminator meets its exit obligation; the external-call rule is monotone under the agreement
 at the symbol and types of each other op that names a symbol, which goes to
 that rule when no function has the symbol; and each op whose callee is
-picked has a monotone rule to pick it, and the external-call rule is
-monotone under the agreement at every symbol for its operands but the first
-and its results.
+picked has a monotone rule to pick it, a tail call's included, and, for
+an op in place, the external-call rule is monotone under the agreement at
+every symbol for its operands but the first and its results.
 
 *Theorems.* A run of such a function starts, and jumps, to the ops of one
 of its blocks, all monotone.

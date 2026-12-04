@@ -75,6 +75,8 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryState "The state layer" KoanSpec.Execution.MemoryState (level := 1)}
 
+{includeReadable "." Koan.Execution.LiftAgree "Computations that keep the memories" KoanSpec.Execution.LiftAgree (level := 1)}
+
 {includeReadable "." Koan.Execution.MemoryRuns "Runs with memory" KoanSpec.Execution.MemoryRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.StatePaths "How a run with memory ends" KoanSpec.Execution.StatePaths (level := 1)}
@@ -95,6 +97,8 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryProgress "Progress and no stuck path, with memory" KoanSpec.Execution.MemoryProgress (level := 1)}
 
+{includeReadable "." Koan.Execution.MemoryHasPath "Runs with memory have a path" KoanSpec.Execution.MemoryHasPath (level := 1)}
+
 {includeReadable "." Koan.Execution.MemoryLocal "Progress and no stuck path with memory, without calls" KoanSpec.Execution.MemoryLocal (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryOpRefine "Monotonicity with memory" KoanSpec.Execution.MemoryOpRefine (level := 1)}
@@ -103,17 +107,25 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryPathsFrom "Paths of a run with memory" KoanSpec.Execution.MemoryPathsFrom (level := 1)}
 
-{includeReadable "." Koan.Execution.MemoryStepPaths "The ways a step with memory goes on" KoanSpec.Execution.MemoryStepPaths (level := 1)}
+{includeReadable "." Koan.Execution.MemoryStepWays "The ways a step with memory goes on" KoanSpec.Execution.MemoryStepWays (level := 1)}
+
+{includeReadable "." Koan.Execution.MemoryStepPaths "A run of ops with memory, one step at a time" KoanSpec.Execution.MemoryStepPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryCallsAt "The callee of a call, with memory" KoanSpec.Execution.MemoryCallsAt (level := 1)}
+
+{includeReadable "." Koan.Execution.MemoryFrameRuns "Runs in a call's frame, with memory" KoanSpec.Execution.MemoryFrameRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryCalls "Runs from given memories" KoanSpec.Execution.MemoryCalls (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryBlackBox "Calls as black boxes, with memory" KoanSpec.Execution.MemoryBlackBox (level := 1)}
 
+{includeReadable "." Koan.Execution.MemoryTailRefine "A tail call's callee, refined with memory" KoanSpec.Execution.MemoryTailRefine (level := 1)}
+
 {includeReadable "." Koan.Execution.MemoryRefineUp "Returns and UB with memory, followed back" KoanSpec.Execution.MemoryRefineUp (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryRefineDown "Running out of fuel with memory, followed back" KoanSpec.Execution.MemoryRefineDown (level := 1)}
+
+{includeReadable "." Koan.Execution.MemoryRefineBelow "Returns and running out of fuel with memory, allowed below" KoanSpec.Execution.MemoryRefineBelow (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryRefineRuns "Refined arguments and memories" KoanSpec.Execution.MemoryRefineRuns (level := 1)}
 
@@ -121,7 +133,11 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryFinite "Ops of finitely many outcomes" KoanSpec.Execution.MemoryFinite (level := 1)}
 
+{includeReadable "." Koan.Execution.MemoryFiniteRets "Finitely many returns with memory" KoanSpec.Execution.MemoryFiniteRets (level := 1)}
+
 {includeReadable "." Koan.Execution.MemoryFiniteExit "A terminator's exits, with a budget" KoanSpec.Execution.MemoryFiniteExit (level := 1)}
+
+{includeReadable "." Koan.Execution.MemoryFiniteTail "A tail call's callee that does not run out of fuel" KoanSpec.Execution.MemoryFiniteTail (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryFiniteDown "Divergence with ops of finitely many outcomes" KoanSpec.Execution.MemoryFiniteDown (level := 1)}
 

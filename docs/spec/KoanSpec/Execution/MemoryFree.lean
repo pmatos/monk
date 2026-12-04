@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Touching no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5008179159646640532")
+:::moduleDocs (fingerprint := "9601296482960967858")
 :::
 
 :::readable Koan.Effects.TouchesNoMemory Koan.Effects.TouchesNoMemory.of_le (pin := Koan.Effects) (pin := Koan.Effects.Le) (fingerprint := "15810582495288734480")
@@ -30,7 +30,7 @@ $`f`: it holds $`f(x)` for each memory $`x` it held. So a set of effects
 that touches no memory once its memories are renamed touched none before.
 :::
 
-:::readable Koan.SymbolTable.ReachesNoMemory Koan.SymbolTable.ReachesNoMemory.of_summary Koan.SymbolTable.ReachesNoMemory.own Koan.SymbolTable.ReachesNoMemory.callee Koan.SymbolTable.ReachesNoMemory.picked (pin := Koan.SymbolTable.reach) (pin := Koan.SymbolTable.summary) (fingerprint := "15100188640386657104")
+:::readable Koan.SymbolTable.ReachesNoMemory Koan.SymbolTable.ReachesNoMemory.of_summary Koan.SymbolTable.ReachesNoMemory.own Koan.SymbolTable.ReachesNoMemory.callee Koan.SymbolTable.ReachesNoMemory.picked (pin := Koan.SymbolTable.reach) (pin := Koan.SymbolTable.summary) (fingerprint := "2290873187573991068")
 *Definition and theorems: a function that reaches no memory.* The function
 of a symbol table named by $`s` reaches no memory when every function that
 the walk from $`s` reaches, $`s`'s own included, declares no memory effect

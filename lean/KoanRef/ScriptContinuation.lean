@@ -67,6 +67,22 @@ theorem scriptAt_frame [DecidableEq N] (x : ExceptT Stuck (ScriptMonad A N W ε 
   funext p
   rcases p with ⟨(_ | (_ | _)), t⟩ <;> rfl
 
+/-- Leaving a Koan stack frame and entering an empty one, as a tail call
+does (ADR-2026-11-09-1553), affects only the program's memories. -/
+def scriptTail [DecidableEq N] (s : ScriptState A N W unit) : ScriptState A N W unit :=
+  { s with state.mem := s.state.mem.exit.enter }
+
+theorem scriptAt_tail [DecidableEq N] (x : ExceptT Stuck (ScriptMonad A N W ε unit) α)
+    (s : ScriptState A N W unit) (k : α → ScriptState A N W unit → ScriptTree d A N W ε unit) :
+    scriptAt (inTail x) s k =
+      scriptAt x {s with state.mem := s.state.mem.exit.enter} (fun a t => k a (scriptTail t)) := by
+  unfold scriptAt
+  change ((_ : ChoiceTree ε _).bind _).bind _ = _
+  rw [ChoiceTree.bind_assoc]
+  congr 1
+  funext p
+  rcases p with ⟨(_ | (_ | _)), t⟩ <;> rfl
+
 variable [DecidableEq N] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (ScriptMonad A N W ε unit)] [interaction : CallInteraction d (ScriptMonad A N W ε unit)]
 
@@ -89,6 +105,14 @@ def fuelLeaf (world : WorldCursor A N W) : ScriptTree d A N W ε unit :=
 def Bottom.exhausts (b : Bottom d A N W ε unit) : Prop :=
   ∀ s, b .fuelExhausted s = fuelLeaf (.ofState s)
 
+/-- The callers of a tail call's callee first leave the frame it returns
+from, so the empty frame it entered in its caller's place makes no
+difference to them. -/
+theorem kont_scriptTail (M : Module d) (bottom : Bottom d A N W ε unit) (st : List (Frame d))
+    (r : Result (List (DVal d) × Nat)) (s : ScriptState A N W unit) :
+    kont M bottom st r (scriptTail s) = kont M bottom st r s := by
+  cases st <;> rfl
+
 theorem kont_fuel {bottom : Bottom d A N W ε unit} (h : bottom.exhausts) (M : Module d)
     (st : List (Frame d)) (s : ScriptState A N W unit) :
     kont M bottom st .fuelExhausted s = fuelLeaf (.ofState s) := by
@@ -108,6 +132,9 @@ def controlSem (M : Module d) (bottom : Bottom d A N W ε unit)
       scriptAt (afterExit M n f env.toEnv o args x) s (kont M bottom st)
   | .pk n f env o os args tree => quietAt world tree fun x s =>
       scriptAt (afterPick M n f env.toEnv o os args x) s (kont M bottom st)
+  | .tail n f s cargs S => scriptAt (tailAt M n f s cargs) (world.atMem S) (kont M bottom st)
+  | .tpk n f cargs tree => quietAt world tree fun x s =>
+      scriptAt (afterTailPick M n f cargs x) s (kont M bottom st)
 
 end Callback
 

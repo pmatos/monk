@@ -27,6 +27,8 @@ private theorem guardNoDecl {N : Type} {w : N → Nat} [DecidableEq N]
   · exact fun _ _ ⟨c, t, F, hn, hm, ht⟩ => ⟨c, t, F, hn, hm, ht, trivial⟩
   · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, u, hc, hr, ht, hs⟩ =>
       ⟨a, t, u, hc, hr, ht, hs, fun _ _ _ => trivial, fun _ => all _ _ _ _ _⟩
+  · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, u, hc, hr, ht, hs⟩ =>
+      ⟨a, t, u, hc, hr, ht, hs, fun _ _ _ => trivial, fun _ => all _ _ _ _ _⟩
   · exact fun _ _ _ _ _ _ _ _ _ declared _ => by
       rw [noDecl] at declared
       contradiction

@@ -134,8 +134,9 @@ inductive Callee where
 The ops of a dialect that call a function of the module: `callee? op` is
 `op`'s callee, a symbol it names or one its rule picks, and `none` for an
 op that calls none. The interpreter runs the callee with the fuel that the
-caller has left. It asks `callee?` only of an op that is not a terminator: a
-terminator runs through `exit`, whatever `callee?` says of it.
+caller has left. A terminator with a callee is a proper tail call: its
+callee runs in the caller's frame, and returns in the caller's place
+(ADR-2026-11-09-1553). A terminator with no callee runs through `exit`.
 
 Nothing ties `callee?` to validation. The dialect's own validation rule
 for a call must check that its callee is a function of the module and

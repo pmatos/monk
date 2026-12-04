@@ -62,6 +62,7 @@ theorem runOpsRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fit
         | apply pureExcept
         | apply check
         | apply Sound.frame
+        | apply Sound.tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply rules.denote

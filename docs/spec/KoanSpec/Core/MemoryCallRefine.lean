@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a core callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8981509074653575831")
+:::moduleDocs (fingerprint := "4958858464321209959")
 :::
 
-:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "5378959973834251968")
+:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "3003615775248577448")
 *Theorems: a core op declares a memory effect exactly when it touches
 memory, and a core function with no allocation, load, store, copy, move,
 fill or turn of a pointer into an integer or back in reach reaches no
@@ -102,7 +102,7 @@ applies (pmatos/funk#214). So every function of $`M` whose symbol is not $`s`, a
 of $`g` or not, is refined with memory by itself in $`M[s \leftarrow b]`.
 :::
 
-:::readable Koan.Core.replaceBody_isRefinedBy Koan.Core.caller_isRefinedBy (fingerprint := "9259591100413658633")
+:::readable Koan.Core.replaceBody_isRefinedBy Koan.Core.caller_isRefinedBy (fingerprint := "5748380860014426933")
 *Theorems: congruence in a core callee that touches no memory, with
 memory.* With $`M`, $`g`, $`s` and $`b` as above, let $`s` reach no memory
 both in $`M` and in $`M[s \leftarrow b]`. If the runs with

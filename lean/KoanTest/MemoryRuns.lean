@@ -225,6 +225,7 @@ theorem alloc_inModuleAt {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ 
   letI := DialectMemDenote.denoteAt (d := AllocDialect) lay ρ L
   show f.MemInModule (unitsOf lay) M
   refine ⟨fun _ _ _ _ _ _ h => (nomatch h), fun _ _ _ _ _ h => (nomatch h),
+    fun _ _ _ _ _ _ h => (nomatch h), fun _ _ _ _ _ h => (nomatch h),
     fun _ _ o _ _ _ _ _ _ h => ?_,
     fun b hb o ho _ _ _ _ h => ?_⟩
   · cases o with | mk _ op _ _ _ _ => cases op <;> cases h

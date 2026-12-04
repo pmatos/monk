@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Ops of finitely many outcomes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16027966607776233957")
+:::moduleDocs (fingerprint := "6819145561016063382")
 :::
 
 :::readable Koan.SetM.FinitelyMany Koan.FinitelyMany Koan.FinitelyMany.lift (fingerprint := "14908260270007337086")
@@ -70,26 +70,21 @@ many memories: one callee when it names it, and one for each outcome of its
 rule to pick one otherwise.
 :::
 
-:::readable Koan.Func.memCall_exhausted_iff Koan.Func.memCall_ub_of_memOps Koan.Func.memOps_notExhausted_up Koan.Func.memCall_notExhausted_up (pin := Koan.Func.memCall) (fingerprint := "15607928927184811278")
+:::readable Koan.Func.memCall_exhausted_iff Koan.Func.memCall_ub_of_memOps Koan.Func.memOps_notExhausted_up Koan.Func.memCall_notExhausted_up Koan.Func.MemTailsAt.cover (pin := Koan.Func.memCall) (fingerprint := "6892136120994990196")
 *Theorems: running out of fuel at a budget.* A callee in its frame from
 $`S` runs out of fuel exactly when its ops do from $`\mathrm{enter}(S)`,
 and UB of its ops is UB of the callee in its frame. A run of ops, or of a
 callee in its frame, that does not run out of fuel at a budget $`m` does
 not at any budget $`m' \ge m`: a path that runs out of fuel at $`m'` runs
 out of fuel at $`m`.
+A proper tail call, on its operands, from given memories, calls finitely
+many symbols on finitely many arguments from finitely many memories, when
+the rule of each op whose callee is picked has finitely many outcomes.
 :::
 
-:::readable Koan.Func.memOps_finitelyManyRets Koan.Func.CallRunsOut Koan.Func.CallRunsOut.down Koan.Func.memCall_finitelyManyRets (pin := Koan.Func.memOps) (fingerprint := "7253110468897648229")
-*Theorems: a run at one budget returns finitely many things.* When the ops
-of the dialect have finitely many outcomes, the run of ops
-$`\mathrm{ops}_M(n, f, E, o^*) \mathbin{@} S` returns finitely many things,
-for every function, environment, ops and memories, and so does a callee in
-its frame. The proof is by strong induction on $`n`, following
-{ref "The-koan-specification--Memory--The-ways-a-step-with-memory-goes-on"}[the ways a step goes on]:
-an op that runs by its own rule goes on in finitely many ways, each into a
-rest with fewer steps; a callee returns finitely many things at $`n`, each
-followed by a rest with at most $`n` steps.
-A path of a call that runs out of fuel does so in its callee, or in the
-rest of the caller's ops after the callee returns; with fewer steps it
-runs out of fuel too.
+:::readable Koan.Func.CallRunsOut Koan.Func.CallRunsOut.down (pin := Koan.Func.memOps) (fingerprint := "748053384244676520")
+*Definition and theorem: a call that runs out of fuel.* A path of a call
+that runs out of fuel does so in its callee, or in the rest of the
+caller's ops after the callee returns; with fewer steps it runs out of
+fuel too.
 :::

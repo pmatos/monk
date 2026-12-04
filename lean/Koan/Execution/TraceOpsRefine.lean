@@ -36,7 +36,10 @@ budget, for every function at once and from every traced state:
   target's refines the source's, from traced states with a frame entered,
   of which the target's refines the source's too; the induction covers the
   callee. Leaving a frame keeps refinement. When the callee returns, the
-  rest of the run goes on with the same steps left in both.
+  rest of the run goes on with the same steps left in both. A tail call
+  enters the same function in both in its caller's place, from traced
+  states with the caller's frame left and a fresh one entered; the
+  callee's end is the caller's.
 -/
 
 namespace Koan
@@ -46,58 +49,9 @@ open Memory
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] {B : Type} [HRefinement B B]
   {d : Dialect} [TyDenote d.Ty] [TyRefinement d.Ty]
 
-/-- What a path of a source's run of ops ends with allows what a path of the
-target's run ends with, in step: a return allows a return of values that
-refine its own, with the same steps left, and running out of fuel allows
-running out of fuel. -/
-def Result.InStep : Except Stuck (Result (List (DVal d) × Nat)) →
-    Except Stuck (Result (List (DVal d) × Nat)) → Prop
-  | .ok (.ret (vs, k)), .ok (.ret (vs', k')) => vs ⊑ vs' ∧ k = k'
-  | .ok .fuelExhausted, .ok .fuelExhausted => True
-  | _, _ => False
-
-/-- Leaving a frame keeps a way of ending allowing another. -/
-theorem TraceEnd.Allows.exitFrame {γ γ' : Type} {r : γ → γ' → Prop} :
-    ∀ {e : TraceEnd B (TraceState Mem unit) γ} {e' : TraceEnd B (TraceState Mem unit) γ'},
-      TraceEnd.Allows r e e' →
-      TraceEnd.Allows r (e.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit }))
-        (e'.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit }))
-  | .ok _, .ok _, h => ⟨h.1, h.2.1, TraceState.IsRefinedBy.exit h.2.2⟩
-  | .error _, .ok _, h => h
-  | .error _, .error _, h => h
-  | .ok _, .error _, h => h.elim
-
-/-- UB after the acts `t` of an op, then the source's path ends there, allows
-every way the target goes on after acts refining `t`'s. -/
-theorem TraceEnd.Allows.ub_prefix {r : String} {t t' : List B}
-    (h : List.IsRefinedPrefix t t')
-    (e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))) :
-    TraceEnd.Allows Result.InStep (.error (r, t)) (e'.after t') := by
-  show List.IsRefinedPrefix t (e'.after t').trace
-  rw [TraceEnd.trace_after]
-  exact h.append_right _
-
 variable [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
   [DialectExtCall d (TraceM B (TraceState Mem unit))]
-
-/-- The way a call's callee ends, in its frame, in the target is allowed by a
-way it ends in the source, when the callee's run of ops from a traced state
-with a frame entered is. -/
-theorem Func.traceCall_allowed {M : Module d} {n : Nat} {g : Func d} {genv genv' : Env d}
-    {body : List (Operation d)} {s s' : TraceState Mem unit}
-    (h : ∀ e', Func.traceOps B M n g genv' body { s' with mem := s'.mem.enter } e' →
-      TraceEnd.NotStuck e' → ∃ e, Func.traceOps B M n g genv body { s with mem := s.mem.enter } e ∧
-        TraceEnd.Allows Result.InStep e e')
-    {e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall B M n g genv' body s' e') (hne : TraceEnd.NotStuck e') :
-    ∃ e, Func.traceCall B M n g genv body s e ∧ TraceEnd.Allows Result.InStep e e' := by
-  obtain ⟨e₁', he₁', rfl⟩ := (TraceM.run_inFrame _ _ _).1 he'
-  have hne₁ : TraceEnd.NotStuck e₁' := by
-    rintro st t s₁ rfl
-    exact hne st t _ rfl
-  obtain ⟨e₁, he₁, hle⟩ := h e₁' he₁' hne₁
-  exact ⟨_, (TraceM.run_inFrame _ _ _).2 ⟨e₁, he₁, rfl⟩, hle.exitFrame⟩
 
 /-- At every budget, every path of the target's traced run of ops that is not
 stuck is allowed, in step, by a path of the source's run of the same ops at
@@ -160,33 +114,61 @@ theorem Func.traceOps_allowed {M : Module d}
             DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
               (M.callable (sig o.op).tail (returnTypes o.op)) args s (.error (r, t)) ∧
             List.IsRefinedPrefix t t₀') := fun hT hr hc =>
-        hc.source hr hS (fun _ _ _ h => h) fun hpc => (hpick hT hpc).1
+        hc.source hr hS (fun _ _ _ h => h) fun hpc => (hpick hpc).1
       cases (Func.tStepPath_iff hne).1 he' with
-      | exitUB hreg hargs' hT hos hx =>
+      | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
-        · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀), hle⟩
+        · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀ hc), hle⟩
         · exact hle.elim
-      | ret hreg hargs' hT hos hx hs =>
+      | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
-        · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀), hle⟩
+        · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀ hc), hle⟩
         · obtain ⟨rfl, ht, hs₀⟩ := hle
-          exact ⟨_, src (TraceEnd.notStuck_ok _ _ _) (.ret hreg hargs hT hos he₀ hs),
+          exact ⟨_, src (TraceEnd.notStuck_ok _ _ _) (.ret hreg hargs hT hos he₀ hs hc),
             ⟨HVector.toDVals_isRefinedBy hr, rfl⟩, ht, hs₀⟩
-      | goto hreg hargs' hT hos hx hj he =>
+      | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
-        · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀), TraceEnd.Allows.ub_prefix hle _⟩
+        · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀ hc), TraceEnd.Allows.ub_prefix hle _⟩
         · obtain ⟨rfl, ht, hs₀⟩ := hle
           obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
           obtain ⟨e₁, he₁, hle₁⟩ := ihn f env₁ _ _ s₀ _ hf (hf.jump hj₁) henv₁ hs₀ _ he
             (TraceEnd.NotStuck.of_after hne)
-          exact ⟨_, src ((hle₁.after ht).notStuck fun _ _ h => h) (.goto hreg hargs hT hos he₀ hj₁ he₁),
-            hle₁.after ht⟩
+          exact ⟨_, src ((hle₁.after ht).notStuck fun _ _ h => h)
+            (.goto hreg hargs hT hos he₀ hj₁ he₁ hc), hle₁.after ht⟩
+      | tail hreg hargs' hT hos ht hg hgr hen' hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨cargs, t₀, s₁, ht₁, hcr, ht₀, hs₁⟩ | ⟨hpc, r, t, hpu, htp⟩ :=
+          ht.source hr hS (fun _ h => h) fun hpc => (hpick hpc).1
+        case inr =>
+          exact ⟨_, ub (.tailPickUB hreg hargs hT hos hpc hpu), TraceEnd.Allows.ub_prefix htp _⟩
+        obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
+        have hgm := hmono _ (List.mem_of_find?_eq_some hg)
+        obtain ⟨e₀, he₀, hle⟩ := Func.traceTail_allowed (fun e₂' he₂' hne₂ =>
+          ih _ (Nat.lt_succ_of_le ht.le.1) _ genv _ _ _ _ hgm (hgm.enter hen') hgenv
+            (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs₁)) e₂' he₂' hne₂) hx
+          (TraceEnd.NotStuck.of_after hne)
+        exact ⟨_, src ((hle.after ht₀).notStuck fun _ _ h => h)
+          (.tail hreg hargs hT hos ht₁ hg hgr hen he₀), hle.after ht₀⟩
+      | tailPickUB hreg hargs' hT hos hc hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨e₀, he₀, hle⟩ := (hpick hc).1 _ _ (fun _ h => h) args _ hr s s' hS _ hx
+        rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
+        · exact ⟨_, ub (.tailPickUB hreg hargs hT hos hc he₀), hle⟩
+        · exact hle.elim
+      | tailPickExh hreg hargs' hT hos hc hs₁ hn =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨e₀, he₀, hle⟩ := (hpick hc).1 _ _ (fun _ h => h) args _ hr s s' hS _ hs₁
+        rcases e₀ with ⟨r₀, t₀⟩ | ⟨⟨sym₀, t₀, s₀⟩⟩
+        · exact ⟨_, ub (.tailPickUB hreg hargs hT hos hc he₀), hle⟩
+        · obtain ⟨rfl, ht, hs₀⟩ := hle
+          exact ⟨_, src (TraceEnd.notStuck_ok _ _ _) (.tailPickExh hreg hargs hT hos hc he₀ hn),
+            trivial, ht, hs₀⟩
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
@@ -271,13 +253,13 @@ theorem Func.traceOps_allowed {M : Module d}
             (.ext hreg hargs hT hc₀ hg hd he₀ hty hlen he₁), (hle₁.after ht).after ht₀⟩
       | pickUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hpick hT hc).1 _ _ (fun _ h => h) args _ hr s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hpick hc).1 _ _ (fun _ h => h) args _ hr s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact ⟨_, ub (.pickUB hreg hargs hT hc he₀), hle⟩
         · exact hle.elim
       | pickExh hreg hargs' hT hc hs₁ hn =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hpick hT hc).1 _ _ (fun _ h => h) args _ hr s s' hS _ hs₁
+        obtain ⟨e₀, he₀, hle⟩ := (hpick hc).1 _ _ (fun _ h => h) args _ hr s s' hS _ hs₁
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨⟨sym₀, t₀, s₀⟩⟩
         · exact ⟨_, ub (.pickUB hreg hargs hT hc he₀), hle⟩
         · obtain ⟨rfl, ht, hs₀⟩ := hle

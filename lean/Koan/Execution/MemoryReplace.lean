@@ -76,6 +76,7 @@ theorem Module.replaceBody_memCallsRefined {M : Module d}
   have bb : MemBlackBox (Mem := Mem) (unit := unit) M (M.replaceBody g.name b) g
       (g.replaceBody g.name b) :=
     { params := rfl
+      results := rfl
       refines := fun a a' S S' ha hS => Behaviour.isRefinedBy_trans hobs
         (Func.memRunsFrom_args_isRefinedBy M hmono g (hmono g hg) ha hS) (h (a', S')) }
   refine ⟨fun x => ?_, fun _ _ _ h => by rwa [Module.declares_replaceBody] at h,

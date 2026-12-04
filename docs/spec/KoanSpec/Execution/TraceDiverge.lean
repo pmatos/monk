@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs, divergence included: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16090817984124205253")
+:::moduleDocs (fingerprint := "15354522672394612957")
 :::
 
-:::readable Koan.Func.traceRuns_exhausted_iff Koan.Func.traceRuns_exhausted_iff_from Koan.Func.traceRuns_truncates Koan.Func.traceRuns_finitelyMany (fingerprint := "2126769743389399369")
+:::readable Koan.Func.traceRuns_exhausted_iff Koan.Func.traceRuns_exhausted_iff_from Koan.Func.traceRuns_truncates Koan.Func.traceRuns_finitelyMany (fingerprint := "10946183052586908081")
 *Theorems.* A path of a function's traced runs that runs out of fuel is a
 path of its entry block's ops, in a frame from the memories that hold
 $`L`'s starting allocations, with nothing escaped, that runs out of fuel after the same marked trace, and a

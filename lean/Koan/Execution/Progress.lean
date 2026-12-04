@@ -223,7 +223,7 @@ theorem Func.straight_noStuck (hv : f.Valid ctx) (hs : f.Straight) (he : f.block
     · rw [hargs]; exact NoStuck.liftExcept_ok
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hs.noCall e hmem _ ho]
       refine NoStuck.bind NoStuck.lift fun x hx => ?_
       have hex : DialectDenote.exit (m := SetM) e.body[i].op args' (.ok x) := by
         rcases (run_lift _ _).1 hx with ⟨_, h, he'⟩ | ⟨_, _, he'⟩
@@ -275,7 +275,7 @@ theorem Func.straight_hasPath (hv : f.Valid ctx) (hs : f.Straight)
     · rw [hargs]; rfl
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hs.noCall e hmem _ ho]
       refine HasPath.bind_lift (htot.2 hT) fun x hex => ?_
       cases x with
       | ret => rw [ite_eq_left (hs.returns e hmem _ ho hT)]; exact HasPath.pure'

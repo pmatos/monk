@@ -1,6 +1,7 @@
 import Koan.Execution.RunStart
 import Koan.Memory.FrameLaws
 import Koan.Execution.Lawful
+import Koan.Execution.LiftAgree
 
 /-!
 # Runs with memory
@@ -20,8 +21,11 @@ in the set monad.
 
 A dialect whose ops touch no memory runs in the state layer by its rules in
 the monad below: each op runs by its rule and keeps the memories. That is a
-monad morphism, Lean's `StateT.lift`, which keeps frames, since a call that
-allocates nothing frees nothing when it returns. A dialect whose semantics
+monad morphism, Lean's `StateT.lift`. A run that allocates nothing keeps
+the memories it starts from, frames included: a call that allocates
+nothing frees nothing when it returns, and a tail call's callee leaves an
+empty frame and enters another (the section on computations that keep the
+memories). A dialect whose semantics
 with memory is that lift, at every naming, _lifts the set monad_: this ties
 its semantics in the set monad to its semantics with memory. The run with
 memory of a function of such a dialect is then its run in the set monad,
@@ -97,24 +101,6 @@ theorem SetM.ub_bind {α β : Type} (r : String) (f : α → SetM β) :
     rfl
   · rintro rfl
     exact .inr ⟨r, rfl, rfl⟩
-
-section
-
-variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
-
-/-- Lifting into the layer keeps frames, when a frame of the monad below is
-the computation itself: entering a call and leaving it at once changes no
-memory. -/
-theorem MonadMorphism.liftState_mapsFrame [MonadFrame m]
-    (hid : ∀ {α : Type} (x : m α), MonadFrame.frame x = x) :
-    (MonadMorphism.liftState m (Memories Mem unit)).MapsFrame := by
-  intro α x
-  funext S
-  show StateT.lift (MonadFrame.frame x) S =
-    (fun r => (r.1, r.2.exit)) <$> StateT.lift x S.enter
-  simp [hid, StateT.lift, Memories.exit_enter]
-
-end
 
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d]
 
@@ -207,16 +193,49 @@ end
 
 variable [DecidableEq d.Ty] [DialectCall d] {N : Type} [DecidableEq N] (unit : N → Nat)
 
+/-- The run with memory of ops of a dialect whose ops touch no memory
+agrees with their run in the set monad, from settled memories: inside a
+call, with no allocation in the innermost frame. -/
+theorem Func.memOps_agrees [DialectDenote d SetM] (M : Module d) (n : Nat) :
+    ∀ (f : Func d) (env : Env d) (os : List (Operation d)),
+      Agrees (unit := unit) Memories.Settled
+        (Func.runOps (m := StateT (Memories N unit) SetM) M n f env os)
+        (Func.runOps (m := SetM) M n f env os) := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro f env os
+    match n, os with
+    | 0, _ => simp only [Func.runOps]; exact Agrees.pure _
+    | _ + 1, [] => simp only [Func.runOps]; exact Agrees.ofExcept _
+    | k + 1, o :: os =>
+      simp only [Func.runOps]
+      all_goals repeat' (first
+        | exact Agrees.pure _
+        | exact Agrees.ofExcept _
+        | exact Agrees.lift _
+        | exact ih _ (by omega) _ _ _
+        | (apply Agrees.inFrame; exact ih _ (by omega) _ _ _)
+        | (apply Agrees.inTail; exact ih _ (by omega) _ _ _)
+        | refine Agrees.bind ?_ fun _ => ?_
+        | contradiction
+        | split)
+
 /-- The run with memory of a function of a dialect whose ops touch no
 memory is its run in the set monad: it keeps the memories it starts with. -/
 theorem Func.memRun_eq [DialectDenote d SetM] (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (S : Memories N unit) :
     (f.run M (m := StateT (Memories N unit) SetM) args fuel).run S =
       (fun r => (r, S)) <$> (f.run M (m := SetM) args fuel).run := by
-  rw [← Func.run_map (DialectDenote.liftState_mapsDenote (Memories N unit))
-    (MonadMorphism.liftState_mapsExtCall (Memories N unit))
-    (MonadMorphism.liftState_mapsFrame (fun _ => rfl)) M f args fuel]
-  simp [MonadMorphism.except, MonadMorphism.liftState, StateT.lift, ExceptT.run, ExceptT.mk]
+  have h : Agrees (unit := unit) (fun _ => True) (f.run M (m := StateT (Memories N unit) SetM) args fuel)
+      (f.run M (m := SetM) args fuel) := by
+    simp only [Func.run]
+    all_goals repeat' (first
+      | exact Agrees.pure _
+      | exact Agrees.ofExcept _
+      | (apply Agrees.inFrame; exact Func.memOps_agrees unit M fuel _ _ _)
+      | refine Agrees.bind ?_ fun _ => ?_
+      | split)
+  exact h S trivial
 
 variable [DialectEffects d] [DialectMemDenote d] (lay : N → MemLayout)
   (ρ : DialectEffects.Mem d → N) (L : RunItems)

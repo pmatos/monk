@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Memory paths before the first external call" =>
 
-:::moduleDocs (fingerprint := "6869308281669716597")
+:::moduleDocs (fingerprint := "5872547534905527232")
 :::
 
 :::readable Koan.MemoryTrace.MemoryMonad Koan.MemoryTrace.TracedMonad Koan.MemoryTrace.FollowsMem Koan.MemoryTrace.FollowsMem.liftMem (fingerprint := "10126571107121850445")
@@ -17,12 +17,13 @@ escaped list. It also reproduces each UB reason except the external-call
 stand-in. Lifting a memory computation establishes this correspondence.
 :::
 
-:::readable Koan.MemoryTrace.FollowsMem.pureVal Koan.MemoryTrace.FollowsMem.bind Koan.MemoryTrace.FollowsMem.ExceptPath Koan.MemoryTrace.FollowsMem.pureExcept Koan.MemoryTrace.FollowsMem.check Koan.MemoryTrace.FollowsMem.liftExceptT Koan.MemoryTrace.FollowsMem.bindExcept Koan.MemoryTrace.FollowsMem.frame (fingerprint := "17036213905728037319")
+:::readable Koan.MemoryTrace.FollowsMem.pureVal Koan.MemoryTrace.FollowsMem.bind Koan.MemoryTrace.FollowsMem.ExceptPath Koan.MemoryTrace.FollowsMem.pureExcept Koan.MemoryTrace.FollowsMem.check Koan.MemoryTrace.FollowsMem.liftExceptT Koan.MemoryTrace.FollowsMem.bindExcept Koan.MemoryTrace.FollowsMem.frame Koan.MemoryTrace.FollowsMem.tail (fingerprint := "15840852302781536090")
 *Interpreter steps.* Returning a value, checking an input, lifting an
 operation, sequencing computations and entering and leaving a call frame
 all preserve the matching path. In a sequence the second computation
 starts in the memory the first leaves. An ordinary UB propagates with its
 original reason.
+A tail call's frame keeps the memory paths followed too.
 :::
 
 :::readable Koan.MemoryTrace.FollowsMem.external Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "16729641677838571311")
