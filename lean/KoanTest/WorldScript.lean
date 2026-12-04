@@ -183,7 +183,7 @@ def keepOut : String :=
   "\"values\":[\"poison\"],\"trace\":[],\"escaped\":[],\"memory\":[]}]}"
 -- A script that answers an event fits no run of the sum, which shows none.
 #guard (runWorld "@add" ["2", "3"] (some [⟨[], []⟩])).err == "koan-ref: @add: the world's " ++
-  "script does not fit the run: the run shows no event, and the script answers 1"
+  "script does not fit the run: the run takes no response, and the script answers 1"
 
 /-! # Reading a script -/
 
