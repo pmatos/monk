@@ -39,7 +39,9 @@ def lowering(name: String) -> Optional[Lower]:
 
 
 def call(mut cx: Cx, op: Op) raises Unlowered:
-    """`%r, %s = call @f %a, %b`."""
+    """`%r, %s = call @f %a, %b`, or
+    `%r, %s = call_indirect params(...) results(...) %p, %a, %b`, which
+    places the arguments after the pointer `%p` and calls through it."""
     var target = callee(op)
     var picked = op.name == "call_indirect"
     if not picked and not target:

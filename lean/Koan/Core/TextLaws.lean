@@ -14,7 +14,7 @@ import Koan.Core.FloatOpTextLaws
 
 /-!
 The core dialect's text is lawful: it meets the seven laws of a lawful
-text, for all 54 of its ops and every type. The laws are proved for every
+text, for all 55 of its ops and every type. The laws are proved for every
 op instance, valid or not: every width, `0` included, every predicate, every
 combination of flags, `true` and `false` at `i1`, every float constant at
 every format, and `ret` and `call` with any number of operands and results. A type reads back from how it is
@@ -350,7 +350,7 @@ namespace Koan
 
 /-! # The laws -/
 
-/-- The core dialect's text meets the eight laws, for all 54 core ops and
+/-- The core dialect's text meets the eight laws, for all 55 core ops and
 every core type. -/
 theorem Core.lawfulDialectText : LawfulDialectText CoreDialect where
   decodeOp_encode := Core.Op.decode_encode

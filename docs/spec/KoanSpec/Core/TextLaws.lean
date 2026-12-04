@@ -62,7 +62,7 @@ the last three laws: what the core dialect writes fits the grammar.
 *Theorems: the core dialect's text is lawful, and every valid core module
 is well formed.* The theorems above are the seven laws of a
 {ref "The-koan-specification--Text-format--Grammar"}[lawful text] for the
-core dialect, so its text is lawful, for all 54 ops and every type, and
+core dialect, so its text is lawful, for all 55 ops and every type, and
 the proofs about the parser use this proof for core modules. With it, every
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] core
 module is

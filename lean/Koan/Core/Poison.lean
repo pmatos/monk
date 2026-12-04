@@ -46,7 +46,7 @@ divisor, and propagate a poison dividend, but for one case: `sdiv` and
 allows both kinds of UB, because a defined value in place of the poison
 would be UB too: a zero divisor, or a dividend that is the signed minimum.
 
-Eight ops are exceptions, each with its own rule:
+Nine ops are exceptions, each with its own rule:
 
 * `ptrExpose`: a poison pointer is immediate UB. It cannot propagate
   poison: exposing a defined pointer may give its allocation an address,
@@ -58,7 +58,8 @@ Eight ops are exceptions, each with its own rule:
   matter, and the one chosen is given as it is.
 * `freeze`: poison gives an arbitrary but fixed value.
 * `cond_br`: a poison condition is immediate UB.
-* `callIndirect` raises UB on a poison selector. Its remaining operands pass unchanged to the callee.
+* `callIndirect`: a poison callee pointer is immediate UB, and its other
+  operands pass on to the callee as they are, as `call`'s do.
 * `br`, `ret` and `call` pass values on as they are, poison included: to
   block arguments, to the caller, or to the callee and back.
 * `unreachable` has no operands, and reaching it is immediate UB.

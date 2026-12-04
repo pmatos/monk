@@ -8,6 +8,14 @@ of operands and results of core types, none included
 (ADR-2026-10-29-2008). It decodes at any types, so a call that does not
 match its callee still parses; validation rejects it. The callee may be
 a function or an external declaration in the caller's symbol table.
+
+`call_indirect` (`lean/Koan/Core/IndirectCall.lean`,
+`lean/Koan/Core/IndirectCallText.lean`) calls through the pointer that is
+its first operand, as in
+`%r: i32 = call_indirect params(i32) results(i32) %p, %x @0`. Its two
+attributes spell the types of its other operands and of its results; the
+function the pointer selects when it runs must have exactly those types,
+or the call is UB.
 """
 
 from monk_ir.dialects.core.common import type_list

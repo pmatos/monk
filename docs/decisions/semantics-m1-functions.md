@@ -64,8 +64,9 @@ memory law (ADR-2026-11-23-0906).
   so it gives another allocation only when one made before the function
   ends at that address. The canonical layout leaves a gap after every
   block, so that happens only when a memory is too narrow for it and the
-  lowest fit places the function at another block's end. Stage 3, whose
-  call through a pointer needs the function's provenance, may revisit it.
+  lowest fit places the function at another block's end. A call through
+  the pointer it then gives is UB, since its provenance is not a
+  function's allocation (`Core.indirectTarget`).
 - **The run's start.** A run starts memory 0 with its table's globals of
   memory 0, in the table's order, then one allocation for each function of
   the table, in the table's order (`RunItems.ofTable`, `funcStart`). So
@@ -96,8 +97,10 @@ decodes, and validation rejects it.
   with that symbol, as `call` names its callee: the op refers to its
   symbol (`Op.symbolRefs`), so the generic rule checks it. The result is
   `ptr`, memory 0 (`Op.Valid`). An external declaration is not a
-  function, so `funcaddr` does not name one; whether an indirect call
-  through a declaration's address is allowed is stage 3's question.
+  function, so `funcaddr` does not name one yet, and no pointer selects a
+  declaration (`RunItems.functionAt?` holds the table's functions only).
+  The address of a declaration, and a call through it under the external
+  call rule of #51, follow on #48.
 - **Rule.** It reads the run's items (`Op.readsItems`), as `globaladdr`
   does: `RunItems.func?` gives each function's allocation id, filled by
   `Func.startId?`. The pointer has that allocation as its provenance and
