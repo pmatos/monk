@@ -297,3 +297,14 @@ allocation renaming used for returned
 pointers and escaped memory. A store to private data reachable through an
 exported global is observable even when the function returns no values.
 The order of the globals in either report has no bearing on the match.
+
+## World observations
+
+An observed event requires a native trace. The judgement
+compares its call arguments, volatile location or stored value and visible
+memory in order. A value or unit that the reference reports as poison can
+become defined. The world's responses, callback requests and memory actions
+must agree exactly. Callback returns report the values and memory that the
+program gave back to the world. A UB path constrains the trace up to the point
+where it reached UB. When the reference cannot walk the final memory, the
+test is invalid.

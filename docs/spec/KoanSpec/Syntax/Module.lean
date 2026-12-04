@@ -17,7 +17,7 @@ the Lean changes under it.
 
 #doc (Manual) "Modules, functions, blocks and ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4490484787612771950")
+:::moduleDocs (fingerprint := "6753520803958943834")
 :::
 
 :::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "9540653079869183190")
@@ -158,7 +158,7 @@ block, the first block of the function, and to pass one value of the right
 type for each of that block's arguments.
 :::
 
-:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "16897772561268185454")
+:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "7956882840411479176")
 *Definition: operations, blocks and regions.* An _operation_ is one use of
 an op in a block: it names the op's results, gives its op instance, names
 its operands, and holds its successors, regions and location reference. A

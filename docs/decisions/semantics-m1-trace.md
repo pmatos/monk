@@ -13,7 +13,7 @@ a return and the world's actions on escaped memory
 (`lean/Koan/Execution/TraceSeen.lean`), the core's events
 (`lean/Koan/Core/Event.lean`), and scripted
 worlds (`lean/Koan/Execution/TraceScript.lean`), which `koan-ref run --world`
-takes, reporting the end of each return (`lean/Koan/Gpu/EndModes.lean`,
+takes, reporting calls and each observed end (`lean/Koan/Gpu/ScriptedSound.lean`,
 [koan-ref-run-end.md](koan-ref-run-end.md)).
 [semantics-m1-trace-refinement.md](semantics-m1-trace-refinement.md) says
 how the refinement theorems hold over traced runs: refined arguments and
@@ -173,7 +173,7 @@ These are pmatos/funk#233's choices of form, within the rules above.
   (`End.SeenUnder`): it renames each allocation that the observer reaches
   (`End.SeenUnder.reachable`), and no other needs comparing. The escaped
   allocations keep their handles and each exported symbol names its allocation
-  in both ends. Both constrain the same renaming. An id
+  in both ends. Both fix the renaming. An id
   that the source never allocated is renamed to one the target never
   allocated. Each fragment of a pointer holds the whole pointer, so a
   single fragment in observed memory makes its allocation reachable.

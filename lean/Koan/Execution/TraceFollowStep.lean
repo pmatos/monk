@@ -26,7 +26,7 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty] {M M' : Module d}
 
-variable {agree : CallInputRel d (TraceState Mem unit)}
+variable {agree : TraceAgree d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
   {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 
@@ -91,7 +91,8 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
     subst hf hos
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     have hmo := (hops o List.mem_cons_self).1 (.inr hcn)
-    obtain ⟨e, he, hle⟩ := ((hmo args args' hr).1 hT) s s' hs _ hx'
+    obtain ⟨e, he, hle⟩ := ((hmo args args' hr).1 hT) s s' hs
+      (hG.operation hGc rfl rfl hargs hargs' hreg hT hcn) _ hx'
     rcases e with ⟨r, t₀⟩ | ⟨rs, t, s₁⟩
     · exact .inl (ubActs (mk (N := 0) rfl (.denoteUB hreg hargs hT hcn he) (TraceEnd.notStuck_error _ _))
         (Step.actsOf_isRefinedPrefix hle))

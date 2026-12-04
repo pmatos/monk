@@ -12,12 +12,19 @@ invalid, as a run out of fuel does on the other side
 (docs/decisions/testing-and-harness.md#a-run-that-outgrows-its-stack).
 """
 
-import re
 from dataclasses import dataclass
 
 import ends
-import float_text
 import native_ends
+import trace_events
+import value_text
+
+DECIMAL = value_text.DECIMAL
+FLOAT_ALIASES = value_text.FLOAT_ALIASES
+INT_TYPE = value_text.INT_TYPE
+bits_of = value_text.bits_of
+float_format = value_text.float_format
+is_value = value_text.is_value
 
 POISON = ends.POISON
 UB = "ub"
@@ -30,43 +37,6 @@ FAILED = "failed"
 INVALID = "invalid"
 # How a failure of the end of a return, not of its values, begins.
 END = "the end of the return: "
-
-DECIMAL = ends.DECIMAL
-INT_TYPE = re.compile(r"i([1-9][0-9]*)")
-FLOAT_TYPE = re.compile(r"float\(([0-9]+), ([0-9]+)\)")
-# The float formats with an alias, as `(e, m)` (ADR-2026-11-11-0951).
-FLOAT_ALIASES = {
-    "f16": (5, 10),
-    "bf16": (8, 7),
-    "f32": (8, 23),
-    "f64": (11, 52),
-    "f128": (15, 112),
-}
-
-
-def float_format(ty: str) -> tuple[int, int] | None:
-    """`(e, m)` for the float type `float<e,m>`, by its alias or as
-    `float(e, m)`, and None for any other type."""
-    fmt = FLOAT_ALIASES.get(ty)
-    if fmt is None:
-        f = FLOAT_TYPE.fullmatch(ty)
-        if f is None:
-            return None
-        fmt = int(f.group(1)), int(f.group(2))
-    return fmt
-
-
-def bits_of(ty: str) -> tuple[int, bool] | None:
-    """The bits of a value of `ty`, and whether it is an integer type: `N`
-    for `iN`, and `1 + e + m` for `float<e,m>`. None for any other type,
-    such as `ptr`, whose values are pointers, not bits."""
-    m = INT_TYPE.fullmatch(ty)
-    if m is not None:
-        return int(m.group(1)), True
-    fmt = float_format(ty)
-    if fmt is None:
-        return None
-    return 1 + fmt[0] + fmt[1], False
 
 
 @dataclass(frozen=True)
@@ -113,46 +83,30 @@ class OutOfStack:
 
 
 class Returned(tuple):
-    """The values that native code returned and, as it reports them with
-    `--memory`, each global of the module (`native_ends.Global`). A plain
-    tuple of values reports no global. The executable supplies function bases
-    if the reference observes a function."""
+    """A native return with its global bytes and optional scripted-world report.
+    The report lists acts in execution order and regions in handle order.
+    Float decoding and poison rechecks preserve both."""
 
     memory: tuple = ()
+    trace: tuple | None = None
+    escaped: tuple = ()
 
-    def __new__(cls, values=(), memory=(), executable=None):
+    def __new__(cls, values=(), memory=(), executable=None, *, trace=None, escaped=()):
         r = super().__new__(cls, values)
         r.memory = tuple(memory)
         r.executable = executable
+        r.trace = None if trace is None else tuple(trace)
+        r.escaped = tuple(escaped)
         return r
 
     def with_values(self, values) -> "Returned":
-        return Returned(values, self.memory, self.executable)
+        return Returned(
+            values, self.memory, self.executable, trace=self.trace, escaped=self.escaped
+        )
 
 
 def show_values(values) -> str:
     return "[" + ", ".join(f'"{v}"' for v in values) + "]"
-
-
-def is_value(spelling: str, ty: str) -> bool:
-    """Whether `spelling` is a value of type `ty`, spelled as a constant."""
-    b = bits_of(ty)
-    if b is None:
-        return False
-    width, is_int = b
-    if not is_int:
-        # A float is the one float literal of its bits (ADR-2026-11-11-1438).
-        e, m = float_format(ty)
-        return float_text.decode(e, m, spelling) is not None
-    if width == 1:
-        return spelling in ("true", "false")
-    if DECIMAL.fullmatch(spelling) is None or spelling == "-0":
-        return False
-    digits = len(spelling.lstrip("-"))
-    if digits > width:
-        return False
-    bound = 1 << (width - 1)
-    return -bound <= int(spelling) < bound
 
 
 def native_allocations(native, outcomes) -> tuple | str:
@@ -178,13 +132,16 @@ def refines(ref: Outcome, native, types, *, allocations=None) -> Judgement:
     `native` is the list of values that native code returns, or a string
     saying how it failed. `types` are the function's result types.
 
-    Native code's end is its values and the globals it reports, with no
-    event and nothing escaped: a module that `monk build` builds calls
-    nothing outside it, and a function's stack allocations are freed when
-    it returns. A pointer result is an address, which `native_ends`
-    relates to a native allocation through koan-ref's offset.
+    A native address is related to an observed allocation through the
+    reference pointer's offset. A scripted build also reports ordered acts
+    and the final state of each allocation granted a world handle.
     """
+    observed = getattr(native, "trace", None)
     if ref.kind == UB:
+        if observed is not None:
+            why = trace_events.difference(ref.end.trace, observed, prefix=True)
+            if why:
+                return Judgement(FAILED, END + why)
         return Judgement(INVALID, "UB allows any result, so the test proves nothing")
     if ref.kind == FUEL_EXHAUSTED:
         return Judgement(
@@ -201,6 +158,13 @@ def refines(ref: Outcome, native, types, *, allocations=None) -> Judgement:
         return native.judgement()
     if isinstance(native, str):
         return Judgement(FAILED, "native code fails where koan-ref returns")
+    if observed is None and ref.end.trace:
+        return Judgement(
+            INVALID, "native code did not report a trace for the observed events"
+        )
+    why = trace_events.difference(ref.end.trace, observed or ())
+    if why:
+        return Judgement(FAILED, END + why)
     if len(native) != len(ref.values):
         return Judgement(
             FAILED,
@@ -225,7 +189,14 @@ def refines(ref: Outcome, native, types, *, allocations=None) -> Judgement:
         allocations = native_allocations(native, (ref,))
     if isinstance(allocations, str):
         return Judgement(FAILED, allocations)
-    found = native_ends.refined(ref.end, ref.values, allocations, seen, types)
+    found = native_ends.refined(
+        ref.end,
+        ref.values,
+        allocations,
+        seen,
+        types,
+        escaped=getattr(native, "escaped", ()),
+    )
     if found is None:
         return Judgement(PASSED)
     why, invalid = found

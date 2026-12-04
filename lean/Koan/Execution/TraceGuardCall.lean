@@ -17,7 +17,7 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
 
-variable {agree : CallInputRel d (TraceState Mem unit)}
+variable {agree : TraceAgree d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
 
 variable {atCall : Func d → CallInputRel d (TraceState Mem unit)}

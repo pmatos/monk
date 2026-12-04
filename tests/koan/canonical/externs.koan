@@ -1,7 +1,7 @@
 extern @printf(%fmt: ptr, ...) -> i32 {
 }
 
-extern @abs(%n: i32) -> i32 {
+extern nocallback @abs(%n: i32) -> i32 {
 }
 
 extern @putchar(%c: i8 sext) -> i8 zext {
@@ -20,7 +20,7 @@ func @twice(%a: i8 sext) -> i8 sext {
 }
 
 module @dev() {
-  extern @g(%x: i16 zext, %y: i1 zext, ...) -> i32, i1 sext {
+  extern nocallback @g(%x: i16 zext, %y: i1 zext, ...) -> i32, i1 sext {
   }
 
 }

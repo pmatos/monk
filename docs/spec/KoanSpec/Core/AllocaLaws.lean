@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Stack allocation obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18301326502190734826")
+:::moduleDocs (fingerprint := "2197619683923867376")
 :::
 
-:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "5301099694440226005")
+:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "13841089302276682017")
 *Theorems: the core ops, split by memory.* A property holds of every core
 op when it holds of each op that touches no memory and reads no item of
 the run, of every $`\mathsf{alloca}`, of every $`\mathsf{load}` and every
@@ -95,4 +95,8 @@ that a poison operand gives poison, or UB by the op's own rules, hold with
 nothing to show. And it returns a result on its operand vector with no
 poison, the empty one, from memories inside a call: from the empty memories
 with one frame entered, it allocates and gives the pointer.
+:::
+
+:::readable Koan.Core.Op.notPicked_of_own (fingerprint := "8093550102834931214")
+A terminator or an operation without a callee has no indirect selection rule.
 :::

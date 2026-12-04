@@ -14,16 +14,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12058778887669963470")
+:::moduleDocs (fingerprint := "1113090450046817591")
 :::
 
-:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "241172031079226200")
+:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "1614956770126916485")
 *Theorems: returns and UB from a traced state, call by call.* For a dialect
 whose ops show events, let the target module $`M'` run each call in the
 traced layer as the source $`M` does, and every terminator and every op
 with no callee of $`f` and of $`M`'s functions be monotone in the traced
-layer. Let external calls be monotone under the chosen agreement and the entries be
-paired in a guard that supplies this agreement and each black box's entry
+layer. Let operations running their own rules and external calls be monotone under
+their respective agreements, and the entries be paired in a guard that supplies them and each black box's entry
 condition. On arguments $`\vec{v} \sqsubseteq \vec{v}'` and from traced states
 $`s \sqsubseteq s'`, each path of $`f`'s entry block's ops in its frame in
 $`M'` is allowed at some budget by $`f`'s in $`M`. So each
@@ -39,12 +39,12 @@ refined prefix of $`t'`.
 *Theorem.* A stream refined by a closed stream is closed.
 :::
 
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "6879229788740703599")
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "15895676115499638013")
 *Theorem: refinement when calls are refined.* For a dialect whose ops show
 events, let $`M'` run each call in the traced layer as $`M` does, every
 terminator and every op with no callee of $`f` and of $`M`'s functions be
 monotone in the traced layer,
-with external calls monotone under the chosen agreement, and every op and
+with operations and external calls monotone under their respective agreements, and every op and
 external call have finitely many outcomes given the world's answers.
 Suppose the entry pair has a guard that supplies the agreement at external
 calls and the black-box condition at replaced callees.
@@ -56,7 +56,7 @@ UB is allowed call by call; a divergence, silent or with acts forever, by
 divergence across black boxes.
 :::
 
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "4068320543654903557")
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "118811513883008555")
 *Theorem.* In one module every lookup finds the same callee on both sides.
 If the arguments and traced states refine and their entries are guarded,
 the two runs refine, including their return states, UB, silent divergence

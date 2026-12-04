@@ -1,9 +1,9 @@
 """A program whose object file references a symbol it does not define links
 with the host's C library, and one that does not stays static
-(`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`). koan
-cannot call a C declaration yet (#51), so the program that calls one is
-the entry point of a compiled module with its function's assembly written
-by hand. The port of funk's `crates/funk-x86-64/tests/libc.rs`.
+(`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`).
+Koan calls exercise the System V ABI against libc and a small C caller.
+Assembly fixtures exercise the entry point when libc I/O fails. The port
+of funk's `crates/funk-x86-64/tests/libc.rs`.
 """
 
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
@@ -11,9 +11,10 @@ from std.testing import TestSuite, assert_equal, assert_false, assert_true
 from monk_ir.ir.module import Module
 from monk_x86_64.build import build_program
 from monk_x86_64.program import compile
+from monk_x86_64.files import write_file
 from common import parse_ok
 from monk_run import Ran
-from x86_64_run import built, built_program, fresh_dir, holds, run
+from x86_64_run import built, built_program, fresh_dir, holds, run, run_limited
 
 comptime GREET = (
     "func @greet(%x: i32) -> i32 {\n^entry:\n  ret %x @0\n}\n\nlocs {\n  @0 ="
@@ -107,6 +108,86 @@ def test_a_function_that_calls_printf_runs_and_its_output_comes_first() raises:
     assert_equal(
         report(out), report(Ran(0, 'C got 41\n{"values":["42"]}\n', ""))
     )
+
+
+def test_a_declared_variadic_printf_receives_its_float_in_an_sse_register() raises:
+    var text = (
+        "global @fmt() size(6) align(1) const units(37, 46, 49, 102, 10, 0)"
+        " {\n}\nextern @printf(%fmt: ptr, ...) -> i32 {\n}\nfunc @emit(%v: f64)"
+        " -> i32 {\n^entry:\n  %fmt: ptr = globaladdr @fmt @0\n  %r: i32 = call"
+        " @printf %fmt, %v @0\n  ret %r @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+    )
+    var exe = fresh("variadic-float")
+    _ = built(module(text), exe)
+    var out = run(exe, ["@emit", "4609434218613702656"])  # binary64 1.5
+    assert_equal(report(out), report(Ran(0, '1.5\n{"values":["4"]}\n', "")))
+
+
+def test_libc_qsort_can_call_a_koan_comparator_larger_than_the_stack_limit() raises:
+    var text = (
+        "global @data() size(3) align(1) units(3, 1, 2) {\n}\nglobal @table()"
+        " size(8) align(8) const addr(@cmp) {\n}\nextern @qsort(%base: ptr, %n:"
+        " i64, %size: i64, %cmp: ptr) {\n}\nfunc @cmp(%a: ptr, %b: ptr) -> i32"
+        " {\n^e:\n  %scratch: ptr = alloca stack i8 2097152 @0\n  %x: i8 = load"
+        " nonatomic %a @0\n  %y: i8 = load nonatomic %b @0\n  %xx: i32 = zext"
+        " %x @0\n  %yy: i32 = zext %y @0\n  %r: i32 = sub %xx, %yy @0\n  ret %r"
+        " @0\n}\nfunc @sort() -> i8 {\n^e:\n  %a: ptr = globaladdr @data @0\n "
+        " %slot: ptr = globaladdr @table @0\n  %cmp: ptr = load nonatomic %slot"
+        " @0\n  %n: i64 = const 3 @0\n  %size: i64 = const 1 @0\n  call @qsort"
+        " %a, %n, %size, %cmp @0\n  %first: i8 = load nonatomic %a @0\n  ret"
+        " %first @0\n}\nfunc @start() -> i8 {\n^e:\n  %r: i8 = call @sort @0\n "
+        " ret %r @0\n}\nlocs {\n  @0 = unknown\n}\n"
+    )
+    var exe = fresh("qsort-callback")
+    _ = built(module(text), exe)
+    var out = run_limited(["-s 1024"], exe, ["--memory", "@start"])
+    assert_equal(out.status, 0, out.stderr)
+    assert_true(
+        out.stdout.startswith('{"values":["1"],"memory":[{"global":"@data",'),
+        out.stdout,
+    )
+    assert_true('"units":"010203"' in out.stdout, out.stdout)
+
+
+def test_a_c_callee_reads_extended_arguments_in_registers_and_on_the_stack() raises:
+    var text = (
+        "extern @checkArgs(%s: i8 sext, %z: i8 zext, %b: i1 zext, %n: i1 sext,"
+        " %a: i16 sext, %c: i16 zext, %d: i16 sext, %e: i8 zext) -> i32 {\n}\n"
+        "func @forward(%x: i8, %h: i16, %b: i1) -> i32 {\n^e:\n"
+        "  %r: i32 = call @checkArgs %x, %x, %b, %b, %h, %h, %h, %x @0\n"
+        "  ret %r @0\n}\nlocs {\n  @0 = unknown\n}\n"
+    )
+    var dir = fresh_dir("c-arguments")
+    var assembly = String(dir, "/module.s")
+    var source = String(dir, "/host.c")
+    var host = String(dir, "/host")
+    var p = compile(module(text))
+    # Seed the unspecified upper bits without relying on what a C compiler
+    # happens to put there. The C callee observes the actual widened values.
+    p.module += """\n.text
+.globl testForward
+testForward:
+    movl $0x5a5a0080, %edi
+    movl $0x5a5a8001, %esi
+    movl $0x5a5a00ff, %edx
+    jmp forward
+"""
+    write_file(assembly, p.module)
+    write_file(
+        source,
+        """extern int testForward(void);
+int checkArgs(int s, unsigned z, unsigned b, int n, int a,
+              unsigned c, int d, unsigned e) {
+    return s == -128 && z == 128 && b == 1 && n == -1 &&
+           a == -32767 && c == 32769 && d == -32767 && e == 128;
+}
+int main(void) { return !testForward(); }
+""",
+    )
+    var linked = run("gcc", ["-o", host, source, assembly])
+    assert_equal(linked.status, 0, linked.stderr)
+    var observed = run(host, [])
+    assert_equal(observed.status, 0, observed.stderr)
 
 
 def test_a_program_linked_with_the_c_library_reports_its_memory() raises:

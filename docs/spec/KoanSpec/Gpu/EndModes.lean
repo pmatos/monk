@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "14818392576369092844")
 :::
 
-:::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "7360787834595197415")
+:::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "5043361722547104991")
 *Definition: the modes on a function of the sum that see the end of each
 return.* At a work-item, for a function $`f` of a module $`M` of the sum,
 arguments $`\vec{v}` and fuel $`k`, the tree is the tree of $`f`'s run with
@@ -29,10 +29,10 @@ return. The end of a return compares no addresses, and
 the memory numbered $`n` is the memory $`n` of the run. Exhaustive mode,
 the walk that tries a few NaNs, scripted mode and sampled mode walk this
 tree as they walk the tree that sees a return as its values.
-`koan-ref run --world` computes these four.
+The scripted world uses the bounded tree in the section on running a script on the core and GPU.
 :::
 
-:::readable Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "3100153660961829943")
+:::readable Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "13008061536481787358")
 *Theorems: the modes give the outcomes of the run with memory, seen at
 their ends.* At every work-item, within its choice budget, exhaustive mode
 on a function of the sum lists exactly the outcomes of its run with memory

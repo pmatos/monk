@@ -37,6 +37,16 @@ theorem Lexes.funcLinkage (l : Linkage) {cs us} (h : Lexes cs us) :
   | internal => exact h
   | exported => exact Lexes.lit "export" ['e', 'x', 'p', 'o', 'r', 't'] (boundary_space _) (Lexes.space h)
 
+/-- The marker on a callback-free declaration reads back before its symbol. -/
+theorem Lexes.externNocallback (marked : Bool) {cs us} (h : Lexes cs us) :
+    Lexes ((if marked then "nocallback " else "").toList ++ cs)
+      ((if marked then [.word "nocallback"] else []) ++ us) := by
+  cases marked with
+  | false => exact h
+  | true =>
+    exact Lexes.lit "nocallback" ['n','o','c','a','l','l','b','a','c','k']
+      (boundary_space _) (Lexes.space h)
+
 /-- A function's parameters read back as their tokens. -/
 theorem Func.spellsParams (f : Func d) (hw : ∀ t ∈ f.paramsTokens, t.Writable) :
     Spells f.printParams.toList f.paramsTokens := by
@@ -81,5 +91,18 @@ theorem Func.spellsResults (f : Func d) (hw : ∀ t ∈ f.resultsTokens, t.Writa
     intro cs us hs hl
     simp only [String.toList_append, String.reduceToList, List.cons_append, List.nil_append]
     exact Lexes.space <| Lexes.arrow <| Lexes.space <| spells_commaSep heach _ _ hs hl
+
+/-- The target header quotes the complete target string, then writes a blank line. -/
+theorem spellsTarget (n : Nat) (target : Option String) :
+    SpellsAny (printTarget n target).toList (targetTokens target) := by
+  cases target with
+  | none => exact SpellsAny.nil
+  | some t =>
+    intro cs us hl
+    have quoted := Tok.spells (t := .str t) trivial
+    simp only [printTarget, targetTokens, String.toList_append, String.reduceToList,
+      toList_indent, List.append_assoc, List.cons_append, List.nil_append]
+    exact Lexes.spaces (Lexes.lit "target" ['t','a','r','g','e','t'] (boundary_space _) <|
+      Lexes.space <| quoted _ _ (boundary_cons (by decide)) <| Lexes.lf <| Lexes.lf hl) n
 
 end Koan

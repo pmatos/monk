@@ -119,8 +119,8 @@ class Comparison(unittest.TestCase):
         self.assertIn("is 0x02, not 0x01", refined(s, (), swapped, (), ()))
         self.assertIn("lets 2 allocations escape", refined(s, (), NOTHING, (), ()))
 
-    def test_a_trace_or_an_unwalked_memory_is_not_judged(self):
-        self.assertIn("1 event and", unjudged(End(("e",)), NOTHING))
+    def test_an_unknown_event_or_an_unwalked_memory_is_not_judged(self):
+        self.assertIn("malformed or unknown event", unjudged(End(("e",)), NOTHING))
         self.assertIn("ran out of steps", unjudged(End(memory=None), NOTHING))
         self.assertIsNone(unjudged(SOURCE, NOTHING))
 
@@ -189,7 +189,7 @@ class NativeEnds(unittest.TestCase):
         traced = Outcome(RETURN, ("7",), end=End(("e",)))
         j = problem((Outcome(RETURN, ("7",)), traced))
         self.assertEqual(j.status, INVALID)
-        self.assertIn("judges no event yet", j.why)
+        self.assertIn("malformed or unknown event", j.why)
 
     def test_an_end_that_fails_among_outcomes_says_why(self):
         live = Outcome(RETURN, VALUES, end=SOURCE)

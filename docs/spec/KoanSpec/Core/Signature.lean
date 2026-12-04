@@ -15,7 +15,7 @@ changes under it.
 
 #doc (Manual) "Core signatures: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13291239151491265883")
+:::moduleDocs (fingerprint := "5856469056934646745")
 :::
 
 :::readable Koan.CoreDialect Koan.Core.i (fingerprint := "1557082874835606469")
@@ -30,7 +30,7 @@ specification is written in. The Lean writes $`\mathsf{i}N` as `i N`, a
 shorthand for the type `int N`.
 :::
 
-:::readable Koan.Core.Op.sig Koan.Core.Op.returnTypes (pin := Koan.Core.Op) (pin := Koan.Func.OpValid) (fingerprint := "17943481631533533639")
+:::readable Koan.Core.Op.sig Koan.Core.Op.returnTypes (pin := Koan.Core.Op) (pin := Koan.Func.OpValid) (fingerprint := "6379357552663148528")
 *Definition: the types of each core op's operands and results.* Each core op
 takes operands and gives results of fixed types, which follow from the op
 instance. As in the WebAssembly specification, $`[t_1^*] \to [t_2^*]`
@@ -59,7 +59,7 @@ $`\mathsf{ptr\_expose}_{N,W}` takes a pointer and gives an integer and
 $`\mathsf{ptr\_from\_int}_{N,W}` the reverse, a
 $`\mathsf{ret}` takes the values it returns as its operands, and a
 $`\mathsf{call}` takes its callee's arguments and gives its callee's
-results. The Lean calls the two halves `sig` and `returnTypes`, spells
+results. An indirect call adds a leading pointer operand to the stated parameters and defines the stated results. The Lean calls the two halves `sig` and `returnTypes`, spells
 $`\mathsf{cond\_br}` as `condBr`, the float constant
 $`\mathsf{const}_{e,m}` as `fconst`, and the two bit casts
 $`\mathsf{bitcast}_{e,m}^{\to \mathsf{i}}` and
@@ -75,7 +75,7 @@ checks every op against: each operand must be a value of the operand's
 type, and each result is declared with the result's type.
 :::
 
-:::readable Koan.Core.Op.isTerminator Koan.Core.Op.succCount (pin := Koan.instDialectSignatureCoreDialect) (fingerprint := "10146699987732730843")
+:::readable Koan.Core.Op.isTerminator Koan.Core.Op.succCount (pin := Koan.instDialectSignatureCoreDialect) (fingerprint := "9558356199757832951")
 *Definition: the core terminators and their successors.* $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}~t^*` and $`\mathsf{unreachable}` are
 the terminators of the core dialect, the ops that end a block.

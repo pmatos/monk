@@ -14,21 +14,24 @@ when the Lean changes under it.
 
 #doc (Manual) "A function's signature lexed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "689441408235427752")
+:::moduleDocs (fingerprint := "1859135829005318162")
 :::
 
-:::readable Koan.Lexes.funcLinkage (fingerprint := "4133928443668827577")
+:::readable Koan.Lexes.funcLinkage Koan.Lexes.externNocallback (fingerprint := "3933369962542352549")
 Lexing the prefix `export ` consumes its word and the following space.
-The internal prefix is empty and consumes no token.
+Lexing the external declaration prefix `nocallback ` does the same.
+An absent prefix consumes no token.
 :::
 
-:::readable Koan.spells_withAttrs Koan.spells_ellipsis (pin := Koan.printAttrs) (fingerprint := "1529824693647792944")
+:::readable Koan.spells_withAttrs Koan.spells_ellipsis Koan.spellsTarget (pin := Koan.printAttrs) (fingerprint := "10012365777014291778")
 *Lemmas: a definition or a type with its attributes, and `...`, lex
 back.* For every text $`s` that lexes to tokens $`t` and every list of
 attributes whose tokens can be written, $`s` followed by each attribute
 after a space lexes to $`t` followed by the attributes' tokens: an
 attribute starts after a space, so $`s` ends where it would end alone. And
 the text `...` lexes to the one token $`\texttt{...}`.
+The target keyword and the quoted target string lex into two tokens at any
+indentation. The final blank line separates them from subsequent text.
 :::
 
 :::readable Koan.Func.spellsParams Koan.Func.spellsResults (pin := Koan.Func.printParams) (pin := Koan.Func.printResults) (pin := Koan.Func.paramsTokens) (pin := Koan.Func.resultsTokens) (pin := Koan.Func.paramAttrsAll) (pin := Koan.Func.resultAttrsAll) (fingerprint := "17795840152278145432")

@@ -193,6 +193,14 @@ class Reader:
             while self.at(","):
                 self.take(",")
                 self.take("word")
+        if (
+            self.at("word")
+            and self.peek().text == "target"
+            and self.i + 1 < len(self.toks)
+            and self.toks[self.i + 1].kind == "string"
+        ):
+            self.take("word")
+            self.take("string")
         if self.at("word") and self.peek().text == "layout":
             self.take("word")
             self.entry()
@@ -238,6 +246,8 @@ class Reader:
     def declaration(self) -> str:
         """Read an external declaration and return its symbol."""
         self.take("word")
+        if self.at("word") and self.peek().text == "nocallback":
+            self.take("word")
         symbol, _, _ = self.header()
         self.take("{")
         self.take("}")

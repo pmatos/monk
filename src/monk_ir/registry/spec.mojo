@@ -47,6 +47,8 @@ struct OpShape(Copyable, Equatable, Movable):
 
     var callee_refs: List[Int]
     """Indices in `symbols` that may name declarations as well as definitions."""
+    var picks_callee: Bool
+    """Whether the op selects a callee from its operands when it runs."""
 
     def __init__(
         out self,
@@ -54,12 +56,16 @@ struct OpShape(Copyable, Equatable, Movable):
         successors: Int,
         var symbols: List[String],
         var regions: List[String],
+        picks_callee: Bool = False,
     ):
+        """An op with statically named references, which picks its callee
+        when it runs exactly when `picks_callee` is set."""
         self.terminator = terminator
         self.successors = successors
         self.symbols = symbols^
         self.regions = regions^
         self.callee_refs = List[Int]()
+        self.picks_callee = picks_callee
 
     def __init__(out self):
         """The shape of an op that ends no block and refers to nothing."""
@@ -83,6 +89,17 @@ struct OpContext(Copyable, Movable):
     """The symbol of the enclosing function."""
     var results: List[Type]
     """The result types of the enclosing function."""
+
+    var target: Optional[String]
+    """The target declared by the symbol table containing the op."""
+
+    def __init__(
+        out self,
+        var symbols: SymbolTable,
+        var func: String,
+        var results: List[Type],
+    ):
+        self = Self(symbols^, func^, results^, None)
 
 
 @fieldwise_init

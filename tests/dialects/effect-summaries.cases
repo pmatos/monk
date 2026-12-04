@@ -257,6 +257,25 @@ locs {
   @0 = unknown
 }
 
+=== indirect-callee
+@dispatch reads(*),writes(*),allocates(*),may-ub,may-poison,observable
+@forward reads(*),writes(*),allocates(*),may-ub,may-poison,observable
+func @dispatch(%p: ptr, %a: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) results(i32) %p, %a @0
+  ret %r @0
+}
+
+func @forward(%p: ptr, %a: i32) -> i32 {
+^entry:
+  %r: i32 = call @dispatch %p, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
 === declared-callee-without-operands
 @leaf reads(*),writes(*),allocates(*),may-ub,may-poison,observable
 @caller reads(*),writes(*),allocates(*),may-ub,may-poison,observable

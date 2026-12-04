@@ -14,10 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Modes that see the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2623900760664872647")
+:::moduleDocs (fingerprint := "2261306735959619071")
 :::
 
-:::readable Koan.Func.memEndTree (pin := Koan.TraceState.endOf) (fingerprint := "11009636191349072223")
+:::readable Koan.Func.memEndTree (pin := Koan.TraceState.endOf) (fingerprint := "5065552067176503303")
 *Definition: the tree of a run with memory that sees each return at its
 end.* Where the units of the memory $`x` are $`u(x)` bits wide, the memory
 numbered $`n` is $`\mu(n)` and addresses are compared by the rule
@@ -34,7 +34,7 @@ and keeps every other way a path ends. The memories $`S` are those at the
 end of the path, after the function's frame has been left.
 :::
 
-:::readable Koan.Func.memEndTree_toSet (pin := Koan.Func.memEndRuns) (fingerprint := "14907937596554826378")
+:::readable Koan.Func.memEndTree_toSet (pin := Koan.Func.memEndRuns) (fingerprint := "13733909724166310795")
 *Theorem: the tree has the run with memory, seen at its ends, as its set.*
 When the dialect's semantics in the tree denotes its semantics with memory
 at the naming $`\rho` with layout entries $`\ell`, for every module

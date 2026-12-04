@@ -112,17 +112,20 @@ def nestedGaRun : String :=
 #guard runText nestedGaRun "@dev::@k" == returns ["2"]
 
 /-- The two numbered memories share one run memory. Its blocks are the
-private byte, the exported byte, the pointer table and the function, in
-that order. The ops and the pointer in the initializer must use those ids. -/
+private byte, the exported byte, the pointer table and the two functions,
+in that order. The ops, the pointer in the initializer and the indirect
+call's lookup must all use those ids. -/
 def sharedMemoryGlobals : String := oneFunc <|
   "layout memory(1, unit(8), pointer(64), little)\n\n" ++
   "global @a() size(1) align(1) units(7) {\n}\n\n" ++
   "global @b() memory(1) size(1) align(1) export units(8) {\n}\n\n" ++
   "global @p() size(8) align(8) addr(@b) {\n}\n\n" ++
-  "func @read() -> ptr(1), i8, ptr {\n^entry:\n" ++
+  "func @read() -> ptr(1), i8, ptr, i8 {\n^entry:\n" ++
   "  %b: ptr(1) = globaladdr @b @0\n  %p: ptr = globaladdr @p @0\n" ++
   "  %q: ptr(1) = load nonatomic %p @0\n  %x: i8 = load nonatomic %q @0\n" ++
-  "  %f: ptr = funcaddr @read @0\n  ret %b, %x, %f @0\n}\n"
+  "  %f: ptr = funcaddr @read @0\n  %g: ptr = funcaddr @seven @0\n" ++
+  "  %y: i8 = call_indirect params() results(i8) %g @0\n  ret %b, %x, %f, %y @0\n}\n\n" ++
+  "func @seven() -> i8 {\n^entry:\n  %c: i8 = const 7 @0\n  ret %c @0\n}\n"
 
 #guard (Id.run do
   let .ok M := parseCore sharedMemoryGlobals | return false
@@ -136,7 +139,7 @@ def sharedMemoryGlobals : String := oneFunc <|
     match f.memTree (ε := Core.Op) (unitsOf lay) S M args 64 with
     | .pure (.ok (.ret vs)) =>
       return M.problems.isEmpty && M.runItems.globalRoots CoreDialect ρ == [("b", (), 1)] &&
-        vs.map valueText == ["ptr(1, 0)", "8", "ptr(3, 0)"]
+        vs.map valueText == ["ptr(1, 0)", "8", "ptr(3, 0)", "7"]
     | _ => return false
   else return false)
 

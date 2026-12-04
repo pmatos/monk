@@ -85,12 +85,17 @@ import KoanTest.TraceCalleeRefine
 import KoanTest.TraceCalleeDiverge
 import KoanTest.TraceCalleeEnter
 import KoanTest.WorldScript
+import KoanTest.CallbackObservations
+import KoanTest.Callbacks
+import KoanTest.ScriptedCalls
+import KoanTest.ScriptedOperation
 import KoanTest.ObserveEnd
 import KoanTest.CoreTrace
 import KoanTest.CoreEvent
 import KoanTest.VolatileRule
 import KoanTest.CoreExtCallRule
 import KoanTest.CoreExtCallGuard
+import KoanTest.TraceOperandGuard
 import KoanTest.CoreExtCallReturn
 import KoanTest.CoreExtCallFreeze
 import KoanTest.MemoryPoison
@@ -131,6 +136,10 @@ import KoanTest.GpuRuns
 import KoanTest.GpuG0
 import KoanTest.GpuG0Effects
 import KoanTest.GpuG0Runs
+import KoanTest.CallbackReplace
+import KoanTest.AsmAccess
+import KoanTest.AsmGuarantees
+import KoanTest.AsmRelocated
 
 /-!
 The Lean tests. Building this library runs their checks. This root module

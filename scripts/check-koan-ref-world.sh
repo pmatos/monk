@@ -6,8 +6,8 @@
 # memory that an observer reaches: the allocation that a returned pointer
 # points into, and those that its units point into, but not a stack
 # allocation freed at the return (pmatos/funk#233, stage 4). A run of the core and gpu
-# shows no event yet, so an empty script fits it and a script that answers
-# an event does not; a script that does not read is an error. On a 256 KiB
+# takes typed replies at external declarations. An ill-fitting script is an
+# argument error. On a 256 KiB
 # stack, it reports a chain of 10,000 work-group allocations, each holding a
 # pointer into the one before it, and an allocation of 100,000 units.
 set -euo pipefail
@@ -108,7 +108,7 @@ runs 0 "{\"kind\":\"return\",\"values\":[\"ptr(0, 0)\",\"ptr(1, 0)\"],\"trace\":
 # shellcheck disable=SC2086
 runs 0 '{"kind":"ub","reason":"a misaligned access","trace":[],"choices":0}' \
     $w $c/gpu-work-group.koan @dev::@misaligned || status=1
-# A script that answers an event fits no run of the core and gpu, and a
+# A script that answers an event cannot fit a run of add3, and a
 # script that does not read is an error.
 printf 'answer\t5\r\nstore 0 0 0x07\r\n' >"$tmp/crlf-one.world"
 for one in one crlf-one; do
@@ -124,6 +124,69 @@ if [[ $rc -ne 2 || -s "$tmp/run.out" || $(<"$tmp/run.err") != "koan-ref: cannot 
     echo "koan-ref run --world with a missing script exits with $rc, not 2 with an I/O error" >&2
     status=1
 fi
+# A declaration uses the world-free UB rule only when --world is absent.
+world_free='{"kind":"ub","reason":"an external call has no meaning without a world","choices":0}'
+runs 0 "$world_free" "$c/extern-calls.koan" @fixed_caller -1 || status=1
+runs 0 "$world_free" "$c/extern-calls.koan" @prefix_only 3 || status=1
+runs 0 "$world_free" "$c/extern-calls.koan" @extra 3 -1 || status=1
+runs 0 "$world_free" "$c/extern-calls.koan" @no_args || status=1
+runs 0 "$world_free" "$c/extern-calls.koan" @dev::@local 3 || status=1
+# The first call creates the allocation behind handle 0, stores a byte,
+# and returns an offset pointer. The second sees the new byte and frees it.
+cat >"$tmp/heap.koan" <<'KOAN'
+extern @malloc(%len: i32) -> ptr {
+}
+extern @free(%pointer: ptr) {
+}
+func @main() -> ptr {
+^entry:
+  %n: i32 = const 4 @0
+  %p: ptr = call @malloc %n @0
+  call @free %p @0
+  ret %p @0
+}
+locs {
+  @0 = unknown
+}
+KOAN
+printf 'answer ptr(0, -3)\nalloc 0 4 2\nstore 0 0 0xda\nanswer\nfree 0\n' >"$tmp/heap.world"
+malloc='{"event":{"kind":"call","callee":"malloc","args":[{"type":"i32","value":"4"}],"seen":[]},"answer":{"values":[{"type":"ptr","value":"ptr(0, -3)"}],"actions":[{"kind":"alloc","memory":0,"size":4,"align":4},{"kind":"store","handle":0,"offset":0,"units":["0xda"]}]}}'
+free='{"event":{"kind":"call","callee":"free","args":[{"type":"ptr","value":"ptr(0, -3)"}],"seen":[["0xda","poison","poison","poison"]]},"answer":{"values":[],"actions":[{"kind":"free","handle":0}]}}'
+acts="\"trace\":[$malloc,$free]"
+heap='"escaped":[{"memory":0,"alloc":1}],"memory":[{"memory":0,"alloc":1,"kind":"heap","align":4,"size":4,"live":false}]'
+ret="\"kind\":\"return\",\"values\":[\"ptr(1, -3)\"],$acts,$heap"
+args=(--world "$tmp/heap.world" "$tmp/heap.koan" @main)
+runs 0 "{$ret,\"choices\":0}" "${args[@]}" || status=1
+runs 0 "{$ret,\"choices\":0,\"sequence\":[]}" --seed 23 "${args[@]}" || status=1
+runs 0 "{\"kind\":\"outcomes\",\"choices\":0,\"outcomes\":[{$ret}]}" --exhaustive "${args[@]}" || status=1
+runs 0 "{\"kind\":\"outcomes\",\"choices\":0,\"complete\":true,\"outcomes\":[{$ret}]}" \
+    --exhaustive --nans 0x7fc00000 "${args[@]}" || status=1
+head -3 "$tmp/heap.world" >"$tmp/first.world"
+runs 0 "{\"kind\":\"fuel-exhausted\",\"trace\":[$malloc],\"choices\":0}" \
+    --fuel 2 --world "$tmp/first.world" "$tmp/heap.koan" @main || status=1
+sed 's/ret %p @0/ret @0/' "$tmp/heap.koan" >"$tmp/stuck.koan"
+runs 1 "{\"kind\":\"stuck\",\"reason\":\"the function returns values of types other than its result types\",$acts,\"choices\":0}" \
+    --world "$tmp/heap.world" "$tmp/stuck.koan" @main || status=1
+sed 's/-3/0/g' "$tmp/heap.world" >"$tmp/freed.world"
+sed 's/func @main() -> ptr/func @main() -> i8/;s/ret %p @0/%v: i8 = load nonatomic %p @0\n  ret %v @0/' \
+    "$tmp/heap.koan" >"$tmp/freed.koan"
+runs 0 "{\"kind\":\"ub\",\"reason\":\"an access to a freed allocation\",${acts//-3/0},\"choices\":0}" \
+    --world "$tmp/freed.world" "$tmp/freed.koan" @main || status=1
+bad="koan-ref: @main: the world's script does not fit the run: "
+runs 2 "${bad}there is no answer for the call to @free" \
+    --world "$tmp/first.world" "$tmp/heap.koan" @main || status=1
+for action in '' 'alloc 1 4 2' 'free 0'; do
+    printf 'answer ptr(0, 0)\n%s\n' "$action" >"$tmp/unavailable.world"
+    runs 2 "${bad}@malloc's answer uses an unavailable handle or memory action" \
+        --world "$tmp/unavailable.world" "$tmp/heap.koan" @main || status=1
+done
+printf 'answer 77\n' >"$tmp/type.world"
+runs 2 "${bad}in the answer for @malloc: 77 is not a value of type ptr" \
+    --world "$tmp/type.world" "$tmp/heap.koan" @main || status=1
+cat "$tmp/heap.world" >"$tmp/extra.world"
+printf 'answer\n' >>"$tmp/extra.world"
+runs 2 "${bad}the run shows 2 events, and the script answers 3" \
+    --world "$tmp/extra.world" "$tmp/heap.koan" @main || status=1
 # The memory an observer reaches is walked with no stack per allocation: a
 # chain of 10,000 work-group allocations, each holding a pointer into the
 # one before it, on a 256 KiB stack. The walk reaches them from the last.
@@ -163,4 +226,22 @@ units=$(printf '"poison",%.0s' $(seq 100000))
 wide='{"kind":"return","values":["ptr(1, 0)"],"trace":[],"escaped":[],"memory":[{"memory":0,"alloc":1,"kind":"global","align":1,"size":100000,"live":true,"units":['"${units%,}"']}],"choices":0}'
 # shellcheck disable=SC2086
 (ulimit -c 0 && LEAN_STACK_SIZE_KB=256 runs 0 "$wide" $w "$tmp/wide.koan" @dev::@wide) || status=1
+# Each traversal uses its existing tail-recursive choice walker for a world
+# tree as well. A deep prefix exceeds the budget before its second branch.
+{
+    printf 'func @f(%%p: i1) -> i1 {\n^entry:\n'
+    for i in $(seq 1 12000); do printf '  %%v%d: i1 = freeze %%p @0\n' "$i"; done
+    printf '  ret %%v12000 @0\n}\nlocs {\n  @0 = unknown\n}\n'
+} >"$tmp/choices.koan"
+deep=(--world "$tmp/none.world" --fuel 15000 "$tmp/choices.koan" @f poison)
+for opts in '' '--nans 0x7fc00000'; do
+    # shellcheck disable=SC2086 # An optional pair of arguments.
+    (ulimit -c 0 && LEAN_STACK_SIZE_KB=256 runs 0 '{"kind":"choice-budget-exceeded","budget":11000}' \
+        --exhaustive --choice-bits 11000 $opts "${deep[@]}") || status=1
+done
+if ! (ulimit -c 0 && LEAN_STACK_SIZE_KB=256 "$koan_ref" run --seed 1 "${deep[@]}") >"$tmp/sampled.json" ||
+    ! python3 -c 'import json,sys; p=json.load(sys.stdin); assert p["kind"]=="return" and p["choices"]==len(p["sequence"])==12000 and p["trace"]==[]' <"$tmp/sampled.json"; then
+    echo 'koan-ref did not complete the 12,000 scripted-world choices on a 256 KiB stack' >&2
+    status=1
+fi
 exit "$status"

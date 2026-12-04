@@ -18,8 +18,7 @@ the source's side, shows the source's end in it, as `End.SeenUnder` does
 
 Ids are the runs' own labels and are never compared, and neither is an
 address. The target may reach more allocations than the source; only those
-the renaming reaches are compared. A path that shows events is not judged
-here yet: #51 gives an external call its spelling. `native_ends` relates
+the renaming reaches are compared. The ordered acts compare their projected values and their fixed answers. `native_ends` relates
 a native run's addresses and globals to the source's end through the
 same renaming.
 """
@@ -27,13 +26,18 @@ same renaming.
 import re
 from collections import deque
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
+
+import report_json
+import trace_events
+import value_text
+
+DECIMAL = value_text.DECIMAL
+POINTER = value_text.POINTER
+pointer_memory = value_text.pointer_memory
 
 POISON = "poison"
-# A signed decimal, as an integer value or an address is spelled.
-DECIMAL = re.compile(r"-?(0|[1-9][0-9]*)")
-POINTER = re.compile(r"ptr\((none|[0-9]+), (-?[0-9]+)\)")
 FRAGMENT = re.compile(r"frag\(([0-9]+), ptr\((none|[0-9]+), (-?[0-9]+)\), ([0-9]+)\)")
-POINTER_TYPE = re.compile(r"ptr(?:\(([0-9]+)\))?")
 
 
 @dataclass(frozen=True)
@@ -57,24 +61,25 @@ class End:
     when koan-ref's walk of it ran out of steps. Each exported global
     names its allocation by symbol, independently of escape handles."""
 
-    trace: tuple = ()
+    # Acts are decoded JSON objects. Equality checks them when hash buckets coincide.
+    trace: tuple = dataclass_field(default=(), hash=False)
     escaped: tuple[tuple[int, int], ...] = ()
     memory: tuple[Alloc, ...] | None = ()
     globals: tuple[tuple[str, tuple[int, int]], ...] = ()
+
+    def __eq__(self, other):
+        if not isinstance(other, End):
+            return NotImplemented
+        return (
+            self.escaped == other.escaped
+            and self.memory == other.memory
+            and report_json.equal(self.trace, other.trace)
+        )
 
 
 # The end of a return that shows no event, lets nothing escape and reaches
 # no allocation.
 NOTHING = End()
-
-
-def pointer_memory(ty: str) -> int | None:
-    """The memory of the pointer type `ty`: 0 for `ptr`, N for `ptr(N)`;
-    None for any other type."""
-    m = POINTER_TYPE.fullmatch(ty)
-    if m is None:
-        return None
-    return int(m.group(1) or 0)
 
 
 class Renaming:
@@ -243,15 +248,12 @@ def _count(items, noun: str) -> str:
 
 def unjudged(source: End, target: End) -> str | None:
     """Why the harness cannot judge the two ends, so the test proves
-    nothing: koan-ref's walk of the memory ran out of steps, or a path shows
-    events, which the harness does not judge yet (#46, stage 3)."""
+    nothing: the memory walk ran out of steps or an event has no decoded shape."""
     if source.memory is None:
         return "koan-ref's walk of the memory an observer reaches ran out of steps"
-    if source.trace or target.trace:
-        return (
-            f"koan-ref's path shows {_count(source.trace, 'event')} and the"
-            f" target's {len(target.trace)}, and the harness judges no event yet"
-        )
+    for end in (source, target):
+        if not all(trace_events.act(a) for a in end.trace):
+            return "the trace contains a malformed or unknown event"
     return None
 
 
@@ -263,4 +265,6 @@ def refined(source: End, want, target: End, got, types) -> str | None:
     native end with `native_ends.refined`, through the same renaming; this
     one states the rule on two of koan-ref's ends. The harness can judge
     both ends (`unjudged`)."""
-    return Renaming(source, target).refined(want, got, types)
+    return trace_events.difference(source.trace, target.trace) or Renaming(
+        source, target
+    ).refined(want, got, types)

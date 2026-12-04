@@ -14,7 +14,7 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What a call step needs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12867644491067923467")
+:::moduleDocs (fingerprint := "5608266515236864947")
 :::
 
 :::readable Koan.HasPath.bind (pin := Koan.HasPath) (fingerprint := "8354061845829692564")
@@ -81,7 +81,7 @@ Four facts follow, one for each way the interpreter builds a computation:
   $`t^*`.
 :::
 
-:::readable Koan.Func.runOps_returns (fingerprint := "6818250919922923304")
+:::readable Koan.Func.runOps_returns (fingerprint := "4874594205743220416")
 *Theorem: a function returns values of its result types.* Run any list of
 ops in the context of a function $`f` and a module $`M`, from any
 environment and with any amount of fuel. Every return of that run returns

@@ -114,6 +114,7 @@ structure RunItems where
   func? : Name → Option Memory.AllocId := fun _ => none
   /-- Global symbols that the observer can name at return. -/
   exports : List Name := []
+  functionAt? : Memory.AllocId → Option Name := fun _ => none
 
 /-- The id of allocation `a` of numbered memory `n` after placement by
 `ρ`. Every preceding start whose number names the same run memory counts
@@ -224,6 +225,11 @@ def Func.startId? (gs : List Global) (fs : List (Func d)) (s : Name) : Option Me
   | some _ => some ((gs.filter (·.mem == 0)).length + i)
   | none => none
 
+/-- Resolve an allocation of memory zero to its function in this table.
+Globals occupy the prefix. Allocations made while running follow the functions. -/
+def Func.atId? (globals : Nat) (fs : List (Func d)) (id : Memory.AllocId) : Option Name :=
+  if id < globals then none else (fs[id - globals]?).map (·.name)
+
 /-- The items that a run of a function of the symbol table `t`, in a module
 whose data layout is `l`, gives each op: the first aggregate's layout of
 `t` with each symbol, placed, under the canonical layout, the allocation of
@@ -239,7 +245,8 @@ def RunItems.ofTable (l : DataLayout) (t : SymbolTable d) : RunItems :=
   { layout? := fun s => placed.lookup s,
     starts := t.globals.map (Global.start l addrOf) ++ t.funcs.map fun _ => funcStart,
     global? := globalId, func? := funcId,
-    exports := (t.globals.filter (·.linkage == .exported)).map (·.name) }
+    exports := (t.globals.filter (·.linkage == .exported)).map (·.name),
+    functionAt? := Func.atId? (t.globals.filter (·.mem == 0)).length t.funcs }
 
 /-- The items that a run of a function of a module's own table gives each
 op. -/
@@ -293,6 +300,23 @@ theorem RunItems.ofTable_func (l : DataLayout) (t : SymbolTable d) (s : Name) :
   rw [List.find?_eq_getElem?_findIdx]
   dsimp only
   split <;> rename_i h <;> simp [h]
+
+/-- Looking up the address supplied by `funcaddr` recovers the original
+symbol, including in tables with globals in several memories. -/
+theorem RunItems.ofTable_functionAt (l : DataLayout) (t : SymbolTable d) (s : Name)
+    {id : Memory.AllocId} (h : (RunItems.ofTable l t).func? s = some id) :
+    (RunItems.ofTable l t).functionAt? id = some s := by
+  change Func.startId? t.globals t.funcs s = some id at h
+  change Func.atId? _ t.funcs id = some s
+  unfold Func.startId? at h
+  dsimp only at h
+  split at h
+  next f hf =>
+    cases h
+    have hs := List.findIdx_of_getElem?_eq_some hf
+    simp only [beq_iff_eq] at hs
+    simp [Func.atId?, hf, hs]
+  next => cases h
 
 /-- The run gives two symbols different allocations. -/
 theorem RunItems.ofTable_func_ne (l : DataLayout) (t : SymbolTable d) {s s' : Name}

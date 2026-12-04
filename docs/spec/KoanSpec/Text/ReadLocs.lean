@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Reading the location table and the module: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10229251269873562929")
+:::moduleDocs (fingerprint := "18270292631985404907")
 :::
 
 :::readable Koan.Text.readNat Koan.Text.readLocRef (pin := Koan.Location.limit) (fingerprint := "18188587461062756688")
@@ -52,7 +52,7 @@ follows. The entries are kept in the order they are written; whether
 their references increase is checked by validation, not here.
 :::
 
-:::readable Koan.Text.readModule (pin := Koan.Text.readDialects) (fingerprint := "14725178609245142374")
+:::readable Koan.Text.readModule (pin := Koan.Text.readDialects) (fingerprint := "13452768679012667412")
 *Definition: reading a module.* A module is its dialect set, then its
 data layout, then its items, read at the top level, then its location table, which must start with the word `locs`,
 then the end of the text. Anything else after the items is an error,

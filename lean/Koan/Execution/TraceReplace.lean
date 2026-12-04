@@ -4,8 +4,8 @@ import Koan.Execution.TraceArgsFrom
 /-!
 # Returns, UB and calls of a replaced function
 
-A return from the initial state exposes the returned values and the memories
-and escaped allocations at the end. UB keeps the same marked trace. This
+A return from the initial state exposes the returned values, and the
+memories, escaped allocations and exported globals at the end. UB keeps the same marked trace. This
 transfers the finite observations of runs from a traced state to whole runs.
 
 When a module has unique symbols, replacing one body preserves every other
@@ -141,7 +141,7 @@ theorem Func.traceRuns_calls_ub_allowed
 
 /-! # Replacing a callee's body -/
 
-variable {agree : CallInputRel d (TraceState N (unitsOf lay))}
+variable {agree : TraceAgree d (TraceState N (unitsOf lay))}
 
 omit [TyPointers d.Ty] in
 /-- In a module whose symbols are unique, the module with `@g`'s new body

@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "The grammar’s syntax tree" =>
 
-:::moduleDocs (fingerprint := "17571569599672329772")
+:::moduleDocs (fingerprint := "8701612370318359586")
 :::
 
 :::readable Koan.Text.SDef (fingerprint := "202918211206796591")
@@ -60,19 +60,20 @@ depends on the dialect: the name and attributes of an op stay as written
 until decoding.
 :::
 
-:::readable Koan.Text.SItem Koan.Text.SBody (fingerprint := "4619840764427035034")
+:::readable Koan.Text.SItem Koan.Text.SBody (fingerprint := "309002983872039146")
 *Definition: an item, and its body, as written.* An item is read as the
-record below, and its body as blocks, or as a dialect set and items:
+record below. A body holds either blocks or an item list with its dialect
+set and optional module target.
 
 ```grammar Koan.Text.SItem
 \mathit{sitem}
-kind,kindPos,name,params,paramAttrs,variadic,results,resultAttrs,attrs,body,linkage \begin{array}{l} \{\mathsf{kind}~k, \\ \enspace \mathsf{kind\_pos}~p, \\ \enspace \mathsf{name}~s, \\ \enspace \mathsf{params}~\mathit{sdef}^*, \\ \enspace \mathsf{param\_attrs}~((a, q)^*)^*, \\ \enspace \mathsf{variadic}~q^?, \\ \enspace \mathsf{results}~(a, q)^*, \\ \enspace \mathsf{result\_attrs}~((a, q)^*)^*, \\ \enspace \mathsf{attrs}~(a, q)^*, \\ \enspace \mathsf{body}~\mathit{sbody}, \\ \enspace \mathsf{linkage}~\mathit{linkage}\,\} \end{array}
+kind,kindPos,name,params,paramAttrs,variadic,results,resultAttrs,attrs,body,modifier \begin{array}{l} \{\mathsf{kind}~k, \\ \enspace \mathsf{kind\_pos}~p, \\ \enspace \mathsf{name}~s, \\ \enspace \mathsf{params}~\mathit{sdef}^*, \\ \enspace \mathsf{param\_attrs}~((a, q)^*)^*, \\ \enspace \mathsf{variadic}~q^?, \\ \enspace \mathsf{results}~(a, q)^*, \\ \enspace \mathsf{result\_attrs}~((a, q)^*)^*, \\ \enspace \mathsf{attrs}~(a, q)^*, \\ \enspace \mathsf{body}~\mathit{sbody}, \\ \enspace \mathsf{modifier}~w^?\,\} \end{array}
 ```
 
 ```grammar Koan.Text.SBody
 \mathit{sbody}
 blocks \mathsf{blocks}~\mathit{sblock}^*
-items  \mathsf{items}~\mathit{name}^*~\mathit{sitem}^*
+items  \mathsf{items}~\mathit{name}^*~\mathit{sitem}^*~s^?
 ```
 
 An item keeps its kind $`k`, a word, with its position $`p`
@@ -84,14 +85,14 @@ attributes, each attribute $`a` with its position $`q`
 ($`\mathsf{param\_attrs}` and $`\mathsf{result\_attrs}` are
 `paramAttrs` and `resultAttrs` in the Lean). The attributes after the last
 result's type start its attributes: the grammar cannot tell them apart,
-and decoding says whose they are. Its body is its blocks, or the dialect set and the items that it
-holds; an empty body is no blocks. The linkage records `export` between a
-function’s kind and its symbol, and defaults to internal. A `func` with blocks and a `module` with
-a dialect set and items decode; the tree reads other kinds so that a later
+and decoding assigns them. An item body holds blocks or a dialect set, its items and
+its optional target. An empty body holds no blocks. The optional word before the symbol records
+`export` on a function or `nocallback` on an external declaration. A `func` with blocks and a `module` with
+a dialect set, a target or items decode; the tree reads other kinds so that a later
 kind needs no change to this step.
 :::
 
-:::readable Koan.Text.SModule (fingerprint := "1877453247093073559")
+:::readable Koan.Text.SModule (fingerprint := "3191694398994804593")
 *Definition: a module as written.* A module is read as its dialect set,
 the names it writes after the word `dialects`, then the entries of its data
 layout, each attribute it writes after the word `layout` with its position,
@@ -101,6 +102,8 @@ which has a fixed syntax and is read in full:
 
 ```grammar Koan.Text.SModule
 \mathit{smodule}
-dialects,layout,items,locs \begin{array}{l} \{\mathsf{dialects}~\mathit{name}^*, \\ \enspace \mathsf{layout}~(a, p)^*, \\ \enspace \mathsf{items}~\mathit{sitem}^*, \\ \enspace \mathsf{locs}~\mathit{table}\,\} \end{array}
+dialects,layout,items,locs,target \begin{array}{l} \{\mathsf{dialects}~\mathit{name}^*, \\ \enspace \mathsf{layout}~(a, p)^*, \\ \enspace \mathsf{items}~\mathit{sitem}^*, \\ \enspace \mathsf{locs}~\mathit{table}, \\ \enspace \mathsf{target}~s^?\,\} \end{array}
 ```
+The optional target comes from a quoted string after the dialect set. Each
+nested item body records its own target independently.
 :::

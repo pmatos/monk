@@ -15,7 +15,7 @@ The last column is what holds now: the ADR and every ADR that its
 | ADR | Area | Subject | Holds now |
 | --- | --- | --- | --- |
 | [ADR-2026-10-28-0724](2026-10-28-0724-file-size-budget.md) | [process](../decisions/process.md) | Authored text files are at most 20,000 bytes | this ADR |
-| [ADR-2026-10-28-0725](2026-10-28-0725-pr-only-conventional-commits.md) | [process](../decisions/process.md) | Every change reaches main as a squash-merged PR with a Conventional Commit title, up to date with main | this ADR |
+| [ADR-2026-10-28-0725](2026-10-28-0725-pr-only-conventional-commits.md) | [process](../decisions/process.md) | Every change reaches main as a squash-merged PR with a Conventional Commit title, through a Mergify queue | this ADR |
 | [ADR-2026-10-29-2005](2026-10-29-2005-cfg-effect-order.md) | [semantics](../decisions/semantics.md) | koan is a CFG, and effectful ops are ordered by their position in a block | this ADR |
 | [ADR-2026-10-29-2006](2026-10-29-2006-poison-and-freeze.md) | [semantics](../decisions/semantics.md) | Deferred UB is one poison value with `freeze`, and koan has no `undef` | this ADR |
 | [ADR-2026-10-29-2007](2026-10-29-2007-bitvector-integers.md) | [semantics](../decisions/semantics.md) | Integers are bitvectors `iN` within MLIR's limits, and signedness lives on ops | this ADR |

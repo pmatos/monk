@@ -61,16 +61,16 @@ theorem decodeFuncItem_eq : @decodeFuncItem = @Text.decodeFuncItem := by
 def decodeExternItem (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) : SBody → Except ParseError (Item d)
+    (attrs : List (Attr × TextPos)) (nocallback : Bool) : SBody → Except ParseError (Item d)
   | .blocks [] => do
     let ras ← externResultAttrs results resultAttrs attrs
     let f ← decodeFunc (d := d) name params results []
     pure (.extern ⟨f.name, f.params, f.results,
-      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome⟩)
+      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome, nocallback⟩)
   | _ => errorAt kindPos "an extern has an empty body"
 
 theorem decodeExternItem_eq : @decodeExternItem = @Text.decodeExternItem := by
-  funext d _ kindPos name params paramAttrs variadic results resultAttrs attrs body
+  funext d _ kindPos name params paramAttrs variadic results resultAttrs attrs nocallback body
   cases body with
   | blocks bs => cases bs <;> simp [decodeExternItem, Text.decodeExternItem, decodeFunc_eq]
   | items => rfl
@@ -95,7 +95,7 @@ inductive DFrame (d : Dialect) where
   | items (done : List (Item d)) (todo : List SItem)
   /-- The nested module with this symbol and dialect set, whose items are
   those above. -/
-  | module (name : Name) (dialects : List Name)
+  | module (name : Name) (dialects : List Name) (target : Option String)
 
 mutual
 /-- A measure of an item as written that each step of `decodeLoop` lowers. -/
@@ -105,7 +105,7 @@ def sitemWeight : SItem → Nat
 /-- A measure of an item's body. -/
 def sbodyWeight : SBody → Nat
   | .blocks _ => 0
-  | .items _ is => sitemsWeight is + 1
+  | .items _ is _ => sitemsWeight is + 1
 
 /-- A measure of items as written. -/
 def sitemsWeight : List SItem → Nat
@@ -128,16 +128,18 @@ pushes its items, and the frame of the module below them. Every call to
 itself is a tail call, so it takes no stack per level of nested modules. -/
 def decodeLoop : List (DFrame d) → Except ParseError (List (Item d))
   | .items done [] :: [] => .ok done.reverse
-  | .items done [] :: .module name ds :: .items done' todo :: fs =>
-    decodeLoop (.items (.module name ds done.reverse :: done') todo :: fs)
+  | .items done [] :: .module name ds target :: .items done' todo :: fs =>
+    decodeLoop (.items (.module name ds done.reverse target :: done') todo :: fs)
   | .items done (⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs,
-      body, linkage⟩ :: sis) :: fs =>
+      body, modifier⟩ :: sis) :: fs =>
     if kind = "func" then
-      match decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body linkage with
+      match decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+        (if modifier = some "export" then .exported else .internal) with
       | .ok i => decodeLoop (.items (i :: done) sis :: fs)
       | .error e => .error e
     else if kind = "extern" then
-      match decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+      match decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs
+        (modifier == some "nocallback") body
         with
       | .ok i => decodeLoop (.items (i :: done) sis :: fs)
       | .error e => .error e
@@ -151,7 +153,7 @@ def decodeLoop : List (DFrame d) → Except ParseError (List (Item d))
         match body with
         | .blocks [] => decodeLoop (.items (.module name [] [] :: done) sis :: fs)
         | .blocks (_ :: _) => errorAt kindPos "a module's body holds items, not blocks"
-        | .items ds is => decodeLoop (.items [] is :: .module name ds :: .items done sis :: fs)
+        | .items ds is target => decodeLoop (.items [] is :: .module name ds target :: .items done sis :: fs)
     else if kind = "aggregate" then
       match Text.decodeAggregate kindPos name params results attrs body with
       | .ok i => decodeLoop (.items (i :: done) sis :: fs)
@@ -177,9 +179,9 @@ decreasing_by
 on by the spec's decoder. -/
 def dFinish : List (Item d) → List (DFrame d) → Except ParseError (List (Item d))
   | is, [] => .ok is
-  | is, .module name ds :: .items done todo :: fs => do
+  | is, .module name ds target :: .items done todo :: fs => do
     let more ← Text.decodeItems todo
-    dFinish ((.module name ds is :: done).reverse ++ more) fs
+    dFinish ((.module name ds is target :: done).reverse ++ more) fs
   | _, _ => .ok []
 
 /-- What `decodeLoop` computes from the frames `fs`, by the spec's decoder. -/
@@ -199,20 +201,22 @@ theorem decodeItems_cons (si : SItem) (sis : List SItem) :
 theorem decodeItem_mk (kind : String) (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) (body : SBody) (linkage : Linkage) :
+    (attrs : List (Attr × TextPos)) (body : SBody) (modifier : Option String) :
     Text.decodeItem (d := d)
-        ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ =
+        ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ =
       if kind = "func" then
-        Text.decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body linkage
+        Text.decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+          (if modifier = some "export" then .exported else .internal)
       else if kind = "extern" then
-        Text.decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+        Text.decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs
+          (modifier == some "nocallback") body
       else plainHeader paramAttrs variadic resultAttrs >>= fun () =>
       if kind = "module" then do
         moduleHeader params results attrs
         match body with
         | .blocks [] => pure (.module name [] [])
         | .blocks (_ :: _) => errorAt kindPos "a module's body holds items, not blocks"
-        | .items ds is => do pure (.module name ds (← Text.decodeItems is))
+        | .items ds is target => do pure (.module name ds (← Text.decodeItems is) target)
       else if kind = "aggregate" then Text.decodeAggregate kindPos name params results attrs body
       else if kind = "global" then Text.decodeGlobal kindPos name params results attrs body
       else if isDialectWord kind then
@@ -238,7 +242,7 @@ theorem decodeLoop_eq (fs : List (DFrame d)) : decodeLoop fs = dRun fs := by
   | .items _ [] :: .items .. :: _, _, _, _ => rfl
   | .items _ [] :: .module .. :: [], _, _, _ => rfl
   | .items _ [] :: .module .. :: .module .. :: _, _, _, _ => rfl
-  | .items _ [] :: .module .. :: .items .. :: _, _, h, _ => exact (h _ _ _ _ _ _ rfl).elim
+  | .items _ [] :: .module .. :: .items .. :: _, _, h, _ => exact (h _ _ _ _ _ _ _ rfl).elim
   | .items _ (⟨_, _, _, _, _, _, _, _, _, _, _⟩ :: _) :: _, _, _, h =>
     exact (h _ _ _ _ _ _ _ _ _ _ _ _ _ _ rfl).elim
 
@@ -246,7 +250,7 @@ theorem decodeLoop_eq (fs : List (DFrame d)) : decodeLoop fs = dRun fs := by
 regions or of nested modules, and none per block or op. -/
 def decodeModule (m : SModule) : Except ParseError (Module d) := do
   pure ⟨m.dialects, ← m.layout.mapM Text.decodeMemLayout, ← decodeLoop [.items [] m.items],
-    m.locs⟩
+    m.locs, m.target⟩
 
 /-- `decodeModule` decodes as the spec's decoder does, errors included, so
 `koan-ref` runs it in place of `Text.decodeModule`. -/
