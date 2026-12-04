@@ -122,22 +122,25 @@ variable {R : Type}
 /-- Where a path stops before it has a world. An external call saves its
 caller and the arguments passed to the world, so a scripted execution can
 resume the exact instruction after the response. -/
-inductive Pause (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (ε σ R : Type) where
+inductive Pause (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (ε σ R : Type) (select : d.Op → Bool := fun _ => false) where
   | stopped (stop : Stop d ε σ R)
   | external (caller : Frame d) (args : List (DVal d)) (state : σ) (stack : List (Frame d))
+  | operation (n : Nat) (f : Func d) (env : Bindings d) (o : Operation d) (os : List (Operation d))
+      (args : HVector toType (sig o.op)) (state : σ) (stack : List (Frame d)) (selected : select o.op = true)
 
 /-- At a declaration a run with no world reaches the stand-in UB. -/
 def Pause.withoutWorld : Pause d ε σ R → Stop d ε σ R
   | .stopped stop => stop
   | .external .. => .leaf (.ub extCallUB)
+  | .operation _ _ _ _ _ _ _ _ h => nomatch h
 
 set_option wf.preprocess false in
 /-- The steps of a run from the state `c`, with the callers `st` waiting,
 up to the end of the path or its next choice, where a return of the values
 `vs` with the memories `S` at its end is seen as `fin vs S`. Its recursive
 calls are tail calls. -/
-def pause (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R) :
-    Cur d ε (Memories N unit) → List (Frame d) → Pause d ε (Memories N unit) R
+def pauseWith (select : d.Op → Bool) (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R) :
+    Cur d ε (Memories N unit) → List (Frame d) → Pause d ε (Memories N unit) R select
   | .ops 0 _ _ _ _, _ => .stopped (.leaf (.ok (.ok .fuelExhausted)))
   | .ops (_ + 1) _ _ [] _, _ => .stopped (.leaf (.ok (stuck "a block ends without a terminator")))
   | .ops (n + 1) f env (o :: os) S, st =>
@@ -148,13 +151,14 @@ def pause (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R)
     | .ok (args, env) =>
       if isTerminator o.op then
         if !os.isEmpty then .stopped (.leaf (.ok (stuck "an op follows the terminator of its block")))
-        else pause M fin (.ex n f env o args ((DialectDenote.exit (m := SM) o.op args).run S)) st
+        else pauseWith select M fin (.ex n f env o args ((DialectDenote.exit (m := SM) o.op args).run S)) st
       else match callee? o.op with
         | none =>
-          pause M fin (.den n f env o os ((DialectDenote.denote (m := SM) o.op args).run S)) st
-        | some (.fixed s) => pause M fin (.call n f env o os s args S) st
+          if h : select o.op then .operation n f env o os args S st h
+          else pauseWith select M fin (.den n f env o os ((DialectDenote.denote (m := SM) o.op args).run S)) st
+        | some (.fixed s) => pauseWith select M fin (.call n f env o os s args S) st
         | some .picked =>
-          pause M fin (.pk n f env o os args ((DialectDenote.pick (m := SM) o.op
+          pauseWith select M fin (.pk n f env o os args ((DialectDenote.pick (m := SM) o.op
             (M.callable (sig o.op).tail (returnTypes o.op)) args).run S)) st
   | .call n f env o os s (ts := ts) cargs S, st => match M.func? s with
     | none =>
@@ -163,11 +167,11 @@ def pause (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R)
     | some g => match Bindings.enter g cargs with
       | .error e => .stopped (.leaf (.ok (.error e)))
       | .ok (body, genv) =>
-        pause M fin (.ops n g genv body S.enter) (⟨n, f, env, o, os, s⟩ :: st)
+        pauseWith select M fin (.ops n g genv body S.enter) (⟨n, f, env, o, os, s⟩ :: st)
   | .pk n f env o os args t, st => match t with
     | .pure (s, S) => match n with
       | 0 => .stopped (.leaf (.ok (.ok .fuelExhausted)))
-      | n + 1 => pause M fin (.call n f env o os s args.tail S) st
+      | n + 1 => pauseWith select M fin (.call n f env o os s args.tail S) st
     | .ub r => .stopped (.leaf (.ub r))
     | .noOutcome e => .stopped (.leaf (.noOutcome e))
     | .choose w c k => .stopped (.choose w c fun b => (.pk n f env o os args (k b), st))
@@ -175,17 +179,17 @@ def pause (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R)
     | .pure (rs, S) =>
       match env.bindResults o.results rs
         "an op names a number of results other than it gives" with
-      | .ok env' => pause M fin (.ops n f env' os S) st
+      | .ok env' => pauseWith select M fin (.ops n f env' os S) st
       | .error e => .stopped (.leaf (.ok (.error e)))
     | .ub r => .stopped (.leaf (.ub r))
     | .noOutcome e => .stopped (.leaf (.noOutcome e))
     | .choose w c k => .stopped (.choose w c fun b => (.den n f env o os (k b), st))
   | .ex n f env o args t, st => match t with
     | .pure (.ret, S) =>
-      if sig o.op = f.results then pause M fin (.ret args.toDVals n S) st
+      if sig o.op = f.results then pauseWith select M fin (.ret args.toDVals n S) st
       else .stopped (.leaf (.ok (stuck "the function returns values of types other than its result types")))
     | .pure (.goto i, S) => match Bindings.jump f env o.succs i with
-      | .ok (b, env') => pause M fin (.ops n f env' b.body S) st
+      | .ok (b, env') => pauseWith select M fin (.ops n f env' b.body S) st
       | .error e => .stopped (.leaf (.ok (.error e)))
     | .ub r => .stopped (.leaf (.ub r))
     | .noOutcome e => .stopped (.leaf (.noOutcome e))
@@ -195,7 +199,7 @@ def pause (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R)
     if vs.map (·.1) = returnTypes fr.o.op then
       match fr.env.bind fr.o.results vs
         "an op names a number of results other than it gives" with
-      | .ok env' => pause M fin (.ops (min k fr.n) fr.f env' fr.os S.exit) st
+      | .ok env' => pauseWith select M fin (.ops (min k fr.n) fr.f env' fr.os S.exit) st
       | .error e => .stopped (.leaf (.ok (.error e)))
     else .stopped (.leaf (.ok (stuck s!"@{fr.s} returns values of types other than its call's result types")))
 termination_by c => c.rank
@@ -203,6 +207,12 @@ decreasing_by
   all_goals simp only [Cur.rank]
   all_goals omega
 
+
+/-- The ordinary machine stops at declarations and internal choices.
+It executes every ordinary operation with its installed memory rule. -/
+abbrev pause (M : Module d) (fin : List (DVal d) → Nat → Memories N unit → R) :
+    Cur d ε (Memories N unit) → List (Frame d) → Pause d ε (Memories N unit) R :=
+  pauseWith (fun _ => false) M fin
 
 /-- The state-and-choice machine in the world-free layer. -/
 def advance (M : Module d) (fin : List (DVal d) → Memories N unit → R)

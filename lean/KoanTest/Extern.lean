@@ -25,11 +25,25 @@ def externText (ps rs : String) : String := oneFunc ("extern @g(" ++ ps ++ ")" +
 #guard roundTrips (externText "%c: i8 sext, %n: i32" " -> i8 zext")
 #guard roundTrips (externText "%a: i16 zext, %b: f64, ..." " -> i32, i1 zext")
 #guard roundTrips (oneFunc "extern @\"a b\"(%x: i64) -> ptr {\n}\n")
+-- A marked declaration preserves its promise under the same printer and parser.
+#guard roundTrips (oneFunc "extern nocallback @g(%fmt: ptr, ...) -> i32 {\n}\n")
+#guard valid (oneFunc "extern nocallback @g(%fmt: ptr, ...) -> i32 {\n}\n")
+#guard roundTrips (oneFunc
+  "module @m() {\n  extern nocallback @\"a b\"(%x: i8 sext, ...) -> i8 zext {\n  }\n\n}\n")
 -- A nested module holds declarations of its own.
 #guard roundTrips (oneFunc "module @dev() {\n  extern @g(%x: i8 sext) -> i8 {\n  }\n\n}\n")
 -- A declaration beside a function.
 #guard roundTrips (oneFunc ("extern @puts(%s: ptr) -> i32 {\n}\n\n" ++
   "func @f() {\n^e:\n  ret @0\n}\n"))
+
+-- The marker belongs immediately before a single external symbol.
+#guard rejectedAt (oneFunc "extern nocallback nocallback @g() {\n}\n") 1 19 "the item's symbol"
+#guard rejectedAt (oneFunc "func nocallback @g() {\n}\n") 1 6 "the item's symbol"
+#guard rejectedAt (oneFunc "extern export @g() {\n}\n") 1 8 "the item's symbol"
+#guard checks (externText "%x: i8 nocallback" "")
+  ["the attributes of parameter %x are not ones its type allows"]
+#guard checks (externText "" " -> i8 nocallback")
+  ["the attributes of a result of the declaration are not ones its type allows"]
 
 -- Headers that do not decode.
 #guard rejectedAt (externText "" " zext") 1 13 "an extern with no results has no attributes"
