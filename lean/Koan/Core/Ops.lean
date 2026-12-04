@@ -7,7 +7,7 @@ import Koan.Syntax.Dialect
 /-!
 The core dialect's ops: constants, integer arithmetic, bitwise ops and
 shifts, comparison and selection, width changes, `freeze` and `poison`,
-branches and calls, the float constants, comparisons, arithmetic, bit
+branches, direct and indirect calls, the float constants, comparisons, arithmetic, bit
 casts, conversions from integers, conversions between formats and
 conversions to integers, pointer offsets, field addresses, the
 addresses of globals and of functions, stack allocation, loads and
@@ -29,7 +29,7 @@ These rules follow the poison semantics of ADR-2026-10-29-2006 and LLVM, as
 that ADR records them:
 
 * A poison operand gives a poison result, unless the op says otherwise. The
-  ops that say otherwise are `select`, `freeze`, the terminators and `call`;
+  ops that say otherwise are `select`, `freeze`, the terminators and calls;
   the execution chapter lists each op's poison class.
 * `poison` gives poison on every run: it is how a program writes a poison
   value.
@@ -413,6 +413,7 @@ inductive Op where
   | ret (ts : List Ty)
   | unreachable
   | call (f : String) (ts rs : List Ty)
+  | callIndirect (ts rs : List Ty)
   deriving Repr, DecidableEq
 
 end Koan.Core

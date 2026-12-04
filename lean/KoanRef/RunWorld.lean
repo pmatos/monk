@@ -1,4 +1,4 @@
-import Koan.Gpu.CallbackRun
+import Koan.Gpu.CallbackRules
 import KoanRef.CallbackMachineProof
 import KoanRef.CallbackReport
 
@@ -44,8 +44,8 @@ def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : 
     ⟨TraceState.init (gpuStart mod), script, []⟩
   have quiet : Machine.QuietRules (d := CoreGpu) (A := Gpu.ScriptActs) (N := Nat)
       (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) :=
-    ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have eq := Machine.scriptEntry_eq quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
+    ⟨fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+  have eq := Machine.scriptEntry_eq .none (fun _ h => nomatch h) quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
     (fun _ _ _ _ => rfl) f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = machineWorldEnd mod script.length <$> _
   rw [eq, Functor.map_map]
@@ -64,7 +64,7 @@ theorem worldTree_tracksUB [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W)
   rw [ChoiceTree.toSet_bind]
   rintro (⟨_, _, h⟩ | ⟨r, hr, h⟩)
   · cases h
-  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r hr
+  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r .none hr
 
 
 /-- Values at the world boundary retain their types, including the width
@@ -94,6 +94,10 @@ def worldEventJson [Gpu.WorkItem] : DialectTrace.Event CoreGpu → String
   | .inl (.call callee args seen) => jsonObject [("kind", jsonString "call"), ("callee", jsonString callee),
       ("args", jsonArray (args.map worldValueJson)),
       ("seen", jsonArray (seen.map fun us => jsonArray (us.map (jsonString ∘ worldUnitText))))]
+  | .inl (.volatileLoad mem loc ty) => jsonObject [("kind", jsonString "volatile-load"),
+      ("memory", toString mem), ("location", jsonString (valueText ⟨.ptr mem, loc⟩)), ("type", jsonString (tyText ty))]
+  | .inl (.volatileStore mem loc v) => jsonObject [("kind", jsonString "volatile-store"),
+      ("memory", toString mem), ("location", jsonString (valueText ⟨.ptr mem, loc⟩)), ("value", worldValueJson v)]
   | .inr impossible => impossible.elim
 
 /-- A final response retains every typed value and ordered memory action. -/
@@ -191,12 +195,23 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
   let initial : Machine.ScriptState Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry) :=
     ⟨TraceState.init (gpuStart mod), script, []⟩
   have quiet : Machine.QuietRules (d := CoreGpu) (A := Gpu.Callback.Phases) (N := Nat)
-      (W := Raw) (ε := Core.Op) (unit := unitsOf mod.layout.entry) := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+      (W := Raw) (ε := Core.Op) (unit := unitsOf mod.layout.entry) := ⟨fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
   have h := Machine.Callback.entry_eq quiet mod response (operation mod access) (operation_implements mod access)
     f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]
   rfl
+
+/-- Each interpreter path at a supplied callback script has its original
+trace, returned memory or exhausted prefix in the relational semantics at
+the same budget. Its acts consume the typed words of that script in order. -/
+theorem entry_admitted (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (words : List Raw)
+    {p : Gpu.WorldPath Gpu.Callback.Phases (Gpu.RunEnd mod)} (h : (entry mod access f args fuel words).toSet (.ok p)) :
+    p.Admitted (CallbackWorld.observedRuns mod.layout.entry id Gpu.memName mod.runItems
+      Gpu.Callback.surface access id mod f args fuel) ∧ p.Follows (reader.Fits Gpu.Callback.surface) words := by
+  rw [← entry_eq] at h
+  exact Gpu.Callback.admitted reader access mod f args fuel words h
 
 def valuesJson (values : List (DVal CoreGpu)) :=
   jsonArray (values.map fun v => worldValueJson (Gpu.coreVal v))

@@ -1,3 +1,4 @@
+import Koan.Core.AsmNoWorld
 import Koan.Prelude
 import Koan.Syntax.Dialect
 import Koan.Syntax.Location
@@ -77,6 +78,8 @@ import Koan.Core.FloatToInt
 import Koan.Core.Control
 import Koan.Core.Branch
 import Koan.Core.Call
+import Koan.Core.IndirectCallLaws
+import Koan.Core.IndirectCall
 import Koan.Core.Semantics
 import Koan.Core.ArithLaws
 import Koan.Core.WrapLaws
@@ -155,6 +158,7 @@ import Koan.Execution.MemoryModes
 import Koan.Execution.NaNModes
 import Koan.Core.Lawful
 import Koan.Core.MemRules
+import Koan.Core.IndirectCallMemory
 import Koan.Execution.MemoryAllocLaws
 import Koan.Execution.MemoryLoadLaws
 import Koan.Execution.MemoryStoreLaws
@@ -260,6 +264,7 @@ import Koan.Execution.MemoryEndModes
 import Koan.Core.Observe
 import Koan.Core.Event
 import Koan.Core.ExtCallRule
+import Koan.Core.VolatileLaws
 import Koan.Core.Trace
 import Koan.Memory.Model
 import Koan.Memory.Ordering
@@ -309,6 +314,9 @@ import Koan.Core.MemSetText
 import Koan.Core.MemSetTextLaws
 import Koan.Core.FloatOpTextLaws
 import Koan.Core.TextLaws
+import Koan.Core.TextAttrLaws
+import Koan.Core.IndirectCallTextLaws
+import Koan.Core.IndirectCallText
 import Koan.Text.Example
 import Koan.Text.Tokens
 import Koan.Text.LexNumbers
@@ -377,6 +385,27 @@ import Koan.Gpu.Modes
 import Koan.Gpu.TraceExtCall
 import Koan.Gpu.Trace
 import Koan.Gpu.EndModes
+import Koan.Core.AsmPrimitive
+import Koan.Core.AsmValueLaws
+import Koan.Core.AsmMemoryLaws
+import Koan.Core.AsmReadView
+import Koan.Core.AsmReadActions
+import Koan.Core.AsmReadLaws
+import Koan.Core.AsmProgress
+import Koan.Core.AsmScript
+import Koan.Core.AsmFinite
+import Koan.Core.AsmAccess
+import Koan.Core.AsmAccessRuns
+import Koan.Core.AsmRenaming
+import Koan.Core.AsmHandleRenaming
+import Koan.Core.AsmReadRenaming
+import Koan.Core.AsmCapabilities
+import Koan.Core.AsmFinishRenaming
+import Koan.Core.AsmAnswerRenaming
+import Koan.Core.AsmMatchRuns
 import Koan.Gpu.ScriptedSound
 import Koan.Execution.CallbackNesting
 import Koan.Gpu.CallbackRun
+import Koan.Execution.CallbackObservation
+import Koan.Core.CallbackRules
+import Koan.Gpu.CallbackRules

@@ -69,7 +69,7 @@ theorem readModuleC_ok_eof {s : σ} {m : SModule} (h : readModuleC s = .ok m) :
   rcases h0 : readDialectsC s with e | ⟨ns, s₀'⟩ <;> rw [h0] at h
   · cases h
   dsimp only at h
-  rcases h0' : readLayoutC s₀' with e | ⟨layout, s₀⟩ <;> rw [h0'] at h
+  rcases h0' : readLayoutC (readTargetC "module" s₀').2 with e | ⟨layout, s₀⟩ <;> rw [h0'] at h
   · cases h
   dsimp only at h
   rcases h1 : readItemsC s₀ with e | ⟨items, s₁⟩ <;> rw [h1] at h

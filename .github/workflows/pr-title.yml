@@ -12,6 +12,9 @@ permissions:
 jobs:
   pr-title:
     name: PR title
+    # Mergify's draft pull requests test a batch of queued pull requests,
+    # whose own titles were checked before they entered the queue.
+    if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Ops monotone in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16357389916596005134")
+:::moduleDocs (fingerprint := "6503295899622422664")
 :::
 
 :::readable Koan.TraceEnd.trace_mapActs Koan.TraceEnd.Allows.mapActs Koan.TraceRefinedBy.step_from Koan.TraceRefinedBy.step (fingerprint := "1805343599440981145")
@@ -28,7 +28,7 @@ $`\mathsf{tick}` and $`t`. A computation that refines another still does
 after the step.
 :::
 
-:::readable Koan.OpTraceMonotone.stepAt Koan.OpTracePickMonotone.stepAt Koan.Func.TraceOpsMonotone.stepAt (fingerprint := "18120300893812230213")
+:::readable Koan.OpTraceMonotone.stepAt Koan.OpTracePickMonotone.stepAt Koan.Func.TraceOpsMonotone.stepAt (fingerprint := "13470358517518955925")
 *Theorems: monotone in the traced layer of marked traces.* An op monotone
 by its dialect's rule in the traced layer, at $`\ell`, $`\rho` and $`L`, is
 monotone in the traced layer of marked traces, where it runs after a step.
@@ -70,7 +70,7 @@ by other rules, as the core does by its external calls, while each of its
 ops lifts its rule.
 :::
 
-:::readable Koan.OpTraceMonotone.ofLift Koan.OpTracePickMonotone.ofLift Koan.OpTraceMonotone.ofMem Koan.Func.TraceOpsMonotone.ofOpLift Koan.Func.TraceOpsMonotone.ofLift Koan.Func.TraceOpsMonotone.ofMem (fingerprint := "10178818551458571179")
+:::readable Koan.OpTraceMonotone.ofLift Koan.OpTracePickMonotone.ofLift Koan.OpTraceMonotone.ofMem Koan.Func.TraceOpsMonotone.ofOpLift Koan.Func.TraceOpsMonotone.ofLift Koan.Func.TraceOpsMonotone.ofMem (fingerprint := "16918598618317721085")
 *Monotonicity.* A monotone memory rule for an ordinary op or for picking a
 callee stays monotone when lifted. At an external call the dialect supplies
 its own monotonicity proof under the chosen agreement. Together these give

@@ -237,5 +237,18 @@ def test_a_dialect_that_claims_no_type_leaves_its_words_undecoded() raises:
     assert_true("toy.tok is not a type of toy" in why, why)
 
 
+def test_only_the_explicit_shape_picks_a_callee() raises:
+    var symbols: List[String] = ["f"]
+    var regions: List[String] = ["toy.region"]
+    var original = OpShape(False, 0, symbols.copy(), regions.copy())
+    var fixed = OpShape(False, 0, symbols.copy(), regions.copy(), False)
+    var picked = OpShape(False, 0, symbols.copy(), regions.copy(), True)
+    assert_true(original == fixed)
+    assert_true(picked.picks_callee)
+    assert_equal(picked.symbols, original.symbols)
+    assert_equal(picked.regions, original.regions)
+    assert_true(not OpShape().picks_callee)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

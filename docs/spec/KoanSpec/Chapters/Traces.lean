@@ -128,6 +128,15 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceSeen "What the world sees" KoanSpec.Execution.TraceSeen (level := 1)}
 
 {includeReadable "." Koan.Core.Event "The core's events" KoanSpec.Core.Event (level := 1)}
+{includeReadable "." Koan.Core.AsmBlock "The assembly block and its effect declaration" KoanSpec.Core.AsmBlock (level := 1)}
+
+{includeReadable "." Koan.Core.AsmRequest "What observable assembly shows" KoanSpec.Core.AsmRequest (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReply "Pointers in a keyed assembly answer" KoanSpec.Core.AsmReply (level := 1)}
+
+{includeReadable "." Koan.Core.AsmWorld "Assembly with a world" KoanSpec.Core.AsmWorld (level := 1)}
+
+{includeReadable "." Koan.Core.AsmNoWorld "Assembly without a supplied world" KoanSpec.Core.AsmNoWorld (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceEscape "What an external call lets escape" KoanSpec.Execution.TraceEscape (level := 1)}
 
@@ -137,6 +146,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.ExtCallRule "The core's traced external-call rule" KoanSpec.Core.ExtCallRule (level := 1)}
 
+{includeReadable "." Koan.Core.VolatileRule "Volatile memory access" KoanSpec.Core.VolatileRule (level := 1)}
+
+{includeReadable "." Koan.Core.VolatileLaws "Refinement of volatile accesses" KoanSpec.Core.VolatileLaws (level := 1)}
+
 {includeReadable "." Koan.Gpu.TraceExtCall "External calls of the core and GPU" KoanSpec.Gpu.TraceExtCall (level := 1)}
 
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
@@ -144,6 +157,42 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first external call" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}
+
+{includeReadable "." Koan.Core.AsmPrimitive "Typed assembly execution" KoanSpec.Core.AsmPrimitive (level := 1)}
+
+{includeReadable "." Koan.Core.AsmValueLaws "Assembly faults and poison results" KoanSpec.Core.AsmValueLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmMemoryLaws "Memory changes permitted by assembly" KoanSpec.Core.AsmMemoryLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadView "Assembly observations of unread memory" KoanSpec.Core.AsmReadView (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadActions "Replaying assembly memory actions" KoanSpec.Core.AsmReadActions (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadLaws "The read-set obligation for assembly" KoanSpec.Core.AsmReadLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmProgress "Returning assembly executions" KoanSpec.Core.AsmProgress (level := 1)}
+
+{includeReadable "." Koan.Core.AsmScript "Ordered and keyed assembly responses" KoanSpec.Core.AsmScript (level := 1)}
+
+{includeReadable "." Koan.Core.AsmFinite "Finite branching after choosing an assembly world" KoanSpec.Core.AsmFinite (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAccess "Assembly access agreement" KoanSpec.Core.AsmAccess (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAccessRuns "Fixed and possible worlds at matching accesses" KoanSpec.Core.AsmAccessRuns (level := 1)}
+
+{includeReadable "." Koan.Core.AsmRenaming "Renaming assembly requests and answers" KoanSpec.Core.AsmRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmHandleRenaming "Allocation identities behind assembly handles" KoanSpec.Core.AsmHandleRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadRenaming "Reading corresponding assembly replies" KoanSpec.Core.AsmReadRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmCapabilities "Matching writable and allocatable assembly views" KoanSpec.Core.AsmCapabilities (level := 1)}
+
+{includeReadable "." Koan.Core.AsmFinishRenaming "Return values and persistent escapes after assembly" KoanSpec.Core.AsmFinishRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAnswerRenaming "Replaying ordered and keyed assembly responses" KoanSpec.Core.AsmAnswerRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmMatchRuns "Assembly refinement under an allocation renaming" KoanSpec.Core.AsmMatchRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.ScriptTree "State and paths of a scripted world" KoanSpec.Execution.ScriptTree (level := 1)}
 
@@ -168,3 +217,17 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.CallbackSound "Scripted paths through callback bodies" KoanSpec.Execution.CallbackSound (level := 1)}
 
 {includeReadable "." Koan.Gpu.CallbackRun "Callback execution on the core and GPU" KoanSpec.Gpu.CallbackRun (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackRefine "World choices at refining callback boundaries" KoanSpec.Execution.CallbackRefine (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackRuns "Whole-program runs with callbacks" KoanSpec.Execution.CallbackRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackRecording "Open callbacks during execution" KoanSpec.Execution.CallbackRecording (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackObservation "Public prefixes of complete and diverging runs" KoanSpec.Execution.CallbackObservation (level := 1)}
+
+{includeReadable "." Koan.Core.CallbackRules "Callback choices in the core dialect" KoanSpec.Core.CallbackRules (level := 1)}
+
+{includeReadable "." Koan.Gpu.CallbackRules "Callback choices in combined core and GPU execution" KoanSpec.Gpu.CallbackRules (level := 1)}

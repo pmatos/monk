@@ -111,6 +111,13 @@ class Tests(unittest.TestCase):
     def test_a_module_without_functions(self):
         self.assertEqual(read("locs {\n}\n"), {})
 
+    def test_module_targets_leave_the_function_paths_intact(self):
+        text = (
+            'target "host"\nmodule @device() {\n target "device"\n'
+            "func @f() {\n^e:\n  ret @0\n}\n}\nlocs { @0 = unknown }\n"
+        )
+        self.assertEqual(list(read(text)), ["@device::@f"])
+
     def test_nested_modules_hold_their_own_functions(self):
         text = (
             "dialects toy\n\n"

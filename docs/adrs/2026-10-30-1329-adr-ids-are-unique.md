@@ -18,9 +18,9 @@ Tier: direction; area: process
   of `docs/adrs/removed/` holds. It cannot tell which ADR is newer, so it
   accepts either form; review keeps the seconds form for a taken minute.
 - CI runs the hook in the `static` job, on each pull request's merge with
-  `main`. A pull request merges only when it is up to date with `main`
-  (ADR-2026-10-28-0725), so the second of two clashing pull requests falls
-  behind, updates, and fails `adr-ids` before it merges.
+  `main`. Every pull request merges through the Mergify queue, which tests it
+  together with the latest `main` (ADR-2026-10-28-0725). So two clashing pull
+  requests fail `adr-ids` in the queue before the second one merges.
 - A minute-form id is a prefix of a seconds-form id of the same minute, so a
   search for a citation stops at the end of the digits.
 

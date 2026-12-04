@@ -78,7 +78,7 @@ back by the theorems above, and its parameters' attributes, held in the
 short form, and whether it ends in `...` read back as $`f` holds them.
 :::
 
-:::readable Koan.Extern.decodeItem_eq (pin := Koan.Text.decodeExternItem) (pin := Koan.Extern.tree) (fingerprint := "3603368074064745")
+:::readable Koan.Extern.decodeItem_eq (pin := Koan.Text.decodeExternItem) (pin := Koan.Extern.tree) (fingerprint := "7460262627963045203")
 *Theorem: an external declaration decodes back.* For every dialect with
 signatures, validation rules and a lawful text, and every external
 declaration $`e` whose header, the function with no blocks that it writes,

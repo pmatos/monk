@@ -138,7 +138,7 @@ def memDenoteFast? (L : RunItems) (op : Core.Op) :
 /-- `Core.memTreeDenote`, with `memSet`'s rule by `memSetFast`. -/
 @[instance_reducible] def memTreeFast (L : RunItems) : DialectDenote CoreDialect TM :=
   denoteWith (memDenoteFast? lay ρ L) (fun op => op.memExit? lay ρ)
-    fun op _ => ChoiceTree.noOutcome op
+    (fun op _ => ChoiceTree.noOutcome op) L
 
 @[csimp] theorem memTreeDenote_eq_memTreeFast : @Core.memTreeDenote = @memTreeFast := by
   funext N _ lay ρ L

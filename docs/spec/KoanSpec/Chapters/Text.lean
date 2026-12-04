@@ -79,6 +79,12 @@ its own so that `KoanSpec.lean` keeps within the file-size budget
 
 {includeReadable "." Koan.Core.TextLaws "The core dialect's text is lawful" KoanSpec.Core.TextLaws (level := 1)}
 
+{includeReadable "." Koan.Core.TextAttrLaws "Core attribute decoding laws" KoanSpec.Core.TextAttrLaws (level := 1)}
+
+{includeReadable "." Koan.Core.IndirectCallTextLaws "Indirect call signatures read back" KoanSpec.Core.IndirectCallTextLaws (level := 1)}
+
+{includeReadable "." Koan.Core.IndirectCallText "The syntax of indirect calls" KoanSpec.Core.IndirectCallText (level := 1)}
+
 {includeReadable "." Koan.Core.FloatTextLaws "Float constants read back" KoanSpec.Core.FloatTextLaws (level := 1)}
 
 {includeReadable "." Koan.Text.Lex "The parser" KoanSpec.Text.Lex (level := 1)}
@@ -130,6 +136,8 @@ its own so that `KoanSpec.lean` keeps within the file-size budget
 {includeReadable "." Koan.Text.ReadFunc "A function read back" KoanSpec.Text.ReadFunc (level := 1)}
 
 {includeReadable "." Koan.Text.ReadTable "The location table read back" KoanSpec.Text.ReadTable (level := 1)}
+
+{includeReadable "." Koan.Text.ReadHeaders "Reading the module headers" KoanSpec.Text.ReadHeaders (level := 1)}
 
 {includeReadable "." Koan.Text.ReadModule "The module read back" KoanSpec.Text.ReadModule (level := 1)}
 

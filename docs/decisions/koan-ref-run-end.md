@@ -18,15 +18,17 @@ once, for the module or the world. Without `--world`, `koan-ref run` prints
 what it printed before, byte for byte: M0's outputs, and every output of the
 corpus, the harness and `check-koan-ref-run.sh`, are unchanged.
 
-With `--world`, every mode walks the same bounded scripted tree
-(`Gpu.worldTree`). Each branch consumes an answer when it reaches an external
+With `--world`, every mode walks the same bounded scripted tree of the
+callback world (`Gpu.Callback.worldTree`), also when the script holds no
+`callback` line. Each branch consumes a response when it reaches an external
 declaration. Internal calls, ordinary operations and choices continue with the
-current memories and remaining answers. `KoanRef.worldTree_eq` proves that the
-call-frame machine computes precisely this tree. `Gpu.worldTree_admitted` proves
-that every reported return, undefined behaviour, stuck instruction or fuel limit
-has the same result and visible acts in the spec’s traced run at that fuel, and
-that every supplied answer matches its act. `KoanRef.worldTree_tracksUB` proves
-that every program fault goes through this tracked path.
+current memories and remaining responses. `KoanRef.CallbackCalls.entry_eq`
+proves that the call-frame machine computes precisely this tree.
+`KoanRef.CallbackCalls.entry_admitted` proves that every reported return,
+undefined behaviour, stuck instruction or fuel limit has the same result and
+visible acts in the spec’s traced run at that fuel.
+`KoanRef.Machine.Callback.entry_tracksUB` proves that every program fault goes
+through this tracked path.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the
@@ -140,7 +142,8 @@ With answers only, this is following the script (`TOutcome.Follows`,
 `TOutcome.follows_iff`, `lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
 argument error, as a choice sequence that does not fit is: `koan-ref: @f:
 the world's script does not fit the run: ...` on standard error, nothing on
-standard output, and exit status 2. Every path explored by a mode must consume exactly its answers.
+standard output, and exit status 2. Every path explored by a mode must consume exactly its responses. A path that
+runs out of fuel or reaches UB with responses left is reported as this misfit.
 
 The call reads the answer at its exact result types. An integer or float uses
 its ordinary CLI spelling. At pointer type, `poison`, `ptr(none, O)` and
@@ -187,8 +190,10 @@ by the actions on this request. #51 still tracks the theorem that replacing
 a callee's body preserves the runs that call back into it, at every budget.
 
 For example, the following script passes the callback a newly allocated
-byte containing `0x7f`, answers a declaration inside its body with 9,
-and finishes the enclosing call with 37.
+byte containing `0x7f`. The new allocation takes the next free handle, 0
+here, because the declaration takes no pointer and nothing escaped before.
+The script then answers a declaration inside the callback's body with 9 and
+finishes the enclosing call with 37.
 
 ```text
 callback @"read again" ptr(0, 0)
@@ -197,3 +202,9 @@ store 0 0 0x7f
 answer 9
 answer 37
 ```
+
+`KoanRef.CallbackCalls.entry_admitted` connects the executable callback
+tree to the relational function observation at the same fuel. A returned
+end retains its values and reachable memory. Undefined behavior and
+exhaustion retain the nested trace actually reached. Each recorded phase
+consumes the corresponding word of the supplied script.

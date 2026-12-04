@@ -40,6 +40,7 @@ example (agree : CallInputRel OutDialect (TraceState Unit (unitsOf lay))) (s : T
     ⟨trivial, trivial⟩ (TraceState.isRefinedBy_refl s) ?_
   refine ⟨fun c c' => c.s.escaped = c'.s.escaped, ?_, fun _ _ _ _ _ => rfl⟩
   constructor
+  · intros; trivial
   · exact fun _ _ ⟨c, t, F, hn, hm, ht⟩ => ⟨c, t, F, hn, hm, ht, hm.s.2⟩
   · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, s₁, hc, hr, ht, hs⟩ =>
       ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ => hs.2, fun _ => trivial⟩

@@ -7,7 +7,9 @@ Tier: direction; area: semantics
 
 - **Shape.** An op tagged with its target, holding a template, constraints,
   operands, results, clobbers and an explicit effect set
-  (ADR-2026-11-09-1541). A module for another target rejects it.
+  (ADR-2026-11-09-1541). Each module containing inline assembly declares its
+  target in the file. Each block must match its enclosing module's declaration.
+  A nested device module can declare a different target from its host.
 - **The effect set decides.** With observable, running the block is an event
   of the trace (ADR-2026-11-09-1540), as GCC's `asm volatile` is. Without it,
   the block adds no event, as GCC's plain `asm`, and passes may delete, merge
@@ -16,6 +18,15 @@ Tier: direction; area: semantics
   its effects allow: an observable block in trace order, and one without
   observable by the block, its operands and the contents of the memories it
   declares it reads. `koan-ref` takes the answer from the test's script.
+- **Without a world.** The set and memory interpreters represent the possible
+  answers for both forms. Each answer obeys the declared effects. Repeated
+  executions of an unobservable block with the same operands and read contents
+  receive the same answer within a run. The human ruled this on 2026-12-03 on #52.
+- **Refinement.** Across a reachable block, memory refinement requires
+  matching accesses: operands, read contents, live allocations and
+  capabilities under the run's renaming, with one keyed answer per key for
+  the run. Code that cannot reach assembly keeps unconditional refinement.
+  The human ruled this on 2026-12-03 on #52.
 - **In M1:** the spec, the parser, printer and verifier on both sides, and
   `koan-ref`. Until M4 the naive backend rejects inline assembly with a
   diagnostic.
@@ -23,6 +34,8 @@ Tier: direction; area: semantics
 [semantics-m1-design.md](../decisions/semantics-m1-design.md) states each
 rule. The human ruled this on 2026-11-09, on pmatos/funk#220, and on 2026-11-11 on pmatos/funk#251
 (the effect set decides) and on pmatos/funk#299 (the answer depends on the memory read).
+The human ruled on 2026-12-03 in [#52](https://github.com/pmatos/monk/issues/52#issuecomment-7379257036)
+that the enclosing module declares the target.
 
 ## Why
 
@@ -34,6 +47,13 @@ a block that reads changing memory out of a loop.
 
 ## Rejected alternatives
 
+- **Unconditional refinement across a block.** A block given poison where
+  the source gave a pointer could write a byte the source cannot reach.
+- **Let the caller supply the target.** The same file could pass one validator
+  and fail the other depending on which target each caller selected.
+- **Stand-in UB without a world.** An assembly block can have defined answers
+  in this interpretation, including distinct results for the same observable
+  block at different occurrences.
 - **The backend emits it in M1.** GCC constraint handling would join the IR
   milestone.
 - **A reserved hook only, shaped in M4.** The format would not be settled when

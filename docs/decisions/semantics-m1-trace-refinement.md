@@ -95,7 +95,11 @@ semantics-m1-trace.md.
 - **The obligation of an op with events.** An op is monotone in the traced
   layer (`OpTraceMonotone`): from operands and a traced state that refine
   others, each way it may end is allowed by a way it may end on those
-  others. One traced state refines another when its memories refine the
+  others. For nonterminators running their own rules, the guard compares
+  the operands and states of its selected pair by an operation-specific
+  agreement. This separates the handle a volatile store can grant for the
+  stored value from the location it accesses. The existing external-call
+  agreement still compares escaped call arguments in order. One traced state refines another when its memories refine the
   other's and the same allocations escaped, in the same order, so the
   world names each by the same handle. A result allows a result that
   refines it, after acts that refine its own one by one, with a traced
@@ -191,3 +195,13 @@ semantics-m1-trace.md.
   ruling of 2026-11-21 and 2026-11-22 on #51 (Q3–Q6). Rejected: a
   hypothesis over memory runs alone, which cannot observe the callee's
   interactions with the world.
+
+
+For ordinary execution with callbacks, `CallbackWorld.observedRuns` marks
+the initial external call once. A callback return continues that call and
+records the next world response at the current position. Erasing marks
+gives the same ordered phases. At each budget the core and combined GPU
+rules have finitely many exhausted traces for a fixed answer stream.
+Every finite prefix of a return, UB, silent divergence or reactive
+divergence has a nested public projection that expands to exactly those
+phases (`CallbackWorld.observed_projects`).
