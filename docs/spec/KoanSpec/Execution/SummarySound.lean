@@ -24,7 +24,7 @@ the ops of one of its blocks, with its parameters bound to its arguments.
 An op that is not a terminator and names the callee $`c` calls $`c`.
 :::
 
-:::readable Koan.Func.memCall_ub Koan.Func.memCall_ret Koan.Module.memOps_notUB Koan.Module.memOps_clean (pin := Koan.NoUB) (pin := Koan.Func.memOps) (fingerprint := "2078097294393584171")
+:::readable Koan.Func.memCall_ub Koan.Func.memCall_ret Koan.Module.memOps_notUB Koan.Module.memOps_clean (pin := Koan.NoUB) (pin := Koan.Func.memOps) (fingerprint := "2941423869218047305")
 *Theorems: the ops of a function leave out what its summary leaves out,
 with memory.* A run in a call's frame hits UB only where its ops, run from
 the memories with a frame entered, hit UB, and returns what they return,
@@ -53,7 +53,7 @@ callee's run, recursion included. For poison, the run keeps its
 environment clean.
 :::
 
-:::readable Koan.Module.summary_neverUB Koan.Module.summary_noPoison (pin := Koan.LawfulDialectEffects) (pin := Koan.Func.memRuns) (fingerprint := "7596523237568874520")
+:::readable Koan.Module.summary_neverUB Koan.Module.summary_noPoison (pin := Koan.LawfulDialectEffects) (pin := Koan.Func.memRuns) (fingerprint := "13220163863816316003")
 *Theorems: function summaries are sound.* Let the dialect be lawful in
 its effects, every function of the module $`M` valid, and $`s` name the
 function $`f` of $`M`. Wherever a run names the dialect's memories, with
@@ -73,7 +73,7 @@ touches memory is covered too. A pass may rely on a summary as it relies
 on an op's effects (ADR-2026-11-09-1541).
 :::
 
-:::readable Koan.Module.summary_neverUB_from Koan.Module.summary_noPoison_from (pin := Koan.Func.memRunsFrom) (fingerprint := "14218315370169152968")
+:::readable Koan.Module.summary_neverUB_from Koan.Module.summary_noPoison_from (pin := Koan.Func.memRunsFrom) (fingerprint := "13005345081733925067")
 *Theorems: function summaries are sound from given memories.* Under the
 hypotheses of the previous theorems, the same holds of the
 {ref "The-koan-specification--Memory--Runs-from-given-memories"}[runs of $`f` from given memories],

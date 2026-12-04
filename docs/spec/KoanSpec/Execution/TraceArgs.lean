@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs: returns, UB and each budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16934799459015634194")
+:::moduleDocs (fingerprint := "7256565367291587310")
 :::
 
 :::readable Koan.Result.Finished Koan.Result.finishEnd Koan.TraceEnd.Allows.finishEnd (fingerprint := "16541655448046755445")
@@ -27,7 +27,7 @@ first's, or both run out of fuel.
 *Theorem.* Finishing keeps one way of ending allowing another in step.
 :::
 
-:::readable Koan.Func.traceRun_iff Koan.Func.traceRun_allowed (fingerprint := "8349071620382084078")
+:::readable Koan.Func.traceRun_iff Koan.Func.traceRun_allowed (fingerprint := "2497007976118866750")
 *Theorem: the traced run of a function.* A path of the traced run of $`f`
 on $`\vec{v}` that is not stuck finishes a path of its entry block's ops,
 run in its frame.
@@ -42,7 +42,7 @@ run of $`f` on $`\vec{v}'` from $`s'` that is not stuck is allowed by a
 path of its run on $`\vec{v}` from $`s` at the same budget.
 :::
 
-:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "14787866938148892455")
+:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "5763188306280741675")
 *Theorems: a refined prefix, place by place.* A refined prefix of $`l'` is
 refined, at each of its places, by the element of $`l'` there; and a list
 so refined at each of its places is a refined prefix of $`l'`.

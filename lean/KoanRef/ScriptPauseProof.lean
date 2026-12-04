@@ -16,102 +16,138 @@ structure QuietRules : Prop where
   exit : ∀ o args, sd.exit o args = Script.liftMem (md.exit o args)
   pick : ∀ o good args, sd.pick o good args = Script.liftMem (md.pick o good args)
 
-/-- At a suspension the mathematical run yields its leaf, chooses a branch,
-or hands the external call to the installed scripted semantics. -/
-def Pause.scriptSem (M : Module d) (world : WorldCursor A N W) :
-    Pause d ε (Memories N unit) (List (DVal d) × Memories N unit) → ScriptTree d A N W ε unit
+namespace Callback
+
+variable [interaction : CallInteraction d (ScriptMonad A N W ε unit)] {R : Type}
+
+/-- Observe a pause relative to its enclosing continuation. The caller
+supplies the terminal result and the transfer at a declaration. -/
+def pauseAt (M : Module d) (bottom : Bottom d A N W ε unit) (world : WorldCursor A N W)
+    (returned : R → ScriptTree d A N W ε unit)
+    (external : Frame d → List (DVal d) → Memories N unit → List (Frame d) → ScriptTree d A N W ε unit) :
+    Pause d ε (Memories N unit) R → ScriptTree d A N W ε unit
   | .stopped (.leaf (.ub r)) => .pure (.error (.ub r), world)
   | .stopped (.leaf (.noOutcome e)) => .noOutcome e
-  | .stopped (.leaf (.ok r)) => .pure (.ok r, world)
-  | .stopped (.choose w kd k) => .choose w kd fun b => (k b).1.scriptSem M world (k b).2
-  | .external fr args S st => scriptAt
-      (ExceptT.lift (DialectExtCall.extCall fr.s args (returnTypes fr.o.op)) >>=
-        afterExt M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s) (world.atMem S) (scriptKont M st)
+  | .stopped (.leaf (.ok (.error e))) => .pure (.ok (.error e), world)
+  | .stopped (.leaf (.ok (.ok .fuelExhausted))) => fuelLeaf world
+  | .stopped (.leaf (.ok (.ok (.ret r)))) => returned r
+  | .stopped (.choose w kd next) => .choose w kd fun b => controlSem M bottom world (next b).2 (next b).1
+  | .external fr args mem st => external fr args mem st
 
+omit [DialectExtCall d (ScriptMonad A N W ε unit)] in
 set_option maxHeartbeats 1200000 in
-/-- Taking the machine's ordinary steps up to the next event or choice
-preserves the scripted tree, including the caller held at each boundary. -/
-theorem pause_scriptSem (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit))
-    (M : Module d) (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :
-    (pause M (fun vs _ S => (vs, S)) c st).scriptSem M world = c.scriptSem M world st := by
-  fun_induction pause M (fun vs _ S => (vs, S)) c st with
+/-- Ordinary instructions, choices, calls and returns preserve the mathematical
+continuation, for either a program return or the return to a suspended callback. -/
+theorem pauseAt_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit))
+    (M : Module d) (bottom : Bottom d A N W ε unit) (h : bottom.exhausts)
+    (world : WorldCursor A N W) (fin : List (DVal d) → Nat → Memories N unit → R)
+    (returned : R → ScriptTree d A N W ε unit)
+    (extRule : Frame d → List (DVal d) → Memories N unit → List (Frame d) → ScriptTree d A N W ε unit)
+    (ret : ∀ vs k mem, returned (fin vs k mem) = bottom (.ret (vs,k)) (world.atMem mem))
+    (ext : ∀ n f env o os name {ts} (args : HVector toType ts) mem st,
+      M.func? name = none → M.declares name ts (returnTypes o.op) = true →
+      extRule ⟨n,f,env,o,os,name⟩ args.toDVals mem st =
+        scriptAt (callAt M n f env.toEnv o os name args) (world.atMem mem) (kont M bottom st))
+    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) :
+    pauseAt M bottom world returned extRule (pause M fin c st) = controlSem M bottom world st c := by
+  fun_induction pause M fin c st with
   | case1 f env os S st =>
-    simp only [Cur.scriptSem, runOps_zero]; exact (scriptKont_fuel (ε := ε) M st (world.atMem S)).symm
-  | case2 n f env S st => simp only [Cur.scriptSem, runOps_nil]; rfl
-  | case3 _ _ _ _ _ _ _ h => simp only [Cur.scriptSem, runOps_region h]; rfl
+    simp only [controlSem, runOps_zero]; exact (kont_fuel h M st (world.atMem S)).symm
+  | case2 n f env S st => simp only [controlSem, runOps_nil]; rfl
+  | case3 _ _ _ _ _ _ _ h => simp only [controlSem, runOps_region h]; rfl
   | case4 _ _ _ _ _ _ _ h e ha =>
-    simp only [Cur.scriptSem, runOps_operands (Bool.of_not_eq_true h) (args_error ha)]; rfl
+    simp only [controlSem, runOps_operands (Bool.of_not_eq_true h) (args_error ha)]; rfl
   | case5 _ _ _ _ _ _ _ h args env' ha hT hos =>
-    simp only [Cur.scriptSem, runOps_follows (Bool.of_not_eq_true h) (args_ok ha).1 hT hos]; rfl
+    simp only [controlSem, runOps_follows (Bool.of_not_eq_true h) (args_ok ha).1 hT hos]; rfl
   | case6 n f env o os S st h args env' ha hT hos ih =>
     rw [ih]
-    simp only [Cur.scriptSem, runOps_exit (Bool.of_not_eq_true h) (args_ok ha).1 hT
+    simp only [controlSem, runOps_exit (Bool.of_not_eq_true h) (args_ok ha).1 hT
       (Bool.of_not_eq_true hos), quiet.exit, scriptAt_bind, scriptAt_liftMem]
     congr 1; funext x s
     rw [afterExit_congr (runOps_congr n) f (args_ok ha).2]
   | case7 n f env o os S st h args env' ha hT hc ih =>
     rw [ih]
-    simp only [Cur.scriptSem, runOps_denote (Bool.of_not_eq_true h) (args_ok ha).1
+    simp only [controlSem, runOps_denote (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, quiet.denote, scriptAt_bind, scriptAt_liftMem]
     congr 1; funext x s
     rw [afterDenote_congr (runOps_congr n) f (args_ok ha).2]
   | case8 n f env o os S st h args env' ha hT s hc ih =>
     rw [ih]
-    simp only [Cur.scriptSem, runOps_fixed (Bool.of_not_eq_true h) (args_ok ha).1
+    simp only [controlSem, runOps_fixed (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, callAt_congr (fun j _ => runOps_congr j) f (args_ok ha).2]
   | case9 n f env o os S st h args env' ha hT hc ih =>
     rw [ih]
-    simp only [Cur.scriptSem, runOps_pick (Bool.of_not_eq_true h) (args_ok ha).1
+    simp only [controlSem, runOps_pick (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, quiet.pick, scriptAt_bind, scriptAt_liftMem]
     congr 1; funext x s
     rw [afterPick_congr (fun j _ => runOps_congr j) f (args_ok ha).2]
-  | case10 _ _ _ _ _ _ _ _ _ _ hg hd => simp only [Cur.scriptSem, Pause.scriptSem, callAt_ext hg hd]
+  | case10 n f env o os s ts args S st hg hd => exact ext n f env o os s args S st hg hd
   | case11 _ _ _ _ _ _ _ _ _ _ hg hd =>
-    simp only [Cur.scriptSem, callAt_noFunc hg (Bool.of_not_eq_true hd)]; rfl
+    simp only [controlSem, callAt_noFunc hg (Bool.of_not_eq_true hd)]; rfl
   | case12 n f env o os s ts args S st g hg e he =>
     have hf := enter_fits g args
     rw [he] at hf
-    simp only [Cur.scriptSem, callAt_enter hg hf.error]; rfl
+    simp only [controlSem, callAt_enter hg hf.error]; rfl
   | case13 n f env o os s ts args S st g hg body genv he ih =>
     rw [ih]
     have hf := enter_fits g args
     rw [he] at hf
     obtain ⟨G, hG, hag⟩ := hf.ok
-    simp only [Cur.scriptSem, callAt_call hg hG, scriptAt_bind, scriptAt_frame,
+    simp only [controlSem, callAt_call hg hG, scriptAt_bind, scriptAt_frame,
       runOps_congr n g _ _ body (same_toEnv hag)]
     rfl
-  | case14 f env o os args st s S => exact (scriptKont_fuel (ε := ε) M st (world.atMem S)).symm
+  | case14 f env o os args st s S => exact (kont_fuel h M st (world.atMem S)).symm
   | case15 _ _ _ _ _ _ _ _ _ ih => rw [ih]; rfl
-  | case16 | case17 | case18 | case21 | case22 | case23 | case28 | case29 | case30 | case31 => rfl
+  | case31 => exact ret ..
+  | case16 | case17 | case18 | case21 | case22 | case23 | case28 | case29 | case30 => rfl
   | case19 n f env o os st rs S env' hb ih =>
     rw [ih]
     obtain ⟨hE, hag⟩ := bindResults_ok (agrees_toEnv env) hb
-    simp only [Cur.scriptSem, quietAt, afterDenote, hE, liftExcept_ok_bind,
+    simp only [controlSem, quietAt, afterDenote, hE, liftExcept_ok_bind,
       runOps_congr n f _ _ os (same_toEnv hag)]
   | case20 _ _ _ _ _ _ _ _ e hb =>
-    simp only [Cur.scriptSem, quietAt, afterDenote, bindResults_error hb, liftExcept_error_bind]; rfl
+    simp only [controlSem, quietAt, afterDenote, bindResults_error hb, liftExcept_error_bind]; rfl
   | case24 _ _ _ _ _ _ _ h ih =>
-    rw [ih]; simp only [Cur.scriptSem, quietAt, afterExit, ite_eq_left h]; rfl
-  | case25 _ _ _ _ _ _ _ h => simp only [Cur.scriptSem, quietAt, afterExit, ite_eq_right h]; rfl
+    rw [ih]; simp only [controlSem, quietAt, afterExit, ite_eq_left h]; rfl
+  | case25 _ _ _ _ _ _ _ h => simp only [controlSem, quietAt, afterExit, ite_eq_right h]; rfl
   | case26 n f env o args st i S b env' hj ih =>
     rw [ih]
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
     obtain ⟨E, hE, hag⟩ := hf.ok
-    simp only [Cur.scriptSem, quietAt, afterExit, hE, liftExcept_ok_bind,
+    simp only [controlSem, quietAt, afterExit, hE, liftExcept_ok_bind,
       runOps_congr n f _ _ b.body (same_toEnv hag)]
   | case27 n f env o args st i S e hj =>
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
-    simp only [Cur.scriptSem, quietAt, afterExit, hf.error, liftExcept_error_bind]; rfl
+    simp only [controlSem, quietAt, afterExit, hf.error, liftExcept_error_bind]; rfl
   | case32 vs k S fr st h env' hb ih =>
     rw [ih]
     obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
-    simp only [Cur.scriptSem, scriptKont, afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
+    simp only [controlSem, kont, afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
       runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
     rfl
   | case33 vs k S fr st h e hb =>
-    simp only [Cur.scriptSem, scriptKont, afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]; rfl
-  | case34 vs k S fr st h => simp only [Cur.scriptSem, scriptKont, afterCall, ite_eq_right h]; rfl
+    simp only [controlSem, kont, afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]; rfl
+  | case34 vs k S fr st h => simp only [controlSem, kont, afterCall, ite_eq_right h]; rfl
+
+end Callback
+
+/-- A stopped program returns directly to its observer. An external call
+saves its caller while the installed scripted semantics answers. -/
+def Pause.scriptSem (M : Module d) (world : WorldCursor A N W) :=
+  Callback.pauseAt M (rootBottom (ε := ε) (unit := unit)) world
+    (fun r : List (DVal d) × Memories N unit => .pure (.ok (.ok (.ret r)), world))
+    (fun fr args mem st => scriptAt
+      (ExceptT.lift (DialectExtCall.extCall fr.s args (returnTypes fr.o.op)) >>= afterExt M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s)
+      (world.atMem mem) (scriptKont M st))
+
+/-- Running ordinary instructions up to the next event or choice preserves the scripted tree. -/
+theorem pause_scriptSem (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit))
+    (M : Module d) (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :
+    (pause M (fun vs _ S => (vs, S)) c st).scriptSem M world = c.scriptSem M world st := by
+  apply Callback.pauseAt_eq quiet M _ (fun _ => rfl) world _ _ _ (fun _ _ _ => rfl)
+  intro n f env o os name ts args mem st hg hd
+  rw [callAt_ext hg hd]
 
 end KoanRef.Machine
