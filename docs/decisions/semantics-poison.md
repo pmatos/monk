@@ -104,6 +104,8 @@ a poison integer and counts the call as a defined integer does, so that
 memories that refine others keep counting as many calls (pmatos/funk#232),
 and `asm`, whose every answer on a poison operand, whatever the world,
 has only poison results (`Core.asm_memPropagates`, ADR-2026-11-09-1552).
+Rejected for `asm`: class `exception`, which would let a world answer a
+poison operand with defined results that the Lean does not admit.
 `ptr_expose` (`ptrExpose`) is an exception: a poison pointer is immediate
 UB. It cannot propagate: exposing a defined pointer may give its allocation
 an address, refinement of memories compares addresses, so a poison result
