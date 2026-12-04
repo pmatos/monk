@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lexing printed text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "583294195108655897")
+:::moduleDocs (fingerprint := "8809244645583526042")
 :::
 
 :::readable Koan.Text.Tok.spell (pin := Koan.Text.printSymbol) (pin := Koan.printLocRef) (pin := Koan.Text.printInt) (pin := Koan.Text.quote) (pin := Nat.toDigits) (fingerprint := "16394345138968453936")
@@ -168,7 +168,7 @@ $`\texttt{->}` followed by the tokens of $`\mathrm{attr}(T_j)` and those
 of each attribute of $`B_j`, for each result, separated by $`\texttt{,}`.
 :::
 
-:::readable Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "17957193515736511292")
+:::readable Koan.Func.tokensFromName Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "11635051505840223811")
 *Definition: the tokens of a function and of an item.* For every dialect
 with a text format, a function with symbol $`f`, parameters, results and
 blocks has the tokens:
@@ -183,13 +183,16 @@ aggregate's layout those of the item of kind `aggregate` that writes it,
 and a global those of the item of kind `global` that writes it. An
 external declaration has the tokens of the function whose header it
 writes, with no blocks, with $`\mathsf{word}~\mathtt{extern}` in place of
-$`\mathsf{word}~\mathtt{func}`. A nested
+$`\mathsf{word}~\mathtt{func}`. After `extern`, a declaration with the
+callback-free promise inserts the word `nocallback` before the symbol. A nested
 module with the symbol $`s`, the dialect set $`x^*`
 and the items $`i^*` has the tokens:
 
-$$`\mathsf{word}~\mathtt{module}~\mathsf{sym}~s~\texttt{(}~\texttt{)}~\texttt{\{}~\mathrm{tokens}(x^*)~\mathrm{tokens}(i^*)~\texttt{\}}`
+$$`\mathsf{word}~\mathtt{module}~\mathsf{sym}~s~\texttt{(}~\texttt{)}~\texttt{\{}~\mathrm{tokens}(x^*)~\mathrm{tokens}(t)~\mathrm{tokens}(i^*)~\texttt{\}}`
 
-where the tokens of a dialect set are those of a module's set, below, and
+where the tokens of a dialect set are those of a module's set, below, the
+tokens of its optional target $`t` are none when it declares none and
+otherwise $`\mathsf{word}~\mathtt{target}` and the target's string, and
 the tokens of a list of items are the tokens of each item, in order.
 :::
 

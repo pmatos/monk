@@ -17,7 +17,7 @@ the Lean changes under it.
 
 #doc (Manual) "Modules, functions, blocks and ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9310107839019729640")
+:::moduleDocs (fingerprint := "6753520803958943834")
 :::
 
 :::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "9540653079869183190")

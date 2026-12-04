@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Accepted items: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8327235187730090353")
+:::moduleDocs (fingerprint := "5637411093283600593")
 :::
 
 :::readable Koan.Text.readDialectName_writable Koan.Text.readTarget_writable Koan.Text.readDialects_writable (pin := Koan.Text.readDialectName) (pin := Koan.Text.readDialects) (fingerprint := "6141700804342050159")
@@ -44,12 +44,12 @@ as a type and attributes that can each be written. Each leaves tokens that
 can be written.
 :::
 
-:::readable Koan.Text.readItemName_writable (fingerprint := "7719683576750072891")
+:::readable Koan.Text.readItemName_writable (fingerprint := "13733410405762534683")
 Reading an optional `export` and an item symbol consumes only those tokens.
 The remaining tokens can still be written.
 :::
 
-:::readable Koan.Text.readItems_writable (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Text.ReadsWritable) (pin := Koan.Text.SItem.Writable) (pin := Koan.Text.SBody.Writable) (pin := Koan.Text.decodeItem) (fingerprint := "1925934289862086484")
+:::readable Koan.Text.readItems_writable (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Text.ReadsWritable) (pin := Koan.Text.SItem.Writable) (pin := Koan.Text.SBody.Writable) (pin := Koan.Text.decodeItem) (fingerprint := "12295841962120963913")
 *Theorem: items as read can be written.* For every list of tokens
 $`\mathit{ts}`, at the top of the module or inside the body of an item,
 the {ref "The-koan-specification--Text-format--Reading-the-grammar"}[reader of items]

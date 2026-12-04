@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "A function and an external declaration as decoded: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13600800442387009122")
+:::moduleDocs (fingerprint := "1141160294737834225")
 :::
 
 :::readable Koan.mapM_decodeType_writable (pin := Koan.Text.decodeType) (fingerprint := "9677329625393470508")
@@ -96,7 +96,7 @@ blocks, which can be written, or nothing, and the function is decoded from
 them, and takes the attributes of its parameters in the short form too.
 :::
 
-:::readable Koan.decodeFunc_nil_body Koan.decodeExternItem_wellFormed (pin := Koan.Text.decodeExternItem) (pin := Koan.Text.externResultAttrs) (fingerprint := "10968529505042634659")
+:::readable Koan.decodeFunc_nil_body Koan.decodeExternItem_wellFormed (pin := Koan.Text.decodeExternItem) (pin := Koan.Text.externResultAttrs) (fingerprint := "4455372592500798123")
 *Theorems: an external declaration decoded from a tree that can be written
 is well formed.* A function decoded with no blocks has a body of the
 core's kind with no blocks. So, for a dialect whose text is lawful, every

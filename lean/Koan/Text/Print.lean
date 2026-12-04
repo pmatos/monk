@@ -184,8 +184,8 @@ def DialectItem.print (n : Nat) (i : DialectItem d) : String :=
 of kind `extern`, whose header is written as a function's, then its empty
 body, whose `}` is on the next line, at `n`. -/
 def Extern.print (n : Nat) (e : Extern d) : String :=
-  indent n ++ "extern " ++ printSymbol e.name ++ "(" ++ e.func.printParams ++ ")" ++
-    e.func.printResults ++ " {\n" ++ indent n ++ "}\n"
+  indent n ++ "extern " ++ (if e.nocallback then "nocallback " else "") ++ printSymbol e.name ++
+    "(" ++ e.func.printParams ++ ")" ++ e.func.printResults ++ " {\n" ++ indent n ++ "}\n"
 
 mutual
 /-- An item at indentation `n`, with its line feed. A nested module is an

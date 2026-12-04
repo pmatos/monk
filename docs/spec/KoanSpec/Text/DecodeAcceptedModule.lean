@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "14793649123597463136")
 :::
 
-:::readable Koan.decodeDialectItem_wellFormed (pin := Koan.Text.decodeDialectItem) (pin := Koan.DialectItem.WellFormed) (fingerprint := "16400371030091340694")
+:::readable Koan.decodeDialectItem_wellFormed (pin := Koan.Text.decodeDialectItem) (pin := Koan.DialectItem.WellFormed) (fingerprint := "14677655397735668013")
 *Theorems: an item of a dialect's kind decoded from a tree that can be
 written is well formed.* For every dialect with a text format, whose text is lawful, and
 every item as read whose kind is a word of a dialect, whose parameters can
@@ -27,7 +27,7 @@ is well formed. Its body is then empty, its types decoded from attributes
 written as types, and its attributes kept as they were read.
 :::
 
-:::readable Koan.decodeFields_wellFormed Koan.decodeAggregate_wellFormed (pin := Koan.Text.decodeAggregate) (pin := Koan.Aggregate.WellFormed) (fingerprint := "929862089027889579")
+:::readable Koan.decodeFields_wellFormed Koan.decodeAggregate_wellFormed (pin := Koan.Text.decodeAggregate) (pin := Koan.Aggregate.WellFormed) (fingerprint := "2931623211337903457")
 *Theorems: an aggregate's layout as decoded is well formed.* For a
 dialect whose text is lawful, fields decoded from attributes that can be
 written have their numbers within the limit, and their types are written
@@ -35,7 +35,7 @@ as types and decode back. So an aggregate's layout decoded from
 attributes that can be written is well formed.
 :::
 
-:::readable Koan.decodeItem_wellFormed Koan.decodeItems_wellFormed Koan.decodeGlobal_wellFormed (pin := Koan.Text.decodeItem) (pin := Koan.Text.decodeItems) (pin := Koan.Text.SItem.Writable) (fingerprint := "10539796508305740358")
+:::readable Koan.decodeItem_wellFormed Koan.decodeItems_wellFormed Koan.decodeGlobal_wellFormed (pin := Koan.Text.decodeItem) (pin := Koan.Text.decodeItems) (pin := Koan.Text.SItem.Writable) (fingerprint := "6697763008747081306")
 *Theorems: items decoded from a tree that can be written are well formed.*
 Let $`d` be a dialect with a signature, validation rules and a text, whose
 text is lawful:

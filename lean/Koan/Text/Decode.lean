@@ -222,12 +222,12 @@ result types, then its parameters, each named once. -/
 def decodeExternItem (kindPos : TextPos) (name : String) (params : List SDef)
     (paramAttrs : List (List (Attr × TextPos))) (variadic : Option TextPos)
     (results : List (Attr × TextPos)) (resultAttrs : List (List (Attr × TextPos)))
-    (attrs : List (Attr × TextPos)) : SBody → Except ParseError (Item d)
+    (attrs : List (Attr × TextPos)) (nocallback : Bool) : SBody → Except ParseError (Item d)
   | .blocks [] => do
     let ras ← externResultAttrs results resultAttrs attrs
     let f ← decodeFunc (d := d) name params results []
     pure (.extern ⟨f.name, f.params, f.results,
-      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome⟩)
+      trimAttrs (paramAttrs.map fun as => as.map (·.1)), ras, variadic.isSome, nocallback⟩)
   | _ => errorAt kindPos "an extern has an empty body"
 
 /-- Checks the header of an item other than a `func` or an `extern`: no parameter carries
@@ -305,11 +305,13 @@ and its items (ADR-2026-11-10-1510), or an item of a dialect's kind
 (ADR-2026-11-09-1543). An empty body is no blocks, so it is a module with no
 items. -/
 def decodeItem : SItem → Except ParseError (Item d)
-  | ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ =>
+  | ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ =>
     if kind = "func" then
-      decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body linkage
+      decodeFuncItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+        (if modifier = some "export" then .exported else .internal)
     else if kind = "extern" then
-      decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs body
+      decodeExternItem kindPos name params paramAttrs variadic results resultAttrs attrs
+        (modifier == some "nocallback") body
     else plainHeader paramAttrs variadic resultAttrs >>= fun () =>
     if kind = "module" then do
       moduleHeader params results attrs

@@ -14,12 +14,13 @@ when the Lean changes under it.
 
 #doc (Manual) "A function's signature lexed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2447598626847574698")
+:::moduleDocs (fingerprint := "1859135829005318162")
 :::
 
-:::readable Koan.Lexes.funcLinkage (fingerprint := "4133928443668827577")
+:::readable Koan.Lexes.funcLinkage Koan.Lexes.externNocallback (fingerprint := "3933369962542352549")
 Lexing the prefix `export ` consumes its word and the following space.
-The internal prefix is empty and consumes no token.
+Lexing the external declaration prefix `nocallback ` does the same.
+An absent prefix consumes no token.
 :::
 
 :::readable Koan.spells_withAttrs Koan.spells_ellipsis Koan.spellsTarget (pin := Koan.printAttrs) (fingerprint := "10012365777014291778")

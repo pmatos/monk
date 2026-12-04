@@ -282,6 +282,8 @@ structure Extern (d : Dialect) where
   paramAttrs : List (List Attr) := []
   resultAttrs : List (List Attr) := []
   variadic : Bool := false
+  /-- The external callee promises to make no callback. -/
+  nocallback : Bool := false
 
 /-- Whether fixed parameter types and results admit this call. A variadic
 declaration accepts further operands after its fixed parameter list. -/

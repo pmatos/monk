@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Reading the grammar: readable blocks" =>
 
-:::moduleDocs (fingerprint := "723520172089826545")
+:::moduleDocs (fingerprint := "1610474567955536760")
 :::
 
 :::readable Koan.Text.After Koan.Text.Read Koan.Text.Read1 Koan.Text.After.here Koan.Text.After.next Koan.Text.After.then (fingerprint := "13243265687461607318")
@@ -119,11 +119,12 @@ reader keeps the position of the `...`. A result is a type, then the
 attributes after it.
 :::
 
-:::readable Koan.Text.readItemName Koan.Text.readItems Koan.Text.readItem (fingerprint := "9798929273534131506")
+:::readable Koan.Text.itemModifier Koan.Text.readItemName Koan.Text.readItems Koan.Text.readItem (fingerprint := "17597446198367261839")
 *Definition: reading items.* Items are read as long as a word, the item's
 kind, follows; at the top of the module, the word `locs` starts the
 location table instead. Only the kind `func` may be followed by `export`.
-Its presence selects exported linkage. Its absence selects internal linkage.
+Its presence selects exported linkage. Its absence selects internal linkage. Only the kind `extern` may be followed
+by `nocallback`, which records the declaration’s promise.
 The reader then expects the symbol, followed by its
 parameters in parentheses, which may be none, then, when `->` follows, one
 or more results separated by commas, then its attributes, then its
