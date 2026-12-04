@@ -273,6 +273,9 @@ class Reader:
         kind = self.take("word")
         if kind.text != "func":
             raise TextError(f"line {kind.line}: an item of kind {kind.text}")
+        link = self.peek()
+        if link is not None and link.text == "export":
+            self.take("word")
         symbol, params, results = self.header()
         symbol = scope + symbol
         self.take("{")

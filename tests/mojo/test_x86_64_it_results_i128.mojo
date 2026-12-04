@@ -27,8 +27,8 @@ def mixed() -> String:
     `i8`."""
     return String(
         (
-            "func @g(%a: i64, %b: i64, %c: i64, %d: i64, %x: i128) -> i64,"
-            " i128 {\n"
+            "func export @g(%a: i64, %b: i64, %c: i64, %d: i64, %x: i128) ->"
+            " i64, i128 {\n"
         ),
         "^entry:\n  ret %d, %x @0\n}\n\n",
         (

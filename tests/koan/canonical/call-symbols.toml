@@ -1,8 +1,8 @@
 # Tests of call-symbols.koan: a callee whose name is not a word, @"1"
-# (pmatos/funk#20). It is quoted, since @1 is always a location reference. caller
-# calls it, and both tools run @"1" itself by its name as text writes
-# it: koan-ref run takes it so, and so does the built executable, which
-# names it __monk_sym_31 in its assembly (ADR-2026-10-30-1232). @"1"
+# (pmatos/funk#20). It is quoted, since @1 is always a location reference.
+# The exported @caller calls its internal callee (#48). Both tools also run
+# @"1" by its koan name. Its assembly symbol is __funk_sym_31
+# (ADR-2026-10-30-1232). @"1"
 # adds one, with add, which wraps, to each boundary bit pattern, 0, 1,
 # -1, the signed minimum and the signed maximum.
 # Each test without expect is differential: koan-ref and native code run

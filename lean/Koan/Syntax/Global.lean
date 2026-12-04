@@ -11,7 +11,7 @@ written without its `@`, as every name of a module is.
 
 namespace Koan
 
-/-- A global's linkage (ADR-2026-11-09-1546): `internal`, the default, is
+/-- Linkage of a function or global (ADR-2026-11-09-1540, ADR-2026-11-09-1546): `internal`, the default, is
 seen only by the module; `exported` is written `export`, and code that monk
 did not compile sees it too. Weak, common and visibility linkage wait for
 the C frontend. -/

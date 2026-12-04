@@ -38,6 +38,16 @@ func @check() -> i1, i64 {
   ret %distinct, %offset @0
 }
 
+func @is_first(%slot: i64) -> i1 {
+^entry:
+  %from_table: ptr = call @read %slot @0
+  %from_code: ptr = funcaddr @first @0
+  %a: i64 = ptr_expose %from_table @0
+  %b: i64 = ptr_expose %from_code @0
+  %matches: i1 = icmp eq %a, %b @0
+  ret %matches @0
+}
+
 locs {
   @0 = unknown
 }

@@ -175,6 +175,7 @@ import KoanSpec.Core.RoundingText
 import KoanSpec.Core.FloatOpText
 import KoanSpec.Core.FloatTextLaws
 import KoanSpec.Text.Lex
+import KoanSpec.Text.ReadTree
 import KoanSpec.Text.Read
 import KoanSpec.Text.ReadLocs
 import KoanSpec.Text.Decode
@@ -347,7 +348,14 @@ import KoanSpec.Execution.TraceEscape
 import KoanSpec.Execution.TraceEscapeLaws
 import KoanSpec.Execution.TraceWorldRefine
 import KoanSpec.Core.Event
+import KoanSpec.Core.AsmBlock
+import KoanSpec.Core.AsmRequest
+import KoanSpec.Core.AsmReply
+import KoanSpec.Core.AsmWorld
+import KoanSpec.Core.AsmNoWorld
 import KoanSpec.Core.ExtCallRule
+import KoanSpec.Core.VolatileRule
+import KoanSpec.Core.VolatileLaws
 import KoanSpec.Core.Trace
 import KoanSpec.Execution.MemoryEndModes
 import KoanSpec.Execution.MemoryModes

@@ -38,6 +38,7 @@ from std.memory import ArcPointer
 
 from monk_ir.dialects.core.types import PTR_KIND, core_type
 from monk_ir.ir.body import OP, ROOT, Part
+from monk_ir.ir.globals import EXPORTED
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.module import Func, FuncType, Module
 from monk_ir.text.chars import print_symbol
@@ -190,7 +191,9 @@ def func(
                 out.append(at(f, bi, n, why))
     var sym = symbol(f.name)
     cx.asm.comment(print_symbol(f.name))
-    cx.asm.directive(String(".globl\t", sym))
+    cx.asm.directive(
+        String(".globl\t" if f.linkage == EXPORTED else ".local\t", sym)
+    )
     cx.asm.directive(String(".type\t", sym, ", @function"))
     cx.asm.directive(".p2align\t4")
     cx.asm.label(sym)

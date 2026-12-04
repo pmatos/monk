@@ -38,8 +38,8 @@ def tricky : Module CoreDialect where
         op [("r", i 8)] (.call "1" [i 8] [i 8]) ["m"] 3,
         op [] .br [] 4 [⟨"exit", ["r", "big"]⟩]]⟩,
       ⟨"exit", [("a", i 8), ("b", i 256)], [op [] (.ret [i 8, i 256]) ["a", "b"] 5]⟩]⟩,
-      [[.word "sext"]], [[], [.word "zext"]], true⟩,
-    .func ⟨"_", [], [], ⟨none, [⟨"e", [], [op [] (.ret []) [] 0]⟩]⟩, [], [], true⟩]
+      [[.word "sext"]], [[], [.word "zext"]], true, .exported⟩,
+    .func ⟨"_", [], [], ⟨none, [⟨"e", [], [op [] (.ret []) [] 0]⟩]⟩, [], [], true, .internal⟩]
   locs := [
     (0, .unknown),
     (1, .name "\u2028\"\\\u007f"),
@@ -62,7 +62,7 @@ def tricky : Module CoreDialect where
 -- Tokens that cannot be written do not lex back: an empty value name, a
 -- label that is not a name, and a location reference of `2^32`.
 #guard !lexesToTokens (Module.mk (d := CoreDialect) [] []
-  [.func ⟨"f", [], [], ⟨none, [⟨"a b", [], [op [("", i 8)] (.const 8 0) [] 0]⟩]⟩, [], [], false⟩] [])
+  [.func ⟨"f", [], [], ⟨none, [⟨"a b", [], [op [("", i 8)] (.const 8 0) [] 0]⟩]⟩, [], [], false, .internal⟩] [])
 #guard !lexesTo (Tok.locRef 4294967296).spell [.locRef 4294967296]
 
 /--

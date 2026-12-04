@@ -448,8 +448,10 @@ def test_entry_restores_outgoing_space_and_reserves_its_peak() raises:
             String(", ").join(params),
             ") -> i64 {\n^entry:\n  %r: i64 = const 7 @0\n  ret %r @0\n}\n",
         )
-        var entry = program_of(module(text)).entry.copy()
-        var needle = "\tcall\tf\n"
+        var program = program_of(module(text))
+        assert_true("__funk_cli_target_0, f" in program.entry_bindings)
+        var entry = program.entry.copy()
+        var needle = "\tcall\t__funk_cli_target_0\n"
         var call = entry.find(needle)
         assert_true(Bool(call), entry)
         var after_call = String(

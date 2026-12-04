@@ -30,6 +30,7 @@ from refine import (
     Judgement,
     Outcome,
     OutOfStack,
+    native_allocations,
     refines,
     show_values,
 )
@@ -131,10 +132,13 @@ def member(outcomes, native, types, what: str = "outcomes", shown=None) -> Judge
         return native.judgement()
     if isinstance(native, str):
         return Judgement(FAILED, "native code fails where koan-ref returns")
+    allocations = native_allocations(native, outcomes)
+    if isinstance(allocations, str):
+        return Judgement(FAILED, allocations)
     same = ""
     unrelated = None
     for o in outcomes:
-        j = refines(o, native, types)
+        j = refines(o, native, types, allocations=allocations)
         if j.status == PASSED:
             return Judgement(PASSED)
         if j.status == INVALID:

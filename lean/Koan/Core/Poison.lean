@@ -131,8 +131,8 @@ instance : TyPoison Core.Ty := ⟨Core.Ty.IsPoison⟩
 
 -- The exceptions among one instance of every core op.
 #guard (Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name ==
-  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "ptr_expose", "ptr_expose",
-  "ptr_expose"]
+  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "call_indirect", "ptr_expose",
+  "ptr_expose", "ptr_expose"]
 
 /-- A poison core value is refined by every value of its type. -/
 theorem Core.Ty.poison_isRefinedBy :

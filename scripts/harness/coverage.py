@@ -89,6 +89,7 @@ SIDES = (
         copies=True,
         addresses=ADDRESS_DIFFERENTIAL,
         global_addrs=True,
+        func_addrs=True,
     ),
     Side(
         "interpreter",

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A signature's attributes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12523084197667594245")
+:::moduleDocs (fingerprint := "18273244954919801095")
 :::
 
 :::readable Koan.padAttrs Koan.trimAttrs Koan.AttrsTrimmed Koan.Func.paramAttrsAll Koan.Func.resultAttrsAll (fingerprint := "17795808718378501734")
@@ -41,12 +41,13 @@ allows, and a function whose parameters end in `...` is not valid: only an
 external declaration may be variadic.
 :::
 
-:::readable Koan.Extern.func (fingerprint := "3360191911648281512")
+:::readable Koan.Extern.func (fingerprint := "11601690487296667978")
 *Definition: the function whose header a declaration writes.* An
 {ref "The-koan-specification--Abstract-syntax--Modules___-functions___-blocks-and-ops"}[external declaration]
 $`e` writes the header of a function: $`\mathrm{func}(e)` has the symbol,
 the parameters, the results, the attributes and the `...` of $`e`, and a
-body of the core's kind with no blocks. The text of $`e`, its tree and its
+body of the core's kind with no blocks. This header has internal linkage,
+so no linkage word is written on an external declaration. The text of $`e`, its tree and its
 round trip are those of $`\mathrm{func}(e)`, with the kind `extern` in
 place of `func`, and the attributes of each of its places are those of
 $`\mathrm{func}(e)`.

@@ -26,9 +26,9 @@ class Tests(unittest.TestCase):
             with self.subTest(op=bad), self.assertRaises(CellError):
                 of_op(bad)
 
-    def test_only_the_interpreter_side_has_it_until_the_backend_lowers_it(self):
+    def test_both_sides_cover_function_addresses(self):
         sides = {side.name: side for side in coverage.SIDES}
-        self.assertFalse(sides["differential"].func_addrs)
+        self.assertTrue(sides["differential"].func_addrs)
         self.assertTrue(sides["interpreter"].func_addrs)
         found = cells.cells((8,), offsets=(8,), func_addrs=True)
         self.assertEqual(

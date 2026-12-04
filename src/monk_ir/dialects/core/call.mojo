@@ -113,6 +113,8 @@ def call() -> OpSpec:
 def matches_types(
     attribute: Attr, head: String, types: List[Type], start: Int
 ) -> Bool:
+    """Whether `attribute` is `head(...)` spelling the core types of
+    `types` from index `start` on, in order."""
     if (
         not attribute.is_app(head)
         or attribute.arg_count() != len(types) - start
