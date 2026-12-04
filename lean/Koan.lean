@@ -400,3 +400,6 @@ import Koan.Core.AsmMatchRuns
 import Koan.Gpu.ScriptedSound
 import Koan.Execution.CallbackNesting
 import Koan.Gpu.CallbackRun
+import Koan.Execution.CallbackObservation
+import Koan.Core.CallbackRules
+import Koan.Gpu.CallbackRules
