@@ -390,6 +390,13 @@ import KoanSpec.Sum.RunLaws
 import KoanSpec.Sum.Pointers
 import KoanSpec.Sum.Trace
 import KoanSpec.Execution.ScriptTree
+import KoanSpec.Execution.CallbackRefine
+import KoanSpec.Execution.CallbackRuns
+import KoanSpec.Execution.CallbackFinite
+import KoanSpec.Execution.CallbackRecording
+import KoanSpec.Execution.CallbackObservation
+import KoanSpec.Core.CallbackRules
+import KoanSpec.Gpu.CallbackRules
 import KoanSpec.Execution.Callback
 import KoanSpec.Execution.CallbackWorld
 import KoanSpec.Execution.CallbackTrace

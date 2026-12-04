@@ -6,7 +6,10 @@ the most that its `alloca`s move `%rsp` down when each runs at most once
 per call, plus its deepest call or runtime helper. Calls inside one cycle
 do not count; the cycle and every function reaching it are marked
 unbounded, as is a function with an `alloca` that may run more than once
-per call, and every function reaching it. All arithmetic saturates.
+per call, a function that calls C, and every function reaching either.
+The need of a function that calls C counts its outgoing arguments and
+return address, and the known frames of the callbacks C may make. All
+arithmetic saturates.
 Tarjan's traversal keeps its path on the heap, so a chain of calls, or
 of blocks, takes no native stack per function or block.
 
@@ -25,8 +28,9 @@ struct Need(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     than once."""
     var unbounded: Bool
     """Whether a run may need more than `bytes`, as many more as its
-    arguments say: a cycle of calls is reachable from the function, or
-    an `alloca` that may run more than once per call is."""
+    arguments say: a cycle of calls is reachable from the function, an
+    `alloca` that may run more than once per call is, or a call to C,
+    whose own frames and repeated callbacks have no known depth."""
 
     def __init__(out self):
         """No bytes, and bounded."""
@@ -49,6 +53,12 @@ struct Function(Copyable, Movable):
     bytes."""
     var helper_stack: UInt64
     """The stack that a call of a runtime helper uses."""
+    var foreign_stack: UInt64
+    """The peak outgoing argument bytes and return address of a call to C."""
+    var callback_stack: UInt64
+    """The peak argument space and C return address at a site permitting callbacks."""
+    var callback_target: Bool
+    """Whether C can obtain this function's address or use its public name."""
     var allocas: UInt64
     """The most that the function's `alloca`s that run at most once per
     call move `%rsp` down, together."""
@@ -60,6 +70,9 @@ struct Function(Copyable, Movable):
         self.frame = 0
         self.calls = List[Tuple[Int, UInt64]]()
         self.helper_stack = 0
+        self.foreign_stack = 0
+        self.callback_stack = 0
+        self.callback_target = False
         self.allocas = 0
         self.unbounded = False
 
@@ -83,10 +96,12 @@ def needs(functions: List[Function]) -> List[Need]:
     facts; this calculation knows nothing about koan types or call
     placement."""
     var n = len(functions)
-    var out = List[Need](length=n, fill=Need())
-    var component = List[Int](length=n, fill=0)
     var edges = List[List[Int]](capacity=n)
+    var callback_site = False
+    var callback_target = False
     for f in functions:
+        callback_site = callback_site or f.callback_stack > 0
+        callback_target = callback_target or f.callback_target
         var e = List[Int](capacity=len(f.calls))
         for c in f.calls:
             e.append(c[0])
@@ -94,14 +109,65 @@ def needs(functions: List[Function]) -> List[Need]:
     # Each component comes after every component that it calls, whose
     # needs are known by then; a call within the component does not count.
     var all = components(edges)
+    var unused = List[Bool]()
+    if not callback_site or not callback_target:
+        return count_needs(functions, edges, all, 0, unused)
+    var reenters = List[Bool](length=n, fill=False)
+    var direct = count_needs(functions, edges, all, 0, reenters)
+    var nested: UInt64 = 0
+    var terminal: UInt64 = 0
+    for i in range(n):
+        if functions[i].callback_target:
+            if reenters[i]:
+                nested = saturating_add(nested, direct[i].bytes)
+            else:
+                terminal = max(terminal, direct[i].bytes)
+    return count_needs(
+        functions, edges, all, saturating_add(nested, terminal), unused
+    )
+
+
+def count_needs(
+    functions: List[Function],
+    edges: List[List[Int]],
+    all: List[List[Int]],
+    callback: UInt64,
+    mut reenters: List[Bool],
+) -> List[Need]:
+    """Count local frames to the next opaque call. In the second pass the
+    known local paths from callback entries are also counted. Before
+    repeating a callback, a nested chain can enter each re-entering target
+    at most once and end at one terminal target. Repeated callbacks and
+    the opaque frames themselves remain of unknown depth."""
+    var n = len(functions)
+    var out = List[Need](length=n, fill=Need())
+    var component = List[Int](length=n, fill=0)
     for c in range(len(all)):
         ref members = all[c]
         for f in members:
             component[f] = c + 1
         var cycle = cyclic(members, edges)
+        # All members can reach the same opaque calls, including a site
+        # on another member of a local recursion cycle.
+        var calls_world = False
+        if len(reenters) > 0:
+            for f in members:
+                calls_world = calls_world or functions[f].callback_stack > 0
+                for g in edges[f]:
+                    if component[g] != c + 1 and reenters[g]:
+                        calls_world = True
+            for f in members:
+                reenters[f] = calls_world
         for f in members:
+            ref facts = functions[f]
+            var foreign = facts.foreign_stack
+            if facts.callback_stack > 0:
+                foreign = max(
+                    foreign, saturating_add(facts.callback_stack, callback)
+                )
             var need = Need(
-                functions[f].helper_stack, cycle or functions[f].unbounded
+                max(facts.helper_stack, foreign),
+                cycle or facts.unbounded or foreign > 0,
             )
             for call in functions[f].calls:
                 var g = call[0]
