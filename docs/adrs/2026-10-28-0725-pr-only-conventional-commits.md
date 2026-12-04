@@ -9,15 +9,14 @@ Tier: direction; area: process
   requires a pull request, blocks force pushes and deletion, requires linear
   history and requires the `pre-commit` and `PR title` checks to pass. Its
   "Restrict updates" rule lets only its one bypass actor, the Mergify app,
-  update `main`, in `exempt` mode: nobody else, admins included, pushes or
-  merges to `main` directly. In an
+  update `main`: nobody else, admins included, pushes or merges to `main`
+  directly. In an
   emergency the human edits the ruleset in GitHub settings, then restores it
   from the file.
 - Every pull request merges through the Mergify merge queue, configured in
   `.mergify.yml`. Agents open each pull request as a draft and mark it ready
-  after its review. Mergify queues every ready pull request to `main` by
-  itself, and it enters the queue when its own `pre-commit` and `PR title`
-  checks pass. The queue tests up to five queued pull requests
+  after its review. Mergify queues every ready pull request that `pmatos`
+  opened against `main`, once its `pre-commit` and `PR title` checks pass. The queue tests up to five queued pull requests
   together on top of the latest `main`, in a draft pull request, and squash
   merges each of them only when `pre-commit` passes there. A failed batch is
   split to find the pull request that broke it.
@@ -60,8 +59,6 @@ minute.
   left every other pull request behind, so about one merged per CI run.
 - **GitHub's merge queue.** GitHub offers one only to repositories that an
   organization owns, and a user owns `pmatos/monk`.
-- **A serial Mergify queue, one pull request per run.** It saves the manual
-  updates but merges no faster.
 - **Up-to-date policy off, relying on CI on `main`.** A clash is found only
   after it lands, and every later pull request fails until `main` is fixed.
 - **Also lint commits pushed to `main`.** Every commit on `main` is a squash

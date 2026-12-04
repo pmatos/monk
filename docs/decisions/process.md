@@ -139,7 +139,7 @@ Every change reaches `main` as a squash-merged pull request
 
 The ruleset requires a pull request and linear history. It blocks force pushes
 and deletion. Its "Restrict updates" rule lets only its one bypass actor, the
-Mergify app, update `main`, in `exempt` mode. So nobody else pushes or merges to
+Mergify app, update `main`, in `always` mode. So nobody else pushes or merges to
 `main` directly, admins included. The human added this on 2026-12-04. The
 bypass skips every rule for Mergify, so `merge_method: squash` in `.mergify.yml`
 keeps its merges squash-only. In an
@@ -154,8 +154,10 @@ pull request is up to date with `main` on 2026-12-04
 file sets `strict_required_status_checks_policy` to `false`.
 
 Agents open each pull request as a draft, and mark it ready (`gh pr ready`) once
-it is reviewed. Mergify queues every ready pull request to `main` by itself,
-through Merge Protections' `auto_merge_conditions`. The human ruled this on
+it is reviewed. Mergify queues every ready pull request to `main` that `pmatos` opened, by
+itself, through Merge Protections' `auto_merge_conditions`. Agents open pull
+requests as `pmatos`. Any other pull request, such as Dependabot's or a fork's,
+is queued only by hand, after review. The human ruled this on
 2026-12-04 as well. A draft never enters the queue, so a pull request that waits
 on another stays a draft. A pull request enters the queue when its own
 `pre-commit` and `PR title` checks pass. The queue takes up to five queued pull requests and tests them together on
@@ -164,8 +166,9 @@ there, it squash merges each of them. A failed batch is split to find the pull
 request that broke it, and only that one leaves the queue. So two pull requests
 still cannot break `main` together.
 
-Only Mergify can merge to `main`. A push to a queued pull request takes it out of
-the queue, and a `@mergifyio queue` comment puts it back. A pull request that conflicts with `main` merges `main`
+Only Mergify can merge to `main`. If a push takes a queued pull request out of
+the queue and it does not come back by itself, a `@mergifyio queue` comment puts
+it back. A pull request that conflicts with `main` merges `main`
 into its branch first.
 
 Rejected: the up-to-date rule with one merge at a time. Each merge left every
@@ -338,8 +341,9 @@ directory, so untracked files do not fail a commit. It cannot tell which ADR is
 newer, so it accepts either form. Review keeps the seconds form for a taken
 minute. `adr-ids-test` runs the hook's tests in `scripts/test_check_adr_ids.py`.
 
-Two pull requests cannot merge a clash. The second one falls behind, updates,
-and fails `adr-ids` before it merges (ADR-2026-10-28-0725).
+Two pull requests cannot merge a clash. The queue tests the second one together
+with the first on `main`, so it fails `adr-ids` there before it merges
+(ADR-2026-10-28-0725).
 
 A minute-form id is a prefix of a seconds-form id of the same minute. A search
 for a citation must stop at the end of the digits.

@@ -111,7 +111,7 @@ updates its area page in the same PR.
 
 A ruleset on `main` ([`.github/rulesets/main.json`](.github/rulesets/main.json))
 blocks direct pushes, force pushes and deletion for everyone, the human
-included. Every commit reaches `main` as the squash merge of a PR whose required
+included; only the Mergify app updates `main`. Every commit reaches `main` as the squash merge of a PR whose required
 checks, `pre-commit` and `PR title`, are green.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
@@ -130,8 +130,8 @@ checks, `pre-commit` and `PR title`, are green.
 5. Once the PR is reviewed and CI is green, mark it ready (`gh pr ready <N>`).
    Mergify then queues it by itself and squash merges it. A draft never enters
    the queue, so keep a PR a draft while it waits on another PR. Only Mergify
-   can merge to `main`. A push to a queued PR takes it out of the queue, and
-   `@mergifyio queue` puts it back.
+   can merge to `main`. If a push takes a queued PR out of the queue and it
+   does not come back by itself, comment `@mergifyio queue`.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. `!` marks a breaking

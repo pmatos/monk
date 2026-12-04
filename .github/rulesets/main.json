@@ -9,7 +9,7 @@
     }
   },
   "bypass_actors": [
-    { "actor_id": 10562, "actor_type": "Integration", "bypass_mode": "exempt" }
+    { "actor_id": 10562, "actor_type": "Integration", "bypass_mode": "always" }
   ],
   "rules": [
     { "type": "deletion" },

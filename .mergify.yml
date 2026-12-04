@@ -14,17 +14,22 @@ queue_rules:
       - -draft
       - check-success = pre-commit
       - check-success = PR title
-    # The draft pull request's title is Mergify's, not a Conventional Commit,
-    # so only pre-commit is required on the batch.
+    # Mergify also adds the ruleset's required checks to these conditions.
+    # PR title is skipped on the batch's draft pull request, whose title is
+    # Mergify's, and a skipped check satisfies the added condition. pre-commit
+    # is listed so that only a success, not a skip, passes.
     merge_conditions:
       - check-success = pre-commit
     merge_method: squash
     batch_size: 5
     batch_max_wait_time: 5 min
 
-# Queues every ready pull request to main, with no command. This needs
-# Mergify's Merge Protections, which is enabled for the repository.
+# Queues every ready pull request to main that pmatos opened, as every agent
+# does, with no command. Any other pull request, such as Dependabot's or a
+# fork's, is queued only by hand after review. This needs Mergify's Merge
+# Protections, which is enabled for the repository.
 merge_protections_settings:
   auto_merge_conditions:
     - base = main
     - -draft
+    - author = pmatos
