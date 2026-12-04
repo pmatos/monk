@@ -32,8 +32,8 @@ is defined, as at every other float op. Their `align(A)` and
 ordering need no code: x86-64 accesses any address, a misaligned access
 is UB in the spec, and M1's only ordering is `nonatomic`. Nor does
 `volatile` in an ordinary build: the access emits the same moves, each
-once. An `i128` stays two moves, so the memory sees two accesses where
-the spec records one event; koan promises no single-copy access.
+once. An `i128` stays two moves, so the memory sees two accesses for
+the one event that the trace records.
 
 `realised`, which the driver reads for every pointer value, lives in
 `realise.mojo`.
