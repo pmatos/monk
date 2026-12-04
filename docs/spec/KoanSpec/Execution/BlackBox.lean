@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Calls as black boxes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12225173291500234197")
+:::moduleDocs (fingerprint := "15244656643102324297")
 :::
 
 :::readable Koan.HVector.cast Koan.HVector.toDVals_cast Koan.HVector.forall₂_cast (fingerprint := "1762472306459042449")
@@ -109,7 +109,7 @@ names no function of $`M`, and $`M` declares it for those types too: the
 call goes to the external-call rule in both.
 :::
 
-:::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "1532658822249221594")
+:::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "5549459841963901993")
 *Definition and theorem: a caller goes on after its callee at the sum of
 their budgets.*
 For an end $`e` of a run of ops, $`e + k` is $`e` with $`k` more steps
@@ -145,7 +145,7 @@ budget together from its callee's budget and that of the rest of the
 caller's ops after the call.
 :::
 
-:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "17857312291176237204")
+:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "17821920230541151873")
 *Theorems: the run of a function is the run of its entry block.* For a
 function $`g` run in a module $`M`, an argument vector $`a` of its parameter
 types and a budget $`N`, the
@@ -179,7 +179,7 @@ types against the parameters', and the black box gives $`g'` the
 parameter types of $`g`.
 :::
 
-:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "2677955997941202333")
+:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "14409314681892395395")
 *Theorem: a black box's source allows what its target does.* Let
 $`(g, g')` be a black box from $`M` to $`M'`, and let the vectors of
 values $`a` and $`a'`, of the same types, satisfy $`a_i \sqsubseteq a'_i`

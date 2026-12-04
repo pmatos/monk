@@ -22,6 +22,9 @@ memory of `funcAddr` (#48), the
 units and alignment of a field of an aggregate's layout
 (ADR-2026-11-16-1546), and the extension markers that a parameter or a
 result may carry (ADR-2026-11-09-1547).
+An indirect call names its parameter and result types at the site. Its
+leading operand is a pointer in memory zero. Target lookup and the check
+against that function's signature occur when the call executes.
 The general rules of the previous sections already
 check every op's operand and result types against its signature, so these
 are all the rules of the core dialect. It has no rule over a whole function.
@@ -152,11 +155,12 @@ def Op.addrWidths : Op → List (Nat × Nat)
   | _ => []
 
 /-- `call` refers to its callee's symbol, and `funcAddr` to the symbol of
-the function whose address it gives, each of which names a function; no
+the function definition whose address it gives. A callee may also be an external declaration. No
 other core op refers to a function. `fieldAddr` names a layout and
 `globalAddr` a global, which their own rules check. -/
-def Op.symbolRefs : Op → List String
-  | .call f _ _ | .funcAddr f _ => [f]
+def Op.symbolRefs : Op → List FuncRef
+  | .call f _ _ => [⟨f, true⟩]
+  | .funcAddr f _ => [⟨f, false⟩]
   | _ => []
 
 /-- The rounding mode of a float op of two operands: the mode of `fadd`,
@@ -176,8 +180,8 @@ def FUnary.mode : FUnary → Option RoundingMode
 The core rules of an op beyond its signature.
 
 * `ret` returns values of the function's result types, any number of them.
-* `call` passes and receives the types of its callee's signature, any
-  number of each.
+* A direct call requires the fixed input types of its definition or declaration
+  and the exact result types. A variadic declaration accepts additional operands.
 * `zext` and `sext` strictly widen, from `iM` to `iN` with `M < N`, and
   `trunc` strictly narrows, with `N < M`. A width change to the same width
   is not an op: the value itself is.
@@ -245,8 +249,8 @@ The core rules of an op beyond its signature.
   (ADR-2026-11-10-1510).
 * `funcAddr s n` gives a pointer of memory 0, `n = 0`: a function's
   allocation is in memory 0 (the human's ruling of 2026-11-19 on #48,
-  Q1). It names a function of its own table, `s`, as `call` does: the
-  generic rule checks each symbol that an op refers to.
+  Q1). Its symbol names a definition in its own table. External declarations
+  supply direct callees only.
 * `memCopy`, a copy or a move, has the ordering `nonatomic`. Its two
   pointers and its length are values of the function, so validation checks
   that the module has their memory, and that the length's width is valid,
@@ -266,7 +270,8 @@ Every other op has no rule beyond its signature.
 -/
 def Op.Valid (ctx : OpContext CoreDialect) : Op → Prop
   | .ret ts => ts = ctx.results
-  | .call f ts rs => ctx.symbols f = some ⟨ts, rs⟩
+  | .call f ts rs => ctx.symbols f = some ⟨ts, rs⟩ ∨
+      ctx.declarations f (acceptsCall (d := CoreDialect) ts rs) = true
   | .zext m n | .sext m n => m < n
   | .trunc m n => n < m
   | .fpext e m e' m' => e ≤ e' ∧ m ≤ m' ∧ ¬(e = e' ∧ m = m')

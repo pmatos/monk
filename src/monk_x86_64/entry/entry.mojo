@@ -34,6 +34,7 @@ from monk_x86_64.entry.memory_s import MEMORY_S
 from monk_x86_64.entry.runtime_s import RUNTIME_S
 from monk_x86_64.entry.values_s import VALUES_S
 from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
+from monk_x86_64.lower.callee import param_extensions
 from monk_x86_64.lower.cx import at
 from monk_x86_64.lower.module import funcs
 from monk_x86_64.lower.stack import Need, saturating_add, unsigned_abs
@@ -180,6 +181,9 @@ def wrapper(
     if not arg_slots or not out_slots:
         raise at(f, entry, None, too_many)
     var args = arg_slots.value()[0].copy()
+    var extensions = param_extensions(f.params, f.param_attrs)
+    for j in range(len(extensions)):
+        args[j].extension = extensions[j]
     var outs = out_slots.value()[0].copy()
     var values = max(arg_slots.value()[1], out_slots.value()[1])
     var address = values + 1

@@ -110,7 +110,7 @@ the function is well formed. -/
 theorem Func.WellFormed.decodeItem_eq {f : Func d} (hf : f.WellFormed) {si : SItem}
     (h : si.erase = f.tree) : Text.decodeItem si = .ok (.func f) := by
   obtain ⟨hk, hn, hp, hpa, hv, hr, hra, ha, hl, bs, hb, hbs⟩ := SItem.erase_eq_funcTree h
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ :=
     si
   dsimp only at hk hn hp hpa hv hr hra ha hl hb
   subst hk hn hb
@@ -118,22 +118,25 @@ theorem Func.WellFormed.decodeItem_eq {f : Func d} (hf : f.WellFormed) {si : SIt
   simp only [↓reduceIte, decodeFuncItem, hf.funcResultAttrs_eq hr hra ha, funcBlocks,
     ok_bind, pure_bind, hf.decodeFunc_eq hp hr hbs]
   rw [hpa, Func.paramAttrsAll, trimAttrs_padAttrs hf.paramAttrs, hv, hl]
-  rfl
+  congr 2
+  cases f <;> rename_i l
+  cases l <;> rfl
 
 /-- An external declaration decodes back from a tree that erases to its
 tree, at any positions, when the function whose header it writes is well
 formed. -/
 theorem Extern.decodeItem_eq {e : Extern d} (he : e.func.WellFormed) {si : SItem}
     (h : si.erase = e.tree) : Text.decodeItem si = .ok (.extern e) := by
-  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, linkage⟩ :=
+  obtain ⟨kind, kindPos, name, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩ :=
     si
   have hk : kind = "extern" := by
     simp only [SItem.erase, Extern.tree, Func.tree, SItem.mk.injEq] at h
     exact h.1
+  have hm : modifier = (if e.nocallback then some "nocallback" else none) :=
+    congrArg SItem.modifier h
   have h' : (SItem.mk "func" kindPos name params paramAttrs variadic results resultAttrs attrs
-      body linkage).erase = e.func.tree := by
-    simp only [SItem.erase, Extern.tree, Func.tree, SItem.mk.injEq, true_and] at h ⊢
-    exact h.2
+      body none).erase = e.func.tree := by
+    exact congrArg (fun s : SItem => { s with kind := "func", modifier := none }) h
   obtain ⟨-, hn, hp, hpa, hv, hr, hra, ha, hl, bs, hb, hbs⟩ := SItem.erase_eq_funcTree h'
   dsimp only at hn hp hpa hv hr hra ha hl hb
   subst hk hn hb
@@ -141,7 +144,9 @@ theorem Extern.decodeItem_eq {e : Extern d} (he : e.func.WellFormed) {si : SItem
   rw [Text.decodeItem.eq_def]
   simp only [String.reduceEq, ↓reduceIte, decodeExternItem,
     externResultAttrs_eq_ok.mpr (he.funcResultAttrs_eq hr hra ha), ok_bind, he.decodeFunc_eq hp hr hbs]
-  rw [hpa, Func.paramAttrsAll, trimAttrs_padAttrs he.paramAttrs, hv]
-  rfl
+  rw [hpa, Func.paramAttrsAll, trimAttrs_padAttrs he.paramAttrs, hv, hm]
+  congr 2
+  cases e <;> rename_i b
+  cases b <;> rfl
 
 end Koan

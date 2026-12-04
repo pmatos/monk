@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The tree that the grammar reads: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4441491453671841375")
+:::moduleDocs (fingerprint := "2089825608579430041")
 :::
 
 :::readable Koan.TextPos.zero (pin := Koan.TextPos) (fingerprint := "5748794578666475686")
@@ -49,7 +49,7 @@ list is erased element by element. The four definitions call one another,
 as an op may hold regions.
 :::
 
-:::readable Koan.Text.SItem.erase Koan.Text.SBody.erase Koan.Text.SItem.eraseList (pin := Koan.Text.SItem) (pin := Koan.Text.SBody) (fingerprint := "11258022278153948652")
+:::readable Koan.Text.SItem.erase Koan.Text.SBody.erase Koan.Text.SItem.eraseList (pin := Koan.Text.SItem) (pin := Koan.Text.SBody) (fingerprint := "7974313688469194678")
 *Definitions: items and their bodies without positions, at any depth.*
 $`\mathrm{erase}` of an
 {ref "The-koan-specification--Text-format--Reading-the-grammar"}[item as written]
@@ -108,7 +108,7 @@ tree of a list is the tree of each element.
 each at $`p_0`.
 :::
 
-:::readable Koan.Func.tree Koan.moduleBody Koan.DialectItem.tree Koan.Extern.tree Koan.Item.tree Koan.Item.treeList Koan.Item.treeList_eq_map (pin := Koan.Func) (pin := Koan.Item) (pin := Koan.DialectText) (fingerprint := "1502786079617282136")
+:::readable Koan.Func.tree Koan.moduleBody Koan.DialectItem.tree Koan.Extern.tree Koan.Item.tree Koan.Item.treeList Koan.Item.treeList_eq_map (pin := Koan.Func) (pin := Koan.Item) (pin := Koan.DialectText) (fingerprint := "5993654687051706179")
 *Definitions: the tree of a function, and of an item.* The tree of a
 function $`f` is the item of kind `func`, at $`p_0`, with:
 
@@ -135,7 +135,8 @@ of an aggregate's layout is the tree of the item that writes it: of kind
 an empty body; the tree of a global is likewise the tree of the item of
 kind `global` that writes it. The tree of an external declaration is the
 tree of the function whose header it writes, with no blocks, of kind
-`extern`: its body is no blocks. The
+`extern`, with the modifier `nocallback` exactly when marked. Its body
+is no blocks. The
 tree of a nested module with the symbol $`s`, the dialect set $`x^*` and
 the items $`i^*` is the item of kind `module`, at $`p_0`, with the symbol
 $`s`, no parameters, results or attributes, and as its body the dialect set
@@ -210,7 +211,7 @@ a text format:
 The decoding step goes down a tree with them, one element at a time.
 :::
 
-:::readable Koan.SItem.erase_eq_funcTree (fingerprint := "16545602356951760550")
+:::readable Koan.SItem.erase_eq_funcTree (fingerprint := "5470498916328526869")
 *Theorem: what an item that erases to a function's tree holds.* For every
 dialect with a text format, if an item as written $`s` erases to the tree
 of a function $`f`, then:

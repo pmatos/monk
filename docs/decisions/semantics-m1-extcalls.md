@@ -15,8 +15,12 @@ spec states the core's events and its traced semantics op by op
 (`lean/Koan/Core/Event.lean`, `lean/Koan/Core/Trace.lean`), and the run
 hands a call to a declaration to the external-call rule
 (`lean/Koan/Execution/ExtCall.lean`), UB in the layers with no world. The core and CoreGpu use the traced external-call rule at every declaration
-call. The validator still rejects these calls. Stage 3b-2c of #51 admits
-them under the ruled effects and signature checks.
+call. A direct call resolves in its enclosing module. A definition takes
+its exact argument and result types. In the absence of a definition, a
+fixed declaration takes exactly its declared inputs, a variadic declaration
+requires its fixed prefix, and both require the exact result list. Only a
+definition provides a function address. Each valid external call carries
+the effects described on semantics-effects-summaries.md. Native code generation diagnoses direct external calls until the target implements their ABI.
 
 - **The core's traced rule.** The spec defines the core's
   traced external-call rule (`lean/Koan/Core/ExtCallRule.lean`): the call

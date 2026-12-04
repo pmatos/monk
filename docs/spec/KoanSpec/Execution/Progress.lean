@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Progress and no stuck path: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4964341341949155431")
+:::moduleDocs (fingerprint := "81784167484345300")
 :::
 
 :::readable Koan.eq_cons_of_head? (fingerprint := "10406841056930139947")
@@ -102,7 +102,7 @@ $`\mathrm{ret}(o)` is the result types of the op instance of $`o`, as its
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[signature] says.
 :::
 
-:::readable Koan.Func.op_ready (pin := Koan.Func.runOps) (fingerprint := "484871422278386424")
+:::readable Koan.Func.op_ready (pin := Koan.Func.runOps) (fingerprint := "12585170641629119683")
 *Theorem: what a run needs of an op of the entry block.* Let $`f` be valid
 in a module context, $`e` its entry block, which declares no arguments,
 and $`o` the op at index $`i` of $`e`, for $`i` less than the number of
@@ -153,7 +153,7 @@ the interpreter can run in the set monad, as for
 {ref "The-koan-specification--Execution--The-runs-of-a-function___-and-fuel-monotonicity"}[the runs of a function].
 :::
 
-:::readable Koan.Func.straight_noStuck Koan.Func.straight_hasPath (pin := Koan.NoStuck) (pin := Koan.HasPath) (fingerprint := "12638612450276980226")
+:::readable Koan.Func.straight_noStuck Koan.Func.straight_hasPath (pin := Koan.NoStuck) (pin := Koan.HasPath) (fingerprint := "8988825457317782293")
 *Theorem: from any op of its entry block on, the run of a function that
 runs straight has no stuck path, and has a path when its ops are total.*
 Let $`f` be valid in a module context and run straight, let $`e` be its

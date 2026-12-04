@@ -212,6 +212,7 @@ VALUES = (
     ("ret", (NOTHING, ONE, SEVERAL)),
     ("unreachable", (NOTHING,)),
     ("call", (NOTHING, ONE, SEVERAL)),
+    ("call_indirect", (NOTHING, ONE, SEVERAL)),
     ("func", (NOTHING, ONE, SEVERAL)),
 )
 OPS = (
@@ -487,7 +488,7 @@ def of_op(op: Op) -> set[Cell]:
             raise CellError(f"{op.name} {attr} is not a cell")
         typed = op.operands if op.name == "icmp" else op.results
         return {Cell("ops", op.name, attr, typed[0])}
-    if op.attrs and op.name != "call":
+    if op.attrs and op.name not in ("call", "call_indirect"):
         raise CellError(f"{op.name} {' '.join(op.attrs)} is not a cell")
     if op.name in CASTS:
         return {Cell("casts", op.name, op.operands[0], op.results[0])}
@@ -495,6 +496,6 @@ def of_op(op: Op) -> set[Cell]:
         return set().union(*(results(op.name, s) for s in op.successors))
     if op.name in ("ret", "unreachable"):
         return results(op.name, op.operands)
-    if op.name == "call":
-        return results("call", op.results)
+    if op.name in ("call", "call_indirect"):
+        return results(op.name, op.results)
     raise CellError(f"{op.name} is not an op of the core dialect or gpu")

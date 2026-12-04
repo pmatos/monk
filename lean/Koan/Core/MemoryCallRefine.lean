@@ -96,15 +96,19 @@ run may reach, itself included, has an op that touches memory: every op of
 those functions declares no memory effect. -/
 theorem reachesNoMemory {t : SymbolTable CoreDialect} {s : Name}
     (h : ∀ g ∈ t.reach [s] [], ∀ f, t.func? g = some f → ∀ o ∈ f.allOps,
-      o.op.touchesMemory = false) : t.ReachesNoMemory s :=
+      o.op.touchesMemory = false)
+    (picked : (∃ g ∈ t.reach [s] [], ∃ f, t.func? g = some f ∧ ∃ o ∈ f.allOps, o.picks = true) →
+      ∀ g f, t.func? g = some f → ∀ o ∈ f.allOps, o.op.touchesMemory = false) :
+    t.ReachesNoMemory s :=
   ⟨fun g hg f hf o ho => Op.effects_touchesNoMemory o.op (h g hg f hf o ho),
-    fun ⟨_, _, _, _, o, _, hp⟩ => absurd hp (by simp [Operation.picks, Op.callee_ne_picked o.op])⟩
+    fun hp g f hf o ho => Op.effects_touchesNoMemory o.op (picked hp g f hf o ho)⟩
 
 /-- A function of a core table reaches no memory when no function of the
 table has an op that touches memory. -/
 theorem reachesNoMemory_of_all {t : SymbolTable CoreDialect} (s : Name)
     (h : ∀ f ∈ t.funcs, ∀ o ∈ f.allOps, o.op.touchesMemory = false) : t.ReachesNoMemory s :=
-  reachesNoMemory fun _ _ f hf => h f (List.mem_of_find?_eq_some hf)
+  reachesNoMemory (fun _ _ f hf => h f (List.mem_of_find?_eq_some hf))
+    (fun _ _ f hf => h f (List.mem_of_find?_eq_some hf))
 
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
   (ρ : DialectEffects.Mem CoreDialect → N) (L : RunItems)
@@ -116,13 +120,19 @@ once and keeps them. -/
 theorem opsIgnoreMemory :
     letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
     OpsIgnoreMemory CoreDialect N (unitsOf lay) := by
-  refine ⟨fun op _ h => ?_, fun op hc => absurd hc (Op.callee_ne_picked op)⟩
+  refine ⟨fun op own h => ?_, fun op hc _ ok args => ?_⟩
+  case refine_2 =>
+    obtain ⟨ts, rs, rfl⟩ := (Op.picked_iff op).1 hc
+    cases args with
+    | cons p xs =>
+      rw [indirect_pick_lift lay ρ L ts rs ok p xs]
+      exact IgnoresMemory.lift _
   cases hi : op.readsItems with
   | false =>
     exact OwnRuleHas.ofLifts (Op.liftsSetM op (Op.touchesMemory_false h) hi) lay ρ L
       (P := IgnoresMemory) IgnoresMemory.lift
   | true =>
-    cases op <;> try cases hi
+    cases op <;> try cases hi <;> try exact (Op.notPicked_of_own own rfl).elim
     · exact fieldAddr_ignoresMemory _ _ _ _ lay ρ L
     · exact globalAddr_ignoresMemory _ _ lay ρ L
     · exact funcAddr_ignoresMemory _ _ lay ρ L
@@ -139,7 +149,13 @@ loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`,
 theorem opsFinite :
     letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
     OpsFinite CoreDialect N (unitsOf lay) := by
-  refine ⟨fun op _ args => ?_, fun op hc => absurd hc (Op.callee_ne_picked op)⟩
+  refine ⟨fun op own args => ?_, fun op hc ok args => ?_⟩
+  case refine_2 =>
+    obtain ⟨ts, rs, rfl⟩ := (Op.picked_iff op).1 hc
+    cases args with
+    | cons p xs =>
+      rw [indirect_pick_lift lay ρ L ts rs ok p xs]
+      exact FinitelyMany.lift (indirectSet_finite L ok p)
   cases hmem : op.touchesMemory with
   | true =>
     cases op <;> try cases hmem
@@ -157,7 +173,7 @@ theorem opsFinite :
   | false => ?_
   cases hi : op.readsItems with
   | true =>
-    cases op <;> try cases hi
+    cases op <;> try cases hi <;> try exact (Op.notPicked_of_own own rfl).elim
     · exact ⟨fun _ => fieldAddr_finitelyMany _ _ _ _ lay ρ L args, fun h => nomatch h⟩
     · exact ⟨fun _ => globalAddr_finitelyMany _ _ lay ρ L args, fun h => nomatch h⟩
     · exact ⟨fun _ => funcAddr_finitelyMany _ _ lay ρ L args, fun h => nomatch h⟩
@@ -251,7 +267,7 @@ theorem args_isRefinedBy (M : Module CoreDialect) (f : Func CoreDialect)
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   have hm : ∀ g : Func CoreDialect, g.MemOpsMonotone N (unitsOf lay) :=
     fun _ _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
-      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩
+      fun hc => op_memPickMonotone o.op hc lay ρ L⟩
   Func.memRuns_isRefinedBy_of_from lay ρ L (Func.memRunsFrom_args_isRefinedBy M (fun g _ => hm g) f
     (hm f) h (Memory.Memories.isRefinedBy_refl _))
 

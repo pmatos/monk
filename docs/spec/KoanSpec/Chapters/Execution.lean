@@ -89,6 +89,10 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Core.Call "Call rules" KoanSpec.Core.Call (level := 1)}
 
+{includeReadable "." Koan.Core.IndirectCallLaws "Indirect calls across execution models" KoanSpec.Core.IndirectCallLaws (level := 1)}
+
+{includeReadable "." Koan.Core.IndirectCall "Resolving a function pointer" KoanSpec.Core.IndirectCall (level := 1)}
+
 {includeReadable "." Koan.Core.Semantics "Core op semantics" KoanSpec.Core.Semantics (level := 1)}
 
 {includeReadable "." Koan.Core.ArithLaws "Constant obligations" KoanSpec.Core.ArithLaws (level := 1)}
