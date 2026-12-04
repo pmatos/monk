@@ -101,6 +101,39 @@ with native code. In a planted backend bug, `ptr_from_int` added 4 to the
 address. All 16 of seeds 0 to 15 then failed. On seed 0, native code
 returned `[-4294967296, 4294967295]` where `koan-ref` returned `[-1, -2]`.
 
+### Conversions between floats and integers
+
+Each program also has `@convert.to_int` and `@convert.from_int`
+(`convert.mojo`, #47, pmatos/funk#241). The first takes an `f32` or `f64`
+and returns `fptosi` and `fptoui` of it, each at a random width from `i1`
+to `i128`, and its bits by `bitcast`. The second takes an integer of a
+random width and returns `sitofp` and `uitofp` of it, each to `f32` or
+`f64`. Their arguments are special floats, boundary integers and floats
+that are whole numbers of quarters near an end of a width's range. A
+conversion gives one value or poison, and `bitcast` reads the argument's
+own bits, so no run makes a choice and none is built to stay defined.
+
+One run of `@convert.to_int` has the results that the generator computes
+from the number it built. Its other runs, one of them on a small number
+and three quarters, and the runs of `@convert.from_int` are compared with
+native code. In a planted backend bug, the float-to-integer conversions
+rounded instead of truncating. All 16 of seeds 0 to 15 then failed. On
+seed 0, native code converted 7.75 to `[8, 8]`, where `koan-ref` gave
+`[7, 7]`.
+
+### Fast-math flags
+
+Each program also has `@flags.op` (`flags.mojo`, #47, pmatos/funk#242). It
+applies one float op of arithmetic, which carries `nnan`, `ninf` or both and
+maybe `nsz`, to its `f32` or `f64` parameters. It also compares the first two
+with an `fcmp` that carries the same `nnan` and `ninf`. Its first run passes
+a NaN or an infinity that a flag forbids as the first argument, so
+`koan-ref` must return two poisons. Its other runs are on special floats and
+are compared with native code, whose any value refines poison. `nsz` and a
+NaN result cost at most 3 bits of the run's budget. Since native code
+refines poison with any value, only a bug in `koan-ref` that drops a flag
+shows, and only the run with stated results can catch it.
+
 ### Float functions
 
 Each program also has one or two float functions (`floats.mojo`, pmatos/funk#219), at
