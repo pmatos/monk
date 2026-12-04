@@ -137,6 +137,9 @@ import KoanTest.GpuG0
 import KoanTest.GpuG0Effects
 import KoanTest.GpuG0Runs
 import KoanTest.CallbackReplace
+import KoanTest.AsmAccess
+import KoanTest.AsmGuarantees
+import KoanTest.AsmRelocated
 
 /-!
 The Lean tests. Building this library runs their checks. This root module
