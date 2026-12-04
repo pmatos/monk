@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Completed paths across replacement" =>
 
-:::moduleDocs (fingerprint := "13648478461470055404")
+:::moduleDocs (fingerprint := "990694769720578516")
 :::
 
-:::readable Koan.CallbackWorld.Ordinary Koan.CallbackWorld.BlackBoxes Koan.CallbackWorld.program_allowed (fingerprint := "15800945131159741429")
+:::readable Koan.CallbackWorld.Ordinary Koan.CallbackWorld.BlackBoxes Koan.CallbackWorld.program_allowed (fingerprint := "14365906178732451805")
 Ordinary operations and selected targets preserve refinement. A named function with a changed body provides its local behavioral contract at its reached inputs. Induction compares completed target paths through ordinary calls, repeated callbacks and the remainder of the caller.
 :::
 

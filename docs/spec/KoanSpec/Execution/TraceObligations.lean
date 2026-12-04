@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monotonicity in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5540982181315980457")
+:::moduleDocs (fingerprint := "5059953208179547525")
 :::
 
 :::readable Koan.Step.IsRefinedBy Koan.Step.list_isRefinedBy_refl (pin := Koan.instHRefinementStep) (fingerprint := "15470488941565981722")
@@ -107,13 +107,21 @@ symbol, is monotone under every agreement: UB that shows no act allows every
 way of ending.
 :::
 
-:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "1005745201969886554")
-*Definition: an op monotone in the traced layer.* In a semantics in the
-traced layer, an op is monotone when, on operands
-$`\vec{v} \sqsubseteq \vec{v}'`, what it runs by its own rule on
-$`\vec{v}'` refines what it runs on $`\vec{v}`: an op that is not a
-terminator, by refinement of its results; a terminator, by going to the
-same place. The external-call rule is monotone at a symbol $`g` and the
+:::readable Koan.TraceAgree Koan.TraceAgree.calls Koan.TraceAgree.instCoeCall (fingerprint := "17256314496203283267")
+*Definition.* Each dialect specifies which inputs must agree at an
+external call and at an operation that runs by its own rule. Both tests
+default to true. A dialect with only an external-call agreement can keep
+using it through the call-only specialization. The two tests can see
+different operands. A call may hand out every pointer argument, while a
+volatile store hands out only the pointers in its stored value.
+:::
+
+:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "4585159607764755514")
+*Definition: an op monotone in the traced layer.* Consider an op whose
+operands $`\vec{v} \sqsubseteq \vec{v}'` and input states are ordered by
+refinement. For a nonterminator whose inputs satisfy its agreement, the
+results of its own rule on $`\vec{v}'` refine those on $`\vec{v}`. A
+terminator goes to the same place. The external-call rule is monotone at a symbol $`g` and the
 types $`\vec{t}` of the operands and $`\vec{r}` of the results of a call
 when, on arguments $`\vec{v} \sqsubseteq \vec{v}'` of the types
 $`\vec{t}`, what it runs on $`\vec{v}'` refines what it runs on
@@ -123,9 +131,8 @@ that picks its callee is monotone when, on operands that refine others,
 from traced states that refine others, and where the run can call at least
 the same symbols, what it picks refines what it picks on those others: UB,
 or the same symbol. The ops of a list, or of a function's blocks, are
-monotone, under an agreement of external calls (by default the one that
-always holds), when each that runs by its own rule, a terminator or an op
-with no callee, is; the external-call rule is monotone under the agreement
+monotone when each that runs by its own rule meets its obligation under
+the operation's agreement, and each terminator meets its exit obligation; the external-call rule is monotone under the agreement
 at the symbol and types of each other op that names a symbol, which goes to
 that rule when no function has the symbol; and each op whose callee is
 picked has a monotone rule to pick it, and the external-call rule is

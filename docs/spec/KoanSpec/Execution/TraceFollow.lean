@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "The source follows the target: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7250289932988312966")
+:::moduleDocs (fingerprint := "2978002130846972602")
 :::
 
-:::readable Koan.TCfg.Allows Koan.TCfg.Follows (fingerprint := "3828092220210033236")
+:::readable Koan.TCfg.Allows Koan.TCfg.Follows (fingerprint := "9876813586280826384")
 *Definition: the source allows a stream.* A source configuration $`c` in
 $`M` allows the stream $`T` when it hits UB at some budget after acts refined
 by the first acts of $`T`, or shows at every budget some stream $`S` refined

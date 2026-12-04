@@ -160,13 +160,13 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
           Step.actsOf_isRefinedBy ht⟩
   | denoteUB hreg hargs' hT hc hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
     · exact early (.denoteUB hreg hargs hT hc he₀) hle
     · exact hle.elim
   | denote hreg hargs' hT hc hx hlen' he =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨rs, t₀, s₀⟩
     · refine early (.denoteUB hreg hargs hT hc he₀) ?_
       rw [TraceEnd.trace_after]

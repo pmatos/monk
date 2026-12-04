@@ -134,41 +134,53 @@ and the spec; the Mojo API is a separate contract, and no user builds on it yet.
 ## How a change reaches main
 
 Every change reaches `main` as a squash-merged pull request
-(ADR-2026-10-28-0725). A repository ruleset enforces this. It is versioned in
-`.github/rulesets/main.json`. The human set these rules on 2026-10-28, in pmatos/funk#2.
+(ADR-2026-10-28-0725). Two repository rulesets enforce this, versioned in
+`.github/rulesets/`. The human set the first rules on 2026-10-28, in
+pmatos/funk#2.
 
-The ruleset requires a pull request and linear history. It blocks force pushes
-and deletion. It has no bypass actors, so nobody pushes to `main` directly,
-admins included. In an emergency the human edits the ruleset in GitHub settings,
-then restores it from the file.
+`main.json` requires a pull request, linear history, squash merges and the
+`pre-commit` and `PR title` checks. It blocks force pushes and deletion. It has
+no bypass actors, so it binds Mergify too. `main-updates.json` holds only the
+"Restrict updates" rule, with the Mergify app as its one bypass actor. So only
+Mergify updates `main`, and nobody else, admins included, pushes or merges to it.
+A bypass skips the whole ruleset it belongs to, so the update rule has a ruleset
+of its own. The human ruled the split on 2026-12-04. In an emergency the human
+edits a ruleset in GitHub settings, then restores it from its file.
 
-The ruleset requires the `pre-commit` and `PR title` checks. It also requires a
-pull request to be up to date with `main` (ADR-2026-10-28-0725): the file sets
-`strict_required_status_checks_policy` to `true`. The human ruled this on
-2026-11-03, in pmatos/funk#121. A pull request merges only when two things are true. Its
-branch contains the head of `main`. The required checks passed on the branch's
-own head.
+Every pull request merges through the Mergify merge queue, configured in
+`.mergify.yml`. On 2026-12-04 the human installed Mergify and dropped the rule
+that a pull request is up to date with `main`
+([#44](https://github.com/pmatos/monk/issues/44#issuecomment-7413610102)):
+`main.json` sets `strict_required_status_checks_policy` to `false`. A change to
+`.mergify.yml` decides how `main` is merged, so it gets a careful review.
 
-A pull request that is behind `main` merges `main` into its branch, or uses
-GitHub's "Update branch" button. It then waits for both checks on the new head.
-So two pull requests can no longer break `main` together.
+Agents open each pull request as a draft, and mark it ready (`gh pr ready`) once
+it is reviewed. Mergify queues every ready pull request to `main` that `pmatos`
+opened by itself, through Merge Protections' `auto_merge_conditions`. Agents
+open pull requests as `pmatos`. Any other pull request, such as Dependabot's or
+a fork's, is queued only by hand, after review. The human ruled this on
+2026-12-04 too. A pull request that waits on another stays a draft. A pull
+request enters the queue when its own `pre-commit` and `PR title` checks pass.
 
-Rejected: a merge queue. GitHub offers one only to repositories that an
-organization owns, and a user owns `pmatos/monk`. Rejected: leaving the policy
-off and relying on CI on `main`. A clash is found only after it lands, and every
-later pull request fails until `main` is fixed.
+The queue tests up to five queued pull requests together on top of the latest
+`main`, in a draft pull request. When `pre-commit` passes there, it squash merges
+each of them. A failed batch is split to find the pull request that broke it. So
+two pull requests still cannot break `main` together. If a push takes a queued
+pull request out of the queue and it does not come back by itself, a
+`@mergifyio queue` comment puts it back. A pull request that conflicts with
+`main` merges `main` into its branch first.
 
-Each merge leaves every other open pull request behind, so merges happen one at
-a time. Auto-merge does not update a branch. A pull request with auto-merge on
-that falls behind waits until someone updates it.
+Rejected: the up-to-date rule with one merge at a time. Each merge left every
+other pull request behind, so with a 40-minute CI run about one merged per run.
+Rejected: GitHub's merge queue, offered only to repositories that an
+organization owns. Rejected: leaving the policy off and relying on CI on
+`main`. A clash is found only after it lands.
 
-The live ruleset follows the file. It was created with
-`gh api -X POST repos/pmatos/monk/rulesets --input .github/rulesets/main.json`.
-An edit is applied with
-`gh api -X PUT repos/pmatos/monk/rulesets/<id> --input .github/rulesets/main.json`.
-It is read back with `gh api repos/pmatos/monk/rulesets/26023009`. Each field the
-file sets must have the file's value. The live ruleset also holds fields the
-file does not set, so it never equals the file as a whole.
+Each live ruleset follows its file: `main` is ruleset 28378860 and
+`main-updates` is 28758287. An edit is applied with
+`gh api -X PUT repos/pmatos/monk/rulesets/<id> --input <file>` and read back
+with `gh api repos/pmatos/monk/rulesets/<id>`. Each field the file sets must
+have the file's value. A live ruleset also holds fields its file does not set.
 
 The commit on `main` is `<PR title> (#N)` with an empty body. The branch is
 deleted on merge.
@@ -325,8 +337,9 @@ directory, so untracked files do not fail a commit. It cannot tell which ADR is
 newer, so it accepts either form. Review keeps the seconds form for a taken
 minute. `adr-ids-test` runs the hook's tests in `scripts/test_check_adr_ids.py`.
 
-Two pull requests cannot merge a clash. The second one falls behind, updates,
-and fails `adr-ids` before it merges (ADR-2026-10-28-0725).
+Two pull requests cannot merge a clash. The queue tests the second one together
+with the first on `main`, so it fails `adr-ids` there before it merges
+(ADR-2026-10-28-0725).
 
 A minute-form id is a prefix of a seconds-form id of the same minute. A search
 for a citation must stop at the end of the digits.

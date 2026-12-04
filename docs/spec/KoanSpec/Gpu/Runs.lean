@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1477507201944857289")
+:::moduleDocs (fingerprint := "12198100493772052218")
 :::
 
 :::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.coreGpu_lawfulMonotone Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "14408073380307166169")
@@ -40,7 +40,7 @@ memories, each op of every function of the sum that runs by its own rule
 is monotone with memory, by the theorem above.
 :::
 
-:::readable Koan.Gpu.inModule_of_valid Koan.Gpu.callee_ne_picked Koan.Gpu.inModuleAt_of_valid (fingerprint := "11565026183178244753")
+:::readable Koan.Gpu.inModule_of_valid Koan.Gpu.memPickMonotone_all Koan.Gpu.inModuleAt_of_valid (fingerprint := "16436056553552134394")
 *Theorems: a valid function of the sum runs within its module.* A core op
 of the sum is valid when the core can write the function's result types
 and the op obeys the core's rule over the symbols whose types are all the
@@ -49,8 +49,7 @@ keep to their successors. An op of `gpu` is no terminator and calls no
 function. So a valid function of the sum runs within its module, and,
 since each of its terminators is the core's and is tied, it runs within it
 with memory, wherever a run names the sum's memories.
-No op of the sum picks its callee: a core op by the core's theorem, and an
-op of `gpu` calls no function.
+An indirect call in the core dialect resolves in the current module table. Its selection remains monotone after lifting it into the sum.
 :::
 
 :::readable Koan.Gpu.fuelMonotone Koan.Gpu.progress Koan.Gpu.neverStuck (fingerprint := "6493496520403515112")

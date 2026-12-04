@@ -141,7 +141,7 @@ theorem Func.traceRuns_calls_ub_allowed
 
 /-! # Replacing a callee's body -/
 
-variable {agree : CallInputRel d (TraceState N (unitsOf lay))}
+variable {agree : TraceAgree d (TraceState N (unitsOf lay))}
 
 omit [TyPointers d.Ty] in
 /-- In a module whose symbols are unique, the module with `@g`'s new body

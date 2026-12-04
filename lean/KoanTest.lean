@@ -88,12 +88,14 @@ import KoanTest.WorldScript
 import KoanTest.CallbackObservations
 import KoanTest.Callbacks
 import KoanTest.ScriptedCalls
+import KoanTest.ScriptedOperation
 import KoanTest.ObserveEnd
 import KoanTest.CoreTrace
 import KoanTest.CoreEvent
 import KoanTest.VolatileRule
 import KoanTest.CoreExtCallRule
 import KoanTest.CoreExtCallGuard
+import KoanTest.TraceOperandGuard
 import KoanTest.CoreExtCallReturn
 import KoanTest.CoreExtCallFreeze
 import KoanTest.MemoryPoison

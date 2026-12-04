@@ -1,4 +1,5 @@
-"""Calls: `call` (`dialects/core/call.mojo` in `monk_ir`).
+"""Calls: `call` and `call_indirect` (`dialects/core/call.mojo` in
+`monk_ir`).
 
 Width checks and result storage live here. `abi.call` owns outgoing
 argument placement, symbol spelling and stack cleanup
@@ -15,6 +16,18 @@ the area after it. An `i128` passes as two eightbytes
 two: alone in `%rdx:%rax`, and among other results in the area. An `f32`
 or `f64` passes and comes back in an SSE register
 (`docs/decisions/x86-64-backend-abi.md#floats-in-sse-registers`).
+
+`call_indirect` places its arguments after the pointer operand and calls
+through the code address that the pointer's slot holds. A caller extends
+the argument of a marked parameter
+(`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`), so
+for each definition of the site's types with a marked parameter the call
+compares the pointer with its address first and, when they agree, calls it
+with those extensions; any other target takes the call with no extension.
+A monk callee reads only the low bits, so this keeps the rule rather than
+feeding a callee that needs it. The stack bound gets an edge to every
+definition of the site's types: a table's symbols are distinct, so the
+first-definition map holds every one.
 
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
@@ -35,6 +48,8 @@ def lowering(name: String) -> Optional[Lower]:
     """The lowering of the op `name` if it is a call."""
     if name == "call":
         return call
+    if name == "call_indirect":
+        return picked_call
     return None
 
 
@@ -64,13 +79,41 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
                 )
             )
         target_symbol = c.value()
+    var outgoing = emit_call(
+        cx,
+        op,
+        0,
+        target_symbol,
+        None,
+        signature.extensions,
+        signature.variadic,
+    )
+    if signature.index:
+        cx.stack.calls.append((signature.index.value(), outgoing))
+    else:
+        cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
+        cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
+
+
+def emit_call(
+    mut cx: Cx,
+    op: Op,
+    start: Int,
+    target: String,
+    indirect: Optional[Mem],
+    extensions: List[Optional[MarkedInt]],
+    variadic: Bool,
+) raises Unlowered -> UInt64:
+    """Emits the call of `op` with its operands from `start` on as the
+    arguments, to the symbol `target` or through the slot `indirect`, and
+    stores its results; returns the bytes of arguments it pushed."""
     var args = List[Arg](capacity=len(op.operands) + 1)
-    for i in range(len(op.operands)):
+    for i in range(start, len(op.operands)):
         ref x = op.operands[i]
         var slot = cx.slot(x)
         var extension: Optional[MarkedInt] = None
-        if i < len(signature.extensions):
-            extension = signature.extensions[i]
+        if i - start < len(extensions):
+            extension = extensions[i - start]
         args.append(Arg(slot, cx.class_(x), extension))
     var classes = List[Class](capacity=len(op.results))
     var into = List[Mem](capacity=len(op.results))
@@ -93,14 +136,42 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         layout.pass_area(cx.asm, area.value())
     var outgoing: UInt64
     try:
-        outgoing = abi.call_symbol(
-            cx.asm, target_symbol, args, signature.variadic
-        )
+        outgoing = abi.call_symbol(cx.asm, target, args, variadic, indirect)
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)
-    if signature.index:
-        cx.stack.calls.append((signature.index.value(), outgoing))
-    else:
-        cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
-        cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
+    return outgoing
+
+
+def picked_call(mut cx: Cx, op: Op) raises Unlowered:
+    """`%r, %s = call_indirect params(...) results(...) %p, %a, %b`."""
+    if len(op.operands) == 0 or len(op.attrs) != 2:
+        raise Unlowered.why(
+            "call_indirect takes a pointer and its params and results"
+        )
+    var slot = cx.slot(op.operands[0])
+    var callees = cx.callees
+    var done = String()
+    var most: UInt64 = 0
+    for name in callees[]:
+        var found = callees[].get(name)
+        ref c = found.value()
+        if not c.index or not c.accepts(op) or not c.marked():
+            continue
+        if not done:
+            done = cx.local_label()
+        var next = cx.local_label()
+        cx.asm.ins("leaq", String(abi.symbol(name), "(%rip), %rax"))
+        cx.asm.ins("cmpq", String(slot, ", %rax"))
+        cx.asm.ins("jne", next)
+        most = max(most, emit_call(cx, op, 1, "", slot, c.extensions, False))
+        cx.asm.ins("jmp", done)
+        cx.asm.label(next)
+    var outgoing = max(most, emit_call(cx, op, 1, "", slot, [], False))
+    if done:
+        cx.asm.label(done)
+    for name in callees[]:
+        var found = callees[].get(name)
+        ref c = found.value()
+        if c.index and c.accepts(op):
+            cx.stack.calls.append((c.index.value(), outgoing))

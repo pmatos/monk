@@ -35,6 +35,18 @@ abbrev Respond (d : Dialect) [TyDenote d.Ty] (A N W : Type) (unit : N → Nat) :
   Name → List (DVal d) → List d.Ty → Script.State A (TraceState N unit) W →
     Except Script.Fault (List (DVal d)) × Script.State A (TraceState N unit) W
 
+/-- The selected non-calling operations that need the current world. Their
+typed values and updated cursor resume the same instruction's continuation. -/
+structure OpHandler (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (A N W : Type) (unit : N → Nat) where
+  select : d.Op → Bool
+  respond : (op : d.Op) → select op = true → HVector toType (sig op) →
+    Script.State A (TraceState N unit) W →
+    Except Script.Fault (HVector toType (returnTypes op)) × Script.State A (TraceState N unit) W
+
+/-- All operations follow their ordinary memory rules in this configuration. -/
+def OpHandler.none : OpHandler d A N W unit :=
+  ⟨fun _ => false, fun _ h => nomatch h⟩
+
 /-- Resume the caller at the instruction after the external declaration.
 The same arity/type and SSA binding checks apply to external responses as
 to the generic interpreter's `afterExt`. -/
@@ -48,35 +60,46 @@ set_option wf.preprocess false in
 apply one world response and continue with the same stack. Choices retain
 the entire cursor independently on every branch. -/
 def scriptDrive (M : Module d) (respond : Respond d A N W unit)
-    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :
+    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W)
+    (ops : OpHandler d A N W unit := .none) :
     ChoiceTree ε (ScriptFinish d A N W unit) :=
-  match _hp : pause M (fun vs _ S => (vs, S)) c st with
+  match _hp : pauseWith ops.select M (fun vs _ S => (vs, S)) c st with
   | .stopped (.leaf l) => match l with
     | .ub r => .pure (.error (.ub r), world)
     | .noOutcome e => .noOutcome e
     | .ok r => .pure (.ok r, world)
   | .stopped (.choose width kind k) =>
-    .choose width kind fun b => scriptDrive M respond (k b).1 (k b).2 world
+    .choose width kind fun b => scriptDrive M respond (k b).1 (k b).2 world ops
   | .external fr args S stack =>
     let (result, s) := respond fr.s args (returnTypes fr.o.op) (world.atMem S)
     match result with
     | .error e => .pure (.error e, .ofState s)
     | .ok vs => match fr.resume vs with
       | .error e => .pure (.ok (.error e), .ofState s)
-      | .ok env => scriptDrive M respond (.ops fr.n fr.f env fr.os s.state.mem) stack (.ofState s)
+      | .ok env => scriptDrive M respond (.ops fr.n fr.f env fr.os s.state.mem) stack (.ofState s) ops
+  | .operation n f env o os args S stack selected =>
+    let (result, s) := ops.respond o.op selected args (world.atMem S)
+    match result with
+    | .error e => .pure (.error e, .ofState s)
+    | .ok vs => scriptDrive M respond (.den n f env o os (.pure (vs, s.state.mem))) stack (.ofState s) ops
 termination_by c.order
 decreasing_by
-  · have h := pause_earlier M (fun vs _ S => (vs, S)) c st
+  · have h := pauseWith_earlier ops.select M (fun vs _ S => (vs, S)) c st
     rw [_hp] at h
     exact h b
-  · have h := pause_earlier M (fun vs _ S => (vs, S)) c st
+  · have h := pauseWith_earlier ops.select M (fun vs _ S => (vs, S)) c st
+    rw [_hp] at h
+    exact Prod.Lex.left _ _ h
+
+  · have h := pauseWith_earlier ops.select M (fun vs _ S => (vs, S)) c st
     rw [_hp] at h
     exact Prod.Lex.left _ _ h
 
 /-- Each program UB is a tracked result with the current world cursor. -/
 theorem scriptDrive_tracksUB (M : Module d) (respond : Respond d A N W unit)
-    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) (reason : String) :
-    ¬ (scriptDrive M respond c st world).toSet (.ub reason) := by
-  fun_induction scriptDrive M respond c st world <;> simp_all [ChoiceTree.toSet]
+    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) (reason : String)
+    (ops : OpHandler d A N W unit := .none) :
+    ¬ (scriptDrive M respond c st world ops).toSet (.ub reason) := by
+  fun_induction scriptDrive M respond c st world ops <;> simp_all [ChoiceTree.toSet]
 
 end KoanRef.Machine

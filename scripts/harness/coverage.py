@@ -115,8 +115,11 @@ class CoverageError(Exception):
 def reachable(
     functions: dict[str, koantext.Function], start: str, declarations: set[str]
 ) -> list[str]:
-    """`start` and every function that it calls, directly or through
-    others."""
+    """`start` and every function that it calls by symbol, directly or
+    through others. A `call_indirect` is not followed: the function it runs
+    depends on a pointer's value, so the cells of a function that runs only
+    through a pointer are not credited to the test, an undercount and never
+    an overcount."""
     seen, todo = [], [start]
     while todo:
         f = todo.pop()
@@ -244,6 +247,11 @@ WHAT = {
     },
     "unreachable": {cells.NOTHING: "ends a block"},
     "call": {
+        cells.NOTHING: "gives no result",
+        cells.ONE: "gives one result",
+        cells.SEVERAL: "gives several results",
+    },
+    "call_indirect": {
         cells.NOTHING: "gives no result",
         cells.ONE: "gives one result",
         cells.SEVERAL: "gives several results",

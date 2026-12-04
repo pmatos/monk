@@ -9,6 +9,7 @@ import Koan.Core.FloatText
 import Koan.Core.FloatOpText
 import Koan.Core.FieldAddrText
 import Koan.Core.GlobalAddrText
+import Koan.Core.IndirectCallText
 import Koan.Core.FuncAddrText
 import Koan.Text.Grammar
 
@@ -188,6 +189,7 @@ def Op.name : Op → String
   | .fpext .. => "fpext" | .fptrunc .. => "fptrunc"
   | .ptradd .. => "ptradd" | .fieldAddr .. => "fieldaddr" | .globalAddr .. => "globaladdr"
   | .funcAddr .. => "funcaddr"
+  | .callIndirect .. => "call_indirect"
   | .alloca .. => "alloca"
   | .load .. | .loadPtr .. | .loadFloat .. => "load"
   | .store .. | .storePtr .. | .storeFloat .. => "store"
@@ -218,6 +220,7 @@ def Op.attrs : Op → List Attr
   | .add _ f | .sub _ f | .mul _ f => f.attrs
   | .sdiv _ e | .udiv _ e => if e then [.word "exact"] else []
   | .call f _ _ => [.sym f]
+  | .callIndirect ts rs => indirectCallAttrs ts rs
   | .fieldAddr s i _ _ => fieldAddrAttrs s i
   | .globalAddr s _ => globalAddrAttrs s
   | .funcAddr s _ => funcAddrAttrs s
@@ -324,6 +327,7 @@ def Op.decode (n : String) (as : List Attr) (ts rs : List Ty) : Option Op :=
   | "cond_br" => if ts = [.int 1] ∧ rs.isEmpty then bare as (some .condBr) else none
   | "ret" => if rs.isEmpty then bare as (some (.ret ts)) else none
   | "unreachable" => if ts.isEmpty ∧ rs.isEmpty then bare as (some .unreachable) else none
+  | "call_indirect" => decodeIndirectCall as ts rs
   | "call" => match as with
     | [.sym f] => some (.call f ts rs)
     | _ => none

@@ -9,7 +9,6 @@ from monk_ir.ir.body import Def
 from monk_ir.ir.signature import attrs_of
 
 
-@fieldwise_init
 struct Extern(Copyable, Equatable, Movable):
     """An external declaration: an item of the core's kind `extern`, written
     as a function's header with an empty body,
@@ -31,6 +30,27 @@ struct Extern(Copyable, Equatable, Movable):
     var variadic: Bool
     """Whether the parameters end in `...`."""
 
+    var nocallback: Bool
+    """Whether the declaration promises never to call back into Koan."""
+
+    def __init__(
+        out self,
+        var name: String,
+        var params: List[Def],
+        var results: List[Type],
+        var param_attrs: List[List[Attr]],
+        var result_attrs: List[List[Attr]],
+        variadic: Bool,
+        nocallback: Bool = False,
+    ):
+        self.name = name^
+        self.params = params^
+        self.results = results^
+        self.param_attrs = param_attrs^
+        self.result_attrs = result_attrs^
+        self.variadic = variadic
+        self.nocallback = nocallback
+
     def __init__(out self, var name: String):
         """The declaration `@name` with no parameters or results."""
         self.name = name^
@@ -39,6 +59,7 @@ struct Extern(Copyable, Equatable, Movable):
         self.param_attrs = List[List[Attr]]()
         self.result_attrs = List[List[Attr]]()
         self.variadic = False
+        self.nocallback = False
 
     def param_attrs_of(self, i: Int) -> List[Attr]:
         """The attributes of the parameter at `i`: none past those held."""
