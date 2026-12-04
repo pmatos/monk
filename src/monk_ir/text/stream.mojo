@@ -29,6 +29,7 @@ from monk_ir.text.printer import (
     write_global,
     write_layout,
     write_func_header,
+    write_target,
 )
 
 
@@ -131,6 +132,7 @@ def stream_items[S: Sink](mut out: S, m: Module) -> Bool:
                 indent(piece, n)
                 piece.write("module ", print_symbol(nm.name), "() {\n")
                 write_dialects(piece, nm.dialects, n + 2)
+                write_target(piece, nm.target, n + 2)
                 open.append(ItemsFrame(i, 0, n + 2))
         if not flush_piece(out, piece):
             return False
@@ -142,6 +144,7 @@ def write_module[S: Sink](mut out: S, m: Module) -> Bool:
     False, having stopped, at the sink's first failure."""
     var piece = String()
     write_dialects(piece, m.dialects, 0)
+    write_target(piece, m.target, 0)
     write_layout(piece, m.layout)
     if not flush_piece(out, piece):
         return False

@@ -180,6 +180,11 @@ def Func.tokens (f : Func d) : List Tok :=
 def dialectsTokens (ns : List Name) : List Tok :=
   if ns.isEmpty then [] else .word "dialects" :: [Tok.comma].intercalate (ns.map ([.word ·]))
 
+/-- The optional target header consists of the keyword and one quoted string. -/
+def targetTokens : Option String → List Tok
+  | none => []
+  | some target => [.word "target", .str target]
+
 /-- The tokens of a data layout: none when it is empty. -/
 def layoutTokens (l : DataLayout) : List Tok :=
   if l.isEmpty then [] else .word "layout" :: [Tok.comma].intercalate (l.map (·.attr.tokens))
@@ -202,9 +207,9 @@ mutual
 /-- The tokens of an item. -/
 def Item.tokens : Item d → List Tok
   | .func f => f.tokens
-  | .module name ds is =>
+  | .module name ds is target =>
     .word "module" :: .sym name :: .lparen :: .rparen :: .lbrace :: dialectsTokens ds ++
-      Item.tokensList is ++ [.rbrace]
+      targetTokens target ++ Item.tokensList is ++ [.rbrace]
   | .dialect i => i.tokens
   | .aggregate a => a.item.tokens
   | .global g => (g.item (d := d)).tokens
@@ -227,7 +232,7 @@ def LocTable.tokens (t : LocTable) : List Tok :=
 
 /-- The tokens of a module, in the order that the printer writes them. -/
 def Module.tokens (m : Module d) : List Tok :=
-  dialectsTokens m.dialects ++ layoutTokens m.layout ++ m.items.flatMap Item.tokens ++
+  dialectsTokens m.dialects ++ targetTokens m.target ++ layoutTokens m.layout ++ m.items.flatMap Item.tokens ++
     m.locs.tokens
 
 end Koan

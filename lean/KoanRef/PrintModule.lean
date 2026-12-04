@@ -64,7 +64,7 @@ mutual
 /-- A measure of an item. -/
 def itemWeight : Item d → Nat
   | .func f => blocksWeight f.body.blocks + 4
-  | .module _ _ is => itemsWeight is + 5
+  | .module _ _ is _ => itemsWeight is + 5
   | .dialect _ => 2
   | .aggregate _ => 2
   | .global _ => 2
@@ -160,9 +160,9 @@ def printFrames (acc : String) : List (Frame d) → String
   | .items n (.func f :: is) :: fs =>
     printFrames (acc ++ f.printHead n)
       (.blocks n f.body.blocks :: .str (indent n ++ "}\n") :: .str "\n" :: .items n is :: fs)
-  | .items n (.module name ds is' :: is) :: fs =>
+  | .items n (.module name ds is' target :: is) :: fs =>
     printFrames (acc ++ indent n ++ "module " ++ printSymbol name ++ "() {\n")
-      (.str (printDialects (n + 2) ds) :: .items (n + 2) is' :: .str (indent n ++ "}\n") ::
+      (.str (printDialects (n + 2) ds ++ printTarget (n + 2) target) :: .items (n + 2) is' :: .str (indent n ++ "}\n") ::
         .str "\n" :: .items n is :: fs)
   | .items n (.dialect i :: is) :: fs =>
     printFrames (acc ++ dialectItemText n i) (.str "\n" :: .items n is :: fs)
@@ -182,7 +182,7 @@ decreasing_by
 /-- A module in text: `Module.print`, with no stack per level of regions
 and in linear time apart from long integers (pmatos/funk#41). -/
 def printModule (m : Module d) : String :=
-  printFrames (printDialects 0 m.dialects ++ printLayout m.layout)
+  printFrames (printDialects 0 m.dialects ++ printTarget 0 m.target ++ printLayout m.layout)
     [.items 0 m.items, .str m.locs.print]
 
 /-- The loop appends the text of its frames. -/
@@ -208,7 +208,7 @@ theorem printFrames_eq (acc : String) (fs : List (Frame d)) :
     rw [ih]
     simp only [Frame.text, Item.printList, Item.print, Func.print,
       List.map_cons, String.join_cons, String.append_assoc]
-  | case11 acc n name ds is' is fs ih =>
+  | case11 acc n name ds is' target is fs ih =>
     rw [ih]
     simp only [Frame.text, Item.printList, Item.print, List.map_cons, String.join_cons,
       String.append_assoc]

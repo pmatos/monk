@@ -34,7 +34,7 @@ attributes, ending in `...` when $`f` is variadic, as the reader of
 parameters writes them.
 :::
 
-:::readable Koan.Func.readsAs Koan.Func.reads (pin := Koan.Text.readItem) (pin := Koan.Func.tokens) (pin := Koan.Func.types) (pin := Koan.Func.defs) (pin := Koan.Func.allBlocks) (fingerprint := "1145255951443324413")
+:::readable Koan.Func.readsAs Koan.Func.reads (pin := Koan.Text.readItem) (pin := Koan.Func.tokens) (pin := Koan.Func.types) (pin := Koan.Func.defs) (pin := Koan.Func.allBlocks) (fingerprint := "16237263729122217208")
 *Theorems: a function reads back.* For every dialect with a
 {ref "The-koan-specification--Text-format--Grammar"}[text format], every
 function $`f` such that $`\mathrm{tyattr}(t)` is written as a type for

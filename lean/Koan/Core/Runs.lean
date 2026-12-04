@@ -62,7 +62,7 @@ theorem straight_of_tracer {ctx : ModuleContext CoreDialect} {f : Func CoreDiale
   returns b hb o ho hT := by
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
     have hov := hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)
-    have hvalid : validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations⟩ b.body[i].op := hov.2.2.2.2.2.2.2.2.2.1
+    have hvalid : validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations, ctx.target⟩ b.body[i].op := hov.2.2.2.2.2.2.2.2.2.1
     have hop := ht b hb _ ho
     revert hT hvalid
     match b.body[i].op, hop with
