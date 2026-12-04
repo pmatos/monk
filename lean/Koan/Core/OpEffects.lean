@@ -93,7 +93,8 @@ frees its call's stack allocations when the call returns.
 `call`'s own rule does nothing but run its callee, so its own set is
 empty. That does not make a call pure: a call has its callee's effects too,
 which come from the callee's run, and the effects of a call in place add
-its callee's summary (the section on function summaries).
+its callee's summary (the section on function summaries). An indirect call can
+raise UB while resolving its selector, and its unknown callee adds all caller-visible effects.
 
 The proofs that each declaration is sound are in the section on the core
 dialect's effect obligations, after the rules.
@@ -119,6 +120,7 @@ def Op.effects : Op → Effects Mem
   | .srem _ | .urem _ => { mayUB := true }
   | .shl _ | .lshr _ | .ashr _ | .poison _ | .fptosi .. | .fptoui .. => { mayPoison := true }
   | .br | .ret _ => { control := true }
+  | .callIndirect .. => { mayUB := true }
   | .condBr | .unreachable => { mayUB := true, control := true }
   | .alloca _ _ _ _ n => { allocates := .these [n] }
   | .volatileLoad _ _ _ n =>

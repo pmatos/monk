@@ -99,6 +99,15 @@ theorem opAttrs_bare (o : Op) : Attr.dialectsAll (opAttrs (d := CoreDialect) o) 
   | add _ f | sub _ f | mul _ f => exact hw f
   | sdiv _ e | udiv _ e =>
     cases e <;> simp [opAttrs, Op.attrs, Attr.dialectsAll, Attr.dialects, wordDialect]
+  | callIndirect ts rs =>
+    have bare (xs : List Ty) : Attr.dialectsAll (xs.map Ty.attr) = [] := by
+      induction xs with
+      | nil => rfl
+      | cons x xs ih =>
+        have hx := tyAttr_bare x
+        simp only [tyAttr] at hx
+        simp [Attr.dialectsAll, hx, ih]
+    simp [opAttrs, Op.attrs, indirectCallAttrs, Attr.dialectsAll, Attr.dialects, wordDialect, bare]
   | call => simp [opAttrs, Op.attrs, Attr.dialectsAll, Attr.dialects]
   | alloca k t c a =>
     have hk : '.' ∉ k.word.toList := by cases k <;> decide

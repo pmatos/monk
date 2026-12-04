@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a core callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9311565372137425105")
+:::moduleDocs (fingerprint := "9601000926618688908")
 :::
 
-:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "5307252985670684699")
+:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "10195069624279594620")
 *Theorems: an ordinary core op declares a memory effect exactly when its
 world-free rule touches memory. A volatile access declares its memory effect
 and observable event. A core function with no allocation, load, store, copy, move,
@@ -36,8 +36,9 @@ $`\mathsf{ptr\_from\_int}_N` that they read it. So in a core symbol table, the
 function named $`s`
 {ref "The-koan-specification--Memory--Touching-no-memory"}[reaches no memory]
 when no function that the walk from $`s` reaches, $`s`'s own included, has
-an op that touches world-free memory or a volatile access. The same holds
-when the entire table excludes both kinds of operation.
+an op that touches world-free memory or a volatile access and, when one of
+those functions has an op that picks its callee, no function of the table has
+one. The same holds when the entire table excludes both kinds of operation.
 :::
 
 :::readable Koan.Core.opsIgnoreMemory (pin := Koan.Core.Op.liftsSetM) (fingerprint := "12439439383410048501")

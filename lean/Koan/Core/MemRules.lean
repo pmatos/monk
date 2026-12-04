@@ -1,3 +1,4 @@
+import Koan.Core.IndirectCallLaws
 import Koan.Core.FloatArithLaws
 import Koan.Core.FloatOfIntLaws
 import Koan.Core.FloatConvertLaws
@@ -134,7 +135,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .udiv _ x, args => ruleOfEv_map φ hk (udivWith x) args
       | .srem _, args => ruleOfEv_map φ hk sremValues args
       | .urem _, args => ruleOfEv_map φ hk uremValues args
-      | .br, _ | .condBr, _ | .ret _, _ | .unreachable, _ | .call .., _ | .alloca .., _
+      | .br, _ | .condBr, _ | .ret _, _ | .unreachable, _ | .callIndirect .., _ | .call .., _ | .alloca .., _
       | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _ | .loadFloat .., _
       | .storeFloat .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
@@ -146,7 +147,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .const .., _ | .add .., _ | .sub .., _ | .mul .., _ | .sdiv .., _ | .udiv .., _
       | .srem _, _ | .urem _, _ | .and _, _ | .or _, _ | .xor _, _ | .shl _, _ | .lshr _, _
       | .ashr _, _ | .icmp .., _ | .select _, _ | .zext .., _ | .sext .., _ | .trunc .., _
-      | .freeze _, _ | .poison _, _ | .call .., _ | .fconst .., _
+      | .freeze _, _ | .poison _, _ | .callIndirect .., _ | .call .., _ | .fconst .., _
       | .fcmp .., _ | .fbin .., _ | .funary .., _ | .fma .., _ | .toBits .., _ | .ofBits .., _
       | .sitofp .., _ | .uitofp .., _ | .fpext .., _ | .fptrunc .., _
       | .volatileLoad .., _ | .volatileStore .., _
@@ -155,7 +156,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .fptoui .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
       | .funcAddr .., _ => hz _
-    pick := fun op _ _ => hz op }
+    pick := pickIn_map φ hk .empty @zm @zn @hz }
 
 end
 
@@ -217,7 +218,7 @@ op the items `L`: each op's rule with memory, and `z p` for an op `p` that
 has none. -/
 @[reducible] def memDenoteIn (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] (z : {α : Type} → Op → m α) : DialectDenote CoreDialect m :=
-  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z
+  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z L
 
 /-- A morphism that keeps choice, UB, loads and stores maps the rule of a
 copy or a move in the one monad to the same rule in the other. -/
@@ -336,7 +337,7 @@ theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [Mo
         exact @MonadMorphism.MapsDenote.denote μ ν _ _ φ CoreDialect _ _ (denoteIn @zm)
           (denoteIn @zn) h _ args)
     (@MonadMorphism.MapsDenote.exit μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
-    (fun op _ _ => hz op)
+    (pickIn_map φ hk L @zm @zn @hz)
 
 /-- The core's semantics with memory: in the state layer over the set monad,
 each op runs by its rule with memory, and an op with no rule has no
@@ -376,7 +377,7 @@ theorem Op.liftsSetM (op : Op) (hm : op.touchesMemory = false) (hi : op.readsIte
   cases op with
   | alloca | load | store | loadPtr | storePtr | loadFloat | storeFloat | memCopy | memSet
   | ptrExpose | ptrFromInt => cases hm
-  | fieldAddr | globalAddr | funcAddr => cases hi
+  | fieldAddr | globalAddr | funcAddr | callIndirect => cases hi
   | _ => exact ⟨(hd _ args).symm, (he _ args).symm, fun ok => (hp _ ok args).symm⟩
 
 end Core

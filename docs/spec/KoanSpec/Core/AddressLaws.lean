@@ -27,7 +27,7 @@ runs allocations, loads, stores and choices of bits, which keep them, or
 keeps the memories.
 :::
 
-:::readable Koan.Core.lawfulDialectAddresses (pin := Koan.LawfulDialectAddresses) (pin := Koan.Core.Op.effects) (fingerprint := "8727621650503795025")
+:::readable Koan.Core.lawfulDialectAddresses (pin := Koan.LawfulDialectAddresses) (pin := Koan.Core.Op.effects) (fingerprint := "1769126506082573335")
 *Theorem: the core's declarations cover addresses.* Every core op that
 does not declare an allocation in a memory gives no address and counts no
 rebuild there: each tied op keeps the memories, each op above keeps every

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9476132132515615607")
+:::moduleDocs (fingerprint := "4129516448725114411")
 :::
 
-:::readable Koan.Core.Op.denote? (fingerprint := "3873939134895702777")
+:::readable Koan.Core.Op.denote? (fingerprint := "305537011940420204")
 *Definition: the rule of each core op that is not a terminator.* For
 every way of computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[choice and UB effects],
@@ -95,7 +95,7 @@ effects, so the spec's set of the ways a run may end and the tree of
 choices that `koan-ref run` walks share them.
 :::
 
-:::readable Koan.Core.Op.exit? (fingerprint := "5794624309806458474")
+:::readable Koan.Core.Op.exit? (fingerprint := "3949114464166792919")
 *Definition: the rule of each core terminator.* For every way of
 computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[UB effect],
@@ -107,20 +107,19 @@ Each takes the terminator's operand values and says where control goes.
 Every op that is not a terminator has none here.
 :::
 
-:::readable Koan.Core.denoteWith Koan.Core.denoteIn (fingerprint := "7070901243429097265")
+:::readable Koan.Core.denoteWith Koan.Core.denoteIn (fingerprint := "12078617438016839615")
 *Definition: the core dialect's semantics in a monad.* Given two tables
 of rules in a monad $`m`, one for the ops that are not terminators and one
 for the terminators, and a computation $`z(p)` for each op $`p`, the core's
 semantics in $`m` gives each op its rule from the tables, and $`z(p)` to an
-op that a table gives none. No core op picks its callee, so $`z(p)` is also
-every op's rule to pick one. In a monad with choice and UB, the core's
+op that a table gives none. The indirect call resolves its selector against the supplied table. In a monad with choice and UB, the core's
 semantics with $`z` takes the two blocks of rules above as its tables. The
 set monad's semantics below is the one with no outcome as $`z`, and the
 tree of choices and the state layer use the same tables, or tables with
 memory, with their own $`z`.
 :::
 
-:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "573686224457814041")
+:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "866596286692259179")
 *Definition: the core ops that touch memory.* $`\mathsf{alloca}`, which
 allocates, $`\mathsf{load}`, which reads, and $`\mathsf{store}`, which
 writes, an integer, a pointer or a float (`loadPtr`, `storePtr`,
@@ -135,14 +134,13 @@ monad with memory.
 *Definition: the core ops that read the run's items.*
 $`\mathsf{fieldaddr}` reads the layout it names, $`\mathsf{globaladdr}`
 where the global it names starts, and $`\mathsf{funcaddr}` where the
-function it names starts, in the
-{ref "The-koan-specification--Memory--The-items-a-run-gives-each-op"}[items]
-that the run gives every op, and no other core op that touches no memory
-does: $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}` read the
-run's address policy and resolver, but they touch memory. Neither
-$`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}` nor $`\mathsf{funcaddr}` touches memory, but the
-set monad has no run, so each too has a rule only
-with memory.
+function it names starts. An indirect call uses its pointer operand to look up
+the target function and its signature in the same
+{ref "The-koan-specification--Memory--The-items-a-run-gives-each-op"}[items].
+These four ops can read items without touching memory. The set monad has
+no run that supplies these items. $`\mathsf{ptr\_expose}` and
+$`\mathsf{ptr\_from\_int}` consult the address policy or resolver as part
+of their memory operations.
 
 *Definition: an op has rules.* A core op has rules when one of the two
 blocks above gives it a rule, as an op that is not a terminator or as a
@@ -173,8 +171,7 @@ $`\emptyset` is the computation with no outcome: it has no way to end.
 *Definition: the core ops that call a function.* $`\mathrm{callee}(o)` is
 the function that the
 {ref "The-koan-specification--Execution--Call-rules"}[call rules] give:
-$`\mathsf{fixed}~f` for $`\mathsf{call}~f : t^* \to r^*`, and none for
-every other op. No core op picks its callee when it runs.
+$`\mathsf{fixed}~f` for $`\mathsf{call}~f : t^* \to r^*`, a picked callee for `call_indirect`, and none for other operations.
 
 An op with no rule has no outcome. That is not a stand-in meaning: the
 {ref "The-koan-specification--Execution--Poison-classes"}[totality obligation]
@@ -192,10 +189,6 @@ either: their meaning in the set monad has no outcome, and their rules and their
 obligations are those with memory.
 :::
 
-:::readable Koan.Core.Op.callee_ne_picked (fingerprint := "8015250637992984934")
-*Theorem: no core op picks its callee.* For every core op $`o`,
-$`\mathrm{callee}(o) \ne \mathsf{picked}`: $`\mathsf{call}` names its
-callee, and no other core op calls a function. So every obligation on a
-rule that picks a callee holds of the core with nothing to check, and the
-core's guarantees keep their statements (#48).
+:::readable Koan.Core.Op.picked_iff Koan.Core.Op.isVolatile_of_picked Koan.Core.Op.pickIn (fingerprint := "17276163090082709237")
+Only `call_indirect` takes its callee from an operand, so no volatile access picks one. It consults the module allocation table and checks the signature before dispatching. Direct calls retain their fixed callee.
 :::

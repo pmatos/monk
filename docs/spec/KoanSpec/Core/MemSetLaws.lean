@@ -43,7 +43,7 @@ the op runs by its own rule when it holds of the rule on every operand
 vector.
 :::
 
-:::readable Koan.Core.memSet_writesNot Koan.Core.memSet_readsNot Koan.Core.memSet_allocatesNot (pin := Koan.WritesNot) (pin := Koan.ReadsNot) (pin := Koan.AllocatesNot) (pin := Koan.Core.Op.effects) (fingerprint := "15293395891801660223")
+:::readable Koan.Core.memSet_writesNot Koan.Core.memSet_readsNot Koan.Core.memSet_allocatesNot (pin := Koan.WritesNot) (pin := Koan.ReadsNot) (pin := Koan.AllocatesNot) (pin := Koan.Core.Op.effects) (fingerprint := "17346899865661955161")
 *Theorems: a fill touches only its own memory.* For every memory $`x`
 other than $`\rho(N)`, the memory it declares that it writes,
 $`\mathsf{memSet}_N~o~V~W` writes no unit of $`x`; and for every memory

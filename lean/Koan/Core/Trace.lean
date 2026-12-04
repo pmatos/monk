@@ -111,7 +111,9 @@ theorem traceOpsMonotone (g : Func CoreDialect) :
     g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
   fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ _ _ ha _ _ hs hesc =>
     traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _,
-    fun _ hc => absurd hc (Op.callee_ne_picked o.op)⟩
+    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (Op.isVolatile_of_picked o.op hc))
+      (op_memPickMonotone o.op hc lay ρ L), fun g _ _ ha _ _ hs hesc =>
+        traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _⟩⟩
 
 /-- The core world always has an answer and every successful reply can
 supply the checked result bindings of the call. -/
@@ -137,7 +139,7 @@ theorem opsTraceFinite :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     have hm := opsFinite lay ρ L
     refine ⟨fun op hc args => ⟨fun hT => ?_, fun hT => ?_⟩, traceExtCall_finite ρ,
-      fun op h => absurd h (Op.callee_ne_picked op)⟩
+      fun op hop ok args => ?_⟩
     · cases quiet : op.isVolatile
       · rw [← (opLiftsMem lay ρ L op quiet args).1]
         exact FinitelyMany.liftMem ((hm.1 op hc args).1 hT)
@@ -146,6 +148,8 @@ theorem opsTraceFinite :
         case volatileStore.refl => cases args with | cons v rest =>
                                 cases rest with | cons p rest => cases rest; exact VolatileStep.finite _
     · exact FinitelyMany.liftMem ((hm.1 op hc args).2 hT)
+    · rw [← (opLiftsMem lay ρ L op (Op.isVolatile_of_picked op hop) args).2.2 ok]
+      exact FinitelyMany.liftMem (hm.2 op hop ok args)
 
 /-- Refined arguments give refining observable runs when the entry guard
 can keep the two calls' escaped lists equal at each declaration and at each

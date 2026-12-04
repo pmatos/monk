@@ -158,6 +158,42 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}
 
+{includeReadable "." Koan.Core.AsmPrimitive "Typed assembly execution" KoanSpec.Core.AsmPrimitive (level := 1)}
+
+{includeReadable "." Koan.Core.AsmValueLaws "Assembly faults and poison results" KoanSpec.Core.AsmValueLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmMemoryLaws "Memory changes permitted by assembly" KoanSpec.Core.AsmMemoryLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadView "Assembly observations of unread memory" KoanSpec.Core.AsmReadView (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadActions "Replaying assembly memory actions" KoanSpec.Core.AsmReadActions (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadLaws "The read-set obligation for assembly" KoanSpec.Core.AsmReadLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmProgress "Returning assembly executions" KoanSpec.Core.AsmProgress (level := 1)}
+
+{includeReadable "." Koan.Core.AsmScript "Ordered and keyed assembly responses" KoanSpec.Core.AsmScript (level := 1)}
+
+{includeReadable "." Koan.Core.AsmFinite "Finite branching after choosing an assembly world" KoanSpec.Core.AsmFinite (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAccess "Assembly access agreement" KoanSpec.Core.AsmAccess (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAccessRuns "Fixed and possible worlds at matching accesses" KoanSpec.Core.AsmAccessRuns (level := 1)}
+
+{includeReadable "." Koan.Core.AsmRenaming "Renaming assembly requests and answers" KoanSpec.Core.AsmRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmHandleRenaming "Allocation identities behind assembly handles" KoanSpec.Core.AsmHandleRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadRenaming "Reading corresponding assembly replies" KoanSpec.Core.AsmReadRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmCapabilities "Matching writable and allocatable assembly views" KoanSpec.Core.AsmCapabilities (level := 1)}
+
+{includeReadable "." Koan.Core.AsmFinishRenaming "Return values and persistent escapes after assembly" KoanSpec.Core.AsmFinishRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAnswerRenaming "Replaying ordered and keyed assembly responses" KoanSpec.Core.AsmAnswerRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmMatchRuns "Assembly refinement under an allocation renaming" KoanSpec.Core.AsmMatchRuns (level := 1)}
+
 {includeReadable "." Koan.Execution.ScriptTree "State and paths of a scripted world" KoanSpec.Execution.ScriptTree (level := 1)}
 
 {includeReadable "." Koan.Execution.ScriptTreeRuns "Scripted function paths" KoanSpec.Execution.ScriptTreeRuns (level := 1)}

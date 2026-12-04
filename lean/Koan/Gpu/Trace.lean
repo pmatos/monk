@@ -84,6 +84,14 @@ theorem opFollowsMem (op : CoreGpu.Op) : OpFollowsMem lay ρ L op := by
       fun ok => (h.2.2 ok).mapActs _⟩
 
 omit [WorkItem] in
+/-- Only the core's indirect call picks its callee, and it is not a volatile access. -/
+theorem opVolatile_of_picked (op : CoreGpu.Op) (hc : callee? op = some .picked) :
+    opVolatile op = false := by
+  cases op with
+  | inr => nomatch hc
+  | inl o => exact Core.Op.isVolatile_of_picked o hc
+
+omit [WorkItem] in
 theorem nonterminator_of_volatile (op : CoreGpu.Op) (h : opVolatile op = true) :
     isTerminator op = false := by
   cases op with
@@ -129,7 +137,8 @@ theorem traceOpsMonotone (g : Func CoreGpu) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
   fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ => extCall_monotone lay ρ L g _ _,
-    fun _ hc => absurd hc (callee_ne_picked o.op)⟩
+    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (opVolatile_of_picked o.op hc))
+      (memPickMonotone_all o.op hc lay ρ L), fun g => extCall_monotone lay ρ L g _ _⟩⟩
 
 /-- At fixed world answers every operation has finitely many outcomes. -/
 theorem opsTraceFinite :
@@ -139,7 +148,10 @@ theorem opsTraceFinite :
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
   letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
   have hm := opsFinite lay ρ L
-  refine ⟨fun op hc args => ?_, extCall_finite lay ρ L, fun op h => absurd h (callee_ne_picked op)⟩
+  refine ⟨fun op hc args => ?_, extCall_finite lay ρ L, fun op hop ok args => ?_⟩
+  rotate_left
+  · rw [← (opLiftsMem lay ρ L op (opVolatile_of_picked op hop) args).2.2 ok]
+    exact FinitelyMany.liftMem (hm.2 op hop ok args)
   cases quiet : opVolatile op
   · rw [← (opLiftsMem lay ρ L op quiet args).1, ← (opLiftsMem lay ρ L op quiet args).2.1]
     exact ⟨fun ht => FinitelyMany.liftMem ((hm.1 op hc args).1 ht),

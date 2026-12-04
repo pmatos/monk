@@ -6,6 +6,9 @@ The core dialect is koan's first dialect. Its signature gives the operand and
 result types of every core op, and says which ops end a block and how many
 successors they have.
 
+An indirect call takes a memory-zero pointer before its declared parameters.
+The values it binds have the result types written at the call site.
+
 This section gives, in order: the core dialect, the types of each op's
 operands and results, the terminators and their successors with the
 signature that these make up, and a shorthand that the examples use to
@@ -53,6 +56,7 @@ def Op.sig : Op → List Ty
   | .condBr => [i 1]
   | .ret ts => ts
   | .call _ ts _ => ts
+  | .callIndirect ts _ => .ptr 0 :: ts
 
 /-- The result types of each core op. -/
 def Op.returnTypes : Op → List Ty
@@ -78,7 +82,7 @@ def Op.returnTypes : Op → List Ty
   | .loadFloat _ e m _ _ => [.float e m]
   | .br | .condBr | .ret _ | .unreachable | .store .. | .storePtr .. | .storeFloat ..
   | .memCopy .. | .memSet .. => []
-  | .call _ _ rs => rs
+  | .call _ _ rs | .callIndirect _ rs => rs
 
 /-- `br`, `cond_br`, `ret` and `unreachable` end a block. -/
 def Op.isTerminator : Op → Bool

@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "A load declared without a read: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17390276081743235533")
+:::moduleDocs (fingerprint := "10419688844748791223")
 :::
 
-:::readable Koan.Core.Unlawful.loadNoRead Koan.Core.Unlawful.load_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "17239495322905633506")
+:::readable Koan.Core.Unlawful.loadNoRead Koan.Core.Unlawful.load_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "16176989188727448502")
 *Definition: a declaration without a read.* The declaration gives every
 core op its
 {ref "The-koan-specification--Execution--Core-effects"}[effects],

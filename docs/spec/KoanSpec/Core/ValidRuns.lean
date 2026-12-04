@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "4355907152785816759")
 :::
 
-:::readable Koan.Core.Op.eq_call_of_callee (pin := Koan.Core.Op.callTarget?) (fingerprint := "6082309794922526855")
+:::readable Koan.Core.Op.eq_call_of_callee (pin := Koan.Core.Op.callTarget?) (fingerprint := "18360619693157159820")
 *Theorem: a core op that calls a function is $`\mathsf{call}` of that
 function.* For every core op $`o` and symbol $`g`: if
 $`\mathrm{callee}(o) = \mathsf{fixed}~g`, then $`o` is $`\mathsf{call}~g : t^* \to r^*`
@@ -55,7 +55,7 @@ they are the ops that the progress theorem for modules asks to be total,
 the ops that the interpreter runs by their own rule.
 :::
 
-:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "10499916811975276317")
+:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "15876972726141897546")
 *Theorem: every core function valid in the context of a module runs
 within that module.* Let $`M` be a core module, and $`f` a core function
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in the
@@ -75,6 +75,5 @@ $`M`:
   result types of $`f`;
 * $`\mathsf{unreachable}` neither jumps nor returns: its exit is UB, which
   ends the run;
-* no core op picks its callee, so the rule for picked callees holds of
-  none.
+* an indirect call checks the resolved name against its signature before entering the callee.
 :::

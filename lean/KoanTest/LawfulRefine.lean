@@ -269,14 +269,14 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
     OpsIgnoreMemory CoreProbe N (unitsOf lay) := by
   refine ⟨fun op hop h => ?_, fun op hc => ?_⟩
   · match op, hop, h with
-      | .inl o, _, h =>
+      | .inl o, own, h =>
         exact Dialect.sum.ownRuleHas_inl lay ρ L (fun f _ h => IgnoresMemory.map f h) (by
           cases hi : o.readsItems with
           | false =>
             exact OwnRuleHas.ofLifts (Core.Op.liftsSetM o (core_touchesMemory_false h) hi) lay _
               L IgnoresMemory.lift
           | true =>
-            cases o <;> try cases hi
+            cases o <;> try cases hi <;> try exact (Core.Op.notPicked_of_own own rfl).elim
             · exact Core.fieldAddr_ignoresMemory _ _ _ _ lay _ L
             · exact Core.globalAddr_ignoresMemory _ _ lay _ L
             · exact Core.funcAddr_ignoresMemory _ _ lay _ L)
@@ -284,7 +284,11 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
         exact Dialect.sum.ownRuleHas_inr lay ρ L
           (OwnRuleHas.ofLifts (LiftsSetM.opLifts (d := ProbeDialect) o) lay ρ L IgnoresMemory.lift)
   · cases op with
-    | inl o => exact absurd hc (Core.Op.callee_ne_picked o)
+    | inl o =>
+      intro h ok args
+      exact (Core.opsIgnoreMemory lay (ρ ∘ Sum.inl) L).2 o hc
+        (Core.Op.effects_touchesNoMemory o (core_touchesMemory_false h) (Core.Op.isVolatile_of_picked o hc))
+        ok (HVector.ofSum args)
     | inr o => exact nomatch hc
 
 /-- Congruence in the callee, with memory, for every valid module of

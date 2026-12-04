@@ -208,8 +208,8 @@ The core dialect declares a class and a set of effects for each of its ops,
 case by case: `Core.Op.poisonClass` and `Core.Op.effects` have no case for
 the rest, so a new core op does not build until it has both, and
 `scripts/check_g0.py` fails if a case for the rest comes back. Forty-six
-ops propagate poison and ten are exceptions (ADR-2026-10-29-2006). The
-samples of the core ops name all 56 of their names, the float constant
+ops propagate poison and eleven are exceptions (ADR-2026-10-29-2006). The
+samples of the core ops name all 57 of their names, the float constant
 sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `memcpy` and `memmove`, a fill `memset`, and `ptr_expose` and
 `ptr_from_int`, and the checks below pin both on them.
@@ -220,7 +220,7 @@ it. Volatile loads and stores also declare the observable effect
 (ADR-2026-11-09-1541).
 -/
 
-#guard (Core.samples.map Core.Op.name).eraseDups.length == 56
+#guard (Core.samples.map Core.Op.name).eraseDups.length == 57
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .propagates)).map Core.Op.name).eraseDups ==
   ["const", "add", "sub", "mul", "sdiv", "udiv", "srem", "urem", "and", "or", "xor", "shl", "lshr",
    "ashr", "zext", "sext", "trunc", "poison", "icmp", "fcmp", "fadd", "fsub", "fmul", "fdiv", "fneg",
@@ -228,14 +228,15 @@ it. Volatile loads and stores also declare the observable effect
    "fpext", "fptrunc", "ptradd", "fieldaddr", "globaladdr", "funcaddr", "alloca", "load", "store",
    "fptosi", "fptoui", "memcpy", "memmove", "memset", "ptr_from_int"]
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name).eraseDups ==
-  ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "load", "store", "ptr_expose"]
+  ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "call_indirect",
+   "load", "store", "ptr_expose"]
 #guard ((Core.samples.filter (Core.Op.effects · == {})).map Core.Op.name).eraseDups ==
   ["const", "add", "and", "or", "xor", "select", "zext", "sext", "trunc", "freeze", "call", "icmp",
    "fcmp", "fadd", "fdiv", "fneg", "fabs", "bitcast", "sitofp", "uitofp", "fpext", "fptrunc",
    "ptradd", "fieldaddr", "globaladdr", "funcaddr"]
 #guard ((Core.samples.filter (·.effects.mayUB)).map Core.Op.name).eraseDups ==
-  ["sdiv", "udiv", "srem", "urem", "cond_br", "unreachable", "load", "store", "memcpy", "memmove",
-   "memset", "ptr_expose"]
+  ["sdiv", "udiv", "srem", "urem", "cond_br", "unreachable", "call_indirect", "load", "store",
+   "memcpy", "memmove", "memset", "ptr_expose"]
 #guard ((Core.samples.filter (·.effects.mayPoison)).map Core.Op.name).eraseDups ==
   ["add", "sub", "mul", "sdiv", "shl", "lshr", "ashr", "poison", "fcmp", "fsub", "fmul", "sqrt",
    "fma", "frem", "fmod", "load", "fptosi", "fptoui"]

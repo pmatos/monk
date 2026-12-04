@@ -14,23 +14,12 @@ changes under it.
 
 #doc (Manual) "Call rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16996740078443334667")
+:::moduleDocs (fingerprint := "2181624861375824392")
 :::
 
-:::readable Koan.Core.Op.callTarget? (fingerprint := "16996740078443334667")
-*Definition: the function that a core op calls.*
-$`\mathsf{call}~f : t^* \to r^*` calls the function with the symbol $`f`,
-and no other core op calls a function:
-
-$$`\mathrm{callee}(\mathsf{call}~f : t^* \to r^*) = f`
-
-and $`\mathrm{callee}(o)` is none for every other op $`o`.
-
-This is all that the core dialect says about calls. The
-{ref "The-koan-specification--Execution--The-interpreter"}[interpreter] runs
-the function of the module that $`\mathrm{callee}(o)` names, with the
-call's operands as its arguments, and the values it returns are the call's
-results; the core op semantics sends each op here, as the
-{ref "The-koan-specification--Execution--Effects-and-op-semantics"}[call effect]
-asks of every dialect.
+:::readable Koan.Core.Op.callTarget? (fingerprint := "2181624861375824392")
+*Definition of a named call target.* A direct call supplies its callee symbol.
+An indirect call supplies an operand and declares a signature, so this
+static name lookup yields no symbol. The interpreter resolves the operand
+before it passes the remaining arguments to the selected function. Both forms pass any number of arguments and return any number of results, including poison. A function may call itself.
 :::

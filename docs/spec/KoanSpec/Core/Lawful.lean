@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2175706182773530229")
 :::
 
-:::readable Koan.Core.Op.propagates_all Koan.Core.load_propagatesPoison Koan.Core.store_propagatesPoison Koan.Core.loadPtr_propagatesPoison Koan.Core.storePtr_propagatesPoison Koan.Core.loadFloat_propagatesPoison Koan.Core.storeFloat_propagatesPoison Koan.Core.memCopy_propagatesPoison Koan.Core.memSet_propagatesPoison Koan.Core.ptrFromInt_propagatesPoison Koan.Core.fieldAddr_propagatesPoison Koan.Core.globalAddr_propagatesPoison Koan.Core.funcAddr_propagatesPoison (pin := Koan.Core.Op.poisonClass) (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.IsFilledBy) (fingerprint := "17607103361476428982")
+:::readable Koan.Core.Op.propagates_all Koan.Core.load_propagatesPoison Koan.Core.store_propagatesPoison Koan.Core.loadPtr_propagatesPoison Koan.Core.storePtr_propagatesPoison Koan.Core.loadFloat_propagatesPoison Koan.Core.storeFloat_propagatesPoison Koan.Core.memCopy_propagatesPoison Koan.Core.memSet_propagatesPoison Koan.Core.ptrFromInt_propagatesPoison Koan.Core.fieldAddr_propagatesPoison Koan.Core.globalAddr_propagatesPoison Koan.Core.funcAddr_propagatesPoison (pin := Koan.Core.Op.poisonClass) (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.IsFilledBy) (fingerprint := "3929096519779508454")
 *Theorem: each core op that propagates poison does.* For every
 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core op] $`o`
 whose
@@ -55,8 +55,9 @@ $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the
 copies and moves and the fills have no outcome in the set monad, so they
 give no result and hit no UB there. The other
 ops, $`\mathsf{select}`, $`\mathsf{freeze}`, $`\mathsf{br}`,
-$`\mathsf{cond\_br}`, $`\mathsf{ret}`, $`\mathsf{unreachable}` and
-$`\mathsf{call}`, are poison
+$`\mathsf{cond\_br}`, $`\mathsf{ret}`, $`\mathsf{unreachable}`,
+$`\mathsf{call}`, $`\mathsf{call\_indirect}`, $`\mathsf{ptr\_expose}`
+and the volatile load and store, are poison
 exceptions with rules of their own.
 :::
 
