@@ -255,26 +255,29 @@ def no_memory(ty: Type) -> Optional[UInt32]:
 
 
 @fieldwise_init
-struct SigPlace(Copyable, Equatable, ImplicitlyCopyable, Movable):
+struct SigPlace(Copyable, Movable):
     """Where the attributes of a signature sit (`SigPlace` in
     `lean/Koan/Validation/Scope.lean`): after a parameter's type, or after
-    the type of one of a function's `count` results."""
+    the type of one of a function's results. Build one with `param` or
+    `of_result`."""
 
-    var result: Bool
-    """Whether the attributes are a result's."""
-    var count: Int
-    """The number of the function's results, for a result; 0 for a
-    parameter."""
+    var results: Optional[Int]
+    """The number of the function's results, for a result's place; `None`
+    for a parameter's."""
 
     @staticmethod
     def param() -> SigPlace:
-        """A parameter's place."""
-        return SigPlace(False, 0)
+        """A parameter's place, `param`."""
+        return SigPlace(None)
 
     @staticmethod
     def of_result(count: Int) -> SigPlace:
-        """The place of one of `count` results."""
-        return SigPlace(True, count)
+        """The place of one of `count` results, `result count`."""
+        return SigPlace(count)
+
+    def is_result(self) -> Bool:
+        """Whether the place is a result's."""
+        return Bool(self.results)
 
 
 def no_sig_attrs(
@@ -305,7 +308,9 @@ struct TypeSpec(Copyable, Movable):
     var sig_attrs: def(Type, List[Attr], SigPlace, SymbolTable) thin -> Bool
     """Whether a parameter or result of the type may carry the attributes
     after its type, at its place, given the layouts of the function's table
-    (`DialectValidation.validSigAttrs`)."""
+    (`DialectValidation.validSigAttrs`). The Lean rule sees each layout as
+    its memory and its fields' counts (`LayoutRef`), so the rule reads only
+    those, through `SymbolTable.layout`, and nothing else of the table."""
     var field_shape: def(Type, MemEntries, UInt64) thin -> Optional[
         Tuple[UInt128, UInt128]
     ]

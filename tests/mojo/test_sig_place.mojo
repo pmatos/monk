@@ -18,7 +18,7 @@ from monk_ir.ir.module import SymbolTable
 from monk_ir.registry.registry import Dialect, Registry
 from monk_ir.registry.spec import SigPlace, TypeCheck, TypeSpec
 from monk_ir.verify.module import verify
-from cases import any_contains, assert_lines, parse_or_fail
+from cases import assert_lines, parse_or_fail
 
 
 def mark_types(ty: Type) -> Optional[TypeCheck]:
@@ -39,9 +39,9 @@ def mark_sig_attrs(
         return False
     ref a = attrs[0]
     if a.is_word("inp"):
-        return not place.result
+        return not place.is_result()
     if a.is_word("out"):
-        return place.result and place.count == 1
+        return place.results and place.results.value() == 1
     var of = a.app_args("of")
     if of and len(of.value()) == 1 and of.value()[0].kind() == SYM:
         return Bool(symbols.layout(of.value()[0].text()))
@@ -101,6 +101,14 @@ def diags(sig: String) raises -> List[String]:
     return out^
 
 
+def says(got: List[String], who: String, what: String) -> Bool:
+    """Whether one diagnostic of `got` names `who` and says `what`."""
+    for line in got:
+        if who in line and what in line:
+            return True
+    return False
+
+
 def test_each_place_takes_its_own_attributes() raises:
     assert_lines(
         diags("(%a: mark.v inp, %b: mark.v of(@pair)) -> mark.v out"),
@@ -111,37 +119,29 @@ def test_each_place_takes_its_own_attributes() raises:
 
 def test_an_attribute_out_of_its_place_is_rejected() raises:
     var got = diags("(%a: mark.v out) -> mark.v inp")
-    assert_true(
-        any_contains(got, "the attributes of parameter %a are not ones"),
-        String(got),
-    )
-    assert_true(
-        any_contains(got, "the attributes of a result of the function"),
-        String(got),
-    )
-    for want in ["@e", "@f"]:
-        assert_true(any_contains(got, want), String(got))
+    for who in ["@e", "@f"]:
+        assert_true(
+            says(got, who, "the attributes of parameter %a are not ones"),
+            String(got),
+        )
+    assert_true(says(got, "@f", "a result of the function"), String(got))
+    assert_true(says(got, "@e", "a result of the declaration"), String(got))
 
 
 def test_the_rule_sees_how_many_results_there_are() raises:
     var got = diags("(%a: mark.v) -> mark.v out, mark.v")
-    assert_true(
-        any_contains(got, "the attributes of a result of the function"),
-        String(got),
-    )
+    assert_true(says(got, "@f", "a result of the function"), String(got))
+    assert_true(says(got, "@e", "a result of the declaration"), String(got))
 
 
 def test_the_rule_sees_the_layouts_of_the_table() raises:
-    var got = diags("(%a: mark.v of(@missing)) -> mark.v")
-    assert_true(
-        any_contains(got, "the attributes of parameter %a are not ones"),
-        String(got),
-    )
-    got = diags("(%a: mark.v of(@f)) -> mark.v")
-    assert_true(
-        any_contains(got, "the attributes of parameter %a are not ones"),
-        String(got),
-    )
+    for sig in ["(%a: mark.v of(@missing))", "(%a: mark.v of(@f))"]:
+        var got = diags(sig)
+        for who in ["@e", "@f"]:
+            assert_true(
+                says(got, who, "the attributes of parameter %a are not ones"),
+                String(got),
+            )
 
 
 def main() raises:
