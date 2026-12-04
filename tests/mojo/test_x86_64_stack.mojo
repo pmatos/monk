@@ -134,6 +134,48 @@ def test_allocas_add_to_their_function_and_a_loop_makes_it_unbounded() raises:
     needs_are(needs([h^]), [need(UInt64.max, False)])
 
 
+def test_a_known_callback_frame_remains_in_the_minimum_of_transitive_foreign_calls() raises:
+    var entry = function(16, [(1, UInt64(16))], 0)
+    var foreign = function(32, [], 0)
+    foreign.foreign_stack = 136
+    foreign.callback_stack = 24
+    var callback = function(1024 * 1024, [(3, UInt64(16))], 0)
+    callback.callback_target = True
+    var leaf = function(4096, [], 0)
+    var private = function(2 * 1024 * 1024, [], 0)
+    var functions: List[Function] = [
+        entry^,
+        foreign^,
+        callback^,
+        leaf^,
+        private^,
+    ]
+    var got = needs(functions)
+    var callback_need = UInt64(1024 * 1024 + 16 + 16 + 4096 + 16)
+    assert_equal(got[2], need(callback_need, False))
+    assert_equal(got[1], need(48 + 24 + callback_need, True))
+    assert_equal(got[0], need(32 + 16 + got[1].bytes, True))
+    functions[1].callback_stack = 0
+    got = needs(functions)
+    assert_equal(got[1], need(48 + 136, True))
+    assert_equal(got[0], need(32 + 16 + 48 + 136, True))
+
+
+def test_nested_distinct_callback_frames_accumulate_before_repeated_reentry() raises:
+    var entry = function(0, [], 0)
+    entry.callback_stack = 8
+    var outer = function(1024, [(2, UInt64(0))], 0)
+    outer.callback_target = True
+    var nested = function(2048, [], 0)
+    nested.callback_stack = 8
+    var last = function(4096, [], 0)
+    last.callback_target = True
+    var other = function(1024, [], 0)
+    other.callback_target = True
+    var got = needs([entry^, outer^, nested^, last^, other^])
+    assert_equal(got[0], need(16 + 8 + 1040 + 2064 + 8 + 4112, True))
+
+
 def test_stack_arithmetic_saturates() raises:
     needs_are(
         needs(
@@ -397,6 +439,26 @@ def test_emitted_mixed_calls_keep_their_stack_reservation() raises:
     except ds:
         raise Error(String("lowering failed:\n", shown(ds)))
     needs_are(got, [need(160, False), need(416, False)])
+
+
+def test_only_eligible_callback_frames_raise_the_standalone_minimum() raises:
+    for variant in range(2):
+        var linkage = "export " if variant == 0 else ""
+        var text = String(
+            "extern @getpid() -> i32 {\n}\nfunc ",
+            linkage,
+            "@heavy() {\n^e:\n  %scratch: ptr = alloca stack i8 2097152 @0\n",
+            "  ret @0\n}\nfunc @via() -> i32 {\n^e:\n",
+            "  %r: i32 = call @getpid @0\n  ret %r @0\n}\n",
+            "func @top() -> i32 {\n^e:\n  %r: i32 = call @via @0\n",
+            "  ret %r @0\n}\nlocs {\n  @0 = unknown\n}\n",
+        )
+        var ns = lowered_needs(text)
+        assert_true(ns[0].bytes >= 2097152)
+        assert_true(not ns[0].unbounded)
+        for i in range(1, 3):
+            assert_true(ns[i].unbounded, text)
+            assert_equal(ns[i].bytes >= 2097152, variant == 0, text)
 
 
 def main() raises:
