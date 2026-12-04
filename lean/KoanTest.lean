@@ -136,6 +136,7 @@ import KoanTest.GpuRuns
 import KoanTest.GpuG0
 import KoanTest.GpuG0Effects
 import KoanTest.GpuG0Runs
+import KoanTest.CallbackReplace
 import KoanTest.AsmAccess
 import KoanTest.AsmGuarantees
 import KoanTest.AsmRelocated
