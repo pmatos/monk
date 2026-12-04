@@ -415,6 +415,24 @@ import KoanSpec.Core.ScriptCall
 import KoanSpec.Gpu.ScriptedRuns
 import KoanSpec.Gpu.ScriptedSound
 import KoanSpec.Validation.Nest
+import KoanSpec.Core.AsmPrimitive
+import KoanSpec.Core.AsmValueLaws
+import KoanSpec.Core.AsmMemoryLaws
+import KoanSpec.Core.AsmReadView
+import KoanSpec.Core.AsmReadActions
+import KoanSpec.Core.AsmReadLaws
+import KoanSpec.Core.AsmProgress
+import KoanSpec.Core.AsmScript
+import KoanSpec.Core.AsmFinite
+import KoanSpec.Core.AsmAccess
+import KoanSpec.Core.AsmAccessRuns
+import KoanSpec.Core.AsmRenaming
+import KoanSpec.Core.AsmHandleRenaming
+import KoanSpec.Core.AsmReadRenaming
+import KoanSpec.Core.AsmCapabilities
+import KoanSpec.Core.AsmFinishRenaming
+import KoanSpec.Core.AsmAnswerRenaming
+import KoanSpec.Core.AsmMatchRuns
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,
