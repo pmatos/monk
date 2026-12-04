@@ -3,7 +3,8 @@ import KoanTest.RefineCalls
 /-!
 Congruence in the callee, with memory, for a callee given its own body:
 `@odd`, in the mutual recursion of `@even` and `@odd`
-(`KoanTest.RefineCalls` has the other instances).
+(`KoanTest.RefineCalls` has the other instances), and the axioms of the
+proofs of both files.
 -/
 
 namespace KoanTest

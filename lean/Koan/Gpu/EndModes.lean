@@ -23,7 +23,7 @@ within its budget exhaustive mode gives exactly the outcomes of the run
 with memory, each return seen at its end; scripted and sampled modes give
 one of them, and so does the walk that tries a few NaNs, all of them when
 no path made a NaN choice. Every return and every UB other
-than either world-free stand-in has a matching path in the
+than the external-call stand-in has a matching path in the
 spec's traced runs (`Func.observedRuns`) with an empty trace. Such a path
 finishes before it reaches any call to a declaration.
 -/

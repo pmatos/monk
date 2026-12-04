@@ -389,7 +389,7 @@ namespace Koan
 
 /-! # The laws -/
 
-/-- The core dialect's text meets the eight laws, for all 54 core ops and
+/-- The core dialect's text meets the eight laws, for all 55 core ops and
 every core type. -/
 theorem Core.lawfulDialectText : LawfulDialectText CoreDialect where
   decodeOp_encode := Core.Op.decode_encode

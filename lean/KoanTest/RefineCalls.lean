@@ -4,7 +4,8 @@ import KoanTest.RunsCalls
 /-!
 Tests of pmatos/funk#20's two function-level refinement theorems, applied to valid
 modules with calls and recursion, which shows that their hypotheses can
-be met, and the axioms of their proofs.
+be met. `KoanTest.RefineCallsSelf` holds the case of a callee replaced by
+itself and checks the axioms of their proofs.
 
 * Refined arguments, with memory: `@fact`, which calls itself, on a poison
   argument is refined by `@fact` on `5`; and `@even`, which calls `@odd`,

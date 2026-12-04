@@ -13,7 +13,8 @@ types follow from it.
 This chapter gives the ops and their signatures. What each op computes, and
 when it yields poison or immediate UB, is stated in prose here and defined in
 Lean in the execution rules of its op family, in the sections _Arithmetic
-rules_ to _Call rules_ of the execution chapter. The execution chapter
+rules_ to _Call rules_ of the execution chapter, and for `asm` in the
+assembly sections of the traces chapter. The execution chapter
 explains poison and immediate UB in plain words.
 
 # Poison and UB in short
