@@ -62,6 +62,11 @@ tests = [
   2^32, one per dimension; each id 0 and each size 1 by default. A test of
   a nested module's function, or one with `work_item`, is interpreter-only,
   since `monk build` builds no nested module's functions.
+- `world` supplies the text passed to `koan-ref run --world`. Each test has
+  an empty script by default. A single answer can be written as
+  `world = "answer 7"`. A TOML multiline string holds a script with several
+  answers or memory actions. Every choice mode uses the same script for that
+  test. [Script grammar](../../docs/decisions/koan-ref-run-end.md#the-scripted-world)
 - `args` gives one argument per parameter, each spelled as a constant of
   its type: `true` or `false` at `i1`, signed decimal at every other width,
   and a float as its constants are spelled, as `1.0` or `0x7fc00000`

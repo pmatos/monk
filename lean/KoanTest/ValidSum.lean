@@ -79,8 +79,8 @@ def OpOK (ctx : ModuleContext CoreDialect) (f : Func CoreDialect) (dom : List (N
   (∀ s ∈ o.succs, f.entryLabel? ≠ some s.label ∧
     ∃ tgt ∈ (f.block? s.label).toList, s.args.map f.typeOf = tgt.params.map (some ·.2)) ∧
   (∀ x ∈ o.uses, ScopeOK f dom x b.label i) ∧
-  (∀ g ∈ symbolRefs o.op, (ctx.symbols g).isSome) ∧
-  validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals⟩ o.op ∧
+  (∀ g ∈ symbolRefs o.op, g.found ctx.symbols ctx.declarations) ∧
+  validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations⟩ o.op ∧
   o.loc ∈ ctx.locKeys
 
 instance (ctx : ModuleContext CoreDialect) (f : Func CoreDialect) (dom : List (Name × Name))

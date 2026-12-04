@@ -10,7 +10,7 @@ from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
-from monk_ir.generate import global_fields
+from monk_ir.generate import exposure, global_fields, memops
 from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
     SAFE_FUEL,
@@ -72,8 +72,21 @@ def lowered(t: Type, func: String) -> Bool:
             (e == 8 and m == 23) or (e == 11 and m == 52)
         )
     return (
-        func == MEMORY_FUNCTION or func == global_fields.FUNCTION
+        func == MEMORY_FUNCTION
+        or func == memops.FUNCTION
+        or func == exposure.FUNCTION
+        or func == global_fields.FUNCTION
     ) and t == ptr_type(0)
+
+
+def stated_memory(r: Run) -> Bool:
+    """Whether `r` runs a memory function that has a run whose results
+    the generator states and one built to stay defined."""
+    return (
+        r.func == print_symbol(String(memops.FUNCTION))
+        or r.func == print_symbol(String(exposure.FUNCTION))
+        or r.func == print_symbol(String(global_fields.FUNCTION))
+    )
 
 
 def test_global_field_runs_check_initialized_and_written_values() raises:
@@ -355,7 +368,7 @@ def test_every_program_has_a_function_built_to_stay_defined() raises:
                 String("@", SAFE_PREFIX)
             ) or r.func.startswith(String('@"', SAFE_PREFIX))
             safe = safe or r.func == print_symbol(String(MEMORY_FUNCTION))
-            if r.func == print_symbol(String(global_fields.FUNCTION)):
+            if stated_memory(r):
                 safe = not Bool(r.expect)
             assert_equal(r.defined, safe, String("seed ", seed, ": ", r.func))
             if safe:
@@ -475,7 +488,7 @@ def test_every_kind_of_ub_is_planted_beside_a_near_miss() raises:
                     )
                 )
         for r in p.runs:
-            if r.expect and not r.work_item:
+            if r.expect and not r.work_item and not stated_memory(r):
                 match r.expect.value():
                     case .values(v):
                         near_misses += 1
