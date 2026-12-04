@@ -5,7 +5,7 @@ import Koan.Execution.EnvRefine
 # The space promise of the machine
 
 A proper tail call replaces its caller's frame instead of adding one
-(ADR-2026-11-09-1553, the spec's section on frame depth): the machine runs
+(ADR-2026-11-09-1553; frame depth is in `Koan.Memory.Frames`): the machine runs
 a tail call with the stack of callers of its caller (`Cur.tail`), and only
 a call that is not a tail call pushes a caller that waits for it. So in a
 module whose calls are all tail calls (`Module.TailCallsOnly`), no state

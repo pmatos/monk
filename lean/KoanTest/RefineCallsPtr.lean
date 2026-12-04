@@ -31,7 +31,7 @@ def pcallFn : Func CoreDialect where
     op [] (.ret [.ptr 0]) ["r"] 0]⟩]⟩
 
 /-- The module of `@pid` and `@pcall`. -/
-def ptrModule : Module CoreDialect := ⟨[], [], [.func pidFn, .func pcallFn], [(0, .unknown)]⟩
+def ptrModule : Module CoreDialect := ⟨[], [], [.func pidFn, .func pcallFn], [(0, .unknown)], none⟩
 
 #guard ptrModule.problems.isEmpty
 

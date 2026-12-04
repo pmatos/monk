@@ -174,7 +174,7 @@ theorem readModule_writable {ts : List Token} {s : SModule} (h : readModule ts =
   bind_step h with ⟨⟨ns, a₀⟩, e₀, h⟩
   obtain ⟨k₀, w₀⟩ := readDialects_writable _ hw _ _ e₀
   bind_step h with ⟨⟨layout, a₁⟩, e₀', h⟩
-  obtain ⟨-, w₀'⟩ := readLayout_writable _ w₀ _ _ e₀'
+  obtain ⟨-, w₀'⟩ := readLayout_writable _ (readTarget_writable "module" a₀.1 w₀) _ _ e₀'
   bind_step h with ⟨⟨items, a⟩, e₁, h⟩
   obtain ⟨k₁, w₁⟩ := readItems_writable _ _ w₀' _ _ e₁
   dsimp only at h

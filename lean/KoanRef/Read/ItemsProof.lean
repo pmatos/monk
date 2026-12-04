@@ -12,8 +12,8 @@ open Koan Koan.Text Cursor
 
 variable {σ : Type} [Cursor σ]
 
-theorem itemBodyS_blocks {s : σ} (hn : ∀ w q s', uncons s = some (⟨.word w, q⟩, s') → False) :
-    itemBodyS (view s) = (do
+theorem itemBodyS_blocks {kind : String} {s : σ} (hn : ∀ w q s', uncons s = some (⟨.word w, q⟩, s') → False) :
+    itemBodyS kind (view s) = (do
       let (bs, r) ← U (readBlocks (view s))
       pure (SBody.blocks bs, r)) := by
   unfold itemBodyS
@@ -22,12 +22,13 @@ theorem itemBodyS_blocks {s : σ} (hn : ∀ w q s', uncons s = some (⟨.word w,
     exact absurd he (not_head (hn w) q tl)
   · rfl
 
-theorem itemBodyS_word {s s' : σ} {w : String} {q : TextPos}
+theorem itemBodyS_word {kind : String} {s s' : σ} {w : String} {q : TextPos}
     (h : uncons s = some (⟨.word w, q⟩, s')) :
-    itemBodyS (view s) = (do
+    itemBodyS kind (view s) = (do
       let (ds, r) ← U (readDialects (view s))
-      let (is, r') ← U (readItems false r)
-      pure (SBody.items ds is, r')) := by
+      let (target, rt) := readTarget kind r
+      let (is, r') ← U (readItems false rt.1)
+      pure (SBody.items ds is target, r')) := by
   rw [view_of_uncons h]
   rfl
 
@@ -38,8 +39,9 @@ macro "i_norm" : tactic => `(tactic| simp only [iRun, iFinish, V_ok, V_error, ok
 
 theorem itemsLoop_eq (s : σ) (fs : List IFrame) : V (itemsLoop s fs) = iRun (view s) fs := by
   fun_induction itemsLoop s fs with
-  | case1 s top done fs w₁ p s₁ h hd s₂ hh w pos snd hw ds s₃ hdd ih =>
+  | case1 s top done fs w₁ p s₁ h hd s₂ hh w pos snd hw ds s₃ hdd header ih =>
     rw [ih]
+    dsimp only [header]
     obtain ⟨hs, hn⟩ := nextItem_some h
     rw [view_of_uncons hs]
     simp only [iRun]
@@ -49,6 +51,9 @@ theorem itemsLoop_eq (s : σ) (fs : List IFrame) : V (itemsLoop s fs) = iRun (vi
     i_norm
     rw [← readDialectsC_eq, hdd]
     i_norm
+    have hT := readTargetC_eq w₁ s₃
+    obtain ⟨hname, hrest⟩ := Prod.mk.inj hT
+    rw [hname, hrest]
   | case2 s top done fs w₁ p s₁ h hd s₂ hh w pos snd hw e hdd =>
     obtain ⟨hs, hn⟩ := nextItem_some h
     rw [view_of_uncons hs]
@@ -104,7 +109,7 @@ theorem itemsLoop_eq (s : σ) (fs : List IFrame) : V (itemsLoop s fs) = iRun (vi
     simp only [iRun]
     rw [U_readItems_none h]
     i_norm
-  | case8 s top done h hd ds top' done' fs s₄ he ih =>
+  | case8 s top done h hd ds target top' done' fs s₄ he ih =>
     simp only [List.unattach_reverse, List.unattach_attach] at ih
     rw [ih]
     simp only [iRun]
@@ -112,7 +117,7 @@ theorem itemsLoop_eq (s : σ) (fs : List IFrame) : V (itemsLoop s fs) = iRun (vi
     i_norm
     rw [← expectC_eq, he]
     i_norm
-  | case9 s top done h hd ds top' done' fs e he =>
+  | case9 s top done h hd ds target top' done' fs e he =>
     simp only [iRun]
     rw [U_readItems_none h]
     i_norm

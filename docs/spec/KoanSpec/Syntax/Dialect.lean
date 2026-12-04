@@ -78,7 +78,7 @@ the pointers
 ({ref "The-koan-specification--Execution--Core-values"}[core values]).
 :::
 
-:::readable Koan.DialectSignature (pin := Koan.Func.OpValid) (fingerprint := "7275251782794111742")
+:::readable Koan.DialectSignature (pin := Koan.Func.OpValid) (fingerprint := "3663760499779803640")
 *Definition: the signature of a dialect.* The signature of a dialect $`D`
 gives five facts about each op instance $`o \in \mathrm{Op}_D`:
 

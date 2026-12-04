@@ -156,7 +156,9 @@ variable [DecidableEq Mem]
 
 /-- A frame in the traced layer enters a call on the memories before its
 computation and leaves the call after, freeing its stack allocations. What
-escaped stays escaped. -/
+escaped stays escaped. A tail call's callee runs with the caller's frame
+left and a fresh one entered, and leaves its own frame and enters an empty
+one after, for the caller's caller to leave. -/
 instance : MonadFrame (TraceM A (TraceState Mem unit)) :=
   ⟨fun x s e => ∃ e', x { s with mem := s.mem.enter } e' ∧
     e = e'.map fun r => (r.1, r.2.1, { r.2.2 with mem := r.2.2.mem.exit }),

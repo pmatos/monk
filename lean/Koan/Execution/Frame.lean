@@ -18,7 +18,7 @@ allocations that the call made, runs `x` in a frame of its own, and then
 enters a fresh, empty frame, which the frame of the caller's call leaves in
 its turn. While `x` runs, its frame stands where the caller's stood, so a
 chain of tail calls keeps the frame depth of its first caller, the number
-of calls that have not returned (the section on frame depth).
+of calls that have not returned (`Koan.Memory.Frames`).
 
 A monad with no memory has frames all the same: running a call in a frame
 is then running the call, and so is running a tail call's callee. The set monad is such a monad, and so is the tree of choices, so

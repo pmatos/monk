@@ -75,7 +75,7 @@ characters. The four are proved together, since ops hold regions, which
 hold blocks of ops.
 :::
 
-:::readable Koan.Func.spells Koan.Extern.spells Koan.Item.spells Koan.Item.spellsList (pin := Koan.Func.print) (pin := Koan.Extern.print) (pin := Koan.Item.print) (pin := Koan.Item.printList) (fingerprint := "4531056167389153771")
+:::readable Koan.Func.spells Koan.Extern.spells Koan.Item.spells Koan.Item.spellsList (pin := Koan.Func.print) (pin := Koan.Extern.print) (pin := Koan.Item.print) (pin := Koan.Item.printList) (fingerprint := "651541037152146228")
 *Theorems: a printed function, an item, and items, spell their tokens
 before any characters.* For every dialect with a text format and every
 indentation $`n`:
@@ -136,14 +136,14 @@ separated by a comma and a space, which lexes as the comma, then two line
 feeds. The empty layout prints nothing and has no tokens.
 :::
 
-:::readable Koan.Module.spells (pin := Koan.Module.print) (fingerprint := "1927205118776783173")
+:::readable Koan.Module.spells (pin := Koan.Module.print) (fingerprint := "10618987422617034277")
 *Theorem: a printed module spells its tokens before any characters.* For
 every dialect with a text format, every module $`m` whose tokens can all
 be written, printed as its dialect set, its data layout, its items and then
 its location table, spells $`\mathrm{tokens}(m)` before any characters.
 :::
 
-:::readable Koan.lex_print (pin := Koan.Text.lex) (pin := Koan.Module.tokens) (pin := Koan.Text.Tok.Writable) (fingerprint := "1625424144000063270")
+:::readable Koan.lex_print (pin := Koan.Text.lex) (pin := Koan.Module.tokens) (pin := Koan.Text.Tok.Writable) (fingerprint := "9684513960993331506")
 *Theorem: lexing printed text gives its tokens.* For every dialect with a
 text format and every module $`m` whose tokens can all be
 {ref "The-koan-specification--Text-format--Lexing-printed-text"}[written],

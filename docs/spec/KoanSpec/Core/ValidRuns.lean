@@ -55,7 +55,7 @@ they are the ops that the progress theorem for modules asks to be total,
 the ops that the interpreter runs by their own rule.
 :::
 
-:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "503468444080758833")
+:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "2032860214368030342")
 *Theorem: every core function valid in the context of a module runs
 within that module.* Let $`M` be a core module, and $`f` a core function
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in the

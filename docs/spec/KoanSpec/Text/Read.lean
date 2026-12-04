@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Reading the grammar: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5072210092206840820")
+:::moduleDocs (fingerprint := "1610474567955536760")
 :::
 
 :::readable Koan.Text.After Koan.Text.Read Koan.Text.Read1 Koan.Text.After.here Koan.Text.After.next Koan.Text.After.then (fingerprint := "13243265687461607318")
@@ -100,13 +100,15 @@ is empty, and nothing is read. A set starts a module, and a body of items
 reads nothing of it.
 :::
 
-:::readable Koan.Text.readLayout (pin := Koan.Text.readType) (fingerprint := "16708267066873838735")
+:::readable Koan.Text.readLayout Koan.Text.readTarget (pin := Koan.Text.readType) (fingerprint := "1348219911750351528")
 *Definition: reading a data layout.* When the tokens start with the word
 `layout`, the layout is the type after it, with its position, then each
 type after a comma, as long as a comma follows; each entry is read as a
 type, a word or a word applied to attributes, and decoding says whether it
 is an entry. Otherwise the layout is empty, and nothing is read. A layout
 follows a module's dialect set, and a body of items has none.
+The reader consumes `target` and a quoted string together. With any other
+next token, the word is left for the item grammar.
 :::
 
 :::readable Koan.Text.readParam Koan.Text.readMoreParams Koan.Text.readParams Koan.Text.readResult (fingerprint := "2539994260770554853")
@@ -117,7 +119,7 @@ reader keeps the position of the `...`. A result is a type, then the
 attributes after it.
 :::
 
-:::readable Koan.Text.itemModifier Koan.Text.readItemName Koan.Text.readItems Koan.Text.readItem (fingerprint := "10575181242677659260")
+:::readable Koan.Text.itemModifier Koan.Text.readItemName Koan.Text.readItems Koan.Text.readItem (fingerprint := "17597446198367261839")
 *Definition: reading items.* Items are read as long as a word, the item's
 kind, follows; at the top of the module, the word `locs` starts the
 location table instead. Only the kind `func` may be followed by `export`.

@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lexing printed text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15079310167825668195")
+:::moduleDocs (fingerprint := "8809244645583526042")
 :::
 
 :::readable Koan.Text.Tok.spell (pin := Koan.Text.printSymbol) (pin := Koan.printLocRef) (pin := Koan.Text.printInt) (pin := Koan.Text.quote) (pin := Nat.toDigits) (fingerprint := "16394345138968453936")
@@ -168,7 +168,7 @@ $`\texttt{->}` followed by the tokens of $`\mathrm{attr}(T_j)` and those
 of each attribute of $`B_j`, for each result, separated by $`\texttt{,}`.
 :::
 
-:::readable Koan.Func.tokensFromName Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "6028857019667164438")
+:::readable Koan.Func.tokensFromName Koan.Func.tokens Koan.Extern.tokens Koan.Item.tokens Koan.Item.tokensList Koan.Item.tokensList_eq_flatMap (pin := Koan.dialectsTokens) (fingerprint := "11635051505840223811")
 *Definition: the tokens of a function and of an item.* For every dialect
 with a text format, a function with symbol $`f`, parameters, results and
 blocks has the tokens:
@@ -188,13 +188,15 @@ callback-free promise inserts the word `nocallback` before the symbol. A nested
 module with the symbol $`s`, the dialect set $`x^*`
 and the items $`i^*` has the tokens:
 
-$$`\mathsf{word}~\mathtt{module}~\mathsf{sym}~s~\texttt{(}~\texttt{)}~\texttt{\{}~\mathrm{tokens}(x^*)~\mathrm{tokens}(i^*)~\texttt{\}}`
+$$`\mathsf{word}~\mathtt{module}~\mathsf{sym}~s~\texttt{(}~\texttt{)}~\texttt{\{}~\mathrm{tokens}(x^*)~\mathrm{tokens}(t)~\mathrm{tokens}(i^*)~\texttt{\}}`
 
-where the tokens of a dialect set are those of a module's set, below, and
+where the tokens of a dialect set are those of a module's set, below, the
+tokens of its optional target $`t` are none when it declares none and
+otherwise $`\mathsf{word}~\mathtt{target}` and the target's string, and
 the tokens of a list of items are the tokens of each item, in order.
 :::
 
-:::readable Koan.LocTable.tokens Koan.dialectsTokens Koan.layoutTokens Koan.Module.tokens (fingerprint := "5763078123646767415")
+:::readable Koan.LocTable.tokens Koan.dialectsTokens Koan.targetTokens Koan.layoutTokens Koan.Module.tokens (fingerprint := "17845488919829209947")
 *Definition: the tokens of the location table and of a module.* The
 location table with entries $`r_1 = \mathit{loc}_1, \dots, r_n = \mathit{loc}_n`
 has the tokens:
@@ -208,7 +210,9 @@ the tokens $`\mathsf{word}~\mathtt{layout}`, then those of
 $`\mathrm{attr}(e_1)`, then a comma and those of each other entry's
 attribute.
 For every dialect with a text format, a module has the tokens of its
-dialect set, then those of its data layout, then those of each of its
+dialect set, then those of its optional target, the word `target` and one
+string token, then those of its data layout, then those of each of its
 items, in order, then the tokens of its location table. This is the
-list that the lexer must read back from the printed module.
+list that the lexer must read back from the printed module. A nested
+module's target follows its dialect set in the same way.
 :::
