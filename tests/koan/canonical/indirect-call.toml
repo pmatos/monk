@@ -1,10 +1,14 @@
 # Both compatible targets are selected through the same load and call site.
+# A target that marks its parameter takes the extended argument, and one
+# that does not takes the other path of the same site.
 tests = [
   { func = "@dispatch", args = ["0", "41"] },
   { func = "@dispatch", args = ["1", "41"] },
   { func = "@offset", args = ["0", "41"] },
   { func = "@area" },
   { func = "@empty" },
+  { func = "@marked", args = ["-3"] },
+  { func = "@unmarked", args = ["-3"] },
   { func = "@empty", expect = [] },
   { func = "@dispatch", args = ["2", "41"], expect = "ub" },
   { func = "@offset", args = ["1", "41"], expect = "ub" },

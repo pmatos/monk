@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a traced step goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "269742408178834010")
+:::moduleDocs (fingerprint := "9405146708979745643")
 :::
 
-:::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "682181180278389848")
+:::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "13697847494301810981")
 *Definition: traced runs of ops.* The traced run of the ops $`os` of $`f`
 in the environment $`\varepsilon`, with $`n` steps of fuel, from the traced
 state $`s`, is the interpreter's run in the traced layer, read from

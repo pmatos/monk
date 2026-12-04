@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Returns and UB, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17712693639559691066")
+:::moduleDocs (fingerprint := "6040761633049115291")
 :::
 
 :::readable Koan.MonotoneOps Koan.Func.OpsMonotone (pin := Koan.OpMonotone) (fingerprint := "6106922214395008030")
@@ -68,7 +68,7 @@ one step longer, or longer by a callee's budget too, which leaves $`k`
 more steps.
 :::
 
-:::readable Koan.CallsRefined.callee_allowed (pin := Koan.CallsRefined) (fingerprint := "967483934282410953")
+:::readable Koan.CallsRefined.callee_allowed (pin := Koan.CallsRefined) (fingerprint := "561853620855114331")
 *Theorem: the source's callee allows what the target's callee does.* Let
 the target module $`M'` run each call as the source $`M` does, with the
 bound $`\beta`: each symbol names the same function in both, or a
@@ -97,7 +97,7 @@ covers. When $`s` names a black box, the
 what its target does.
 :::
 
-:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "8555910134076120310")
+:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "7542969884483703389")
 *Theorem: every return and every UB of the target is allowed by the
 source.* Let the target module $`M'` run each call as the source $`M`
 does, with some bound $`\beta`: each symbol names the same function in

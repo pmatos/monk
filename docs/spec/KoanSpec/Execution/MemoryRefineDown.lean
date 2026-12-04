@@ -29,7 +29,7 @@ UB at some budget and running out of fuel at $`N` allow every path, and
 what the rest of a run allows, the whole allows.
 :::
 
-:::readable Koan.Func.memCall_allowedBelow (pin := Koan.Func.memCall) (fingerprint := "5932114110776369168")
+:::readable Koan.Func.memCall_allowedBelow (pin := Koan.Func.memCall) (fingerprint := "18095810476940611232")
 *Theorem: leaving a frame keeps what is allowed below a budget.* When each
 path of the target callee's ops from $`\mathrm{enter}(S')` that runs out of
 fuel or returns is allowed at $`N_0` by the source's from

@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Runs with memory at every budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16104609059337324702")
+:::moduleDocs (fingerprint := "5087338926322563097")
 :::
 
 :::readable Koan.Result.mapVal Koan.SetM.run_map Koan.LeavesAtMost.mapVal Koan.Ahead.mapVal (fingerprint := "14788403965568741238")
@@ -37,7 +37,7 @@ caller does with a return that leaves $`j` more steps, from the memories
 that return ends with. A callee that runs out of fuel ends its caller so.
 :::
 
-:::readable Koan.Func.runOps_memLeft_le Koan.Func.runOps_memAhead (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "15241721660858030154")
+:::readable Koan.Func.runOps_memLeft_le Koan.Func.runOps_memAhead (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "9003065974954062200")
 *Theorems: a run of ops with memory at two budgets.* For every dialect
 whose ops have a semantics in the state layer, whatever they do to the
 memories, from every memories $`S`: a run of ops with $`n` steps of fuel
@@ -59,7 +59,7 @@ UB of the smaller run is one of the larger, and each of the larger is one
 of the smaller, unless the smaller can run out of fuel.
 :::
 
-:::readable Koan.fromState_fst Koan.Func.run_of_enter Koan.Func.fromState_run_stuck Koan.Func.run_fromState Koan.Func.run_fromState_stuck (fingerprint := "15733636701678503589")
+:::readable Koan.fromState_fst Koan.Func.run_of_enter Koan.Func.fromState_run_stuck Koan.Func.run_fromState Koan.Func.run_fromState_stuck (fingerprint := "8369736915204035836")
 *Theorems: the run of a function with memory.* What a computation of the
 layer may end with from $`S`, without the memories it ends with, is what
 it ends with read from $`S`, without them. A function that starts runs its

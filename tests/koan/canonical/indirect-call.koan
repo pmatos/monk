@@ -86,6 +86,32 @@ func @unexposed(%n: i64, %x: i32) -> i32 {
   ret %r @0
 }
 
+func @negate(%x: i8 sext) -> i8 {
+^entry:
+  %zero: i8 = const 0 @0
+  %r: i8 = sub %zero, %x @0
+  ret %r @0
+}
+
+func @same(%x: i8) -> i8 {
+^entry:
+  ret %x @0
+}
+
+func @marked(%x: i8) -> i8 {
+^entry:
+  %p: ptr = funcaddr @negate @0
+  %r: i8 = call_indirect params(i8) results(i8) %p, %x @0
+  ret %r @0
+}
+
+func @unmarked(%x: i8) -> i8 {
+^entry:
+  %p: ptr = funcaddr @same @0
+  %r: i8 = call_indirect params(i8) results(i8) %p, %x @0
+  ret %r @0
+}
+
 locs {
   @0 = unknown
 }

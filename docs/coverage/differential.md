@@ -192,17 +192,17 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 868 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
 | `ret` | returns no value | 75 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1638 | 1280 | 1731 | 1652 | 2490 | 546 | 473 |
+| `ret` | returns one value |  | 2953 | 1640 | 1280 | 1731 | 1652 | 2490 | 546 | 473 |
 | `ret` | returns several values |  | 285 | 440 | 272 | 260 | 405 | 540 | 13 | 13 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 36 |  |  |  |  |  |  |  |  |
 | `call` | gives one result |  | 89 | 87 | 80 | 87 | 95 | 130 | 2 | 2 |
 | `call` | gives several results |  | 171 | 222 | 128 | 113 | 191 | 279 | 3 | 4 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
-| `call_indirect` | gives one result |  | 1 | 1 | 1 | 4 | 1 | 1 | 1 | 1 |
+| `call_indirect` | gives one result |  | 1 | 3 | 1 | 4 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | `func` | returns no value | 42 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1638 | 1280 | 1731 | 1652 | 2490 | 544 | 471 |
+| `func` | returns one value |  | 2953 | 1640 | 1280 | 1731 | 1652 | 2490 | 544 | 471 |
 | `func` | returns several values |  | 285 | 438 | 270 | 249 | 405 | 504 | 13 | 13 |
 
 ## Field addresses, with no index or by an index
@@ -221,7 +221,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 21 |
+| `funcaddr` | 23 |
 
 ## Copies, moves and fills, by the width of their length
 

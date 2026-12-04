@@ -16,7 +16,7 @@ branch copies the values it passes into its successor's arguments as one
 parallel move (`moves.mojo`,
 `docs/decisions/x86-64-backend-lowering.md#block-arguments`). A call
 follows System V, with no extension of its arguments (`call.mojo`,
-`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
+`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`).
 `ret` and `call` place and read any number of results as `abi.results`
 lays them out (ADR-2026-10-30-1232). The module's text ends with each
 runtime helper that one of its functions calls, once (`helpers.mojo`).
@@ -40,7 +40,7 @@ from monk_ir.dialects.core.types import PTR_KIND, core_type
 from monk_ir.ir.body import OP, ROOT, Part
 from monk_ir.ir.globals import EXPORTED
 from monk_ir.ir.layout import MemLayout
-from monk_ir.ir.module import Func, FuncType, Module
+from monk_ir.ir.module import Func, Module
 from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_op
 from monk_ir.verify.diagnostic import Diagnostic
@@ -49,6 +49,7 @@ from monk_x86_64.abi.abi import Arg, receive, symbol
 from monk_x86_64.asm import NO_EXEC_STACK, Asm
 from monk_x86_64.frame import Frame, prologue
 from monk_x86_64.lower import globals, helpers
+from monk_x86_64.lower.callee import Callee, address_taken, targets
 from monk_x86_64.lower.cx import Cx, at, block_label
 from monk_x86_64.lower.lowering import lowering
 from monk_x86_64.lower.looping import looping
@@ -103,18 +104,11 @@ def module(m: Module) raises List[Diagnostic] -> Lowered:
     var functions = List[Function]()
     var used = helpers.unused()
     var all = funcs(m)
-    var callees = Dict[String, Int]()
-    var signatures = List[FuncType](capacity=len(all))
-    for i in range(len(all)):
-        signatures.append(all[i].func_type())
-        if all[i].name not in callees:
-            callees[all[i].name] = i
-    var shared = ArcPointer(callees^)
-    var types = ArcPointer(signatures^)
+    var shared = ArcPointer(targets(m, all))
     var places = ArcPointer(Places.of(m))
     asm.directive(".text")
     for i in range(len(all)):
-        var lowered = func(i, all[i], shared, types, m.layout, places, out)
+        var lowered = func(i, all[i], shared, m.layout, places, out)
         if lowered:
             var l = lowered.take()
             asm.raw(l.code)
@@ -126,14 +120,21 @@ def module(m: Module) raises List[Diagnostic] -> Lowered:
     asm.raw(NO_EXEC_STACK)
     if len(out) > 0:
         raise out^
+    for f in functions:
+        if f.callback_stack > 0:
+            var taken = address_taken(m)
+            for i in range(len(all)):
+                functions[i].callback_target = (
+                    all[i].linkage == EXPORTED or all[i].name in taken
+                )
+            break
     return Lowered(asm^.finish(), needs(functions))
 
 
 def func(
     i: Int,
     f: Func,
-    callees: ArcPointer[Dict[String, Int]],
-    signatures: ArcPointer[List[FuncType]],
+    callees: ArcPointer[Dict[String, Callee]],
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
@@ -157,7 +158,6 @@ def func(
         i,
         frame^,
         callees,
-        signatures,
         stack^,
         helpers.unused(),
         layout.copy(),

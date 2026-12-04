@@ -13,7 +13,7 @@ a return and the world's actions on escaped memory
 (`lean/Koan/Execution/TraceSeen.lean`), the core's events
 (`lean/Koan/Core/Event.lean`), and scripted
 worlds (`lean/Koan/Execution/TraceScript.lean`), which `koan-ref run --world`
-takes, reporting the end of each return (`lean/Koan/Gpu/EndModes.lean`,
+takes, reporting calls and each observed end (`lean/Koan/Gpu/ScriptedSound.lean`,
 [koan-ref-run-end.md](koan-ref-run-end.md)).
 [semantics-m1-trace-refinement.md](semantics-m1-trace-refinement.md) says
 how the refinement theorems hold over traced runs: refined arguments and

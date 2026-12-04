@@ -136,6 +136,10 @@ The reference interpreter and the formal rule use the same lookup.
 The effects summary covers every candidate's caller-visible effects. On
 x86-64, the caller places arguments and reserves any result area according
 to the site signature, loads the saved function pointer into a register
-and issues an indirect call. Stack sizing includes each compatible function
-in the module. The corpus checks two different targets through a single
-table load, a call with no results and a call returning three values.
+and issues an indirect call. A caller extends a marked argument
+([the ABI](x86-64-backend-abi.md#calls-between-monk-functions)), so the
+site first compares the pointer with each definition of its types that
+marks a parameter and calls a match with those extensions. Stack sizing
+includes each compatible function in the module. The corpus checks two different targets through a single
+table load, a call with no results, a call returning three values, and a
+marked and an unmarked target of one signature.

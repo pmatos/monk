@@ -32,7 +32,7 @@ strong induction on $`n`, from every memories, as for runs in the set
 monad.
 :::
 
-:::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "6108358037715895389")
+:::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "4519760141000561866")
 *Theorem: every return and UB of the target from given memories, allowed.*
 Let the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions and of $`f` that runs by its own
@@ -44,7 +44,7 @@ the target's refine. It is the theorem on returns and UB with memory, for
 the entry block's ops in a frame. No black box needs a budget.
 :::
 
-:::readable Koan.Func.memRunsFrom_isRefinedBy_of_calls (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "10315249722947496128")
+:::readable Koan.Func.memRunsFrom_isRefinedBy_of_calls (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "6690810883661028759")
 *Theorem: two modules with memory, compared call by call.* Let the target
 module $`M'` run each call with memory as the source $`M` does, with its
 calls bounded by $`\mathit{bound}`, and every
