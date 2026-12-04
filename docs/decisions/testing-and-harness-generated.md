@@ -14,8 +14,16 @@ and 500 random texts for `koan-ref fmt`.
 
 `generate.program` makes a module of the backend's widths and argument vectors,
 often at boundary values. Its functions are random, bounded (`bounded.mojo`),
-planted to end in UB or out of fuel, or float functions (`floats.mojo`).
+planted to end in UB or out of fuel, or exercise floating point
+(`floats.mojo`) and stack memory (`memory.mojo`).
 Arguments hold no `poison`, since each one multiplies native runs.
+
+Each generated module also contains a nested GPU kernel. Its sidecar gives
+the work-item ID, group ID, group size and group count in three dimensions.
+Each query selects an axis, and all twelve coordinates have distinct ranges.
+The first result passes through work-group memory allocated in a callee.
+The kernel runs on `koan-ref` with its four expected results. Host functions
+in the same module still run through the native comparison.
 
 A generated run is judged differently from a corpus test:
 
@@ -46,6 +54,20 @@ function, but random functions recurse until they return or fuel stops them.
 So a run that returns very deep could outgrow the native stack although the
 code is right; if one appears, it is the stack's limit, not a miscompile
 ([testing-and-harness.md](testing-and-harness.md#a-run-that-outgrows-its-stack)).
+
+### Stack memory
+
+Each generated program has a differential run of `@memory.stack` (#47).
+The seed chooses the integer width, the lengths of two stack arrays, the
+input and the order of the pointers in the second array. The
+first and last integers differ by one bit. The function loads their
+addresses from the pointer array, then returns the pair of integers it
+reads through them. Both offsets are in bounds and aligned. In a planted
+backend bug, `ptradd` reused the base address. On seed 0 the native run
+returned `[-127, -127]` where `koan-ref` returned `[-128, -127]`.
+
+The sidecar marks this run as defined. Both tools must also reprint the
+exact runnable module byte for byte with `fmt --check`.
 
 ### Float functions
 

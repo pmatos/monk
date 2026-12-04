@@ -13,13 +13,17 @@ neither hit UB nor run out of fuel: the generator is a second opinion on
 `koan-ref` there. `planted.mojo` adds functions that must end one way, and
 `floats.mojo` float functions at `f32` and `f64`, whose NaN results the
 harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
+`memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47).
 """
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
+from monk_ir.generate import device
+from monk_ir.generate.device import WorkItem
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
 from monk_ir.generate.floats import function as float_function
+from monk_ir.generate.memory import function as memory_function
 from monk_ir.generate.planted import FuncRun, spin, ub_and_near_miss
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.valid import module_of
@@ -48,7 +52,6 @@ __union Expect(Copyable, Equatable, Movable):
     """With these values, each a constant or `poison`."""
 
 
-@fieldwise_init
 struct Run(Copyable, Equatable, Movable):
     """One run of a function of a program."""
 
@@ -63,6 +66,25 @@ struct Run(Copyable, Equatable, Movable):
     var defined: Bool
     """Built to stay defined: UB, poison or running out of fuel is a
     failure."""
+
+    var work_item: Optional[WorkItem]
+    """The device coordinates of a nested kernel run."""
+
+    def __init__(
+        out self,
+        var func: String,
+        var args: List[String],
+        fuel: UInt64,
+        var expect: Optional[Expect],
+        defined: Bool,
+        var work_item: Optional[WorkItem] = None,
+    ):
+        self.func = func^
+        self.args = args^
+        self.fuel = fuel
+        self.expect = expect^
+        self.defined = defined
+        self.work_item = work_item^
 
 
 @fieldwise_init
@@ -105,6 +127,8 @@ def sidecar_of(runs: List[Run]) -> String:
                     for v in vs:
                         shown.append(toml_string(v))
                     out += String(", expect = [", String(", ").join(shown), "]")
+        if r.work_item:
+            out += String(", work_item = ", r.work_item.value().toml())
         if r.defined:
             out += ", defined = true"
         out += " },\n"
@@ -182,6 +206,18 @@ def program(mut rng: Rng) -> Program:
     for k in range(Int(1 + rng.below(2))):
         var f = float_function(rng, String(FLOAT_PREFIX, k), loc, runs)
         module = module^.func(f^)
+    var memory = memory_function(rng, loc)
+    runs.append(
+        Run(
+            print_symbol(memory.name),
+            arguments(rng, memory),
+            SAFE_FUEL,
+            None,
+            True,
+        )
+    )
+    module = module^.func(memory^)
+    device.add(rng, module, runs, loc)
     return Program(module^, runs^)
 
 
