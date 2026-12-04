@@ -63,7 +63,7 @@ kind is never read as a dialect set, a data layout or the location table. A list
 module, and at `}` in the body of an item.
 :::
 
-:::readable Koan.Item.reads Koan.Item.readsList (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Item.tree) (fingerprint := "8448485656639385825")
+:::readable Koan.Item.reads Koan.Item.readsList (pin := Koan.Text.readItems) (pin := Koan.Text.readItem) (pin := Koan.Item.tree) (fingerprint := "4259101453314528311")
 *Theorems: an item, and a list of items, read back.* For every dialect
 with a {ref "The-koan-specification--Text-format--Grammar"}[text format]:
 
@@ -79,7 +79,7 @@ A function, and an item of a dialect's kind, read back by the theorems of
 the previous section, and so do an aggregate's layout and a global, as
 the items of kind `aggregate` and `global` that write them, and an
 external declaration, as the header of the function with no blocks that
-it writes, read after the kind `extern`. A nested
+it writes, read after the kind `extern` and its optional `nocallback` word. A nested
 module reads back as its symbol, `(`, no parameters since `)` follows, `)`,
 no results and no attributes since `{` follows, `{`, then its body: no
 blocks when `}` follows, which is the tree of a module with no dialect set

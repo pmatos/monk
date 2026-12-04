@@ -161,7 +161,14 @@ theorem Item.reads : ∀ i : Item d, i.TypesWritable → ∀ p,
       simp [Aggregate.item, DialectItem.types] at h) p
   | .global g, _, p => DialectItem.reads (g.item (d := d)) (fun _ h => by
       simp [Global.item, DialectItem.types] at h) p
-  | .extern e, ht, p => Func.readsAs "extern" e.func ht p (.inl rfl)
+  | .extern e, ht, p => by
+    cases h : e.nocallback with
+    | false =>
+      simpa [Item.kind, Item.tree, Item.tokens, Extern.tree, Extern.tokens, h] using
+        Func.readsAs "extern" e.func ht p none (by simp)
+    | true =>
+      simpa [Item.kind, Item.tree, Item.tokens, Extern.tree, Extern.tokens, h] using
+        Func.readsAs "extern" e.func ht p (some "nocallback") (by simp [itemModifier])
   | .module name ds is, ht, p => by
     have his := Item.readsList false is ht
     rintro ts rest h -

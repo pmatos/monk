@@ -238,6 +238,8 @@ class Reader:
     def declaration(self) -> str:
         """Read an external declaration and return its symbol."""
         self.take("word")
+        if self.at("word") and self.peek().text == "nocallback":
+            self.take("word")
         symbol, _, _ = self.header()
         self.take("{")
         self.take("}")
