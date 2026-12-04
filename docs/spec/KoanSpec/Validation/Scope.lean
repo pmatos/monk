@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Scope and symbols: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14866279630991407554")
+:::moduleDocs (fingerprint := "5091900141960560110")
 :::
 
 :::readable Koan.Func.blocks Koan.Region.allBlocks Koan.Block.allBlocks Koan.Operation.regionBlocks Koan.Func.allBlocks (fingerprint := "5461986536107662486")
@@ -164,11 +164,16 @@ symbol table: $`\mathrm{funcs}(\mathrm{table}(M)) = \mathrm{funcs}(M)` and
 $`\mathrm{symtab}_{\mathrm{table}(M)} = \mathrm{symtab}_M`.
 :::
 
-:::readable Koan.LayoutRef Koan.Aggregate.ref Koan.SymbolTable.layouts Koan.SymbolTable.globalMems Koan.OpContext (fingerprint := "6913227072215452479")
+:::readable Koan.DeclLookup Koan.FuncRef Koan.FuncRef.found Koan.SymbolTable.declarations (fingerprint := "3948148497852971510")
+*Definition.* Each function reference carries its symbol and whether its use is a direct callee. A function definition satisfies either role. A direct callee may also be an external declaration in the same table. A declaration lookup tests the fixed parameter types, result types and variadic flag of each declaration with that name. A definition of the name takes precedence.
+:::
+
+:::readable Koan.LayoutRef Koan.Aggregate.ref Koan.SymbolTable.layouts Koan.SymbolTable.globalMems Koan.OpContext (fingerprint := "17832749101409077754")
 *Definition: the context of an op.* A dialect's rule for an op may look at
-four things beyond the op itself, and at nothing else: the module's symbol
+the following parts of its context: the module's symbol
 table, the result types of the function that holds the op, the
-aggregates' layouts of the op's table, and the memories of its globals. An
+aggregates' layouts of the op's table, the memories of its globals, and the
+external declarations of that table. An
 _op context_ $`C` holds them: $`\mathrm{symtab}_C(s)` gives the function
 type of the symbol $`s`, or is undefined, $`\mathrm{results}_C` is the
 list of result types, $`\mathrm{layouts}_C(s)` gives the layout with the
@@ -197,7 +202,7 @@ operands and the results of such an op stay visible. A dialect sees its own
 functions through the identity view.
 :::
 
-:::readable Koan.DialectValidation (fingerprint := "7287635494926895324")
+:::readable Koan.DialectValidation (fingerprint := "15986824337896477004")
 *Definition: what a dialect adds to validation.* The general rules of the
 next sections hold for every
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[dialect]. Each
@@ -206,7 +211,7 @@ dialect $`d` adds twelve things of its own:
 * which of its types are valid, written $`\vdash_d t~\text{valid}`;
 * $`\mathrm{refs}_d(\mathit{op})`, the symbols that the op instance
   $`\mathit{op}` refers to; validation checks that each one names a
-  function of the module;
+  function of the module, or, for a direct callee, an external declaration;
 * its own rule for an op instance in an op context, written
   $`C \vdash_d \mathit{op}~\text{valid}`, beyond the general rules;
 * its own rule for a whole function in a function context and through a
