@@ -1,6 +1,7 @@
 """Checks of the function addresses in generated programs (#47): each
 program has `@functions.table`, which holds the addresses of both target
-functions and returns both, and a run for each low bit of its argument."""
+functions, returns both and calls each through `call_indirect`, and a run for
+each low bit of its argument."""
 
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -22,16 +23,20 @@ def test_the_table_holds_both_functions_in_either_order() raises:
         var p = program(rng)
         var taken = List[String]()
         var found = 0
+        var calls = 0
         for f in funcs(p.module):
             if f.name in names:
                 found += 1
             if f.name != func_table.FUNCTION:
                 continue
-            assert_equal(len(f.results), 2, String("seed ", seed))
+            assert_equal(len(f.results), 4, String("seed ", seed))
             for op in top_ops(f):
                 if op.name == "funcaddr":
                     taken.append(op.attrs[0].text())
+                elif op.name == "call_indirect":
+                    calls += 1
         assert_equal(found, 2, String("seed ", seed))
+        assert_equal(calls, 2, String("seed ", seed))
         assert_equal(len(taken), 2, String("seed ", seed))
         assert_true(taken[0] != taken[1], String("seed ", seed))
         assert_true(taken[0] in names and taken[1] in names)

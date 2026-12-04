@@ -14,22 +14,23 @@ when the Lean changes under it.
 
 #doc (Manual) "The general rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14118324100336987851")
+:::moduleDocs (fingerprint := "3211325175817255482")
 :::
 
-:::readable Koan.ModuleContext (fingerprint := "5885178235244982378")
+:::readable Koan.ModuleContext (fingerprint := "16934788044915250695")
 *Definition: the context of a function.* A function is checked in the
 context of its module, and the rules read four things of the module: its
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table],
 the references that its
 {ref "The-koan-specification--Abstract-syntax--Locations"}[location table]
 has, the aggregates' layouts of its table, and the memories of its
-table's globals. A _module context_ $`C` holds them: $`\mathrm{symtab}_C(s)`
+table's globals, and the external declarations in the table. A _module context_ $`C` holds them: $`\mathrm{symtab}_C(s)`
 is the function type of the symbol $`s`, or is undefined, $`\mathrm{locs}_C`
 is the list of the table's references, $`\mathrm{layouts}_C(s)` is the
 layout with the symbol $`s`, as the rule of an op sees it, or is undefined,
 and $`\mathrm{globals}_C(s)` is the memory of the first global with the
 symbol $`s`, or is undefined.
+The op rule also receives $`\mathrm{target}_C`, the target declared by this table's module, when present.
 :::
 
 :::readable Koan.Func.SuccValid (pin := Koan.Func.entryLabel?) (pin := Koan.Func.block?) (pin := Koan.Func.typeOf) (fingerprint := "2336710444874133145")
@@ -51,7 +52,7 @@ target (ADR-2026-10-29-2010). No branch may go to the entry block: it has
 no predecessors, and its arguments are the function's parameters.
 :::
 
-:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "16034943297741072601")
+:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "10684505790283135785")
 *Definition: the valid regions of an op.* Let $`o` be an op of the
 function $`f`, checked in the module context $`C`, let $`p` be its op
 instance, and let $`d` be the dialect. The regions of $`o` are valid when:
@@ -75,7 +76,7 @@ op that owns no region, of an op instance that states none, has valid
 regions: every core op that owns no region.
 :::
 
-:::readable Koan.Func.OpValid (pin := Koan.Operation.uses) (pin := Koan.DialectSignature) (fingerprint := "3744498329722731132")
+:::readable Koan.Func.OpValid (pin := Koan.Operation.uses) (pin := Koan.DialectSignature) (fingerprint := "14760743862587657830")
 *Definition: a valid op.* Let $`o` be the op at index $`i` of the block
 $`b` of the function $`f`, checked in the module context $`C`, let $`l`
 be the label of $`b`, let $`p` be its
@@ -83,7 +84,7 @@ be the label of $`b`, let $`p` be its
 let $`d` be the dialect of $`p`. The op is valid when every premise of this
 rule holds:
 
-$$`\dfrac{\begin{array}{c} C, f \vdash \mathrm{regions}(o)~\text{valid} \\ \mathrm{type}_f(\mathrm{operands}(o)) = \mathrm{sig}(p) \\ \mathrm{results}(o) = (y : t)^* \qquad t^* = \mathrm{ret}(p) \\ \mathrm{term}(p) \iff i + 1 = |\mathrm{body}(b)| \\ |\mathrm{succs}(o)| = \mathrm{nsucc}(p) \\ \neg\,\mathrm{term}(p) \implies \mathrm{succs}(o) = \epsilon \\ f \vdash s~\text{valid} \ \text{ for each } s \in \mathrm{succs}(o) \\ \mathrm{inscope}_f(x, l, i) \text{ for each } x \in \mathrm{uses}(o) \\ \mathrm{symtab}_C(g) \text{ defined, each } g \in \mathrm{refs}_d(p) \\ (\mathrm{symtab}_C, \mathrm{results}(f), \mathrm{layouts}_C, \mathrm{globals}_C) \vdash_d p~\text{valid} \\ \mathrm{loc}(o) \in \mathrm{locs}_C \end{array}}{C, f, b, i \vdash o~\text{valid}}`
+$$`\dfrac{\begin{array}{c} C, f \vdash \mathrm{regions}(o)~\text{valid} \\ \mathrm{type}_f(\mathrm{operands}(o)) = \mathrm{sig}(p) \\ \mathrm{results}(o) = (y : t)^* \qquad t^* = \mathrm{ret}(p) \\ \mathrm{term}(p) \iff i + 1 = |\mathrm{body}(b)| \\ |\mathrm{succs}(o)| = \mathrm{nsucc}(p) \\ \neg\,\mathrm{term}(p) \implies \mathrm{succs}(o) = \epsilon \\ f \vdash s~\text{valid} \ \text{ for each } s \in \mathrm{succs}(o) \\ \mathrm{inscope}_f(x, l, i) \text{ for each } x \in \mathrm{uses}(o) \\ \mathrm{found}_C(r) \text{ for each } r \in \mathrm{refs}_d(p) \\ (\mathrm{symtab}_C, \mathrm{results}(f), \mathrm{layouts}_C, \mathrm{globals}_C, \mathrm{declarations}_C, \mathrm{target}_C) \vdash_d p~\text{valid} \\ \mathrm{loc}(o) \in \mathrm{locs}_C \end{array}}{C, f, b, i \vdash o~\text{valid}}`
 
 Here $`\mathrm{regions}(o)`, $`\mathrm{operands}(o)`, $`\mathrm{results}(o)`,
 $`\mathrm{succs}(o)` and $`\mathrm{loc}(o)` are the parts of the op
@@ -105,7 +106,7 @@ type of each operand, in turn. In words, the premises say:
 * Each successor is valid, by the rule for a valid successor above.
 * Each value it uses, an operand or a value passed to a successor, is
   {ref "The-koan-specification--Validation--Dominance"}[in scope] at the op.
-* Each symbol it refers to names a function of the module.
+* Each function reference names a definition of its own table. A direct callee may also name an external declaration there.
 * Its dialect's own rule holds, in the op context of the module's symbol
   table, the result types of $`f`, and the layouts and globals of the
   table.
@@ -121,13 +122,13 @@ $`\vdash_d` are what the
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[dialect adds to validation].
 :::
 
-:::readable Koan.Func.InnerOpValid Koan.Operation.innerOps (fingerprint := "12815128868799366763")
+:::readable Koan.Func.InnerOpValid Koan.Operation.innerOps (fingerprint := "18257379302331589169")
 *Definition: a valid op inside a region.* An op inside a region of an op
 of the function $`f` is checked by the general rules that do not depend on
 the kind of its region. Let $`o` be such an op, $`p` its op instance and
 $`d` the dialect. It is valid in the module context $`C` when:
 
-$$`\dfrac{\begin{array}{c} C, f \vdash \mathrm{regions}(o)~\text{valid} \\ \mathrm{type}_f(\mathrm{operands}(o)) = \mathrm{sig}(p) \\ \mathrm{results}(o) = (y : t)^* \qquad t^* = \mathrm{ret}(p) \\ |\mathrm{succs}(o)| = \mathrm{nsucc}(p) \qquad \neg\,\mathrm{term}(p) \implies \mathrm{succs}(o) = \epsilon \\ \mathrm{isname}(l) \text{ and } \mathrm{type}_f(x^*) \text{ defined, each } l(x^*) \in \mathrm{succs}(o) \\ \mathrm{symtab}_C(g) \text{ defined, each } g \in \mathrm{refs}_d(p) \\ (\mathrm{symtab}_C, \mathrm{results}(f), \mathrm{layouts}_C, \mathrm{globals}_C) \vdash_d p~\text{valid} \qquad \mathrm{loc}(o) \in \mathrm{locs}_C \end{array}}{C, f \vdash o~\text{valid inside}}`
+$$`\dfrac{\begin{array}{c} C, f \vdash \mathrm{regions}(o)~\text{valid} \\ \mathrm{type}_f(\mathrm{operands}(o)) = \mathrm{sig}(p) \\ \mathrm{results}(o) = (y : t)^* \qquad t^* = \mathrm{ret}(p) \\ |\mathrm{succs}(o)| = \mathrm{nsucc}(p) \qquad \neg\,\mathrm{term}(p) \implies \mathrm{succs}(o) = \epsilon \\ \mathrm{isname}(l) \text{ and } \mathrm{type}_f(x^*) \text{ defined, each } l(x^*) \in \mathrm{succs}(o) \\ \mathrm{found}_C(r) \text{ for each } r \in \mathrm{refs}_d(p) \\ (\mathrm{symtab}_C, \mathrm{results}(f), \mathrm{layouts}_C, \mathrm{globals}_C, \mathrm{declarations}_C, \mathrm{target}_C) \vdash_d p~\text{valid} \qquad \mathrm{loc}(o) \in \mathrm{locs}_C \end{array}}{C, f \vdash o~\text{valid inside}}`
 
 These are the premises of a
 valid op, but for three that the kind of the region decides: where the op
@@ -200,10 +201,10 @@ reads its kinds by name, so a sum of dialects sends the item to the
 dialect that registers its kind.
 :::
 
-:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "16884745259888494539")
+:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "5058693269576897631")
 *Definition: a valid symbol table and a valid module.* The context of the
 module $`M`, $`\mathrm{ctx}(M)`, is its symbol table $`\mathrm{symtab}_M`,
-the references of its location table and the layouts and globals of its own table. A module holds a
+the references of its location table and the layouts, globals and external declarations of its own table. A module holds a
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]
 at each level of nesting: its own, and that of each module nested in it
 (ADR-2026-11-10-1510). In a module whose location table has the references
@@ -240,10 +241,8 @@ module, an item of a dialect's kind, an aggregate's layout, a global and
 an external declaration never share a symbol of one table; a nested module
 may reuse a symbol of its parent's table, since it is a table of its own.
 Each function is checked against the symbols of its own table, so a call
-names a function of its own table: never one of a nested module, of its
-parent, or a module. Since symbols are distinct, the symbol table gives
-each symbol the type of its one function, and a call names exactly one
-callee. Which dialects a table's set may name, and that the words of its
+names a definition or declaration of its own table: never one of a nested module, of its
+parent, or a module. Since symbols are distinct, a valid direct call resolves to exactly one callee. Which dialects a table's set may name, and that the words of its
 functions keep to it, is the rule of
 {ref "The-koan-specification--Sums-of-dialects--A-module___s-dialect-set"}[a module's dialect set],
 which reads words through the dialect's text.

@@ -6,13 +6,11 @@ import Koan.Execution.CallSteps
 A valid function's run is never stuck, and has an outcome at every budget,
 when every function of its module is valid and runs within the module:
 its terminators keep to the rules of the section on jumps and loops, and
-each op that calls a function names one of the module, of the right type.
+each fixed callee resolves to a definition or declaration of the right type.
 
-* An op that names the function it calls, as its dialect says, names a
-  symbol that the module's symbol table gives the type of the call: the
-  call's operand types as its parameter types, and the call's result types
-  as its result types. A dialect's own validation rule for a call must ask
-  this, as the core rule for `call` does.
+* An op that names its callee gives its operand and result types to
+  `Module.callable`. A definition takes its exact signature. If there is no
+  definition, a declaration may accept the call. With no world its rule is UB.
 * An op whose callee is picked when it runs (#48) picks only symbols that
   the module can call on its operands but the first, for its results
   (`Module.callable`): its rule is UB on any other.
@@ -30,8 +28,8 @@ the section on jumps: before an op, the environment holds every value in
 scope at the op. A call is the one new step, and the section on what a
 call step needs gives its parts:
 
-* _the callee is found_ by the module's symbol table, and it is a function
-  of the module;
+* a declaration call is UB in the set and memory layers;
+* otherwise _the callee is found_ by the module's symbol table;
 * _the callee starts_ at its entry block, with its parameters bound to the
   call's operands, which have the callee's parameter types, and _at the
   start of a function, binding its parameters holds every value in scope_;
@@ -63,16 +61,15 @@ open SetM
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d SetM]
 
-/-- The ops of `f` run within the module `M`: an op that calls a function
-that it names names a symbol of `M` whose type is the call's, its operand
-types and its result types; an op whose rule picks its callee picks only
+/-- The ops of `f` run within the module `M`: a fixed callee resolves to a definition or
+declaration accepting the operand and result types; an op whose rule picks its callee picks only
 symbols that `M` can call on its other operands for its results (#48); a
 terminator that jumps names a
 successor that it has, and gives no results; and a terminator that returns
 returns values of `f`'s result types. -/
 structure Func.InModule (M : Module d) (f : Func d) : Prop where
   calls : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = false → ∀ s,
-    callee? o.op = some (.fixed s) → M.symbols s = some ⟨sig o.op, returnTypes o.op⟩
+    callee? o.op = some (.fixed s) → M.callable (sig o.op) (returnTypes o.op) s = true
   picks : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = false →
     callee? o.op = some .picked → ∀ args s,
       DialectDenote.pick (m := SetM) o.op (M.callable (sig o.op).tail (returnTypes o.op)) args
@@ -147,35 +144,42 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         exact ih n (by omega) f hf b hb (i + 1) _ (hnext hTf)
           (Func.scoped_next hvf hb hi hold rs hrty)
       · rename_i s heq
-        obtain ⟨g, hg, hgm, hgp, hgr⟩ :=
-          Module.func?_of_symbols ((hm f hf).calls b hb _ ho hTf s heq)
-        have hvg := hv g hgm
-        obtain ⟨e, he, hep⟩ := hvg.entry
-        have hem : e ∈ g.blocks := List.mem_of_mem_head? he
-        have hty : args'.toDVals.map (·.1) = g.params.map (·.2) :=
-          (HVector.toDVals_types args').trans hgp.symm
-        simp only [hg, Func.enter_ok he hep hty]
-        refine NoStuck.bind NoStuck.liftExcept_ok fun p hp => ?_
-        cases (run_liftExcept _ _).1 hp
-        have hns := ih n (by omega) g hgm e hem 0 _
-          (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
-        rw [List.drop_zero] at hns
-        refine NoStuck.bind hns fun r hr => ?_
-        match r, hr with
-        | .fuelExhausted, _ => exact NoStuck.pure'
-        | .ret (vs, k), hr =>
-          have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-            (Func.runOps_returns M n g _ _ vs k hr).trans hgr
-          have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
-            have h1 := congrArg List.length hvs
-            have h2 := congrArg List.length hrty
-            simp only [List.length_map] at h1 h2 ⊢
-            omega
-          simp only [hvs, ite_true, Env.bind_ok _ _ hlen]
-          refine NoStuck.bind NoStuck.liftExcept_ok fun env' henv' => ?_
-          cases (run_liftExcept _ _).1 henv'
-          exact ih (min k n) (Nat.lt_succ_of_le (Nat.min_le_right _ _)) f hf b hb (i + 1) _
-            (hnext hTf) (Func.scoped_results hvf hb hi hold (hvs.trans hrty.symm))
+        have hok := (hm f hf).calls b hb _ ho hTf s heq
+        unfold Module.callable at hok
+        split at hok
+        · rename_i g hg
+          simp only [Bool.and_eq_true, beq_iff_eq] at hok
+          obtain ⟨hgp, hgr⟩ := hok
+          have hgm : g ∈ M.funcs := List.mem_of_find?_eq_some hg
+          have hvg := hv g hgm
+          obtain ⟨e, he, hep⟩ := hvg.entry
+          have hem : e ∈ g.blocks := List.mem_of_mem_head? he
+          have hty : args'.toDVals.map (·.1) = g.params.map (·.2) :=
+            (HVector.toDVals_types args').trans hgp.symm
+          simp only [Func.enter_ok he hep hty]
+          refine NoStuck.bind NoStuck.liftExcept_ok fun p hp => ?_
+          cases (run_liftExcept _ _).1 hp
+          have hns := ih n (by omega) g hgm e hem 0 _
+            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
+          rw [List.drop_zero] at hns
+          refine NoStuck.bind hns fun r hr => ?_
+          match r, hr with
+          | .fuelExhausted, _ => exact NoStuck.pure'
+          | .ret (vs, k), hr =>
+            have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
+              (Func.runOps_returns M n g _ _ vs k hr).trans hgr
+            have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
+              have h1 := congrArg List.length hvs
+              have h2 := congrArg List.length hrty
+              simp only [List.length_map] at h1 h2 ⊢
+              omega
+            simp only [hvs, ite_true, Env.bind_ok _ _ hlen]
+            refine NoStuck.bind NoStuck.liftExcept_ok fun env' henv' => ?_
+            cases (run_liftExcept _ _).1 henv'
+            exact ih (min k n) (Nat.lt_succ_of_le (Nat.min_le_right _ _)) f hf b hb (i + 1) _
+              (hnext hTf) (Func.scoped_results hvf hb hi hold (hvs.trans hrty.symm))
+        · simp only [hok, ↓reduceIte]
+          exact NoStuck.bind_lift fun _ hvs => by cases hvs
       · rename_i heq
         refine NoStuck.bind_lift fun s hs => ?_
         cases n with

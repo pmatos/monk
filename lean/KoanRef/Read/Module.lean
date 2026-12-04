@@ -119,7 +119,8 @@ def readModuleC (s : σ) : Except ParseError SModule :=
   match readDialectsC s with
   | .error e => .error e
   | .ok (ns, s₀') =>
-  match readLayoutC s₀' with
+  let header := readTargetC "module" s₀'
+  match readLayoutC header.2 with
   | .error e => .error e
   | .ok (layout, s₀) =>
   match readItemsC s₀ with
@@ -129,7 +130,7 @@ def readModuleC (s : σ) : Except ParseError SModule :=
       match readLocsC s₁ with
       | .ok (locs, s₂) =>
         match expectC .eof "the end of the text after the location table" s₂ with
-        | .ok _ => .ok ⟨ns, layout, items, locs⟩
+        | .ok _ => .ok ⟨ns, layout, items, locs, header.1⟩
         | .error e => .error e
       | .error e => .error e
     | _ => failC s₁ "an item or the location table, `locs { ... }`"
@@ -142,7 +143,9 @@ theorem readModuleC_eq (s : σ) : readModuleC s = Text.readModule (view s) := by
   rw [hx, hy]
   subst hv
   simp only [okBind]
-  rcases agree (readLayoutC_eq s₀') with ⟨e, hx, hy⟩ | ⟨layout, s₀, r₀', hr₀', hx, hy, hv⟩
+  obtain ⟨hname, hrest⟩ := Prod.mk.inj (readTargetC_eq "module" s₀')
+  rw [← hrest, ← hname]
+  rcases agree (readLayoutC_eq (readTargetC "module" s₀').2) with ⟨e, hx, hy⟩ | ⟨layout, s₀, r₀', hr₀', hx, hy, hv⟩
   · rw [hx, hy]; rfl
   rw [hx, hy]
   subst hv

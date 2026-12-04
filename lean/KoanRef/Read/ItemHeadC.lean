@@ -97,13 +97,13 @@ theorem itemResultsC_le {s s' : σ} {rs : List ((Attr × TextPos) × List (Attr 
   · simp only [Except.ok.injEq, Prod.mk.injEq] at h
     exact h.2 ▸ Nat.le_refl _
 
-/-- The optional function linkage and symbol on a streaming cursor. -/
-def readItemNameC (kind : String) (s : σ) : Except ParseError ((String × Linkage) × σ) :=
+/-- The optional item modifier and symbol on a streaming cursor. -/
+def readItemNameC (kind : String) (s : σ) : Except ParseError ((String × Option String) × σ) :=
   match uncons s with
-  | some (⟨.sym name, _⟩, rest) => .ok ((name, .internal), rest)
-  | some (⟨.word "export", _⟩, tail) =>
-    if kind = "func" then match uncons tail with
-      | some (⟨.sym name, _⟩, rest) => .ok ((name, .exported), rest)
+  | some (⟨.sym name, _⟩, rest) => .ok ((name, none), rest)
+  | some (⟨.word w, _⟩, tail) =>
+    if itemModifier kind = some w then match uncons tail with
+      | some (⟨.sym name, _⟩, rest) => .ok ((name, some w), rest)
       | _ => failC tail "the item's symbol"
     else failC s "the item's symbol"
   | _ => failC s "the item's symbol"
@@ -114,11 +114,10 @@ theorem readItemNameC_eq (kind : String) (s : σ) :
   split
   · rename_i name p rest hs
     rw [view_of_uncons hs]; rfl
-  · rename_i p tail hs
+  · rename_i w p tail hs
     rw [view_of_uncons hs]
-    by_cases hk : kind = "func"
-    · subst hk
-      simp only [ite_true, readItemName]
+    by_cases hk : itemModifier kind = some w
+    · simp only [readItemName, hk, ite_true]
       split
       · rename_i name q rest ht
         rw [view_of_uncons ht]; rfl
@@ -131,7 +130,7 @@ theorem readItemNameC_eq (kind : String) (s : σ) :
           rw [view_of_uncons ht]
           cases t <;> first | rfl | exact absurd ht (hn _ _ _)
     · simp [readItemName, hk, failC_eq, view_of_uncons hs, V_fail, U_fail]
-  · rename_i hsym hexport
+  · rename_i hsym hword
     rw [failC_eq, V_fail]
     cases hs : uncons s with
     | none => rw [view_of_uncons_none hs]; rfl
@@ -140,27 +139,24 @@ theorem readItemNameC_eq (kind : String) (s : σ) :
       rw [view_of_uncons hs]
       cases t <;> try rfl
       case sym n => exact (hsym n p rest hs).elim
-      case word w =>
-        by_cases hw : w = "export"
-        · subst hw; exact (hexport p rest hs).elim
-        · simp [readItemName, hw, U_fail]
+      case word w => exact (hword w p rest hs).elim
 
 /-- `itemHeadS`, on a cursor. -/
 def itemHeadC (kind : String) (p : TextPos) (s : σ) : Except ParseError (ItemHead × σ) := do
-  let ((name, linkage), s₁) ← readItemNameC kind s
+  let ((name, modifier), s₁) ← readItemNameC kind s
   let ((), s₂) ← expectC .lparen "( and the item's parameters" s₁
   let ((params, variadic), s₃) ← itemParamsC s₂
   let ((), s₄) ← expectC .rparen ")" s₃
   let (results, s₅) ← itemResultsC s₄
   let (attrs, s₆) ← readAttrsC s₅ []
   let ((), s₇) ← expectC .lbrace "{ and the item's body" s₆
-  pure (⟨kind, p, name, params, variadic, results, attrs, linkage⟩, s₇)
+  pure (⟨kind, p, name, params, variadic, results, attrs, modifier⟩, s₇)
 
 theorem itemHeadC_eq (kind : String) (p : TextPos) (s : σ) :
     V (itemHeadC kind p s) = itemHeadS kind p (view s) := by
   unfold itemHeadC itemHeadS
   rcases agree (readItemNameC_eq kind s) with
-    ⟨e, hx, hy⟩ | ⟨⟨name, linkage⟩, s₁, tail, htail, hx, hy, hv⟩
+    ⟨e, hx, hy⟩ | ⟨⟨name, modifier⟩, s₁, tail, htail, hx, hy, hv⟩
   · rw [hx, hy]; rfl
   · rw [hx, hy]
     subst hv
@@ -200,7 +196,7 @@ theorem itemHeadC_eq (kind : String) (p : TextPos) (s : σ) :
 theorem itemHeadC_lt {kind : String} {p : TextPos} {s s' : σ} {hd : ItemHead}
     (h : itemHeadC kind p s = .ok (hd, s')) : (view s').length < (view s).length := by
   unfold itemHeadC at h
-  rcases hs : readItemNameC kind s with e | ⟨⟨name, linkage⟩, s₁⟩ <;>
+  rcases hs : readItemNameC kind s with e | ⟨⟨name, modifier⟩, s₁⟩ <;>
     rw [hs] at h <;> simp only [errorBind, okBind, reduceCtorEq] at h
   have := length_le (readItemNameC_eq kind s) rfl hs
   rcases h₂ : expectC .lparen "( and the item's parameters" s₁ with e | ⟨⟨⟩, s₂⟩ <;>

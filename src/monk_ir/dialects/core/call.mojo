@@ -7,13 +7,21 @@ ADR-2026-10-29-2012), as in `%s: i32 = call @sum %ten @6`, and any number
 of operands and results of core types, none included
 (ADR-2026-10-29-2008). It decodes at any types, so a call that does not
 match its callee still parses; validation rejects it. The callee may be
-any function of the module, the caller itself included.
+a function or an external declaration in the caller's symbol table.
+
+`call_indirect` (`lean/Koan/Core/IndirectCall.lean`,
+`lean/Koan/Core/IndirectCallText.lean`) calls through the pointer that is
+its first operand, as in
+`%r: i32 = call_indirect params(i32) results(i32) %p, %x @0`. Its two
+attributes spell the types of its other operands and of its results; the
+function the pointer selects when it runs must have exactly those types,
+or the call is UB.
 """
 
 from monk_ir.dialects.core.common import type_list
 from monk_ir.dialects.core.types import core_type
 from monk_ir.effects import Effects
-from monk_ir.ir.attr import SYM, Type
+from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.registry.spec import OpContext, OpShape, OpSpec, OpTypes
 from monk_ir.text.chars import print_symbol
 
@@ -41,14 +49,13 @@ def decode(name: String, op: OpTypes) raises -> OpShape:
     if case .Some(t) = foreign(op.results):
         raise Error(String("call defines values of core types, not ", t))
     var shape = OpShape()
-    shape.symbols.append(f^)
+    shape.add_callee_ref(f^)
     return shape^
 
 
 def check(name: String, cx: OpContext, op: OpTypes) raises:
-    """The callee's signature is what the call passes and defines: `call f
-    ts rs` is valid when `ctx.symbols f = some ⟨ts, rs⟩`. A callee that
-    names no function breaks this rule too, as it does in the spec."""
+    """A definition takes precedence. With no definition, the fixed operands
+    and all result types must match an external declaration in this table."""
     var f = callee(op)
     var passes = type_list(op.operands)
     var defines = type_list(op.results)
@@ -70,6 +77,23 @@ def check(name: String, cx: OpContext, op: OpTypes) raises:
                 type_list(t.params),
                 " and returns ",
                 type_list(t.results),
+            )
+        )
+    if f in cx.symbols.externs:
+        for declaration in cx.symbols.externs[f]:
+            if declaration.accepts(op.operands, op.results):
+                return
+        raise Error(
+            String(
+                "call ",
+                sym,
+                " passes ",
+                passes,
+                " and defines ",
+                defines,
+                ", but no declaration of ",
+                sym,
+                " accepts these types",
             )
         )
     raise Error(
@@ -108,3 +132,56 @@ def call() -> OpSpec:
         .with_check(check)
         .with_callee(call_target)
     )
+
+
+def matches_types(
+    attribute: Attr, head: String, types: List[Type], start: Int
+) -> Bool:
+    """Whether `attribute` is `head(...)` spelling the core types of
+    `types` from index `start` on, in order."""
+    if (
+        not attribute.is_app(head)
+        or attribute.arg_count() != len(types) - start
+    ):
+        return False
+    for i in range(start, len(types)):
+        ref ty = types[i]
+        if not core_type(ty):
+            return False
+        var item = attribute.arg(i - start)
+        if ty.args:
+            if not item.is_app(ty.name) or item.args() != ty.args.value():
+                return False
+        elif not item.is_word(ty.name):
+            return False
+    return True
+
+
+def decode_indirect(name: String, op: OpTypes) raises -> OpShape:
+    """The first operand supplies the callee and the attributes spell its signature.
+    """
+    if len(op.operands) == 0 or op.operands[0] != Type.word("ptr"):
+        raise Error("call_indirect requires a callee pointer of memory zero")
+    if (
+        len(op.attrs) != 2
+        or not matches_types(op.attrs[0], "params", op.operands, 1)
+        or not matches_types(op.attrs[1], "results", op.results, 0)
+    ):
+        raise Error(
+            "call_indirect signature must match its operands and results"
+        )
+    var shape = OpShape()
+    shape.picks_callee = True
+    return shape^
+
+
+def indirect_effects(name: String, op: OpTypes) -> Effects:
+    """A missing or incompatible function gives immediate UB in the pick rule.
+    """
+    var effects = Effects.pure()
+    effects.may_ub = True
+    return effects^
+
+
+def indirect() -> OpSpec:
+    return OpSpec("call_indirect", decode_indirect, indirect_effects)

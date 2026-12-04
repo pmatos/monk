@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The core dialect's rules, decided: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15566171388499335670")
+:::moduleDocs (fingerprint := "12397197903783614500")
 :::
 
-:::readable Koan.Core.Rejects.deadBlock_problems (pin := Koan.Core.Ty.Valid) (pin := Koan.Core.maxWidth) (pin := Koan.Core.Op.Valid) (fingerprint := "11307718839039572915")
+:::readable Koan.Core.Rejects.deadBlock_problems (pin := Koan.Core.Ty.Valid) (pin := Koan.Core.maxWidth) (pin := Koan.Core.Op.Valid) (fingerprint := "4752431411908682018")
 *Theorem: the check finds a problem in the rejected function, in every
 module.* For every module context $`C` and every lookup that agrees with
 $`C`, the check of the function `@f` of the section on
@@ -50,7 +50,7 @@ dialect is a
 {ref "The-koan-specification--Validation--The-validation-check"}[decidable dialect].
 :::
 
-:::readable Koan.Core.Rejects.deadModule (pin := Koan.Core.Rejects.deadBlock) (fingerprint := "12608410080860052315")
+:::readable Koan.Core.Rejects.deadModule (pin := Koan.Core.Rejects.deadBlock) (fingerprint := "5100127593761786545")
 *Definition: the rejected function, alone in a module.* The module holds
 the function `@f` and nothing else, its data layout is empty, and its
 location table has the one

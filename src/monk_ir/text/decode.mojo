@@ -64,6 +64,7 @@ def decode_module(var s: SModule, reg: Registry) raises ParseError -> Module:
     """Decodes a module read by the grammar."""
     var m = Module()
     m.dialects = s.dialects.copy()
+    m.target = s.target.copy()
     for e in s.layout:
         var entry = MemLayout.decode(e.ty)
         if not entry:
@@ -144,6 +145,7 @@ def decode_items(s: SModule, reg: Registry, mut m: Module) raises ParseError:
                     )
                 var n = NestedModule(si.name)
                 n.dialects = si.dialects.copy()
+                n.target = si.target.copy()
                 var idx = m.add_nested(n^)
                 push_item(m, top.table, Item.module(idx))
                 if si.items != NO_BODY:
@@ -425,6 +427,7 @@ def extern_item(s: SItem, reg: Registry) raises ParseError -> Extern:
     e.param_attrs = d.param_attrs.copy()
     e.result_attrs = d.result_attrs.copy()
     e.variadic = d.variadic
+    e.nocallback = s.nocallback
     return e^
 
 

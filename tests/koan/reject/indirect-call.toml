@@ -1,0 +1,106 @@
+[[reject]]
+verdict = "parse-error"
+rule = "an indirect call states the parameters"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect results(i32) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an indirect call states the results"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "the stated parameters match the operand types"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i64) results(i32) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "the stated results match the definitions"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) results(i8) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "the first operand is a function pointer"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) results(i32) %x, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "the selected function takes every argument after the pointer"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params() results(i32) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "the selector must point into memory zero"
+text = '''
+layout memory(1, unit(8), pointer(64), little)
+
+func @f(%p: ptr(1), %x: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''

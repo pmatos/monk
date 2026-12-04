@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "493582172504040753")
+:::moduleDocs (fingerprint := "14170657512780262238")
 :::
 
 :::readable Koan.FuncTables Koan.Func.defSites Koan.Func.tables (fingerprint := "14127892972382246931")
@@ -171,12 +171,12 @@ check gives no problem exactly when the regions of $`o` are valid:
 $$`\begin{aligned} & \mathrm{regionproblems}(o) = \epsilon \\ \iff\ & C, f \vdash \mathrm{regions}(o)~\text{valid} \end{aligned}`
 :::
 
-:::readable Koan.generalProblems Koan.succCountProblems (fingerprint := "1425437035861902321")
+:::readable Koan.generalProblems Koan.succCountProblems (fingerprint := "6743987210185682034")
 *Definition: the checks of an op that hold in every region.* Two parts of
 the check of an op hold for every op, whatever the kind of its region. The
 first gives the problems of its operand and result types, and then those
 of the symbols it refers to, its dialect's own rule and its location
-reference. The second gives the problems of its number of successors, and
+reference. A declared callee satisfies the symbol-existence check. A mismatch in its signature is reported by the dialect's own rule. A function address requires a definition. The second part gives the problems of its number of successors, and
 of a successor of an op that is not a terminator. The check of an op of
 the body and the check of an op inside a region share them, word for word.
 :::
@@ -205,7 +205,7 @@ is valid:
 $$`\begin{aligned} & \mathrm{opproblems}(o) = \epsilon \\ \iff\ & C, f, b, i \vdash o~\text{valid} \end{aligned}`
 :::
 
-:::readable Koan.innerOpProblems Koan.Operation.innerProblems Koan.Func.scope_contains Koan.innerOpProblems_eq_nil Koan.Operation.innerProblems_eq_nil (pin := Koan.Func.InnerOpValid) (fingerprint := "2161317600207684887")
+:::readable Koan.innerOpProblems Koan.Operation.innerProblems Koan.Func.scope_contains Koan.innerOpProblems_eq_nil Koan.Operation.innerProblems_eq_nil (pin := Koan.Func.InnerOpValid) (fingerprint := "4559722926572548389")
 *Definitions and theorems: the check of the ops inside a region.* The check
 of an op inside a region tests the premises of the rule of a
 {ref "The-koan-specification--Validation--The-general-rules"}[valid op inside a region]

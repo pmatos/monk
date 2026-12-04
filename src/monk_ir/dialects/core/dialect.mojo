@@ -94,6 +94,7 @@ def dialect() -> Dialect:
         .op(control.ret())
         .op(control.unreachable())
         .op(call.call())
+        .op(call.indirect())
         .op(bitcast.bitcast())
         .op(int_to_float.sitofp())
         .op(int_to_float.uitofp())

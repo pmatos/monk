@@ -18,6 +18,13 @@ planted to end in UB or out of fuel, or exercise floating point
 (`floats.mojo`) and stack memory (`memory.mojo`).
 Arguments hold no `poison`, since each one multiplies native runs.
 
+Each generated module also contains a nested GPU kernel. Its sidecar gives
+the work-item ID, group ID, group size and group count in three dimensions.
+Each query selects an axis, and all twelve coordinates have distinct ranges.
+The first result passes through work-group memory allocated in a callee.
+The kernel runs on `koan-ref` with its four expected results. Host functions
+in the same module still run through the native comparison.
+
 A generated run is judged differently from a corpus test:
 
 - A planted run must end as planted on `koan-ref`. Each kind of UB has a near
@@ -62,24 +69,92 @@ returned `[-127, -127]` where `koan-ref` returned `[-128, -127]`.
 The sidecar marks this run as defined. Both tools must also reprint the
 exact runnable module byte for byte with `fmt --check`.
 
+### Memory intrinsics
+
+Each program also has `@memory.ops` (`memops.mojo`, #47, pmatos/funk#234).
+It sets a 32-byte stack buffer with `memset` and stores its `i64` argument
+and a second word whose bytes differ. It then moves one overlapping range
+up and another down with `memmove`, copies a range of the first half into
+the second with `memcpy`, and sets a short range of the second half. It
+returns the buffer as four `i64`s. The seed chooses the offsets, the
+lengths, the bytes and each length's width among `i8` to `i64`.
+
+The generator replays the ops on bytes and states the results of one run,
+which `koan-ref` must return. A second run is built to stay defined and is
+compared with native code. In a planted backend bug, `memmove` always
+copied first to last. All 16 of seeds 0 to 15 then failed. On seed 0,
+native code returned 8318992936683438080 as the second word, where
+`koan-ref` returned 8318998295638011904.
+
+### Pointers as integers
+
+Each program also has `@memory.exposed` (`exposure.mojo`, #47,
+pmatos/funk#232). It exposes a stack array of `i8` to `i64` elements with
+`ptr_expose`, adds an element's offset to the address and stores its
+argument through the pointer that `ptr_from_int` rebuilds. It reads the
+argument back through `ptradd`. It then stores the argument with its low bit
+flipped through the array's own pointer and reads it back through a pointer
+rebuilt from the address, which half the seeds pass through a stack slot
+first. No result depends on the address, so the runs make no choice. One
+run has stated results and a second, built to stay defined, is compared
+with native code. In a planted backend bug, `ptr_from_int` added 4 to the
+address. All 16 of seeds 0 to 15 then failed. On seed 0, native code
+returned `[-4294967296, 4294967295]` where `koan-ref` returned `[-1, -2]`.
+
+### Conversions between floats and integers
+
+Each program also has `@convert.to_int` and `@convert.from_int`
+(`convert.mojo`, #47, pmatos/funk#241). The first takes an `f32` or `f64`
+and returns `fptosi` and `fptoui` of it, each at a random width from `i1`
+to `i128`, and its bits by `bitcast`. The second takes an integer of a
+random width and returns `sitofp` and `uitofp` of it, each to `f32` or
+`f64`. Their arguments are special floats, boundary integers and floats
+that are whole numbers of quarters near an end of a width's range. A
+conversion gives one value or poison, and `bitcast` reads the argument's
+own bits, so no run makes a choice and none is built to stay defined.
+
+One run of `@convert.to_int` has the results that the generator computes
+from the number it built. Its other runs, one of them on a small number
+and three quarters, and the runs of `@convert.from_int` are compared with
+native code. In a planted backend bug, the float-to-integer conversions
+rounded instead of truncating. All 16 of seeds 0 to 15 then failed. On
+seed 0, native code converted 7.75 to `[8, 8]`, where `koan-ref` gave
+`[7, 7]`.
+
+### Fast-math flags
+
+Each program also has `@flags.op` (`flags.mojo`, #47, pmatos/funk#242). It
+applies one float op of arithmetic, which carries `nnan`, `ninf` or both and
+maybe `nsz`, to its `f32` or `f64` parameters. It also compares the first two
+with an `fcmp` that carries the same `nnan` and `ninf`. Its first run passes
+a NaN or an infinity that a flag forbids as the first argument, so
+`koan-ref` must return two poisons. Its other runs are on special floats and
+are compared with native code, whose any value refines poison. `nsz` and a
+NaN result cost at most 3 bits of the run's budget. Since native code
+refines poison with any value, only a bug in `koan-ref` that drops a flag
+shows, and only the run with stated results can catch it.
+
 ### Function addresses
 
 Each program also has `@functions.table` (`func_table.mojo`, #47, #48). It
 stores the addresses of `@functions.first` and `@functions.second`, taken
 with `funcaddr`, into a stack table in an order that the seed chooses. It
-returns the entry at its argument's low bit, then the other entry. Two
-runs, one for each low bit, and a run of each target are built to stay
-defined. The harness relates each native pointer to the start of a function
-of the module, one to one. `koan-ref` does not name the function, so a
-swap of the two entries in native code would pass (#160); calls through a
-pointer, after #48's indirect calls, will tell them apart.
+loads the entry at its argument's low bit, then the other entry, calls each
+with `call_indirect` and returns both pointers and both results. Each target
+returns its own index. Two runs, one for each low bit, and a run of each
+target are built to stay defined. The harness relates each native pointer
+to the start of a function of the module, one to one. `koan-ref` does not
+name the function (#160), so only the calls' results show a native swap of
+the two entries.
 
-In a planted backend bug, `funcaddr` gave the symbol's address plus 16. All
-32 table runs of seeds 0 to 15 then failed. On seed 0, `koan-ref` returned
-`ptr(16, 0)` and native code an address of no function. In a second,
-`funcaddr @functions.second` gave the address of `@functions.first`. All 32
-table runs then failed, since two koan-ref functions met one native
-address. A table that returned only one entry passed that bug.
+In a planted backend bug, each `funcaddr` of a target took the other
+target's address. All 32 table runs of seeds 0 to 15 then failed, and
+nothing else did. On seed 0, `koan-ref` returned `["ptr(25, 0)",
+"ptr(24, 0)", "1", "0"]` and native code two function addresses and
+`["0", "1"]`. Before the calls, a table that returned only its two pointers
+passed this bug. Measured on that earlier table: `funcaddr` giving the
+symbol's address plus 16, and `funcaddr @functions.second` giving the
+address of `@functions.first`, each failed all 32 table runs.
 
 ### Float functions
 
@@ -121,6 +196,16 @@ day, so the failing program also joins `tests/koan/` as a test.
 
 Rejected: a fresh seed on each pull request, whose failure could land on an
 unrelated pull request (ADR-2026-11-08-2116).
+
+Each seed also creates a mutable global and a constant pointer to a record
+inside it. The generator varies the record offset, field offset, element size,
+element count and linkage. A function reads a selected element with `fieldaddr`,
+writes it, and independently reads it back by byte offset. One run checks the
+initialized and stored values against the generator's prediction. A second
+argument exercises native comparison. For seed 0, the reference and native
+both returned `[9, 121]`. Dropping the global relocation's addend produced
+`[8, 9]` in the native run. Omitting the field's index scaling produced
+`[2304, 0]`. Both planted changes failed the differential check.
 
 ## Fuzzing
 

@@ -82,6 +82,14 @@ with the word `layout`, and a module with the empty layout writes none:
 [text-format-layout.md](text-format-layout.md) gives its spelling and rules
 (ADR-2026-11-12-1821).
 
+## Module targets
+
+A module may write `target "host"` on its own line after its dialect set and
+before its layout or first item. The target uses the ordinary quoted-string
+escapes. A nested module may declare a different target in its own body.
+Without that declaration the nested module has no target, even when its parent
+declares one (the human ruled on 2026-12-03, ADR-2026-11-09-1552).
+
 ## Nested modules
 
 A `module` item is a module nested in another: `module @dev() { ... }`, with
@@ -215,6 +223,9 @@ every item's are, and each is named once, which decoding checks as it does
 a function's. An `extern` whose body is not empty does not decode. It is
 valid when its types are, each marker is one its type allows, and its
 types name memories that the data layout declares; it may end in `...`.
+A declaration may put `nocallback` directly before the symbol, as in
+`extern nocallback @abs(%n: i32) -> i32`. The unmarked form permits the
+external code to call back into monk (ADR-2026-11-09-1540).
 A `call` that names one does not validate until the run has a rule for an
 external call (#51). Rejected: a body of no blocks on a `func`, which
 would make a declaration and a function with no blocks one text.

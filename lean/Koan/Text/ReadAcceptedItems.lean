@@ -43,6 +43,14 @@ theorem readDialects_writable (ts : List Token) :
   · cases h
     exact ⟨by simp, hw⟩
 
+/-- Reading a target consumes at most the keyword and its string literal. -/
+theorem readTarget_writable (kind : String) (ts : List Token) (h : TokensWritable ts) :
+    TokensWritable (readTarget kind ts).2.1 := by
+  unfold readTarget
+  split
+  · split <;> first | exact h.tail.tail | exact h
+  · exact h
+
 /-- On tokens that can be written, the reader of a data layout reads
 entries written as types. -/
 theorem readLayout_writable (ts : List Token) :
@@ -125,7 +133,7 @@ theorem readResult_writable (ts : List Token) :
   obtain ⟨k₂, w₂⟩ := readAttrs_writable _ w₁ _ _ e₂
   exact ⟨⟨k₁, k₂⟩, w₂⟩
 
-/-- Reading an item's optional linkage and symbol leaves writable tokens. -/
+/-- Reading an item's optional modifier and symbol leaves writable tokens. -/
 theorem readItemName_writable (kind : String) (ts : List Token) :
     ReadsWritable (readItemName kind) (fun _ => True) ts := by
   intro hw x r h
@@ -169,7 +177,7 @@ theorem readItems_writable :
     intro hw i r h
     rw [readItem.eq_def] at h
     bind_step h with ⟨⟨name, rest, hr₀⟩, e₀, h⟩
-    obtain ⟨name, linkage⟩ := name
+    obtain ⟨name, modifier⟩ := name
     have w₀ := (readItemName_writable kind ts hw _ _ e₀).2
     bind_step h with ⟨⟨_, r₁, h₁⟩, e₁, h⟩
     have w₁ := (expect_writable _ _ _ w₀ _ _ e₁).2
@@ -204,7 +212,8 @@ theorem readItems_writable :
         bind_step e₇ with ⟨⟨is, r', hr'⟩, f₂, e₇⟩
         cases e₇
         obtain ⟨j₁, v₁⟩ := readDialects_writable _ w₆ _ _ f₁
-        obtain ⟨j₂, v₂⟩ := ih rest hr₀ r₁ h₁ r₂ h₂ r₃ h₃ r₄ h₄ r₅ h₅ [] _ _ _ (by assumption) r hr v₁ _ _ f₂
+        obtain ⟨j₂, v₂⟩ := ih rest hr₀ r₁ h₁ r₂ h₂ r₃ h₃ r₄ h₄ r₅ h₅ [] _ _ _ (by assumption) r hr
+          (readTarget kind r).2.1 (readTarget kind r).2.2 (readTarget_writable kind r v₁) _ _ f₂
         exact ⟨⟨j₁, (SItem.writableList_iff is).mpr j₂⟩, v₂⟩
       · bind_step e₇ with ⟨⟨bs, a⟩, f₁, e₇⟩
         cases e₇

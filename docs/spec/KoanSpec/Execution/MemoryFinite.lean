@@ -70,7 +70,7 @@ many memories: one callee when it names it, and one for each outcome of its
 rule to pick one otherwise.
 :::
 
-:::readable Koan.Func.memCall_exhausted_iff Koan.Func.memCall_ub_of_memOps Koan.Func.memOps_notExhausted_up Koan.Func.memCall_notExhausted_up (pin := Koan.Func.memCall) (fingerprint := "2215026906106653854")
+:::readable Koan.Func.memCall_exhausted_iff Koan.Func.memCall_ub_of_memOps Koan.Func.memOps_notExhausted_up Koan.Func.memCall_notExhausted_up (pin := Koan.Func.memCall) (fingerprint := "15607928927184811278")
 *Theorems: running out of fuel at a budget.* A callee in its frame from
 $`S` runs out of fuel exactly when its ops do from $`\mathrm{enter}(S)`,
 and UB of its ops is UB of the callee in its frame. A run of ops, or of a
@@ -79,7 +79,7 @@ not at any budget $`m' \ge m`: a path that runs out of fuel at $`m'` runs
 out of fuel at $`m`.
 :::
 
-:::readable Koan.Func.memOps_finitelyManyRets Koan.Func.CallRunsOut Koan.Func.CallRunsOut.down Koan.Func.memCall_finitelyManyRets (pin := Koan.Func.memOps) (fingerprint := "1158779963220287271")
+:::readable Koan.Func.memOps_finitelyManyRets Koan.Func.CallRunsOut Koan.Func.CallRunsOut.down Koan.Func.memCall_finitelyManyRets (pin := Koan.Func.memOps) (fingerprint := "7253110468897648229")
 *Theorems: a run at one budget returns finitely many things.* When the ops
 of the dialect have finitely many outcomes, the run of ops
 $`\mathrm{ops}_M(n, f, E, o^*) \mathbin{@} S` returns finitely many things,

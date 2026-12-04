@@ -359,16 +359,30 @@ def readDialects : (ts : List Token) → Read (List Name) ts
     pure (n :: ns, ⟨r', by simp; omega⟩)
   | ts => .ok ([], .here ts)
 
-/-- Reads the symbol of an item and its linkage. Only `func` may put `export`
-immediately before its symbol. -/
-def readItemName (kind : String) : (ts : List Token) → Read (String × Linkage) ts
-  | ⟨.sym name, _⟩ :: rest => .ok ((name, .internal), (After.here rest).next)
-  | ⟨.word "export", p⟩ :: tail =>
-    if kind = "func" then match tail with
-      | ⟨.sym name, _⟩ :: rest => .ok ((name, .exported), (After.here rest).next.next)
+/-- The word that may precede the symbol of an item of this kind. -/
+def itemModifier : String → Option String
+  | "func" => some "export"
+  | "extern" => some "nocallback"
+  | _ => none
+
+/-- Reads the optional modifier and the item's symbol. -/
+def readItemName (kind : String) : (ts : List Token) → Read (String × Option String) ts
+  | ⟨.sym name, _⟩ :: rest => .ok ((name, none), (After.here rest).next)
+  | ⟨.word w, p⟩ :: tail =>
+    if itemModifier kind = some w then match tail with
+      | ⟨.sym name, _⟩ :: rest => .ok ((name, some w), (After.here rest).next.next)
       | _ => fail tail "the item's symbol"
-    else fail (⟨.word "export", p⟩ :: tail) "the item's symbol"
+    else fail (⟨.word w, p⟩ :: tail) "the item's symbol"
   | ts => fail ts "the item's symbol"
+
+/-- The optional target header of a module. A word before an item symbol
+is left to the item reader. -/
+def readTarget (kind : String) (ts : List Token) : Option String × After ts :=
+  if kind = "module" then match ts with
+    | ⟨.word "target", _⟩ :: ⟨.str target, _⟩ :: rest =>
+      (some target, (After.here rest).next.next)
+    | xs => (none, .here xs)
+  else (none, .here ts)
 
 mutual
 /-- Reads items as long as a word follows. At the top of the module, the
@@ -385,7 +399,7 @@ termination_by ts => 2 * ts.length
 
 /-- Reads an item whose kind is the word `kind` at `p`, after that word. -/
 def readItem (kind : String) (p : TextPos) (ts : List Token) : Read SItem ts := do
-  let ((name, linkage), ⟨rest, hr⟩) ← readItemName kind ts
+  let ((name, modifier), ⟨rest, hr⟩) ← readItemName kind ts
   let ((), ⟨r₁, h₁⟩) ← expect .lparen "( and the item's parameters" rest
   let ((params, variadic), ⟨r₂, h₂⟩) ← (match r₁ with
     | ⟨.rparen, p⟩ :: tl => pure (([], none), .here (⟨.rparen, p⟩ :: tl))
@@ -404,14 +418,15 @@ def readItem (kind : String) (p : TextPos) (ts : List Token) : Read SItem ts := 
   let (body, ⟨r₇, h₇⟩) ← (match r₆ with
     | ⟨.word w, p⟩ :: tl => do
       let (ds, ⟨r, hr⟩) ← readDialects (⟨.word w, p⟩ :: tl)
-      let (is, ⟨r', hr'⟩) ← readItems false r
-      pure (SBody.items ds is, ⟨r', Nat.le_trans hr' hr⟩)
+      let (target, ⟨rt, ht⟩) := readTarget kind r
+      let (is, ⟨r', hr'⟩) ← readItems false rt
+      pure (SBody.items ds is target, ⟨r', Nat.le_trans hr' (Nat.le_trans ht hr)⟩)
     | ts' => do
       let (bs, a) ← readBlocks ts'
       pure (SBody.blocks bs, a) : Read SBody r₆)
   let ((), ⟨r₈, h₈⟩) ← expect .rbrace "} to close the item's body" r₇
   pure (⟨kind, p, name, params.map (·.1), params.map (·.2), variadic, results.map (·.1),
-    results.dropLast.map (·.2), (results.getLast?.map (·.2)).getD [] ++ attrs, body, linkage⟩,
+    results.dropLast.map (·.2), (results.getLast?.map (·.2)).getD [] ++ attrs, body, modifier⟩,
     ⟨r₈, by omega⟩)
 termination_by 2 * ts.length + 1
 decreasing_by all_goals (simp_wf; simp only [List.length_cons] at *; omega)

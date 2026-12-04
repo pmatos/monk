@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a core callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6098403267806994619")
+:::moduleDocs (fingerprint := "8981509074653575831")
 :::
 
-:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "10208490474182369047")
+:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "5378959973834251968")
 *Theorems: a core op declares a memory effect exactly when it touches
 memory, and a core function with no allocation, load, store, copy, move,
 fill or turn of a pointer into an integer or back in reach reaches no
