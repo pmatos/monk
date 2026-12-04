@@ -43,12 +43,29 @@ def truncated(e: UInt32, m: UInt32, b: UInt128) -> Tuple[Bool, UInt128, Bool]:
     var significand = mantissa | (UInt128(1) << UInt128(m))
     var shift = biased - ((1 << Int(e - 1)) - 1) - Int(m)
     if shift >= 0:
-        if shift > 127 or significand >> UInt128(128 - shift) != 0:
+        if shift > 127 or (
+            shift > 0 and significand >> UInt128(128 - shift) != 0
+        ):
             return (negative, UInt128.max, True)
         return (negative, significand << UInt128(shift), True)
     if -shift > 127:
         return (negative, UInt128(0), True)
     return (negative, significand >> UInt128(-shift), True)
+
+
+def has_fraction(e: UInt32, m: UInt32, b: UInt128) -> Bool:
+    """Whether the finite bits `b` of `float<e,m>` are not a whole number."""
+    var biased = Int((b >> UInt128(m)) & ((UInt128(1) << UInt128(e)) - 1))
+    var mantissa = b & ((UInt128(1) << UInt128(m)) - 1)
+    if biased == 0:
+        return mantissa != 0
+    var significand = mantissa | (UInt128(1) << UInt128(m))
+    var shift = biased - ((1 << Int(e - 1)) - 1) - Int(m)
+    if shift >= 0:
+        return False
+    if -shift > 127:
+        return True
+    return significand & ((UInt128(1) << UInt128(-shift)) - 1) != 0
 
 
 def fits(w: UInt32, signed: Bool, negative: Bool, magnitude: UInt128) -> Bool:
@@ -111,7 +128,7 @@ def test_stated_results_are_those_of_the_argument_bits() raises:
             match r.expect.value():
                 case .values(v):
                     assert_equal(v, expected, String("seed ", seed))
-                    if not r.args[0].endswith(".0"):
+                    if has_fraction(e, m, b):
                         fractions += 1
                 case _:
                     raise Error("@convert.to_int must return")

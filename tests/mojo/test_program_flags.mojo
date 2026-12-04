@@ -32,9 +32,16 @@ def test_the_stated_run_passes_a_forbidden_value() raises:
             for a in ops[0].attrs:
                 held.append(a.text())
             assert_equal(ops[1].name, "fcmp")
+            var compared = List[String]()
             for a in ops[1].attrs:
                 if a.text() == "nsz":
                     raise Error("fcmp carries no nsz")
+                compared.append(a.text())
+            var both: List[String] = ["nnan", "ninf"]
+            for flag in both:
+                assert_equal(
+                    flag in held, flag in compared, String("seed ", seed)
+                )
         assert_true(Bool(fmt), String("seed ", seed, ": no @flags.op"))
         for i in range(3):
             if names[i] in held:
