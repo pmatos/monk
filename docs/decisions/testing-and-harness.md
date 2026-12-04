@@ -92,9 +92,8 @@ ends as `End.SeenUnder` does: a one-to-one renaming built from the source's
 side, the escaped lists matched by place, a dangling pointer of the source
 poison, and each matched pair of allocations agreeing on kind, alignment,
 size and liveness, each live unit refined. A pointer into a freed
-allocation is dangling. No id and no address is compared. A path that shows
-an event, which the harness judges from #46's stage 3, or whose memory
-`koan-ref` could not walk, makes the test invalid.
+allocation is dangling. No id and no address is compared. Scripted tests compare observable events and escaped memory in order.
+See [world observations](testing-and-harness-corpus.md#world-observations).
 
 A declared result names values only, so native code is judged against the
 outcomes that give it, from its witness, the set and the seeded runs, ends
