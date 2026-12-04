@@ -14,49 +14,20 @@ from std.hash import Hasher
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import BLOCK, OP, Block, Body, Def
-from monk_ir.ir.extern_decl import Extern, attrs_of
+from monk_ir.ir.extern_decl import Extern
 from monk_ir.ir.globals import INTERNAL, Global
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocTable
+from monk_ir.ir.signature import (
+    FuncType,
+    attrs_of,
+    attrs_trimmed,
+    push_attrs,
+    trim_attrs,
+)
 
 comptime OWN = -1
 """The symbol table of a module's own items, among its tables."""
-
-
-@fieldwise_init
-struct FuncType(Copyable, Equatable, Movable):
-    """The type of a function: what it takes and what it returns."""
-
-    var params: List[Type]
-    """The parameter types."""
-    var results: List[Type]
-    """The result types."""
-
-
-def trim_attrs(var attrs: List[List[Attr]]) -> List[List[Attr]]:
-    """The lists of attributes `attrs`, with the empty lists at the end left
-    out: the form a `Func` holds them in (`trimAttrs`)."""
-    while len(attrs) > 0 and len(attrs[len(attrs) - 1]) == 0:
-        _ = attrs.pop()
-    return attrs^
-
-
-def attrs_trimmed(attrs: List[List[Attr]], n: Int) -> Bool:
-    """Whether the lists of attributes `attrs` of `n` places are in the form
-    a `Func` holds them in (`AttrsTrimmed`): at most one list per place, and
-    no empty list at the end."""
-    return len(attrs) <= n and (
-        len(attrs) == 0 or len(attrs[len(attrs) - 1]) > 0
-    )
-
-
-def push_attrs(mut lists: List[List[Attr]], index: Int, var attrs: List[Attr]):
-    """Sets `attrs` as the attributes of the place at `index`, the one after
-    the last place so far, keeping the list in its short form."""
-    while len(lists) < index:
-        lists.append(List[Attr]())
-    lists.append(attrs^)
-    lists = trim_attrs(lists^)
 
 
 struct Func(Copyable, Equatable, Movable):
@@ -305,9 +276,24 @@ struct NestedModule(Copyable, Equatable, Movable):
     var items: List[Item]
     """The module's items, in order."""
 
+    var target: Optional[String]
+    """The target declared by this module."""
+
+    def __init__(
+        out self,
+        var name: String,
+        var dialects: List[String],
+        var items: List[Item],
+    ):
+        self.name = name^
+        self.dialects = dialects^
+        self.items = items^
+        self.target = None
+
     def __init__(out self, var name: String):
         """A nested module with no dialect set and no items."""
         self.name = name^
+        self.target = None
         self.dialects = List[String]()
         self.items = List[Item]()
 
@@ -317,6 +303,8 @@ struct Module(Copyable, Equatable, Hashable, Movable):
     location table. A module is a symbol table over its own items; a nested
     module has a symbol table of its own."""
 
+    var target: Optional[String]
+    """The target declared by the root module."""
     var dialects: List[String]
     """The dialect set: the names of the dialects other than the core whose
     words the module writes, in the order the text writes them. Empty for a
@@ -335,6 +323,7 @@ struct Module(Copyable, Equatable, Hashable, Movable):
 
     def __init__(out self):
         """An empty module with an empty location table."""
+        self.target = None
         self.dialects = List[String]()
         self.layout = List[MemLayout]()
         self.items = List[Item]()
@@ -435,7 +424,8 @@ struct Module(Copyable, Equatable, Hashable, Movable):
         """Whether the two modules are the same, wherever their nested
         modules are kept in `nested`."""
         if (
-            self.dialects != other.dialects
+            self.target != other.target
+            or self.dialects != other.dialects
             or self.layout != other.layout
             or self.locs != other.locs
         ):
@@ -459,7 +449,11 @@ struct Module(Copyable, Equatable, Hashable, Movable):
                     continue
                 ref x = self.nested[am.value()]
                 ref y = other.nested[bm.value()]
-                if x.name != y.name or x.dialects != y.dialects:
+                if (
+                    x.name != y.name
+                    or x.target != y.target
+                    or x.dialects != y.dialects
+                ):
                     return False
                 todo.append((am.value(), bm.value()))
         return True
@@ -477,6 +471,8 @@ struct SymbolTable(Copyable, Movable):
     """The index of the item that each symbol names."""
     var funcs: Dict[String, FuncType]
     """The type of the function that each symbol names."""
+    var externs: Dict[String, List[Extern]]
+    """Declarations in this table, in item order for each symbol."""
     var layouts: Dict[String, Aggregate]
     """The aggregate's layout that each symbol names."""
     var globals: Dict[String, Global]
@@ -491,6 +487,7 @@ struct SymbolTable(Copyable, Movable):
         global."""
         self.map = Dict[String, Int]()
         self.funcs = Dict[String, FuncType]()
+        self.externs = Dict[String, List[Extern]]()
         self.layouts = Dict[String, Aggregate]()
         self.globals = Dict[String, Global]()
         for i in range(len(items)):
@@ -504,6 +501,10 @@ struct SymbolTable(Copyable, Movable):
                 case .func(f):
                     if name not in self.funcs:
                         self.funcs[name] = f.func_type()
+                case .extern_(e):
+                    self.externs.setdefault(name, List[Extern]()).append(
+                        e.copy()
+                    )
                 case .aggregate(a):
                     if name not in self.layouts:
                         self.layouts[name] = a.copy()

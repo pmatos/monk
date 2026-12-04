@@ -39,7 +39,7 @@ and decoding gives $`m` back from
 The second follows from the first.
 :::
 
-:::readable Koan.Module.WellFormed.parse_print Koan.Module.WellFormed.print_injective Koan.Module.WellFormed.print_inj (pin := Koan.Module.print) (fingerprint := "5619119955593909314")
+:::readable Koan.Module.WellFormed.parse_print Koan.Module.WellFormed.print_injective Koan.Module.WellFormed.print_inj (pin := Koan.Module.print) (fingerprint := "2732802349698002210")
 *Theorems: a well-formed module reads back, and its text names it.* For
 every dialect with signatures, validation rules and a lawful text, and all
 well-formed modules $`m`, $`m_1` and $`m_2`:

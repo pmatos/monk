@@ -12,8 +12,7 @@ is fixed or deleted (ADR-2026-11-09-1610).
 Stage 1 lets an op pick its callee when it runs
 ([semantics-interpreter.md](semantics-interpreter.md)). Stage 2 adds the
 value of a function's address and the op that gives it, `funcaddr`, to
-the spec, `koan-ref`, monk's IR and verifier and the corpus. The call
-through a pointer is stage 3, and native code stage 4.
+the spec, `koan-ref`, monk's IR and verifier and the corpus. Stage 3 applies that calling rule to pointers, and stage 4 lowers both operations on x86-64.
 
 ## Function linkage
 
@@ -65,8 +64,9 @@ memory law (ADR-2026-11-23-0906).
   so it gives another allocation only when one made before the function
   ends at that address. The canonical layout leaves a gap after every
   block, so that happens only when a memory is too narrow for it and the
-  lowest fit places the function at another block's end. Stage 3, whose
-  call through a pointer needs the function's provenance, may revisit it.
+  lowest fit places the function at another block's end. A call through
+  the pointer it then gives is UB, since its provenance is not a
+  function's allocation (`Core.indirectTarget`).
 - **The run's start.** A run starts memory 0 with its table's globals of
   memory 0, in the table's order, then one allocation for each function of
   the table, in the table's order (`RunItems.ofTable`, `funcStart`). So
@@ -97,8 +97,10 @@ decodes, and validation rejects it.
   with that symbol, as `call` names its callee: the op refers to its
   symbol (`Op.symbolRefs`), so the generic rule checks it. The result is
   `ptr`, memory 0 (`Op.Valid`). An external declaration is not a
-  function, so `funcaddr` does not name one; whether an indirect call
-  through a declaration's address is allowed is stage 3's question.
+  function, so `funcaddr` does not name one yet, and no pointer selects a
+  declaration (`RunItems.functionAt?` holds the table's functions only).
+  The address of a declaration, and a call through it under the external
+  call rule of #51, follow on #48.
 - **Rule.** It reads the run's items (`Op.readsItems`), as `globaladdr`
   does: `RunItems.func?` gives each function's allocation id, filled by
   `Func.startId?`. The pointer has that allocation as its provenance and
@@ -112,7 +114,33 @@ decodes, and validation rejects it.
 
 monk's IR registers the op (`src/monk_ir/dialects/core/func_addr.mojo`)
 with the same effects and checks, and its well-formed generator writes it.
-The corpus runs it on `koan-ref` only (`tests/koan/canonical/funcaddr.koan`),
-since the backend does not lower it yet: `monk build` rejects it with "the
-x86-64 backend cannot lower the op funcaddr yet". The harness counts it as
-one interpreter-only cell.
+The native backend uses RIP-relative address materialization.
+The differential harness checks addresses against the linked bases of the
+module's own functions.
+
+## Calling through a pointer
+
+A site states both halves of the signature, for example
+`%r: i32 = call_indirect params(i32) results(i32) %p, %x @0`.
+Both parsers require a memory-zero pointer in the first position and the
+written signature to agree with the remaining operands and result definitions.
+The first operand selects the target. The callee receives the other operands.
+
+`Core.indirectTarget` checks the pointer's provenance, requires offset zero
+and looks up the function allocation in the current table. It checks the
+selected symbol against the call site's signature. Poison, absent provenance,
+a data allocation, a nonzero offset or a mismatched signature causes UB.
+A function allocated in a nested module is resolved in that module's table.
+The reference interpreter and the formal rule use the same lookup.
+
+The effects summary covers every candidate's caller-visible effects. On
+x86-64, the caller places arguments and reserves any result area according
+to the site signature, loads the saved function pointer into a register
+and issues an indirect call. A caller extends a marked argument
+([the ABI](x86-64-backend-abi.md#calls-between-monk-functions)), so the
+site first compares the pointer with each definition of its types that
+marks a parameter and calls a match with those extensions. Stack sizing
+includes each compatible function in the module. The corpus checks two
+different targets through a single table load, a call with no results, a
+call returning three values, and a marked and an unmarked target of one
+signature.

@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18310315268354626395")
 :::
 
-:::readable Koan.Core.memTreeDenote Koan.Core.memMapsDenote (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "954100012794624966")
+:::readable Koan.Core.memTreeDenote Koan.Core.memMapsDenote (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "7446714089679274346")
 *Definition: the core ops in the tree of choices, with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the tree of choices, where the run's memories have the layout entries

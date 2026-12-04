@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "A function read back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4581767698464079972")
+:::moduleDocs (fingerprint := "7701346899975168240")
 :::
 
 :::readable Koan.bind_reads (fingerprint := "11770048284880457070")
@@ -34,18 +34,17 @@ attributes, ending in `...` when $`f` is variadic, as the reader of
 parameters writes them.
 :::
 
-:::readable Koan.Func.readsAs Koan.Func.reads (pin := Koan.Text.readItem) (pin := Koan.Func.tokens) (pin := Koan.Func.types) (pin := Koan.Func.defs) (pin := Koan.Func.allBlocks) (fingerprint := "16203621088081379193")
+:::readable Koan.Func.readsAs Koan.Func.reads (pin := Koan.Text.readItem) (pin := Koan.Func.tokens) (pin := Koan.Func.types) (pin := Koan.Func.defs) (pin := Koan.Func.allBlocks) (fingerprint := "16237263729122217208")
 *Theorems: a function reads back.* For every dialect with a
 {ref "The-koan-specification--Text-format--Grammar"}[text format], every
 function $`f` such that $`\mathrm{tyattr}(t)` is written as a type for
-each type $`t` of $`\mathrm{types}(f)`, every word $`k` (`func` when $`f`
-is exported) and every position
+each type $`t` of $`\mathrm{types}(f)`, every word $`k` with an optional word permitted for that kind and every position
 $`p`, the reader of an item of kind $`k` at $`p`
 {ref "The-koan-specification--Text-format--The-grammar-step"}[reads] the
 {ref "The-koan-specification--Text-format--Lexing-printed-text"}[tokens of $`f`]
 after its first, the word `func`, as the
 {ref "The-koan-specification--Text-format--The-tree-that-the-grammar-reads"}[tree of $`f`]
-with the kind $`k`, before any token, up to positions. With $`k` = `func`
+with the kind $`k` and that word, before any token, up to positions. With $`k` = `func`
 it reads them as the tree of $`f`; with $`k` = `extern` it reads the
 tokens of an external declaration after its kind, the header of a function
 with no blocks, as the declaration's tree.
@@ -65,7 +64,7 @@ is left for the item, since `{` follows. The tree keeps the attributes of
 each parameter and result, and whether the parameters end in `...`.
 :::
 
-:::readable Koan.head_attrs Koan.DialectItem.reads (pin := Koan.DialectItem.tokens) (pin := Koan.DialectItem.tree) (pin := Koan.DialectItem.types) (fingerprint := "14281705028618699742")
+:::readable Koan.head_attrs Koan.DialectItem.reads (pin := Koan.DialectItem.tokens) (pin := Koan.DialectItem.tree) (pin := Koan.DialectItem.types) (fingerprint := "18336181182196006667")
 *Theorems: an item of a dialect's kind reads back.* The tokens of a list
 of attributes, then `{`, start with a token that starts an attribute, or
 with the `{` when the list is empty. So the reader of an item, after the

@@ -33,7 +33,7 @@ def tablesWalk (acc : List (SymbolTable d)) : List (List (Item d)) → List (Sym
   | (.aggregate _ :: is) :: st => tablesWalk acc (is :: st)
   | (.global _ :: is) :: st => tablesWalk acc (is :: st)
   | (.extern _ :: is) :: st => tablesWalk acc (is :: st)
-  | (.module _ ds js :: is) :: st => tablesWalk (⟨ds, js⟩ :: acc) (js :: is :: st)
+  | (.module _ ds js target :: is) :: st => tablesWalk (⟨ds, js, target⟩ :: acc) (js :: is :: st)
 termination_by st => sizeOf st
 decreasing_by
   all_goals simp only [List.cons.sizeOf_spec, Item.func.sizeOf_spec, Item.module.sizeOf_spec,

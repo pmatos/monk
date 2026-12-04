@@ -16,7 +16,7 @@ branch copies the values it passes into its successor's arguments as one
 parallel move (`moves.mojo`,
 `docs/decisions/x86-64-backend-lowering.md#block-arguments`). A call
 follows System V, with no extension of its arguments (`call.mojo`,
-`docs/decisions/x86-64-backend-abi.md#calls-between-funk-functions`).
+`docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`).
 `ret` and `call` place and read any number of results as `abi.results`
 lays them out (ADR-2026-10-30-1232). The module's text ends with each
 runtime helper that one of its functions calls, once (`helpers.mojo`).
@@ -49,12 +49,13 @@ from monk_x86_64.abi.abi import Arg, receive, symbol
 from monk_x86_64.asm import NO_EXEC_STACK, Asm
 from monk_x86_64.frame import Frame, prologue
 from monk_x86_64.lower import globals, helpers
+from monk_x86_64.lower.callee import Callee, address_taken, targets
 from monk_x86_64.lower.cx import Cx, at, block_label
 from monk_x86_64.lower.lowering import lowering
 from monk_x86_64.lower.looping import looping
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
-from monk_x86_64.lower.scripted import ScriptedCalls, variadic_prefixes
+from monk_x86_64.lower.scripted import ScriptedCalls
 from monk_x86_64.lower.stack import Function, Need, needs
 from monk_x86_64.width import class_of
 
@@ -106,19 +107,12 @@ def module(
     var functions = List[Function]()
     var used = helpers.unused()
     var all = funcs(m)
-    var callees = Dict[String, Int]()
-    for i in range(len(all)):
-        if all[i].name not in callees:
-            callees[all[i].name] = i
-    var shared = ArcPointer(callees^)
+    var shared = ArcPointer(targets(m, all))
     var places = ArcPointer(Places.of(m))
-    var prefixes: Optional[ArcPointer[Dict[String, Int]]] = None
-    if scripted:
-        prefixes = ArcPointer(variadic_prefixes(m))
     asm.directive(".text")
     for i in range(len(all)):
         var lowered = func(
-            i, all[i], shared, m.layout, places, out, prefixes, observe_memory
+            i, all[i], shared, m.layout, places, out, scripted, observe_memory
         )
         if lowered:
             var l = lowered.take()
@@ -131,17 +125,25 @@ def module(
     asm.raw(NO_EXEC_STACK)
     if len(out) > 0:
         raise out^
+    for f in functions:
+        if f.callback_stack > 0:
+            var taken = address_taken(m)
+            for i in range(len(all)):
+                functions[i].callback_target = (
+                    all[i].linkage == EXPORTED or all[i].name in taken
+                )
+            break
     return Lowered(asm^.finish(), needs(functions))
 
 
 def func(
     i: Int,
     f: Func,
-    callees: ArcPointer[Dict[String, Int]],
+    callees: ArcPointer[Dict[String, Callee]],
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
-    prefixes: Optional[ArcPointer[Dict[String, Int]]] = None,
+    scripted: Bool = False,
     observe_memory: Bool = False,
 ) -> Optional[FuncCode]:
     """The code of the `i`-th function, `f`, and the size of its frame, or
@@ -159,9 +161,9 @@ def func(
         return None
     var stack = Function()
     stack.frame = frame.size()
-    var scripted: Optional[ScriptedCalls] = None
-    if prefixes:
-        scripted = ScriptedCalls(f, prefixes.value())
+    var calls: Optional[ScriptedCalls] = None
+    if scripted:
+        calls = ScriptedCalls(f)
     var cx = Cx(
         i,
         frame^,
@@ -171,7 +173,7 @@ def func(
         layout.copy(),
         places,
         looping(f),
-        scripted^,
+        calls^,
         observe_memory,
     )
     for b in f.body.blocks:

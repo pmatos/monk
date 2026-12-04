@@ -19,6 +19,7 @@ from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.frame import Frame
+from monk_x86_64.lower.callee import Callee
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.scripted import ScriptedCalls
@@ -81,7 +82,7 @@ struct Cx(Movable):
     """Whether a linked C observer records volatile accesses and stack lifetimes."""
     var scripted: Optional[ScriptedCalls]
     """Whether external calls go to the test observer's private symbols."""
-    var callees: ArcPointer[Dict[String, Int]]
+    var callees: ArcPointer[Dict[String, Callee]]
     """First-definition symbol resolution, shared by all function
     lowerings."""
     var stack: Function
@@ -102,7 +103,7 @@ struct Cx(Movable):
         out self,
         func: Int,
         var frame: Frame,
-        callees: ArcPointer[Dict[String, Int]],
+        callees: ArcPointer[Dict[String, Callee]],
         var stack: Function,
         var helpers: List[Bool],
         var layout: List[MemLayout],

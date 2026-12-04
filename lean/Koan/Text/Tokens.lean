@@ -167,15 +167,23 @@ def Func.resultsTokens (f : Func d) : List Tok :=
   else .arrow :: [Tok.comma].intercalate ((f.results.zip f.resultAttrsAll).map fun (t, as) =>
     (tyAttr t).tokens ++ as.flatMap Attr.tokens)
 
+/-- The tokens from the symbol of a function through its closing brace. -/
+def Func.tokensFromName (f : Func d) : List Tok :=
+  .sym f.name :: .lparen :: f.paramsTokens ++ .rparen :: f.resultsTokens ++
+    .lbrace :: Block.tokensList f.body.blocks ++ [.rbrace]
+
 /-- The tokens of a function. -/
 def Func.tokens (f : Func d) : List Tok :=
-  .word "func" :: (if f.linkage = .exported then [.word "export"] else []) ++
-    .sym f.name :: .lparen :: f.paramsTokens ++ .rparen :: f.resultsTokens ++
-    .lbrace :: Block.tokensList f.body.blocks ++ [.rbrace]
+  .word "func" :: (if f.linkage = .exported then [.word "export"] else []) ++ f.tokensFromName
 
 /-- The tokens of a dialect set: none when it names no dialect. -/
 def dialectsTokens (ns : List Name) : List Tok :=
   if ns.isEmpty then [] else .word "dialects" :: [Tok.comma].intercalate (ns.map ([.word ·]))
+
+/-- The optional target header consists of the keyword and one quoted string. -/
+def targetTokens : Option String → List Tok
+  | none => []
+  | some target => [.word "target", .str target]
 
 /-- The tokens of a data layout: none when it is empty. -/
 def layoutTokens (l : DataLayout) : List Tok :=
@@ -192,15 +200,16 @@ def DialectItem.tokens (i : DialectItem d) : List Tok :=
 
 /-- The tokens of an external declaration: the kind `extern`, then those
 of a function's header, and an empty body. -/
-def Extern.tokens (e : Extern d) : List Tok := .word "extern" :: e.func.tokens.tail
+def Extern.tokens (e : Extern d) : List Tok :=
+  .word "extern" :: (if e.nocallback then [.word "nocallback"] else []) ++ e.func.tokensFromName
 
 mutual
 /-- The tokens of an item. -/
 def Item.tokens : Item d → List Tok
   | .func f => f.tokens
-  | .module name ds is =>
+  | .module name ds is target =>
     .word "module" :: .sym name :: .lparen :: .rparen :: .lbrace :: dialectsTokens ds ++
-      Item.tokensList is ++ [.rbrace]
+      targetTokens target ++ Item.tokensList is ++ [.rbrace]
   | .dialect i => i.tokens
   | .aggregate a => a.item.tokens
   | .global g => (g.item (d := d)).tokens
@@ -223,7 +232,7 @@ def LocTable.tokens (t : LocTable) : List Tok :=
 
 /-- The tokens of a module, in the order that the printer writes them. -/
 def Module.tokens (m : Module d) : List Tok :=
-  dialectsTokens m.dialects ++ layoutTokens m.layout ++ m.items.flatMap Item.tokens ++
+  dialectsTokens m.dialects ++ targetTokens m.target ++ layoutTokens m.layout ++ m.items.flatMap Item.tokens ++
     m.locs.tokens
 
 end Koan

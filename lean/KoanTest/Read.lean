@@ -90,7 +90,8 @@ def sitemEq : SItem → SItem → Bool
 /-- Two item bodies are the same. -/
 def sbodyEq : SBody → SBody → Bool
   | .blocks bs, .blocks bs' => blocksEq bs bs'
-  | .items ds is, .items ds' is' => ds == ds' && sitemsEq is is'
+  | .items ds is target, .items ds' is' target' =>
+    ds == ds' && sitemsEq is is' && target == target'
   | _, _ => false
 
 /-- Two lists of items are the same. -/
@@ -101,7 +102,7 @@ def sitemsEq : List SItem → List SItem → Bool
 end
 
 /-- Two module trees are the same. -/
-def smoduleEq (s s' : SModule) : Bool := sitemsEq s.items s'.items && s.locs == s'.locs
+def smoduleEq (s s' : SModule) : Bool := sitemsEq s.items s'.items && s.locs == s'.locs && s.target == s'.target
 
 /-! # Reading the tokens of a module -/
 
@@ -181,7 +182,7 @@ def applied : Module AttrDialect where
 
 -- A function with no blocks, `{ }`, reads as a body of no blocks.
 #guard match readModule (tokensAt applied) with
-  | .ok ⟨[], [], [_, ⟨_, _, "empty", [], [], some _, [], [], [], .blocks [], .internal⟩, _], _⟩ => true
+  | .ok ⟨[], [], [_, ⟨_, _, "empty", [], [], some _, [], [], [], .blocks [], none⟩, _], _, none⟩ => true
   | _ => false
 
 -- A type that is not written as a type does not read back, and neither

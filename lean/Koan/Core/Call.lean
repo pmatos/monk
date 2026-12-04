@@ -12,7 +12,7 @@ always a location reference.
 A call is not computed by a rule of its own. Its meaning is the run of its
 callee, which the interpreter runs as the call effect of the section on
 effects (ADR-2026-10-29-2009). The core dialect says only which function
-each op calls: `call @g` calls `@g`, and no other core op calls one. A
+an op names statically. A direct call names its function. An indirect call resolves its operand at run time. A
 call then runs so:
 
 * _Arguments and results._ The call's operands are the callee's

@@ -15,7 +15,7 @@ other.
 `ret` puts its values where the result convention says, then returns
 (ADR-2026-10-30-1232): one or two eightbytes in `%rax` and `%rdx`, and
 more in the caller's result area, whose address it returns in `%rax`.
-An `i1` result is returned as 0 or 1 in all of its eightbyte. That is
+An unmarked `i1` result is returned as 0 or 1 in all of its eightbyte. That is
 more than C gives for a `_Bool` result, which defines only bits 0 to 7,
 so code that calls C may rely only on `%al` (ADR-2026-10-30-1232).
 
@@ -176,7 +176,7 @@ def ret(mut cx: Cx, op: Op) raises Unlowered:
         leave(cx)
     var address = cx.frame.results_address()
     try:
-        layout.give(cx.asm, address, from_)
+        layout.give(cx.asm, address, from_, cx.frame.return_extensions)
     except e:
         raise why(e)
     epilogue(cx.asm)

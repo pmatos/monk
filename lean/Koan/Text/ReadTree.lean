@@ -55,13 +55,14 @@ structure SItem where
   resultAttrs : List (List (Attr × TextPos))
   attrs : List (Attr × TextPos)
   body : SBody
-  linkage : Linkage := .internal
+  /-- The optional word between the kind and the symbol. -/
+  modifier : Option String := none
 
 /-- The body of an item: blocks, or a dialect set and items. An empty body
 is no blocks. -/
 inductive SBody where
   | blocks (bs : List SBlock)
-  | items (dialects : List Name) (is : List SItem)
+  | items (dialects : List Name) (is : List SItem) (target : Option String := none)
 end
 
 /-- A module as written: its dialect set, the entries of its data layout,
@@ -71,5 +72,6 @@ structure SModule where
   layout : List (Attr × TextPos)
   items : List SItem
   locs : LocTable
+  target : optParam (Option String) none := none
 
 end Koan.Text

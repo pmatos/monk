@@ -44,11 +44,11 @@ def cases : List Case :=
 
 /-- The symbol table that a path of nested modules leads to, from the items
 `items` and the dialect set `ds` of a table. -/
-def tableAt (ds : List Name) (items : List (Item CoreDialect)) :
+def tableAt (t : SymbolTable CoreDialect) :
     List Name → Option (SymbolTable CoreDialect)
-  | [] => some ⟨ds, items⟩
-  | n :: ns => items.findSome? fun
-    | .module n' ds' is => if n' == n then tableAt ds' is ns else none
+  | [] => some t
+  | n :: ns => t.items.findSome? fun
+    | .module n' ds' is target => if n' == n then tableAt ⟨ds', is, target⟩ ns else none
     | .func _ | .dialect _ | .aggregate _ | .global _ | .extern _ => none
 
 mutual
@@ -56,7 +56,7 @@ mutual
 `pre`. -/
 def funcPathsItem (pre : List Name) : Item CoreDialect → List (List Name)
   | .func f => [pre ++ [f.name]]
-  | .module n _ is => funcPaths (pre ++ [n]) is
+  | .module n _ is _ => funcPaths (pre ++ [n]) is
   | .dialect _ | .aggregate _ | .global _ | .extern _ => []
 
 /-- The paths of every function of every table under `items`, behind
@@ -84,7 +84,7 @@ def renderSum (e : Effects (DialectEffects.Mem CoreDialect)) : String :=
 
 /-- The summary that a case gives a path, as the shared file writes it. -/
 def Case.summary? (m : Module CoreDialect) (path : List Name) : Option String := do
-  let t ← tableAt m.dialects m.items path.dropLast
+  let t ← tableAt m.table path.dropLast
   let s ← path.getLast?
   t.func? s |>.map fun _ => renderSum (t.summary s)
 
@@ -99,7 +99,7 @@ def Case.failures (c : Case) : List String :=
       if Case.summary? m p == some set then none else some (c.name ++ " " ++ " ".intercalate p)
     if funcPaths [] m.items == c.sums.map (·.1) then wrong else c.name :: wrong
 
-#guard cases.length == 11
+#guard cases.length == 13
 #guard (cases.flatMap Case.failures) == []
 
 /-! # Deep chains -/

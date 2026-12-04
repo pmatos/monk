@@ -73,6 +73,7 @@ class Test:
     choices: tuple[str, ...] | None = None
     results: tuple[Declared, ...] = ()
     work_item: tuple[tuple[str, tuple[int, ...]], ...] = ()
+    world: str = ""
 
     def work_item_options(self) -> list[str]:
         """The `koan-ref run` options that give the test's work-item."""
@@ -254,7 +255,7 @@ def parse_tests(
 ) -> tuple[list[Test], list[str]]:
     """The tests of a sidecar: `tests`, a list of tables with `func` and
     optionally `args`, `fuel`, `expect`, `choices`, `results` and
-    `work_item`. A ported
+    `work_item` and the line-oriented `world` script. A ported
     module's sidecar also has `source`, and each of its tests `from`."""
     keys = ("tests", "source") if ported else ("tests",)
     problems = [f"unknown key {k}" for k in unknown_keys(data, keys)]
@@ -293,6 +294,7 @@ def parse_tests(
                     for k in WORK_ITEM
                     if k in t.get("work_item", {})
                 ),
+                t.get("world", ""),
             )
         )
     return found, problems
@@ -326,7 +328,16 @@ def source_problem(source) -> str | None:
 def test_problem(t, ported: bool = False) -> str | None:
     if not isinstance(t, dict):
         return "a test is a table"
-    allowed = ("func", "args", "fuel", "expect", "choices", "results", "work_item")
+    allowed = (
+        "func",
+        "args",
+        "fuel",
+        "expect",
+        "choices",
+        "results",
+        "work_item",
+        "world",
+    )
     keys = unknown_keys(t, allowed + (("from",) if ported else ()))
     if keys:
         return f"unknown key {keys[0]}"
@@ -342,6 +353,8 @@ def test_problem(t, ported: bool = False) -> str | None:
         return (
             "args is a list of strings, each a value spelled as a constant, or poison"
         )
+    if "world" in t and not isinstance(t["world"], str):
+        return "world is a string containing a koan-ref world script"
     fuel = t.get("fuel", DEFAULT_FUEL)
     if not isinstance(fuel, int) or isinstance(fuel, bool) or fuel < 0:
         return "fuel is a number of steps"

@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "External calls of the core and GPU" =>
 
-:::moduleDocs (fingerprint := "12514452710953361180")
+:::moduleDocs (fingerprint := "1309272415676667611")
 :::
 
 :::readable Koan.Gpu.gpu_instDialectTrace Koan.Gpu.gpu_liftsMem Koan.Gpu.coreGpu_instDialectTrace (fingerprint := "71397719532737675")
@@ -20,6 +20,10 @@ uses each side's traced rules. Its external calls show the core's events.
 result types to the core gives exactly the possible results of the call.
 The sum embeds the returned values and the single core act, preserving the
 reply, actions and final state.
+:::
+
+:::readable Koan.Gpu.extCall_types Koan.Gpu.extCall_exists Koan.Gpu.extCall_progress (fingerprint := "10471962351063185496")
+*Theorems.* Every reply accepted by the sum yields exactly the requested result types. At every state the world can give such a reply, choosing poison at each result type and taking no memory actions.
 :::
 
 :::readable Koan.Gpu.ExternalCall.coreVal_refines Koan.Gpu.ExternalCall.toSum_refines Koan.Gpu.ExternalCall.map_refines Koan.Gpu.ExternalCall.corePtrs Koan.Gpu.extCall_monotone Koan.Gpu.extCall_finite (fingerprint := "3568754534339291038")

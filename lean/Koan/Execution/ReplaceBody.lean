@@ -40,7 +40,16 @@ def Item.replaceBody (s : Name) (b : Region d) : Item d → Item d
 /-- The module `M`, with the body `b` in place of the body of its function
 whose symbol is `s`: every other part of it is unchanged. -/
 def Module.replaceBody (M : Module d) (s : Name) (b : Region d) : Module d :=
-  ⟨M.dialects, M.layout, M.items.map (Item.replaceBody s b), M.locs⟩
+  { M with items := M.items.map (Item.replaceBody s b) }
+
+/-- Replacing a body keeps the external declarations of the module's own
+table. -/
+theorem Module.externs_replaceBody (M : Module d) (s : Name) (b : Region d) :
+    (M.replaceBody s b).table.externs = M.table.externs := by
+  simp only [SymbolTable.externs, Module.table, Module.replaceBody, List.filterMap_map]
+  congr 1
+  funext i
+  cases i <;> rfl
 
 /-- Replacing a body keeps the module's external declarations. -/
 @[simp] theorem Module.declares_replaceBody [DecidableEq d.Ty] (M : Module d) (s : Name)
@@ -151,7 +160,13 @@ theorem Module.context_replaceBody (M : Module d) (s : Name) (b : Region d) :
   have hg : (M.replaceBody s b).table.globalMems = M.table.globalMems := by
     funext x
     simp only [SymbolTable.globalMems, Module.globals_replaceBody]
-  simp only [Module.context, Module.symbols_replaceBody, Module.layouts_replaceBody, hg]
+  have hd : (M.replaceBody s b).table.declarations = M.table.declarations := by
+    funext x accepts
+    unfold SymbolTable.declarations
+    change (!(Module.func? _ x).isSome && _) = (!(M.func? x).isSome && _)
+    rw [Module.func?_replaceBody, Module.externs_replaceBody]
+    simp
+  simp only [Module.context, Module.symbols_replaceBody, Module.layouts_replaceBody, hg, hd]
   rfl
 
 /-- Replacing a body keeps every symbol of the module's own table. -/
@@ -173,15 +188,6 @@ table. -/
 theorem Module.aggregates_replaceBody (M : Module d) (s : Name) (b : Region d) :
     (M.replaceBody s b).table.aggregates = M.table.aggregates := by
   simp only [SymbolTable.aggregates, Module.table, Module.replaceBody, List.filterMap_map]
-  congr 1
-  funext i
-  cases i <;> rfl
-
-/-- Replacing a body keeps the external declarations of the module's own
-table. -/
-theorem Module.externs_replaceBody (M : Module d) (s : Name) (b : Region d) :
-    (M.replaceBody s b).table.externs = M.table.externs := by
-  simp only [SymbolTable.externs, Module.table, Module.replaceBody, List.filterMap_map]
   congr 1
   funext i
   cases i <;> rfl

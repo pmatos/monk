@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a step goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1574149426439430190")
+:::moduleDocs (fingerprint := "6397259097353272253")
 :::
 
-:::readable Koan.Func.StepPath Koan.Func.stepPath_iff (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "6321502845157149256")
+:::readable Koan.Func.StepPath Koan.Func.stepPath_iff (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "12446324355289088295")
 *Definition and theorem: the eleven ways a step goes on.* Write
 $`\mathrm{run}_M(n, f, E, o^*)` for the
 {ref "The-koan-specification--Execution--The-interpreter"}[run of the ops]
@@ -95,7 +95,7 @@ one step at a time. This says once every case of a step, so that they need
 not unfold the interpreter.
 :::
 
-:::readable Koan.Func.run_runOps_zero Koan.Func.run_runOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "6843819938228615361")
+:::readable Koan.Func.run_runOps_zero Koan.Func.run_runOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "6980902634661552461")
 *Theorems: a run with no fuel, and a block with no op left.* For every
 module $`M`, function $`f`, environment $`E`, ops $`o^*` and budget $`n`:
 

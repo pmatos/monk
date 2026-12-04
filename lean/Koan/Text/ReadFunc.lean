@@ -56,13 +56,12 @@ theorem Func.paramsTokens_eq (f : Func d) :
   simp only [Func.paramsTokens, paramsToks, ellipsisToks, hl]
   rfl
 
-/-- `readItem` reads the tokens of a function after its kind as the
-function's tree, of whatever kind the word before them names, when each
-type it writes is written as a type. An external declaration writes the
-header of a function with no blocks after its kind `extern`. -/
+/-- The header and body after the item kind read back with its permitted
+modifier. External declarations use a function header and zero blocks. -/
 theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr t).IsType)
-    (p : TextPos) (allowed : f.linkage = .internal ∨ k = "func") :
-    Reads (readItem k p) SItem.erase { f.tree with kind := k } f.tokens.tail (fun _ => True) := by
+    (p : TextPos) (m : Option String) (allowed : ∀ w ∈ m, itemModifier k = some w) :
+    Reads (readItem k p) SItem.erase { f.tree with kind := k, modifier := m }
+      (m.toList.map Tok.word ++ f.tokensFromName) (fun _ => True) := by
   have hres : ∀ t ∈ f.results, (tyAttr t).IsType := fun t h => ht t (List.mem_append_left _ h)
   have hpar : ∀ x ∈ f.params, (tyAttr x.2).IsType := fun x hx =>
     ht x.2 (List.mem_append_right _ (List.mem_map_of_mem (List.mem_append_left _ hx)))
@@ -90,9 +89,9 @@ theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr 
   have hRe : RS = [] ↔ f.results = [] := by
     subst hRSd; rcases hr : f.results with _ | ⟨x, xs⟩ <;> simp [Func.resultAttrsAll, padAttrs, hr]
   rintro ts rest h -
-  simp only [Func.tokens, List.tail_cons, List.cons_append, List.append_assoc,
+  simp only [Func.tokensFromName, List.cons_append, List.append_assoc,
     List.nil_append, f.paramsTokens_eq, hRt, hPSd] at h
-  obtain ⟨_, ⟨r, hr⟩, hn, rfl, h⟩ := readItemName_reads k f.name f.linkage allowed ts _
+  obtain ⟨_, ⟨r, hr⟩, hn, rfl, h⟩ := readItemName_reads k f.name m allowed ts _
     (by simpa only [List.append_assoc, List.cons_append, List.nil_append] using h) (by simp)
   take_tok h
   rw [readItem.eq_def]
@@ -205,8 +204,12 @@ theorem Func.readsAs (k : String) (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr 
 /-- `readItem` reads the tokens of a function after its kind, `func`, as the
 function's tree, when each type it writes is written as a type. -/
 theorem Func.reads (f : Func d) (ht : ∀ t ∈ f.types, (tyAttr t).IsType) (p : TextPos) :
-    Reads (readItem "func" p) SItem.erase f.tree f.tokens.tail (fun _ => True) :=
-  Func.readsAs "func" f ht p (.inr rfl)
+    Reads (readItem "func" p) SItem.erase f.tree f.tokens.tail (fun _ => True) := by
+  cases h : f.linkage with
+  | internal => simpa [Func.tree, Func.tokens, h] using Func.readsAs "func" f ht p none (by simp)
+  | exported =>
+    simpa [Func.tree, Func.tokens, h] using
+      Func.readsAs "func" f ht p (some "export") (by simp [itemModifier])
 
 /-- The tokens of attributes, then `{`, start with a token that starts an
 attribute, or with the `{`. -/

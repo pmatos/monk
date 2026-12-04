@@ -86,7 +86,9 @@ def decoded_attrs(text: str, floats: str) -> dict[str, tuple[str, ...]]:
     result, and a store's the width of its value. Nor are the layout and
     field that `decodeFieldAddr` reads for `fieldaddr`: its cell is the
     width of its index. Nor is the symbol that `decodeGlobalAddr` and
-    `decodeFuncAddr` read: each address is one cell. Nor is the ordering that `decodeMemCopy` and
+    `decodeFuncAddr` read: each address is one cell. Nor is the signature
+    that `decodeIndirectCall` reads: an indirect call's cells are its
+    results, as a direct call's are. Nor is the ordering that `decodeMemCopy` and
     `decodeMemSet` read: a copy's, a move's and a fill's cell is the width
     of its length. `decodePtrExpose` and `decodePtrFromInt` read no
     attributes. Any other arm is not known."""
@@ -126,7 +128,7 @@ def decoded_attrs(text: str, floats: str) -> dict[str, tuple[str, ...]]:
     }
     found = {}
     for name, arm in arms.items():
-        if name in ("const", "call"):
+        if name in ("const", "call", "call_indirect"):
             found[name] = ("",)
             continue
         if ctor := re.search(r'(decodeFBin|decodeFUnary) "(\w+)"', arm):
@@ -214,6 +216,7 @@ class Tests(unittest.TestCase):
                 "fieldAddrAttrs s i",
                 "globalAddrAttrs s",
                 "funcAddrAttrs s",
+                "indirectCallAttrs ts rs",
                 "[]",
             },
         )
@@ -309,7 +312,7 @@ class Tests(unittest.TestCase):
                 of_op(bad)
         self.assertIn(Cell("values", "call", "one", "f32"), found)
         values = [c for c in found if c.table == "values" and c.width]
-        self.assertEqual(len(values), 8 * 3)
+        self.assertEqual(len(values), 10 * 3)
 
     def test_a_float_op_counts_per_flag(self):
         add = Op("fadd", ("nnan", "nsz", "round(rne)"), ("f32", "f32"), ("f32",), ())
@@ -362,8 +365,8 @@ class Tests(unittest.TestCase):
         )
         self.assertEqual(len(casts), 9)
         values = [c for c in found if c.table == "values"]
-        self.assertEqual(len([c for c in values if not c.width]), 6)
-        self.assertEqual(len(values), 6 + 8 * 3)
+        self.assertEqual(len([c for c in values if not c.width]), 7)
+        self.assertEqual(len(values), 7 + 10 * 3)
 
     def test_the_cells_of_an_op(self):
         self.assertEqual(

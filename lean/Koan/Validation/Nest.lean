@@ -7,7 +7,7 @@ A function of a nested module runs in its own symbol table: a call names a
 function of that table, as validation checks it (ADR-2026-11-10-1510), and
 the memories of its types are those of the data layout of the module that
 holds it, at the top (ADR-2026-11-12-1821). So the module that a function
-of a table runs in, `M.nest t`, has the table's dialect set and items, and
+of a table runs in, `M.nest t`, has the table's dialect set, target and items, and
 the layout and the location table of `M`. A module's own table gives the
 module back (`Module.nest_table`). Each table of a valid module, nested at
 any depth, gives a valid module (`Module.Valid.nest`), so every theorem
@@ -20,16 +20,19 @@ namespace Koan
 variable {d : Dialect}
 
 /-- The module that the functions of the symbol table `t` of `M` run in:
-the table's dialect set and items, with `M`'s data layout and location
+the table's dialect set, target and items, with `M`'s data layout and location
 table. -/
 def Module.nest (M : Module d) (t : SymbolTable d) : Module d :=
-  { dialects := t.dialects, layout := M.layout, items := t.items, locs := M.locs }
+  { dialects := t.dialects, layout := M.layout, items := t.items, locs := M.locs, target := t.target }
 
 /-- A module's own table gives the module back. -/
 @[simp] theorem Module.nest_table (M : Module d) : M.nest M.table = M := rfl
 
 @[simp] theorem Module.nest_funcs (M : Module d) (t : SymbolTable d) :
     (M.nest t).funcs = t.funcs := rfl
+
+@[simp] theorem Module.nest_target (M : Module d) (t : SymbolTable d) :
+    (M.nest t).target = t.target := rfl
 
 @[simp] theorem Module.nest_layout (M : Module d) (t : SymbolTable d) :
     (M.nest t).layout = M.layout := rfl
@@ -41,7 +44,7 @@ theorem Item.tables_closed : ∀ (i : Item d) {u : SymbolTable d}, u ∈ i.table
     ∀ v ∈ Item.tablesIn u.items, v ∈ i.tables
   | .func _, _, h, _, _ => nomatch h
   | .dialect _, _, h, _, _ => nomatch h
-  | .module _ ds is, u, h, v, hv => by
+  | .module _ ds is target, u, h, v, hv => by
     rw [Item.tables, List.mem_cons] at h ⊢
     rcases h with rfl | h
     · exact .inr hv

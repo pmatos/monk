@@ -19,7 +19,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   (ρ : DialectEffects.Mem d → N) (L : RunItems) [TyRefinement d.Ty] {M M' : Module d}
   {f : Func d} {a a' : HVector toType (f.params.map (·.2))} {s s' : TraceState N (unitsOf lay)}
 
-variable {agree : CallInputRel d (TraceState N (unitsOf lay))}
+variable {agree : TraceAgree d (TraceState N (unitsOf lay))}
   {atCall : Func d → CallInputRel d (TraceState N (unitsOf lay))}
 
 /-- A path of a function's traced run in the target that is done is allowed

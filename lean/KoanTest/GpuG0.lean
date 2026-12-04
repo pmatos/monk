@@ -1,4 +1,5 @@
 import KoanTest.G0
+import KoanTest.Extern
 
 /-!
 G0's generic results restated for a dialect set that includes `gpu`
@@ -73,6 +74,16 @@ theorem setProblems_eq_nil_iff (m : Module CoreGpu) : m.setProblems = [] ↔ m.I
 /-- `koan-ref`'s check of a dialect set is the spec's for the sum. -/
 theorem koanRef_setProblems (m : Module CoreGpu) : KoanRef.moduleSetProblems m = m.setProblems :=
   G0.koanRef_setProblems CoreGpu m
+
+/-- The executable reference validator decides direct declaration calls after
+the base op's parameter and result types are projected from the sum. -/
+def declaredCallMessages (params inputs : String) : Option (List String) := do
+  let m ← (KoanRef.parse (d := CoreGpu) (declaredCall params " -> i32" inputs)).toOption
+  return (KoanRef.moduleProblems m).map (·.message)
+
+#guard declaredCallMessages "%x: i32" " %a" == some []
+#guard declaredCallMessages "%x: i32, ..." " %a, %b" == some []
+#guard declaredCallMessages "%x: i8, ..." " %a" == some ["the op breaks its dialect's own rule"]
 
 /-- A valid function of the sum obeys the sum's rule over a whole
 function. -/

@@ -70,9 +70,9 @@ where
     | some f => some (M.nest t, f)
     | none =>
       let inner := t.items.findSome? fun
-        | .module n ds is =>
+        | .module n ds is target =>
           let head := Text.printSymbol n ++ "::"
-          if rest.startsWith head then some ((⟨ds, is⟩ : SymbolTable d), rest.drop head.length)
+          if rest.startsWith head then some ((⟨ds, is, target⟩ : SymbolTable d), rest.drop head.length)
           else none
         | _ => none
       match inner with

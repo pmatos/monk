@@ -120,9 +120,9 @@ end
 keeps the addresses and the count of every memory where it does not declare
 an allocation. -/
 theorem lawfulDialectAddresses : LawfulDialectAddresses CoreDialect :=
-  LawfulDialectAddresses.ofKeeps fun op _ _ _ _ lay ρ L x hx => Op.memCases (P := fun op =>
+  LawfulDialectAddresses.ofKeeps fun op _ own _ _ lay ρ L x hx => Op.memCases (P := fun op =>
       ¬ ((Koan.effects (d := CoreDialect) op).allocates.map ρ).Has x →
-        OwnRuleHas lay ρ L (KeepsAddrs x) (d := CoreDialect) op) op
+        OwnRuleHas lay ρ L (KeepsAddrs x) (d := CoreDialect) op) op (Op.notPicked_of_own own)
     (fun op hm hi _ => OwnRuleHas.ofLifts (Op.liftsSetM op hm hi) lay ρ L fun c => keepsAddrs_lift c)
     (fun k t c a n _ => alloca_keepsAddrs lay ρ L x k t c a n)
     (fun o w a n _ => load_keepsAddrs lay ρ L x o w a n)
