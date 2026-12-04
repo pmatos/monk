@@ -22,7 +22,7 @@ from monk_ir.ir.globals import EXPORTED, Global, InitPiece
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocTable, write_location
 from monk_ir.ir.module import DialectItem, Func, Item, Module
-from monk_ir.text.chars import print_symbol
+from monk_ir.text.chars import print_symbol, quote
 
 
 def indent(mut out: String, n: Int):
@@ -305,6 +305,12 @@ def write_dialects(mut out: String, names: List[String], n: Int):
     out += "\n\n"
 
 
+def write_target(mut out: String, target: Optional[String], n: Int):
+    if target:
+        indent(out, n)
+        out.write("target ", quote(target.value()), "\n\n")
+
+
 def write_layout(mut out: String, layout: List[MemLayout]):
     """A data layout, then an empty line, or nothing when it is empty."""
     if len(layout) == 0:
@@ -363,6 +369,7 @@ def write_items(mut out: String, m: Module, table: Int, n0: Int):
                 indent(out, n)
                 out.write("module ", print_symbol(nm.name), "() {\n")
                 write_dialects(out, nm.dialects, n + 2)
+                write_target(out, nm.target, n + 2)
                 open.append(ItemsFrame(i, 0, n + 2))
 
 
@@ -380,6 +387,7 @@ def print_module(m: Module) -> String:
     """The canonical text of a module (`Module.print`)."""
     var out = String()
     write_dialects(out, m.dialects, 0)
+    write_target(out, m.target, 0)
     write_layout(out, m.layout)
     write_items(out, m, -1, 0)
     write_locs(out, m.locs)

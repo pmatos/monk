@@ -110,13 +110,14 @@ kind.
 /-- Reads a module from its tokens. -/
 def readModule (ts : List Token) : Except ParseError SModule := do
   let (dialects, a₀) ← readDialects ts
-  let (layout, a₁) ← readLayout a₀.1
+  let (target, atarg) := readTarget "module" a₀.1
+  let (layout, a₁) ← readLayout atarg.1
   let (items, a) ← readItems true a₁.1
   match a.1 with
   | ts'@(⟨.word "locs", _⟩ :: _) => do
     let (locs, b) ← readLocs ts'
     let ((), _) ← expect .eof "the end of the text after the location table" b.1
-    pure ⟨dialects, layout, items, locs⟩
+    pure ⟨dialects, layout, items, locs, target⟩
   | ts' => fail ts' "an item or the location table, `locs { ... }`"
 
 end Koan.Text

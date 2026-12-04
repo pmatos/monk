@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "What the grammar accepts: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10395084113447266454")
+:::moduleDocs (fingerprint := "6756400651437381031")
 :::
 
 :::readable Koan.Succ.Writable (fingerprint := "2349923445729808114")
@@ -71,7 +71,7 @@ the definitions of its function, whose names are names, and rejects one
 that is not there.
 :::
 
-:::readable Koan.Text.SItem.Writable Koan.Text.SBody.Writable Koan.Text.SItem.WritableList Koan.Text.SItem.writable_iff Koan.Text.SItem.writableList_iff Koan.Text.SModule.Writable (pin := Koan.LocTable.InLimits) (pin := Koan.Location.limit) (pin := Koan.Text.decodeItem) (fingerprint := "4193382398904484511")
+:::readable Koan.Text.SItem.Writable Koan.Text.SBody.Writable Koan.Text.SItem.WritableList Koan.Text.SItem.writable_iff Koan.Text.SItem.writableList_iff Koan.Text.SModule.Writable (pin := Koan.LocTable.InLimits) (pin := Koan.Location.limit) (pin := Koan.Text.decodeItem) (fingerprint := "11750458907236944465")
 *Definition: items and modules as read that can be written.* An item as
 read can be written when each of its parameters can be written, each of its
 result types is written as a type, each of its attributes, its own and

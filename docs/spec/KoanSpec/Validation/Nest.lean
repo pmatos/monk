@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "The module of a nested table: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7539497913237005025")
+:::moduleDocs (fingerprint := "8305669356824147393")
 :::
 
-:::readable Koan.Module.nest Koan.Module.nest_table Koan.Module.nest_funcs Koan.Module.nest_layout (fingerprint := "9638455788464467828")
+:::readable Koan.Module.nest Koan.Module.nest_table Koan.Module.nest_target Koan.Module.nest_funcs Koan.Module.nest_layout (fingerprint := "8161174647873373632")
 *Definition: the module of a table.* For a module $`M` and one of its
 symbol tables $`t`, $`M.\mathrm{nest}(t)` is the module whose dialect set
 and items are $`t`'s, and whose data layout and location table are $`M`'s.
@@ -25,6 +25,8 @@ A function of $`t` runs in it: a call names a function of $`t`, and a
 pointer type names a memory of $`M`'s layout. A module's own table gives
 the module back, and the functions and the layout of $`M.\mathrm{nest}(t)`
 are $`t`'s functions and $`M`'s layout.
+Each table supplies its own optional target to the nested module and its
+validation context.
 :::
 
 :::readable Koan.Item.tables_closed Koan.Item.tablesIn_closed Koan.Module.tables_nest (fingerprint := "9528888210687267870")
