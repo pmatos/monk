@@ -30,32 +30,34 @@ variable [DialectSignature d] [DecidableEq d.Ty] [DialectCall d] [DecidableEq N]
 /-- The scripted machine from the entry of a function. Entering creates its
 ordinary frame before the first instruction and before the first event. -/
 def scriptEntry (M : Module d) (respond : Respond d A N W unit) (f : Func d)
-    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W unit) :
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W unit)
+    (ops : OpHandler d A N W unit := .none) :
     ScriptTree d A N W ε unit :=
   match f.enter args.toDVals with
   | .error e => .pure (.ok (.error e), .ofState s)
-  | .ok (b, env) => scriptDrive M respond (.ops fuel f (Bindings.ofEnv env) b s.state.mem.enter) [] (.ofState s)
+  | .ok (b, env) => scriptDrive M respond (.ops fuel f (Bindings.ofEnv env) b s.state.mem.enter) [] (.ofState s) ops
 
 omit sd [DialectExtCall d (ScriptMonad A N W ε unit)] in
 /-- Entering a function preserves the guarantee that every UB carries its trace. -/
 theorem scriptEntry_tracksUB (M : Module d) (respond : Respond d A N W unit)
     (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
-    (s : ScriptState A N W unit) (reason : String) :
-    ¬ (scriptEntry (ε := ε) M respond f args fuel s).toSet (.ub reason) := by
+    (s : ScriptState A N W unit) (reason : String) (ops : OpHandler d A N W unit := .none) :
+    ¬ (scriptEntry (ε := ε) M respond f args fuel s ops).toSet (.ub reason) := by
   unfold scriptEntry
   split
   · simp [ChoiceTree.toSet]
-  · exact scriptDrive_tracksUB M respond _ _ _ reason
+  · exact scriptDrive_tracksUB M respond _ _ _ reason ops
 
 /-- The machine at entry gives exactly the reference interpreter's tree,
 including values and memories at returns, diagnostics, prior observations
 at UB or exhaustion, and the script cursor on every path. -/
-theorem scriptEntry_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit))
+theorem scriptEntry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+    (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Respond d A N W unit)
     (hr : ∀ g args rs s, (DialectExtCall.extCall (d := d) (m := ScriptMonad A N W ε unit) g args rs).run s =
       .pure (respond g args rs s)) (f : Func d) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (s : ScriptState A N W unit) :
-    scriptEntry M respond f args fuel s = packScript <$>
+    scriptEntry M respond f args fuel s ops = packScript <$>
       (f.run (m := ScriptMonad A N W ε unit) M args fuel).run.run s := by
   rw [scriptAt_pack]
   unfold Func.run scriptEntry
@@ -65,7 +67,7 @@ theorem scriptEntry_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (
   | ok p =>
     obtain ⟨b, env⟩ := p
     dsimp only
-    rw [scriptDrive_eq quiet M respond hr, Cur.scriptSem, Callback.controlSem,
+    rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem, Callback.controlSem,
       runOps_congr fuel f _ env b (same_toEnv (agrees_ofEnv env))]
     change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
     rw [scriptAt_bind, scriptAt_frame]
