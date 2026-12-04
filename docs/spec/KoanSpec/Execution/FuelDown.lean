@@ -14,10 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "A run that runs out of fuel, with less fuel: readable blocks" =>
 
-:::moduleDocs (fingerprint := "645096471540036032")
+:::moduleDocs (fingerprint := "1829737208447548889")
 :::
 
-:::readable Koan.Func.runOps_exhausted_down (pin := Koan.Ahead) (fingerprint := "11203094777265919449")
+:::readable Koan.Func.runOps_exhausted_down (pin := Koan.Ahead) (fingerprint := "4808141520709032860")
 *Theorem: a run that runs out of fuel runs out of fuel with fewer steps.*
 For every module $`M`, budget $`n`, number of steps $`j`, function $`f`,
 environment $`E` and ops $`o^*`, with

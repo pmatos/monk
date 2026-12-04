@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Paths of a run with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3633621551532049230")
+:::moduleDocs (fingerprint := "9870487554715484828")
 :::
 
 :::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "7893375020648337382")
@@ -38,7 +38,7 @@ $`(a, k)` and the memories $`T`; it runs out of fuel exactly when it ends
 so with some memories; and it hits UB exactly when it does.
 :::
 
-:::readable Koan.Func.memOps Koan.Func.memCall (fingerprint := "18132456456424911619")
+:::readable Koan.Func.memOps Koan.Func.memCall (fingerprint := "15109370232021919897")
 *Definitions: a run of ops with memory, and a callee's run in its frame.*
 $`\mathrm{ops}_M(n, f, E, o^*) \mathbin{@} S` is the interpreter's run of
 the ops $`o^*` of $`f` in the state layer, with $`n` steps, in the
@@ -48,7 +48,7 @@ $`\mathrm{call}_M(n, g, E, o^*) \mathbin{@} S` is the same run in a call's
 frame: from $`\mathrm{enter}(S)`, and each return leaves the frame.
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "2144666293418166445")
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "8603694388869276842")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::
