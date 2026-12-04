@@ -5,30 +5,23 @@ Tier: direction; area: process
 
 ## Decision
 
-- A repository ruleset on `main`, versioned in `.github/rulesets/main.json`,
-  requires a pull request, blocks force pushes and deletion, requires linear
-  history and requires the `pre-commit` and `PR title` checks to pass. Its
-  "Restrict updates" rule lets only its one bypass actor, the Mergify app,
-  update `main`: nobody else, admins included, pushes or merges to `main`
-  directly. In an
-  emergency the human edits the ruleset in GitHub settings, then restores it
-  from the file.
+- Two rulesets on `main`, versioned in `.github/rulesets/`, enforce this.
+  `main.json` requires a pull request, linear history, squash merges and the
+  `pre-commit` and `PR title` checks, and blocks force pushes and deletion. It
+  has no bypass actors, so it binds Mergify too. `main-updates.json` holds only
+  the "Restrict updates" rule, with the Mergify app as its one bypass actor:
+  nobody else, admins included, updates `main`. A bypass skips its whole
+  ruleset, hence the split. Each live ruleset follows its file, applied with
+  `gh api` and read back.
 - Every pull request merges through the Mergify merge queue, configured in
   `.mergify.yml`. Agents open each pull request as a draft and mark it ready
   after its review. Mergify queues every ready pull request that `pmatos`
-  opened against `main`, once its `pre-commit` and `PR title` checks pass. The queue tests up to five queued pull requests
-  together on top of the latest `main`, in a draft pull request, and squash
-  merges each of them only when `pre-commit` passes there. A failed batch is
-  split to find the pull request that broke it.
-- The ruleset sets `strict_required_status_checks_policy` to `false`, so a
-  pull request need not contain the head of `main`: the queue checks the
-  combination instead. A pull request that conflicts with `main` still merges
-  `main` into its branch.
-- The live ruleset follows the file. It was created with
-  `gh api -X POST repos/pmatos/monk/rulesets --input .github/rulesets/main.json`.
-  An edit is applied with
-  `gh api -X PUT repos/pmatos/monk/rulesets/<id> --input .github/rulesets/main.json`
-  and read back: each field the file sets must have the file's value.
+  opened against `main`, once its `pre-commit` and `PR title` checks pass. The
+  queue tests up to five queued pull requests together on top of the latest
+  `main`, in a draft pull request, and squash merges each of them when
+  `pre-commit` passes there. A failed batch is split to find the culprit.
+- `strict_required_status_checks_policy` is `false`: a pull request need not
+  contain the head of `main`, because the queue checks the combination.
 - PRs merge by squash only. The commit on `main` is `<PR title> (#N)` with an
   empty body, and the branch is deleted on merge.
 - Commit messages and PR titles are Conventional Commits. One checker,
