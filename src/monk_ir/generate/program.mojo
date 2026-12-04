@@ -13,6 +13,7 @@ neither hit UB nor run out of fuel: the generator is a second opinion on
 `koan-ref` there. `planted.mojo` adds functions that must end one way, and
 `floats.mojo` float functions at `f32` and `f64`, whose NaN results the
 harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
+`memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47).
 """
 
 from monk_ir.dialects.core.types import int_width
@@ -20,6 +21,7 @@ from monk_ir.generate.bounded import SAFE_PREFIX, add
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
 from monk_ir.generate.floats import function as float_function
+from monk_ir.generate.memory import function as memory_function
 from monk_ir.generate.planted import FuncRun, spin, ub_and_near_miss
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.valid import module_of
@@ -182,7 +184,17 @@ def program(mut rng: Rng) -> Program:
     for k in range(Int(1 + rng.below(2))):
         var f = float_function(rng, String(FLOAT_PREFIX, k), loc, runs)
         module = module^.func(f^)
-    return Program(module^, runs^)
+    var memory = memory_function(rng, loc)
+    runs.append(
+        Run(
+            print_symbol(memory.name),
+            arguments(rng, memory),
+            SAFE_FUEL,
+            None,
+            True,
+        )
+    )
+    return Program(module^.func(memory^), runs^)
 
 
 def arguments(mut rng: Rng, f: Func) -> List[String]:
