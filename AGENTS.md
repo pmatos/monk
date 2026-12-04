@@ -130,8 +130,11 @@ checks, `pre-commit` and `PR title`, are green.
 5. Once the PR is reviewed and CI is green, mark it ready (`gh pr ready <N>`).
    Mergify then queues it by itself and squash merges it. A draft never enters
    the queue, so keep a PR a draft while it waits on another PR. Only Mergify
-   can merge to `main`. If a push takes a queued PR out of the queue and it
-   does not come back by itself, comment `@mergifyio queue`.
+   can merge to `main`. A ready PR re-enters the queue after every push, so
+   run `gh pr ready --undo <N>` before pushing work that needs review. A
+   conflict fix may stay ready only if it keeps existing sides and writes no
+   new code. A fix that writes code is reviewed first, with a PR comment
+   on what it changed.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. `!` marks a breaking
