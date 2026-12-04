@@ -12,7 +12,7 @@ import Koan.Core.FloatOpTextLaws
 
 /-!
 The core dialect's text is lawful: it meets the seven laws of a lawful
-text, for all 54 of its ops and every type. The laws are proved for every
+text, for all its ops and every type. The laws are proved for every
 op instance, valid or not: every width, `0` included, every predicate, every
 combination of flags, `true` and `false` at `i1`, every float constant at
 every format, and `ret` and `call` with any number of operands and results. A type reads back from how it is
@@ -201,19 +201,14 @@ theorem Op.decode_encode (o : Op) : Op.decode o.name o.attrs o.sig o.returnTypes
   | alloca k t c a n =>
     simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using
       decodeAlloca_allocaAttrs k t c a n
-  | load o w a n =>
-    simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeLoad_loadAttrs o w a n
-  | store o w a n =>
-    simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeStore_loadAttrs o w a n
-  | loadPtr o mp a n =>
-    simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeLoad_loadPtr o mp a n
-  | storePtr o mp a n =>
-    simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeStore_storePtr o mp a n
-  | loadFloat o e m a n =>
-    simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeLoad_loadFloat o e m a n
-  | storeFloat o e m a n =>
-    simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using
-      decodeStore_storeFloat o e m a n
+  | load o w a n => exact decodeLoad_loadAttrs o w a n
+  | store o w a n => exact decodeStore_loadAttrs o w a n
+  | loadPtr o mp a n => exact decodeLoad_loadPtr o mp a n
+  | storePtr o mp a n => exact decodeStore_storePtr o mp a n
+  | loadFloat o e m a n => exact decodeLoad_loadFloat o e m a n
+  | storeFloat o e m a n => exact decodeStore_storeFloat o e m a n
+  | volatileLoad o t a n => exact decodeLoad_volatileAttrs o t a n
+  | volatileStore o t a n => exact decodeStore_volatileAttrs o t a n
   | memCopy k o w n =>
     cases k <;> simpa [Op.name, CopyKind.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using
       decodeMemCopy_loadAttrs _ o w n
@@ -448,6 +443,7 @@ theorem Op.attrs_writable (o : Op) : Attr.AllWritable o.attrs := by
   | alloca k t c a => exact allocaAttrs_writable k t c a
   | load o _ a | store o _ a | loadPtr o _ a | storePtr o _ a | loadFloat o _ _ a
   | storeFloat o _ _ a => exact loadAttrs_writable o a
+  | volatileLoad o _ a | volatileStore o _ a => exact volatileAttrs_writable o a
   | memCopy _ o | memSet o => exact loadAttrs_writable o none
   | _ => trivial
 
@@ -457,7 +453,7 @@ namespace Koan
 
 /-! # The laws -/
 
-/-- The core dialect's text meets the eight laws, for all 54 core ops and
+/-- The core dialect's text meets the eight laws, for every core op and
 every core type. -/
 theorem Core.lawfulDialectText : LawfulDialectText CoreDialect where
   decodeOp_encode := Core.Op.decode_encode

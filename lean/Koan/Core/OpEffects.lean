@@ -12,8 +12,7 @@ stack allocation `alloca` allocates in the memory of its result, `load`
 reads the memory of its pointer, `store` writes it, a copy or a move,
 `memCopy`, reads and writes it, a fill, `memSet`, writes it, and
 `ptrExpose` and `ptrFromInt` read it and allocate in it. No core
-op frees
-memory, or adds an event to the trace: M0's runs have no trace. A frame
+op frees memory. A volatile load or store adds an event to the trace. A frame
 frees its call's stack allocations when the call returns.
 
 * Pure: `const`, a float's included, `and`, `or`, `xor`, `icmp`,
@@ -115,6 +114,9 @@ def Op.effects : Op → Effects Mem
   | .br | .ret _ => { control := true }
   | .condBr | .unreachable => { mayUB := true, control := true }
   | .alloca _ _ _ _ n => { allocates := .these [n] }
+  | .volatileLoad _ _ _ n =>
+    { reads := .these [n], mayUB := true, mayPoison := true, observable := true }
+  | .volatileStore _ _ _ n => { writes := .these [n], mayUB := true, observable := true }
   | .load _ _ _ n | .loadPtr _ _ _ n | .loadFloat _ _ _ _ n =>
     { reads := .these [n], mayUB := true, mayPoison := true }
   | .store _ _ _ n | .storePtr _ _ _ n | .storeFloat _ _ _ _ n | .memSet _ _ _ n =>

@@ -43,7 +43,7 @@ the widths validation accepts, they put zeros above its bits, put copies of its 
 its low $`N` bits.
 :::
 
-:::readable Koan.Core.zext_propagatesPoison Koan.Core.zext_returnsOnDefined Koan.Core.zext_total Koan.Core.zext_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.zextValue) (pin := Koan.Core.Op.Valid) (fingerprint := "7594402274340095356")
+:::readable Koan.Core.zext_propagatesPoison Koan.Core.zext_returnsOnDefined Koan.Core.zext_total Koan.Core.zext_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.zextValue) (pin := Koan.Core.Op.Valid) (fingerprint := "6764782425960115710")
 *Theorem: $`\mathsf{zext}` is lawful.* For all widths $`m` and $`n`,
 under koan's execution rules, $`\mathsf{zext}_{m \to n}`, from $`\mathsf{i}m`
 to $`\mathsf{i}n`, meets every obligation of an op that
@@ -60,14 +60,14 @@ The theorems hold at every pair of widths, even where $`n \le m`, which
 validation rejects for $`\mathsf{zext}`: they need nothing of the widths.
 :::
 
-:::readable Koan.Core.sext_propagatesPoison Koan.Core.sext_returnsOnDefined Koan.Core.sext_total Koan.Core.sext_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.sextValue) (fingerprint := "6468489981357610983")
+:::readable Koan.Core.sext_propagatesPoison Koan.Core.sext_returnsOnDefined Koan.Core.sext_total Koan.Core.sext_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.sextValue) (fingerprint := "1816675445426690008")
 *Theorem: $`\mathsf{sext}` is lawful.* For all widths $`m` and $`n`,
 under koan's execution rules, $`\mathsf{sext}_{m \to n}`, from $`\mathsf{i}m`
 to $`\mathsf{i}n`, propagates poison, returns a result on defined operands,
 and is total and monotone, for the reasons that $`\mathsf{zext}` is.
 :::
 
-:::readable Koan.Core.trunc_propagatesPoison Koan.Core.trunc_returnsOnDefined Koan.Core.trunc_total Koan.Core.trunc_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.truncValue) (fingerprint := "5611882204945146563")
+:::readable Koan.Core.trunc_propagatesPoison Koan.Core.trunc_returnsOnDefined Koan.Core.trunc_total Koan.Core.trunc_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.truncValue) (fingerprint := "2078430403972403796")
 *Theorem: $`\mathsf{trunc}` is lawful.* For all widths $`m` and $`n`,
 under koan's execution rules, $`\mathsf{trunc}_{m \to n}`, from $`\mathsf{i}m`
 to $`\mathsf{i}n`, propagates poison, returns a result on defined operands,

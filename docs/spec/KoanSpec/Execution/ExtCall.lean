@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The external-call rule: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17284407236470179756")
+:::moduleDocs (fingerprint := "1314781328165959380")
 :::
 
 :::readable Koan.DialectExtCall (fingerprint := "18042849512650875328")
@@ -34,14 +34,14 @@ in $`m`. It is what the traced layer takes of a dialect, since there the
 dialect gives the rule, and the world answers the call.
 :::
 
-:::readable Koan.extCallUB Koan.extCall_setM (pin := Koan.instDialectExtCallSetM) (pin := Koan.MonadUB) (fingerprint := "8064972683378513009")
+:::readable Koan.extCallUB Koan.volatileAccessUB Koan.IsWorldStandIn Koan.extCall_setM (pin := Koan.instDialectExtCallSetM) (pin := Koan.MonadUB) (fingerprint := "14065895835487996997")
 *Definition: the stand-in of the layers with no world.* In the set monad,
 an external call is UB, with the reason "an external call has no meaning
 without a world":
 $$`\mathrm{ext}(g, \mathit{args}, \mathit{rs}) = \mathrm{ub}.`
 
 *Theorem.* So the set monad's runs of a call to a declaration end in UB,
-whatever the symbol, the arguments and the result types.
+whatever the symbol, the arguments and the result types. Both world-free layers give a volatile access its own reason, “a volatile access has no meaning without a world”. The silent-path correspondence excludes both stand-in reasons.
 :::
 
 :::readable Koan.Extern.accepts (pin := Koan.Extern) (fingerprint := "1908911229290893735")

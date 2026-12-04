@@ -89,6 +89,7 @@ import KoanTest.ScriptedCalls
 import KoanTest.ScriptedOperation
 import KoanTest.ObserveEnd
 import KoanTest.CoreTrace
+import KoanTest.ScriptedVolatile
 import KoanTest.CoreEvent
 import KoanTest.VolatileRule
 import KoanTest.CoreExtCallRule

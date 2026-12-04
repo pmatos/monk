@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18301326502190734826")
 :::
 
-:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "5301099694440226005")
+:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "6369329570123041079")
 *Theorems: the core ops, split by memory.* A property holds of every core
 op when it holds of each op that touches no memory and reads no item of
 the run, of every $`\mathsf{alloca}`, of every $`\mathsf{load}` and every

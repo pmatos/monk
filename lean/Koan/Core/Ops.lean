@@ -216,55 +216,24 @@ Stack allocation (#231; the human's ruling of 2026-11-14 on #378):
   is a power of two no larger than `MemLayout.limit`, and a valid type
   `t`; the count has no bound (ADR-2026-11-14-0915).
 
-Loads (#231):
+Scalar memory accesses (#231, #264, #50):
 
-* `load o w a n`: loads an `iW`, `W = w`, through a pointer of `ptr<N>`,
-  `N = n`, with the ordering `o`, as an access aligned to `a` units, or to
-  the natural alignment of `iW` in the memory `N` when `a` is `none`. It
-  reads the units that `iW` takes in that memory and decodes them: units
-  that are not the encoding of an integer, as a poison unit or a pointer's
-  fragment, give poison. A poison pointer is immediate UB, since some
-  pointer in its place faults, and so is an access that faults: out of
-  bounds, to a freed allocation, through a pointer without provenance, or
-  misaligned. It reads its memory, may be UB and may give poison. M1's
-  validation accepts only the ordering `nonatomic`, and an alignment that
-  is a power of two no larger than `MemLayout.limit`.
+* `load o w a n` loads an integer of width `w` through a pointer of
+  memory `n`. The two other ordinary loads, `loadPtr` and `loadFloat`,
+  read pointer fragments or a float's bit pattern. An ordinary load
+  returns poison for units that cannot encode the requested type.
+* `store`, `storePtr` and `storeFloat` write the corresponding representation
+  and return no values. A poison value writes poison units.
+* `volatileLoad o t a n` and `volatileStore o t a n` have the same
+  signatures at scalar type `t`. Both check the access before emitting
+  their event. The load receives its value from the world. The store
+  writes its value and exposes the pointers in that value to the world.
 
-Stores (#231):
-
-* `store o w a n`: stores a value of `iW`, `W = w`, through a pointer of
-  `ptr<N>`, `N = n`, with the ordering `o`, as an access aligned as a
-  `load`'s is, and gives no result. It writes the encoding of the value in
-  the units that `iW` takes in the memory `N`: zero padding past `W` bits,
-  and poison units for a poison value. A poison pointer is immediate UB,
-  as for `load`, and so is an access that faults. It writes its memory and
-  may be UB. Validation accepts what it accepts of a `load`.
-
-Loads and stores of pointers (#231; the human's ruling of 2026-11-14 on
-#382):
-
-* `loadPtr o m a n`: loads a `ptr<M>`, `M = m`, through a pointer of
-  `ptr<N>`, `N = n`, as `load` loads an integer: the units that a pointer
-  of memory `M` takes in memory `N`, decoded as a pointer. Only the
-  fragments of one pointer of memory `M`, in order, give that pointer;
-  any other units give poison. Its effects are `load`'s.
-* `storePtr o m a n`: stores a `ptr<M>` through a pointer of `ptr<N>`, as
-  `store` stores an integer: the pointer's fragments, or poison units for
-  poison. Its effects are `store`'s.
-
-With no alignment, either access is aligned to the default alignment of
-`ptr<M>` in memory `N`, as an `alloca` of `ptr<M>` is.
-
-Loads and stores of floats (#264):
-
-* `loadFloat o e m a n`: loads a `float<e,m>` through a pointer of
-  `ptr<N>`, as `load` loads an integer of its `1 + e + m` bits: the same
-  units, the same default alignment, and the same decoding, so the bits
-  that the units hold are the float's IEEE bit pattern, a NaN's payload
-  and sign included. Its effects are `load`'s.
-* `storeFloat o e m a n`: stores a `float<e,m>` through a pointer of
-  `ptr<N>`, as `store` stores an integer of its `1 + e + m` bits: its bit
-  pattern, or poison units for poison. Its effects are `store`'s.
+These operations take their explicit alignment in units, or use the
+accessed type's default alignment. M1 validates the ordering `nonatomic`
+and an explicit power-of-two alignment bounded by `MemLayout.limit`.
+The integer load and store rules, pointer access rules and float access
+rules give the unit encodings, memory layout and access faults in detail.
 
 Copies and moves of units (#234; ADR-2026-11-09-1551 and the human's
 rulings of 2026-11-18 on #234):
@@ -400,6 +369,8 @@ inductive Op where
   | storePtr (o : Memory.Ordering) (m : Nat) (a : Option Nat) (n : Nat)
   | loadFloat (o : Memory.Ordering) (e m : Nat) (a : Option Nat) (n : Nat)
   | storeFloat (o : Memory.Ordering) (e m : Nat) (a : Option Nat) (n : Nat)
+  | volatileLoad (o : Memory.Ordering) (t : Ty) (a : Option Nat) (n : Nat)
+  | volatileStore (o : Memory.Ordering) (t : Ty) (a : Option Nat) (n : Nat)
   | memCopy (k : CopyKind) (o : Memory.Ordering) (w n : Nat)
   | memSet (o : Memory.Ordering) (v w n : Nat)
   | ptrExpose (n w : Nat)

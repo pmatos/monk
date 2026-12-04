@@ -19,6 +19,9 @@ The type of the value is its operand's, so the op writes none of its own.
 Every ordering decodes, and M1's validation accepts only `nonatomic`, as
 for `load`. An op with an integer, pointer or float operand, then a pointer
 operand of any memory, and no result decodes; any other shape does not.
+A volatile scalar access writes one `volatile` immediately after the
+ordering and before any explicit alignment. This marker adds no operand
+or result. Duplicate markers and a marker after the alignment fail to decode.
 -/
 
 namespace Koan.Core
@@ -28,9 +31,12 @@ open Memory
 /-- Reads `store`: an integer, pointer or float operand, then a pointer
 operand, no result, its ordering and an alignment. -/
 def decodeStore (as : List Attr) : List Ty → List Ty → Option Op
-  | [.int w, .ptr n], [] => (decodeAccess as).map fun (o, a) => .store o w a n
-  | [.ptr mp, .ptr n], [] => (decodeAccess as).map fun (o, a) => .storePtr o mp a n
-  | [.float e m, .ptr n], [] => (decodeAccess as).map fun (o, a) => .storeFloat o e m a n
+  | [.int w, .ptr n], [] =>
+    decodeScalarAccess as (fun o a => .store o w a n) (fun o a => .volatileStore o (.int w) a n)
+  | [.ptr mp, .ptr n], [] =>
+    decodeScalarAccess as (fun o a => .storePtr o mp a n) (fun o a => .volatileStore o (.ptr mp) a n)
+  | [.float e m, .ptr n], [] =>
+    decodeScalarAccess as (fun o a => .storeFloat o e m a n) (fun o a => .volatileStore o (.float e m) a n)
   | _, _ => none
 
 -- The spellings of the examples above.

@@ -14,15 +14,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a core callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6098403267806994619")
+:::moduleDocs (fingerprint := "9311565372137425105")
 :::
 
-:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "10208490474182369047")
-*Theorems: a core op declares a memory effect exactly when it touches
-memory, and a core function with no allocation, load, store, copy, move,
+:::readable Koan.Core.Op.effects_touchesNoMemory Koan.Core.Op.touchesMemory_false Koan.Core.reachesNoMemory Koan.Core.reachesNoMemory_of_all (pin := Koan.Core.Op.effects) (fingerprint := "5307252985670684699")
+*Theorems: an ordinary core op declares a memory effect exactly when its
+world-free rule touches memory. A volatile access declares its memory effect
+and observable event. A core function with no allocation, load, store, copy, move,
 fill or turn of a pointer into an integer or back in reach reaches no
 memory.* The {ref "The-koan-specification--Execution--Effect-sets"}[effects]
-of every core op that touches no memory, every one but
+of every ordinary core op that touches no memory, every one but
 $`\mathsf{alloca}`, the loads and stores, the copies and moves, the
 fills, $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}`, read,
 write and allocate in no memory, and an op that declares no memory effect touches no memory,
@@ -35,8 +36,8 @@ $`\mathsf{ptr\_from\_int}_N` that they read it. So in a core symbol table, the
 function named $`s`
 {ref "The-koan-specification--Memory--Touching-no-memory"}[reaches no memory]
 when no function that the walk from $`s` reaches, $`s`'s own included, has
-an op that touches memory; and so it does when no function of the table
-has one.
+an op that touches world-free memory or a volatile access. The same holds
+when the entire table excludes both kinds of operation.
 :::
 
 :::readable Koan.Core.opsIgnoreMemory (pin := Koan.Core.Op.liftsSetM) (fingerprint := "12439439383410048501")

@@ -1,3 +1,4 @@
+import Koan.Execution.ExtCall
 import Koan.Core.Arith
 import Koan.Core.Wrap
 import Koan.Core.Freeze
@@ -101,7 +102,12 @@ namespace Koan.Core
 
 variable {m : Type → Type} [Monad m]
 
-/-- The core ops that touch memory: `alloca`, which allocates, `load`,
+/-- A volatile scalar access needs a world to execute its memory effect. -/
+def Op.isVolatile : Op → Bool
+  | .volatileLoad .. | .volatileStore .. => true
+  | _ => false
+
+/-- The core ops that touch memory in the world-free memory interpreter: `alloca`, which allocates, `load`,
 `loadPtr` and `loadFloat`, which read, `store`, `storePtr` and
 `storeFloat`, which write, `memCopy`, which reads and writes,
 `memSet`, which writes, and `ptrExpose` and `ptrFromInt`, which read the
@@ -208,6 +214,8 @@ def Op.denote? [MonadChoice m] [MonadUB m] : (op : Op) →
     | .cons a .nil => pure (.cons (floatToInt e m true a) .nil)
   | .fptoui e m _ => some fun
     | .cons a .nil => pure (.cons (floatToInt e m false a) .nil)
+  | .volatileLoad .. => some fun _ => MonadUB.ub volatileAccessUB
+  | .volatileStore .. => some fun _ => MonadUB.ub volatileAccessUB
   | _ => none
 
 /-- The rule of each core terminator, in any monad with the UB effect;

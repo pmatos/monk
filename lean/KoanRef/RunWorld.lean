@@ -20,6 +20,12 @@ def machineWorldEnd [Gpu.WorkItem] {W : Type} (mod : Module CoreGpu) (total : Na
     (r : Machine.ScriptFinish CoreGpu Gpu.ScriptActs Nat W (unitsOf mod.layout.entry)) :=
   Gpu.worldEndParts mod total r.2.remaining r.2.revActs r.2.escaped r.1
 
+/-- The selected volatile operation shares the declaration's scripted state
+and resumes the current machine frame with its actual result. -/
+def worldOperations [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : Module CoreGpu) :
+    Machine.OpHandler CoreGpu Gpu.ScriptActs Nat W (unitsOf mod.layout.entry) :=
+  ⟨Gpu.opVolatile, Gpu.consumeVolatile mod.layout.entry Gpu.memName read⟩
+
 /-- The CLI's scripted world tree using the existing state-and-choice machine. -/
 def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : Module CoreGpu)
     (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List W) :=
@@ -27,20 +33,28 @@ def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : 
   let initial : Machine.ScriptState Gpu.ScriptActs Nat W (unitsOf mod.layout.entry) :=
     ⟨TraceState.init (gpuStart mod), script, []⟩
   machineWorldEnd mod script.length <$> Machine.scriptEntry (ε := Core.Op) mod
-    (Gpu.consumeCall mod.layout.entry Gpu.memName read) f args fuel initial
+    (Gpu.consumeCall mod.layout.entry Gpu.memName read) f args fuel initial (worldOperations read mod)
 
 @[csimp] theorem worldTree_eq : @Gpu.worldTree = @machineWorldTree := by
   funext item W read mod f args fuel script
   letI := Gpu.memTreeDenote mod.layout.entry Gpu.memName mod.runItems
-  letI := Gpu.scriptDenote (W := W) mod.layout.entry Gpu.memName mod.runItems
+  letI := Gpu.scriptDenote mod.layout.entry Gpu.memName mod.runItems read
   letI : DialectExtCall CoreGpu (Gpu.Scripted (W := W) (unitsOf mod.layout.entry)) :=
     ⟨Gpu.scriptCall mod.layout.entry Gpu.memName read⟩
   let initial : Machine.ScriptState Gpu.ScriptActs Nat W (unitsOf mod.layout.entry) :=
     ⟨TraceState.init (gpuStart mod), script, []⟩
   have quiet : Machine.QuietRules (d := CoreGpu) (A := Gpu.ScriptActs) (N := Nat)
-      (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) :=
-    ⟨fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have eq := Machine.scriptEntry_eq .none (fun _ h => nomatch h) quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
+      (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) Gpu.opVolatile :=
+    ⟨fun o h _ => by
+      change dite (Gpu.opVolatile o = true) _ _ = _
+      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl⟩
+  have eq := Machine.scriptEntry_eq (worldOperations read mod)
+    (fun o h _ s => by
+      change Gpu.opVolatile o = true at h
+      change (dite (Gpu.opVolatile o = true) _ _ :
+        Gpu.Scripted (W := W) (unitsOf mod.layout.entry) (HVector toType (returnTypes o))).run s = _
+      rw [dite_eq_left h]
+      rfl) quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
     (fun _ _ _ _ => rfl) f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = machineWorldEnd mod script.length <$> _
   rw [eq, Functor.map_map]
@@ -59,7 +73,7 @@ theorem worldTree_tracksUB [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W)
   rw [ChoiceTree.toSet_bind]
   rintro (⟨_, _, h⟩ | ⟨r, hr, h⟩)
   · cases h
-  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r .none hr
+  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r (worldOperations read mod) hr
 
 
 /-- Values at the world boundary retain their types, including the width

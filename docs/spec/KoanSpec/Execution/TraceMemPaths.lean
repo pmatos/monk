@@ -5,16 +5,16 @@ import KoanSpecSite.ReadableElab
 open Verso.Genre Manual
 open KoanSpecSite
 
-#doc (Manual) "Memory paths before the first external call" =>
+#doc (Manual) "Memory paths before the first world interaction" =>
 
-:::moduleDocs (fingerprint := "6729081742808794041")
+:::moduleDocs (fingerprint := "3753653342850359411")
 :::
 
-:::readable Koan.MemoryTrace.MemoryMonad Koan.MemoryTrace.TracedMonad Koan.MemoryTrace.FollowsMem Koan.MemoryTrace.FollowsMem.liftMem (fingerprint := "10126571107121850445")
+:::readable Koan.MemoryTrace.MemoryMonad Koan.MemoryTrace.TracedMonad Koan.MemoryTrace.FollowsMem Koan.MemoryTrace.FollowsMem.liftMem (fingerprint := "580881580157278477")
 *Path correspondence.* From the same memories, a traced computation
 reproduces each value and final memory with an empty trace and the same
-escaped list. It also reproduces each UB reason except the external-call
-stand-in. Lifting a memory computation establishes this correspondence.
+escaped list. It also reproduces each UB reason except the external-call and volatile-access
+stand-ins. Lifting a memory computation establishes this correspondence.
 :::
 
 :::readable Koan.MemoryTrace.FollowsMem.pureVal Koan.MemoryTrace.FollowsMem.bind Koan.MemoryTrace.FollowsMem.ExceptPath Koan.MemoryTrace.FollowsMem.pureExcept Koan.MemoryTrace.FollowsMem.check Koan.MemoryTrace.FollowsMem.liftExceptT Koan.MemoryTrace.FollowsMem.bindExcept Koan.MemoryTrace.FollowsMem.frame (fingerprint := "17036213905728037319")
@@ -25,18 +25,18 @@ starts in the memory the first leaves. An ordinary UB propagates with its
 original reason.
 :::
 
-:::readable Koan.MemoryTrace.FollowsMem.external Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "10996039616716733283")
-*Induction on fuel.* A memory call to a declaration ends only in the
+:::readable Koan.MemoryTrace.FollowsMem.external Koan.MemoryTrace.FollowsMem.standIn Koan.OpFollowsMem Koan.OpLiftsMem.follows Koan.Func.runOps_followsMem Koan.Func.run_followsMem (fingerprint := "8844890500719645713")
+*Induction on fuel.* An operation with a world-free stand-in places no silent-path requirement on its actual interaction. A memory call to a declaration ends only in the
 stand-in UB. Every path covered by the correspondence therefore goes
 through ordinary ops or calls to defined functions. Induction follows its
 choices through blocks and recursive calls, using the same budget in
 both interpreters.
 :::
 
-:::readable Koan.Func.traceObservable_of_internalMemEnd (pin := Koan.OpLiftsMem) (pin := Koan.extCallUB) (fingerprint := "14609843835025182305")
+:::readable Koan.Func.traceObservable_of_internalMemEnd (pin := Koan.OpFollowsMem) (pin := Koan.IsWorldStandIn) (fingerprint := "16416251016228961166")
 *Theorem.* Suppose each ordinary op has the same rule with memory and in
 the traced interpreter. Take a memory path that returns, or hits UB for a
-reason other than the external-call stand-in. The traced interpreter makes
+reason other than either world-free stand-in. The traced interpreter makes
 the same choices along this path, including calls to local functions and
 the entry and exit of their frames. It shows an empty trace and reaches
 the same end. Other paths may call declarations and interact with a world.

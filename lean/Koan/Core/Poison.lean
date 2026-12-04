@@ -6,7 +6,7 @@ import Koan.Core.OpEffects
 /-!
 # The poison classes of the core ops
 
-Every one of the 54 core ops has a class (ADR-2026-10-29-2006).
+Every core op has a class (ADR-2026-10-29-2006).
 
 Forty-six ops propagate poison: `const`, the float constant `fconst`,
 `poison`, `add`, `sub`, `mul`, `sdiv`, `udiv`, `srem`, `urem`, `and`, `or`,
@@ -93,6 +93,10 @@ given after the interpreter, and these theorems take it as a parameter.
 Their totality and their results on defined operands follow from their
 rules, with the obligations of `add` and `ret`, in the sections after the
 interpreter.
+Volatile `load` and `store` also state their own poison rule. The world-free
+semantics stops on either operation at its distinct stand-in UB. With a world a
+poison destination faults before any event; a valid store can hand poison to
+the world, and a valid load can receive poison from it.
 -/
 
 namespace Koan.Core
@@ -108,7 +112,7 @@ def Op.poisonClass : Op → PoisonClass
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. | .fptosi .. | .fptoui .. | .alloca .. | .load .. | .store ..
   | .loadPtr .. | .storePtr .. | .loadFloat .. | .storeFloat .. | .memCopy .. | .memSet ..
   | .ptrFromInt .. => .propagates
-  | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. => .exception
+  | .volatileLoad .. | .volatileStore .. | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. => .exception
 
 /-- A core value is poison when it is the poison of its type: `iN`, a
 float type or a pointer type. -/
@@ -130,7 +134,7 @@ instance : TyPoison Core.Ty := ⟨Core.Ty.IsPoison⟩
 
 -- The exceptions among one instance of every core op.
 #guard (Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name ==
-  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "ptr_expose", "ptr_expose",
+  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "load", "store", "load", "ptr_expose", "ptr_expose",
   "ptr_expose"]
 
 /-- A poison core value is refined by every value of its type. -/

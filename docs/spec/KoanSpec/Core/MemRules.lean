@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's rules with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3039061074553344859")
+:::moduleDocs (fingerprint := "12664790940808045489")
 :::
 
 :::readable Koan.Core.freezeValue_map Koan.Core.ruleOfEv_map Koan.Core.exitOfEv_map (pin := Koan.MonadMorphism.KeepsChoiceUB) (pin := Koan.Core.freezeValue) (pin := Koan.Core.ruleOfEv) (pin := Koan.Core.exitOfEv) (fingerprint := "12522629805489152571")
@@ -53,7 +53,7 @@ keeps UB; and an op with no rule, as $`\mathsf{call}`, maps by the
 hypothesis on $`z_m` and $`z_n`.
 :::
 
-:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "18254684812681202468")
+:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "14648712342690124206")
 *Definition: the core's rules with memory.* Let $`m` be a monad with
 choice, UB and the
 {ref "The-koan-specification--Memory--The-memory-effect"}[memory effect] on
@@ -97,7 +97,7 @@ of $`\mathsf{funcaddr}~f` its
 {ref "The-koan-specification--Memory--Function-address-rules"}[result] where
 $`L.\mathrm{func}(f)` places the function $`f`, given at once: none
 touches memory, but each reads an item, so none has a rule without
-memory. Every other op
+memory. Volatile loads and stores stop at the world-free volatile-access UB before consulting memory. Every other op
 touches no memory and reads no item, so its
 rule with memory, as an op that is not a terminator and as a terminator,
 is its
@@ -117,7 +117,7 @@ stores, exposing and turning integers back into pointers maps the core's semanti
 $`L` to its semantics with memory in $`n`, op by op, when it maps what an
 op with no rule does. $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}` and $`\mathsf{funcaddr}`
 map because their rules give their results at once, and $`\varphi(\mathsf{pure}~r) = \mathsf{pure}~r`.
-Every other op but $`\mathsf{alloca}`, the loads, the stores, the
+Volatile loads and stores stop at the world-free volatile-access UB before consulting memory. Every other op but $`\mathsf{alloca}`, the loads, the stores, the
 copies and moves, the fills, $`\mathsf{ptr\_expose}` and
 $`\mathsf{ptr\_from\_int}` follows from the theorem above; $`\mathsf{alloca}` maps because
 $`\varphi` maps its allocation to the same allocation in $`n`, and

@@ -1,11 +1,13 @@
 import Koan.Gpu.TraceExtCall
+import Koan.Sum.TraceOperation
 
 /-!
 # Guarded refinement over CoreGpu traces
 
 At each work-item, ordinary GPU and core operations lift their memory rules.
-Declaration calls use the core rule and compare ordered lists of escaped
-allocations. The guard follows a matching source path through direct calls,
+The sum injects each volatile request from the core. Declaration calls compare
+ordered lists of escaped allocations, and volatile stores compare the grants
+from their stored values. The guard follows a matching source path through direct calls,
 recursion, and replacement in a nested table.
 -/
 
@@ -29,30 +31,126 @@ variable {M : Module CoreGpu} {t : SymbolTable CoreGpu} {f : Func CoreGpu} {N : 
   [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems)
   (μ : Nat → N)
 
-/-- Each op of the sum runs, in its traced semantics, by its rule with memory,
-lifted onto the memories of the traced state, wherever a run names the
-sum's memories: each core op does in the core, and each op of `gpu` in
-`gpu`. -/
-theorem opLiftsMem : ∀ op, OpLiftsMem (d := CoreGpu) lay ρ L op :=
-  Dialect.sum.opLiftsMem lay ρ L (fun o => Core.opLiftsMem lay _ L o)
-    (OpLiftsMem.ofMem (d := GpuDialect) lay ρ L)
+/-- Only the core side has volatile accesses. -/
+def opVolatile : CoreGpu.Op → Bool
+  | .inl op => op.isVolatile
+  | .inr _ => false
 
-/-- Ordinary ops inherit monotonicity from memory. At a declaration the
-guard supplies equal escaped lists for the call being compared. -/
+/-- A store compares grants from the stored value. A declaration compares
+grants from all its arguments. -/
+def traceAgree : TraceAgree CoreGpu (TraceState N (unitsOf lay)) where
+  external := ExtAgree.escaped (fun n => ρ (.inl n))
+  operation
+    | .inl op => fun xs s ys t => op.volatileAgree (fun n => ρ (.inl n))
+        (xs.map coreVal) s (ys.map coreVal) t
+    | .inr _ => ExtAgree.always
+
+omit [WorkItem] in
+theorem coreVal_ofSum : ∀ {ts : List Core.Ty}
+    (xs : HVector (toType (Ty := CoreGpu.Ty)) (ts.map .inl)),
+    xs.toDVals.map coreVal = (HVector.ofSum (base := CoreDialect) (e := GpuExt) xs).toDVals
+  | [], .nil => rfl
+  | _ :: _, .cons _ xs => congrArg (_ :: ·) (coreVal_ofSum xs)
+
+/-- Each ordinary operation of the sum runs by its lifted memory rule. -/
+theorem opLiftsMem (op : CoreGpu.Op) (h : opVolatile op = false) : OpLiftsMem lay ρ L op := by
+  cases op with
+  | inl o => exact Dialect.sum.opLiftsMem_inl lay ρ L (Core.opLiftsMem lay _ L o h)
+  | inr o => exact Dialect.sum.opLiftsMem_inr lay ρ L (OpLiftsMem.ofMem (d := GpuDialect) lay ρ L o)
+
+/-- World interactions occur in the value-producing rule. Exit and callee
+selection retain their memory rules for every operation. -/
+theorem opExitPickLift (op : CoreGpu.Op) (args : HVector toType (sig op)) :
+    letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+    letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+    TraceM.liftMem (Mem := N) (unit := unitsOf lay) (A := DialectTrace.Acts CoreGpu) (DialectDenote.exit op args) =
+      DialectDenote.exit op args ∧ ∀ ok,
+      TraceM.liftMem (Mem := N) (unit := unitsOf lay) (A := DialectTrace.Acts CoreGpu) (DialectDenote.pick op ok args) =
+        DialectDenote.pick op ok args := by
+  cases op with
+  | inr _ => exact (opLiftsMem lay ρ L _ rfl args).2
+  | inl o =>
+    exact ⟨(TraceM.mapActs_liftMem _ _).symm, fun _ => (TraceM.mapActs_liftMem _ _).symm⟩
+
+/-- Every ordinary result or genuine fault of the world-free sum has its
+silent path in the traced sum. -/
+theorem opFollowsMem (op : CoreGpu.Op) : OpFollowsMem lay ρ L op := by
+  cases op with
+  | inr o => exact (opLiftsMem lay ρ L (.inr o) rfl).follows lay ρ L
+  | inl o =>
+    intro args
+    have h := Core.opFollowsMem lay (fun n => ρ (.inl n)) L o (HVector.ofSum args)
+    exact ⟨(h.1.mapResult HVector.toSum).mapActs _, h.2.1.mapActs _,
+      fun ok => (h.2.2 ok).mapActs _⟩
+
+omit [WorkItem] in
+theorem nonterminator_of_volatile (op : CoreGpu.Op) (h : opVolatile op = true) :
+    isTerminator op = false := by
+  cases op with
+  | inr => cases h
+  | inl o => cases o <;> first | rfl | cases h
+
+/-- Refinement of a volatile core operation carries over to the sum under
+the same grant agreement, with injected values and acts. -/
+theorem traceOpMonotone (op : CoreGpu.Op) (hc : isTerminator op = true ∨ callee? op = none) :
+    letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+    OpTraceMonotone (B := DialectTrace.Acts CoreGpu) (σ := TraceState N (unitsOf lay))
+      op ((traceAgree lay ρ).operation op) := by
+  cases quiet : opVolatile op
+  · have hm := OpTraceMonotone.ofLift lay ρ L (opLiftsMem lay ρ L op quiet) (memMonotone_all op hc lay ρ L)
+    intro xs ys h
+    exact ⟨fun ht s t hs _ => (hm xs ys h).1 ht s t hs trivial, (hm xs ys h).2⟩
+  · have hn := nonterminator_of_volatile op quiet
+    cases op with
+    | inr => cases quiet
+    | inl o =>
+      letI := DialectTrace.traceAt (d := CoreDialect) lay (fun n => ρ (.inl n)) L
+      intro xs ys h
+      refine ⟨?_, fun ht => absurd ht (by simp [hn])⟩
+      intro ht s t hs hg e' he'
+      have hm := (Core.traceOpMonotone lay (fun n => ρ (.inl n)) L o hc
+        (HVector.ofSum xs) (HVector.ofSum ys) ((Dialect.sum.forall₂_refines_ofSum xs ys).2 h)).1 ht s t hs
+      change o.volatileAgree _ (xs.toDVals.map coreVal) s (ys.toDVals.map coreVal) t at hg
+      rw [coreVal_ofSum, coreVal_ofSum] at hg
+      obtain ⟨z', hz', rfl⟩ := (TraceM.inject_iff HVector.toSum Act.inl _ _ _).1 he'
+      obtain ⟨z, hz, hr⟩ := hm hg z' hz'
+      letI : HRefinement (DialectTrace.Acts CoreGpu) (DialectTrace.Acts CoreGpu) := inferInstance
+      have injectAct : ∀ {a b : DialectTrace.Acts CoreDialect}, a ⊑ b →
+          (Act.inl a : DialectTrace.Acts CoreGpu) ⊑ (Act.inl b : DialectTrace.Acts CoreGpu) :=
+        fun h => ⟨.inl h.1, congrArg Sum.inl h.2⟩
+      refine ⟨_, (TraceM.inject_iff HVector.toSum Act.inl _ _ _).2 ⟨_, hz, rfl⟩,
+        hr.inject (A := DialectTrace.Acts CoreDialect) (B := DialectTrace.Acts CoreGpu)
+          HVector.toSum Act.inl (fun ha => ?_) injectAct⟩
+      rw [← Dialect.sum.forall₂_refines_ofSum, HVector.ofSum_toSum, HVector.ofSum_toSum]
+      exact ha
+
+/-- Each operation of the sum is monotone under its own input guard. -/
 theorem traceOpsMonotone (g : Func CoreGpu) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
-    g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))
-      (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) :=
-  Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
-    (extCall_monotone lay ρ L) (memOpsMonotone lay ρ L g)
+    g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
+  fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ => extCall_monotone lay ρ L g _ _,
+    fun _ hc => absurd hc (callee_ne_picked o.op)⟩
 
-/-- At fixed world answers every op, including a declaration call, has
-finitely many outcomes. -/
+/-- At fixed world answers every operation has finitely many outcomes. -/
 theorem opsTraceFinite :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     OpsTraceFinite CoreGpu (DialectTrace.Event CoreGpu) (DialectTrace.Answer CoreGpu)
-      (TraceState N (unitsOf lay)) :=
-  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (extCall_finite lay ρ L) (opsFinite lay ρ L)
+      (TraceState N (unitsOf lay)) := by
+  letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+  letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
+  have hm := opsFinite lay ρ L
+  refine ⟨fun op hc args => ?_, extCall_finite lay ρ L, fun op h => absurd h (callee_ne_picked op)⟩
+  cases quiet : opVolatile op
+  · rw [← (opLiftsMem lay ρ L op quiet args).1, ← (opLiftsMem lay ρ L op quiet args).2.1]
+    exact ⟨fun ht => FinitelyMany.liftMem ((hm.1 op hc args).1 ht),
+      fun ht => FinitelyMany.liftMem ((hm.1 op hc args).2 ht)⟩
+  · have hn := nonterminator_of_volatile op quiet
+    cases op with
+    | inr => cases quiet
+    | inl o =>
+      exact ⟨fun ht => TraceFinitelyMany.injectLeft HVector.toSum
+        (((Core.opsTraceFinite lay (fun n => ρ (.inl n)) L).1 o hc (HVector.ofSum args)).1 ht),
+        fun ht => absurd ht (by simp [hn])⟩
 
 /-- Refined arguments give refining observable runs when the entry guard
 can keep the two calls' escaped lists equal at each declaration. -/
@@ -60,7 +158,7 @@ theorem trace_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) M M
+      f.GuardedEntry (DialectTrace.Acts CoreGpu) (traceAgree lay ρ) M M
         a.toDVals s a'.toDVals s) :
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
@@ -74,7 +172,7 @@ theorem trace_args_isRefinedBy_world (M : Module CoreGpu) (f : Func CoreGpu)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) M M
+      f.GuardedEntry (DialectTrace.Acts CoreGpu) (traceAgree lay ρ) M M
         a.toDVals s a'.toDVals s) :
     ∀ w t, (traceObservable (f.observedRuns lay ρ L μ M a')).atWorld w t →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t :=
@@ -90,10 +188,10 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.table
     (entries : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t)
+        f.GuardedEntry (DialectTrace.Acts CoreGpu) (traceAgree lay ρ) (M.nest t)
           ((M.nest t).replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts CoreGpu)
-            (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t) (M.nest t) v u v' u')) :
+            (traceAgree lay ρ) (M.nest t) (M.nest t) v u v' u')) :
     f.observedRuns lay ρ L μ (M.nest t) ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ ((M.nest t).replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ (opsTraceFinite lay ρ L)
@@ -109,10 +207,10 @@ theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid) (ht : t ∈ M
     (entries : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t)
+        f.GuardedEntry (DialectTrace.Acts CoreGpu) (traceAgree lay ρ) (M.nest t)
           ((M.nest t).replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts CoreGpu)
-            (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t) (M.nest t) v u v' u')) :
+            (traceAgree lay ρ) (M.nest t) (M.nest t) v u v' u')) :
     ∀ a w t', (traceObservable ((f.replaceBody g.name b).observedRuns lay ρ L μ
         ((M.nest t).replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ (M.nest t) a) s ∧ s ⊑ t' :=

@@ -302,3 +302,10 @@ its name and attributes (`sub`, `add nsw`), and nothing on standard output. The
 exit status is 2. `koan-ref` never reports such a run as stuck or as UB
 ([koan-ref.md](koan-ref.md#an-op-without-rules)). The same error holds in
 scripted mode, in sampled mode, and in exhaustive mode within the budget.
+
+A scripted volatile load reads one answer at its requested type. A volatile
+store consumes an empty answer. Both reject memory actions on their response.
+An invalid access stops with its actual fault before consuming an answer.
+The ordinary world-free interpreter stops at either access with the distinct
+volatile-access stand-in UB. The [memory rules](semantics-m1-memory.md)
+record the human's ruling.

@@ -41,7 +41,7 @@ $`\mathsf{i1}` of $`\mathsf{fcmp}` under $`\phi` is refined by its
 $`\mathsf{i1}` under $`\phi'`: it is poison, or the same.
 :::
 
-:::readable Koan.Core.fbin_drop Koan.Core.funary_drop Koan.Core.fma_drop Koan.Core.fcmp_drop (pin := Koan.Core.Op.denote?) (fingerprint := "5977267783757247165")
+:::readable Koan.Core.fbin_drop Koan.Core.funary_drop Koan.Core.fma_drop Koan.Core.fcmp_drop (pin := Koan.Core.Op.denote?) (fingerprint := "4096493322910216462")
 *Theorem: dropping a flag refines the flagged op.* For all flags
 $`\phi' \le \phi`, every format, every rounding mode and every operands $`\vec a`,
 

@@ -1,4 +1,6 @@
 import Koan.Core.MemoryCallRefine
+import Koan.Core.VolatileDispatch
+import Koan.Execution.TraceMemPaths
 import Koan.Core.ExtCallRule
 import Koan.Core.Observe
 import Koan.Execution.TraceRefine
@@ -9,25 +11,29 @@ import Koan.Execution.TraceLiftFrom
 /-!
 # The core's traced runs
 
-Ordinary ops lift their rules with memory. A call to a declaration runs
+Ordinary ops lift their rules with memory. A volatile load or store checks
+its address and runs the corresponding world request. A call to a declaration runs
 `Core.traceExtCall`: the world sees the call and its reachable allocations,
 then supplies its reply and memory actions. Refinement uses the run's names
 for memories to compare the two lists of escaped allocations at each call.
-A guard selects a matching source path on which those lists agree in order.
+A guard selects a matching source path on which those lists agree in order
+and volatile stores agree on the grants from their stored values.
 Replacing a callee compares its old and new traced runs on identical
 arguments and identical traced states, including what escaped before entry.
 -/
 
 namespace Koan
 
-/-- The core lifts ordinary ops and runs external calls in the world. -/
+/-- The core lifts ordinary ops and runs its volatile accesses and external calls in the world. -/
 instance Core.instDialectTrace : DialectTrace CoreDialect where
   Event := Core.Event
   Answer := Core.Reply × List WorldAct
   IsRefinedBy := Core.Event.IsRefinedBy
   traceAt lay ρ L :=
     letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
-    { denote op args := TraceM.liftMem (DialectDenote.denote op args)
+    { denote op args := match op.volatileStep? lay ρ args with
+        | some access => Core.VolatileStep.run access
+        | none => TraceM.liftMem (DialectDenote.denote op args)
       exit op args := TraceM.liftMem (DialectDenote.exit op args)
       pick op ok args := TraceM.liftMem (DialectDenote.pick op ok args)
       extCall := Core.traceExtCall ρ }
@@ -47,22 +53,65 @@ namespace Core
 variable {M : Module CoreDialect} {f : Func CoreDialect} {N : Type} [DecidableEq N]
   (lay : N → MemLayout) (ρ : DialectEffects.Mem CoreDialect → N) (L : RunItems) (μ : Nat → N)
 
-/-- Each core op runs, in the core's traced semantics, by its rule with
-memory, lifted onto the memories of the traced state, wherever a run names
-the core's memories: no op shows an event. -/
-theorem opLiftsMem (op : Op) : OpLiftsMem (d := CoreDialect) lay ρ L op :=
-  fun _ => ⟨rfl, rfl, fun _ => rfl⟩
+/-- The extra agreement of a core call or operation. -/
+def traceAgree : TraceAgree CoreDialect (TraceState N (unitsOf lay)) where
+  external := ExtAgree.escaped ρ
+  operation op := op.volatileAgree ρ
 
-/-- Ordinary ops inherit monotonicity from memory. At a declaration the
-guard supplies equal escaped lists for the call being compared. -/
+/-- Each ordinary core operation lifts its memory rule into the trace. -/
+theorem opLiftsMem (op : Op) (h : op.isVolatile = false) : OpLiftsMem (d := CoreDialect) lay ρ L op := by
+  intro args
+  cases op <;> first | exact ⟨rfl, rfl, fun _ => rfl⟩ | cases h
+
+/-- An operation with a world-free stand-in contributes no path to the
+silent correspondence. Every other operation lifts its ordinary memory rule. -/
+theorem opFollowsMem (op : Op) : OpFollowsMem (d := CoreDialect) lay ρ L op := by
+  cases quiet : op.isVolatile
+  · exact (opLiftsMem lay ρ L op quiet).follows lay ρ L
+  · intro args
+    cases op <;> try cases quiet
+    all_goals exact ⟨MemoryTrace.FollowsMem.standIn volatileAccessUB (.inr rfl) _,
+      MemoryTrace.FollowsMem.liftMem _, fun _ => MemoryTrace.FollowsMem.liftMem _⟩
+
+/-- The two access rules and ordinary operations are monotone under the
+agreement for their own operands. -/
+theorem traceOpMonotone (op : Op) (hc : Koan.isTerminator (d := CoreDialect) op = true ∨
+    callee? (d := CoreDialect) op = none) :
+    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+    OpTraceMonotone (B := DialectTrace.Acts CoreDialect) (σ := TraceState N (unitsOf lay))
+      op (op.volatileAgree ρ) := by
+  cases quiet : op.isVolatile
+  · have hm := OpTraceMonotone.ofLift lay ρ L (opLiftsMem lay ρ L op quiet) (Op.memMonotone_all op hc lay ρ L)
+    intro xs ys h
+    exact ⟨fun ht s t hs _ => (hm xs ys h).1 ht s t hs trivial, (hm xs ys h).2⟩
+  · cases op <;> try cases quiet
+    case volatileLoad.refl o t a n =>
+      intro xs ys h
+      cases xs with | cons p xs =>
+        cases xs
+        cases ys with | cons q ys =>
+          cases ys
+          cases h with | intro hp _ =>
+            exact ⟨fun _ s s' hs _ => volatileLoadStep_isRefinedBy lay ρ n t a hp s s' hs, fun h => nomatch h⟩
+    case volatileStore.refl o t a n =>
+      intro xs ys h
+      cases xs with | cons v xs =>
+        cases xs with | cons p xs =>
+          cases xs
+          cases ys with | cons u ys =>
+            cases ys with | cons q ys =>
+              cases ys
+              cases h with | intro hv h =>
+                cases h with | intro hp _ =>
+                  exact ⟨fun _ _ _ hs hgr => volatileStoreStep_isRefinedBy lay ρ n (t := t) hv a hp hs hgr,
+                    fun h => nomatch h⟩
+
 theorem traceOpsMonotone (g : Func CoreDialect) :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
-    g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay))
-      (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) :=
-  Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
-    (fun g _ rs _ _ ha _ _ hs hesc =>
-      traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
-      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩)
+    g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
+  fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ _ _ ha _ _ hs hesc =>
+    traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _,
+    fun _ hc => absurd hc (Op.callee_ne_picked o.op)⟩
 
 /-- The core world always has an answer and every successful reply can
 supply the checked result bindings of the call. -/
@@ -83,7 +132,20 @@ theorem opsTraceFinite :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     OpsTraceFinite CoreDialect (DialectTrace.Event CoreDialect) (DialectTrace.Answer CoreDialect)
       (TraceState N (unitsOf lay)) :=
-  OpsTraceFinite.ofOpLift lay ρ L (opLiftsMem lay ρ L) (traceExtCall_finite ρ) (opsFinite lay ρ L)
+  by
+    letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
+    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+    have hm := opsFinite lay ρ L
+    refine ⟨fun op hc args => ⟨fun hT => ?_, fun hT => ?_⟩, traceExtCall_finite ρ,
+      fun op h => absurd h (Op.callee_ne_picked op)⟩
+    · cases quiet : op.isVolatile
+      · rw [← (opLiftsMem lay ρ L op quiet args).1]
+        exact FinitelyMany.liftMem ((hm.1 op hc args).1 hT)
+      · cases op <;> try cases quiet
+        case volatileLoad.refl => cases args with | cons p rest => cases rest; exact VolatileStep.finite _
+        case volatileStore.refl => cases args with | cons v rest =>
+                                cases rest with | cons p rest => cases rest; exact VolatileStep.finite _
+    · exact FinitelyMany.liftMem ((hm.1 op hc args).2 hT)
 
 /-- Refined arguments give refining observable runs when the entry guard
 can keep the two calls' escaped lists equal at each declaration. -/
@@ -91,7 +153,7 @@ theorem trace_args_isRefinedBy (M : Module CoreDialect) (f : Func CoreDialect)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M
+      f.GuardedEntry (DialectTrace.Acts CoreDialect) (traceAgree lay ρ) M M
         a.toDVals s a'.toDVals s) :
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
@@ -105,7 +167,7 @@ theorem trace_args_isRefinedBy_world (M : Module CoreDialect) (f : Func CoreDial
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M
+      f.GuardedEntry (DialectTrace.Acts CoreDialect) (traceAgree lay ρ) M M
         a.toDVals s a'.toDVals s) :
     ∀ w t, (traceObservable (f.observedRuns lay ρ L μ M a')).atWorld w t →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t :=
@@ -121,10 +183,10 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid)
     (entries : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M
+        f.GuardedEntry (DialectTrace.Acts CoreDialect) (traceAgree lay ρ) M
           (M.replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v t v' t' => callee.GuardedEntry (DialectTrace.Acts CoreDialect)
-            (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M v t v' t')) :
+            (traceAgree lay ρ) M M v t v' t')) :
     f.observedRuns lay ρ L μ M ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ (M.replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ (opsTraceFinite lay ρ L)
@@ -140,10 +202,10 @@ theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid)
     (entries : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M
+        f.GuardedEntry (DialectTrace.Acts CoreDialect) (traceAgree lay ρ) M
           (M.replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v t v' t' => callee.GuardedEntry (DialectTrace.Acts CoreDialect)
-            (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M v t v' t')) :
+            (traceAgree lay ρ) M M v t v' t')) :
     ∀ a w t', (traceObservable ((f.replaceBody g.name b).observedRuns lay ρ L μ
         (M.replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t' :=

@@ -100,6 +100,8 @@ theorem Op.monotone_all : (op : Op) →
   | .br, _ => br_monotone
   | .condBr, _ => condBr_monotone
   | .ret ts, _ => ret_monotone ts
+  | .volatileLoad .., _ | .volatileStore .., _ => fun _ _ _ =>
+    ⟨fun _ _ _ => ⟨.ub volatileAccessUB, rfl, trivial⟩, fun h => nomatch h⟩
   | .unreachable, _ => unreachable_monotone
   | .call .., h => by rcases h with h | h <;> cases h
   | .alloca .., _ | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _
