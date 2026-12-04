@@ -20,6 +20,7 @@ or `f64` passes and comes back in an SSE register
 
 from monk_ir.dialects.core.call import matches_types
 from monk_ir.ir.body import Op
+from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
@@ -44,10 +45,21 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not picked and not target:
         raise Unlowered.why("call names its callee by one symbol")
     var indirect: Optional[Mem] = None
+    var index: Optional[Int] = None
     if picked:
         if len(op.operands) == 0:
             raise Unlowered.why("call_indirect needs a callee pointer")
         indirect = cx.slot(op.operands[0])
+    else:
+        var name = target.value()
+        index = cx.callees[].get(name)
+        if not index:
+            raise Unlowered.why(
+                String(
+                    "the backend cannot lower a call to external declaration ",
+                    print_symbol(name),
+                )
+            )
     var args = List[Arg](capacity=len(op.operands) + 1)
     for i in range(Int(picked), len(op.operands)):
         ref x = op.operands[i]
@@ -88,6 +100,4 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
             ) and matches_types(op.attrs[1], "results", sig.results, 0):
                 cx.stack.calls.append((i, outgoing))
         return
-    var index = cx.callees[].get(target.value())
-    if index:
-        cx.stack.calls.append((index.value(), outgoing))
+    cx.stack.calls.append((index.value(), outgoing))

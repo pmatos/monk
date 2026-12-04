@@ -43,7 +43,7 @@ the widths validation accepts, they put zeros above its bits, put copies of its 
 its low $`N` bits.
 :::
 
-:::readable Koan.Core.zext_propagatesPoison Koan.Core.zext_returnsOnDefined Koan.Core.zext_total Koan.Core.zext_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.zextValue) (pin := Koan.Core.Op.Valid) (fingerprint := "8691508225743626733")
+:::readable Koan.Core.zext_propagatesPoison Koan.Core.zext_returnsOnDefined Koan.Core.zext_total Koan.Core.zext_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.zextValue) (pin := Koan.Core.Op.Valid) (fingerprint := "18436950483676511692")
 *Theorem: $`\mathsf{zext}` is lawful.* For all widths $`m` and $`n`,
 under koan's execution rules, $`\mathsf{zext}_{m \to n}`, from $`\mathsf{i}m`
 to $`\mathsf{i}n`, meets every obligation of an op that

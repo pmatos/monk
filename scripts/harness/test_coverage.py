@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 import coverage
+import koantext
 from cells import Cell
 
 MODULE = """func @f(%a: i8) -> i8, i8 {
@@ -117,7 +118,31 @@ class Tests(unittest.TestCase):
         functions = {
             "@f": coverage.koantext.Function("@f", (), (), ()),
         }
-        self.assertEqual(coverage.reachable(functions, "@f"), ["@f"])
+        self.assertEqual(coverage.reachable(functions, "@f", set()), ["@f"])
+
+    def test_declarations_end_coverage_walks_only_in_their_own_table(self):
+        text = (
+            "func @f() {\n^e:\n  call @g @0\n  ret @0\n}\n\n"
+            "module @dev() {\n  extern @g() {\n  }\n\n  func @f() {\n"
+            "  ^e:\n    call @g @0\n    ret @0\n  }\n\n}\n\nlocs {\n  @0 = unknown\n}\n"
+        )
+        functions, declarations = koantext.read_items(text)
+        self.assertEqual(declarations, {"@dev::@g"})
+        self.assertEqual(
+            coverage.reachable(functions, "@dev::@f", declarations), ["@dev::@f"]
+        )
+        with self.assertRaisesRegex(coverage.CoverageError, "there is no function @g"):
+            coverage.reachable(functions, "@f", declarations)
+
+    def test_definition_precedes_a_declaration_of_the_same_symbol(self):
+        text = (
+            "extern @g() {\n}\n\nfunc @g() {\n^e:\n  ret @0\n}\n\n"
+            "func @f() {\n^e:\n  call @g @0\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+        )
+        functions, declarations = koantext.read_items(text)
+        self.assertEqual(
+            coverage.reachable(functions, "@f", declarations), ["@f", "@g"]
+        )
 
     def test_the_matrix_and_its_check(self):
         with tempfile.TemporaryDirectory() as d:

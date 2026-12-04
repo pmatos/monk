@@ -6,8 +6,11 @@ An op's `Effects` are those of its own rule; an op that calls a function
 has its callee's too. A function's summary joins what a caller sees of each
 op of each function that it reaches through calls: every effect of those ops
 but control, since a terminator of a callee ends a block of the callee. A
-call of a symbol that names no function of the table has every effect but
-control. Calls resolve in the table that holds the caller, so
+call to an external declaration has every effect but control. Even a call
+with no pointer operands can access allocations that escaped at an earlier
+call. Without a narrower declaration, the world may allocate in any memory,
+and a callback may access its module's globals. The same conservative set
+covers an unknown callee. Calls resolve in the table that holds the caller, so
 `Summaries(items, reg)` takes the items of one table: a module's, or a
 nested module's.
 

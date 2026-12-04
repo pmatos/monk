@@ -30,7 +30,7 @@ x86-64 backend. They were the first ops given execution rules, and the
 first for which the three obligations were proved.
 :::
 
-:::readable Koan.Core.straight_of_tracer (pin := Koan.Func.Straight) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.isTerminator) (pin := Koan.Core.Op.exit?) (pin := Koan.Core.retExit) (pin := Koan.Core.Op.sig) (fingerprint := "10848488661086467698")
+:::readable Koan.Core.straight_of_tracer (pin := Koan.Func.Straight) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.isTerminator) (pin := Koan.Core.Op.exit?) (pin := Koan.Core.retExit) (pin := Koan.Core.Op.sig) (fingerprint := "1647426310911660535")
 *Theorem: a valid function of the tracer subset runs straight.* Let $`f`
 be a core function that is
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in a
