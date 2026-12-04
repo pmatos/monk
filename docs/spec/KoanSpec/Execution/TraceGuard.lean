@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Guards: the source path that a proof of refinement picks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9505160460563823870")
+:::moduleDocs (fingerprint := "6490681705504411531")
 :::
 
 :::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "12313725663274135856")
@@ -44,10 +44,13 @@ with the target's when both run the same ops of the same function, from
 an environment and a traced state that the target's refine.
 :::
 
-:::readable Koan.TCfg.Guard Koan.TCfg.Guard.of_always Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "3380028643739354330")
+:::readable Koan.TCfg.Guard Koan.TCfg.Guard.of_always Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "17520913635299706547")
 *Definition: a guard.* A guard of the source module $`M` and the target
-module $`M'`, under an agreement of two external calls, is a set $`G` of
-pairs of configurations, the source's first, closed in three ways:
+module $`M'`, is a set $`G` of pairs of configurations with four requirements:
+
+* when a nonterminator runs its own rule in both configurations, its
+  operands and states in the selected pair satisfy its operation-specific
+  agreement;
 
 * when the target goes on by a step of its frame from a pair of $`G`, and
   the source has a step of its frame that ends matched with the target's,
@@ -68,14 +71,14 @@ a call. An unknown symbol or mismatching declaration signature stops there.
 No clause says that the source has a step: each says only which of its
 steps to take.
 
-*Theorems.* Where two external calls always agree, the set of all pairs is
-a guard when all black boxes accept every entry. In one module, under an agreement that every call has with
+*Theorems.* Where external calls and operations always agree, the set of all pairs is
+a guard when all black boxes accept every entry. In one module, when every call and operation agrees with
 itself, the pairs of equal configurations form a guard, when the
 refinement of values and of acts is reflexive: the source takes the
 target's own step.
 :::
 
-:::readable Koan.Func.GuardedEntry Koan.Func.GuardedEntry.always Koan.Func.GuardedEntry.replacementAlways (fingerprint := "11869407190312654384")
+:::readable Koan.Func.GuardedEntry Koan.Func.GuardedEntry.always Koan.Func.GuardedEntry.replacementAlways (fingerprint := "17946705680026363024")
 *Definition.* A function has a guarded entry for two argument lists and
 traced states when some guard contains its two successful entries, each in
 its new stack frame. The guard can depend on the input pair.
