@@ -150,3 +150,30 @@ undefined behaviour with the acts already performed. The CLI gate
 
 Rejected: a JSON script. Lean's JSON reader takes stack per level of
 nesting, and `koan-ref` must take none per element of its input.
+
+## Callback observations
+
+The human ruled on 2026-11-10 in #61 that a callback runs inside its external call’s
+event (ADR-2026-11-09-1540). The callback-aware scripted evaluator in
+`Gpu.Callback.worldTree` and its checked stack implementation in
+`KoanRef.CallbackCalls` implement this part of #51. An external call can
+hold several callbacks. Each has a callee, typed arguments, ordered world
+actions and the nested events produced by the actual function body. On a
+successful return, `returned` carries its typed values and the exposed
+memory units. The final `answer` belongs to the enclosing external call.
+An exhaustion or UB inside a callback preserves its nested prefix and
+leaves the callback open. A void return or answer carries an explicit empty
+value list. A callback return as a fourth public event would lose its
+association with the suspended invocation.
+
+The callback reader accepts `callback @name ARG...` in place of `answer`.
+The name has Koan symbol syntax, including quoted names. Actions following
+that response run before its typed arguments are resolved. They may allocate
+and initialize memory whose handle is then passed to the callback. A
+callback pointer identifies a granted allocation in its named memory.
+Function eligibility uses the module’s exported names and its already
+escaped function allocations. Requesting an eligible callback from a
+`nocallback` declaration records the attempted callback and faults before
+the body runs. The generic execution accepts the declaration and function
+metadata from the caller. #51 tracks connecting those fields to the normal
+`--world` entry point and the universal replacement theorem.

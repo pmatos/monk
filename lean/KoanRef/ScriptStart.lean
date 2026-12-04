@@ -65,7 +65,7 @@ theorem scriptEntry_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (
   | ok p =>
     obtain ⟨b, env⟩ := p
     dsimp only
-    rw [scriptDrive_eq quiet M respond hr, Cur.scriptSem,
+    rw [scriptDrive_eq quiet M respond hr, Cur.scriptSem, Callback.controlSem,
       runOps_congr fuel f _ env b (same_toEnv (agrees_ofEnv env))]
     change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
     rw [scriptAt_bind, scriptAt_frame]

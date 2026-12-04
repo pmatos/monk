@@ -69,7 +69,7 @@ some leaf below it a NaN choice, since every subtree lists a leaf, so the
 walk tried every value of every choice it met.
 :::
 
-:::readable Koan.Func.memExploreNaN_outcomes Koan.Func.memExploreNaN_stuck Koan.Func.memExploreNaN_exact (pin := Koan.Func.memTree) (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "14313128653833874952")
+:::readable Koan.Func.memExploreNaN_outcomes Koan.Func.memExploreNaN_stuck Koan.Func.memExploreNaN_exact (pin := Koan.Func.memTree) (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "13479939980769887486")
 *Theorems: the walk of a run with memory.* When the dialect's semantics in
 the tree denotes its semantics with memory, each outcome that the walk
 lists on the tree of a run with memory, and each stuck path, is one of the
