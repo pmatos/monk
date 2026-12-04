@@ -18,6 +18,13 @@ planted to end in UB or out of fuel, or exercise floating point
 (`floats.mojo`) and stack memory (`memory.mojo`).
 Arguments hold no `poison`, since each one multiplies native runs.
 
+Each generated module also contains a nested GPU kernel. Its sidecar gives
+the work-item ID, group ID, group size and group count in three dimensions.
+Each query selects an axis, and all twelve coordinates have distinct ranges.
+The first result passes through work-group memory allocated in a callee.
+The kernel runs on `koan-ref` with its four expected results. Host functions
+in the same module still run through the native comparison.
+
 A generated run is judged differently from a corpus test:
 
 - A planted run must end as planted on `koan-ref`. Each kind of UB has a near
