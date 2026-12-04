@@ -99,7 +99,7 @@ def Case.failures (c : Case) : List String :=
       if Case.summary? m p == some set then none else some (c.name ++ " " ++ " ".intercalate p)
     if funcPaths [] m.items == c.sums.map (·.1) then wrong else c.name :: wrong
 
-#guard cases.length == 12
+#guard cases.length == 13
 #guard (cases.flatMap Case.failures) == []
 
 /-! # Deep chains -/

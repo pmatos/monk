@@ -35,7 +35,7 @@ what the op runs by its own rule when it holds of the rule on every
 operand vector.
 :::
 
-:::readable Koan.Core.memCopy_writesNot Koan.Core.memCopy_readsNot Koan.Core.memCopy_allocatesNot (pin := Koan.WritesNot) (pin := Koan.ReadsNot) (pin := Koan.AllocatesNot) (pin := Koan.Core.Op.effects) (fingerprint := "13613234017665271568")
+:::readable Koan.Core.memCopy_writesNot Koan.Core.memCopy_readsNot Koan.Core.memCopy_allocatesNot (pin := Koan.WritesNot) (pin := Koan.ReadsNot) (pin := Koan.AllocatesNot) (pin := Koan.Core.Op.effects) (fingerprint := "8845316889360314139")
 *Theorems: a copy or a move touches only its own memory.* For every
 memory $`x` other than $`\rho(N)`, the memory it declares that it reads
 and writes, $`\mathsf{memCopy}_N~k~o~W` writes no unit of $`x` and does
