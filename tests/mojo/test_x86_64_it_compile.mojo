@@ -155,6 +155,7 @@ def test_the_address_of_a_declaration_no_c_symbol_spells_is_reported() raises:
     )
     var ds = compile_err(m)
     assert_equal(len(ds), 1, shown(ds))
+    assert_true(ds[0].func == String("f"), shown(ds))
     assert_true(ds[0].op == Optional[Int](0), shown(ds))
     assert_equal(
         ds[0].message,
