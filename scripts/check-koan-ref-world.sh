@@ -88,7 +88,7 @@ runs 0 '{"kind":"ub","reason":"a misaligned access","trace":[],"choices":0}' \
 # script that does not read is an error.
 printf 'answer\t5\r\nstore 0 0 0x07\r\n' >"$tmp/crlf-one.world"
 for one in one crlf-one; do
-    runs 2 'koan-ref: @add3: the world'"'"'s script does not fit the run: the run takes no response, and the script gives 1' \
+    runs 2 'koan-ref: @add3: the world'"'"'s script does not fit the run: the run takes no response, and the script answers 1' \
         --world "$tmp/$one.world" $c/add.koan @add3 1 2 3 || status=1
 done
 runs 2 "koan-ref: $tmp/bad.world: line 2: free x is not an answer, a callback or an action of the world" \
@@ -161,7 +161,7 @@ runs 2 "${bad}in the answer for @malloc: 77 is not a value of type ptr" \
     --world "$tmp/type.world" "$tmp/heap.koan" @main || status=1
 cat "$tmp/heap.world" >"$tmp/extra.world"
 printf 'answer\n' >>"$tmp/extra.world"
-runs 2 "${bad}the run takes 2 responses, and the script gives 3" \
+runs 2 "${bad}the run takes 2 responses, and the script answers 3" \
     --world "$tmp/extra.world" "$tmp/heap.koan" @main || status=1
 # A quoted, exported callback takes the allocation made by its own request.
 # The same world cursor answers its nested declaration and then the outer call.
@@ -224,7 +224,7 @@ runs 0 '{"kind":"ub","reason":"an external call has no meaning without a world",
 # A line after the final answer is counted among the responses, callbacks included.
 cp "$tmp/callbacks.world" "$tmp/callbacks-extra.world"
 printf 'answer 1\n' >>"$tmp/callbacks-extra.world"
-runs 2 "${bad}the run takes 3 responses, and the script gives 4" \
+runs 2 "${bad}the run takes 3 responses, and the script answers 4" \
     --world "$tmp/callbacks-extra.world" "$tmp/callbacks.koan" @main || status=1
 sed 's/ ptr(0, 0)$//' "$tmp/callbacks.world" >"$tmp/no-argument.world"
 runs 2 "${bad}in the callback to @read again from @host: the line gives 0 values for 1 types" \
