@@ -110,6 +110,16 @@ day, so the failing program also joins `tests/koan/` as a test.
 Rejected: a fresh seed on each pull request, whose failure could land on an
 unrelated pull request (ADR-2026-11-08-2116).
 
+Each seed also creates a mutable global and a constant pointer to a record
+inside it. The generator varies the record offset, field offset, element size,
+element count and linkage. A function reads a selected element with `fieldaddr`,
+writes it, and independently reads it back by byte offset. One run checks the
+initialized and stored values against the generator's prediction. A second
+argument exercises native comparison. For seed 0, the reference and native
+both returned `[9, 121]`. Dropping the global relocation's addend produced
+`[8, 9]` in the native run. Omitting the field's index scaling produced
+`[2304, 0]`. Both planted changes failed the differential check.
+
 ## Fuzzing
 
 The human ruled on 2026-11-30 (pmatos/monk#1) that AFL++ in QEMU mode replaces
