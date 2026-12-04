@@ -29,7 +29,7 @@ def decode_op(name: String, op: OpTypes) raises -> OpShape:
     verifier checks that it names a function of the op's table
     (`Op.symbolRefs`)."""
     var s = OpShape()
-    s.symbols.append(decode(op)[0])
+    s.add_callee_ref(decode(op)[0])
     return s^
 
 

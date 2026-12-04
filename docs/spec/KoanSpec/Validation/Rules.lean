@@ -105,7 +105,7 @@ type of each operand, in turn. In words, the premises say:
 * Each successor is valid, by the rule for a valid successor above.
 * Each value it uses, an operand or a value passed to a successor, is
   {ref "The-koan-specification--Validation--Dominance"}[in scope] at the op.
-* Each function reference names a definition of its own table. A direct callee may also name an external declaration there.
+* Each function reference names a definition of its own table. Direct calls and function addresses may also name an external declaration there.
 * Its dialect's own rule holds, in the op context of the module's symbol
   table, the result types of $`f`, and the layouts and globals of the
   table.

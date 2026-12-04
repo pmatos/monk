@@ -68,8 +68,8 @@ memory law (ADR-2026-11-23-0906).
   the pointer it then gives is UB, since its provenance is not a
   function's allocation (`Core.indirectTarget`).
 - **The run's start.** A run starts memory 0 with its table's globals of
-  memory 0, in the table's order, then one allocation for each function of
-  the table, in the table's order (`RunItems.ofTable`, `funcStart`). So
+  memory 0, then its definitions in table order and its external
+  declarations in declaration order (`RunItems.ofTable`, `funcStart`). So
   every global keeps the id that #49 gave it, and an `addr(@g, K)`
   piece keeps its units. A run of a nested module's function holds that
   module's functions only, as it holds its globals (#49 Q3). Each block
@@ -93,18 +93,20 @@ memory law (ADR-2026-11-23-0906).
 the symbol, no operands and one pointer result. A result of another memory
 decodes, and validation rejects it.
 
-- **Validation.** `@f` names a function of the op's own table, the first
-  with that symbol, as `call` names its callee: the op refers to its
-  symbol (`Op.symbolRefs`), so the generic rule checks it. The result is
-  `ptr`, memory 0 (`Op.Valid`). An external declaration is not a
-  function, so `funcaddr` does not name one yet, and no pointer selects a
-  declaration (`RunItems.functionAt?` holds the table's functions only).
-  The address of a declaration, and a call through it under the external
-  call rule of #51, follow on #48.
+- **Validation.** `@f` names a definition or an external declaration of
+  the op's own table, the first with that symbol, as `call` names its
+  callee: the op refers to its symbol in the callee role
+  (`Op.symbolRefs`), so the generic rule checks it. The result is `ptr`,
+  memory 0 (`Op.Valid`). A call through a declaration's address runs the
+  external-call rule, as a direct call to it does: the human ruled on
+  2026-11-21, on #51 (Q1), that indirect calls reuse that rule
+  ([external calls](semantics-m1-extcalls.md)).
 - **Rule.** It reads the run's items (`Op.readsItems`), as `globaladdr`
-  does: `RunItems.func?` gives each function's allocation id, filled by
-  `Func.startId?`. The pointer has that allocation as its provenance and
-  offset 0. A record that gives no allocation for `@f`, or an op whose
+  does: `RunItems.func?` gives each callable symbol's allocation id,
+  filled by `callableId?` (`lean/Koan/Execution/FunctionAddresses.lean`).
+  Definitions keep the ids they had before declarations had addresses,
+  and the declarations follow them, in the table's order. The pointer
+  has that allocation as its provenance and offset 0. A record that gives no allocation for `@f`, or an op whose
   result is not of memory 0, gives the pointer with no provenance at
   offset 0, so the op is never UB and never gives poison for every
   record, and its laws hold with no hypothesis on the record. Validation
@@ -127,7 +129,11 @@ written signature to agree with the remaining operands and result definitions.
 The first operand selects the target. The callee receives the other operands.
 
 `Core.indirectTarget` checks the pointer's provenance, requires offset zero
-and looks up the function allocation in the current table. It checks the
+and looks up the function allocation in the current table, a definition's
+or an external declaration's. A picked declaration runs the external-call
+rule of [external calls](semantics-m1-extcalls.md), and it accepts the
+site's types exactly when it would accept a direct call with them
+(`Module.callable`, `Module.declares`). It checks the
 selected symbol against the call site's signature. Poison, absent provenance,
 a data allocation, a nonzero offset or a mismatched signature causes UB.
 A function allocated in a nested module is resolved in that module's table.

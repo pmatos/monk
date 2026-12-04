@@ -72,7 +72,7 @@ struct OpShape(Copyable, Equatable, Movable):
         self = Self(False, 0, [], [])
 
     def add_callee_ref(mut self, var symbol: String):
-        """Refer to a definition or a declaration as a direct callee."""
+        """Refer to a callable symbol, either a definition or a declaration."""
         self.callee_refs.append(len(self.symbols))
         self.symbols.append(symbol^)
 
