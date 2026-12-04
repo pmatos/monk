@@ -117,7 +117,8 @@ structure FuncType (d : Dialect) where
 fixed parameter types, its result types, and whether it has a variadic tail. -/
 abbrev DeclLookup (d : Dialect) := Name → (List d.Ty → List d.Ty → Bool → Bool) → Bool
 
-/-- A symbol used by an op: a direct callee may also be an external declaration.
+/-- A symbol used by an op. A callee can be a definition or an external declaration,
+whether the call names it directly or takes its address.
 Every other function reference requires a definition. -/
 structure FuncRef where
   name : Name

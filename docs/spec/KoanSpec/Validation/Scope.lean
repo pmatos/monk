@@ -166,7 +166,7 @@ $`\mathrm{symtab}_{\mathrm{table}(M)} = \mathrm{symtab}_M`.
 :::
 
 :::readable Koan.DeclLookup Koan.FuncRef Koan.FuncRef.found Koan.SymbolTable.declarations (fingerprint := "3948148497852971510")
-*Definition.* Each function reference carries its symbol and whether its use is a direct callee. A function definition satisfies either role. A direct callee may also be an external declaration in the same table. A declaration lookup tests the fixed parameter types, result types and variadic flag of each declaration with that name. A definition of the name takes precedence.
+*Definition.* Each function reference carries its symbol and whether the op admits an external declaration. Both a direct call and an address of a callable symbol admit one. A function definition satisfies either role. A declaration lookup tests the fixed parameter types, result types and variadic flag of each declaration with that name. A definition of the name takes precedence.
 :::
 
 :::readable Koan.LayoutRef Koan.Aggregate.ref Koan.SymbolTable.layouts Koan.SymbolTable.globalMems Koan.OpContext (fingerprint := "2023594177010005442")
@@ -213,7 +213,7 @@ dialect $`d` adds twelve things of its own:
 * which of its types are valid, written $`\vdash_d t~\text{valid}`;
 * $`\mathrm{refs}_d(\mathit{op})`, the symbols that the op instance
   $`\mathit{op}` refers to; validation checks that each one names a
-  function of the module, or, for a direct callee, an external declaration;
+  function of the module, or, for a callable reference, an external declaration;
 * its own rule for an op instance in an op context, written
   $`C \vdash_d \mathit{op}~\text{valid}`, beyond the general rules;
 * its own rule for a whole function in a function context and through a
