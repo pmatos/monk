@@ -14,12 +14,13 @@ Tier: direction; area: process
   emergency the human edits the ruleset in GitHub settings, then restores it
   from the file.
 - Every pull request merges through the Mergify merge queue, configured in
-  `.mergify.yml`. A pull request enters the queue when its own `pre-commit`
-  and `PR title` checks pass. The queue tests up to five queued pull requests
+  `.mergify.yml`. Agents open each pull request as a draft and mark it ready
+  after its review. Mergify queues every ready pull request to `main` by
+  itself, and it enters the queue when its own `pre-commit` and `PR title`
+  checks pass. The queue tests up to five queued pull requests
   together on top of the latest `main`, in a draft pull request, and squash
   merges each of them only when `pre-commit` passes there. A failed batch is
-  split to find the pull request that broke it. Agents queue a pull request
-  with `@mergifyio queue` or `mergify queue add`, never with `gh pr merge`.
+  split to find the pull request that broke it.
 - The ruleset sets `strict_required_status_checks_policy` to `false`, so a
   pull request need not contain the head of `main`: the queue checks the
   combination instead. A pull request that conflicts with `main` still merges

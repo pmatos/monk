@@ -1,5 +1,6 @@
-# Mergify merges every pull request to main (ADR-2026-10-28-0725). A pull
-# request enters the queue once its own checks pass. The queue then tests a
+# Mergify merges every pull request to main (ADR-2026-10-28-0725). Agents open
+# each pull request as a draft and mark it ready once it is reviewed. Mergify
+# then queues it by itself, and it enters the queue once its own checks pass. The queue then tests a
 # batch of queued pull requests together on top of the latest main, in a draft
 # pull request, and squash merges each one when that run passes. A failed batch
 # is split to find the pull request that broke it.
@@ -10,6 +11,7 @@ queue_rules:
   - name: default
     queue_conditions:
       - base = main
+      - -draft
       - check-success = pre-commit
       - check-success = PR title
     # The draft pull request's title is Mergify's, not a Conventional Commit,
@@ -19,3 +21,10 @@ queue_rules:
     merge_method: squash
     batch_size: 5
     batch_max_wait_time: 5 min
+
+# Queues every ready pull request to main, with no command. This needs
+# Mergify's Merge Protections, which is enabled for the repository.
+merge_protections_settings:
+  auto_merge_conditions:
+    - base = main
+    - -draft

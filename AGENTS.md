@@ -116,8 +116,9 @@ checks, `pre-commit` and `PR title`, are green.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
-3. Open a PR whose title is a Conventional Commit header: squash merging makes
-   it the commit message on `main`. Body: what changed and why, `Closes #N`.
+3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
+   Conventional Commit header: squash merging makes it the commit message on
+   `main`. Body: what changed and why, `Closes #N`.
 4. A PR need not be up to date with `main`: the Mergify queue tests it with
    the latest `main` before it merges (ADR-2026-10-28-0725). If it conflicts
    with `main`, merge `main` into it.
@@ -126,10 +127,11 @@ checks, `pre-commit` and `PR title`, are green.
    Resolve and stage every other conflict first. Then run
    `python3 scripts/adr_index.py --write` and stage the result. Run earlier, the
    script writes duplicate rows for an ADR that is still unmerged.
-5. Once CI is green, queue the PR with a `@mergifyio queue` comment or
-   `mergify queue add <url>`; the queue squash merges it. Never merge with
-   `gh pr merge`, which skips the queue's test. A push to a queued PR takes it
-   out of the queue: queue it again.
+5. Once the PR is reviewed and CI is green, mark it ready (`gh pr ready <N>`).
+   Mergify then queues it by itself and squash merges it. A draft never enters
+   the queue, so keep a PR a draft while it waits on another PR. Only Mergify
+   can merge to `main`. A push to a queued PR takes it out of the queue, and
+   `@mergifyio queue` puts it back.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. `!` marks a breaking

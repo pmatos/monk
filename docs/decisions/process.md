@@ -140,7 +140,9 @@ Every change reaches `main` as a squash-merged pull request
 The ruleset requires a pull request and linear history. It blocks force pushes
 and deletion. Its "Restrict updates" rule lets only its one bypass actor, the
 Mergify app, update `main`, in `exempt` mode. So nobody else pushes or merges to
-`main` directly, admins included. The human added this on 2026-12-04. In an
+`main` directly, admins included. The human added this on 2026-12-04. The
+bypass skips every rule for Mergify, so `merge_method: squash` in `.mergify.yml`
+keeps its merges squash-only. In an
 emergency the human edits the ruleset in GitHub settings, then restores it from
 the file.
 
@@ -151,17 +153,19 @@ pull request is up to date with `main` on 2026-12-04
 ([#44](https://github.com/pmatos/monk/issues/44#issuecomment-7413610102)). The
 file sets `strict_required_status_checks_policy` to `false`.
 
-A pull request enters the queue when its own `pre-commit` and `PR title` checks
-pass. The queue takes up to five queued pull requests and tests them together on
+Agents open each pull request as a draft, and mark it ready (`gh pr ready`) once
+it is reviewed. Mergify queues every ready pull request to `main` by itself,
+through Merge Protections' `auto_merge_conditions`. The human ruled this on
+2026-12-04 as well. A draft never enters the queue, so a pull request that waits
+on another stays a draft. A pull request enters the queue when its own
+`pre-commit` and `PR title` checks pass. The queue takes up to five queued pull requests and tests them together on
 top of the latest `main`, in a draft pull request. When `pre-commit` passes
 there, it squash merges each of them. A failed batch is split to find the pull
 request that broke it, and only that one leaves the queue. So two pull requests
 still cannot break `main` together.
 
-Agents queue a pull request by commenting `@mergifyio queue`, or with
-`mergify queue add <url>`. Nobody merges with `gh pr merge`, which would skip the
-queue's test. A push to a queued pull request takes it out of the queue, and it
-must be queued again. A pull request that conflicts with `main` merges `main`
+Only Mergify can merge to `main`. A push to a queued pull request takes it out of
+the queue, and a `@mergifyio queue` comment puts it back. A pull request that conflicts with `main` merges `main`
 into its branch first.
 
 Rejected: the up-to-date rule with one merge at a time. Each merge left every
