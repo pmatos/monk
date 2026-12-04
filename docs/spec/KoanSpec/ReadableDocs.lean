@@ -348,6 +348,8 @@ import KoanSpec.Core.AsmReply
 import KoanSpec.Core.AsmWorld
 import KoanSpec.Core.AsmNoWorld
 import KoanSpec.Core.ExtCallRule
+import KoanSpec.Core.VolatileRule
+import KoanSpec.Core.VolatileLaws
 import KoanSpec.Core.Trace
 import KoanSpec.Execution.MemoryEndModes
 import KoanSpec.Execution.MemoryModes
