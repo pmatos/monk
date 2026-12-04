@@ -115,8 +115,8 @@ from the source's after it.
 
 WORLD is UTF-8 text with one response or action per line.
 
-- `answer V...` supplies the final values of the current event, using the
-  same spelling as command-line arguments.
+- `answer V...` supplies the final values of the current event, each
+  spelled as `koan-ref run` spells a value, with pointers as described below.
 - `callback @name V...` asks the current external invocation to run that
   function. Nested declarations consume subsequent responses from the same
   file. After the callback returns, the world can request another callback
@@ -134,9 +134,10 @@ word starts with `#`, says nothing. An action before any response, or a line
 that is none of these, is an error: `koan-ref: WORLD: line N: ...` on
 standard error and exit status 2.
 
-A script fits a path when it answers exactly the events that the path
-shows, in order (`TOutcome.Follows`, `TOutcome.follows_iff`,
-`lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
+A script fits a path when the path takes exactly its responses, in order:
+an answer or a callback request each time a declaration waits on the world.
+With answers only, this is following the script (`TOutcome.Follows`,
+`TOutcome.follows_iff`, `lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
 argument error, as a choice sequence that does not fit is: `koan-ref: @f:
 the world's script does not fit the run: ...` on standard error, nothing on
 standard output, and exit status 2. Every path explored by a mode must consume exactly its answers.
@@ -182,7 +183,8 @@ the body runs. All four `koan-ref run --world` modes read these permissions from
 current module. An exported function can be named directly. A private
 function must already have an escaped function address. A pointer
 argument with a grant must name its escaped handle, including one created
-by the actions on this request.
+by the actions on this request. #51 still tracks the theorem that replacing
+a callee's body preserves the runs that call back into it, at every budget.
 
 For example, the following script passes the callback a newly allocated
 byte containing `0x7f`, answers a declaration inside its body with 9,

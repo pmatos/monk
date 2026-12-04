@@ -99,7 +99,7 @@ def Reader.word (reader : Reader d W) (surface : Surface d E A) (access : Permis
   match reader.decode mod results word with
   | .error msg => .error (match reader.target word with
     | none => s!"in the answer for @{name}: {msg}"
-    | some _ => msg)
+    | some target => s!"in the callback to @{target} from @{name}: {msg}")
   | .ok choice => match step surface access names mod name params results phase choice s with
     | .error msg => .error msg
     | .ok r => .ok (r.transfer, r.act, r.state)

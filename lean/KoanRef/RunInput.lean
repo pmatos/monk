@@ -200,7 +200,7 @@ where
   go : List Core.Ty → List String → Core.Reply → Except String Core.Reply
     | [], [], acc => .ok acc.reverse
     | t :: ts, word :: ws, acc => do go ts ws ((← readWorldValue t word) :: acc)
-    | _, _, _ => .error s!"the answer gives {texts.length} results for {types.length} result types"
+    | _, _, _ => .error s!"the line gives {texts.length} values for {types.length} types"
 
 /-- Read the values in one external response at the actual result types.
 The declaration rule applies and validates the actions and translates the
@@ -245,6 +245,6 @@ where
         else match worldActWords (first :: rest), acc with
           | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
           | some _, [] => throw s!"line {n}: an action of the world comes before any response"
-          | none, _ => throw s!"line {n}: {shown line} is not an answer or an action of the world"
+          | none, _ => throw s!"line {n}: {shown line} is not an answer, a callback or an action of the world"
 
 end KoanRef.CallbackCalls

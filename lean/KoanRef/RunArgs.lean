@@ -28,7 +28,7 @@ next argument as its value. An argument such as `-5` is not an option.
 * `--seed S`: sampled mode instead of scripted mode: each choice is drawn
   from a generator seeded with S, from 0 to 2^64 - 1.
 * `--world WORLD`: the scripted world that the file WORLD holds
-  (`KoanRef.readWorld`): the run reports the trace of each path and, at a
+  (`KoanRef.CallbackCalls.read`), with answers, callbacks and actions: the run reports the trace of each path and, at a
   return, what escaped and the memory an observer reaches
   (`docs/decisions/koan-ref-run-end.md`).
 * `--work-item-id X,Y,Z`, `--work-group-id X,Y,Z`, `--work-group-size X,Y,Z`
