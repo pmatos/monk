@@ -20,7 +20,8 @@ harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
-from monk_ir.generate import exposure, memops
+from monk_ir.generate import device, exposure, global_fields, memops
+from monk_ir.generate.device import WorkItem
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
 from monk_ir.generate.floats import function as float_function
@@ -53,7 +54,6 @@ __union Expect(Copyable, Equatable, Movable):
     """With these values, each a constant or `poison`."""
 
 
-@fieldwise_init
 struct Run(Copyable, Equatable, Movable):
     """One run of a function of a program."""
 
@@ -68,6 +68,25 @@ struct Run(Copyable, Equatable, Movable):
     var defined: Bool
     """Built to stay defined: UB, poison or running out of fuel is a
     failure."""
+
+    var work_item: Optional[WorkItem]
+    """The device coordinates of a nested kernel run."""
+
+    def __init__(
+        out self,
+        var func: String,
+        var args: List[String],
+        fuel: UInt64,
+        var expect: Optional[Expect],
+        defined: Bool,
+        var work_item: Optional[WorkItem] = None,
+    ):
+        self.func = func^
+        self.args = args^
+        self.fuel = fuel
+        self.expect = expect^
+        self.defined = defined
+        self.work_item = work_item^
 
 
 @fieldwise_init
@@ -110,6 +129,8 @@ def sidecar_of(runs: List[Run]) -> String:
                     for v in vs:
                         shown.append(toml_string(v))
                     out += String(", expect = [", String(", ").join(shown), "]")
+        if r.work_item:
+            out += String(", work_item = ", r.work_item.value().toml())
         if r.defined:
             out += ", defined = true"
         out += " },\n"
@@ -200,6 +221,8 @@ def program(mut rng: Rng) -> Program:
     module = module^.func(memory^)
     memops.add(rng, module, runs, loc)
     exposure.add(rng, module, runs, loc)
+    global_fields.add(rng, module, runs, loc)
+    device.add(rng, module, runs, loc)
     return Program(module^, runs^)
 
 
