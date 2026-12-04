@@ -52,6 +52,32 @@ def test_other_attributes_do_not_decode() raises:
         assert_false(access_attrs(bad, True), String(len(bad)))
 
 
+def test_volatile_is_one_scalar_access_attribute_before_alignment() raises:
+    for ordering in orderings():
+        var plain: List[Attr] = [Attr.word(ordering)]
+        var attrs: List[Attr] = [Attr.word(ordering), Attr.word("volatile")]
+        var a = access_attrs(attrs, True, allows_volatile=True)
+        assert_true(a)
+        assert_true(a.value().is_volatile)
+        assert_false(a.value().align)
+        assert_false(
+            access_attrs(plain, True, allows_volatile=True).value().is_volatile
+        )
+        assert_false(access_attrs(attrs, False))
+        attrs.append(align(4))
+        a = access_attrs(attrs, True, allows_volatile=True)
+        assert_true(a)
+        assert_true(a.value().is_volatile)
+        assert_equal(String(a.value().align.value()), "4")
+    var bads: List[List[Attr]] = [
+        [Attr.word("volatile"), Attr.word("nonatomic")],
+        [Attr.word("nonatomic"), align(4), Attr.word("volatile")],
+        [Attr.word("nonatomic"), Attr.word("volatile"), Attr.word("volatile")],
+    ]
+    for bad in bads:
+        assert_false(access_attrs(bad, True, allows_volatile=True))
+
+
 def ok(a: String) raises -> Optional[String]:
     """The error of a nonatomic `store` aligned to `a`, if any."""
     var n = Integer.parse(a)

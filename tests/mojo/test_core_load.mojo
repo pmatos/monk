@@ -157,5 +157,27 @@ def test_load_reads_its_memory_and_may_be_ub_or_poison() raises:
         assert_equal(load_access().effects(op), want)
 
 
+def test_volatile_load_requires_an_observable_effect() raises:
+    var attrs: List[Attr] = [
+        Attr.word("nonatomic"),
+        Attr.word("volatile"),
+        align(4),
+    ]
+    for ty in [int_type(32), ptr_type(1), float_type(8, 23)]:
+        var op = types(attrs, [ptr_type(2)], [ty.copy()])
+        _ = load_access().decode(op)
+        var want = effects(MemSet.these(["2"]))
+        want.observable = True
+        assert_equal(load_access().effects(op), want)
+        assert_true(
+            check_error(
+                load_access(),
+                [Attr.word("acquire"), Attr.word("volatile")],
+                op.operands,
+                op.results,
+            )
+        )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()
