@@ -19,6 +19,7 @@ from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.frame import Frame
+from monk_x86_64.lower.callee import Callee
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.stack import Function
@@ -76,7 +77,7 @@ struct Cx(Movable):
     """The label of the block after the one being lowered, if any."""
     var locals: Int
     """How many local labels the function has made so far."""
-    var callees: ArcPointer[Dict[String, Int]]
+    var callees: ArcPointer[Dict[String, Callee]]
     """First-definition symbol resolution, shared by all function
     lowerings."""
     var stack: Function
@@ -97,7 +98,7 @@ struct Cx(Movable):
         out self,
         func: Int,
         var frame: Frame,
-        callees: ArcPointer[Dict[String, Int]],
+        callees: ArcPointer[Dict[String, Callee]],
         var stack: Function,
         var helpers: List[Bool],
         var layout: List[MemLayout],

@@ -11,10 +11,12 @@ from std.testing import TestSuite, assert_equal, assert_true
 
 from monk_ir.ir.module import Module
 from monk_ir.verify.diagnostic import Diagnostic
+from monk_x86_64.files import write_file
 from monk_x86_64.program import compile
 from x86_64_common import compiled, shown
 from x86_64_it_c_common import after, assert_has, before, module_with
 from x86_64_memory_common import matches
+from x86_64_run import built_program, fresh_dir, run
 
 
 def module(funcs: String) raises -> Module:
@@ -59,6 +61,82 @@ def test_two_results_come_back_in_rax_and_rdx() raises:
             "movq\t%rax, -24(%rbp)",
             "movq\t%rdx, -32(%rbp)",
             "# ret %y @0",
+        ],
+    )
+
+
+def test_a_c_caller_observes_each_marked_integer_result() raises:
+    # The assembly callers set unspecified upper argument bits and observe
+    # the complete low 32 result bits. The host checks the actual registers.
+    var p = compiled(
+        module(
+            """func @signedByte(%x: i8) -> i8 sext {
+^e:
+  ret %x @0
+}
+
+func @unsignedByte(%x: i8) -> i8 zext {
+^e:
+  ret %x @0
+}
+
+func @signedBit(%x: i1) -> i1 sext {
+^e:
+  ret %x @0
+}
+"""
+        )
+    )
+    p.module += """
+.text
+.globl fromSignedByte, fromUnsignedByte, fromSignedBit
+fromSignedByte:
+    movl $0x5a5a0080, %edi
+    jmp signedByte
+fromUnsignedByte:
+    movl $0x5a5a0080, %edi
+    jmp unsignedByte
+fromSignedBit:
+    movl $0x5a5a0001, %edi
+    jmp signedBit
+"""
+    var dir = fresh_dir("marked-returns")
+    var obj = built_program(p, String(dir, "/module")).object
+    var source = String(dir, "/host.c")
+    write_file(
+        source,
+        """#include <stdint.h>
+extern uint32_t fromSignedByte(void), fromUnsignedByte(void), fromSignedBit(void);
+int main(void) {
+    return !(fromSignedByte() == UINT32_C(0xffffff80) &&
+             fromUnsignedByte() == UINT32_C(0x00000080) &&
+             fromSignedBit() == UINT32_C(0xffffffff));
+}
+""",
+    )
+    var host = String(dir, "/host")
+    var linked = run("gcc", ["-o", host, source, obj])
+    assert_equal(linked.status, 0, linked.stderr)
+    var observed = run(host, [])
+    assert_equal(observed.status, 0, observed.stderr)
+
+
+def test_a_marked_result_after_an_i128_occupies_its_own_eightbyte() raises:
+    var asm = lowered(
+        """func @marked(%x: i128, %y: i8, %z: i16) -> i128, i8 sext, i16 zext {
+^entry:
+  ret %x, %y, %z @0
+}
+"""
+    )
+    assert_has(
+        asm,
+        [
+            "movsbq\t%cl, %rcx",
+            "movq\t%rcx, 16(%rax)",
+            "movq\t-32(%rbp), %rcx",
+            "movzwl\t%cx, %ecx",
+            "movq\t%rcx, 24(%rax)",
         ],
     )
 

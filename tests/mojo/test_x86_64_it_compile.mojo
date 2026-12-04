@@ -107,21 +107,42 @@ def test_an_op_without_a_lowering_is_reported_at_the_op() raises:
     assert_true(ds[0].loc == Optional[LocRef](LocRef(0)), shown(ds))
 
 
-def test_a_declared_call_reports_the_missing_native_abi_at_the_op() raises:
+def test_a_declared_variadic_call_uses_the_c_symbol_and_one_vector_register() raises:
     var m = module(
         "extern @printf(%fmt: ptr, ...) -> i32 {\n}\n\n"
         "func @f(%fmt: ptr, %v: f64) -> i32 {\n^e:\n"
         "  %r: i32 = call @printf %fmt, %v @0\n  ret %r @0\n}\n\n"
         "locs {\n  @0 = unknown\n}\n"
     )
+    var assembly = compiled(m).module
+    assert_true("\tmovl\t$1, %eax\n\tcall\tprintf\n" in assembly, assembly)
+
+
+def test_a_declaration_is_called_by_its_own_c_name() raises:
+    var m = module(
+        "extern @_exit(%c: i32) {\n}\n\n"
+        "func @f(%c: i32) {\n^e:\n  call @_exit %c @0\n  ret @0\n}\n\n"
+        "locs {\n  @0 = unknown\n}\n"
+    )
+    var assembly = compiled(m).module
+    assert_true("\tcall\t_exit\n" in assembly, assembly)
+
+
+def test_a_declaration_that_no_c_symbol_spells_is_reported_at_the_call() raises:
+    var m = module(
+        'extern @"a b"() {\n}\n\n'
+        'func @f() {\n^e:\n  call @"a b" @0\n  ret @0\n}\n\n'
+        "locs {\n  @0 = unknown\n}\n"
+    )
     var ds = compile_err(m)
     assert_equal(len(ds), 1, shown(ds))
-    assert_true(ds[0].func == String("f"), shown(ds))
     assert_true(ds[0].op == Optional[Int](0), shown(ds))
-    assert_true(ds[0].loc == Optional(LocRef(0)), shown(ds))
     assert_equal(
         ds[0].message,
-        "the backend cannot lower a call to external declaration @printf",
+        (
+            'the backend cannot name the C symbol of external declaration @"a'
+            ' b": it is not a word, or it starts with __funk'
+        ),
     )
 
 
