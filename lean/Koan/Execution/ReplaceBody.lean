@@ -317,6 +317,8 @@ theorem Module.valid_replaceBody {M : Module d} (hM : M.Valid) {s : Name} {b : R
       exact hM.table.dialectItems i hi'
     · have he' : e ∈ (M.replaceBody s b).table.externs := he
       rw [Module.externs_replaceBody] at he'
+      change e.Valid (M.replaceBody s b).table.layouts
+      rw [Module.layouts_replaceBody]
       exact hM.table.externs e he'
   · exact hM.tables t (List.mem_cons_of_mem _ ht)
 

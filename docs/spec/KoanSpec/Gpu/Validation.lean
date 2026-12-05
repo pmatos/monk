@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The GPU dialect's rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16663855598546418798")
+:::moduleDocs (fingerprint := "14733068093514950866")
 :::
 
 :::readable Koan.Gpu.ValidTy Koan.Gpu.instDecidableValidTy (fingerprint := "5578352030293741614")
@@ -44,7 +44,7 @@ it checks every type. So work-group memory is any memory that the host's
 data layout declares. Whether the rule holds is decided.
 :::
 
-:::readable Koan.Gpu.instDialectValidation Koan.Gpu.instDecidableDialectValidation (fingerprint := "9987435794677752830")
+:::readable Koan.Gpu.instDialectValidation Koan.Gpu.instDecidableDialectValidation (fingerprint := "134638401012209450")
 *Definition: the rules of `gpu`, and their check.* `gpu` accepts the
 core's valid types, its ops refer to no symbol, an allocation carries its
 type, it adds no rule for a
