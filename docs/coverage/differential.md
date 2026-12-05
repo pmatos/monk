@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 789 | 450 | 815 | 900 | 639 |
+| `const` |  | 519 | 792 | 450 | 817 | 902 | 641 |
 | `add` |  | 205 | 367 | 316 | 307 | 443 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
@@ -178,32 +178,32 @@ says how to read it.
 
 | op | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `ptr` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 2 | 4 | 4 | 4 | 178 | 4 |  |  |  |
-| `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 12 | 20 | 17 |
+| `ptradd` | 2 | 4 | 4 | 4 | 178 | 6 |  |  |  |
+| `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 14 | 20 | 17 |
 | `load` | 2 | 48 | 11 | 46 | 196 | 5 | 36 | 16 | 17 |
-| `store` | 4 | 11 | 10 | 62 | 189 | 5 | 16 | 21 | 20 |
+| `store` | 4 | 12 | 10 | 62 | 191 | 5 | 18 | 21 | 20 |
 
 ## Passed and returned values
 
 | op | what | no value | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `br` | passes nothing | 21 |  |  |  |  |  |  |  |  |
+| `br` | passes nothing | 23 |  |  |  |  |  |  |  |  |
 | `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
-| `cond_br` | a successor passes nothing | 868 |  |  |  |  |  |  |  |  |
+| `cond_br` | a successor passes nothing | 870 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
-| `ret` | returns no value | 75 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1640 | 1280 | 1732 | 1652 | 2490 | 546 | 473 |
-| `ret` | returns several values |  | 285 | 440 | 272 | 260 | 405 | 540 | 13 | 13 |
+| `ret` | returns no value | 80 |  |  |  |  |  |  |  |  |
+| `ret` | returns one value |  | 2953 | 1640 | 1281 | 1735 | 1654 | 2490 | 546 | 473 |
+| `ret` | returns several values |  | 285 | 441 | 272 | 260 | 405 | 541 | 13 | 14 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
-| `call` | gives no result | 36 |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 89 | 87 | 80 | 87 | 95 | 130 | 2 | 2 |
-| `call` | gives several results |  | 171 | 222 | 128 | 113 | 191 | 279 | 3 | 4 |
+| `call` | gives no result | 44 |  |  |  |  |  |  |  |  |
+| `call` | gives one result |  | 89 | 87 | 81 | 89 | 97 | 130 | 2 | 2 |
+| `call` | gives several results |  | 171 | 223 | 128 | 113 | 191 | 280 | 3 | 5 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 4 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
-| `func` | returns no value | 42 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1640 | 1280 | 1732 | 1652 | 2490 | 544 | 471 |
-| `func` | returns several values |  | 285 | 438 | 270 | 249 | 405 | 504 | 13 | 13 |
+| `func` | returns no value | 47 |  |  |  |  |  |  |  |  |
+| `func` | returns one value |  | 2953 | 1640 | 1281 | 1735 | 1654 | 2490 | 544 | 471 |
+| `func` | returns several values |  | 285 | 439 | 270 | 249 | 405 | 505 | 13 | 14 |
 
 ## Field addresses, with no index or by an index
 
@@ -215,7 +215,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 33 |
+| `globaladdr` | 40 |
 
 ## Addresses of functions
 
@@ -227,13 +227,13 @@ says how to read it.
 
 | op | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- |
-| `memcpy` | 2 | 5 | 4 | 4 | 8 | 4 |
+| `memcpy` | 2 | 5 | 4 | 4 | 10 | 4 |
 | `memmove` | 7 | 12 | 13 | 12 | 14 | 12 |
-| `memset` | 10 | 13 | 13 | 14 | 16 | 13 |
+| `memset` | 10 | 13 | 13 | 14 | 18 | 13 |
 
 ## Pointers as integers, by the width of the integer
 
 | op | `i64` |
 | --- | --- |
-| `ptr_expose` | 20 |
+| `ptr_expose` | 22 |
 | `ptr_from_int` | 11 |
