@@ -39,7 +39,7 @@ theorem worldTree_admitted (read : ReadAnswer W) (mod : Module CoreGpu) (f : Fun
       p.Follows (AnswerFits read) script := by
   letI := DialectTrace.traceAt (d := CoreGpu) mod.layout.entry memName mod.runItems
   letI := DialectTrace.stepAt (d := CoreGpu) mod.layout.entry memName mod.runItems
-  letI := scriptDenote (W := W) mod.layout.entry memName mod.runItems
+  letI := scriptDenote mod.layout.entry memName mod.runItems read
   letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf mod.layout.entry)) :=
     ⟨scriptCall mod.layout.entry memName read⟩
   let initial : Script.State ScriptActs (TraceState Nat (unitsOf mod.layout.entry)) W :=

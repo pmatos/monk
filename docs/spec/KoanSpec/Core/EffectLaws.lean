@@ -17,7 +17,7 @@ fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2350804462289787785")
 :::
 
-:::readable Koan.Core.Op.neverUB_all (pin := Koan.Core.Op.effects) (pin := Koan.NeverUBSetM) (fingerprint := "2500334063506573321")
+:::readable Koan.Core.Op.neverUB_all (pin := Koan.Core.Op.effects) (pin := Koan.NeverUBSetM) (fingerprint := "17626463286610915526")
 *Theorem: each core op that does not declare may-UB never ends in UB in
 the set monad.*
 Every core op but $`\mathsf{sdiv}`, $`\mathsf{udiv}`, $`\mathsf{srem}`,
@@ -66,7 +66,7 @@ $`\mathsf{mul}` that does not declare $`\mathsf{mayPoison}` has no flags.*
 Its flags $`f` are neither $`\mathsf{nuw}` nor $`\mathsf{nsw}`.
 :::
 
-:::readable Koan.Core.Op.makesNoPoison_all (pin := Koan.Core.Op.effects) (pin := Koan.MakesNoPoisonSetM) (fingerprint := "18385317155141603630")
+:::readable Koan.Core.Op.makesNoPoison_all (pin := Koan.Core.Op.effects) (pin := Koan.MakesNoPoisonSetM) (fingerprint := "13510228168236272801")
 *Theorem: each core op that does not declare $`\mathsf{mayPoison}` makes no
 poison in the set monad.* On operands with no poison, $`\mathsf{const}`, $`\mathsf{add}`,
 $`\mathsf{sub}` and $`\mathsf{mul}` without flags, $`\mathsf{sdiv}` and
@@ -86,7 +86,7 @@ an integer, a pointer or a float declare $`\mathsf{mayPoison}`, so the
 obligation asks nothing of them.
 :::
 
-:::readable Koan.Core.Op.notControl_all (pin := Koan.Core.Op.effects) (fingerprint := "10862780916010166952")
+:::readable Koan.Core.Op.notControl_all (pin := Koan.Core.Op.effects) (fingerprint := "7797151729762561571")
 *Theorem: each core op that does not declare $`\mathsf{control}` is not a
 terminator.* The core terminators are $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}` and $`\mathsf{unreachable}`, and each

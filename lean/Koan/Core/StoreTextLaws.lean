@@ -15,17 +15,22 @@ open Memory
 /-- Each `store` reads back from how it is written. -/
 theorem decodeStore_loadAttrs (o : Memory.Ordering) (w : Nat) (a : Option Nat) (n : Nat) :
     decodeStore (loadAttrs o a) [.int w, .ptr n] [] = some (.store o w a n) := by
-  simp [decodeStore, decodeAccess_loadAttrs]
+  simp [decodeStore, decodeScalarAccess, decodeVolatileAccess_loadAttrs, decodeAccess_loadAttrs]
 
 /-- Each `storePtr` reads back from how it is written. -/
 theorem decodeStore_storePtr (o : Memory.Ordering) (mp : Nat) (a : Option Nat) (n : Nat) :
     decodeStore (loadAttrs o a) [.ptr mp, .ptr n] [] = some (.storePtr o mp a n) := by
-  simp [decodeStore, decodeAccess_loadAttrs]
+  simp [decodeStore, decodeScalarAccess, decodeVolatileAccess_loadAttrs, decodeAccess_loadAttrs]
 
 /-- Each `storeFloat` reads back from how it is written. -/
 theorem decodeStore_storeFloat (o : Memory.Ordering) (e m : Nat) (a : Option Nat) (n : Nat) :
     decodeStore (loadAttrs o a) [.float e m, .ptr n] [] = some (.storeFloat o e m a n) := by
-  simp [decodeStore, decodeAccess_loadAttrs]
+  simp [decodeStore, decodeScalarAccess, decodeVolatileAccess_loadAttrs, decodeAccess_loadAttrs]
+
+/-- Each volatile store reads back for every scalar type. -/
+theorem decodeStore_volatileAttrs (o : Memory.Ordering) (t : Ty) (a : Option Nat) (n : Nat) :
+    decodeStore (volatileAttrs o a) [t, .ptr n] [] = some (.volatileStore o t a n) := by
+  cases t <;> simp [decodeStore, decodeScalarAccess, decodeVolatileAccess_volatileAttrs]
 
 /-- `store`, `storePtr` and `storeFloat` decode only from their name, their
 attributes, an integer, pointer or float operand and a pointer operand, and
@@ -35,8 +40,13 @@ theorem decodeStore_eq {as : List Attr} {ts rs : List Ty} {op : Op}
     op.name = "store" ∧ op.attrs = as ∧ op.sig = ts ∧ op.returnTypes = rs := by
   unfold decodeStore at h
   split at h <;> first
-    | (obtain ⟨⟨o, a⟩, ha, rfl⟩ := Option.map_eq_some_iff.mp h
-       exact ⟨rfl, loadAttrs_of_decodeAccess ha, rfl, rfl⟩)
+    | (unfold decodeScalarAccess at h
+       split at h
+       · rename_i hmark
+         cases h
+         exact ⟨rfl, volatileAttrs_of_decodeVolatileAccess hmark, rfl, rfl⟩
+       · obtain ⟨⟨o, a⟩, ha, rfl⟩ := Option.map_eq_some_iff.mp h
+         exact ⟨rfl, loadAttrs_of_decodeAccess ha, rfl, rfl⟩)
     | cases h
 
 end Koan.Core

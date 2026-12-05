@@ -54,6 +54,8 @@ def samples : List Op :=
    .loadFloat .seqCst 15 112 (some 3) maxMemory, .storeFloat .nonatomic 11 52 none 0,
    .storeFloat .nonatomic 5 10 (some 2) 1, .storeFloat .release 1 0 none maxMemory] ++
   [.fptosi 8 23 32, .fptoui 11 52 64, .fptosi 5 10 1, .fptoui 15 112 128, .fptosi 2 1 7] ++
+  [.volatileLoad .nonatomic (.int 32) none 0, .volatileStore .nonatomic (.ptr 0) (some 1) 1,
+   .volatileLoad .seqCst (.float 8 23) (some 3) maxMemory] ++
   [.memCopy .copy .nonatomic 64 0, .memCopy .move .nonatomic 8 1,
    .memCopy .copy .seqCst 1 maxMemory, .memCopy .move .acquire 128 0] ++
   [.memSet .nonatomic 8 64 0, .memSet .nonatomic 16 8 1, .memSet .seqCst 1 1 maxMemory] ++

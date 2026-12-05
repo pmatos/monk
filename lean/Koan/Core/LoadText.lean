@@ -25,6 +25,9 @@ written, so each instance has one spelling. An op with one pointer
 operand, of any memory, and one integer, pointer or float result decodes; any
 other shape does not. A store writes the same attributes, so the two
 read them with one reader.
+A volatile scalar access writes one `volatile` immediately after the
+ordering and before any explicit alignment. This marker adds no operand
+or result. Duplicate markers and a marker after the alignment fail to decode.
 -/
 
 namespace Koan.Core
@@ -69,12 +72,31 @@ def decodeAccess : List Attr → Option (Memory.Ordering × Option Nat)
     (decodeAlign rest).map (o, ·)
   | _ => none
 
-/-- Reads `load`: one pointer operand, one integer, pointer or float
-result, its ordering and an alignment. -/
+/-- At a volatile scalar access, the marker follows the ordering. -/
+def volatileAttrs (o : Memory.Ordering) (a : Option Nat) : List Attr :=
+  .word o.word :: .word "volatile" :: a.toList.map fun (a : Nat) => .app "align" [.int a]
+
+/-- Reads the marker and then uses the ordinary access's ordering and alignment reader. -/
+def decodeVolatileAccess : List Attr → Option (Memory.Ordering × Option Nat)
+  | .word o :: .word "volatile" :: rest => decodeAccess (.word o :: rest)
+  | _ => none
+
+/-- Selects the scalar operation named by the access attributes. Both forms
+share the ordering and alignment grammar. -/
+def decodeScalarAccess (as : List Attr) (plain marked : Memory.Ordering → Option Nat → Op) :
+    Option Op :=
+  match decodeVolatileAccess as with
+  | some (o, a) => some (marked o a)
+  | none => (decodeAccess as).map fun (o, a) => plain o a
+
+/-- Reads a scalar load. A volatile load has the same address operand and result type. -/
 def decodeLoad (as : List Attr) : List Ty → List Ty → Option Op
-  | [.ptr n], [.int w] => (decodeAccess as).map fun (o, a) => .load o w a n
-  | [.ptr n], [.ptr mp] => (decodeAccess as).map fun (o, a) => .loadPtr o mp a n
-  | [.ptr n], [.float e m] => (decodeAccess as).map fun (o, a) => .loadFloat o e m a n
+  | [.ptr n], [.int w] =>
+    decodeScalarAccess as (fun o a => .load o w a n) (fun o a => .volatileLoad o (.int w) a n)
+  | [.ptr n], [.ptr mp] =>
+    decodeScalarAccess as (fun o a => .loadPtr o mp a n) (fun o a => .volatileLoad o (.ptr mp) a n)
+  | [.ptr n], [.float e m] =>
+    decodeScalarAccess as (fun o a => .loadFloat o e m a n) (fun o a => .volatileLoad o (.float e m) a n)
   | _, _ => none
 
 -- The spellings of the examples above.

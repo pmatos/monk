@@ -119,18 +119,36 @@ A `volatile` attribute on loads and stores makes the access an event of the
 trace. The access cannot be removed, duplicated or reordered with other events
 (ADR-2026-11-09-1548).
 
+The human ruled on 2026-12-03 that the set and memory interpreters stop at
+either volatile operation with the distinct stand-in UB
+`a volatile access has no meaning without a world`. The traced interpreter
+checks the pointer before showing an event and executes the access against
+the world. The memory-to-trace correspondence excludes this stand-in just as
+it excludes the external-call stand-in. The rejected alternative allowed a
+world-free load to choose a value and a world-free store to continue.
+See the [ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7384822622).
+
 The executable rule checks a volatile access with the ordinary memory
 layout and access permissions. A fault is UB before any event. A successful
 load takes one scripted value of its result type. It translates a world
 pointer back through the ordered handles, and preserves the addressed bytes.
 A successful store writes the ordinary scalar or pointer encoding and
-consumes one empty answer. Both reject world actions. These choices for
-applying the script are recorded in #50.
+consumes one empty answer. Both reject world actions.
+
+A callback world answers a volatile access in the same way, at the same
+script cursor as the calls and callbacks around it. The access is an
+ordinary phase at its own position, so inside a callback its event appears
+in that callback's nested trace. Its word is a plain answer at the access's result
+types. A word that names a callback target does not fit a volatile access.
+The rejected alternative let the callback world run a volatile access on its
+memory rule, which would reach the stand-in UB inside a world.
 
 The per-access rules and their refinement proofs are in
-`lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`. #50 tracks
-their installation in the dialect, the command-line interpreter, and the
-native comparison.
+`lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`, and the core
+dialect and `koan-ref run --world` install them. #50 still tracks the
+instrumented native test build and the native comparison of volatile
+accesses. Until that comparison lands, the harness reads the world-free
+stand-in as UB, so no corpus test runs a volatile access natively.
 
 ## The memories of a run
 

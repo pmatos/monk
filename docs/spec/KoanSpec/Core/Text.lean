@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core dialect in text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5251294640859544583")
+:::moduleDocs (fingerprint := "11715385818787875899")
 :::
 
 :::readable Koan.Core.Pred.name Koan.Core.Pred.all (pin := Koan.Core.Pred) (fingerprint := "11562097944248627795")
@@ -36,7 +36,7 @@ of $`\mathsf{fcmp}` is written as its name, as LLVM writes it: `oeq`,
 and the parser looks a name up in that list to read a predicate back.
 :::
 
-:::readable Koan.Core.Op.name (pin := Koan.Core.Op) (fingerprint := "3498365997656998701")
+:::readable Koan.Core.Op.name (pin := Koan.Core.Op) (fingerprint := "14696752383191726816")
 *Definition: the name of a core op instance.* $`\mathrm{opname}(o)` is
 the name of the op of $`o`, whatever its widths and attributes:
 $`\mathrm{opname}(\mathsf{add}_{32}~\mathsf{nsw})` is `add`. Each of the
@@ -63,7 +63,7 @@ written `memset`, and `ptrExpose` and `ptrFromInt` are written
 `ptr_expose` and `ptr_from_int`.
 :::
 
-:::readable Koan.Core.WrapFlags.attrs Koan.Core.constAttr Koan.Core.Op.attrs (pin := Koan.Core.Op) (pin := Koan.Core.WrapFlags) (pin := Koan.Core.floatLit) (fingerprint := "6092865060209040065")
+:::readable Koan.Core.WrapFlags.attrs Koan.Core.constAttr Koan.Core.Op.attrs (pin := Koan.Core.Op) (pin := Koan.Core.WrapFlags) (pin := Koan.Core.floatLit) (fingerprint := "7298400196450222008")
 *Definition: the attributes of a core op instance.* The attributes
 $`\mathrm{opattrs}(o)` of a core op instance $`o` are:
 
@@ -98,7 +98,8 @@ $`\mathsf{add}`, and for $`\mathsf{udiv}` as for $`\mathsf{sdiv}`. Here:
 * $`\mathrm{loadattrs}(o, a)` is the
   {ref "The-koan-specification--Text-format--Loads-in-text"}[attributes of a load]:
   the word of its ordering, and $`\mathtt{align}(a)` when it gives an
-  alignment, which a store writes too;
+  alignment, which a store writes too. Volatile scalar accesses insert the
+  word `volatile` between the ordering and any alignment;
 * $`\mathtt{round}(r)` is the
   {ref "The-koan-specification--Text-format--The-rounding-mode-in-text"}[attribute of the rounding mode]
   $`r`, and $`\mathrm{attrs}(o)` is it, with the mode that $`o` carries,
@@ -113,7 +114,7 @@ An op's widths are not among its attributes: they are the widths of the
 types written where its operands and results are defined.
 :::
 
-:::readable Koan.Core.decodeWrap Koan.Core.decodeExact Koan.Core.binWidth Koan.Core.bare Koan.Core.decodeCast Koan.Core.decodePtrAdd Koan.Core.plainBinOps Koan.Core.decodeFcmpWith Koan.Core.decodeFcmp Koan.Core.Op.decode (pin := Koan.Core.Op) (pin := Koan.Text.decodeOps) (pin := Koan.Core.decodeFloatLit) (fingerprint := "11816716195567729542")
+:::readable Koan.Core.decodeWrap Koan.Core.decodeExact Koan.Core.binWidth Koan.Core.bare Koan.Core.decodeCast Koan.Core.decodePtrAdd Koan.Core.plainBinOps Koan.Core.decodeFcmpWith Koan.Core.decodeFcmp Koan.Core.Op.decode (pin := Koan.Core.Op) (pin := Koan.Text.decodeOps) (pin := Koan.Core.decodeFloatLit) (fingerprint := "1120456814739203956")
 *Definition: reading a core op instance back.*
 $`\mathrm{decodeop}(n, a^*, t^*, r^*)` is the core op instance with the
 name $`n` and the attributes $`a^*`, whose operands have the types $`t^*`
