@@ -57,7 +57,9 @@ not what the ADR and its readers call a global. A global's allocation keeps
 the kind `global`; a function's address is an allocation of kind `function`
 (the human's ruling of 2026-11-19 on #48), so `addr(@f, K)` stores a pointer
 to the same allocation as `funcaddr @f`, at offset `K` in memory 0.
-A declaration has no starting allocation. Rejected:
+An external declaration's starting allocation follows the definitions'
+([function addresses](semantics-m1-functions.md)), but an initializer
+names a global or a definition only (`Global.targetMem?`). Rejected:
 units and relocations at explicit offsets, two parts that must agree.
 
 ## Globals in runs

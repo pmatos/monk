@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4937712253094662853")
+:::moduleDocs (fingerprint := "11531921392561207601")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -50,20 +50,20 @@ in every module, and $`\mathsf{ptr}\langle N \rangle` with $`N \ge 1` is in
 a module whose layout declares memory $`N` (ADR-2026-11-12-1821).
 :::
 
-:::readable Koan.Core.Op.symbolRefs (fingerprint := "12089643242321475409")
+:::readable Koan.Core.Op.symbolRefs (fingerprint := "11147045000566601877")
 *Definition: the symbols a core op refers to.* $`\mathsf{call}~f : t^* \to r^*`
 refers to the symbol $`f` of its callee, in the callee role, and
 $`\mathsf{funcaddr}_N~f` to the symbol $`f` of the function whose address
-it gives, in the definition role. No other core op refers to a function:
+it gives, in the callee role too. No other core op refers to a function:
 $`\mathsf{call\_indirect}` picks its callee when it runs,
 $`\mathsf{fieldaddr}` names a layout and $`\mathsf{globaladdr}` a global,
 which their own rules check.
 
-$$`\mathrm{refs}(\mathsf{call}~f : t^* \to r^*) = (\mathsf{callee}(f)) \qquad \mathrm{refs}(\mathsf{funcaddr}_N~f) = (\mathsf{definition}(f))`
+$$`\mathrm{refs}(\mathsf{call}~f : t^* \to r^*) = (\mathsf{callee}(f)) \qquad \mathrm{refs}(\mathsf{funcaddr}_N~f) = (\mathsf{callee}(f))`
 
 $$`\mathrm{refs}(\mathit{op}) = \epsilon \ \text{ for every other op}`
 
-The general rules accept a definition or declaration for a direct call and require a definition for a function address.
+Both references accept a function definition or an external declaration in the enclosing table.
 :::
 
 :::readable Koan.Core.Op.attrTypes (fingerprint := "11000728742319358499")
@@ -272,8 +272,9 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
   nested module names its own module's globals and not its parent's.
 * $`\mathsf{funcaddr}` gives a pointer of memory 0, where every
   function's allocation is (the human's ruling of 2026-11-19 on #48). It
-  refers to its function's symbol, so the general rules check that it
-  names a function definition of its own table.
+  refers to its function's symbol in the callee role, so the general
+  rules check that it names a definition or an external declaration of
+  its own table.
 * $`\mathsf{memcpy}`, $`\mathsf{memmove}` and $`\mathsf{memset}` have the
   ordering $`\mathsf{nonatomic}`. Their operand types are checked as every
   type is, and the data layout checks that a $`\mathsf{memset}`'s value
