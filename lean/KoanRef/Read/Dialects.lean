@@ -13,6 +13,47 @@ open Koan Koan.Text Cursor
 
 variable {σ : Type} [Cursor σ]
 
+/-- The optional quoted module target, using at most two cursor tokens. -/
+def readTargetC (kind : String) (s : σ) : Option String × σ :=
+  if kind = "module" then match uncons s with
+    | some (⟨.word "target", _⟩, tail) =>
+      match uncons tail with
+      | some (⟨.str target, _⟩, rest) => (some target, rest)
+      | _ => (none, s)
+    | _ => (none, s)
+  else (none, s)
+
+theorem readTargetC_eq (kind : String) (s : σ) :
+    ((readTargetC kind s).1, view (readTargetC kind s).2) =
+      ((readTarget kind (view s)).1, (readTarget kind (view s)).2.1) := by
+  by_cases hk : kind = "module"
+  · simp only [readTargetC, readTarget, hk, ↓reduceIte]
+    cases hs : uncons s with
+    | none => rw [view_of_uncons_none hs]; rfl
+    | some x =>
+      obtain ⟨⟨t, p⟩, tail⟩ := x
+      rw [view_of_uncons hs]
+      cases t <;> try simp only [After.here, view_of_uncons hs]
+      case word w =>
+        by_cases hw : w = "target"
+        · subst w
+          simp only
+          cases ht : uncons tail with
+          | none => simp [view_of_uncons hs, view_of_uncons_none ht]
+          | some y =>
+            obtain ⟨⟨u, q⟩, rest⟩ := y
+            rw [view_of_uncons ht]
+            cases u <;> simp only [After.next, view_of_uncons hs, view_of_uncons ht]
+        · simp [hw, view_of_uncons hs]
+  · simp [readTargetC, readTarget, hk, After.here]
+
+theorem readTargetC_le (kind : String) (s : σ) :
+    (view (readTargetC kind s).2).length ≤ (view s).length := by
+  have he : view (readTargetC kind s).2 = (readTarget kind (view s)).2.1 :=
+    congrArg Prod.snd (readTargetC_eq kind s)
+  rw [he]
+  exact (readTarget kind (view s)).2.2
+
 /-- `readDialectName`, on a cursor. -/
 def readDialectNameC (s : σ) : Except ParseError (Name × σ) :=
   match uncons s with

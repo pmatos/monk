@@ -1,0 +1,2 @@
+# A quoted module target precedes layout. A nested target belongs to its own table.
+tests = [{ func = "@identity", args = ["7"] }]

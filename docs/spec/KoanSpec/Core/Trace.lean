@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6455420547374808252")
+:::moduleDocs (fingerprint := "9784764657351092987")
 :::
 
 :::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
@@ -35,14 +35,14 @@ The resulting lists must agree position by position. Each position is a
 handle that a world action or reply may use.
 :::
 
-:::readable Koan.Core.opLiftsMem Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "4841279405087254775")
+:::readable Koan.Core.opLiftsMem Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "3711372464847113493")
 *Theorems.* Ordinary core ops lift their memory rules, including their
 monotonicity and finiteness. At a declaration the source matches a target
 outcome when the selected calls agree on their ordered escapes. Fixing the
 world's answer fixes the possible reply and actions at that call.
 :::
 
-:::readable Koan.Core.trace_args_isRefinedBy Koan.Core.trace_args_isRefinedBy_world (fingerprint := "13910346579530397178")
+:::readable Koan.Core.trace_args_isRefinedBy Koan.Core.trace_args_isRefinedBy_world (fingerprint := "13477745069402558048")
 *Refined arguments.* Start the same function on refining arguments and
 the same initial memory. An entry guard selects matching source paths with
 equal ordered escapes at declaration calls. Under this condition each
@@ -50,7 +50,7 @@ target outcome, including divergence, is allowed by a source outcome.
 The comparison holds at each world, preserving its answers.
 :::
 
-:::readable Koan.Core.trace_replaceBody_isRefinedBy_of_from Koan.Core.trace_replaceBody_isRefinedBy_of_from_world (fingerprint := "6272726537450633380")
+:::readable Koan.Core.trace_replaceBody_isRefinedBy_of_from Koan.Core.trace_replaceBody_isRefinedBy_of_from_world (fingerprint := "7785176493843936047")
 *Replacing a callee.* Assume that the new body refines the old body on
 identical arguments from every traced state, including previously escaped
 allocations. Each other caller has a guard that supplies a guard for the

@@ -231,7 +231,12 @@ def symbol(name: String) -> String:
     that monk's assembly is funk's, byte for byte."""
     if is_word(name) and not name.startswith("_"):
         return name
-    var out = String("__funk_sym_")
+    return hex_symbol("__funk_sym_", name)
+
+
+def hex_symbol(var prefix: String, name: String) -> String:
+    """An ELF symbol with a reserved prefix followed by hex UTF-8 bytes."""
+    var out = prefix^
     var digits = "0123456789abcdef"
     for b in name.as_bytes():
         out += String(digits[byte=Int(b >> 4)])

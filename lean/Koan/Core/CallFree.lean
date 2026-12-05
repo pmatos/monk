@@ -156,7 +156,7 @@ theorem local_of_valid {ctx : ModuleContext CoreDialect} {f : Func CoreDialect}
   returns b hb o ho _ args h := by
     obtain ⟨ts, hts⟩ := Op.exit_ret o.op args h
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations⟩ b.body[i].op :=
+    have hvalid : validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations, ctx.target⟩ b.body[i].op :=
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     rw [hts] at hvalid ⊢
     exact hvalid

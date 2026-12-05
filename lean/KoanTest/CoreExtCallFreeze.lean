@@ -130,9 +130,11 @@ private theorem fixed_invoke {av : HVector toType (sig invoke.op)} {s u : S} {n 
   | picked h => cases h
 
 private theorem guard : TCfg.Guard A agree M M G := by
-  have eqGuard : TCfg.Guard A agree M M Eq :=
-    TCfg.Guard.eq (fun _ _ => rfl) Ty.isRefinedBy_refl (Act.isRefinedBy_refl Event.isRefinedBy_refl)
+  have eqGuard : TCfg.Guard A (TraceAgree.calls agree) M M (fun (c d : TCfg CoreDialect Nat w) => c = d) :=
+    TCfg.Guard.eq (A := A) (agree := TraceAgree.calls agree) (fun _ _ => rfl) Ty.isRefinedBy_refl
+      (Act.isRefinedBy_refl Event.isRefinedBy_refl) (fun _ _ _ => trivial)
   constructor
+  · intros; trivial
   · intro c d d₁ t F hg step matched
     rcases hg with same | ⟨s, rfl, rfl⟩ | ⟨s, rfl, rfl⟩ | last
     · obtain ⟨_, _, _, move, hm, ht, eq⟩ := eqGuard.next same step matched

@@ -140,6 +140,7 @@ module nested in one. -/
 structure SymbolTable (d : Dialect) where
   dialects : List Name
   items : List (Item d)
+  target : optParam (Option String) none := none
 
 /-- The functions of a symbol table, in order. The functions of a nested
 module are those of its own table. -/
@@ -211,7 +212,7 @@ external declaration, and a nested module's own, then those its items
 hold. -/
 def Item.tables : Item d → List (SymbolTable d)
   | .func _ | .dialect _ | .aggregate _ | .global _ | .extern _ => []
-  | .module _ ds is => ⟨ds, is⟩ :: Item.tablesIn is
+  | .module _ ds is target => ⟨ds, is, target⟩ :: Item.tablesIn is
 
 /-- The symbol tables that a list of items holds, at any depth, in order. -/
 def Item.tablesIn : List (Item d) → List (SymbolTable d)
@@ -219,8 +220,8 @@ def Item.tablesIn : List (Item d) → List (SymbolTable d)
   | i :: is => i.tables ++ Item.tablesIn is
 end
 
-/-- A module's own symbol table: its dialect set and its items. -/
-def Module.table (m : Module d) : SymbolTable d := ⟨m.dialects, m.items⟩
+/-- A module's own symbol table: its dialect set, target and items. -/
+def Module.table (m : Module d) : SymbolTable d := ⟨m.dialects, m.items, m.target⟩
 
 /-- Every symbol table of a module: its own, then that of each nested
 module, at any depth, each before the tables nested in it. -/
@@ -271,7 +272,7 @@ result types of the enclosing function, the aggregates' layouts of the
 table, as the rule of an op sees them, for an op that names a layout, as
 the core's `fieldAddr` does (pmatos/funk#236), and the memory of each global of the
 table, for an op that names a global, as the core's `globalAddr` does
-(#49).
+(#49). The optional target belongs to this table.
 -/
 structure OpContext (d : Dialect) where
   symbols : Name → Option (FuncType d)
@@ -279,6 +280,7 @@ structure OpContext (d : Dialect) where
   layouts : Name → Option LayoutRef
   globals : Name → Option Nat
   declarations : DeclLookup d := fun _ _ => false
+  target : optParam (Option String) none := none
 
 /--
 What a dialect's function rule may look at beside the function: the module's

@@ -90,7 +90,7 @@ variable {E Ans : Type} [HRefinement E E] {Mem : Type} {unit : Mem → Nat} [Dec
   [DialectExtCall d (TraceM (Step (Act E Ans)) (TraceState Mem unit))] [TyRefinement d.Ty]
   {M M' : Module d}
 
-variable {agree : CallInputRel d (TraceState Mem unit)}
+variable {agree : TraceAgree d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
   {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 

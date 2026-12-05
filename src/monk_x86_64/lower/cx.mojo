@@ -22,6 +22,7 @@ from monk_x86_64.frame import Frame
 from monk_x86_64.lower.callee import Callee
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import ScriptedCalls
 from monk_x86_64.lower.stack import Function
 from monk_x86_64.width import PAIR, Class, lowered
 
@@ -77,6 +78,8 @@ struct Cx(Movable):
     """The label of the block after the one being lowered, if any."""
     var locals: Int
     """How many local labels the function has made so far."""
+    var scripted: Optional[ScriptedCalls]
+    """Whether external calls go to the test observer's private symbols."""
     var callees: ArcPointer[Dict[String, Callee]]
     """First-definition symbol resolution, shared by all function
     lowerings."""
@@ -104,6 +107,7 @@ struct Cx(Movable):
         var layout: List[MemLayout],
         places: ArcPointer[Places],
         var looping: Set[String],
+        var scripted: Optional[ScriptedCalls] = None,
     ):
         """The context of the `func`-th function, with its frame, before
         any value is defined or any block lowered."""
@@ -116,6 +120,7 @@ struct Cx(Movable):
         self.next = None
         self.locals = 0
         self.callees = callees
+        self.scripted = scripted^
         self.stack = stack^
         self.helpers = helpers^
         self.layout = layout^

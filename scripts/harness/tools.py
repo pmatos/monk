@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 import ends
 import native_ends
+import report_json
+import trace_events
 from native_symbols import Executable
 from refine import FUEL_EXHAUSTED, RETURN, STUCK, UB, Outcome, OutOfStack, Returned
 from sets import BudgetExceeded, Outcomes, Path
@@ -143,7 +145,7 @@ def one_json_line(text: str):
     if len(lines) != 1:
         return None
     try:
-        value = json.loads(lines[0])
+        value = report_json.loads(lines[0])
     except json.JSONDecodeError:
         return None
     return value if isinstance(value, dict) else None
@@ -163,7 +165,7 @@ def read_outcome(obj: dict, world: bool = False) -> Outcome | None:
     (docs/decisions/koan-ref-run-end.md#results): each with its `trace`, and
     a return with its end."""
     kind = obj.get("kind")
-    if world and not isinstance(obj.get("trace"), list):
+    if world and not trace_events.valid_trace(obj.get("trace"), partial=kind != RETURN):
         return None
     if kind == RETURN:
         values = strings(obj.get("values"))
@@ -171,10 +173,11 @@ def read_outcome(obj: dict, world: bool = False) -> Outcome | None:
         if values is None or end is None:
             return None
         return Outcome(RETURN, values, end=end)
+    prefix = ends.End(trace=tuple(obj["trace"])) if world else ends.NOTHING
     if kind in (UB, STUCK) and isinstance(obj.get("reason"), str):
-        return Outcome(kind, reason=obj["reason"])
+        return Outcome(kind, reason=obj["reason"], end=prefix)
     if kind == FUEL_EXHAUSTED:
-        return Outcome(FUEL_EXHAUSTED)
+        return Outcome(FUEL_EXHAUSTED, end=prefix)
     return None
 
 

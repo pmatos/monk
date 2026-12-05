@@ -8,6 +8,7 @@ from ends import Alloc, End
 from native_ends import Global, read_units, refined
 from refine import FAILED, INVALID, PASSED, RETURN, Outcome, Returned, refines
 from sets import member
+from world_region import WorldRegion
 
 
 def block(alloc, *units, align=1, memory=0):
@@ -35,6 +36,32 @@ NATIVE = (MSG, TABLE)
 
 def judge(source, values, native, got, types=TYPES):
     return refines(Outcome(RETURN, values, end=source), Returned(got, native), types)
+
+
+class EscapedRegions(unittest.TestCase):
+    def test_only_disjoint_live_allocations_can_have_distinct_handles(self):
+        def observe(bases, live):
+            source = End(
+                escaped=((0, 0), (0, 1)),
+                memory=tuple(
+                    Alloc(0, i, "heap", 1, 2, alive, ("0x07", "0x07") if alive else ())
+                    for i, alive in enumerate(live)
+                ),
+            )
+            escaped = tuple(
+                WorldRegion(
+                    0, base, 2, 1, "heap", alive, bytes([7, 7]) if alive else b""
+                )
+                for base, alive in zip(bases, live)
+            )
+            return refined(source, (), (), (), (), escaped=escaped)
+
+        self.assertIsNone(observe([64, 66], [True, True]))
+        self.assertIsNone(observe([64, 64], [False, True]))
+        for base in (64, 65):
+            why, invalid = observe([64, base], [True, True])
+            self.assertFalse(invalid)
+            self.assertIn("overlap", why)
 
 
 class Relation(unittest.TestCase):
