@@ -15,6 +15,14 @@ Tier: direction; area: testing-and-harness
   `--memory` the output is byte for byte what it was. The harness passes
   `--memory` on every native run, and a line without the field, or with
   any other key, fails.
+- **Scripted native runs.** A test with a world runs natively from a
+  scripted build with `--provenance`. Its observer writes an observation
+  file, which the harness reads into `koan-ref run --world`'s trace and
+  end and judges with the same refinement. Each pointer carries a witness
+  that the observer checks against the machine bytes. The human approved
+  this on 2026-12-03 (#46);
+  [testing-and-harness-native-worlds.md](../decisions/testing-and-harness-native-worlds.md)
+  has the mechanism.
 - **How the harness relates the two ends.** It judges the end of a native
   return against `koan-ref run --world`'s
   ([koan-ref-run-end.md](../decisions/koan-ref-run-end.md#how-a-judge-compares-two-ends)),
@@ -46,6 +54,9 @@ output, as `koan-ref run --world` does (pmatos/funk#466). Runs of zeros keep a l
 
 ## Rejected alternatives
 
+- **Infer pointer provenance from a matching machine address.** An integer
+  store can deposit identical bytes, and distinct allocations or offsets
+  can give the same machine word.
 - **Always print the field.** Every run's output changes, also where no
   global exists.
 - **A wrapper function the harness generates.** It tests another module,

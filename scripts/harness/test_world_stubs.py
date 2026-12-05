@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import corpus
+import world_mutations
 import world_observations
 import world_plan
 import world_script
@@ -203,3 +205,38 @@ class Observations(unittest.TestCase):
             world_observations.read(
                 report.replace("end 0\n", ""), "answer\n", stopped=True
             )
+
+
+class Mutations(unittest.TestCase):
+    def test_each_planted_error_changes_its_fixture_once(self):
+        root = Path(__file__).resolve().parents[2] / "tests/koan"
+        modules = {m.name: m for m in corpus.load(root).modules}
+        for m in world_mutations.MUTATIONS:
+            module = modules[m.fixture]
+            text = module.path.read_text(encoding="utf-8")
+            (test,) = [t for t in module.tests if t.func == m.func and t.world]
+            self.assertTrue(m.old or m.world, m)
+            if m.old:
+                self.assertNotEqual(world_mutations.mutate(text, m), text)
+            if m.world is not None:
+                self.assertNotEqual(m.world, test.world)
+        with self.assertRaises(ValueError):
+            world_mutations.mutate("", world_mutations.MUTATIONS[0])
+
+    def test_a_native_failure_is_not_a_catch(self):
+        class Fake:
+            unavailable = None
+
+            def __init__(self, result):
+                self.result = result
+
+            def native(self, args):
+                return self.result
+
+        broken = world_mutations.Observed(Fake("invalid native world report"))
+        broken.native(())
+        self.assertFalse(broken.judged())
+        self.assertFalse(world_mutations.Observed(Fake(None)).judged())
+        ran = world_mutations.Observed(Fake(object()))
+        ran.native(())
+        self.assertTrue(ran.judged())
