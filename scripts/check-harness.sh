@@ -61,6 +61,9 @@ fi
 invalid=0
 python3 scripts/harness/check_invalid.py --monk "$monk" \
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" || invalid=$?
+python3 scripts/harness/check_volatile_moves.py --monk "$monk" \
+    --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" \
+    --world-builder "$tmp/koan_world_build" || invalid=$((invalid ? invalid : $?))
 testfloat=0
 python3 scripts/harness/testfloat.py \
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" |

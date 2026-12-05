@@ -63,6 +63,9 @@ def test_volatile_accesses_use_physical_bytes_and_scripted_load_results() raises
     assert_false("__monk_world_volatile" in ordinary.module)
     assert_true("__monk_volatile_0_" in observed.module)
     assert_true("\tcall\t__monk_world_volatile\n" in observed.module)
+    # Each site tells the harness's tracer its direction and width up front.
+    assert_true("_access, 257\n__monk_volatile_0_" in observed.module)
+    assert_true("_access, 1\n__monk_volatile_0_" in observed.module)
 
     var dir = fresh_dir("volatile-observer")
     var c_path = String(dir, "/observer.c")

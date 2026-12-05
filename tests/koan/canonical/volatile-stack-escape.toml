@@ -1,0 +1,9 @@
+[[tests]]
+func = "@test"
+args = ["1"]
+world = """
+answer
+answer
+answer
+answer
+"""

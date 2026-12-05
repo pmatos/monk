@@ -5,6 +5,7 @@ from pathlib import Path
 
 import koantext
 import tools
+import volatile_native
 import world_observations
 import world_plan
 import world_stubs
@@ -29,6 +30,7 @@ class WorldExecutable:
     executable: Executable
     report_path: Path
     script: str
+    watch: volatile_native.Watch | None = None
 
     def native(self, func, args):
         # The judgement may re-run a case with different poison stand-ins.
@@ -36,7 +38,8 @@ class WorldExecutable:
         self.report_path.unlink(missing_ok=True)
         command = [str(self.executable.path), "--memory", func, *args]
         try:
-            ran = tools.run_native(command)
+            # A stopped run keeps its observed trace: its moves are not judged.
+            ran = self.watch.run(command) if self.watch else tools.run_native(command)
             value = tools.native_values(ran, memory=True, executable=self.executable)
             stopped = ran.status is not None and ran.status < 0
             if stopped or ran.status == 3:
@@ -60,6 +63,8 @@ class WorldExecutable:
                 self.script,
                 require_provenance=True,
             )
+            if self.watch:
+                trace = self.watch.apply(trace)
         except (ValueError, OSError) as exc:
             return f"invalid native world report: {exc}"
         return Returned(
@@ -112,6 +117,7 @@ def build(builder: str | None, source: Path, script: str, out: Path):
         str(HERE / "world_provenance_memory.c"),
         str(HERE / "world_shadow.c"),
         str(HERE / "world_offsets.c"),
+        str(HERE / "world_volatile.c"),
         "-o",
         str(obj),
     ]
@@ -131,4 +137,8 @@ def build(builder: str | None, source: Path, script: str, out: Path):
         )
     except (OSError, ValueError, koantext.TextError) as exc:
         return f"is not built: {exc}"
-    return WorldExecutable(image, report, script)
+    try:
+        watch = volatile_native.Watch.prepare(exe, out)
+    except (OSError, ValueError) as exc:
+        return f"is not built: {exc}"
+    return WorldExecutable(image, report, script, watch)

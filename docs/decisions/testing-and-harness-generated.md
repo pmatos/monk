@@ -203,8 +203,8 @@ failed, and nothing else did. On seed 0, `koan-ref` returned
 
 The module has no run compared with native code, and the harness builds
 none of its code: native code would need stubs that replay the script,
-which #46 adds. Volatile accesses join the module once `koan-ref` reads
-them (#50), and callbacks once `koan-ref run --world` dispatches them (#51).
+which #46 adds. Volatile accesses, which `koan-ref` now reads, join the
+module with #47, and callbacks once `koan-ref run --world` dispatches them (#51).
 
 ### Fresh seeds
 

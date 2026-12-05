@@ -13,7 +13,7 @@ takes one more argument, whether it is `nocallback`, and the values.
 the stated values. A world's events need native code built with stubs that
 replay the script, which the harness does not do yet (#46), so the module is
 written apart from the seed's native program and has no run compared with
-native code. Volatile accesses join it once `koan-ref` reads them (#50).
+native code. Volatile accesses, which `koan-ref` now reads, join it with #47.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type

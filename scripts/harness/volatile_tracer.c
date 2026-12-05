@@ -145,6 +145,8 @@ static void labels(uint64_t pc, uint64_t rcx) {
         }
     for (size_t i = 0; i < nsites; i++)
         if (sites[i].begin == pc && sites[i].end != pc) {
+            /* A move that faulted runs again once its handler returns. */
+            if (active == &sites[i]) continue;
             errno = 0;
             if (active) fail("a volatile site begins inside another");
             arm(&sites[i], rcx);

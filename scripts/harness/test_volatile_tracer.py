@@ -46,6 +46,27 @@ __monk_volatile_0_4_end:
 \tmovl\t$3, %edi
 \tsyscall
 """
+RETRY = r"""
+#include <signal.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <unistd.h>
+static char *page;
+static void writable(int sig) {
+    (void)sig;
+    mprotect(page, 4096, PROT_READ | PROT_WRITE);
+}
+int main(void) {
+    page = mmap(0, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (page == MAP_FAILED) return 1;
+    signal(SIGSEGV, writable);
+    uint64_t value = 7;
+    __asm__ volatile("__monk_volatile_0_1_begin:\n\tmovq %0, (%%rcx)\n"
+                     "__monk_volatile_0_1_end:\n"
+                     : : "r"(value), "c"(page) : "memory");
+    return *(uint64_t *)page == 7 ? 0 : 1;
+}
+"""
 LABEL = re.compile(r"([0-9a-f]+) [tT] (__monk_volatile_\d+_\d+_\w+|probe_\w+)")
 ACCESS = {1: 256 + 8, 2: 16, 3: 256 + 8, 4: 256 + 8}
 
@@ -116,6 +137,30 @@ class Tracer(unittest.TestCase):
                 "end 0 4",
             ],
         )
+
+    def test_a_move_that_faults_runs_again_in_the_same_visit(self):
+        # The handler makes the page writable, so the faulting store retries.
+        source = self.root / "retry.c"
+        source.write_text(RETRY)
+        exe = self.root / "retry"
+        built = run(["cc", "-O1", "-no-pie", "-o", exe, source])
+        self.assertEqual(built.returncode, 0, built.stderr)
+        listed = run(["nm", "-n", exe])
+        labels = {
+            m[2]: int(m[1], 16)
+            for m in map(LABEL.fullmatch, listed.stdout.splitlines())
+            if m
+        }
+        begin = labels["__monk_volatile_0_1_begin"]
+        end = labels["__monk_volatile_0_1_end"]
+        sites = self.root / "retry.sites"
+        sites.write_text(f"0 1 {begin:x} {end:x} 264\n")
+        evidence = self.root / "retry.evidence"
+        ran = run([self.tracer, evidence, sites, "--", exe])
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        lines = evidence.read_text().split("\n")
+        self.assertEqual(lines[1:], [f"move {end:x}", "end 0 1", ""])
+        self.assertTrue(lines[0].startswith("site 0 1 "))
 
     def test_a_malformed_site_stops_the_tracer(self):
         sites = self.root / "sites"

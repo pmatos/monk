@@ -339,8 +339,7 @@ reachable bytes and frees. A wrapper reports the live observed memory at return.
 For volatile tests, the human ruled on 2026-12-03 that the native test
 build instruments real accesses, supplies the same load answers as `koan-ref`,
 and checks their order, locations and values. Ordinary builds emit each move
-once. Native instrumentation is a later #50 stage. Its planted errors
-include omitting the actual move while retaining the surrounding test
-support, so the log alone cannot certify an access. Rejected: an external
+once. The witness's planted errors include omitting the actual move while retaining
+the surrounding test support, so the log alone cannot certify an access. Rejected: an external
 observer of ordinary binaries. Both paths use the
 [existing judgement](testing-and-harness.md#where-the-judgement-lives). [Ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7379258253).
