@@ -52,12 +52,18 @@ def build(
     exe: String,
     scripted: Bool = False,
     observer: Optional[String] = None,
+    provenance: Bool = False,
 ) raises BuildError -> Outputs:
     """Compiles `m`, which must be valid, then writes its object file and
-    the executable `exe` with its entry point, as `build_program` does."""
+    the executable `exe` with its entry point, as `build_program` does.
+    Provenance needs a scripted build with an observer that tracks it."""
+    if provenance and not (scripted and observer):
+        raise BuildError.tool(
+            "pointer provenance needs a scripted build with an observer"
+        )
     var program: Program
     try:
-        program = compile(m, scripted, Bool(observer))
+        program = compile(m, scripted, Bool(observer), provenance)
     except ds:
         raise BuildError.unsupported(ds^)
     return build_program(program, exe, observer)
