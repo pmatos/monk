@@ -52,6 +52,10 @@ SOUP_SEED = re.compile(r"soup-(\d+)\.koan")
 
 def arguments(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="programs", description=__doc__.split("\n")[0])
+    p.add_argument(
+        "--world-builder",
+        help="the test build of the native backend for scripted worlds",
+    )
     p.add_argument("--koan-ref", required=True, help="the koan-ref executable")
     p.add_argument("--monk", help="the monk executable, needed with --programs")
     p.add_argument("--programs", type=Path, help="what koan_programs wrote")
@@ -176,9 +180,7 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
             )
         text = koan.read_text(encoding="utf-8")
         types, params = corpus.result_types(text), corpus.param_types(text)
-        exe = "is not built: the program has no differential run"
-        if any(t.expect is None for t, _ in runs):
-            exe = h.build(corpus.Module(name, koan, [t for t, _ in runs]))
+        images = h.images(corpus.Module(name, koan, [t for t, _ in runs]), text)
         for t, defined in runs:
             if t.expect is not None:
                 if h.interpreter_only(koan, t) == PASSED:
@@ -187,7 +189,9 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
                     else:
                         tally.planted += 1
                 continue
-            r = run_generated(h, koan, t, types, params.get(t.func), exe, defined)
+            r = run_generated(
+                h, koan, t, types, params.get(t.func), images[t.world], defined
+            )
             tally.record(r, defined)
     if h.report.counts[FAILED] + h.report.counts[INVALID] != failed_before:
         tally.failed_seeds.add(SEED.fullmatch(name).group(1))
@@ -197,7 +201,7 @@ def check_programs(args, work: Path, report: Report):
     programs = sorted(args.programs.glob("program-*.koan"))
     if not programs:
         report.add(FAILED, PROGRAMS_CHECK, f"{args.programs} holds none")
-    h = Harness(args.monk, args.koan_ref, work, report)
+    h = Harness(args.monk, args.koan_ref, work, report, args.world_builder)
     tally, errors = Tally(), []
     for koan in programs:
         check_program(h, koan, tally, errors)
