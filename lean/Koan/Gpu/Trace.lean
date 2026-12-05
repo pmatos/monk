@@ -48,7 +48,7 @@ guard supplies equal escaped lists for the call being compared. -/
 theorem traceOpsMonotone (g : Func CoreGpu) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))
-      (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) :=
+      (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) :=
   Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
     (extCall_monotone lay ρ L) (ordinary_memOpsMonotone lay ρ L g)
 
@@ -66,7 +66,7 @@ theorem trace_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreGpu) (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) M M
+      f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) M M
         a.toDVals s a'.toDVals s) :
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
@@ -80,7 +80,7 @@ theorem trace_args_isRefinedBy_world (M : Module CoreGpu) (f : Func CoreGpu)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreGpu) (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) M M
+      f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) M M
         a.toDVals s a'.toDVals s) :
     ∀ w t, (traceObservable (f.observedRuns lay ρ L μ M a')).atWorld w t →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t :=
@@ -96,10 +96,10 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.table
     (entries : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreGpu) (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t)
+        f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t)
           ((M.nest t).replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts CoreGpu)
-            (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t) (M.nest t) v u v' u')) :
+            (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t) (M.nest t) v u v' u')) :
     f.observedRuns lay ρ L μ (M.nest t) ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ ((M.nest t).replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ (opsTraceFinite lay ρ L)
@@ -115,10 +115,10 @@ theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid) (ht : t ∈ M
     (entries : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreGpu) (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t)
+        f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t)
           ((M.nest t).replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts CoreGpu)
-            (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n))) (M.nest t) (M.nest t) v u v' u')) :
+            (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t) (M.nest t) v u v' u')) :
     ∀ a w t', (traceObservable ((f.replaceBody g.name b).observedRuns lay ρ L μ
         ((M.nest t).replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ (M.nest t) a) s ∧ s ⊑ t' :=

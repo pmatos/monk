@@ -14,10 +14,10 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "A declaration that the obligations reject: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7965665538461374545")
+:::moduleDocs (fingerprint := "18229733411572673456")
 :::
 
-:::readable Koan.Core.Unlawful.sdivNoUB Koan.Core.Unlawful.sdivNoUB_unlawful (pin := Koan.Core.Op.effects) (pin := Koan.NeverUB) (pin := Koan.Core.memDenoteAt) (fingerprint := "10203056292605195654")
+:::readable Koan.Core.Unlawful.sdivNoUB Koan.Core.Unlawful.sdivNoUB_unlawful (pin := Koan.Core.Op.effects) (pin := Koan.NeverUB) (pin := Koan.Core.memDenoteAt) (fingerprint := "14166103374965405956")
 *Definition and theorem: the obligations reject a wrong declaration.* The
 declaration $`\mathrm{eff}'` gives each core op its set but
 $`\mathsf{sdiv}`, which it declares without $`\mathsf{mayUB}`, keeping

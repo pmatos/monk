@@ -185,7 +185,7 @@ theorem Op.makesNoPoison_all : (op : Op) → (Koan.effects (d := CoreDialect) op
       obtain ⟨b, he, _⟩ := (freeze_denote w a _).1 hr
       cases he
       exact not_any_of_ne fun h => nomatch h
-  | .call .., _ | .alloca .., _ | .store .., _ | .storePtr .., _ | .storeFloat .., _
+  | .call .., _ | .callIndirect .., _ | .alloca .., _ | .store .., _ | .storePtr .., _ | .storeFloat .., _
   | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _ | .globalAddr .., _ | .funcAddr .., _
   | .ptrExpose .., _ | .ptrFromInt .., _ | .asmBlock .., _ =>
     fun _ _ _ _ hr => hr.elim

@@ -23,6 +23,7 @@ private theorem guardNoDecl {N : Type} {w : N → Nat} [DecidableEq N]
       v s v' s' atCall := by
   refine ⟨fun _ _ => True, ?_, fun _ _ _ _ _ => trivial⟩
   constructor
+  · intros; trivial
   · exact fun _ _ ⟨c, t, F, hn, hm, ht⟩ => ⟨c, t, F, hn, hm, ht, trivial⟩
   · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, u, hc, hr, ht, hs⟩ =>
       ⟨a, t, u, hc, hr, ht, hs, fun _ _ _ => trivial, fun _ => all _ _ _ _ _⟩

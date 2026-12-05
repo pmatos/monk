@@ -42,7 +42,7 @@ block that holds `ops`, and the location table of `@0`. -/
 def sfunc (params : List SDef) (results : List (Attr × TextPos)) (label : Name)
     (ops : List SOp) : SModule :=
   ⟨[], [], [⟨"func", pos 1 1, "f", params, params.map fun _ => [], none, results,
-    results.dropLast.map fun _ => [], [], .blocks [⟨label, [], ops⟩], .internal⟩], [(0, .unknown)], none⟩
+    results.dropLast.map fun _ => [], [], .blocks [⟨label, [], ops⟩], none⟩], [(0, .unknown)], none⟩
 
 /-- `inner` inside `n` levels of regions: the block of each region holds a
 `br` that owns the next region, as in `nested`. -/

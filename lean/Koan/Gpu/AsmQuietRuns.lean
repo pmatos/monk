@@ -1,5 +1,7 @@
 import Koan.Gpu.AsmRuns
-import Koan.Core.AsmQuietRuns
+import Koan.Gpu.WorkGroup
+import Koan.Core.AsmOrdinaryRefine
+import Koan.Sum.MonotoneLaws
 
 /-! # The ordinary memory interpreter for an assembly-free mixed module
 
@@ -10,11 +12,6 @@ requires consulting a supplied or possible world, including inside calls.
 namespace Koan.Gpu
 
 open Memory
-
-/-- Each call site in the core and GPU dialects names its callee. -/
-theorem callee_ne_picked : ∀ op : CoreGpu.Op, callee? op ≠ some .picked
-  | .inl op => Core.Op.callee_ne_picked op
-  | .inr _ => nofun
 
 variable [WorkItem]
 
@@ -30,14 +27,14 @@ theorem ordinary_run_eq (M : Module CoreGpu) (f : Func CoreGpu)
     let m := StateT (Memories N (unitsOf lay)) SetM
     let small := ordinaryMemory.denoteAt lay ρ items
     let full := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ items
-    @Func.run CoreGpu _ _ _ _ m _ _ small _ M f args fuel =
-      @Func.run CoreGpu _ _ _ _ m _ _ full _ M f args fuel := by
+    @Func.run CoreGpu _ _ _ _ m _ _ small M f args fuel _ =
+      @Func.run CoreGpu _ _ _ _ m _ _ full M f args fuel _ := by
   dsimp only
   let m := StateT (Memories N (unitsOf lay)) SetM
   let small := ordinaryMemory.denoteAt lay ρ items
   let full := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ items
   apply @Func.run_map_of_no_reachable_op CoreGpu _ _ _ _ m m _ _ _ _ _ _ small full _ _
-    (MonadMorphism.identity m) M f opAssembly callee_ne_picked quiet _ _ _ _ _ args fuel
+    (MonadMorphism.identity m) M f opAssembly quiet _ _ _ _ _ args fuel
   · intro op h
     cases op with
     | inl op => cases op <;> first | exact fun _ => rfl | cases h
@@ -80,5 +77,33 @@ theorem quiet_memRunsFrom (M : Module CoreGpu) (f : Func CoreGpu)
   unfold Func.memRunsFrom
   rw [ordinary_run_eq lay ρ items M f quiet pair.1 fuel]
 
+/-- Each ordinary instruction of the sum has the monotonicity law of
+its own dialect. -/
+theorem ordinary_lawfulMonotone : letI := ordinaryMemory; LawfulDialectMonotone CoreGpu :=
+  letI := Core.ordinaryMemory
+  letI := Core.ordinary_lawfulMonotone
+  Dialect.sum.lawfulMonotone fun _ h => h
+
+/-- Every op of the sum that runs by its own rule is monotone with memory, at
+every width, valid or not. -/
+theorem ordinary_memMonotone (op : CoreGpu.Op) (own : isTerminator op = true ∨ callee? op = none) :
+    letI := ordinaryMemory; MemMonotone op := by
+  letI := Core.ordinaryMemory
+  intro N _ lay ρ items
+  cases op with
+  | inl o =>
+    apply Dialect.sum.memMonotone_inl (base := CoreDialect) (e := GpuExt)
+      (o := o) (N := N) (lay := lay) (ρ := ρ) (L := items)
+    exact o.ordinaryMonotone own
+  | inr o => exact Op.memMonotone o lay ρ items
+
+/-- Only the core side picks a callee, using the restriction's resolver,
+which is the full interpreter's. -/
+theorem ordinary_memPickMonotone :
+    ∀ op : CoreGpu.Op, callee? op = some .picked → letI := ordinaryMemory; MemPickMonotone op
+  | .inl op, hc => by
+    letI := Core.ordinaryMemory
+    exact Dialect.sum.memPickMonotone_inl (Core.Op.ordinaryPickMonotone op hc)
+  | .inr _, hc => nomatch hc
 
 end Koan.Gpu

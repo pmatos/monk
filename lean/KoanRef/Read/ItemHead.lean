@@ -25,13 +25,13 @@ structure ItemHead where
   /-- Each result, with its attributes. -/
   results : List ((Attr × TextPos) × List (Attr × TextPos))
   attrs : List (Attr × TextPos)
-  linkage : Linkage
+  modifier : Option String
 
 /-- The item of a head and a body, as `readItem` builds it. -/
 def ItemHead.item (h : ItemHead) (body : SBody) : SItem :=
   ⟨h.kind, h.kindPos, h.name, h.params.map (·.1), h.params.map (·.2), h.variadic,
     h.results.map (·.1), h.results.dropLast.map (·.2),
-    (h.results.getLast?.map (·.2)).getD [] ++ h.attrs, body, h.linkage⟩
+    (h.results.getLast?.map (·.2)).getD [] ++ h.attrs, body, h.modifier⟩
 
 /-- What `readItem` reads of an item's parameters. -/
 def itemParamsS (ts : List Token) : Except ParseError
@@ -53,14 +53,14 @@ def itemResultsS (ts : List Token) :
 /-- What `readItem` reads before an item's body. -/
 def itemHeadS (kind : String) (p : TextPos) (ts : List Token) :
     Except ParseError (ItemHead × List Token) := do
-  let ((name, linkage), rest) ← U (readItemName kind ts)
+  let ((name, modifier), rest) ← U (readItemName kind ts)
   let ((), r₁) ← U (expect .lparen "( and the item's parameters" rest)
   let ((params, variadic), r₂) ← itemParamsS r₁
   let ((), r₃) ← U (expect .rparen ")" r₂)
   let (results, r₄) ← itemResultsS r₃
   let (attrs, r₅) ← U (readAttrs r₄)
   let ((), r₆) ← U (expect .lbrace "{ and the item's body" r₅)
-  pure (⟨kind, p, name, params, variadic, results, attrs, linkage⟩, r₆)
+  pure (⟨kind, p, name, params, variadic, results, attrs, modifier⟩, r₆)
 
 /-- What `readItem` reads of an item's body, after its `{`. -/
 def itemBodyS (kind : String) (ts : List Token) : Except ParseError (SBody × List Token) :=
@@ -95,7 +95,7 @@ theorem U_readItem (kind : String) (p : TextPos) (ts : List Token) :
   rw [readItem.eq_def]
   simp only [itemHeadS, bind_assoc]
   refine U_bind_of rfl ?_
-  rintro ⟨name, linkage⟩ rest hr
+  rintro ⟨name, modifier⟩ rest hr
   simp only
   refine U_bind_of rfl ?_
   rintro ⟨⟩ r₁ h₁

@@ -211,11 +211,15 @@ def baseSymbols (s : Name → Option (FuncType (base ⊞ e))) : Name → Option 
 /-- The context of an op of the sum, as the base sees it, when the base can
 write the function's result types. -/
 def baseContext (ctx : OpContext (base ⊞ e)) : Option (OpContext base) :=
-  (ctx.results.mapM Sum.getLeft?).map fun rs => ⟨baseSymbols ctx.symbols, rs, ctx.layouts, ctx.globals, ctx.target⟩
+  (ctx.results.mapM Sum.getLeft?).map fun rs => ⟨baseSymbols ctx.symbols, rs, ctx.layouts, ctx.globals,
+    (fun g accepts => ctx.declarations g fun ps qs variadic =>
+      match ps.mapM Sum.getLeft?, qs.mapM Sum.getLeft? with
+      | some ps', some qs' => accepts ps' qs' variadic
+      | _, _ => false), ctx.target⟩
 
 /-- The context of an op of the sum, as `e` sees it: all of it. -/
 def extContext (ctx : OpContext (base ⊞ e)) : OpContext (base.over e) :=
-  ⟨fun g => (ctx.symbols g).map fun t => ⟨t.params, t.results⟩, ctx.results, ctx.layouts, ctx.globals, ctx.target⟩
+  ⟨fun g => (ctx.symbols g).map fun t => ⟨t.params, t.results⟩, ctx.results, ctx.layouts, ctx.globals, ctx.declarations, ctx.target⟩
 
 /-- How the base sees a host that holds the sum: the sum's view, with the
 base's ops and types only. -/

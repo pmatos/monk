@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "4628652098091400549")
 :::
 
-:::readable Koan.Core.freeze_denote (pin := Koan.Core.freezeValue) (pin := Koan.Core.Op.denote?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "7191076425928935032")
+:::readable Koan.Core.freeze_denote (pin := Koan.Core.freezeValue) (pin := Koan.Core.Op.denote?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "11083164730347027652")
 *Theorem: what $`\mathsf{freeze}` may give.* For every width $`w`, every
 $`a \in \llbracket \mathsf{i}w \rrbracket` and every way $`e` to end,
 $`\mathsf{freeze}_w` on $`a` may end with $`e` exactly when $`e` is

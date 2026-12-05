@@ -80,7 +80,7 @@ every function keeps its parameter and result types, and every external
 declaration stays.
 :::
 
-:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "3037653537360403031")
+:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "6129528507792433947")
 *Theorems: a replacement keeps the symbol table and the context of
 validation.* For every module $`M`, symbol $`s` and region $`b`, the
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]

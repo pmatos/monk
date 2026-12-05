@@ -1,0 +1,43 @@
+target "host"
+
+func @keyed(%x: i32) -> i32 {
+^e:
+  %r: i32 = asm "host" "mov $1, $0" "=r,r" clobbers("cc") effects() %x @0
+  ret %r @0
+}
+
+func @nested() -> i16 {
+^e:
+  %x: i8 = asm "host" "pure" "=r" clobbers() effects() @0
+  %y: i16 = asm "host" "io" "=r,r" clobbers() effects(observable) %x @0
+  ret %y @0
+}
+
+func @twice() -> i16 {
+^e:
+  %x: i16 = call @nested @0
+  %y: i16 = call @nested @0
+  %s: i16 = sub %x, %y @0
+  ret %s @0
+}
+
+func @fault() {
+^e:
+  asm "host" "ud2" "" clobbers() effects(may_ub, observable) @0
+  ret @0
+}
+
+module @device() {
+  target "spirv64"
+
+  func @k() {
+  ^e:
+    asm "spirv64" "OpNop" "" clobbers() effects(observable) @0
+    ret @0
+  }
+
+}
+
+locs {
+  @0 = unknown
+}

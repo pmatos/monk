@@ -205,7 +205,7 @@ def write_extern(mut out: String, e: Extern, n: Int):
     (`Extern.print`)."""
     write_signature(
         out,
-        "extern",
+        "extern nocallback" if e.nocallback else "extern",
         e.name,
         e.params,
         e.param_attrs,

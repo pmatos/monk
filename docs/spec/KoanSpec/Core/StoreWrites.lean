@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "A store declared without a write: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14572915881839537356")
+:::moduleDocs (fingerprint := "15449690183664629238")
 :::
 
-:::readable Koan.Core.Unlawful.storeNoWrite Koan.Core.Unlawful.store_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "7836520803415099057")
+:::readable Koan.Core.Unlawful.storeNoWrite Koan.Core.Unlawful.store_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "4922449896302233381")
 *Definition: a declaration without a write.* The declaration gives every
 core op its
 {ref "The-koan-specification--Execution--Core-effects"}[effects],

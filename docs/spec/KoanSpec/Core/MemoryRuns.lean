@@ -50,7 +50,7 @@ poison value of each valid core type is refined by every value of the
 type.
 :::
 
-:::readable Koan.Core.funcRuns Koan.Core.funcRuns_of_no_reachable_assembly (pin := Koan.Func.memRuns) (fingerprint := "15229731569485209214")
+:::readable Koan.Core.funcRuns Koan.Core.funcRuns_of_no_reachable_assembly (pin := Koan.Func.memRuns) (fingerprint := "2207412202742225757")
 A core function starts in the memory initialized by its own symbol table. At a given fuel budget, an entry that can reach assembly ranges over all admissible worlds, choosing a consistent keyed oracle for the complete run. An entry that cannot reach assembly has exactly its ordinary memory runs. To observe divergence, the complete-world semantics chooses the world before considering all budgets.
 :::
 

@@ -76,6 +76,8 @@ struct SItem(Copyable, Movable):
 
     var kind: String
     var kind_pos: TextPos
+    var nocallback: Bool
+    """Whether an external declaration promises to make no callbacks."""
     var exported: Bool
     """Whether a function bears the export marker before its symbol."""
     var name: String
@@ -108,6 +110,7 @@ struct SItem(Copyable, Movable):
         self.kind = kind^
         self.kind_pos = kind_pos
         self.exported = False
+        self.nocallback = False
         self.name = name^
         self.params = List[PosDef]()
         self.param_attrs = List[List[PosAttr]]()

@@ -21,7 +21,7 @@ def samples : List Op :=
    .sdiv 32 true, .udiv 32 false, .srem 8, .urem 8, .and 1, .or 33, .xor 128,
    .shl 32, .lshr 32, .ashr 32, .select 8, .zext 8 32, .sext 1 64, .trunc 64 7,
    .freeze 2, .poison 8, .br, .condBr, .ret [.int 32], .ret [], .unreachable,
-   .call "f" [.int 8] [.int 1], .fconst 8 23 0x3f800000, .fconst 11 52 (-1), .fconst 2 1 0,
+   .call "f" [.int 8] [.int 1], .callIndirect [.int 8] [.int 1], .fconst 8 23 0x3f800000, .fconst 11 52 (-1), .fconst 2 1 0,
    .fconst 5 10 0x7e01] ++
   Pred.all.map (.icmp · 32) ++ FPred.all.map (.fcmp · {} 8 23) ++
   [.fcmp .uno { nnan := true, ninf := true, nsz := true } 15 112] ++

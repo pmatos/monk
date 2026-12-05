@@ -1,8 +1,9 @@
 """The effects of each op instance of the dialects in tree, the core and
 `gpu` (ADR-2026-11-09-1541), on the shared cases of
-`tests/dialects/effects.cases` and `effects-asm.cases`, which
-`lean/KoanTest/EffectCases.lean` reads too, so the registry's sets are
-`Core.Op.effects` and those of `gpu`. Each case pins the first op of the entry block of `@f`, which takes
+`tests/dialects/effects.cases`, `effects-gpu.cases` and `effects-asm.cases`,
+which `lean/KoanTest/EffectCases.lean` reads too, so the registry's sets are
+`Core.Op.effects` and those of `gpu`. Each case pins the first op of the
+entry block of `@f`, which takes
 its operands from `@f`'s parameters. Each pinned op is control exactly
 when it is a terminator, as Lean's `notControl` asks. The port of funk's
 `crates/funk-ir/tests/effects.rs`."""
@@ -26,9 +27,11 @@ from monk_ir.text.parse import parse
 from monk_ir.verify.module import verify
 
 comptime CASES = "tests/dialects/effects.cases"
-"""The shared cases."""
+"""The shared cases of the core."""
+comptime GPU_CASES = "tests/dialects/effects-gpu.cases"
+"""The shared cases of `gpu`, read after the core's."""
 comptime ASM_CASES = "tests/dialects/effects-asm.cases"
-"""The shared cases of `asm`, read after `CASES`."""
+"""The shared cases of `asm`, read after `gpu`'s."""
 
 
 @fieldwise_init
@@ -41,27 +44,34 @@ struct Case(Copyable, Movable):
 
 
 def cases() raises -> List[Case]:
-    """The shared cases, in order: those of `CASES`, then of `ASM_CASES`."""
+    """The shared cases, in order: the core's, then `gpu`'s, then `asm`'s."""
+    var out = read(CASES)
+    out.extend(read(GPU_CASES))
+    out.extend(read(ASM_CASES))
+    return out^
+
+
+def read(path: String) raises -> List[Case]:
+    """The cases of one shared file, in order."""
+    var all: String
+    with open(path, "r") as f:
+        all = f.read()
     var out = List[Case]()
-    for path in [CASES, ASM_CASES]:
-        var all: String
-        with open(path, "r") as f:
-            all = f.read()
-        var pieces = all.split("=== ")
-        for k in range(1, len(pieces)):
-            var piece = pieces[k]
-            var nl = piece.find("\n")
-            assert_true(Bool(nl), "a case has a text")
-            var head = piece[byte = : nl.value()]
-            var sp = head.find(" ")
-            assert_true(Bool(sp), "a case names its effects")
-            out.append(
-                Case(
-                    String(head[byte = : sp.value()]),
-                    String(head[byte = sp.value() + 1 :]),
-                    String(piece[byte = nl.value() + 1 :]),
-                )
+    var pieces = all.split("=== ")
+    for k in range(1, len(pieces)):
+        var piece = pieces[k]
+        var nl = piece.find("\n")
+        assert_true(Bool(nl), "a case has a text")
+        var head = piece[byte = : nl.value()]
+        var sp = head.find(" ")
+        assert_true(Bool(sp), "a case names its effects")
+        out.append(
+            Case(
+                String(head[byte = : sp.value()]),
+                String(head[byte = sp.value() + 1 :]),
+                String(piece[byte = nl.value() + 1 :]),
             )
+        )
     return out^
 
 
@@ -122,7 +132,7 @@ def effects_of(reg: Registry, c: Case) raises -> Effects:
 def test_each_op_has_the_effects_of_its_lean_declaration() raises:
     var reg = in_tree()
     var cs = cases()
-    assert_equal(len(cs), 123)
+    assert_equal(len(cs), 124)
     for c in cs:
         assert_equal(String(effects_of(reg, c)), c.effects, c.name)
 

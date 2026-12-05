@@ -1,8 +1,10 @@
 import Std.Data.String.ToNat
-import Koan.Core.TextDecode
+import Koan.Core.Text
 import Koan.Core.Validation
 import Koan.Text.RoundTrip
 import Koan.Core.TypeTextLaws
+import Koan.Core.IndirectCallTextLaws
+import Koan.Core.TextAttrLaws
 import Koan.Core.AllocaTextLaws
 import Koan.Core.StoreTextLaws
 import Koan.Core.MemCopyTextLaws
@@ -12,7 +14,7 @@ import Koan.Core.FloatOpTextLaws
 
 /-!
 The core dialect's text is lawful: it meets the seven laws of a lawful
-text, for all 54 of its ops and every type. The laws are proved for every
+text, for all 55 of its ops and every type. The laws are proved for every
 op instance, valid or not: every width, `0` included, every predicate, every
 combination of flags, `true` and `false` at `i1`, every float constant at
 every format, and `ret` and `call` with any number of operands and results. A type reads back from how it is
@@ -39,47 +41,6 @@ tokens; and the laws. The section before it proves the same of types.
 -/
 
 namespace Koan.Core
-
-/-! # Attributes -/
-
-/-- Decoding the flags of `add`, `sub` or `mul` gives them back. -/
-theorem decodeWrap_attrs (f : WrapFlags) : decodeWrap f.attrs = some f := by
-  obtain ⟨nuw, nsw⟩ := f
-  cases nuw <;> cases nsw <;> rfl
-
-/-- Flags decode only from their own spelling. -/
-theorem attrs_of_decodeWrap {as : List Attr} {f : WrapFlags} (h : decodeWrap as = some f) :
-    f.attrs = as := by
-  unfold decodeWrap at h
-  split at h <;> (try cases h) <;> rfl
-
-/-- The flag of `sdiv` or `udiv` decodes only from its own spelling. -/
-theorem attrs_of_decodeExact {as : List Attr} {e : Bool} (h : decodeExact as = some e) :
-    (if e then [Attr.word "exact"] else []) = as := by
-  unfold decodeExact at h
-  split at h <;> (try cases h) <;> rfl
-
-/-- Each predicate is found by its name. -/
-theorem find_pred_name (p : Pred) : Pred.all.find? (·.name == p.name) = some p := by
-  cases p <;> rfl
-
-/-- A predicate found by a name has that name. -/
-theorem name_of_find_pred {s : String} {p : Pred} (h : Pred.all.find? (·.name == s) = some p) :
-    p.name = s := by
-  simpa using List.find?_some h
-
-/-- At every width but 1, a constant is written as a signed integer. -/
-theorem constAttr_of_ne_one {w : Nat} (v : BitVec w) (h : w ≠ 1) :
-    constAttr w v = .int v.toInt := by
-  match w, h with
-  | 0, _ => rfl
-  | _ + 2, _ => rfl
-
-/-- An `i1` constant is `1` or `0`. The proof checks both values with
-`decide` (`docs/decisions/semantics-interpreter.md#bit-vector-proofs`). -/
-theorem bitVec_one_cases (v : BitVec 1) : v = 1 ∨ v = 0 := by revert v; decide
-
-/-! # Decoding what was encoded -/
 
 /-- Every core op decodes from its name and attributes, at its operand and
 result types. -/
@@ -146,6 +107,7 @@ theorem Op.decode_encode (o : Op) : Op.decode o.name o.attrs o.sig o.returnTypes
   | memCopy k o w n =>
     cases k <;> simpa [Op.name, CopyKind.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using
       decodeMemCopy_loadAttrs _ o w n
+  | callIndirect ts rs => exact decodeIndirectCall_attrs ts rs
   | memSet o v w n =>
     simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeMemSet_loadAttrs o v w n
   | fptosi e m n | fptoui e m n =>
@@ -270,6 +232,8 @@ theorem Op.encode_decode {n : String} {as : List Attr} {ts rs : List Ty} {o : Op
       cases h
       exact ⟨rfl, rfl, (List.isEmpty_iff.mp ht.1).symm, (List.isEmpty_iff.mp ht.2).symm⟩
     · cases h
+  · obtain ⟨_, rfl, rfl, rfl⟩ := decodeIndirectCall_eq h
+    exact ⟨rfl, rfl, rfl, rfl⟩
   · -- call
     split at h <;> cases h
     exact ⟨rfl, rfl, rfl, rfl⟩
@@ -373,6 +337,7 @@ theorem Op.attrs_writable (o : Op) : Attr.AllWritable o.attrs := by
   | sdiv _ e | udiv _ e =>
     cases e <;> simp [Op.attrs, Attr.AllWritable, Attr.Writable] <;> decide
   | asmBlock b _ _ => exact b.attrs_writable
+  | callIndirect ts rs => exact indirectCallAttrs_writable ts rs
   | call => exact ⟨trivial, trivial⟩
   | fieldAddr => exact ⟨trivial, trivial, trivial⟩
   | globalAddr => exact ⟨trivial, trivial⟩

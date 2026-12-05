@@ -32,14 +32,14 @@ each rule has as its set what it is in the set monad, and `koan-ref run`'s
 modes give the spec's outcomes on the conversions.
 :::
 
-:::readable Koan.Core.intToFloatOp (pin := Koan.Core.Op) (fingerprint := "4538035764084267255")
+:::readable Koan.Core.intToFloatOp (pin := Koan.Core.Op) (fingerprint := "2538117044671446060")
 *Definition: the conversion of a signedness.* $`\mathrm{conv}^r_{N,e,m}(\mathit{true})`
 is $`\mathsf{sitofp}_{N,e,m}~r`, and $`\mathrm{conv}^r_{N,e,m}(\mathit{false})`
 is $`\mathsf{uitofp}_{N,e,m}~r`, so that the theorems below are stated once
 for both, and for every rounding mode $`r`.
 :::
 
-:::readable Koan.Core.intToFloat_propagatesPoison Koan.Core.intToFloat_returnsOnDefined Koan.Core.intToFloat_total Koan.Core.intToFloat_monotone Koan.Core.intToFloat_neverUB Koan.Core.intToFloat_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "12474183008760810409")
+:::readable Koan.Core.intToFloat_propagatesPoison Koan.Core.intToFloat_returnsOnDefined Koan.Core.intToFloat_total Koan.Core.intToFloat_monotone Koan.Core.intToFloat_neverUB Koan.Core.intToFloat_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "1712021314868048517")
 *Theorem: $`\mathsf{sitofp}` and $`\mathsf{uitofp}` are lawful, from every
 width to every format.* Under koan's execution rules, each meets every
 obligation of an op that

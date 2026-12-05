@@ -6,6 +6,7 @@ import Koan.Core.Validation
 import Koan.Execution.MemoryRuns
 import Koan.Execution.RunStart
 import Koan.Execution.SummaryLaws
+import Koan.Execution.ReachOp
 
 /-!
 # Installing assembly for a complete run
@@ -16,7 +17,8 @@ assembly across every call. In a run without a world the oracle and ordered
 answers range over the legal choices; external calls retain their world-free
 stand-in. The memory state carries the escaped allocations between operations. An
 entry reaches assembly (`reachesAssembly`) when it, or a function its calls
-may reach, contains an `asm` instruction.
+may reach, contains an `asm` instruction. Once the reached functions contain
+an indirect call, every function of the table counts as reachable.
 -/
 
 namespace Koan.Core
@@ -72,27 +74,22 @@ def Op.isAssembly : Op → Bool
   | _ => false
 
 /-- Any operation of the function can be an assembly site. -/
-def hasAssembly (f : Func CoreDialect) : Bool := f.allOps.any (fun o => o.op.isAssembly)
+def hasAssembly (f : Func CoreDialect) : Bool := f.hasOp Op.isAssembly
 
 /-- Use the same recursive call graph as the effect summaries. The entry
 may be supplied directly rather than looked up by name. A sibling that
-cannot be called contributes none of its assembly to this entry. -/
+cannot be called contributes none of its assembly to this entry, but an
+indirect call in reach may select any function of the table. -/
 def reachesAssembly (t : SymbolTable CoreDialect) (f : Func CoreDialect) : Bool :=
-  hasAssembly f || (t.reach (t.callees f) []).any fun name => (t.func? name).any hasAssembly
+  t.reachesOp Op.isAssembly f
 
 omit [DialectMemDenote CoreDialect] in
 theorem reachesAssembly_eq_false (t : SymbolTable CoreDialect) (f : Func CoreDialect) :
     reachesAssembly t f = false ↔ hasAssembly f = false ∧
-      ∀ name ∈ t.reach (t.callees f) [], ∀ g, t.func? name = some g → hasAssembly g = false := by
-  simp only [reachesAssembly, Bool.or_eq_false_iff, List.any_eq_false]
-  constructor
-  · rintro ⟨entry, dependencies⟩
-    exact ⟨entry, fun name member g lookup => by simpa [lookup] using dependencies name member⟩
-  · rintro ⟨entry, dependencies⟩
-    refine ⟨entry, fun name member => ?_⟩
-    cases lookup : t.func? name with
-    | none => simp
-    | some g => simp [dependencies name member g lookup]
+      (∀ name ∈ t.reach (t.callees f) [], ∀ g, t.func? name = some g → hasAssembly g = false) ∧
+      (t.reachesPick f = true → ∀ g ∈ t.funcs, hasAssembly g = false) := by
+  unfold reachesAssembly hasAssembly
+  exact SymbolTable.reachesOp_eq_false Op.isAssembly t f
 
 /-- A core module uses its own data layout, memory numbering and initial
 allocations. The state-free result projection observes its returned values. -/

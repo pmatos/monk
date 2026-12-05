@@ -66,11 +66,24 @@ guard supplies equal escaped lists for the call being compared. -/
 theorem traceOpsMonotone (g : Func CoreDialect) :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay))
-      (ExtAgree.escaped (d := CoreDialect) ρ) :=
+      (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) :=
   Func.TraceOpsMonotone.ofOpLift lay ρ L (opLiftsMem lay ρ L)
     (fun g _ rs _ _ ha _ _ hs hesc =>
       traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g rs) (fun _ _ o _ => ⟨fun hc => o.op.ordinaryMonotone hc lay ρ L,
-      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩)
+      fun hc => o.op.ordinaryPickMonotone hc lay ρ L⟩)
+
+/-- The core world always has an answer and every successful reply can
+supply the checked result bindings of the call. -/
+theorem extCall_progress :
+    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+    ExtTraceProgress CoreDialect (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay)) := by
+  letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+  constructor
+  · intro g args rs s
+    obtain ⟨vs, tr, s', h⟩ := traceExtCall_exists ρ g args rs s
+    exact ⟨_, h⟩
+  · intro _ _ _ _ _ _ _ h
+    exact traceExtCall_types ρ h
 
 /-- At fixed world answers every op, including a declaration call, has
 finitely many outcomes. -/
@@ -86,7 +99,7 @@ theorem trace_args_isRefinedBy (M : Module CoreDialect) (f : Func CoreDialect)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M M
+      f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M
         a.toDVals s a'.toDVals s) :
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
@@ -100,7 +113,7 @@ theorem trace_args_isRefinedBy_world (M : Module CoreDialect) (f : Func CoreDial
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M M
+      f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M
         a.toDVals s a'.toDVals s) :
     ∀ w t, (traceObservable (f.observedRuns lay ρ L μ M a')).atWorld w t →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t :=
@@ -116,10 +129,10 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid)
     (entries : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M
+        f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M
           (M.replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v t v' t' => callee.GuardedEntry (DialectTrace.Acts CoreDialect)
-            (ExtAgree.escaped (d := CoreDialect) ρ) M M v t v' t')) :
+            (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M v t v' t')) :
     f.observedRuns lay ρ L μ M ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ (M.replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ (opsTraceFinite lay ρ L)
@@ -135,10 +148,10 @@ theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid)
     (entries : letI := DialectTrace.stepAt (d := CoreDialect) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreDialect lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreDialect) (ExtAgree.escaped (d := CoreDialect) ρ) M
+        f.GuardedEntry (DialectTrace.Acts CoreDialect) (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M
           (M.replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v t v' t' => callee.GuardedEntry (DialectTrace.Acts CoreDialect)
-            (ExtAgree.escaped (d := CoreDialect) ρ) M M v t v' t')) :
+            (TraceAgree.calls (ExtAgree.escaped (d := CoreDialect) ρ)) M M v t v' t')) :
     ∀ a w t', (traceObservable ((f.replaceBody g.name b).observedRuns lay ρ L μ
         (M.replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t' :=

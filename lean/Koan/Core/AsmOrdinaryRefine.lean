@@ -28,6 +28,12 @@ theorem Op.ordinaryMonotone (op : Op) (own : Koan.isTerminator (d := CoreDialect
       cases term
   | _ => exact Op.memMonotone_of_noAssembly _ rfl own lay ρ items
 
+/-- The restriction resolves an indirect callee as the full interpreter
+does, so its selection keeps the full interpreter's monotonicity. -/
+theorem Op.ordinaryPickMonotone (op : Op) (picked : callee? (d := CoreDialect) op = some .picked) :
+    letI := ordinaryMemory; MemPickMonotone (d := CoreDialect) op :=
+  op_memPickMonotone op picked
+
 /-- The state-free core rules also lift into the ordinary restriction on
 every operation to which the full interpreter's lifting law applies. -/
 theorem Op.ordinary_liftsSetM (op : Op) (mem : op.touchesMemory = false) (items : op.readsItems = false) :
@@ -38,7 +44,7 @@ theorem Op.ordinary_liftsSetM (op : Op) (mem : op.touchesMemory = false) (items 
 theorem ordinary_lawfulMonotone :
     letI := ordinaryMemory; LawfulDialectMonotone CoreDialect :=
   letI := ordinaryMemory
-  ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => absurd picked op.callee_ne_picked⟩
+  ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => op.ordinaryPickMonotone picked⟩
 
 theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : Mem → N) (items : RunItems) (M : Module CoreDialect) (f : Func CoreDialect)
@@ -49,7 +55,7 @@ theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
   letI := ordinaryMemory.denoteAt lay ρ items
   have monotone : ∀ g : Func CoreDialect, g.MemOpsMonotone N (unitsOf lay) :=
     fun _ _ _ o _ => ⟨fun hc => o.op.ordinaryMonotone hc lay ρ items,
-      fun hc => absurd hc (Op.callee_ne_picked o.op)⟩
+      fun hc => o.op.ordinaryPickMonotone hc lay ρ items⟩
   exact @Func.memRuns_isRefinedBy_of_from CoreDialect _ _ _ _ _ ordinaryMemory _ N _ lay ρ items
     M M f f a a' (Func.memRunsFrom_args_isRefinedBy M
     (fun g _ => monotone g) f (monotone f) h (Memories.isRefinedBy_refl _))

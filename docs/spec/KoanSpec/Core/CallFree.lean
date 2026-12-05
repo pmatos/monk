@@ -14,19 +14,17 @@ when the Lean changes under it.
 
 #doc (Manual) "Core functions without calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1730240738030678091")
+:::moduleDocs (fingerprint := "2519253559738678445")
 :::
 
-:::readable Koan.Core.Op.isCall Koan.Core.CallFree (fingerprint := "14546870535881045276")
-*Definition: a call, and a function without calls.* A core op _is a
-call_ when it is $`\mathsf{call}~g : t^* \to r^*`, for any symbol $`g`
-and types $`t^*` and $`r^*`. A core function is _without calls_ when no
-op of any of its blocks is a call. Whether a function is without calls
-is decided by looking at each of its ops.
+:::readable Koan.Core.Op.isCall Koan.Core.CallFree (fingerprint := "6640338553267398210")
+A direct call names its callee. An indirect call obtains its callee from the first operand.
+A function is without calls precisely when none of the operations in its blocks has either form.
+Checking each operation decides this property.
 :::
 
 :::readable Koan.Core.Op.total (pin := Koan.OpTotal) (fingerprint := "4114201162147432753")
-*Theorem: every core op but $`\mathsf{call}`, $`\mathsf{alloca}`,
+*Theorem: every core op but an indirect call, $`\mathsf{call}`, $`\mathsf{alloca}`,
 the loads and stores, $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the
 copies and moves, the fills, $`\mathsf{ptr\_expose}` and
 $`\mathsf{ptr\_from\_int}` is total in the set monad.* Every core op that is not a call, touches no
@@ -51,7 +49,7 @@ no rule in the set monad, and are total with memory by their own rules
 {ref "The-koan-specification--Memory--Pointers-as-integers-obligations"}[pointers as integers obligations]).
 :::
 
-:::readable Koan.Core.Op.exit_goto (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Core.retExit) (pin := Koan.Core.unreachableExit) (fingerprint := "1925713383499200867")
+:::readable Koan.Core.Op.exit_goto (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Core.retExit) (pin := Koan.Core.unreachableExit) (fingerprint := "18409329204505975949")
 *Theorem: a core terminator that jumps goes to a successor that it has,
 and gives no results.* For every core op $`o` that is a terminator, every
 operand vector $`v^*` and every $`i`: if $`\mathrm{exit}_o(v^*)`, run in
@@ -62,7 +60,7 @@ successors, and neither has results. $`\mathsf{ret}` returns, and
 $`\mathsf{unreachable}` is UB.
 :::
 
-:::readable Koan.Core.Op.exit_ret (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.unreachableExit) (fingerprint := "13689541814412383289")
+:::readable Koan.Core.Op.exit_ret (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.unreachableExit) (fingerprint := "9781334428051461059")
 *Theorem: the only core op whose exit returns is $`\mathsf{ret}`.* For
 every core op $`o` and operand vector $`v^*`: if $`\mathrm{exit}_o(v^*)`,
 run in the set monad, may end with $`\mathsf{ret}`, then $`o` is
@@ -71,13 +69,13 @@ $`\mathsf{cond\_br}` jumps, or hits UB on a poison condition, and
 $`\mathsf{unreachable}` always hits UB.
 :::
 
-:::readable Koan.Core.Op.callee_none (pin := Koan.Core.Op.callTarget?) (fingerprint := "10070214092638083681")
+:::readable Koan.Core.Op.callee_none (pin := Koan.Core.Op.callTarget?) (fingerprint := "13570218231593908870")
 *Theorem: a core op other than $`\mathsf{call}` calls no function.* For
 every core op $`o` that is not a call, $`\mathrm{callee}(o)` is none: in
 the core dialect, only $`\mathsf{call}` calls a function.
 :::
 
-:::readable Koan.Core.local_of_valid (pin := Koan.Func.Local) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (fingerprint := "8473604694610186956")
+:::readable Koan.Core.local_of_valid (pin := Koan.Func.Local) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (fingerprint := "15228060984235105165")
 *Theorem: every valid core function without calls runs within itself.*
 Let $`f` be a core function that is
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in a

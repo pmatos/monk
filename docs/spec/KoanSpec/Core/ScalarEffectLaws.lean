@@ -17,14 +17,14 @@ fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5407149389550236513")
 :::
 
-:::readable Koan.Core.Op.neverUB_all (pin := Koan.Core.Op.effects) (pin := Koan.NeverUBSetM) (fingerprint := "13708051313013312418")
+:::readable Koan.Core.Op.neverUB_all (pin := Koan.Core.Op.effects) (pin := Koan.NeverUBSetM) (fingerprint := "2781494734759821380")
 *Theorem: each core op that does not declare may-UB never ends in UB in
 the set monad.*
 Every core op but $`\mathsf{sdiv}`, $`\mathsf{udiv}`, $`\mathsf{srem}`,
 $`\mathsf{urem}`, $`\mathsf{cond\_br}`, $`\mathsf{unreachable}`, and
 the loads and stores of an integer, a pointer or a float, and
-$`\mathsf{memcpy}`, $`\mathsf{memmove}`, $`\mathsf{memset}` and
-$`\mathsf{ptr\_expose}`, which declare may-UB,
+$`\mathsf{memcpy}`, $`\mathsf{memmove}`, $`\mathsf{memset}`,
+$`\mathsf{ptr\_expose}` and $`\mathsf{call\_indirect}`, which declare may-UB,
 never ends
 in UB, at every width. Each rule gives its result at once,
 $`\mathsf{freeze}`, the float arithmetic and the conversions from
@@ -66,7 +66,7 @@ $`\mathsf{mul}` that does not declare $`\mathsf{mayPoison}` has no flags.*
 Its flags $`f` are neither $`\mathsf{nuw}` nor $`\mathsf{nsw}`.
 :::
 
-:::readable Koan.Core.Op.makesNoPoison_all (pin := Koan.Core.Op.effects) (pin := Koan.MakesNoPoisonSetM) (fingerprint := "13011907995565103557")
+:::readable Koan.Core.Op.makesNoPoison_all (pin := Koan.Core.Op.effects) (pin := Koan.MakesNoPoisonSetM) (fingerprint := "14115267594419819139")
 *Theorem: each core op that does not declare $`\mathsf{mayPoison}` makes no
 poison in the set monad.* On operands with no poison, $`\mathsf{const}`, $`\mathsf{add}`,
 $`\mathsf{sub}` and $`\mathsf{mul}` without flags, $`\mathsf{sdiv}` and
@@ -77,8 +77,8 @@ $`\mathsf{const}`, $`\mathsf{fcmp}` and the float arithmetic without
 $`\mathsf{nnan}` and $`\mathsf{ninf}`, the bit casts, the conversions from integers, the conversions between formats and $`\mathsf{ptradd}` give defined results, at every width and format. $`\mathsf{select}` chooses one of its defined operands,
 $`\mathsf{freeze}` gives bits, and a float op's NaN, and a zero of either
 sign under $`\mathsf{nsz}`, are defined bits too: without those two
-flags no operand breaks a flag. $`\mathsf{call}` gives no result by a rule
-of its own, $`\mathsf{alloca}`, the stores of an integer, a pointer or
+flags no operand breaks a flag. $`\mathsf{call}` and $`\mathsf{call\_indirect}`
+give no result by a rule of their own, $`\mathsf{alloca}`, the stores of an integer, a pointer or
 a float, $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the copies and
 moves, the fills, $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}`
 none in the set monad, and the terminators give none. The loads of
@@ -86,7 +86,7 @@ an integer, a pointer or a float declare $`\mathsf{mayPoison}`, so the
 obligation asks nothing of them.
 :::
 
-:::readable Koan.Core.Op.notControl_all (pin := Koan.Core.Op.effects) (fingerprint := "1292115543434437159")
+:::readable Koan.Core.Op.notControl_all (pin := Koan.Core.Op.effects) (fingerprint := "11634130298724375017")
 *Theorem: each core op that does not declare $`\mathsf{control}` is not a
 terminator.* The core terminators are $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}` and $`\mathsf{unreachable}`, and each

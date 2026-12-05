@@ -25,7 +25,7 @@ each way $`e` to end, a place to go or UB, into a terminator's rule. In
 the set monad, that rule ends with $`e'` exactly when $`e' = e`.
 :::
 
-:::readable Koan.Core.br_exit Koan.Core.condBr_exit (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.Op.exit?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "5834461293252169126")
+:::readable Koan.Core.br_exit Koan.Core.condBr_exit (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.Op.exit?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "5979844901491447772")
 *Theorem: where $`\mathsf{br}` and $`\mathsf{cond\_br}` go.* In the set
 monad, $`\mathsf{br}` goes to its one successor and nowhere else, on every
 operand vector $`\vec{v}`; $`\mathsf{cond\_br}` (`condBr` in the Lean) on a
@@ -53,7 +53,7 @@ the successor's block arguments are not its operands: the interpreter
 passes them on as they are, poison included.
 :::
 
-:::readable Koan.Core.br_goto_lt (pin := Koan.Core.Op.succCount) (fingerprint := "4360292969039665071")
+:::readable Koan.Core.br_goto_lt (pin := Koan.Core.Op.succCount) (fingerprint := "9353095899113960418")
 *Theorem: $`\mathsf{br}` goes only to a successor it has.* For every
 operand vector, if the exit of $`\mathsf{br}` may be
 $`\mathsf{ok}~(\mathsf{goto}~i)`, then $`i` is less than the number of
@@ -73,7 +73,7 @@ $`\mathsf{cond\_br}` on $`c` is UB, which allows whatever it does on
 $`c'`. Otherwise $`c'` is $`c`, and it goes to the same place.
 :::
 
-:::readable Koan.Core.condBr_goto_lt (pin := Koan.Core.Op.succCount) (fingerprint := "15378990691028420856")
+:::readable Koan.Core.condBr_goto_lt (pin := Koan.Core.Op.succCount) (fingerprint := "16260211467913026629")
 *Theorem: $`\mathsf{cond\_br}` goes only to a successor it has.* For every
 operand vector, if the exit of $`\mathsf{cond\_br}` may be
 $`\mathsf{ok}~(\mathsf{goto}~i)`, then $`i` is less than the number of

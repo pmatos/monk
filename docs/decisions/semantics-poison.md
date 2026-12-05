@@ -78,7 +78,7 @@ poison class through `DialectEffects`: `propagates` or `exception`
 (ADR-2026-10-29-2006). Rejected: propagation in prose only, as LLVM's reference
 states it. An op whose rules forget to propagate poison would go unnoticed.
 
-In the core dialect, 47 ops propagate and eight are exceptions. The 47 are
+In the core dialect, 47 ops propagate and nine are exceptions. The 47 are
 `const`, the float constant and `poison`, which have no operands, `add`, `sub`
 and `mul`, the four divisions, the bitwise ops and shifts, `icmp`, the width
 changes, `fcmp`, the three ops of float arithmetic, the two bit casts, the
@@ -117,6 +117,8 @@ propagating op rejects it. The rulings of pmatos/funk#232 leave no other choice 
 refinement that compares addresses. `select`, `freeze` and `cond_br` are
 exceptions with their own rules. `br`, `ret` and `call` are exceptions that pass
 values on as they are, to block arguments, the caller or the callee.
+`call_indirect` (`callIndirect`, #48) passes its arguments on as `call`
+does, and a poison callee pointer is immediate UB, as no function is picked.
 `unreachable` is an exception that is always UB, which the obligations below
 allow (ADR-2026-11-09-1548). The core dialect lists each op by its constructor
 in `Core.Op.poisonClass`, with no case for the rest. So a new core op does not

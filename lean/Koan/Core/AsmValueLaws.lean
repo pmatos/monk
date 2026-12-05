@@ -1,4 +1,6 @@
+import Koan.Core.AsmPrimitive
 import Koan.Core.MemRules
+import Koan.Core.Poison
 import Koan.Execution.EffectLaws
 
 /-!

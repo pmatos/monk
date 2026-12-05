@@ -15,6 +15,7 @@ import Koan.Core.FloatToInt
 import Koan.Core.Control
 import Koan.Core.Branch
 import Koan.Core.Call
+import Koan.Core.IndirectCall
 import Koan.Core.TextSamples
 
 /-!
@@ -117,14 +118,17 @@ def Op.touchesMemory : Op → Bool
   | _ => false
 
 /-- The core ops that touch no memory but whose rules read the items that
-the run gives each op: `fieldAddr`, which reads the layout it names, and
-`globalAddr`, which reads where the global it names starts. The set monad
-has no run and no items, so each too has a rule only with memory (the
-section on the core's rules with memory). `ptrExpose` and `ptrFromInt`
+the run gives each op: `fieldAddr`, which reads the layout it names,
+`globalAddr` and `funcAddr`, which read where the global or the function
+they name starts, and `callIndirect`, whose pick reads which function an
+allocation holds (`RunItems.functionAt?`). The set monad has no run and no
+items, so each has a meaning only with memory (the section on the core's
+rules with memory). `ptrExpose` and `ptrFromInt`
 read the run's address policy and resolver, but they touch memory, so they
 are not marked here. -/
 def Op.readsItems : Op → Bool
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. => true
+  | .callIndirect .. => true
   | _ => false
 
 /-- The rule of each core op that is not a terminator, in any monad with
@@ -287,22 +291,31 @@ def Op.hasRules (op : Op) : Bool :=
 #guard ((Op.ptrExpose 0 64).denote? (m := SetM)).isNone && (Op.ptrExpose 0 64).hasRules &&
   ((Op.ptrFromInt 1 32).denote? (m := SetM)).isNone && (Op.ptrFromInt 1 32).hasRules
 
+/-- The op checks the selected function against the caller's signature. -/
+def Op.pickIn [MonadUB m] (L : RunItems) (fallback : {α : Type} → Op → m α) :
+    (op : Op) → (Name → Bool) → HVector toType (Koan.sig (d := CoreDialect) op) → m Name
+  | .callIndirect _ _, ok, .cons p _ =>
+    match indirectTarget L ok p with
+    | .ok name => pure name
+    | .error reason => MonadUB.ub reason
+  | op, _, _ => fallback op
+
 /-- The core dialect's semantics in a monad `m` from two tables of rules,
 `den` for the ops that are not terminators and `ex` for the terminators:
-each op's rule, and `z p` for an op `p` that a table gives none. No core
-op picks its callee, so `z p` is every op's rule to pick one. -/
-@[instance_reducible] def denoteWith
+each op's rule, and `z p` for an op `p` that a table gives none. An indirect
+call selects a function using the module's table of allocations. -/
+@[instance_reducible] def denoteWith [MonadUB m]
     (den : (op : Op) → Option (HVector toType (Koan.sig (d := CoreDialect) op) →
       m (HVector toType (Koan.returnTypes (d := CoreDialect) op))))
     (ex : (op : Op) → Option (HVector toType (Koan.sig (d := CoreDialect) op) → m Exit))
-    (z : {α : Type} → Op → m α) : DialectDenote CoreDialect m where
+    (z : {α : Type} → Op → m α) (L : RunItems := .empty) : DialectDenote CoreDialect m where
   denote op args := match den op with
     | some rule => rule args
     | none => z op
   exit op args := match ex op with
     | some rule => rule args
     | none => z op
-  pick op _ _ := z op
+  pick := Op.pickIn L @z
 
 /-- The core dialect's semantics in a monad `m` with choice and UB: each
 op's rule in `Op.denote?` or `Op.exit?`, and `z p` for an op `p` that has
@@ -319,12 +332,15 @@ namespace Koan
 outcome where `Op.denote?` or `Op.exit?` gives none. -/
 instance : DialectDenote CoreDialect SetM := Core.denoteIn fun _ _ => False
 
-/-- The core ops that call a function: `call @g` calls `@g`. No core op
-picks its callee when it runs. -/
-instance : DialectCall CoreDialect := ⟨fun op => op.callTarget?.map .fixed⟩
+/-- Direct calls name their callee. Indirect calls select one at run time. -/
+instance : DialectCall CoreDialect := ⟨fun op => match op with
+  | .call f _ _ => some (.fixed f)
+  | .callIndirect .. => some .picked
+  | _ => none⟩
 
-/-- No core op picks its callee when it runs. -/
-theorem Core.Op.callee_ne_picked (op : Core.Op) : callee? (d := CoreDialect) op ≠ some .picked := by
-  cases op <;> simp [callee?, Core.Op.callTarget?]
+/-- Only an indirect call dispatches through the pick rule. -/
+theorem Core.Op.picked_iff (op : Core.Op) :
+    callee? (d := CoreDialect) op = some .picked ↔ ∃ ts rs, op = .callIndirect ts rs := by
+  cases op <;> simp [callee?]
 
 end Koan

@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "18253200975317819593")
 :::
 
-:::readable Koan.Core.ret_total Koan.Core.ret_monotone (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.retExit) (pin := Koan.Core.Op.exit?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "4758231768927792306")
+:::readable Koan.Core.ret_total Koan.Core.ret_monotone (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.retExit) (pin := Koan.Core.Op.exit?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "5856815575866045752")
 *Theorem: $`\mathsf{ret}` is total and monotone.* For every list of
 result types $`t^*`, under koan's execution rules, $`\mathsf{ret}~t^*` is
 {ref "The-koan-specification--Execution--Poison-classes"}[total] and
@@ -38,7 +38,7 @@ $`\mathsf{ret}` is an exception to poison propagation, so these are the
 only obligations it has.
 :::
 
-:::readable Koan.Core.unreachable_exit Koan.Core.unreachable_total Koan.Core.unreachable_monotone (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.unreachableExit) (pin := Koan.Core.Op.exit?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "9214700116732406167")
+:::readable Koan.Core.unreachable_exit Koan.Core.unreachable_total Koan.Core.unreachable_monotone (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.unreachableExit) (pin := Koan.Core.Op.exit?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "17898058243683115021")
 *Theorem: $`\mathsf{unreachable}` is total and monotone.* Under koan's
 execution rules, $`\mathsf{unreachable}` ends in UB and in nothing else,
 and so it is

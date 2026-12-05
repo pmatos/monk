@@ -16,7 +16,8 @@ traced state it starts from may refine another:
   whose event it refines with the same answer (`Koan.Execution.Trace`).
 * _Monotone in the traced layer_: on operands that refine others, and from
   traced states that refine others, each way an op may end is allowed by a
-  way it may end on those others. A result is allowed by a result that it
+  way it may end on those others. A dialect may require additional
+  agreement on the operands and state of a nonterminator or external call. A result is allowed by a result that it
   refines, with acts that it refines one by one and a traced state that it
   refines. UB after the acts _t_ allows each way of ending that first shows
   acts refining _t_: as for whole runs, UB in the source allows only a
@@ -216,18 +217,69 @@ end
 /-! # The obligation -/
 
 section
+variable {d : Dialect} [TyDenote d.Ty]
+
+/-- The progress obligation on a dialect's traced external rule. From each
+state it admits an outcome (which may be UB), and each successful reply
+has the requested result types. -/
+structure ExtTraceProgress (d : Dialect) [TyDenote d.Ty] (B σ : Type)
+    [DialectExtCall d (TraceM B σ)] : Prop where
+  hasOutcome : ∀ g args rs s, ∃ e,
+    DialectExtCall.extCall (d := d) (m := TraceM B σ) g args rs s e
+  resultTypes : ∀ g args rs s vs tr s',
+    DialectExtCall.extCall (d := d) (m := TraceM B σ) g args rs s (.ok (vs, tr, s')) →
+      vs.map (·.1) = rs
+
+/-- After a successful external reply, both the interpreter's result-type
+check and binding the valid op's result names succeed. -/
+theorem ExtTraceProgress.bind [DialectExtCall d (TraceM B σ)] (p : ExtTraceProgress d B σ)
+    {g : Name} {args vs : List (DVal d)} {rs : List d.Ty} {s s' : σ} {tr : List B}
+    (h : DialectExtCall.extCall (d := d) (m := TraceM B σ) g args rs s (.ok (vs, tr, s')))
+    (env : Env d) (names : List Name) (why : String) (hn : names.length = rs.length) :
+    vs.map (·.1) = rs ∧ env.bind names vs why = .ok (names.zip vs ++ env) := by
+  have ht := p.resultTypes _ _ _ _ _ _ _ h
+  exact ⟨ht, Env.bind_ok _ _ (hn.trans (by rw [← ht, List.length_map]))⟩
+
+end
+
+section
 
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [TyRefinement d.Ty]
   [HRefinement B B] [HRefinement σ σ]
 
+/-- A relation between the source and target inputs of a call, each given
+by its arguments and state before entering a frame. -/
+abbrev CallInputRel (d : Dialect) [TyDenote d.Ty] (σ : Type) :=
+  List (DVal d) → σ → List (DVal d) → σ → Prop
+
+/-- The agreement of two external calls that always holds: an external-call
+rule monotone under it is monotone wherever the two calls' arguments and
+traced states refine each other. -/
+def ExtAgree.always : CallInputRel d σ := fun _ _ _ _ => True
+
+/-- The extra agreement needed at an external call or an operation that
+runs by its own rule. Dialects may distinguish which operands can escape at
+each kind of instruction. Both agreements hold unconditionally by default. -/
+structure TraceAgree (d : Dialect) [TyDenote d.Ty] (σ : Type) where
+  external : CallInputRel d σ := ExtAgree.always
+  operation : d.Op → CallInputRel d σ := fun _ => ExtAgree.always
+
+/-- A dialect whose only guarded rule is its external call. -/
+def TraceAgree.calls (r : CallInputRel d σ) : TraceAgree d σ := { external := r }
+
+instance TraceAgree.instCoeCall : Coe (CallInputRel d σ) (TraceAgree d σ) := ⟨TraceAgree.calls⟩
+
 /-- In a semantics in the traced layer, the op is monotone: on operands that
 refine others, what it runs by its own rule refines what it runs on those
-others, from traced states that refine others. -/
-def OpTraceMonotone [DialectDenote d (TraceM B σ)] (op : d.Op) : Prop :=
+others, from traced states that refine others. For a nonterminator the
+extra agreement compares its inputs before the rule runs. -/
+def OpTraceMonotone [DialectDenote d (TraceM B σ)] (op : d.Op)
+    (agree : CallInputRel d σ := ExtAgree.always) : Prop :=
   ∀ args args' : HVector toType (sig op), args.Forall₂ TyRefinement.IsRefinedBy args' →
-    (isTerminator op = false → TraceRefinedBy (HVector.Forall₂ TyRefinement.IsRefinedBy)
-        (DialectDenote.denote (m := TraceM B σ) op args)
-        (DialectDenote.denote (m := TraceM B σ) op args')) ∧
+    (isTerminator op = false → ∀ s s', s ⊑ s' → agree args.toDVals s args'.toDVals s' →
+      ∀ e', DialectDenote.denote (m := TraceM B σ) op args' s' e' →
+        ∃ e, DialectDenote.denote (m := TraceM B σ) op args s e ∧
+          TraceEnd.Allows (HVector.Forall₂ TyRefinement.IsRefinedBy) e e') ∧
       (isTerminator op = true → TraceRefinedBy Eq (DialectDenote.exit (m := TraceM B σ) op args)
         (DialectDenote.exit (m := TraceM B σ) op args'))
 
@@ -241,16 +293,6 @@ def OpTracePickMonotone [DialectDenote d (TraceM B σ)] (op : d.Op) : Prop :=
     ∀ args args' : HVector toType (sig op), args.Forall₂ TyRefinement.IsRefinedBy args' →
       TraceRefinedBy Eq (DialectDenote.pick (m := TraceM B σ) op ok args)
         (DialectDenote.pick (m := TraceM B σ) op ok' args')
-
-/-- A relation between the source and target inputs of a call, each given
-by its arguments and state before entering a frame. -/
-abbrev CallInputRel (d : Dialect) [TyDenote d.Ty] (σ : Type) :=
-  List (DVal d) → σ → List (DVal d) → σ → Prop
-
-/-- The agreement of two external calls that always holds: an external-call
-rule monotone under it is monotone wherever the two calls' arguments and
-traced states refine each other. -/
-def ExtAgree.always : CallInputRel d σ := fun _ _ _ _ => True
 
 /-- In a semantics in the traced layer, the external-call rule is monotone
 for a call of the declaration `g` on operands of the types `ts` for results
@@ -286,31 +328,32 @@ variable [DialectCall d] [DialectDenote d (TraceM B σ)] [DialectExtCall d (Trac
 
 variable (B σ) in
 /-- Every op of `os` that runs by its own rule, a terminator or an op with no
-callee, is monotone in the traced layer, and so is the external-call rule,
-where the calls agree by `agree`, for each op of `os` that calls a callee
+callee, is monotone in the traced layer. A nonterminator uses its operation
+agreement. The external-call rule uses its external agreement for each op of `os` that calls a callee
 it names; and for each op of `os` whose callee is picked, the rule that
 picks it and the external-call rule for each symbol, on its operands but
 the first. -/
 def TraceMonotoneOps (os : List (Operation d))
-    (agree : CallInputRel d σ := ExtAgree.always) : Prop :=
+    (agree : TraceAgree d σ := {}) : Prop :=
   ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none →
-      OpTraceMonotone (B := B) (σ := σ) o.op) ∧
+      OpTraceMonotone (B := B) (σ := σ) o.op (agree.operation o.op)) ∧
     (isTerminator o.op = false → ∀ g, callee? o.op = some (.fixed g) →
-      ExtTraceMonotone (B := B) (σ := σ) g (sig o.op) (returnTypes o.op) agree) ∧
+      ExtTraceMonotone (B := B) (σ := σ) g (sig o.op) (returnTypes o.op) agree.external) ∧
     (isTerminator o.op = false → callee? o.op = some .picked →
       OpTracePickMonotone (B := B) (σ := σ) o.op ∧
-        ∀ g, ExtTraceMonotone (B := B) (σ := σ) g (sig o.op).tail (returnTypes o.op) agree)
+        ∀ g, ExtTraceMonotone (B := B) (σ := σ) g (sig o.op).tail (returnTypes o.op) agree.external)
 
 variable (B σ) in
 /-- Every op of the function `f` that runs by its own rule is monotone in the
-traced layer, the external-call rule where the calls agree by `agree`. -/
+traced layer under its operation agreement. Each external call uses its
+external agreement. -/
 def Func.TraceOpsMonotone (f : Func d)
-    (agree : CallInputRel d σ := ExtAgree.always) : Prop :=
+    (agree : TraceAgree d σ := {}) : Prop :=
   ∀ b ∈ f.blocks, TraceMonotoneOps B σ b.body agree
 
 variable [DecidableEq d.Ty]
 
-variable {agree : CallInputRel d σ}
+variable {agree : TraceAgree d σ}
 
 /-- A run of `f` starts at the ops of one of its blocks. -/
 theorem Func.TraceOpsMonotone.enter {f : Func d} (hf : f.TraceOpsMonotone B σ agree)

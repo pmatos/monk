@@ -47,7 +47,7 @@ theorem straight_of_tracer {ctx : ModuleContext CoreDialect} {f : Func CoreDiale
     | .const _ _ | .add _ _ | .ret _ => intro _; rfl
     | .sub .. | .mul .. | .sdiv .. | .udiv .. | .srem _ | .urem _ | .and _ | .or _ | .xor _
     | .shl _ | .lshr _ | .ashr _ | .icmp .. | .select _ | .zext .. | .sext .. | .trunc ..
-    | .freeze _ | .poison _ | .br | .condBr | .unreachable | .call .. | .fconst .. | .fcmp ..
+    | .freeze _ | .poison _ | .br | .condBr | .unreachable | .call .. | .callIndirect .. | .fconst .. | .fcmp ..
     | .fbin .. | .funary .. | .fma .. | .toBits .. | .ofBits .. | .sitofp .. | .uitofp ..
     | .fpext .. | .fptrunc .. | .ptradd .. | .alloca .. | .load .. | .store .. | .loadPtr ..
     | .storePtr .. | .loadFloat .. | .storeFloat .. | .fptosi .. | .fptoui .. | .memCopy .. | .memSet ..
@@ -62,7 +62,7 @@ theorem straight_of_tracer {ctx : ModuleContext CoreDialect} {f : Func CoreDiale
   returns b hb o ho hT := by
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
     have hov := hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)
-    have hvalid : validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.target⟩ b.body[i].op := hov.2.2.2.2.2.2.2.2.2.1
+    have hvalid : validOp ⟨ctx.symbols, f.results, ctx.layouts, ctx.globals, ctx.declarations, ctx.target⟩ b.body[i].op := hov.2.2.2.2.2.2.2.2.2.1
     have hop := ht b hb _ ho
     revert hT hvalid
     match b.body[i].op, hop with

@@ -109,24 +109,34 @@ updates its area page in the same PR.
 
 ## Every change goes through a PR
 
-A ruleset on `main` ([`.github/rulesets/main.json`](.github/rulesets/main.json))
-blocks direct pushes, force pushes and deletion for everyone, the human
-included. Every commit reaches `main` as the squash merge of a PR whose required
+Two rulesets on `main` ([`.github/rulesets/`](.github/rulesets/)) block direct
+pushes, force pushes and deletion for everyone, the human included. Only the
+Mergify app updates `main`, and the rules bind it too. Every commit reaches `main` as the squash merge of a PR whose required
 checks, `pre-commit` and `PR title`, are green.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
-3. Open a PR whose title is a Conventional Commit header: squash merging makes
-   it the commit message on `main`. Body: what changed and why, `Closes #N`.
-4. If the PR is behind `main`, merge `main` into it, or use GitHub's "Update
-   branch", and wait for its checks on the new head. The ruleset blocks a PR
-   that is behind `main` from merging (ADR-2026-10-28-0725).
+3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
+   Conventional Commit header: squash merging makes it the commit message on
+   `main`. Body: what changed and why, `Closes #N`.
+4. A PR need not be up to date with `main`: the Mergify queue tests it with
+   the latest `main` before it merges (ADR-2026-10-28-0725). If it conflicts
+   with `main`, merge `main` into it.
 
    `docs/adrs/INDEX.md` is generated, so never resolve a conflict in it by hand.
    Resolve and stage every other conflict first. Then run
    `python3 scripts/adr_index.py --write` and stage the result. Run earlier, the
    script writes duplicate rows for an ADR that is still unmerged.
-5. Merge by squash once CI is green (auto-merge is fine). Never merge red.
+5. Once the PR is reviewed and CI is green, mark it ready (`gh pr ready <N>`).
+   Mergify then queues it by itself and squash merges it. A draft never enters
+   the queue, so keep a PR a draft while it waits on another PR. Only Mergify
+   can merge to `main`. A ready PR re-enters the queue after every push, so
+   run `gh pr ready --undo <N>` before pushing work that needs review. A
+   conflict fix may stay ready only if it keeps existing sides and writes no
+   new code. For a fix that writes code, make the PR a draft before the push,
+   then review it, with a PR comment on what it changed. Queue a PR that
+   `pmatos` did not open by hand (`mergify queue add`), only when its head is
+   the reviewed commit; a push removes it from the queue for good.
 
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. `!` marks a breaking

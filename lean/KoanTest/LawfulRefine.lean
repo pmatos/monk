@@ -267,7 +267,10 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
         exact Dialect.sum.ownRuleHas_inr lay ρ L
           (OwnRuleHas.ofLifts (LiftsSetM.opLifts (d := ProbeDialect) o) lay ρ L IgnoresMemory.lift)
   · cases op with
-    | inl o => exact absurd hc (Core.Op.callee_ne_picked o)
+    | inl o =>
+      intro h ok args
+      exact (Core.ordinary_opsIgnoreMemory lay (ρ ∘ Sum.inl) L).2 o hc
+        (Effects.TouchesNoMemory.of_map (f := Sum.inl) h) ok (HVector.ofSum args)
     | inr o => exact nomatch hc
 
 /-- Congruence in the callee, with memory, for every valid module of

@@ -37,6 +37,16 @@ theorem Lexes.funcLinkage (l : Linkage) {cs us} (h : Lexes cs us) :
   | internal => exact h
   | exported => exact Lexes.lit "export" ['e', 'x', 'p', 'o', 'r', 't'] (boundary_space _) (Lexes.space h)
 
+/-- The marker on a callback-free declaration reads back before its symbol. -/
+theorem Lexes.externNocallback (marked : Bool) {cs us} (h : Lexes cs us) :
+    Lexes ((if marked then "nocallback " else "").toList ++ cs)
+      ((if marked then [.word "nocallback"] else []) ++ us) := by
+  cases marked with
+  | false => exact h
+  | true =>
+    exact Lexes.lit "nocallback" ['n','o','c','a','l','l','b','a','c','k']
+      (boundary_space _) (Lexes.space h)
+
 /-- A function's parameters read back as their tokens. -/
 theorem Func.spellsParams (f : Func d) (hw : ∀ t ∈ f.paramsTokens, t.Writable) :
     Spells f.printParams.toList f.paramsTokens := by

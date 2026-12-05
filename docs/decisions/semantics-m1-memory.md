@@ -258,7 +258,9 @@ ruling keeps unconditional argument refinement for each entry that cannot
 reach assembly, in the world-free memory interpreter, where a foreign call
 stops at its stand-in fault: `Core.args_isRefinedBy` proves it for an entry
 from which `reachesAssembly` finds no `asm`, since such an entry runs as in
-the ordinary projection (`Core.ordinary_memRuns_eq`). The human rejected
+the ordinary projection (`Core.ordinary_memRuns_eq`). Once an indirect call
+is in reach, `reachesAssembly` looks at every function of the table, since
+the call may select any of them. The human rejected
 unconditional argument refinement at an assembly site. With a poison operand the block cannot reach
 a private byte containing 7. A pointer to that byte gives the otherwise
 identical write-only block the option of storing 9

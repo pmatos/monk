@@ -1,6 +1,7 @@
 import Koan.Core.AsmRuns
 import Koan.Core.AsmProgress
 import Koan.Core.EffectLaws
+import Koan.Core.IndirectCallMemory
 import Koan.Core.CallRefine
 import Koan.Execution.MemoryLocal
 import Koan.Execution.MemoryRefineRuns
@@ -102,11 +103,11 @@ its own rule has an outcome from any memories, at every layout and naming:
 each op that touches no memory and reads no item of the run from its own
 tie and its totality in the set monad, and `alloca`, the loads and stores,
 `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` each by its own rule. No core op picks its callee. -/
+`ptrFromInt` each by its own rule. Indirect calls resolve their callee from the module table. -/
 instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
   ⟨fun op _ hc => Core.Op.memCases (P := fun op =>
       (isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) →
-        MemTotal (d := CoreDialect) op) op
+        MemTotal (d := CoreDialect) op) op (Core.Op.notPicked_of_own hc)
     (fun op hm hi hc => MemTotal.ofLifts (Core.Op.liftsSetM op hm hi)
       (Core.Op.total_all op hc hm hi))
     (fun k t c a n _ => Core.alloca_memTotal k t c a n)
@@ -123,7 +124,7 @@ instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
     (fun o v w n _ => Core.memSet_memTotal o v w n)
     (fun n w _ => Core.ptrExpose_memTotal n w) (fun n w _ => Core.ptrFromInt_memTotal n w)
     (fun b ts rs _ => Core.asm_memTotal b ts rs) hc,
-   fun op _ hc => absurd hc (Core.Op.callee_ne_picked op)⟩
+   fun op _ hc => Core.op_memPickTotal op hc⟩
 
 /-- The core dialect is lawful in its poison with memory: each valid core op
 instance that propagates poison propagates it with memory, and returns a
@@ -136,6 +137,7 @@ instance Core.lawfulDialectMemPoison : LawfulDialectMemPoison CoreDialect where
   poison_isRefinedBy _ := Core.Ty.poison_isRefinedBy
   propagates op _ hc := Core.Op.memCases (P := fun op =>
       poisonClass (d := CoreDialect) op = .propagates → MemPropagatesPoison (d := CoreDialect) op) op
+    (Core.Op.notPicked_of_propagates hc)
     (fun op hm hi hc => MemPropagatesPoison.ofLifts (Core.Op.liftsSetM op hm hi)
       (Core.Op.propagates_all op hc))
     (fun k t c a n _ => Core.alloca_memPropagates k t c a n)
@@ -154,6 +156,7 @@ instance Core.lawfulDialectMemPoison : LawfulDialectMemPoison CoreDialect where
     (fun b ts rs _ => Core.asm_memPropagates b ts rs) hc
   returnsOnDefined op hv hc := Core.Op.memCases (P := fun op => TypesValid (d := CoreDialect) op →
       poisonClass (d := CoreDialect) op = .propagates → MemReturnsOnDefined (d := CoreDialect) op) op
+    (Core.Op.notPicked_of_propagates hc)
     (fun op hm hi hv hc => MemReturnsOnDefined.ofLifts (Core.Op.liftsSetM op hm hi)
       (Core.Op.returnsOnDefined_valid op hm hi hv hc))
     (fun k t c a n _ _ => Core.alloca_memReturnsOnDefined k t c a n)
@@ -203,7 +206,7 @@ theorem Op.memMonotone_of_noAssembly (op : Op) (quiet : op.isAssembly = false)
     (h : Koan.isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) :
     MemMonotone (d := CoreDialect) op :=
   Op.memCases (P := fun op => op.isAssembly = false → (Koan.isTerminator (d := CoreDialect) op = true ∨
-      callee? (d := CoreDialect) op = none) → MemMonotone (d := CoreDialect) op) op
+      callee? (d := CoreDialect) op = none) → MemMonotone (d := CoreDialect) op) op (Op.notPicked_of_own h)
     (fun op hm hi _ h => MemMonotone.ofLifts (Op.liftsSetM op hm hi) (Op.monotone_all op h))
     (fun k t c a n _ _ => alloca_memMonotone k t c a n)
     (fun o w a n _ _ => load_memMonotone o w a n)
@@ -221,10 +224,10 @@ theorem Op.memMonotone_of_noAssembly (op : Op) (quiet : op.isAssembly = false)
 
 /-- A core function that runs within a module runs within it with memory,
 wherever a run names the core's memories: each of its terminators is tied,
-and none of its ops picks its callee. -/
+and its indirect calls only select compatible callees. -/
 theorem inModuleAt_of_inModule (h : f.InModule M) : f.InModuleAt lay ρ L M :=
   h.inModuleAt_of_tied lay ρ L (fun _ _ _ _ hT => Op.liftsSetM_of_terminator hT)
-    fun _ _ o _ _ hc => absurd hc (Op.callee_ne_picked o.op)
+    fun _ _ o _ _ hc => picked_callable lay ρ L o.op hc _
 
 /-- A core function valid in the context of a module runs within that
 module with memory, wherever a run names the core's memories. -/

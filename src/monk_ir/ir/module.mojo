@@ -471,6 +471,8 @@ struct SymbolTable(Copyable, Movable):
     """The index of the item that each symbol names."""
     var funcs: Dict[String, FuncType]
     """The type of the function that each symbol names."""
+    var externs: Dict[String, List[Extern]]
+    """Declarations in this table, in item order for each symbol."""
     var layouts: Dict[String, Aggregate]
     """The aggregate's layout that each symbol names."""
     var globals: Dict[String, Global]
@@ -485,6 +487,7 @@ struct SymbolTable(Copyable, Movable):
         global."""
         self.map = Dict[String, Int]()
         self.funcs = Dict[String, FuncType]()
+        self.externs = Dict[String, List[Extern]]()
         self.layouts = Dict[String, Aggregate]()
         self.globals = Dict[String, Global]()
         for i in range(len(items)):
@@ -498,6 +501,10 @@ struct SymbolTable(Copyable, Movable):
                 case .func(f):
                     if name not in self.funcs:
                         self.funcs[name] = f.func_type()
+                case .extern_(e):
+                    self.externs.setdefault(name, List[Extern]()).append(
+                        e.copy()
+                    )
                 case .aggregate(a):
                     if name not in self.layouts:
                         self.layouts[name] = a.copy()

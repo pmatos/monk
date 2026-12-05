@@ -12,7 +12,12 @@ let escape the same allocations, in the same order (the human's rulings of
 2026-11-21 and 2026-11-22 on #51, Q4 to Q6), and whether they do depends
 on that path. So the condition under which refinement holds binds the
 source's path, through a _guard_ (`TCfg.Guard`): a set of pairs of
-configurations, the source's and the target's, closed in three ways.
+configurations, the source's and the target's, with four requirements.
+
+* _Operation inputs._ At a nonterminator running its own rule, the
+  operands and states in the selected pair meet that operation's agreement.
+  A volatile store can require its stored values to grant the same handles
+  without giving the world a handle to its destination.
 
 * _Next steps._ When the target goes on by a step of its frame, an op by
   its own rule, a jump, an external call or a call whose callee returns
@@ -169,12 +174,18 @@ has such a call whose entry into the callee is paired with the target's in
 `G`. Where the symbol names different functions, the selected call
 meets the old function's entry condition `atCall`. Where the target calls an external declaration, and the source calls
 it on arguments that the target's refine, the source has such a call where
-the two agree. -/
+the two agree. A nonterminator that runs its own rule compares its
+operands and traced states by the operation-specific agreement. -/
 structure TCfg.Guard
-    (agree : CallInputRel d (TraceState Mem unit))
+    (agree : TraceAgree d (TraceState Mem unit))
     (M M' : Module d) (G : TCfg d Mem unit → TCfg d Mem unit → Prop)
     (atCall : Func d → CallInputRel d (TraceState Mem unit) :=
       fun _ => ExtAgree.always) : Prop where
+  operation : ∀ {c c' : TCfg d Mem unit} {o : Operation d} {os : List (Operation d)}
+    {args args' : HVector toType (sig o.op)}, G c c' → c.os = o :: os → c'.os = o :: os →
+    c.env.operands (sig o.op) o.operands = .ok args → c'.env.operands (sig o.op) o.operands = .ok args' →
+    o.ownsCoreRegion = false → isTerminator o.op = false → callee? o.op = none →
+    agree.operation o.op args.toDVals c.s args'.toDVals c'.s
   next : ∀ {c c' c₁' : TCfg d Mem unit} {t' : List (Step A)} {F' : Nat}, G c c' →
     TCfg.Next A M' c' c₁' t' F' →
     (∃ c₁ t F, TCfg.Next A M c c₁ t F ∧ c₁.Matched c₁' ∧ Step.actsOf t ⊑ Step.actsOf t') →
@@ -210,7 +221,7 @@ structure TCfg.Guard
     ∃ (cargs : HVector toType ts) (t₀ : List (Step A)) (s₁ : TraceState Mem unit),
       Func.TCallsAt M o args c.s n sym ts cargs n' t₀ s₁ ∧
       cargs.Forall₂ TyRefinement.IsRefinedBy cargs' ∧ t₀ ⊑ t₀' ∧ s₁ ⊑ s₁' ∧
-      agree cargs.toDVals s₁ cargs'.toDVals s₁'
+      agree.external cargs.toDVals s₁ cargs'.toDVals s₁'
 
 /-- Where two external calls always agree, the set of all pairs of
 configurations is a guard: each clause gives back the source's step that
@@ -218,7 +229,8 @@ it is handed. -/
 theorem TCfg.Guard.of_always {M M' : Module d}
     {atCall : Func d → CallInputRel d (TraceState Mem unit)}
     (all : ∀ g a s a' s', atCall g a s a' s') :
-    TCfg.Guard A ExtAgree.always M M' (fun (_ _ : TCfg d Mem unit) => True) atCall where
+    TCfg.Guard A {} M M' (fun (_ _ : TCfg d Mem unit) => True) atCall where
+  operation := fun _ _ _ _ _ _ _ _ => trivial
   next := fun _ _ ⟨c₁, t, F, hn, hm, ht⟩ => ⟨c₁, t, F, hn, hm, ht, trivial⟩
   enter := fun _ _ _ _ _ _ _ _ _ _ _ ⟨cargs, t₀, s₁, hc, hr, ht, hs⟩ =>
     ⟨cargs, t₀, s₁, hc, hr, ht, hs, fun _ _ _ => trivial, fun _ => all _ _ _ _ _⟩
@@ -228,17 +240,23 @@ theorem TCfg.Guard.of_always {M M' : Module d}
 /-- The universal relation guards runs when external calls always agree and
 black boxes accept every entry. -/
 theorem TCfg.Guard.always {M M' : Module d} :
-    TCfg.Guard A ExtAgree.always M M' fun (_ _ : TCfg d Mem unit) => True :=
+    TCfg.Guard A {} M M' fun (_ _ : TCfg d Mem unit) => True :=
   TCfg.Guard.of_always fun _ _ _ _ _ => trivial
 
 /-- In one module, the pairs of equal configurations form a guard, under an
 agreement that every call has with itself, when the refinement of values and
 of acts is reflexive: the source takes the target's own step. -/
 theorem TCfg.Guard.eq
-    {agree : CallInputRel d (TraceState Mem unit)}
-    (hag : ∀ vs s, agree vs s vs s)
-    (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v) (hA : ∀ a : A, a ⊑ a) :
+    {agree : TraceAgree d (TraceState Mem unit)}
+    (hag : ∀ vs s, agree.external vs s vs s)
+    (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v) (hA : ∀ a : A, a ⊑ a)
+    (hop : ∀ o vs s, agree.operation o vs s vs s) :
     TCfg.Guard A agree M M fun c c' => c = c' where
+  operation := fun {c c' o os args args'} hG _ _ hargs hargs' _ _ _ => by
+    subst hG
+    rw [hargs] at hargs'
+    cases hargs'
+    exact hop _ _ _
   next := fun {c c' c₁' t' F'} hG hn _ => by
     subst hG
     exact ⟨c₁', t', F', hn, ⟨rfl, rfl, Env.isRefinedBy_refl hrefl _, TraceState.isRefinedBy_refl _⟩,
@@ -266,7 +284,7 @@ variable (A) in
 states. The entered frame belongs to the function. If entry fails there
 is no run from it to match. -/
 def Func.GuardedEntry
-    (agree : CallInputRel d (TraceState Mem unit))
+    (agree : TraceAgree d (TraceState Mem unit))
     (M M' : Module d) (f : Func d) (vs : List (DVal d)) (s : TraceState Mem unit)
     (vs' : List (DVal d)) (s' : TraceState Mem unit)
     (atCall : Func d → CallInputRel d (TraceState Mem unit) :=
@@ -277,14 +295,14 @@ def Func.GuardedEntry
 
 /-- An unconditional external-call rule admits the universal entry guard. -/
 theorem Func.GuardedEntry.always {M M' : Module d} {f : Func d} {vs vs' : List (DVal d)}
-    {s s' : TraceState Mem unit} : f.GuardedEntry A ExtAgree.always M M' vs s vs' s' :=
+    {s s' : TraceState Mem unit} : f.GuardedEntry A {} M M' vs s vs' s' :=
   ⟨_, TCfg.Guard.always, fun _ _ _ _ _ => trivial⟩
 
 /-- When external calls always agree, both the caller and each replaced
 callee have the universal guard in their entries. -/
 theorem Func.GuardedEntry.replacementAlways {M M' : Module d} {f : Func d} {vs : List (DVal d)}
-    {s : TraceState Mem unit} : f.GuardedEntry A ExtAgree.always M M' vs s vs s
-      (fun g a t a' t' => g.GuardedEntry A ExtAgree.always M M a t a' t') :=
+    {s : TraceState Mem unit} : f.GuardedEntry A {} M M' vs s vs s
+      (fun g a t a' t' => g.GuardedEntry A {} M M a t a' t') :=
   ⟨_, TCfg.Guard.of_always (fun _ _ _ _ _ => Func.GuardedEntry.always), fun _ _ _ _ _ => trivial⟩
 
 end

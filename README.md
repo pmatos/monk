@@ -247,8 +247,8 @@ The rules, in short:
 
 - Every change reaches `main` as a squash-merged pull request. A ruleset
   blocks direct pushes to `main`, for everyone.
-- A pull request merges only when it is up to date with `main` and the
-  `pre-commit` and `PR title` checks pass.
+- A pull request merges through the Mergify queue, once its `pre-commit` and
+  `PR title` checks pass. The queue tests it with the latest `main` first.
 - Never bypass the hooks.
 - Write commit messages and pull request titles as Conventional Commits, such
   as `docs: add a readme`. The title becomes the commit message on `main`.

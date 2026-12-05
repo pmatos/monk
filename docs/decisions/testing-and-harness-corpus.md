@@ -286,3 +286,14 @@ its exclusions get no exception. The human ruled this on 2026-11-03 (pmatos/funk
 Rejected: an exception to the spelling check for LLVM's word, which the human
 ruled against, and leaving such functions out, which loses folds for a reason
 unrelated to what they test.
+
+## World observations
+
+An observed event requires a native trace. The judgement
+compares its call arguments, volatile location or stored value and visible
+memory in order. A value or unit that the reference reports as poison can
+become defined. The world's responses, callback requests and memory actions
+must agree exactly. Callback returns report the values and memory that the
+program gave back to the world. A UB path constrains the trace up to the point
+where it reached UB. When the reference cannot walk the final memory, the
+test is invalid.

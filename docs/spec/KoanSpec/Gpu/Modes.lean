@@ -38,7 +38,7 @@ naming that op.
 The tree and set semantics agree on GPU extension instructions and on ordinary core memory instructions. The exhaustive, scripted and sampled mode comparisons therefore apply to the selected entry and reachable callees when they contain no assembly.
 :::
 
-:::readable Koan.Gpu.modeTree Koan.Gpu.Leaf Koan.Gpu.exhaustive Koan.Gpu.scripted Koan.Gpu.sampled (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (pin := Koan.Func.memTree) (fingerprint := "9070913938606738145")
+:::readable Koan.Gpu.modeTree Koan.Gpu.Leaf Koan.Gpu.exhaustive Koan.Gpu.scripted Koan.Gpu.sampled (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (pin := Koan.Func.memTree) (fingerprint := "16494182526565632471")
 *Definition: the modes on a function of the sum.* At a work-item, for a
 function $`f` of a module $`M` of the sum, arguments $`\vec{v}` and fuel
 $`k`, the tree of $`f`'s run is its run with memory in the tree of choices,

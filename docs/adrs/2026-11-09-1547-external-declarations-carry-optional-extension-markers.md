@@ -27,7 +27,8 @@ rule. The human ruled this on 2026-11-09, on pmatos/funk#209.
 
 Code that monk did not compile expects an `i8` or `i16` argument extended as
 its C type requires, and koan types carry no sign, so such a call needs a
-marker (ADR-2026-10-30-1232). A call between monk functions extends nothing
+marker (ADR-2026-10-30-1232). A call between monk functions extends a marked
+argument too, but a monk callee reads only the low bits and never relies on it
 ([x86-64-backend-abi.md](../decisions/x86-64-backend-abi.md#calls-between-monk-functions)).
 Variadic declarations let monk call C, including `printf`.
 

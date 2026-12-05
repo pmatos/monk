@@ -63,12 +63,15 @@ example (world : AsmOracle Nat) {out}
     AsmPathRefined (traceAsm id world writes [] []) (initial .poison) out :=
   traceAsm_matched id world writes [] [] access target
 
-private def program := "target \"host\"\n\nfunc @quiet() {\n^e:\n  ret @0\n}\n\nfunc @io() {\n^e:\n  asm \"host\" \"io\" \"\" clobbers() effects(observable) @0\n  ret @0\n}\n\nfunc @middle() {\n^e:\n  call @io @0\n  ret @0\n}\n\nfunc @via() {\n^e:\n  call @middle @0\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+private def program := "target \"host\"\n\nfunc @quiet() {\n^e:\n  ret @0\n}\n\nfunc @io() {\n^e:\n  asm \"host\" \"io\" \"\" clobbers() effects(observable) @0\n  ret @0\n}\n\nfunc @middle() {\n^e:\n  call @io @0\n  ret @0\n}\n\nfunc @via() {\n^e:\n  call @middle @0\n  ret @0\n}\n\nfunc @pick(%p: ptr) {\n^e:\n  call_indirect params() results() %p @0\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
 
 private def reaches (names : List Name) : Option (List Bool) := do
   let m ← (KoanRef.parseBytes (d := CoreDialect) program.toUTF8).toOption
   names.mapM fun name => reachesAssembly m.table <$> m.func? name
 
 #guard reaches ["quiet", "io", "middle", "via"] == some [false, true, true, true]
+
+-- An indirect call may select any function of the table, `@io` included.
+#guard reaches ["pick"] == some [true]
 
 end KoanTest.AsmAccess

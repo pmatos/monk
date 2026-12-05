@@ -45,6 +45,12 @@ input_file effectAsmCases where
   path := ".." / "tests" / "dialects" / "effects-asm.cases"
   text := true
 
+/-- The cases of `gpu`'s effects, which `KoanTest.EffectCases` includes after
+`effects.cases`. -/
+input_file effectGpuCases where
+  path := ".." / "tests" / "dialects" / "effects-gpu.cases"
+  text := true
+
 /-- The cases that the summary tests share with the Rust tests, which
 `KoanTest.SummaryCases` includes. -/
 input_file effectSummaryCases where
@@ -88,7 +94,7 @@ input_file gpuCases where
 /-- The Lean tests: building them runs their checks. -/
 @[default_target]
 lean_lib KoanTest where
-  needs := #[`@/useOnceCases, `@/effectCases, `@/effectAsmCases, `@/effectSummaryCases, `@/dialectSetCases,
+  needs := #[`@/useOnceCases, `@/effectCases, `@/effectAsmCases, `@/effectGpuCases, `@/effectSummaryCases, `@/dialectSetCases,
     `@/nestedModulesCases, `@/regionKindsCases, `@/itemKindsCases, `@/floatTextCases,
     `@/gpuCases]
 

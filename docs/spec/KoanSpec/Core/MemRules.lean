@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's rules with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1439831933947055958")
+:::moduleDocs (fingerprint := "6586923907700167627")
 :::
 
 :::readable Koan.Core.freezeValue_map Koan.Core.ruleOfEv_map Koan.Core.exitOfEv_map (pin := Koan.MonadMorphism.KeepsChoiceUB) (pin := Koan.Core.freezeValue) (pin := Koan.Core.ruleOfEv) (pin := Koan.Core.exitOfEv) (fingerprint := "12522629805489152571")
@@ -32,7 +32,7 @@ $`\mathsf{unreachable}`'s, to the same rule in $`n`: a result maps to the
 same result, and UB to UB for the same reason.
 :::
 
-:::readable Koan.Core.denoteIn_mapsDenote (pin := Koan.Core.denoteIn) (pin := Koan.MonadMorphism.MapsDenote) (fingerprint := "5951206365565924423")
+:::readable Koan.Core.denoteIn_mapsDenote (pin := Koan.Core.denoteIn) (pin := Koan.MonadMorphism.MapsDenote) (fingerprint := "11337463156739851482")
 *Theorem: every core op means the same in both monads.* Let $`\varphi` be
 a monad morphism from $`m` to $`n` that keeps choice and UB, and let
 $`z_m` and $`z_n` say what an op with no rule does in $`m` and in $`n`, with
@@ -53,7 +53,7 @@ keeps UB; and an op with no rule, as $`\mathsf{call}`, maps by the
 hypothesis on $`z_m` and $`z_n`.
 :::
 
-:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "7295419494943089673")
+:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "4039670807829503422")
 *Definition: the core's rules with memory.* Let $`m` be a monad with
 choice, UB and the
 {ref "The-koan-specification--Memory--The-memory-effect"}[memory effect] on
@@ -105,8 +105,7 @@ is its
 
 The core's semantics in $`m` at $`\ell`, $`\rho` and $`L`, with $`z` for an op
 with no rule, gives each op its rule with memory, and $`z(p)` to an op
-$`p` that has none, and as its rule to pick a callee, since no core op picks
-one.
+$`p` that has none, and resolves an indirect callee against the same table of module items.
 :::
 
 :::readable Koan.Core.memCopyRule_map Koan.Core.memDenoteIn_mapsDenote (pin := Koan.Core.memCopyRule) (fingerprint := "8618037756825435922")
@@ -141,7 +140,7 @@ keeps allocation, loads, stores, exposing and turning integers back into
 pointers.
 :::
 
-:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "3577606327795546134")
+:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "10158970192899091463")
 *Definition: the core's semantics with memory.* At the layout entries
 $`\ell`, the naming $`\rho` and the items $`L`, the core's
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]

@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Stack allocation obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9282836733428260356")
+:::moduleDocs (fingerprint := "17628147556624667885")
 :::
 
-:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "18007949058229819240")
+:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "13553101193288720473")
 *Theorems: the core ops, split by memory.* A property holds of every core
 op when it holds of each op that touches no memory and reads no item of
 the run, of every $`\mathsf{alloca}`, of every $`\mathsf{load}` and every
@@ -41,7 +41,7 @@ fills, $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}` have none
 there.
 :::
 
-:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "12881974896384830086")
+:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "2587718039536963007")
 *Definitions and theorem: $`\mathsf{alloca}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the
@@ -95,4 +95,8 @@ that a poison operand gives poison, or UB by the op's own rules, hold with
 nothing to show. And it returns a result on its operand vector with no
 poison, the empty one, from memories inside a call: from the empty memories
 with one frame entered, it allocates and gives the pointer.
+:::
+
+:::readable Koan.Core.Op.notPicked_of_own (fingerprint := "8093550102834931214")
+A terminator or an operation without a callee has no indirect selection rule.
 :::

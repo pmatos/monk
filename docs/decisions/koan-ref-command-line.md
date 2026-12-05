@@ -178,6 +178,22 @@ the memory an observer reaches; without it, every result is as above.
 [koan-ref-run-end.md](koan-ref-run-end.md) records the script and these
 fields (pmatos/funk#233).
 
+The machine can stop at an operation selected by the dialect's scripted
+handler, after reading its typed operands and before evaluating its memory-only
+rule. A successful response supplies the typed results, current memory and
+remaining script. On a fault it keeps the events already consumed. The machine
+resumes in the same activation, so the caller, nested calls and operations
+advance one cursor. The default selector leaves ordinary operations on the
+existing memory path. `koan-ref run --world` selects `asm` blocks
+(`KoanRef.withAssembly`) for an entry that reaches inline assembly, which
+the world answers ([koan-ref-run-end.md](koan-ref-run-end.md#assembly-responses));
+any other entry runs on the callback machine (`KoanRef.runWorldInput`). The
+machine's equivalence proof checks the selected response against the
+dialect's installed scripted rule. The callback machine
+does not select operations yet: inside a callback every operation follows its
+memory rule (#169).
+
+
 Rejected: bare JSON numbers. `i1` would read as booleans, and wide values lose
 precision in many JSON readers.
 

@@ -8,12 +8,12 @@ effects are `pure`, or a comma-separated list in this order: `reads(M)`,
 `control`, where `M` is `*` for every memory, or the memories joined by `+`.
 The cases cover every core op but `asm`, which `effects-asm.cases` covers,
 each flag set of `add`, `sub` and `mul`, and `exact` on `sdiv` and `udiv`:
-the attributes that change an op's set; and
-every op of `gpu`: a question's set is empty, and `gpu.work_group_alloca`
-allocates in its result's memory, as `alloca` does. `memcpy` and `memmove`
-read and write the memory of their pointers, a `gpu` memory included, and
+the attributes that change an op's set. `memcpy` and `memmove` read and
+write the memory of their pointers, and
 `memset` writes the memory of its pointer. `ptr_expose` and `ptr_from_int`
-read the memory of their pointer and allocate in it.
+read the memory of their pointer and allocate in it. The cases of `gpu`,
+and of the core's memory ops on a `gpu` memory, are in `effects-gpu.cases`,
+which both tests read after this file, in the same form.
 
 === const pure
 func @f(%a: i8, %b: i8, %c: i1) -> i8 {
@@ -733,6 +733,17 @@ locs {
   @0 = unknown
 }
 
+=== call_indirect may-ub
+func @f(%p: ptr, %a: i8) -> i8 {
+^entry:
+  %r: i8 = call_indirect params(i8) results(i8) %p, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
 === funcaddr pure
 func @f(%a: i8, %b: i8, %c: i1) -> ptr {
 ^entry:
@@ -1300,103 +1311,6 @@ locs {
 func @f(%a: f32, %b: f32, %c: i1) -> f32 {
 ^entry:
   %r: f32 = fmod ninf %a, %b @0
-  ret %r @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-work-item-id pure
-dialects gpu
-
-func @f(%a: i8, %b: i8, %c: i1) -> i32 {
-^entry:
-  %r: i32 = gpu.work_item_id gpu.x @0
-  ret %r @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-work-group-id pure
-dialects gpu
-
-func @f(%a: i8, %b: i8, %c: i1) -> i32 {
-^entry:
-  %r: i32 = gpu.work_group_id gpu.y @0
-  ret %r @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-work-group-size pure
-dialects gpu
-
-func @f(%a: i8, %b: i8, %c: i1) -> i32 {
-^entry:
-  %r: i32 = gpu.work_group_size gpu.z @0
-  ret %r @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-num-work-groups pure
-dialects gpu
-
-func @f(%a: i8, %b: i8, %c: i1) -> i32 {
-^entry:
-  %r: i32 = gpu.num_work_groups gpu.x @0
-  ret %r @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-memcpy reads(3),writes(3),may-ub
-dialects gpu
-
-layout memory(3, unit(16), pointer(32), little)
-
-func @f(%p: ptr(3), %q: ptr(3), %n: i32) -> i32 {
-^entry:
-  memcpy nonatomic %p, %q, %n @0
-  ret %n @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-memset writes(3),may-ub
-dialects gpu
-
-layout memory(3, unit(16), pointer(32), little)
-
-func @f(%p: ptr(3), %v: i16, %n: i32) -> i32 {
-^entry:
-  memset nonatomic %p, %v, %n @0
-  ret %n @0
-}
-
-locs {
-  @0 = unknown
-}
-
-=== gpu-work-group-alloca allocates(3)
-dialects gpu
-
-layout memory(3, unit(16), pointer(32), little)
-
-func @f(%a: i8, %b: i8, %c: i1) -> ptr(3) {
-^entry:
-  %r: ptr(3) = gpu.work_group_alloca i32 64 align(4) @0
   ret %r @0
 }
 

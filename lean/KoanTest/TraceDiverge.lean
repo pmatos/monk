@@ -162,7 +162,7 @@ theorem out_monotone (op : OutDialect.Op) :
   intro args args' hargs
   cases op with
   | out =>
-    refine ⟨fun _ s s' hs e' he' => ?_, fun h => nomatch h⟩
+    refine ⟨fun _ s s' hs _ e' he' => ?_, fun h => nomatch h⟩
     obtain ⟨n, rfl⟩ := (out_iff args' s' e').1 he'
     refine ⟨.ok (.nil, [⟨outArg args, n⟩], s), (out_iff args s _).2 ⟨n, rfl⟩, trivial,
       ⟨⟨?_, rfl⟩, trivial⟩, hs⟩

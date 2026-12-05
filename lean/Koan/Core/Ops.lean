@@ -23,7 +23,7 @@ These rules follow the poison semantics of ADR-2026-10-29-2006 and LLVM, as
 that ADR records them:
 
 * A poison operand gives a poison result, unless the op says otherwise. The
-  ops that say otherwise are `select`, `freeze`, the terminators and `call`;
+  ops that say otherwise are `select`, `freeze`, the terminators and calls;
   the execution chapter lists each op's poison class.
 * `poison` gives poison on every run: it is how a program writes a poison
   value.
@@ -36,8 +36,8 @@ that ADR records them:
 * `select` with a poison condition gives poison.
 * A branch on poison is immediate UB.
 * Reaching `unreachable` is immediate UB.
-* Inline assembly `asm` gives only poison results on a poison operand, and
-  is immediate UB only where its block's declared effects allow UB.
+* `asm` gives only poison results on a poison operand, and is immediate UB
+  only where its block's declared effects allow it.
 
 The UB of a poison divisor, and of a poison dividend by `-1`, follows from
 one principle of LLVM's reference (LangRef, "Poison Values"; Alive2's
@@ -356,8 +356,8 @@ Calls:
 
 Inline assembly (ADR-2026-11-09-1552):
 
-* `asmBlock b ts rs`: runs the target-tagged block `b` (`Koan.Core.AsmBlock`)
-  on operands of types `ts`, giving results of types `rs`. Its effects are
+* `asmBlock b ts rs`: runs the target-tagged block `b` on operands of
+  types `ts`, giving results of types `rs`. Its effects are
   those `b` declares, and the world answers it within them.
 -/
 inductive Op where
@@ -416,6 +416,7 @@ inductive Op where
   | unreachable
   | asmBlock (block : AsmBlock) (params results : List Ty)
   | call (f : String) (ts rs : List Ty)
+  | callIndirect (ts rs : List Ty)
   deriving Repr, DecidableEq
 
 end Koan.Core

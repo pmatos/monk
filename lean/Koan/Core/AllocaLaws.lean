@@ -34,7 +34,15 @@ open Memory
 
 variable (k : AllocKind) (t : Ty) (c : Nat) (a : Option Nat) (n : Nat)
 
-/-- A property holds of every core op when it holds of each op that
+/-- Terminators and operations with their own rule never pick a callee. -/
+theorem Op.notPicked_of_own {op : Op}
+    (h : Koan.isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) :
+    callee? (d := CoreDialect) op ≠ some .picked := by
+  intro hp
+  obtain ⟨_, _, rfl⟩ := (Op.picked_iff op).1 hp
+  rcases h with h | h <;> cases h
+
+/-- A property holds of every core op without a picked callee when it holds of each op that
 touches no memory and reads no item of the run, of `alloca`, of `load`, of
 `store`, of `loadPtr`, of `storePtr`, of `loadFloat`, of `storeFloat`, of
 `fieldAddr`, of `globalAddr`, of `memCopy`, of `memSet`, of `ptrExpose` and
@@ -42,6 +50,7 @@ of `ptrFromInt`. So an obligation with memory is met op by op:
 by its tie for the first, and by its own rule for each op that touches
 memory or reads the run's items. -/
 theorem Op.memCases {P : Op → Prop} (op : Op)
+    (hn : callee? (d := CoreDialect) op ≠ some .picked)
     (ht : ∀ op, op.touchesMemory = false → op.readsItems = false → P op)
     (ha : ∀ k t c a n, P (.alloca k t c a n)) (hl : ∀ o w a n, P (.load o w a n))
     (hs : ∀ o w a n, P (.store o w a n)) (hlp : ∀ o mp a n, P (.loadPtr o mp a n))
@@ -55,7 +64,7 @@ theorem Op.memCases {P : Op → Prop} (op : Op)
   cases hm : op.touchesMemory
   · cases hi : op.readsItems
     · exact ht op hm hi
-    · cases op <;> first | exact hf .. | exact hg .. | exact hfa .. | cases hi
+    · cases op <;> first | exact hf .. | exact hg .. | exact hfa .. | exact (hn rfl).elim | cases hi
   · cases op <;> first
       | exact ha .. | exact hl .. | exact hs .. | exact hlp .. | exact hsp .. | exact hlf ..
       | exact hsf .. | exact hmc .. | exact hms .. | exact hexp .. | exact hfrom .. | exact hasm .. | cases hm
@@ -82,7 +91,7 @@ theorem Op.readsItems_false_of_denote {op : Op}
     (h : DialectDenote.denote (m := SetM) (d := CoreDialect) op args e) :
     op.readsItems = false := by
   cases op with
-  | fieldAddr | globalAddr | funcAddr => exact h.elim
+  | fieldAddr | globalAddr | funcAddr | callIndirect => exact h.elim
   | _ => rfl
 
 /-- The result vector of `alloca`, from the pointer it allocates. -/

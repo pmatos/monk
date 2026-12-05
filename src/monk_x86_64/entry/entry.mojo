@@ -34,6 +34,7 @@ from monk_x86_64.entry.memory_s import MEMORY_S
 from monk_x86_64.entry.runtime_s import RUNTIME_S
 from monk_x86_64.entry.values_s import VALUES_S
 from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
+from monk_x86_64.lower.callee import param_extensions
 from monk_x86_64.lower.cx import at
 from monk_x86_64.lower.module import funcs
 from monk_x86_64.lower.stack import Need, saturating_add, unsigned_abs
@@ -66,7 +67,10 @@ def runtime() -> String:
 
 
 def generate(
-    m: Module, needs: List[Need], mut bindings: String
+    m: Module,
+    needs: List[Need],
+    mut bindings: String,
+    observer_end: Bool = False,
 ) raises List[Diagnostic] -> String:
     """The entry point's assembly for `m`, with the complete stack needs
     that lowering computed for its functions, in the same order. A function
@@ -95,8 +99,10 @@ def generate(
                     "\n",
                 )
                 target = entry_name^
-            var stack = wrapper(asm, i, f, target, needs[i].bytes)
-            stacks.append((stack, 1 if needs[i].unbounded else 0))
+            var stack = wrapper(asm, i, f, target, needs[i].bytes, observer_end)
+            stacks.append(
+                (stack, 1 if needs[i].unbounded or observer_end else 0)
+            )
         except d:
             out.append(d^)
     if len(out) > 0:
@@ -142,7 +148,12 @@ def generate(
 
 
 def wrapper(
-    mut asm: Asm, i: Int, f: Func, target: String, need: UInt64
+    mut asm: Asm,
+    i: Int,
+    f: Func,
+    target: String,
+    need: UInt64,
+    observer_end: Bool = False,
 ) raises Diagnostic -> UInt64:
     """The wrapper `__funk_entry_I` of the `i`-th function `f`, a run of
     which needs `need` bytes below its return address, and the bytes of
@@ -180,6 +191,9 @@ def wrapper(
     if not arg_slots or not out_slots:
         raise at(f, entry, None, too_many)
     var args = arg_slots.value()[0].copy()
+    var extensions = param_extensions(f.params, f.param_attrs)
+    for j in range(len(extensions)):
+        args[j].extension = extensions[j]
     var outs = out_slots.value()[0].copy()
     var values = max(arg_slots.value()[1], out_slots.value()[1])
     var address = values + 1
@@ -219,6 +233,16 @@ def wrapper(
         layout.receive(asm, area, into)
     except e:
         raise at(f, entry, None, String(e))
+    if observer_end:
+        # The C object may supply an end observer. Its optional call happens
+        # after all return registers have been saved, including a void return.
+        var done = String(".Lmonk_world_end_done_", i)
+        asm.directive(".weak __monk_world_end")
+        asm.ins("movq", "__monk_world_end@GOTPCREL(%rip), %r11")
+        asm.ins("testq", "%r11, %r11")
+        asm.ins("jz", done)
+        asm.ins("call", "*%r11")
+        asm.label(done)
     # `__funk_rt_value` reads the high half of an `i128` from `%rdx`.
     for j in range(min(len(results), len(outs))):
         var w = results[j]

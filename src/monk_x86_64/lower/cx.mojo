@@ -19,8 +19,10 @@ from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.frame import Frame
+from monk_x86_64.lower.callee import Callee
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import ScriptedCalls
 from monk_x86_64.lower.stack import Function
 from monk_x86_64.width import PAIR, Class, lowered
 
@@ -76,7 +78,11 @@ struct Cx(Movable):
     """The label of the block after the one being lowered, if any."""
     var locals: Int
     """How many local labels the function has made so far."""
-    var callees: ArcPointer[Dict[String, Int]]
+    var observe_memory: Bool
+    """Whether a linked C observer records volatile accesses and stack lifetimes."""
+    var scripted: Optional[ScriptedCalls]
+    """Whether external calls go to the test observer's private symbols."""
+    var callees: ArcPointer[Dict[String, Callee]]
     """First-definition symbol resolution, shared by all function
     lowerings."""
     var stack: Function
@@ -97,12 +103,14 @@ struct Cx(Movable):
         out self,
         func: Int,
         var frame: Frame,
-        callees: ArcPointer[Dict[String, Int]],
+        callees: ArcPointer[Dict[String, Callee]],
         var stack: Function,
         var helpers: List[Bool],
         var layout: List[MemLayout],
         places: ArcPointer[Places],
         var looping: Set[String],
+        var scripted: Optional[ScriptedCalls] = None,
+        observe_memory: Bool = False,
     ):
         """The context of the `func`-th function, with its frame, before
         any value is defined or any block lowered."""
@@ -115,6 +123,8 @@ struct Cx(Movable):
         self.next = None
         self.locals = 0
         self.callees = callees
+        self.scripted = scripted^
+        self.observe_memory = observe_memory
         self.stack = stack^
         self.helpers = helpers^
         self.layout = layout^

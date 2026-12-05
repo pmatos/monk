@@ -14,42 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "The core dialect's text is lawful: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9357931971786007082")
+:::moduleDocs (fingerprint := "5780759260614338273")
 :::
 
-:::readable Koan.Core.decodeWrap_attrs Koan.Core.attrs_of_decodeWrap Koan.Core.attrs_of_decodeExact (pin := Koan.Core.WrapFlags.attrs) (pin := Koan.Core.decodeWrap) (pin := Koan.Core.decodeExact) (fingerprint := "9332845701646075791")
-*Theorems: flags read back from their spelling, and only from it.* With
-$`\mathrm{flags}`, $`\mathrm{decodeflags}` and $`\mathrm{decodeexact}` of
-the {ref "The-koan-specification--Text-format--The-core-dialect-in-text"}[previous section]:
-
-* for all flags $`\mathit{fl}` of $`\mathsf{add}`, $`\mathsf{sub}` or
-  $`\mathsf{mul}`, $`\mathrm{decodeflags}(\mathrm{flags}(\mathit{fl})) = \mathit{fl}`;
-* for every list of attributes $`a^*`, if
-  $`\mathrm{decodeflags}(a^*) = \mathit{fl}` then
-  $`\mathrm{flags}(\mathit{fl}) = a^*`;
-* for every list of attributes $`a^*`, if
-  $`\mathrm{decodeexact}(a^*) = \mathit{ex}` then $`a^*` is `exact` when
-  $`\mathit{ex}` is set, and $`\epsilon` when it is not.
-
-The proofs of the laws for $`\mathsf{add}` to $`\mathsf{udiv}` use them.
-:::
-
-:::readable Koan.Core.find_pred_name Koan.Core.name_of_find_pred (pin := Koan.Core.Pred.name) (pin := Koan.Core.Pred.all) (fingerprint := "4453293671613168267")
-*Theorems: a predicate is found by its name, and only by it.* For every
-predicate $`p`, looking $`\mathrm{name}(p)` up in the list of the ten
-predicates finds $`p`; and for every string $`s`, a predicate found by
-looking $`s` up has the name $`s`. The proofs of the laws for
-$`\mathsf{icmp}` use them.
-:::
-
-:::readable Koan.Core.constAttr_of_ne_one Koan.Core.bitVec_one_cases (pin := Koan.Core.constAttr) (fingerprint := "6416520818879163981")
-*Theorems: the two cases of a constant.* For every width $`W \neq 1` and
-every $`W`-bit value $`v`, $`\mathrm{constattr}_W(v)` is the integer $`v`
-read as signed; and every 1-bit value is 1 or 0. They split the proofs for
-$`\mathsf{const}` into its two spellings.
-:::
-
-:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "320513775647509531")
+:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "6010416785235950385")
 *Theorems: every core op instance reads back from its spelling, and only
 from it.* For every core op instance $`o`, valid or not:
 

@@ -29,22 +29,26 @@ line. $`\mathrm{types}(i)` is the types it states: its parameters' types,
 then its results.
 :::
 
-:::readable Koan.Extern Koan.Extern.types (pin := Koan.Extern.print) (fingerprint := "17446165168249229381")
+:::readable Koan.acceptsCall Koan.acceptsCall_map (fingerprint := "18362184676079341512")
+*Definition and theorem.* A fixed declaration accepts the exact list of operand types. A variadic declaration accepts a list starting with its fixed parameter types, including the prefix alone. The result list must always match exactly. Mapping the operand, parameter and result types through the same function preserves both equality and the prefix relation.
+:::
+
+:::readable Koan.Extern Koan.Extern.types (pin := Koan.Extern.print) (fingerprint := "9943634506270072364")
 *Definition: an external declaration.* A module names a function that monk
 did not compile by an external declaration (ADR-2026-11-09-1547): a symbol
 and a signature, with no body. It holds the parameter and result types and their attributes.
 
 ```grammar Koan.Extern
 \mathit{extern}
-name,params,results,paramAttrs,resultAttrs,variadic \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b\,\} \end{array}
+name,params,results,paramAttrs,resultAttrs,variadic,nocallback \begin{array}{l} \{\mathsf{name}~s, \\ \enspace \mathsf{params}~(x : t)^*, \\ \enspace \mathsf{results}~t^*, \\ \enspace \mathsf{paramAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{resultAttrs}~(\mathit{attr}^*)^*, \\ \enspace \mathsf{variadic}~b, \\ \enspace \mathsf{nocallback}~c\,\} \end{array}
 ```
 
 Its fields mean what a function's do: its parameters' attributes, such as
 the core's markers `sext` and `zext`, are held the same way, and its
 parameters may end in `...`, since code that monk did not compile may be
-variadic. In text it is an item of the core's kind `extern`, written as a
-function's header with an empty body: `extern @printf(%fmt: ptr, ...) -> i32 {`,
-then `}` on the next line. $`\mathrm{types}(e)` is the types it states: its
+variadic. Its Boolean `nocallback` records the promise that the external code
+cannot re-enter monk during this call. By default the promise is absent.
+$`\mathrm{types}(e)` is the types it states: its
 parameters' types, then its results.
 :::
 

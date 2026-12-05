@@ -1,3 +1,4 @@
+import Koan.Core.IndirectCallLaws
 import Koan.Core.ValidRuns
 import Koan.Execution.Modes
 import Koan.Execution.Replace
@@ -27,7 +28,7 @@ core callee). They follow from the general theorems,
 whose hypotheses the core dialect meets, and this section gives what they
 ask that needs no memory: every core terminator and every core op with no
 callee is monotone, each by the obligation that its family proves, at every
-width. That is every core op but `call`, whose way to go on is its callee's
+width. That is every core op but the two call forms, whose way to go on is its callee's
 run. The core's congruence asks for no finitely many argument vectors, in
 either form, since every core op has finitely many outcomes (pmatos/funk#214).
 
@@ -55,7 +56,7 @@ for a valid module.
 namespace Koan.Core
 
 /-- Every core terminator and every core op with no callee is monotone, at
-every width: every core op but `call`. `alloca`, the loads and stores,
+every width: every core op but the two call forms. `alloca`, the loads and stores,
 of an integer, a pointer or a float, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`,
 `memSet`, `ptrExpose` and `ptrFromInt` have no rule in the set monad, so no outcome there, and are monotone in it
 at once; each is monotone with memory by its own rule. -/
@@ -101,7 +102,7 @@ theorem Op.monotone_all : (op : Op) →
   | .condBr, _ => condBr_monotone
   | .ret ts, _ => ret_monotone ts
   | .unreachable, _ => unreachable_monotone
-  | .call .., h => by rcases h with h | h <;> cases h
+  | .call .., h | .callIndirect .., h => by rcases h with h | h <;> cases h
   | .alloca .., _ | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _
   | .loadFloat .., _ | .storeFloat .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
   | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _ | .funcAddr .., _ | .asmBlock .., _ =>
@@ -110,7 +111,7 @@ theorem Op.monotone_all : (op : Op) →
 /-- Every terminator and every op with no callee of every core function is
 monotone, valid or not. -/
 theorem opsMonotone_all (f : Func CoreDialect) : f.OpsMonotone :=
-  fun _ _ o _ => ⟨Op.monotone_all o.op, fun h => absurd h (Op.callee_ne_picked o.op)⟩
+  fun _ _ o _ => ⟨Op.monotone_all o.op, op_pickMonotone o.op⟩
 
 /-- A core type has finitely many values when it is an integer or a float
 type. A pointer type has infinitely many. -/

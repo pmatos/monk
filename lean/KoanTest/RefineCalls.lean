@@ -39,7 +39,8 @@ theorem scalarEntry {M : Module CoreDialect} (scalar : ScalarTable M) {f} (membe
     intro o ho selected
     have ordinary := scalar g hg o ho
     cases op : o.op <;> first | solve | simp [op, Op.isAssembly] at selected | simp [op, Op.touchesMemory] at ordinary
-  exact (reachesAssembly_eq_false _ _).mpr ⟨quiet member, fun _ _ _ found => quiet (List.mem_of_find?_eq_some found)⟩
+  exact (reachesAssembly_eq_false _ _).mpr ⟨quiet member, fun _ _ _ found => quiet (List.mem_of_find?_eq_some found),
+    fun _ g hg => quiet hg⟩
 
 theorem scalarReplacement {M : Module CoreDialect} {f g : Func CoreDialect} {b : Region CoreDialect}
     (before : ScalarTable M) (after : ScalarTable (M.replaceBody g.name b))

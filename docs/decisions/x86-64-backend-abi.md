@@ -22,6 +22,15 @@ The mapping is one-to-one, and never gives a name that the toolchain, such as
 `ld`'s `_end` and `__bss_start`, or monk's runtime (`__funk_`) defines
 (ADR-2026-10-30-1232).
 
+An external declaration's symbol is its name, as it is, so that `@_exit` and
+`@__errno_location` name the C functions they declare. The backend reports a
+call to a declaration whose name is not a word, or starts with `__funk`, which
+the runtime and the mapping above own. The scripted native test build is
+the exception: it hex-encodes every declaration's name into its observer
+symbol ([x86-64-backend.md](x86-64-backend.md#scripted-native-test-builds)).
+Rejected: mapping a declaration's name as a definition's, which would turn
+every C name that starts with `_` into an undefined `__funk_sym_` symbol.
+
 C can call an exported function whose name is a word starting with a letter
 by that name. The C and C++ frontend (M4) will need exact link names, such as
 `_ZN3foo3barEv`. How a function states its link name is then decided by
@@ -119,7 +128,10 @@ in `%rax`. The area is in the caller's frame, at its bottom
 reuses it. The caller copies each result into its slot right after the call.
 The entry wrapper is a caller like any other.
 
-An `iN` result is in the low `N` bits of its eightbyte, and the bits above are
+An `iN` result occupies the low `N` bits of its eightbyte. The function's
+`sext` and `zext` result markers extend a narrow integer by sign or by zero
+before returning it in a register or storing it in the caller's result
+area (ADR-2026-11-09-1547). An unmarked result leaves the upper bits
 unspecified. The caller stores each eightbyte as it comes, with no extension.
 `src/monk_x86_64/abi/results.mojo` lays out and emits both sides: what
 `ret` gives and what a caller receives. The lowering of `ret` and `call` and the
@@ -134,9 +146,36 @@ the call's result slots as the area, since slots run down from `%rbp` while a
 structure runs up; and an area below the frame at each call, which would need
 probing and would delay the call's cleanup (ADR-2026-10-30-1232).
 
+## Aggregates
+
+A `byval` parameter or an `sret` result passes an aggregate whose layout
+the backend classifies by System V's rules (ADR-2026-11-09-1550). #53
+builds this in stages; `abi.aggregate`
+(`src/monk_x86_64/abi/aggregate.mojo`) holds the classification so far,
+with no caller until the calls that pass aggregates land.
+
+Each eightbyte of the layout gets a class from the fields that overlap it,
+merged by the psABI's rules in their order: equal classes stay, NO_CLASS
+gives way, MEMORY wins, then INTEGER, then X87 or X87UP with another class
+is MEMORY, and SSE otherwise. An integer or a pointer is INTEGER; `f16`,
+`bf16`, `f32` and `f64` are SSE; `f128` is SSE then SSEUP, as
+`__float128`; `float(15, 64)` is X87 then X87UP, as `long double`. A float
+format that no C type has is INTEGER: its bits are bytes, as an integer's
+are. This is the agent's choice in #53's stage 2, since no C ABI says.
+Rejected: MEMORY for such a format, which would send a small aggregate of
+`fp8` values to the stack for no ABI's sake.
+
+After the merge, an aggregate of more than two eightbytes passes in memory,
+as does one with a MEMORY eightbyte or an X87UP not after X87. An argument
+with X87 passes in memory, while a result of exactly X87 then X87UP comes
+back in `%st0`, as gcc returns `struct { long double x; }`. An eightbyte
+that no field overlaps is NO_CLASS and takes no register, and a layout of
+size 0 passes nothing. Tests pin each case to what gcc 16 gives the same C
+structure (`tests/mojo/test_x86_64_abi_aggregate.mojo`).
+
 ## The unmarked `i1` result
 
-The backend returns an `i1` result as 0 or 1 in all 64 bits, in `%rax` or in
+The backend returns an unmarked `i1` result as 0 or 1 in all 64 bits, in `%rax` or in
 its eightbyte among several results, so C reads a `_Bool` member as it expects.
 No caller, monk's own code included, may rely on the bits above bit 0 of an
 unmarked `i1` result. A caller that needs a C `_Bool` relies on the `zext`
@@ -151,12 +190,17 @@ ADR-2026-11-09-1547 promises.
 
 ## Calls between monk functions
 
-A call between monk functions passes each argument as its slot holds it, all
-64 bits. It extends no argument, at any width. The caller stores `%rax` in the
-result's slot as it is, read only in its low `N` bits like every value. Native
-tests pass arguments whose slots hold bits above `N`, such as `127 + 1` at
-`i8`, and check that each callee reads only the low `N` bits. M1's optional
-markers let a signature ask for an extension (ADR-2026-11-09-1547).
+An unmarked integer argument passes as its slot holds it. The callee reads
+only the low `N` bits. For a fixed parameter marked `sext` or `zext`,
+the caller sign- or zero-extends that value before placing it in its
+argument register or stack eightbyte. This applies to local definitions,
+external declarations, and executable entry wrappers. A `zext` `i1`
+passes as a C `_Bool`. A variadic declaration sets `%al` to the number
+of SSE registers occupied by all of its arguments, from zero to eight,
+including fixed parameters (ADR-2026-11-09-1547). An argument after `...`
+passes as its type says, with no extension and no promotion: a frontend
+applies C's default argument promotions, an `i8` or `i16` to `i32` and an
+`f32` to `f64`, before the call.
 
 Rejected: extending as C does, `i8` and `i16` to 32 bits and `i1` to 0 or 1.
 koan types carry no sign, so a monk caller would have to guess one, and a monk
@@ -168,7 +212,7 @@ callee ignores the extension anyway. Also rejected: extending every argument to
 `abi.call` is the one emitter of outgoing monk calls. It emits a complete call
 from a koan function name and argument slots in parameter order. It owns
 register selection, reverse pushes, padding, symbol spelling and cleanup, and
-moves each slot's bits without extension. Koan call lowering and the entry
+applies the signature's integer extensions. Koan call lowering and the entry
 wrapper both use it, and both restore outgoing space right after the call.
 Cleanup leaves the result in `%rax` and restores alignment.
 
@@ -203,11 +247,12 @@ backend extends a marked argument at the call and a marked result at the
 return, and nothing unmarked. An `i1` marked `zext` is a C `_Bool`. With no
 marker, neither side may rely on the upper bits.
 
-Today the backend extends nothing at a marker. The text and the verifier
-accept markers on a function's own signature (#51, stage 1). The backend
-starts to extend at them in stage 5, when external declarations let monk
-code call C. Until then, no monk code relies on the upper bits, marked or
-not.
+The backend extends at every marker since #51's stage 5, which lets monk
+code call C through external declarations: a caller extends each marked
+fixed argument, whether the callee is a declaration, a local definition or
+the entry function that the executable's wrapper calls, and a function
+extends each marked result at its `ret`. Monk code still reads only the
+low `N` bits of a value, so no monk callee relies on the extension.
 
 C defines only bits 0 to 7 of a `_Bool` result: bit 0 is the value, and bits 1
 to 7 are zero. So code that calls a C function may rely only on bit 0 of an

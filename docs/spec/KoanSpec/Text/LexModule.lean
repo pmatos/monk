@@ -75,7 +75,7 @@ characters. The four are proved together, since ops hold regions, which
 hold blocks of ops.
 :::
 
-:::readable Koan.Func.spells Koan.Extern.spells Koan.Item.spells Koan.Item.spellsList (pin := Koan.Func.print) (pin := Koan.Extern.print) (pin := Koan.Item.print) (pin := Koan.Item.printList) (fingerprint := "14397385753499022007")
+:::readable Koan.Func.spells Koan.Extern.spells Koan.Item.spells Koan.Item.spellsList (pin := Koan.Func.print) (pin := Koan.Extern.print) (pin := Koan.Item.print) (pin := Koan.Item.printList) (fingerprint := "651541037152146228")
 *Theorems: a printed function, an item, and items, spell their tokens
 before any characters.* For every dialect with a text format and every
 indentation $`n`:
@@ -89,6 +89,7 @@ indentation $`n`:
   feed;
 * every external declaration whose tokens can all be written spells its
   tokens before any characters, printed as $`n` spaces, `extern`, a space,
+  the optional word `nocallback` with its space,
   its symbol, then its parameters and results as a function's are printed,
   ` {`, a line feed, $`n` spaces, `}` and a line feed;
 * so does every item whose tokens can all be written: a function and an

@@ -1,6 +1,6 @@
 Cases for the effect summaries of functions (ADR-2026-11-09-1541), shared by
 two tests: `lean/KoanTest/SummaryCases.lean` and
-`crates/monk-ir/tests/summaries.rs`. Each case starts with a line of three
+`tests/mojo/test_summaries.mojo`. Each case starts with a line of three
 equals signs and its name. Each line after it that starts with `@` gives
 the summary of one function: the symbols of the modules that hold it, from
 the outermost, then its own symbol, then its summary, written as
@@ -11,7 +11,8 @@ every symbol table of its module.
 A summary joins what a caller sees of each op of each function that the
 function reaches through calls: every effect of those ops but control. A
 call resolves in the symbol table that holds its function, and a call of a
-symbol that names no function has every effect but control.
+symbol that names no definition has every effect but control, including
+a call to a declared function with no pointer operands.
 
 === pure-leaf
 @f pure
@@ -250,6 +251,47 @@ func @f(%a: i8) -> i8 {
 ^entry:
   %r: i8 = call @nowhere %a @0
   ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== indirect-callee
+@dispatch reads(*),writes(*),allocates(*),may-ub,may-poison,observable
+@forward reads(*),writes(*),allocates(*),may-ub,may-poison,observable
+func @dispatch(%p: ptr, %a: i32) -> i32 {
+^entry:
+  %r: i32 = call_indirect params(i32) results(i32) %p, %a @0
+  ret %r @0
+}
+
+func @forward(%p: ptr, %a: i32) -> i32 {
+^entry:
+  %r: i32 = call @dispatch %p, %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== declared-callee-without-operands
+@leaf reads(*),writes(*),allocates(*),may-ub,may-poison,observable
+@caller reads(*),writes(*),allocates(*),may-ub,may-poison,observable
+extern @external() {
+}
+
+func @leaf() {
+^entry:
+  call @external @0
+  ret @0
+}
+
+func @caller() {
+^entry:
+  call @leaf @0
+  ret @0
 }
 
 locs {

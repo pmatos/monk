@@ -26,14 +26,14 @@ theorem ordinary_run_eq (M : Module CoreDialect) (f : Func CoreDialect)
     let m := StateT (Memories N (unitsOf lay)) SetM
     let small := ordinaryMemory.denoteAt lay ρ items
     let full := memDenoteAt lay ρ items
-    @Func.run CoreDialect _ _ _ _ m _ _ small _ M f args fuel =
-      @Func.run CoreDialect _ _ _ _ m _ _ full _ M f args fuel := by
+    @Func.run CoreDialect _ _ _ _ m _ _ small M f args fuel _ =
+      @Func.run CoreDialect _ _ _ _ m _ _ full M f args fuel _ := by
   dsimp only
   let m := StateT (Memories N (unitsOf lay)) SetM
   let small := ordinaryMemory.denoteAt lay ρ items
   let full := memDenoteAt lay ρ items
   apply @Func.run_map_of_no_reachable_op CoreDialect _ _ _ _ m m _ _ _ _ _ _ small full _ _
-    (MonadMorphism.identity m) M f Op.isAssembly Op.callee_ne_picked quiet _ _ _ _ _ args fuel
+    (MonadMorphism.identity m) M f Op.isAssembly quiet _ _ _ _ _ args fuel
   · intro op h
     cases op <;> first | exact fun _ => rfl | cases h
   · exact fun _ _ _ => rfl
