@@ -154,7 +154,8 @@ WORLD is UTF-8 text with one response or action per line.
 
 `callback` lines are read only for an entry that reaches no inline
 assembly, and `ub` and `key` lines only for one that does
-(`KoanRef.runWorldInput`); #197 joins the two. A script that neither
+(`KoanRef.runWorldInput`); #197 joins the two. An entry that reaches both
+inline assembly and a volatile access is refused, whatever its script. A script that neither
 reader accepts is refused before the module is read.
 
 Each action belongs to the preceding answer or callback request (`WorldAct`,
@@ -240,8 +241,14 @@ An entry that reaches inline assembly runs on the assembly machine, whose
 script has no `callback` lines, and an entry that reaches none runs on the
 callback machine (`KoanRef.runWorldInput`). A script with a callback to a
 function that reaches inline assembly is refused before the run, so no
-callback reaches an `asm` block. Running `asm` inside a callback, with one
-keyed table and one ordered cursor for the whole run, waits on #197.
+callback reaches an `asm` block. The assembly machine selects no volatile
+access, so an entry that reaches both inline assembly and a volatile access
+is refused before the run. Running `asm` inside a callback or beside a
+volatile access, with one keyed table and one ordered cursor for the whole
+run, waits on #197.
+
+Rejected: running such a volatile access by its world-free stand-in on the
+assembly machine. That reports a UB that the traced semantics does not give.
 
 Rejected: routing by the script's lines. An answer-only script for an
 observable block reads the same as one for an external call.

@@ -190,8 +190,10 @@ the world answers ([koan-ref-run-end.md](koan-ref-run-end.md#assembly-responses)
 any other entry runs on the callback machine (`KoanRef.runWorldInput`). The
 machine's equivalence proof checks the selected response against the
 dialect's installed scripted rule. The callback machine
-selects the same operations, inside a callback body as well as around it, and
-its proof checks them in the same way. A response may consume answers but
+selects the dialect's scripted operations, such as volatile accesses, but no
+`asm` block, inside a callback body as well as around it, and its proof
+checks them in the same way. An entry that reaches both inline assembly and
+a volatile access is refused, naming #197. A response may consume answers but
 never lengthens the script, which bounds the machine's recursion.
 
 
