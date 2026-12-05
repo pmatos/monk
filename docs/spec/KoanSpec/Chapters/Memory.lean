@@ -81,6 +81,8 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryMonotone "Runs with memory at every budget" KoanSpec.Execution.MemoryMonotone (level := 1)}
 
+{includeReadable "." Koan.Execution.FunctionAddresses "Addresses of callable symbols" KoanSpec.Execution.FunctionAddresses (level := 1)}
+
 {includeReadable "." Koan.Execution.RunItems "The items a run gives each op" KoanSpec.Execution.RunItems (level := 1)}
 
 {includeReadable "." Koan.Execution.RunStart "The memories a run starts with" KoanSpec.Execution.RunStart (level := 1)}

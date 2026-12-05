@@ -23,8 +23,9 @@ units and alignment of a field of an aggregate's layout
 (ADR-2026-11-16-1546), and the extension markers that a parameter or a
 result may carry (ADR-2026-11-09-1547).
 An indirect call names its parameter and result types at the site. Its
-leading operand is a pointer in memory zero. Target lookup and the check
-against that function's signature occur when the call executes.
+leading operand is a pointer in memory zero. Target lookup, which may
+select a definition or an external declaration, and the check against its
+signature occur when the call executes.
 The general rules of the previous sections already
 check every op's operand and result types against its signature, so these
 are all the rules of the core dialect. It has no rule over a whole function.
@@ -154,13 +155,14 @@ def Op.addrWidths : Op → List (Nat × Nat)
   | .ptrExpose n w | .ptrFromInt n w => [(n, w)]
   | _ => []
 
-/-- `call` refers to its callee's symbol, and `funcAddr` to the symbol of
-the function definition whose address it gives. A callee may also be an external declaration. No
-other core op refers to a function. `fieldAddr` names a layout and
-`globalAddr` a global, which their own rules check. -/
+/-- `call` refers to its callee's symbol, and `funcAddr` to the symbol
+whose address it gives, both in the callee role: each names a definition
+or an external declaration of the op's table. No other core op refers to
+a function. `fieldAddr` names a layout and `globalAddr` a global, which
+their own rules check. -/
 def Op.symbolRefs : Op → List FuncRef
   | .call f _ _ => [⟨f, true⟩]
-  | .funcAddr f _ => [⟨f, false⟩]
+  | .funcAddr f _ => [⟨f, true⟩]
   | _ => []
 
 /-- The rounding mode of a float op of two operands: the mode of `fadd`,
