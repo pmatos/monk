@@ -213,8 +213,9 @@ class LawfulDialectText (d : Dialect) [DialectSignature d] [DialectValidation d]
   opName_isWord : ∀ op : d.Op, isWord (opName op)
   opAttrs_writable : ∀ op : d.Op, Attr.AllWritable (opAttrs op)
   tyAttr_isType : ∀ t : d.Ty, validTy t → (tyAttr t).IsType
-  sigAttrs_writable : ∀ (t : d.Ty) (as : List Attr), validSigAttrs t as → Attr.AllWritable as := by
-    intro _ _ h; cases h; trivial
+  sigAttrs_writable : ∀ (layouts : Name → Option LayoutRef) (p : SigPlace) (t : d.Ty)
+      (as : List Attr), validSigAttrs layouts p t as → Attr.AllWritable as := by
+    intro _ _ _ _ h; cases h; trivial
 
 /-!
 # Aggregates' layouts in text

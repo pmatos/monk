@@ -318,6 +318,6 @@ instance : DialectValidation CoreDialect where
   opUnits := Core.Op.unitWidths
   opAddrs := Core.Op.addrWidths
   fieldShape := Core.Ty.fieldShape
-  validSigAttrs t as := Core.Ty.sigAttrsAllowed t as = true
+  validSigAttrs _ _ t as := Core.Ty.sigAttrsAllowed t as = true
 
 end Koan
