@@ -48,13 +48,14 @@ from monk_ir.verify.diagnostic import Diagnostic
 from monk_x86_64.abi.abi import Arg, receive, symbol
 from monk_x86_64.asm import NO_EXEC_STACK, Asm
 from monk_x86_64.frame import Frame, prologue
-from monk_x86_64.lower import globals, helpers
+from monk_x86_64.lower import globals, helpers, provenance
 from monk_x86_64.lower.callee import Callee, address_taken, targets
 from monk_x86_64.lower.cx import Cx, at, block_label
 from monk_x86_64.lower.lowering import lowering
 from monk_x86_64.lower.looping import looping
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import Items, ScriptedCalls, provenance_items
 from monk_x86_64.lower.stack import Function, Need, needs
 from monk_x86_64.width import class_of
 
@@ -95,10 +96,16 @@ def funcs(m: Module) -> List[Func]:
     return out^
 
 
-def module(m: Module) raises List[Diagnostic] -> Lowered:
+def module(
+    m: Module,
+    scripted: Bool = False,
+    observe_memory: Bool = False,
+    tracked: Bool = False,
+) raises List[Diagnostic] -> Lowered:
     """The assembly of every function of `m`, followed by each runtime
     helper whose routine a function calls, or raises a diagnostic for each
-    part that the backend cannot lower. `m` must be valid."""
+    part that the backend cannot lower. `m` must be valid. `tracked` makes
+    a scripted test build report pointer provenance to its observer."""
     var asm = Asm()
     var out = List[Diagnostic]()
     var functions = List[Function]()
@@ -106,9 +113,22 @@ def module(m: Module) raises List[Diagnostic] -> Lowered:
     var all = funcs(m)
     var shared = ArcPointer(targets(m, all))
     var places = ArcPointer(Places.of(m))
+    var items: Optional[Items] = None
+    if tracked:
+        items = provenance_items(m)
     asm.directive(".text")
     for i in range(len(all)):
-        var lowered = func(i, all[i], shared, m.layout, places, out)
+        var lowered = func(
+            i,
+            all[i],
+            shared,
+            m.layout,
+            places,
+            out,
+            scripted,
+            observe_memory or tracked,
+            items,
+        )
         if lowered:
             var l = lowered.take()
             asm.raw(l.code)
@@ -138,6 +158,9 @@ def func(
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
+    scripted: Bool = False,
+    observe_memory: Bool = False,
+    items: Optional[Items] = None,
 ) -> Optional[FuncCode]:
     """The code of the `i`-th function, `f`, and the size of its frame, or
     `None` when it has a part that the backend cannot lower, which goes to
@@ -148,12 +171,15 @@ def func(
     var before = len(out)
     var frame: Frame
     try:
-        frame = Frame(f)
+        frame = Frame(f, Bool(items))
     except e:
         out.append(at(f, entry, None, String(e)))
         return None
     var stack = Function()
     stack.frame = frame.size()
+    var calls: Optional[ScriptedCalls] = None
+    if scripted:
+        calls = ScriptedCalls(f)
     var cx = Cx(
         i,
         frame^,
@@ -163,6 +189,9 @@ def func(
         layout.copy(),
         places,
         looping(f),
+        calls^,
+        observe_memory,
+        items,
     )
     for b in f.body.blocks:
         if b.label not in cx.params:
@@ -223,6 +252,8 @@ def func(
         )
         out.append(at(f, entry, None, why^))
         return None
+    if cx.provenance:
+        provenance.received(cx, f.params, "in")
     for k in range(len(f.body.blocks)):
         cx.next = None
         if k + 1 < len(f.body.blocks):
@@ -267,6 +298,8 @@ def block(i: Int, f: Func, mut cx: Cx, bi: Int, mut out: List[Diagnostic]):
         cx.asm.comment(String(line.strip()))
         try:
             lower.value()(cx, op)
+            if cx.provenance:
+                provenance.after(cx, op)
         except u:
             match u:
                 case .why(w):
@@ -275,4 +308,6 @@ def block(i: Int, f: Func, mut cx: Cx, bi: Int, mut out: List[Diagnostic]):
                     pass
             continue
         if helpers.mark(op, cx.helpers):
-            cx.stack.helper_stack = helpers.helper_stack()
+            cx.stack.helper_stack = max(
+                cx.stack.helper_stack, helpers.helper_stack()
+            )

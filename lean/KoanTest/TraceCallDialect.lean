@@ -116,17 +116,17 @@ theorem call_monotone (op : CallDialect.Op) :
     fun m _ _ _ e' _ => ⟨.error (m, []), rfl, TraceEnd.Allows.of_ub _ e'⟩
   cases op with
   | emit =>
-    refine ⟨fun _ s s' hs e' he' => ?_, (fun h => nomatch h)⟩
+    refine ⟨fun _ s s' hs _ e' he' => ?_, (fun h => nomatch h)⟩
     obtain ⟨n, rfl⟩ := (emit_iff args' s' e').1 he'
     exact ⟨.ok (.nil, [⟨(0 : Nat), n⟩], s), (emit_iff args s _).2 ⟨n, rfl⟩, trivial,
       List.isRefinedBy_refl act_refl _, hs⟩
   | skip =>
-    refine ⟨fun _ s s' hs e' he' => ?_, (fun h => nomatch h)⟩
+    refine ⟨fun _ s s' hs _ e' he' => ?_, (fun h => nomatch h)⟩
     have he' : e' = .ok (.nil, [], s') := he'
     subst he'
     exact ⟨.ok (.nil, [], s), rfl, trivial, trivial, hs⟩
-  | call _ => exact ⟨fun _ => ubAll _, (fun h => nomatch h)⟩
-  | ub => exact ⟨fun _ => ubAll _, (fun h => nomatch h)⟩
+  | call _ => exact ⟨fun _ s t hs _ => ubAll _ s t hs, (fun h => nomatch h)⟩
+  | ub => exact ⟨fun _ s t hs _ => ubAll _ s t hs, (fun h => nomatch h)⟩
   | br =>
     refine ⟨(fun h => nomatch h), fun _ s s' hs e' he' => ?_⟩
     have he' : e' = .ok (.goto 0, [], s') := he'

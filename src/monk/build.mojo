@@ -59,11 +59,17 @@ def lower_with_backend(m: Module) -> Lowered:
         return Lowered.unsupported(ds^)
 
 
-def build_with_backend(m: Module, output: String) -> Built:
+def build_with_backend(
+    m: Module,
+    output: String,
+    scripted: Bool = False,
+    observer: Optional[String] = None,
+    provenance: Bool = False,
+) -> Built:
     """The backend's `build` of `m` into the executable `output` and the
     object file next to it."""
     try:
-        var o = backend.build(m, output)
+        var o = backend.build(m, output, scripted, observer, provenance)
         return Built.outputs(Outputs(o.object.copy(), o.executable.copy()))
     except e:
         match e:
@@ -81,7 +87,14 @@ def object_path(exe: String) -> String:
     return String(object_path_of(Path(exe)))
 
 
-def build_file(file: String, output: String, reg: Registry) raises -> Report:
+def build_file(
+    file: String,
+    output: String,
+    reg: Registry,
+    scripted: Bool = False,
+    observer: Optional[String] = None,
+    provenance: Bool = False,
+) raises -> Report:
     """Builds `file` into the executable `output` and the object file next
     to it. The report names both when the build succeeds. Raises what the
     backend call raises."""
@@ -95,7 +108,15 @@ def build_file(file: String, output: String, reg: Registry) raises -> Report:
     ):
         var why = String(output, " would overwrite the input ", file)
         return file_report(file, Verdict.io_error, [Problem.io(why^)])
-    var built = build_with_backend(m, output)
+    if observer and (
+        same_file(observer.value(), output)
+        or same_file(observer.value(), object_path(output))
+    ):
+        var why = String(
+            output, " would overwrite the observer object ", observer.value()
+        )
+        return file_report(file, Verdict.io_error, [Problem.io(why^)])
+    var built = build_with_backend(m, output, scripted, observer, provenance)
     match built:
         case .outputs(o):
             var report = file_report(file, Verdict.accepted, List[Problem]())

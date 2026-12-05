@@ -75,6 +75,7 @@ import KoanSpec.Text.ReadOps
 import KoanSpec.Text.ReadBlocks
 import KoanSpec.Text.ReadFunc
 import KoanSpec.Text.ReadTable
+import KoanSpec.Text.ReadHeaders
 import KoanSpec.Text.ReadModule
 import KoanSpec.Text.DecodeScope
 import KoanSpec.Text.DecodeBlocks
@@ -415,6 +416,34 @@ import KoanSpec.Core.ScriptCall
 import KoanSpec.Gpu.ScriptedRuns
 import KoanSpec.Gpu.ScriptedSound
 import KoanSpec.Validation.Nest
+import KoanSpec.Execution.CallbackBudget
+import KoanSpec.Execution.CallbackExchanges
+import KoanSpec.Execution.CallbackRequests
+import KoanSpec.Execution.CallbackDispatches
+import KoanSpec.Execution.CallbackInstructions
+import KoanSpec.Execution.CallbackControl
+import KoanSpec.Execution.CallbackSites
+import KoanSpec.Execution.CallbackContracts
+import KoanSpec.Execution.CallbackCompleted
+import KoanSpec.Execution.CallbackObservedEnds
+import KoanSpec.Core.AsmPrimitive
+import KoanSpec.Core.AsmValueLaws
+import KoanSpec.Core.AsmMemoryLaws
+import KoanSpec.Core.AsmReadView
+import KoanSpec.Core.AsmReadActions
+import KoanSpec.Core.AsmReadLaws
+import KoanSpec.Core.AsmProgress
+import KoanSpec.Core.AsmScript
+import KoanSpec.Core.AsmFinite
+import KoanSpec.Core.AsmAccess
+import KoanSpec.Core.AsmAccessRuns
+import KoanSpec.Core.AsmRenaming
+import KoanSpec.Core.AsmHandleRenaming
+import KoanSpec.Core.AsmReadRenaming
+import KoanSpec.Core.AsmCapabilities
+import KoanSpec.Core.AsmFinishRenaming
+import KoanSpec.Core.AsmAnswerRenaming
+import KoanSpec.Core.AsmMatchRuns
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

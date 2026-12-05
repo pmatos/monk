@@ -158,6 +158,42 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}
 
+{includeReadable "." Koan.Core.AsmPrimitive "Typed assembly execution" KoanSpec.Core.AsmPrimitive (level := 1)}
+
+{includeReadable "." Koan.Core.AsmValueLaws "Assembly faults and poison results" KoanSpec.Core.AsmValueLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmMemoryLaws "Memory changes permitted by assembly" KoanSpec.Core.AsmMemoryLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadView "Assembly observations of unread memory" KoanSpec.Core.AsmReadView (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadActions "Replaying assembly memory actions" KoanSpec.Core.AsmReadActions (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadLaws "The read-set obligation for assembly" KoanSpec.Core.AsmReadLaws (level := 1)}
+
+{includeReadable "." Koan.Core.AsmProgress "Returning assembly executions" KoanSpec.Core.AsmProgress (level := 1)}
+
+{includeReadable "." Koan.Core.AsmScript "Ordered and keyed assembly responses" KoanSpec.Core.AsmScript (level := 1)}
+
+{includeReadable "." Koan.Core.AsmFinite "Finite branching after choosing an assembly world" KoanSpec.Core.AsmFinite (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAccess "Assembly access agreement" KoanSpec.Core.AsmAccess (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAccessRuns "Fixed and possible worlds at matching accesses" KoanSpec.Core.AsmAccessRuns (level := 1)}
+
+{includeReadable "." Koan.Core.AsmRenaming "Renaming assembly requests and answers" KoanSpec.Core.AsmRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmHandleRenaming "Allocation identities behind assembly handles" KoanSpec.Core.AsmHandleRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmReadRenaming "Reading corresponding assembly replies" KoanSpec.Core.AsmReadRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmCapabilities "Matching writable and allocatable assembly views" KoanSpec.Core.AsmCapabilities (level := 1)}
+
+{includeReadable "." Koan.Core.AsmFinishRenaming "Return values and persistent escapes after assembly" KoanSpec.Core.AsmFinishRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmAnswerRenaming "Replaying ordered and keyed assembly responses" KoanSpec.Core.AsmAnswerRenaming (level := 1)}
+
+{includeReadable "." Koan.Core.AsmMatchRuns "Assembly refinement under an allocation renaming" KoanSpec.Core.AsmMatchRuns (level := 1)}
+
 {includeReadable "." Koan.Execution.ScriptTree "State and paths of a scripted world" KoanSpec.Execution.ScriptTree (level := 1)}
 
 {includeReadable "." Koan.Execution.ScriptTreeRuns "Scripted function paths" KoanSpec.Execution.ScriptTreeRuns (level := 1)}
@@ -195,3 +231,23 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Core.CallbackRules "Callback choices in the core dialect" KoanSpec.Core.CallbackRules (level := 1)}
 
 {includeReadable "." Koan.Gpu.CallbackRules "Callback choices in combined core and GPU execution" KoanSpec.Gpu.CallbackRules (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackBudget "Replaying a callback at a larger budget" KoanSpec.Execution.CallbackBudget (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackExchanges "Matching completed declaration exchanges" KoanSpec.Execution.CallbackExchanges (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackRequests "Requests admitted at a guarded boundary" KoanSpec.Execution.CallbackRequests (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackDispatches "Following a direct or selected dispatch" KoanSpec.Execution.CallbackDispatches (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackInstructions "Paths through an instruction" KoanSpec.Execution.CallbackInstructions (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackControl "Matching one continuation" KoanSpec.Execution.CallbackControl (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackSites "Selecting a call in the caller’s frame" KoanSpec.Execution.CallbackSites (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackContracts "Contracts at program and callback entries" KoanSpec.Execution.CallbackContracts (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackCompleted "Completed paths across replacement" KoanSpec.Execution.CallbackCompleted (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackObservedEnds "Observing completed callback runs" KoanSpec.Execution.CallbackObservedEnds (level := 1)}

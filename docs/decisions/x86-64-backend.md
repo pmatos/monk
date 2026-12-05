@@ -135,6 +135,32 @@ files, and which glibc does not support without its start-up code. Also
 rejected: always linking with the C library, which would make every program
 need the loader and glibc's development files for no gain.
 
+### Scripted native test builds
+
+The differential harness can build its executable with
+`scripts/build-monk.sh --example koan_world_build BUILDER`, then run
+`BUILDER SOURCE OUTPUT [OBSERVER.o [--provenance]]`. The builder uses the normal loader,
+validator, register and stack placement, assembler, entry generator and
+linker. It emits the usual build report. The optional observer links with
+the entry and module into `OUTPUT`. The sibling `OUTPUT.o` contains the
+module alone so the harness can inspect its functions and data. A linked
+observer may define `void __monk_world_end(void)`. The entry wrapper calls
+it once after saving all results and before printing them, including on a
+void return. This lets the observer snapshot escaped memory at return.
+
+Calls to a declaration in this build target `__monk_world_call_` followed
+by the lowercase hex bytes of the UTF-8 Koan name. For example, a test
+declaring `@malloc` calls `__monk_world_call_6d616c6c6f63`. Its observer can
+allocate host memory with libc's own `malloc`. Calls to defined functions
+use their normal symbols. A variadic declaration adds `_v` and the UTF-8
+hex of its actual extra type spellings, joined by commas. With no extras
+the suffix is just `_v`. Each C stub can use the prototype of the call
+site. The observer object can use the host C library.
+
+With `--provenance`, each pointer value also carries an identity word, which
+the build passes to the observer's `__monk_prov_*` routines at each op,
+copy and call. `lower/provenance.mojo` documents them (#46).
+
 ## Values and widths
 
 A value of `iN`, with `N` at most 64, lives in one 64-bit register or slot. Its
@@ -309,3 +335,23 @@ poison as UB, as the spec does (ADR-2026-10-29-2006).
 It must not make a division run where the source would not, such as by hoisting
 it above the branch that tests its divisor: natively that adds a trap. It may
 lower `poison` to anything, or fold it away.
+
+## Volatile memory access
+
+Ordinary compilation emits each target load or store once, including the two
+eightbyte moves for an i128. In the scripted test executable two local ELF
+labels, `__monk_volatile_<f>_<i>_begin` and `_end`, bound those instructions.
+`f` is the function's position in the module's lowering order, and `i`
+is the site's number in the function's local-label counter, which grows in
+emission order and is unique within the function. The separate observer
+receives those two numbers, the access direction, memory number, scalar
+type, actual address and value bits. A load's reply, like every value, may
+hold any bits above its type's width. A load takes its answer after the physical read. A store
+deposits its operand before invoking the observer.
+
+An instrumented alloca registers its logical size, alignment and real
+address against the current frame. The return retires that activation
+before loading its result registers. Each observer call is a call to C, so
+it counts toward the function's foreign stack, as a call to a declaration
+does, and leaves the function's stack need unbounded in the test executable. The [ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7379258253)
+sets the native observation direction.

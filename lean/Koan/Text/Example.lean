@@ -177,13 +177,13 @@ lines (ADR-2026-11-10-1510).
 #guard (Module.print (d := CoreDialect) ⟨[], [], [.module "dev" ["gpu"]
     [.func ⟨"k", [], [], ⟨none, [⟨"entry", [], [op [] (.ret []) [] 0]⟩]⟩, [], [], false, .internal⟩],
     .module "none" [] []],
-    [(0, .unknown)]⟩) ==
+    [(0, .unknown)], none⟩) ==
   "module @dev() {\n  dialects gpu\n\n  func @k() {\n  ^entry:\n    ret @0\n  }\n\n}\n\n" ++
     "module @none() {\n}\n\nlocs {\n  @0 = unknown\n}\n"
 
 #guard (Attr.app "h" []).print == "h()" && (Attr.word "h").print == "h"
 
-#guard (Module.print (d := CoreDialect) ⟨[], [], [], []⟩) == "locs {\n}\n" &&
+#guard (Module.print (d := CoreDialect) ⟨[], [], [], [], none⟩) == "locs {\n}\n" &&
   sumModule.print.endsWith "\n"
 
 /-!

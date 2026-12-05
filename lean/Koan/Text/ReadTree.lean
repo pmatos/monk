@@ -62,7 +62,7 @@ structure SItem where
 is no blocks. -/
 inductive SBody where
   | blocks (bs : List SBlock)
-  | items (dialects : List Name) (is : List SItem)
+  | items (dialects : List Name) (is : List SItem) (target : Option String := none)
 end
 
 /-- A module as written: its dialect set, the entries of its data layout,
@@ -72,5 +72,6 @@ structure SModule where
   layout : List (Attr × TextPos)
   items : List SItem
   locs : LocTable
+  target : optParam (Option String) none := none
 
 end Koan.Text

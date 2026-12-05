@@ -80,7 +80,7 @@ def regionFn : Func CoreDialect where
     op [] (.ret [i 8]) ["c"]]⟩]⟩
 
 /-- The module of `@f`. -/
-def regionModule : Module CoreDialect := ⟨[], [], [.func regionFn], [(0, .unknown)]⟩
+def regionModule : Module CoreDialect := ⟨[], [], [.func regionFn], [(0, .unknown)], none⟩
 
 /-- `@f` is well formed: its names are unique and can be written, its types
 are valid, and each op's operands have the types of its signature. -/
@@ -160,7 +160,7 @@ local macro "func_wellFormed" : tactic => `(tactic| exact {
 def emptyFn : Func CoreDialect := ⟨"e", [], [], ⟨none, []⟩, [], [], false, .internal⟩
 
 /-- The module of `@e`. -/
-def emptyModule : Module CoreDialect := ⟨[], [], [.func emptyFn], [(0, .unknown)]⟩
+def emptyModule : Module CoreDialect := ⟨[], [], [.func emptyFn], [(0, .unknown)], none⟩
 
 -- The body is `{` and `}`, with no block between them.
 #guard emptyModule.print == "func @e() {\n}\n\nlocs {\n  @0 = unknown\n}\n"
@@ -241,7 +241,7 @@ def toyFn : Func ToyDialect :=
     ⟨none, [⟨"entry", [], [⟨[("k", .inl (i 8))], .mask 8 3, ["a"], [], [], 0⟩]⟩]⟩, [], [], false, .internal⟩
 
 /-- The module of `@m`. -/
-def toyModule : Module ToyDialect := ⟨[], [], [.func toyFn], [(0, .unknown)]⟩
+def toyModule : Module ToyDialect := ⟨[], [], [.func toyFn], [(0, .unknown)], none⟩
 
 /-- The module of `@m` is well formed. -/
 theorem toyModule_wellFormed : toyModule.WellFormed where
@@ -275,7 +275,7 @@ def mixedFn : Func CoreToy :=
     ⟨[], .inl (.ret [i 8, i 8]), ["m", "s"], [], [], 0⟩]⟩]⟩, [], [], false, .internal⟩
 
 /-- The mixed module, as abstract syntax. -/
-def mixedModule : Module CoreToy := ⟨["toy"], [], [.func mixedFn], [(0, .unknown), (1, .name "mask")]⟩
+def mixedModule : Module CoreToy := ⟨["toy"], [], [.func mixedFn], [(0, .unknown), (1, .name "mask")], none⟩
 
 #guard mixedModule.print == mixed
 

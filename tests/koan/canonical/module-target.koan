@@ -1,0 +1,27 @@
+dialects gpu
+
+target "host\"cpu"
+
+layout memory(1, unit(8), pointer(32), little)
+
+func @identity(%x: i32) -> i32 {
+^e:
+  ret %x @0
+}
+
+module @device() {
+  target "gpu"
+
+  module @generic() {
+  }
+
+}
+
+module @empty() {
+  target ""
+
+}
+
+locs {
+  @0 = unknown
+}

@@ -20,6 +20,7 @@ runtime is funk's, byte for byte, so its symbols keep funk's `__funk`
 prefix.
 """
 
+from monk_ir.dialects.core.types import PTR_KIND, core_type
 from monk_ir.ir.attr import Type
 from monk_ir.ir.globals import EXPORTED
 from monk_ir.ir.module import Func, Module
@@ -67,7 +68,11 @@ def runtime() -> String:
 
 
 def generate(
-    m: Module, needs: List[Need], mut bindings: String
+    m: Module,
+    needs: List[Need],
+    mut bindings: String,
+    observer_end: Bool = False,
+    provenance: Bool = False,
 ) raises List[Diagnostic] -> String:
     """The entry point's assembly for `m`, with the complete stack needs
     that lowering computed for its functions, in the same order. A function
@@ -96,8 +101,12 @@ def generate(
                     "\n",
                 )
                 target = entry_name^
-            var stack = wrapper(asm, i, f, target, needs[i].bytes)
-            stacks.append((stack, 1 if needs[i].unbounded else 0))
+            var stack = wrapper(
+                asm, i, f, target, needs[i].bytes, observer_end, provenance
+            )
+            stacks.append(
+                (stack, 1 if needs[i].unbounded or observer_end else 0)
+            )
         except d:
             out.append(d^)
     if len(out) > 0:
@@ -143,7 +152,13 @@ def generate(
 
 
 def wrapper(
-    mut asm: Asm, i: Int, f: Func, target: String, need: UInt64
+    mut asm: Asm,
+    i: Int,
+    f: Func,
+    target: String,
+    need: UInt64,
+    observer_end: Bool = False,
+    provenance: Bool = False,
 ) raises Diagnostic -> UInt64:
     """The wrapper `__funk_entry_I` of the `i`-th function `f`, a run of
     which needs `need` bytes below its return address, and the bytes of
@@ -208,6 +223,9 @@ def wrapper(
         asm.ins("movq", String("%rax, ", args[j].slot))
         if args[j].class_ == Class.Pair:
             asm.ins("movq", String("%rdx, ", args[j].slot.high()))
+    if provenance:
+        # Arguments from the command line carry no provenance.
+        asm.ins("call", "__monk_prov_begin")
     var passed = List[Arg](capacity=len(args) + 1)
     if area:
         passed.append(Arg(area.value().address, Class.Int))
@@ -223,6 +241,25 @@ def wrapper(
         layout.receive(asm, area, into)
     except e:
         raise at(f, entry, None, String(e))
+    if provenance:
+        for j in range(len(outs)):
+            var t = core_type(f.results[j])
+            if t and t.value().kind == PTR_KIND:
+                asm.ins("movl", String("$", j, ", %edi"))
+                asm.ins("movq", String(outs[j].slot, ", %rsi"))
+                asm.ins("call", "__monk_prov_result")
+    if observer_end:
+        # The C object may supply an end observer. Its optional call happens
+        # after all return registers have been saved, including a void return.
+        var done = String(".Lmonk_world_end_done_", i)
+        asm.directive(".weak __monk_world_end")
+        asm.ins("movq", "__monk_world_end@GOTPCREL(%rip), %r11")
+        asm.ins("testq", "%r11, %r11")
+        asm.ins("jz", done)
+        asm.ins("call", "*%r11")
+        asm.label(done)
+    if provenance:
+        asm.ins("call", "__monk_prov_end")
     # `__funk_rt_value` reads the high half of an `i128` from `%rdx`.
     for j in range(min(len(results), len(outs))):
         var w = results[j]
