@@ -20,6 +20,7 @@ import tempfile
 from pathlib import Path
 
 import corpus
+import world_mutations
 from checks import Harness
 from refine import FAILED
 from report import Report
@@ -65,6 +66,10 @@ def check(args: argparse.Namespace, work: Path, report: Report):
         h.rejected(r, i)
     for m in c.modules:
         h.tests(m, accepted[m.name])
+    if args.world_builder:
+        world_mutations.check(
+            args.koan_ref, args.world_builder, c.modules, work, report
+        )
 
 
 def main(argv: list[str]) -> int:
