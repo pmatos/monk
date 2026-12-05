@@ -188,6 +188,15 @@ def unsupported(text: str) -> str | None:
                     f"{f.symbol} makes a volatile access, which the native "
                     "comparison does not judge yet (#50)"
                 )
+    for symbol, attrs in reader.globals.items():
+        for attr in attrs:
+            tokens = koantext.tokens(attr)
+            if tokens[0].text == "addr" and tokens[2].text in reader.declarations:
+                return (
+                    f"{symbol} is initialized with the address of external "
+                    f"declaration {tokens[2].text}, which validation rejects "
+                    "until #182 rules on it"
+                )
     return None
 
 

@@ -20,6 +20,12 @@ class Projections(unittest.TestCase):
         with self.assertRaises(ValueError):
             world_observations.check_reply(reply, "ptr(0, 0)", [live], {})
 
+    def test_an_end_pointer_projects_into_its_allocation(self):
+        region = WorldRegion(0, 0x1000, 4, 1, "heap", True, b"\x00" * 4)
+        project = world_observations.project
+        self.assertEqual(project(0, 0x1004, [region], {}), "ptr(0, 4)")
+        self.assertEqual(project(0, 0x1005, [region], {}), "ptr(none, 4101)")
+
     def test_fragment_checks_the_physical_byte_in_its_forward_referenced_handle(self):
         report = """world-provenance 1
 call 0 66

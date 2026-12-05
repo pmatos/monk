@@ -5,6 +5,7 @@ from pathlib import Path
 
 import corpus
 import differential
+import koantext
 import tools
 import world_native
 import world_stubs
@@ -101,7 +102,7 @@ class Harness:
         """One native image per distinct script. An empty script still provides
         the link-time stubs when another function in the module calls out."""
         scripts = dict.fromkeys(t.world for t in module.tests if t.expect is None)
-        externs = bool(scripts and "extern" in text and world_stubs.calls(text))
+        externs = bool(scripts and "extern" in text and self.stubbed(text))
         images = {}
         for script in scripts:
             self.builds += 1
@@ -114,6 +115,16 @@ class Harness:
             else:
                 images[script] = tools.build(self.monk, module.path, out / "exe")
         return images
+
+    @staticmethod
+    def stubbed(text: str) -> bool:
+        """Whether a test without a world still builds with the observer's
+        stubs: the module calls out, and the scripted build can observe it.
+        Otherwise it builds with `monk build`, as before the scripted build."""
+        try:
+            return bool(world_stubs.calls(text)) and not world_stubs.unsupported(text)
+        except koantext.TextError:
+            return False
 
     def interpreter_only(self, path: Path, t: corpus.Test) -> str:
         """Runs a test with `expect` on koan-ref alone, adds it to the report

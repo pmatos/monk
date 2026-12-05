@@ -58,7 +58,7 @@ def project(memory, addr, handles, returned, *, private=False):
     retired = scripted is not None
     for h, r in enumerate(handles):
         off = (addr - r.address) & MASK
-        if r.memory == memory and (off == 0 or off < r.size):
+        if r.memory == memory and off <= r.size:
             if r.live:
                 return f"ptr({h}, {off})"
             retired = True

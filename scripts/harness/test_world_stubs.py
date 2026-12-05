@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import world_observations
+import world_plan
 import world_script
 import world_stubs
 import world_symbols
@@ -47,6 +48,17 @@ class Stubs(unittest.TestCase):
         self.assertIn("#178", world_stubs.unsupported(address))
         volatile = head + "  %r: i32 = load nonatomic volatile %p @0\n" + tail
         self.assertIn("#50", world_stubs.unsupported(volatile))
+        initialized = "global @g() size(8) align(8) addr(@f) {\n}\n\n" + direct
+        self.assertIn("#182", world_stubs.unsupported(initialized))
+
+
+class CallbackArguments(unittest.TestCase):
+    def test_a_pointer_without_provenance_is_a_callback_argument(self):
+        module = (
+            "func export @g(%p: ptr) {\n^e:\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+        )
+        code = world_plan.source("callback @g ptr(none, 0)\nanswer\n", "r", module)
+        self.assertIn("monk_callback_0", code)
 
 
 class CallbackExports(unittest.TestCase):

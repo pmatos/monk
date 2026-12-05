@@ -123,8 +123,6 @@ def source(script: str, report_path, module_text="") -> str:
             lines.extend("        " + statement for statement in effect(action))
         if answer.callback is not None:
             idx, f = by_name[answer.callback]
-            if any(word.startswith("ptr(none,") for word in answer.words):
-                raise ValueError("callback pointer argument has no escaped handle")
             if len(f.params) != len(answer.words):
                 raise ValueError(
                     f"{answer.callback}: callback has wrong argument count"
