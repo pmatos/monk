@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Running a script on the core and GPU" =>
 
-:::moduleDocs (fingerprint := "17372964717742424840")
+:::moduleDocs (fingerprint := "13148114462287036600")
 :::
 
 :::readable Koan.Gpu.ScriptActs Koan.Gpu.Scripted Koan.Gpu.ReadAnswer Koan.Gpu.AnswerFits (fingerprint := "4486268262046659884")
@@ -22,6 +22,6 @@ A call consumes its next answer and records precisely the act admitted by the su
 Ordinary core and GPU operations run against the current memories, including the effects of earlier external calls. Their operation, exit and choice rules, together with the scripted declaration rule, satisfy the hypotheses for simulating a whole function.
 :::
 
-:::readable Koan.Gpu.WorldPath Koan.Gpu.worldEndParts Koan.Gpu.worldEnd Koan.Gpu.worldTree (fingerprint := "15108702002672878232")
-A run starts in its module’s initialized memories and enters the selected function’s frame. Each resulting path reports the acts in chronological order. A successful return includes its values, escaped allocations and final memories. Undefined behaviour, exhaustion and a stuck evaluator retain the acts reached before them. If answers remain, the path reports a script mismatch.
+:::readable Koan.Gpu.WorldPath Koan.Gpu.worldEndParts Koan.Gpu.worldEnd Koan.Gpu.worldTree (fingerprint := "16984512636754616456")
+A run starts in its module’s initialized memories and enters the selected function’s frame. Each resulting path reports the acts in chronological order. A successful return includes its values, escaped allocations and final memories. Undefined behaviour, exhaustion and a stuck evaluator retain the acts reached before them. If script responses remain, the path reports a script mismatch.
 :::
