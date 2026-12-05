@@ -1,10 +1,13 @@
-"""A generated module that calls the world (#47, #51's external calls),
-with the scripted world of each run.
+"""A generated module that calls the world (#47, #51's external calls and
+callbacks), with the scripted world of each run.
 
 `@world.exchange` stores its `i8` argument in a private stack byte and passes
 the byte's address and the argument to the external declaration
 `@world.reply`. The world answers with a value of the declaration's result
-type and writes a new byte through the escaped address. The function
+type and writes a new byte through the escaped address, or, on about half
+the seeds whose declaration is not `nocallback`, first calls back the
+exported `@world.bump` on that address, which adds the seed's constant to
+the byte. The function
 returns the reply and the byte it loads after the call. The seed chooses the
 reply's width, its extension marker, whether the declaration is variadic and
 takes one more argument, whether it is `nocallback`, and the values.
@@ -28,12 +31,49 @@ from monk_ir.generate.rng import Rng
 from monk_ir.ir.attr import Attr
 from monk_ir.ir.body import Block, Def, Op
 from monk_ir.ir.extern_decl import Extern
-from monk_ir.ir.location import Location
+from monk_ir.ir.globals import EXPORTED
+from monk_ir.ir.location import Location, LocRef
 from monk_ir.ir.module import Func, Item, Module
 from monk_ir.text.chars import print_symbol
 
 comptime FUNCTION = "world.exchange"
 comptime FOREIGN = "world.reply"
+comptime CALLBACK = "world.bump"
+
+
+def callback(k: Int128, loc: LocRef) -> Func:
+    """`@world.bump(%p: ptr) -> i8`, exported: adds `k` to the byte at `%p`
+    and returns the byte it read."""
+    var f = (
+        Func(CALLBACK)
+        .param("p", ptr_type(0))
+        .result(int_type(8))
+        .block(
+            Block("entry")
+            .op(
+                Op("load", loc)
+                .attr(Attr.word("nonatomic"))
+                .operand("p")
+                .result("v", int_type(8))
+            )
+            .op(Op("const", loc).attr(Attr.int(k)).result("k", int_type(8)))
+            .op(
+                Op("add", loc)
+                .operand("v")
+                .operand("k")
+                .result("s", int_type(8))
+            )
+            .op(
+                Op("store", loc)
+                .attr(Attr.word("nonatomic"))
+                .operand("s")
+                .operand("p")
+            )
+            .op(Op("ret", loc).operand("v"))
+        )
+    )
+    f.linkage = EXPORTED
+    return f^
 
 
 def reply_widths() -> List[UInt32]:
@@ -54,6 +94,11 @@ def declaration(
     d.variadic = variadic
     d.nocallback = nocallback
     return d^
+
+
+def wrapped_i8(v: Int128) -> Int128:
+    """`v` wrapped to `i8` and read as signed."""
+    return (v << 120) >> 120
 
 
 def world_program(mut rng: Rng) -> Program:
@@ -97,6 +142,10 @@ def world_program(mut rng: Rng) -> Program:
         .result("changed", int_type(8))
     )
     e.ops.append(Op("ret", loc).operand("reply").operand("changed"))
+    var bump = Int128(0)
+    if not nocallback and rng.one_in(2):
+        bump = Int128(1 + rng.below(100))
+        module = module^.func(callback(bump, loc))
     module = module^.func(
         Func(FUNCTION)
         .param("input", int_type(8))
@@ -116,14 +165,27 @@ def world_program(mut rng: Rng) -> Program:
         var reply = Int64(rng.below(1 << 20)) - Int64(1 << 19)
         var shift = Int64(64 - Int(w))
         reply = (reply << shift) >> shift
-        var changed = 32 + rng.below(32)
-        var script = String(
-            "answer ",
-            reply,
-            "\nstore 0 0 0x",
-            hex_digits(UInt32(changed), 2),
-            "\n",
-        )
+        var script: String
+        var changed: Int128
+        if bump != 0:
+            changed = wrapped_i8(Int128(input) + bump)
+            script = String(
+                "callback ",
+                print_symbol(String(CALLBACK)),
+                " ptr(0, 0)\nanswer ",
+                reply,
+                "\n",
+            )
+        else:
+            var byte = 32 + rng.below(32)
+            changed = Int128(byte)
+            script = String(
+                "answer ",
+                reply,
+                "\nstore 0 0 0x",
+                hex_digits(UInt32(byte), 2),
+                "\n",
+            )
         var expected: List[String] = [String(reply), String(changed)]
         runs.append(
             Run(
