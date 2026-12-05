@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Scope and symbols: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3670438314592847550")
+:::moduleDocs (fingerprint := "2737632627764011724")
 :::
 
 :::readable Koan.Func.blocks Koan.Region.allBlocks Koan.Block.allBlocks Koan.Operation.regionBlocks Koan.Func.allBlocks (fingerprint := "5461986536107662486")
@@ -190,6 +190,14 @@ for $`\mathsf{ret}`, the third for $`\mathsf{fieldaddr}` (pmatos/funk#236) and t
 fourth for $`\mathsf{globaladdr}` (#49).
 :::
 
+:::readable Koan.SigPlace (fingerprint := "7959548018333374023")
+*Definition: a place in a signature.* The attributes of a signature sit in
+a _place_: after a parameter's type, $`\mathsf{param}`, or after the type
+of one of a function's $`n` results, $`\mathsf{result}~n`. A dialect's rule
+for a signature's attributes reads the place, so that a marker may belong to
+parameters alone, or to the one result of a function.
+:::
+
 :::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "6808238908242162917")
 *Definition: what a function rule sees.* A dialect's rule over a whole
 function reads the module's symbol table, and nothing else of the module: a
@@ -204,7 +212,7 @@ operands and the results of such an op stay visible. A dialect sees its own
 functions through the identity view.
 :::
 
-:::readable Koan.DialectValidation (fingerprint := "15986824337896477004")
+:::readable Koan.DialectValidation (fingerprint := "12118607135213397306")
 *Definition: what a dialect adds to validation.* The general rules of the
 next sections hold for every
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[dialect]. Each
@@ -264,8 +272,11 @@ dialect $`d` adds twelve things of its own:
 * which attributes a parameter or a result of type $`t` may carry after
   its type in a function's signature, written $`\vdash_d t~a^*~\text{valid}`
   ($`\mathrm{validSigAttrs}` in the Lean), such as the core's extension
-  markers `sext` and `zext` (ADR-2026-11-21-1307). By default a type carries
-  none.
+  markers `sext` and `zext` (ADR-2026-11-21-1307). The rule sees the
+  layouts of the function's table and the place of the attributes, a
+  parameter or one of $`n` results, since a marker that passes an aggregate
+  by value names a layout and belongs to one place (ADR-2026-11-09-1550).
+  By default a type carries none.
 
 The {ref "The-koan-specification--Validation--Core-rules"}[core rules] give
 these for the core dialect: for example, $`\mathsf{ret}` must return the
