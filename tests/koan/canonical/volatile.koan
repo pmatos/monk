@@ -1,0 +1,14 @@
+func @access(%p: ptr, %i: i8, %v: f64, %q: ptr) -> i8, f64, ptr {
+^entry:
+  store nonatomic volatile %i, %p @0
+  %fresh: i8 = load nonatomic volatile %p @0
+  store nonatomic volatile align(1) %v, %p @0
+  %f: f64 = load nonatomic volatile align(1) %p @0
+  store nonatomic volatile %q, %p @0
+  %r: ptr = load nonatomic volatile %p @0
+  ret %fresh, %f, %r @0
+}
+
+locs {
+  @0 = unknown
+}

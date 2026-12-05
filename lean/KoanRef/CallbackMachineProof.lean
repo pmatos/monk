@@ -38,13 +38,14 @@ def meaning (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)
 
 /-- The fast machine's whole tree is the reference semantics, even when
 an external call holds multiple nested functions and pending responses. -/
-theorem drive_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit))
+theorem drive_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+    (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (handler : Response d A N W unit) (hr : Implements M respond handler)
     (c : Control d N ε unit) (world : WorldCursor A N W) (saved : List (Suspended d × Nat)) :
-    drive M handler c world saved = meaning M respond world saved c := by
+    drive M handler c world saved ops = meaning M respond world saved c := by
   letI := CallInteraction.ofResponses respond
-  fun_induction drive M handler c world saved with
+  fun_induction drive M handler c world saved ops with
   | case1 => rename_i world saved c st fr args mem stack hp ih
              rw [ih, meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved), hp]; rfl
   | case2 => rename_i world saved c st w kd k hp ih
@@ -57,33 +58,44 @@ theorem drive_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := 
              rw [meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond []), hp]; rfl
   | case8 => rename_i hp ih
              rw [ih, meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond _), hp]; rfl
-  | case9 world saved outer boundary fuel mem hw =>
+  | case9 =>
+    rename_i world saved c st n f env o os args mem stack selected hp e s hres
+    rw [meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved), hp]
+    simp only [pauseSem, pauseAt, scriptAt_bind, scriptAt_lift, hop _ selected, hres, ChoiceTree.bind]
+  | case10 =>
+    rename_i world saved c st n f env o os args mem stack selected hp vs s hres ih
+    rw [ih, meaning, meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved) c st world, hp]
+    simp only [pauseSem, pauseAt, controlSem, scriptAt_bind, scriptAt_lift, hop _ selected, hres,
+      ChoiceTree.bind, quietAt]
+    rfl
+  | case11 world saved outer boundary fuel mem hw =>
     rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, ChoiceTree.bind, WorldCursor.ofState]
     cases world; simp_all
-  | case10 world saved outer boundary fuel mem word words hw msg hs =>
+  | case12 world saved outer boundary fuel mem word words hw msg hs =>
     rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind, WorldCursor.ofState]
     cases world; simp_all
-  | case11 world saved outer boundary fuel mem word words hw act after _ msg hs =>
+  | case13 world saved outer boundary fuel mem word words hw act after _ msg hs =>
     rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind]; rfl
-  | case12 world saved outer boundary fuel mem word words hw act after _ vs e he hs
-  | case14 world saved outer boundary fuel mem word words hw act after _ _ vs e he hs =>
+  | case14 world saved outer boundary fuel mem word words hw act after _ vs e he hs
+  | case16 world saved outer boundary fuel mem word words hw act after _ _ vs e he hs =>
     rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind, Except.mapError, afterResponse, he]; rfl
-  | case13 world saved outer boundary fuel mem word words hw act after next vs env he hs ih
-  | case15 world saved outer boundary fuel mem word words hw act after next _ vs _ env he hs ih =>
+  | case15 world saved outer boundary fuel mem word words hw act after next vs env he hs ih
+  | case17 world saved outer boundary fuel mem word words hw act after next _ vs _ env he hs ih =>
     rw [ih, meaning, meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind, Except.mapError, afterResponse, he]; rfl
 
 /-- The machine at entry returns the same choice tree as the callback-aware
 reference semantics, including nested UB and exhaustion prefixes. -/
-theorem entry_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit))
+theorem entry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+    (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (handler : Response d A N W unit) (hr : Implements M respond handler)
     (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W unit) :
-    entry M handler f args fuel s = packScript <$>
+    entry M handler f args fuel s ops = packScript <$>
       (f.run (interaction := .ofResponses respond) M args fuel).run.run s := by
   letI := CallInteraction.ofResponses respond
   rw [scriptAt_pack]
@@ -92,10 +104,10 @@ theorem entry_eq (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := 
   cases he : f.enter args.toDVals with
   | error e => rfl
   | ok p =>
-    obtain ⟨ops,env⟩ := p
+    obtain ⟨body,env⟩ := p
     dsimp only
-    rw [drive_eq quiet M respond handler hr, meaning, controlSem,
-      runOps_congr fuel f _ env ops (same_toEnv (agrees_ofEnv env))]
+    rw [drive_eq ops hop quiet M respond handler hr, meaning, controlSem,
+      runOps_congr fuel f _ env body (same_toEnv (agrees_ofEnv env))]
     change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
     rw [scriptAt_bind, scriptAt_frame]
     congr 1; funext r t

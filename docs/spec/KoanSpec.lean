@@ -145,7 +145,7 @@ functions, blocks and ops.
 
 {includeReadable "." Koan.Validation.Rules "The general rules" KoanSpec.Validation.Rules (level := 2) (more := KoanSpec.Validation.RulesMore)}
 
-{includeReadable "." Koan.Core.Validation "Core rules" KoanSpec.Core.Validation (level := 2)}
+{includeReadable "." Koan.Core.Validation "Core rules" KoanSpec.Core.Validation (level := 2) (more := KoanSpec.Core.ValidationMore)}
 
 {includeReadable "." Koan.Core.Rejects "A rejected function" KoanSpec.Core.Rejects (level := 2)}
 

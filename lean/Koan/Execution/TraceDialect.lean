@@ -29,8 +29,8 @@ external-call rule with memory, UB, lifted too: its traced runs
 then show no act, nothing escapes, and they end as its runs with memory,
 each return seen at its end. M0's dialects show no event and return no
 pointer. For the core and CoreGpu, ordinary ops lift memory while
-external calls show events. A path that returns or hits UB other than the
-external-call stand-in still has a matching empty trace
+external calls and volatile accesses show events. A memory path that returns
+or reaches UB outside those two world-free stand-ins has a matching empty trace
 (`Koan.Execution.TraceMemPaths`).
 
 The rule of an op whose callee is picked (#48) runs after a step too, as

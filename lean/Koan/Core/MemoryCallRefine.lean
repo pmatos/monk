@@ -40,11 +40,10 @@ second for a callee that reaches no memory:
 
 The core dialect meets what the general theorems ask:
 
-* no core op but `alloca`, the loads `load`, `loadPtr` and `loadFloat`,
-  the stores `store`, `storePtr` and `storeFloat`, `memCopy` and `memSet`
-  declares a memory effect, so a function of a core module reaches no
-  memory when no function that its run may reach has one of them. The form
-  with memory asks it of `@g`;
+* the core memory effects come from allocations, ordinary and volatile
+  loads and stores, bulk memory operations and pointer/integer conversion.
+  A function reaches no memory if its reach contains none of those operations
+  and, if anything in that reach picks its callee, no function of the table has one;
 * each core op that declares no memory effect ignores the memories, since
   it touches none: it is tied, or it is `fieldAddr`, `globalAddr` or `funcAddr`, which
   read an item of the run, not memory, and give their results at once. The ops that touch
@@ -66,13 +65,14 @@ namespace Koan.Core
 
 /-- A core op that touches no memory, every core op but `alloca`, the
 loads and stores, `load`, `store`, `loadPtr`, `storePtr`, `loadFloat` and
-`storeFloat`, `memCopy`, `memSet`, `ptrExpose` and `ptrFromInt`, declares
-no memory effect. -/
-theorem Op.effects_touchesNoMemory (op : Op) (hm : op.touchesMemory = false) :
+`storeFloat`, `memCopy`, `memSet`, `ptrExpose` and `ptrFromInt`, and that
+is not a volatile access, declares no memory effect. -/
+theorem Op.effects_touchesNoMemory (op : Op) (hm : op.touchesMemory = false) (quiet : op.isVolatile = false) :
     (Koan.effects (d := CoreDialect) op).TouchesNoMemory := fun _ => by
   cases op with
   | alloca | load | store | loadPtr | storePtr | loadFloat | storeFloat | memCopy | memSet
   | ptrExpose | ptrFromInt => cases hm
+  | volatileLoad | volatileStore => cases quiet
   | _ => exact ⟨nofun, nofun, nofun⟩
 
 /-- A core op that declares no memory effect touches no memory: `alloca`
@@ -92,21 +92,24 @@ theorem Op.touchesMemory_false {op : Op} (h : (Koan.effects (d := CoreDialect) o
   | _ => rfl
 
 /-- A function of a core table reaches no memory when no function that its
-run may reach, itself included, has an op that touches memory: every op of
-those functions declares no memory effect. -/
+run may reach, itself included, has an operation that uses world-free
+memory or a volatile access, and, when one of them picks its callee, no function
+of the table has one. Every operation in that reach declares no memory effect. -/
 theorem reachesNoMemory {t : SymbolTable CoreDialect} {s : Name}
     (h : ∀ g ∈ t.reach [s] [], ∀ f, t.func? g = some f → ∀ o ∈ f.allOps,
-      o.op.touchesMemory = false)
+      o.op.touchesMemory = false ∧ o.op.isVolatile = false)
     (picked : (∃ g ∈ t.reach [s] [], ∃ f, t.func? g = some f ∧ ∃ o ∈ f.allOps, o.picks = true) →
-      ∀ g f, t.func? g = some f → ∀ o ∈ f.allOps, o.op.touchesMemory = false) :
+      ∀ g f, t.func? g = some f → ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
     t.ReachesNoMemory s :=
-  ⟨fun g hg f hf o ho => Op.effects_touchesNoMemory o.op (h g hg f hf o ho),
-    fun hp g f hf o ho => Op.effects_touchesNoMemory o.op (picked hp g f hf o ho)⟩
+  ⟨fun g hg f hf o ho => Op.effects_touchesNoMemory o.op (h g hg f hf o ho).1 (h g hg f hf o ho).2,
+    fun hp g f hf o ho =>
+      Op.effects_touchesNoMemory o.op (picked hp g f hf o ho).1 (picked hp g f hf o ho).2⟩
 
 /-- A function of a core table reaches no memory when no function of the
-table has an op that touches memory. -/
+table has an operation that uses world-free memory or a volatile access. -/
 theorem reachesNoMemory_of_all {t : SymbolTable CoreDialect} (s : Name)
-    (h : ∀ f ∈ t.funcs, ∀ o ∈ f.allOps, o.op.touchesMemory = false) : t.ReachesNoMemory s :=
+    (h : ∀ f ∈ t.funcs, ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
+    t.ReachesNoMemory s :=
   reachesNoMemory (fun _ _ f hf => h f (List.mem_of_find?_eq_some hf))
     (fun _ _ f hf => h f (List.mem_of_find?_eq_some hf))
 

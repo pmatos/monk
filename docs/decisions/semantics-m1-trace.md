@@ -164,17 +164,17 @@ These are pmatos/funk#233's choices of form, within the rules above.
   ordered guard at the call (`KoanTest.CoreExtCallRule`,
   `KoanTest.CoreExtCallGuard`). Only a live allocation can
   escape: a dangling pointer is poison in the comparison, so it escapes
-  nothing. The world's heap allocations are aligned to a power of
-  two, as every allocation is (pmatos/funk#231).
-  At return, each exported global is a named root (#49), with a handle
-  only on escape. pmatos/funk#232 tracks `ptr.expose`.
+  nothing. Every allocation, the world's included, is aligned to a
+  power of two (pmatos/funk#231).
+  Exported globals are named roots at return, fixed in the renaming
+  (#49). pmatos/funk#232 tracks `ptr.expose`.
 - **The renaming.** One-to-one, partial, and closed under the live
   pointers of the allocations it relates, driven from the source's side
   (`End.SeenUnder`): it renames each allocation that the observer reaches
   (`End.SeenUnder.reachable`), and no other needs comparing. The escaped
-  allocations keep their handles, and the exports their names, so the
-  renaming is fixed on them. An id that the source never allocated is
-  renamed to one the target never allocated. Each fragment of a pointer holds the whole pointer, so a
+  allocations keep their handles, so the renaming is fixed on them. An id
+  that the source never allocated is renamed to one the target never
+  allocated. Each fragment of a pointer holds the whole pointer, so a
   single fragment in observed memory makes its allocation reachable.
 - **Where the world acts.** `TraceM.ask` applies the world's actions: a
   write inside an escaped live allocation, a heap allocation that escapes
@@ -197,9 +197,10 @@ These are pmatos/funk#233's choices of form, within the rules above.
   handles to pointers in the stored value, then projects the location and
   value. Accessing a location grants no handle. Pointers use world handles
   or project to poison. Events refine at the same kind by comparing observed
-  values. Acts also require the same answer at each position. #50 implements
-  these formal acts. Its syntax and execution follow separately. Observable
-  assembly belongs to #52. Rejected: program allocation ids in events.
+  values. Acts also require the same answer at each position. A load or store
+  with the `volatile` qualifier runs this rule in the traced interpreter and
+  consumes one typed answer in a scripted run. Observable assembly belongs to
+  #52. Rejected: program allocation ids in events.
 - **A sum's events.** A sum of dialects shows both sides' events, and its
   world answers each as its side does (`Koan.Sum.Trace`). So CoreGpu shows
   the core's events, since `gpu` has none. An external call goes to the

@@ -1,0 +1,19 @@
+extern @sort(%cb: ptr) {
+}
+
+func @probe(%q: ptr) -> i8 {
+^entry:
+  %v: i8 = load nonatomic %q @0
+  ret %v @0
+}
+
+func @main() {
+^entry:
+  %cb: ptr = funcaddr @probe @0
+  call @sort %cb @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}

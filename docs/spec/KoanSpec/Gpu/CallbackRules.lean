@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Callback choices in combined core and GPU execution" =>
 
-:::moduleDocs (fingerprint := "13446255601857001061")
+:::moduleDocs (fingerprint := "240997390517559825")
 :::
 
-:::readable Koan.Gpu.Callback.surface_monotone Koan.Gpu.Callback.lift_coreVal Koan.Gpu.Callback.answer_injective (fingerprint := "7703576860672026640")
-The combined dialect presents external calls through core values. Every combined value type has its core representation, which converts back to the original typed value. The event preserves refinement, and a final answer uniquely determines its values and actions.
+:::readable Koan.Gpu.Callback.surface_monotone Koan.Gpu.Callback.answer_injective (fingerprint := "5322236396523622820")
+The combined dialect presents external calls through core values. The event preserves refinement, and a final answer uniquely determines its values and actions.
 :::
 
 :::readable Koan.Gpu.Callback.finite (fingerprint := "7725385916005184125")
