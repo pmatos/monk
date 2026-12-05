@@ -3,7 +3,7 @@
 import os
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -115,3 +115,39 @@ class Executable:
             return tuple(Function(name, address) for name, address in linked.items())
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             return f"cannot read native function bases: {error}"
+
+    @cached_property
+    def exported(self):
+        """Public Koan data definitions, independent of the reference's exports."""
+        try:
+            return self.linked(
+                lambda b, k, s: k == "OBJECT" and b in ("B", "D", "R"), "object"
+            )
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            return f"cannot read native exported globals: {error}"
+
+    def globals(self, report):
+        """Join public ELF symbols to the live allocations printed by the executable."""
+        exported = self.exported
+        if isinstance(exported, str):
+            return exported
+        if not exported:
+            return report
+        seen = set()
+        globals_ = []
+        for g in report:
+            try:
+                symbol = link_name(g.name)
+            except ValueError as error:
+                return str(error)
+            if symbol in exported:
+                if symbol in seen or exported[symbol] != g.address:
+                    return (
+                        f"native memory report disagrees with exported symbol {g.name}"
+                    )
+                seen.add(symbol)
+                g = replace(g, exported=True)
+            globals_.append(g)
+        for missing in sorted(exported.keys() - seen):
+            return f"native memory report omits exported symbol {missing}"
+        return tuple(globals_)

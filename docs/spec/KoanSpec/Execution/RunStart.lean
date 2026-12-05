@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The memories a run starts with: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13383745872556583800")
+:::moduleDocs (fingerprint := "2754886069377374640")
 :::
 
-:::readable Koan.StartAlloc.block Koan.Memory.Memories.place Koan.Memory.Memories.ofStarts Koan.RunItems.start (pin := Koan.Memory.Memories.empty) (fingerprint := "12791945417085548040")
+:::readable Koan.StartAlloc.block Koan.Memory.Memories.place Koan.Memory.Memories.ofStarts Koan.RunItems.start Koan.RunItems.globalRoots (pin := Koan.Memory.Memories.empty) (fingerprint := "6105525701750163928")
 *Definition: the memories a run starts with.* A starting allocation
 $`(n, k, \alpha, c, \vec{x})` gives, in a memory of $`u`-bit units, the
 live block $`(k, \alpha, \vec{x}_u, \mathsf{true}, \bot, c)`: of its kind
@@ -33,6 +33,9 @@ memory $`\nu(n)` of its number $`n`, starting from the empty memories,
 outside every call and with no integer turned back into a pointer yet. An allocation of a number that $`\nu` names no memory
 for is left out. So in each memory the allocations of $`A` take the ids
 from $`0` up, in the order of $`A`, before anything the run allocates.
+When two numbers name the same run memory, the units of an initializer
+that holds a pointer retain its numbered memory and offset. The pointer’s
+provenance becomes the target allocation’s id in that shared memory.
 
 A run of the dialect $`d` that names the dialect's memory $`x` as
 $`\rho(x)`, whose entry is $`\mathit{lay}(\rho(x))`, and gives the items
@@ -41,6 +44,10 @@ $`\nu(n) = \rho(x)` for the dialect's memory $`x` that the layout numbers
 $`n`, if it has one. For the core, $`\nu = \rho`; for a sum, the base's
 memories. A dialect with no numbered memory starts from the empty
 memories, as every run did before globals.
+
+The run also resolves each exported symbol through the same lookup as
+`globalAddr`. The resulting roots name the allocation in the same memory
+where the run placed it. A number outside the dialect’s memories gives no root.
 :::
 
 :::readable Koan.Memory.Memories.place_frames Koan.Memory.Memories.ofStarts_frames Koan.Memory.Memories.ofStarts_none Koan.RunItems.start_unnumbered Koan.RunItems.start_nil Koan.RunItems.start_withAddrs Koan.Global.start_units_length (fingerprint := "1675798741917751821")

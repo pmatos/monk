@@ -131,7 +131,7 @@ private def returned (last : BitVec 8) (tr : List CoreAct) :
     TOutcome CoreAct (ObservedEnd w id (List (DVal CoreDialect))) :=
   let m := s.mem.mem 0
   let final := { m with blocks := m.blocks.modify 1 fun b => { b with units := [.bits last] } }
-  .ret tr ⟨[], s.mem.set 0 final, s.escaped⟩
+  .ret tr ⟨[], s.mem.set 0 final, s.escaped, []⟩
 
 example : ¬ returned 6 [storeByte 5, storeByte 6] ⊑ returned 6 [storeByte 6] :=
   fun h => nomatch List.IsRefinedBy.length_eq h.1

@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5636141654167731847")
 :::
 
-:::readable Koan.Func.memBehaviour (pin := Koan.RunItems.withAddrs) (pin := Koan.observable) (fingerprint := "6343290045555778306")
+:::readable Koan.Func.memBehaviour (pin := Koan.RunItems.withAddrs) (pin := Koan.observable) (fingerprint := "16717996693462832068")
 *Definition: the behaviour under every policy.* The observable behaviour
 with memory of the function $`f` of $`M` on the arguments $`\vec{a}`,
 with the items $`L`, is
@@ -43,7 +43,7 @@ policy, the behaviour of $`f` under every policy is refined by that of
 $`f'`.
 :::
 
-:::readable Koan.Func.memRunsUnder Koan.Func.Kept (pin := Koan.RunItems.withResolvers) (fingerprint := "9174192991743295167")
+:::readable Koan.Func.memRunsUnder Koan.Func.Kept (pin := Koan.RunItems.withResolvers) (fingerprint := "2485765831085665926")
 *Definitions: the resolvers kept.* The runs of $`f` on $`\vec{a}` under
 the policies $`g` and the resolvers $`k` are those with the items
 $`L[\mathrm{addrs} := g, \mathrm{resolvers} := k]`. The resolvers $`k` are

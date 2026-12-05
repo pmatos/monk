@@ -23,7 +23,7 @@ open KoanTest.TraceDialect
 /-- The end of `emitMain`'s return: no value, empty memories, nothing
 escaped. -/
 abbrev emitEnd : ObservedEnd (unitsOf lay) (fun _ => ()) (List (DVal EmitDialect)) :=
-  ⟨[], Memories.empty, []⟩
+  ⟨[], Memories.empty, [], []⟩
 
 /-- At the script that answers its one event with `7`, `emitMain` returns
 after the act of `emit` answered with `7`: that outcome follows the script,
@@ -104,7 +104,7 @@ theorem callOut_follows {r : Nat} {t : List A} {s : TraceState Nat w}
 -- At the end of a return in `s1`, an observer reaches the escaped
 -- allocation, and `koan-ref run --world` reports its byte as the world wrote
 -- it.
-#guard (endReach (⟨[], s1.mem, s1.escaped⟩ : ObservedEnd w id (List (DVal CoreDialect)))).map
+#guard (endReach (⟨[], s1.mem, s1.escaped, []⟩ : ObservedEnd w id (List (DVal CoreDialect)))).map
       (·.map (allocJson s1.mem)) =
     some ["{\"memory\":0,\"alloc\":0,\"kind\":\"global\",\"align\":1,\"size\":1,\"live\":true," ++
       "\"units\":[\"0x07\"]}"]

@@ -119,7 +119,7 @@ end Paths
 any answer, then the step of `ret`, and returns: the interpreter marks each
 op's step before the op's acts. -/
 theorem emitMain_run (a : Nat) :
-    runs .nil 2 (.ok (.ok (.ret ⟨[], Memories.empty, []⟩),
+    runs .nil 2 (.ok (.ok (.ret ⟨[], Memories.empty, [], []⟩),
       [.tick, .act (⟨0, a⟩ : Act Nat Nat), .tick])) := by
   letI := DialectTrace.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
   refine ⟨.ok (.ok (.ret []), [.tick, .act (⟨0, a⟩ : Act Nat Nat), .tick], (TraceState.init Memories.empty)), ?_,
@@ -156,7 +156,7 @@ theorem emitMain_run (a : Nat) :
 /-- So `emitMain`'s traced behaviour returns after the act of `emit`, with
 any answer. -/
 example (a : Nat) :
-    traceObservable (runs .nil) (.ret [(⟨0, a⟩ : Act Nat Nat)] ⟨[], Memories.empty, []⟩) :=
+    traceObservable (runs .nil) (.ret [(⟨0, a⟩ : Act Nat Nat)] ⟨[], Memories.empty, [], []⟩) :=
   ⟨2, _, emitMain_run a, rfl⟩
 
 /-- Erasing the steps of `emitMain`'s traced runs gives its runs by the

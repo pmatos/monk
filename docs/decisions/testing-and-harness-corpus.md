@@ -287,6 +287,17 @@ Rejected: an exception to the spelling check for LLVM's word, which the human
 ruled against, and leaving such functions out, which loses folds for a reason
 unrelated to what they test.
 
+## Exported roots
+
+At return, `koan-ref` names each exported global and its allocation. The
+harness independently reads the module object’s public data symbols and
+checks their linked addresses against the native memory report. Both runs
+must export the same names. It follows stored pointers under the same
+allocation renaming used for returned
+pointers and escaped memory. A store to private data reachable through an
+exported global is observable even when the function returns no values.
+The order of the globals in either report has no bearing on the match.
+
 ## World observations
 
 An observed event requires a native trace. The judgement
