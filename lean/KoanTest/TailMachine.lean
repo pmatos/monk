@@ -32,7 +32,7 @@ def machine1 (f : Func TailDialect) (x : BitVec 8) (fuel : Nat) : String :=
   | none => "other"
 
 -- The machine and the spec's interpreter agree on each of these runs.
-#guard [count, deep, towide, tonone].all fun f => [0, 1, 5].all fun x =>
+#guard [count, deep, towide, tonone, toext].all fun f => [0, 1, 5].all fun x =>
   [3, 7, 16, 17, 100].all fun n => machine1 f x n == run1 f x n
 #guard machine1 count 100 1000 == "ret 0"
 #guard machine1 count 100 302 == "ret 0"

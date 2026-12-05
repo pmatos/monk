@@ -97,8 +97,8 @@ interpreter runs a tail call by it, at a call's steps. A
 tail call names, or picks, only a function of the module, never a
 declaration, pending the human's ruling on #54. `koan-ref`'s machine runs a
 tail call without a waiting caller, and the spec proves that in a module
-whose calls are all tail calls no state it reaches has one, whatever the
-fuel (`Machine.reaches_noCaller`, `lean/KoanRef/MachineSpace.lean`).
+whose calls are all tail calls no state it stops at has one, nor any
+step between, whatever the fuel (`Machine.reaches_noCaller`, `lean/KoanRef/MachineSpace.lean`).
 Rejected: a tail call as a call and a return, which grows the stack.
 
 The human placed proper tail calls (#42) in M1 as an explicit marker on

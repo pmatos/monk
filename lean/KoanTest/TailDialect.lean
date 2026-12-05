@@ -188,6 +188,10 @@ def tonone : Func TailDialect := fn "tonone" [int 8] [mk [] (.tcall 8 "none") ["
 /-- `@ext`, an external declaration from `i8` to `i8`. -/
 def ext : Extern TailDialect := { name := "ext", params := [("a", int 8)], results := [int 8] }
 
+/-- `@toext` tail-calls `@ext`, a declaration, which a tail call cannot
+name. -/
+def toext : Func TailDialect := fn "toext" [int 8] [mk [] (.tcall 8 "ext") ["x"]]
+
 /-- `@sel` tail-calls the entry of `[@count, @wide, @none, @ext]` that its
 parameter `%t` picks, on `%x`. -/
 def sel : Func TailDialect :=
@@ -197,7 +201,7 @@ def sel : Func TailDialect :=
 /-- The module of the functions and the declaration. -/
 def tailModule : Module TailDialect :=
   { items := [.func count, .func deep, .func countf, .func deepf, .func wide, .func towide,
-      .func tonone, .extern ext, .func sel], locs := [(0, .unknown)] }
+      .func tonone, .extern ext, .func toext, .func sel], locs := [(0, .unknown)] }
 
 /-! # Runs -/
 
@@ -236,9 +240,11 @@ def run1 (f : Func TailDialect) (x : BitVec 8) (fuel : Nat) : String :=
 -- `@deep` takes a fourth, the return after the call: `4x + 2` in all.
 #guard [0, 1, 5, 50].all fun x => run1 deep x (4 * x.toNat + 2) == "ret 0"
 #guard [1, 5, 50].all fun x => run1 deep x (4 * x.toNat + 1) == "fuel"
--- A tail call to a function of other result types, or to no function, is stuck.
+-- A tail call to a function of other result types, to no function, or to a
+-- declaration, is stuck.
 #guard run1 towide 3 10 == "stuck"
 #guard run1 tonone 3 10 == "stuck"
+#guard run1 toext 3 10 == "stuck"
 -- `@countf` chooses at each level.
 #guard run1 countf 2 100 == "choose"
 
