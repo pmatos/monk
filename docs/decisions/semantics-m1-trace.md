@@ -12,8 +12,8 @@ a return and the world's actions on escaped memory
 (`lean/Koan/Execution/Observe*.lean`, `TraceWorld.lean`), what the world sees of values and escaped memory
 (`lean/Koan/Execution/TraceSeen.lean`), the core's events
 (`lean/Koan/Core/Event.lean`), and scripted
-worlds (`lean/Koan/Execution/TraceScript.lean`), which `koan-ref run --world`
-takes, reporting calls and each observed end (`lean/Koan/Gpu/ScriptedSound.lean`,
+worlds (`lean/Koan/Execution/TraceScript.lean`, with callbacks in
+`CallbackScript.lean`), which `koan-ref run --world` takes, reporting calls and each observed end (`lean/Koan/Gpu/ScriptedSound.lean`,
 [koan-ref-run-end.md](koan-ref-run-end.md)).
 [semantics-m1-trace-refinement.md](semantics-m1-trace-refinement.md) says
 how the refinement theorems hold over traced runs: refined arguments and
@@ -166,16 +166,15 @@ These are pmatos/funk#233's choices of form, within the rules above.
   escape: a dangling pointer is poison in the comparison, so it escapes
   nothing. The world's heap allocations are aligned to a power of
   two, as every allocation is (pmatos/funk#231).
-  At return, each export of the function’s table is a named root (#49).
-  It gains a handle only on escape. pmatos/funk#232 tracks `ptr.expose`.
+  At return, each exported global is a named root (#49), with a handle
+  only on escape. pmatos/funk#232 tracks `ptr.expose`.
 - **The renaming.** One-to-one, partial, and closed under the live
   pointers of the allocations it relates, driven from the source's side
   (`End.SeenUnder`): it renames each allocation that the observer reaches
   (`End.SeenUnder.reachable`), and no other needs comparing. The escaped
-  allocations keep their handles and each exported symbol names its allocation
-  in both ends. Both fix the renaming. An id
-  that the source never allocated is renamed to one the target never
-  allocated. Each fragment of a pointer holds the whole pointer, so a
+  allocations keep their handles, and the exports their names, so the
+  renaming is fixed on them. An id that the source never allocated is
+  renamed to one the target never allocated. Each fragment of a pointer holds the whole pointer, so a
   single fragment in observed memory makes its allocation reachable.
 - **Where the world acts.** `TraceM.ask` applies the world's actions: a
   write inside an escaped live allocation, a heap allocation that escapes

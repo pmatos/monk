@@ -137,8 +137,8 @@ def worldEndParts {A : Type} (mod : Module CoreGpu) (total : Nat) (remaining : L
   | .error (.misfit msg) => .misfit msg
   | _ =>
     if !remaining.isEmpty then
-      let shown := if tr.isEmpty then "no event" else s!"{tr.length} events"
-      .misfit s!"the run shows {shown}, and the script answers {total}"
+      let shown := if tr.isEmpty then "no response" else if tr.length == 1 then "1 response" else s!"{tr.length} responses"
+      .misfit s!"the run takes {shown}, and the script answers {total}"
     else match result with
       | .error (.ub r) => .done (.ok (.ub r)) tr
       | .error (.misfit msg) => .misfit msg
