@@ -45,7 +45,7 @@ theorem emit_monotone (op : EmitDialect.Op) :
   intro args args' _
   cases op with
   | emit =>
-    refine ⟨fun _ s s' hs e' he' => ?_, fun h => nomatch h⟩
+    refine ⟨fun _ s s' hs _ e' he' => ?_, fun h => nomatch h⟩
     obtain ⟨n, rfl⟩ := (emit_iff args' s' e').1 he'
     refine ⟨.ok (.nil, [⟨(0 : Nat), n⟩], s), (emit_iff args s _).2 ⟨n, rfl⟩, ?_⟩
     refine ⟨trivial, ?_, hs⟩

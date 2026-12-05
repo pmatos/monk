@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Writable tokens: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16785291496894273461")
+:::moduleDocs (fingerprint := "5888908730789929766")
 :::
 
 :::readable Koan.Location.tokens_writable (pin := Koan.Location.numbers) (pin := Koan.Location.refs) (pin := Koan.Location.limit) (fingerprint := "372621972597670203")
@@ -133,7 +133,7 @@ written, its result types are written as types, and its attributes can be
 written.
 :::
 
-:::readable Koan.dialectsTokens_writable Koan.layoutTokens_writable Koan.Item.WellFormed.tokens Koan.Item.WellFormed.tokensList Koan.Global.tokens_writable Koan.Module.WellFormed.tokens_writable (pin := Koan.Module.WellFormed) (pin := Koan.Item.WellFormed) (fingerprint := "4421461295037692980")
+:::readable Koan.dialectsTokens_writable Koan.targetTokens_writable Koan.layoutTokens_writable Koan.Item.WellFormed.tokens Koan.Item.WellFormed.tokensList Koan.Global.tokens_writable Koan.Module.WellFormed.tokens_writable (pin := Koan.Module.WellFormed) (pin := Koan.Item.WellFormed) (fingerprint := "3252183340970658001")
 *Theorems: well-formed items and modules have tokens that can be written.*
 For every dialect with signatures and a text format:
 
@@ -152,6 +152,7 @@ For every dialect with signatures and a text format:
   module names its dialects by words, has a data layout whose tokens can
   always be written, has well-formed items, and has a location table within
   the limits.
+The target word and every quoted target string are writable.
 :::
 
 :::readable Koan.Module.WellFormed.lex_print (fingerprint := "9909174833547767056")

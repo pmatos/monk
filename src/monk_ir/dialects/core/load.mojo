@@ -3,7 +3,7 @@ in `lean/Koan/Core/Load.lean`, its rule in `Op.Valid` in
 `lean/Koan/Core/Validation.lean`; pmatos/funk#231). The port of funk's
 `dialects/core/load.rs`.
 
-`%v: iW = load ORDERING [align(A)] %p` loads an `iW` through the pointer
+`%v: iW = load ORDERING [volatile] [align(A)] %p` loads an `iW` through the pointer
 `%p` of `ptr<N>`, from memory `N`, `%r: ptr<M> = load ...` loads a
 pointer of memory `M` (`loadPtr`; stage 4d-2b of pmatos/funk#231), and
 `%f: float<e,m> = load ...` loads a float as the integer of its
@@ -24,6 +24,9 @@ default alignment of `ptr<M>` there, as `alloca`'s. The op reads memory
 freed allocation, without provenance or misaligned) and may give poison
 (units that are not an encoding of its type, as fresh memory's, or a
 punned load).
+The optional `volatile` marker immediately follows the ordering. It adds
+the observable effect. A volatile load requests a typed value from the
+world; a volatile store reports the value written.
 """
 
 from monk_ir.dialects.core.access import Access
@@ -63,6 +66,7 @@ def load_access() -> Access:
         memory,
         effects,
         True,
+        allows_volatile=True,
     )
 
 

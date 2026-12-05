@@ -1,6 +1,7 @@
 """The effects of each op instance of the dialects in tree, the core and
 `gpu` (ADR-2026-11-09-1541), on the shared cases of
-`tests/dialects/effects.cases`, which `lean/KoanTest/EffectCases.lean`
+`tests/dialects/effects.cases` and `effects-gpu.cases`, which
+`lean/KoanTest/EffectCases.lean`
 reads too, so the registry's sets are `Core.Op.effects` and those of
 `gpu`. Each case pins the first op of the entry block of `@f`, which takes
 its operands from `@f`'s parameters. Each pinned op is control exactly
@@ -26,7 +27,9 @@ from monk_ir.text.parse import parse
 from monk_ir.verify.module import verify
 
 comptime CASES = "tests/dialects/effects.cases"
-"""The shared cases."""
+"""The shared cases of the core."""
+comptime GPU_CASES = "tests/dialects/effects-gpu.cases"
+"""The shared cases of `gpu`, read after the core's."""
 
 
 @fieldwise_init
@@ -39,9 +42,16 @@ struct Case(Copyable, Movable):
 
 
 def cases() raises -> List[Case]:
-    """The shared cases, in order."""
+    """The shared cases, in order: the core's, then `gpu`'s."""
+    var out = read(CASES)
+    out.extend(read(GPU_CASES))
+    return out^
+
+
+def read(path: String) raises -> List[Case]:
+    """The cases of one shared file, in order."""
     var all: String
-    with open(CASES, "r") as f:
+    with open(path, "r") as f:
         all = f.read()
     var out = List[Case]()
     var pieces = all.split("=== ")
@@ -119,7 +129,7 @@ def effects_of(reg: Registry, c: Case) raises -> Effects:
 def test_each_op_has_the_effects_of_its_lean_declaration() raises:
     var reg = in_tree()
     var cs = cases()
-    assert_equal(len(cs), 120)
+    assert_equal(len(cs), 121)
     for c in cs:
         assert_equal(String(effects_of(reg, c)), c.effects, c.name)
 

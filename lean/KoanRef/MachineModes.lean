@@ -78,7 +78,7 @@ def scriptedWith {σ : Type} (read : (w : Nat) → σ → Option (BitVec w)) (f 
     Except (ChoiceTree.Misfit σ) (Leaf d ε R × Nat) :=
   match f.enter args.toDVals with
   | .error e => (ChoiceTree.pure (.error e) : ChoiceTree ε _).script read cs 0
-  | .ok (body, env) => scriptFrom M fin read (start S₀ f fuel body env) cs 0
+  | .ok (body, env) => scriptFrom (memoryWalker M fin) read (start S₀ f fuel body env) cs 0
 
 /-- Scripted mode by the machine is the spec's `ChoiceTree.script` on the
 tree of the run with memory. -/
@@ -89,7 +89,7 @@ theorem scriptedWith_eq {σ : Type} (read : (w : Nat) → σ → Option (BitVec 
   rw [run_tree M S₀ fin f args fuel]
   cases f.enter args.toDVals with
   | error e => rfl
-  | ok p => exact scriptFrom_eq M fin read (start S₀ f fuel p.1 p.2) cs 0
+  | ok p => exact scriptFrom_eq (memoryWalker M fin) read (start S₀ f fuel p.1 p.2) cs 0
 
 /-- Sampled mode on the run with memory of the function `f` of the module
 `M` on `args` with `fuel` steps, by the machine, each return seen by
@@ -99,7 +99,7 @@ def sampledWith {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) (f : Fu
     Leaf d ε R × List ChoiceTree.Chosen :=
   match f.enter args.toDVals with
   | .error e => (.ok (.error e), [])
-  | .ok (body, env) => sampleFrom M fin draw (start S₀ f fuel body env) g []
+  | .ok (body, env) => sampleFrom (memoryWalker M fin) draw (start S₀ f fuel body env) g []
 
 /-- Sampled mode by the machine is the spec's `ChoiceTree.sample` on the
 tree of the run with memory. -/
@@ -110,7 +110,7 @@ theorem sampledWith_eq {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) 
   rw [run_tree M S₀ fin f args fuel]
   cases f.enter args.toDVals with
   | error e => rfl
-  | ok p => simp [sampleFrom_eq]
+  | ok p => simp [sampleFrom_eq, memoryWalker]
 
 /-- Exhaustive mode on the run with memory of the function `f` of the
 module `M` on `args` with `fuel` steps and a choice budget of `budget`
@@ -120,7 +120,7 @@ def exhaustiveWith (f : Func d) (args : HVector toType (f.params.map (·.2))) (f
   match f.enter args.toDVals with
   | .error e => some [(.ok (.error e), 0)]
   | .ok (body, env) =>
-    exploreFrom M fin [.state (start S₀ f fuel body env) budget 0] []
+    exploreFrom (memoryWalker M fin) [.state (start S₀ f fuel body env) budget 0] []
 
 /-- Exhaustive mode by the machine is the spec's `ChoiceTree.explore` on
 the tree of the run with memory. -/
@@ -132,10 +132,10 @@ theorem exhaustiveWith_eq (f : Func d) (args : HVector toType (f.params.map (·.
   cases f.enter args.toDVals with
   | error e => rfl
   | ok p =>
-    show exploreFrom M fin [.state (start S₀ f fuel p.1 p.2) budget 0] [] =
+    show exploreFrom (memoryWalker M fin) [.state (start S₀ f fuel p.1 p.2) budget 0] [] =
       (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).explore budget
-    rw [exploreFrom_eq M fin, ChoiceTree.collect]
-    simp only [explored, exploredState]
+    rw [exploreFrom_eq (memoryWalker M fin), ChoiceTree.collect]
+    simp only [explored, exploredState, memoryWalker]
     cases (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).explore
       budget <;> simp [ChoiceTree.collect, map_shift_zero]
 

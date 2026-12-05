@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Progress and no stuck path, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8842049056914804936")
+:::moduleDocs (fingerprint := "13466509501605665795")
 :::
 
-:::readable Koan.Module.calls_memNoStuck Koan.Module.calls_memHasPath (pin := Koan.HasOutcome) (fingerprint := "6596603254720736972")
+:::readable Koan.Module.calls_memNoStuck Koan.Module.calls_memHasPath (pin := Koan.HasOutcome) (fingerprint := "5986579048523677051")
 *Theorem: in a module whose functions are all valid and run within it with
 memory, the run from any op of any of its functions, from any memories, has
 no stuck path, and has a path when every op that runs by its own rule has

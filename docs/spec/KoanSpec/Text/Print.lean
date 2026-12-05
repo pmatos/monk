@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The canonical printer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10904371308603007932")
+:::moduleDocs (fingerprint := "59696465033173213")
 :::
 
 :::readable Koan.Attr.print (pin := Koan.Text.quote) (pin := Koan.Text.printInt) (pin := Koan.Text.printSymbol) (fingerprint := "3349243247223217044")
@@ -113,7 +113,7 @@ returns nothing, and otherwise as ` -> ` and each result type followed by
 its attributes, separated by a comma and a space: ` -> i8 zext, i32`.
 :::
 
-:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "18063847684280140182")
+:::readable Koan.Func.printHead Koan.Func.print Koan.printDialects Koan.printTarget Koan.Extern.print Koan.Item.print Koan.Item.printList (pin := Koan.Text.printSymbol) (fingerprint := "6284109180646797495")
 *Definition: a function, a dialect set, and items, in text.* A function at
 the indentation $`n`, with the symbol $`s` and the body $`b^*`, is written:
 
@@ -142,10 +142,12 @@ line feed, $`n` spaces, `}` and a line feed, as
 `extern @printf(%fmt: ptr, ...) -> i32 {` and `}`. A marked declaration starts with `extern nocallback @g()` and has the same empty body. A nested module
 with the symbol $`s`, the dialect set $`x^*` and the items $`i^*`, at the
 indentation $`n`, is written as $`n` spaces, `module `,
-$`\mathrm{printsym}(s)`, `() {` and a line feed; then its dialect set and
-its items at the indentation $`n + 2`; then $`n` spaces, `}` and a line
+$`\mathrm{printsym}(s)`, `() {` and a line feed; then its dialect set, its
+declared target and its items at the indentation $`n + 2`; then $`n` spaces, `}` and a line
 feed (ADR-2026-11-10-1510). Items at the indentation $`n` are each written,
 followed by an empty line.
+A declared target prints on its own line, using the string literal escapes.
+A blank line separates it from the layout or the first item.
 :::
 
 :::readable Koan.printLayout (pin := Koan.MemLayout.attr) (fingerprint := "13054108051526688285")
@@ -156,15 +158,16 @@ separated by `, `, then a line feed and an empty line. So
 memory 1.
 :::
 
-:::readable Koan.LocTable.print Koan.Module.print (fingerprint := "6239612890751509051")
+:::readable Koan.LocTable.print Koan.Module.print (fingerprint := "9550326205041226843")
 *Definition: the location table, and a module, in text.* The
 {ref "The-koan-specification--Abstract-syntax--Locations"}[location table]
 is written `locs {` and a line feed, then each entry $`r = \mathit{loc}`
 in the order the table stores them, as the line `  @r = loc`, indented by
 two spaces, then `}` and a line feed. A module is its dialect set, then its
-data layout, then its items, each followed by an empty line, all at the
-indentation 0, and then its location table. So every text ends with a line
-feed, and a module with no dialects, the empty layout and no items is
+declared target, then its data layout, then its items, each followed by an
+empty line, all at the indentation 0, and then its location table. So every
+text ends with a line feed, and a module with no dialects, no target, the
+empty layout and no items is
 `locs {` and `}` on two lines. The
 {ref "The-koan-specification--Text-format--Example"}[example] shows a
 module in this layout.

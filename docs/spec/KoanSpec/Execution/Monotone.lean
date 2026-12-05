@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The runs of a function, and fuel monotonicity: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4118981629732776871")
+:::moduleDocs (fingerprint := "14815755426062388843")
 :::
 
-:::readable Koan.Func.runs (pin := Koan.Func.run) (fingerprint := "13101753771728080215")
+:::readable Koan.Func.runs (pin := Koan.Func.run) (fingerprint := "157156273631069871")
 *Definition: the runs of a function.* Let $`f` be a function and $`M` a
 module, of a dialect that the interpreter can run in the set monad: its
 types have values and a test of equality, and its ops have a
@@ -76,7 +76,7 @@ These are the pieces from which the interpreter builds a run of ops, so
 the bound can be followed through a run step by step.
 :::
 
-:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "236080596518871415")
+:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "6746739778422369080")
 *Theorem: a run gives back at most the fuel it was given.* For every module
 $`M`, budget $`n`, function $`f`, environment $`E` and list of ops
 $`o^*`, the run $`\mathrm{run}_M(n, f, E, o^*)` leaves at most $`n` steps.
@@ -150,7 +150,7 @@ callee out of fuel ends its caller so, and a return that leaves $`j` more
 steps lets the caller go on with $`j` more.
 :::
 
-:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "3388223235327026514")
+:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "4162417256915477698")
 *Theorem: a run with $`j` more steps of fuel is ahead by $`j` steps.* For
 every module $`M`, budget $`n`, number $`j`, function $`f`, environment
 $`E` and list of ops $`o^*`, the run $`\mathrm{run}_M(n + j, f, E, o^*)`
@@ -178,7 +178,7 @@ $$`\mathrm{drop}(\mathsf{ok}~(\mathsf{ret}~(a, k))) = \mathsf{ok}~(\mathsf{ret}~
 The steps left matter only to a caller.
 :::
 
-:::readable Koan.Func.run_run (pin := Koan.Func.enter) (fingerprint := "3175013648481015600")
+:::readable Koan.Func.run_run (pin := Koan.Func.enter) (fingerprint := "2784648565016320753")
 *Theorem: a function's run ends as its entry block's ops end, or stuck
 where it cannot start.* For every module $`M`, function $`f`, vector
 $`v^*` of values of its parameter types, budget $`n` and end $`e`,
@@ -202,7 +202,7 @@ do not have its parameter types. With this theorem, what is proved of
 runs of ops carries over to runs of functions.
 :::
 
-:::readable Koan.Func.run_up Koan.Func.run_down (fingerprint := "16301342287144026464")
+:::readable Koan.Func.run_up Koan.Func.run_down (fingerprint := "9827255612122404212")
 *Theorem: with more fuel, a function's run keeps each return and UB, and
 gains none unless the smaller run may run out of fuel.* For every module
 $`M`, function $`f`, vector $`v^*` of values of its parameter types,

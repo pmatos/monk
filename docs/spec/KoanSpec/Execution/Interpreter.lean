@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The interpreter: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15005717480363662071")
+:::moduleDocs (fingerprint := "13493929353698611378")
 :::
 
 :::readable Koan.HVector.toDVals (pin := Koan.DVal) (fingerprint := "10407659912564991267")
@@ -148,7 +148,7 @@ symbol that names no function, or one of another signature, as the
 human's ruling of 2026-11-19 on #48 asks.
 :::
 
-:::readable Koan.Func.runOps (pin := Koan.Module.callable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "14099705626094279349")
+:::readable Koan.Func.runOps (pin := Koan.Module.callable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "8493915115653566178")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -196,12 +196,13 @@ check that fails makes the path stuck:
    that $`M`
    {ref "The-koan-specification--Execution--The-external-call-rule"}[declares]
    $`s` for the operand types and the result types of $`o`, then run the
-   external-call rule,
-   $`\mathrm{ext}(s, v^*, \mathrm{ret}(o))`, with $`v^*` each value with
-   its type; check that the values it gives have the result types of
-   $`o`, bind the names of the results of $`o` to them (their counts must
-   agree), and run $`o'^*` with $`n` steps. A call to a declaration takes
-   one step, as an op that runs by its own rule does.
+   declaration’s interaction. An atomic call runs the dialect’s external
+   rule on typed arguments. An interactive call can request a function of
+   this module, run it in its own frame and receive its result before giving
+   the declaration’s final values. An exhausted body exhausts the caller.
+   Check the returned types against the results of $`o` and bind the names
+   of its results to those values. Continue with the remaining budget of
+   the interaction, bounded by $`n`.
 7. When $`o` is not a terminator and $`\mathrm{callee}(o)` is
    $`\mathsf{picked}`, run its rule
    $`\mathrm{pick}_o(\mathrm{callable}_M(t^*, \mathrm{ret}(o)), v^*)`, where
@@ -232,12 +233,13 @@ when the external-call rule ends with UB, so does the caller; when the
 rule that picks a callee ends with UB, so does the run.
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.enter) (pin := Koan.Func.runOps) (fingerprint := "405670742764346471")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.enter) (pin := Koan.Func.runOps) (fingerprint := "5147855758328904522")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
 fuel, the run enters $`f` with $`v^*`, and runs its entry block with
 $`\mathit{fuel}` steps, in a frame of its own, as a callee runs. A return gives the values returned, each with its
-type, and drops the steps left, which matter only to a caller; running
+type, and drops the steps left, which matter only to a caller. The installed
+interaction applies to declarations in this function and in its callees. Running
 out of fuel stays so, and a path that is stuck or ends with UB stays so.
 
 In the

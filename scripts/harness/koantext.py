@@ -193,6 +193,14 @@ class Reader:
             while self.at(","):
                 self.take(",")
                 self.take("word")
+        if (
+            self.at("word")
+            and self.peek().text == "target"
+            and self.i + 1 < len(self.toks)
+            and self.toks[self.i + 1].kind == "string"
+        ):
+            self.take("word")
+            self.take("string")
         if self.at("word") and self.peek().text == "layout":
             self.take("word")
             self.entry()

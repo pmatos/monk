@@ -87,10 +87,15 @@ def call(
 
 
 def call_symbol(
-    mut asm: Asm, target: String, args: List[Arg], variadic: Bool = False
+    mut asm: Asm,
+    target: String,
+    args: List[Arg],
+    variadic: Bool = False,
+    indirect: Optional[Mem] = None,
 ) raises -> UInt64:
-    """Emits a complete outgoing call to the assembly symbol `target`,
-    given its arguments in parameter order. `%rsp` must be 16-byte aligned.
+    """Emits a complete outgoing call to the assembly symbol `target`, or
+    through the code address in the frame slot `indirect` when it is given,
+    with its arguments in parameter order. `%rsp` must be 16-byte aligned.
 
     Arguments pass with the extensions selected by the signature, where
     `layout` puts them: the eightbytes on the stack are pushed from the
@@ -155,7 +160,11 @@ def call_symbol(
     asm.raw(regs^.finish())
     if variadic:
         asm.ins("movl", String("$", xmm_count, ", %eax"))
-    asm.ins("call", target)
+    if indirect:
+        asm.ins("movq", String(indirect.value(), ", %r11"))
+        asm.ins("call", "*%r11")
+    else:
+        asm.ins("call", target)
     if bytes > 0:
         asm.ins("addq", String("$", bytes, ", %rsp"))
     return UInt64(bytes)
@@ -222,7 +231,12 @@ def symbol(name: String) -> String:
     that monk's assembly is funk's, byte for byte."""
     if is_word(name) and not name.startswith("_"):
         return name
-    var out = String("__funk_sym_")
+    return hex_symbol("__funk_sym_", name)
+
+
+def hex_symbol(var prefix: String, name: String) -> String:
+    """An ELF symbol with a reserved prefix followed by hex UTF-8 bytes."""
+    var out = prefix^
     var digits = "0123456789abcdef"
     for b in name.as_bytes():
         out += String(digits[byte=Int(b >> 4)])

@@ -20,7 +20,7 @@ inductive IFrame where
   | items (top : Bool) (done : List SItem)
   /-- The item with this head, whose body is this dialect set and the items
   above. -/
-  | item (head : ItemHead) (dialects : List Name)
+  | item (head : ItemHead) (dialects : List Name) (target : Option String)
 
 variable {σ : Type} [Cursor σ]
 
@@ -103,7 +103,10 @@ def itemsLoop (s : σ) (fs : List IFrame) : Except ParseError (List SItem × σ)
         match _hw : uncons s₂ with
         | some (⟨.word _, _⟩, _) =>
           match _hd : readDialectsC s₂ with
-          | .ok (ds, s₃) => itemsLoop s₃ (.items false [] :: .item hd ds :: .items top done :: fs)
+          | .ok (ds, s₃) =>
+            let header := readTargetC w s₃
+            itemsLoop header.2 (.items false [] :: .item hd ds header.1 ::
+              .items top done :: fs)
           | .error e => .error e
         | _ =>
           match _hb : readBlocksC s₂ with
@@ -116,16 +119,17 @@ def itemsLoop (s : σ) (fs : List IFrame) : Except ParseError (List SItem × σ)
     | none =>
       match fs with
       | [] => .ok (done.reverse, s)
-      | .item hd ds :: .items top' done' :: fs =>
+      | .item hd ds target :: .items top' done' :: fs =>
         match _he : expectC .rbrace "} to close the item's body" s with
         | .ok ((), s₁) =>
-          itemsLoop s₁ (.items top' (hd.item (.items ds done.reverse) :: done') :: fs)
+          itemsLoop s₁ (.items top' (hd.item (.items ds done.reverse target) :: done') :: fs)
         | .error e => .error e
       | _ => .ok ([], s)
   | _ => .ok ([], s)
 termination_by (view s).length
 decreasing_by
-  · have := readDialectsC_le _hd
+  · have := readTargetC_le w s₃
+    have := readDialectsC_le _hd
     have := itemHeadC_lt _hh
     have := length_lt (nextItem_some _h).1
     omega
@@ -141,10 +145,10 @@ the spec's readers. -/
 def iFinish : List SItem → List Token → List IFrame →
     Except ParseError (List SItem × List Token)
   | is, ts, [] => .ok (is, ts)
-  | is, ts, .item hd ds :: .items top done :: fs => do
+  | is, ts, .item hd ds target :: .items top done :: fs => do
     let ((), r₁) ← U (expect .rbrace "} to close the item's body" ts)
     let (more, r₂) ← U (readItems top r₁)
-    iFinish ((hd.item (.items ds is) :: done).reverse ++ more) r₂ fs
+    iFinish ((hd.item (.items ds is target) :: done).reverse ++ more) r₂ fs
   | _, ts, _ => .ok ([], ts)
 
 /-- What `itemsLoop` computes from the frames `fs`, by the spec's

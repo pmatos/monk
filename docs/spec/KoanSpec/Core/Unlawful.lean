@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Semantics the obligations reject: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11877508913450628545")
+:::moduleDocs (fingerprint := "13605401403803997436")
 :::
 
 :::readable Koan.Core.Unlawful.add_typesValid Koan.Core.Unlawful.sdiv_typesValid (pin := Koan.TypesValid) (fingerprint := "11271099739074194714")
@@ -55,7 +55,7 @@ turns every poison operand into UB, which would undo the deferral that
 poison exists for.
 :::
 
-:::readable Koan.Core.Unlawful.sdivOld Koan.Core.Unlawful.oldSDiv Koan.Core.Unlawful.oldSDiv_not_monotone Koan.Core.Unlawful.oldSDiv_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.OpMonotone) (pin := Koan.Ev.IsRefinedBy) (pin := Koan.Core.Ty.IsRefinedBy) (fingerprint := "8091001341957157254")
+:::readable Koan.Core.Unlawful.sdivOld Koan.Core.Unlawful.oldSDiv Koan.Core.Unlawful.oldSDiv_not_monotone Koan.Core.Unlawful.oldSDiv_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.OpMonotone) (pin := Koan.Ev.IsRefinedBy) (pin := Koan.Core.Ty.IsRefinedBy) (fingerprint := "14987302733154478163")
 *Definition: the rejected rule for $`\mathsf{sdiv}`.* Under it, a poison
 dividend by $`-1` gives poison. For $`a, b \in \llbracket \mathsf{i}N \rrbracket`:
 

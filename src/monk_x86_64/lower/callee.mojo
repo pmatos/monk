@@ -5,9 +5,10 @@ the lowering context that holds a frame.
 
 from std.collections import Set
 
-from monk_ir.ir.attr import SYM, Attr
+from monk_ir.dialects.core.call import matches_types
+from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.ir.body import Def, Op
-from monk_ir.ir.module import Func, Module
+from monk_ir.ir.module import Func, FuncType, Module
 
 from monk_x86_64.width import MarkedInt
 
@@ -28,7 +29,22 @@ struct Callee(Copyable, Movable):
     var index: Optional[Int]
     var extensions: List[Optional[MarkedInt]]
     var variadic: Bool
+    var signature: FuncType
     var nocallback: Bool
+
+    def accepts(self, op: Op) -> Bool:
+        """Whether the `call_indirect` site `op` may pick this callee: its
+        written params and results are this callee's types."""
+        return matches_types(
+            op.attrs[0], "params", self.signature.params, 0
+        ) and matches_types(op.attrs[1], "results", self.signature.results, 0)
+
+    def marked(self) -> Bool:
+        """Whether a caller extends one of this callee's arguments."""
+        for ext in self.extensions:
+            if ext:
+                return True
+        return False
 
 
 def param_extensions(
@@ -49,16 +65,24 @@ def targets(m: Module, funcs: List[Func]) -> Dict[String, Callee]:
         ref f = funcs[i]
         if f.name not in out:
             out[f.name] = Callee(
-                i, param_extensions(f.params, f.param_attrs), False, False
+                i,
+                param_extensions(f.params, f.param_attrs),
+                False,
+                f.func_type(),
+                False,
             )
     for item in m.items:
         match item:
             case .extern_(e):
                 if e.name not in out:
+                    var params = List[Type]()
+                    for param in e.params:
+                        params.append(param.ty.copy())
                     out[e.name] = Callee(
                         None,
                         param_extensions(e.params, e.param_attrs),
                         e.variadic,
+                        FuncType(params^, e.results.copy()),
                         e.nocallback,
                     )
             case _:

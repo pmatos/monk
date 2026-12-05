@@ -269,7 +269,15 @@ holds today.
 
 Inline assembly is an op tagged with its target. It holds a template,
 constraints, operands, results, clobbers and an explicit effect set, observable
-or not. A module for another target rejects it (ADR-2026-11-09-1552).
+or not (ADR-2026-11-09-1552).
+
+A module containing inline assembly declares its target in the file. Both
+validators must reject a block when its enclosing module omits that declaration
+or declares a different target from the block. A device module nested in an
+x86-64 host can therefore declare its own target for its blocks. The human
+ruled this on 2026-12-03 in [#52](https://github.com/pmatos/monk/issues/52#issuecomment-7379257036).
+A caller-supplied target was rejected because it would make the verdict
+depend on how the validator was invoked.
 
 The effect set decides whether a block is an event (ADR-2026-11-09-1552):
 
@@ -295,6 +303,22 @@ Each answer must respect the effects. One choice of keyed answers applies
 throughout a run, so two evaluations of the same unobservable key agree.
 The human rejected a stand-in UB result because it would discard the
 block's permitted defined answers.
+
+On 2026-12-03 the human also ruled on #52 that memory refinement requires
+matching accesses whenever execution reaches assembly. At each such
+instruction the two executions must present corresponding typed operands,
+accessible live allocations and their read, write and escape permissions
+under a shared allocation renaming. The contents of the declared reads
+correspond, and one consistent choice of answers serves repeated keys for
+the whole run. Refinement holds at each matching world, and across all
+possible worlds under the run's own naming (`Core.asmNoWorld_matched`).
+Across all worlds under a partial renaming it is proved only when every
+target world has a matching source world; #157 tracks the general case.
+Code that cannot reach assembly keeps its unconditional memory-refinement
+guarantee. A fixed scripted response retains finite
+branching. The union over worlds can include allocations of arbitrarily many
+sizes. An unconditional assembly rule would allow the target to write
+through a pointer where the source supplied poison and could reach no memory.
 
 M1 brings the spec, the parser, printer and verifier on both sides, and
 `koan-ref`. Until M4, the naive backend rejects inline assembly with a diagnostic,
