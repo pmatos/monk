@@ -61,7 +61,10 @@ keeps a candidate that nothing else names from having to link. The other
 targets take the unextended call, which sets `%al` when a variadic
 declaration is among the site's targets. The stack bound counts each
 declaration target as a call into C, as a direct call to it counts: with
-the callback allowance unless it promises `nocallback` (#48).
+the callback allowance unless it promises `nocallback` (#48). A scripted
+test build sends a declaration's direct calls to the observer's stubs, so
+it reports `funcaddr` of a declaration instead of giving the C function's
+address, and no pointer it builds reaches a declaration target (#178).
 
 Rejected: taking a declaration's address with `leaq sym(%rip)`, which a PIE
 cannot link; and one unextended call for every target, which a C callee

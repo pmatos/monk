@@ -8,6 +8,7 @@ from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Module
 from monk_ir.verify.diagnostic import Diagnostic
 from monk_x86_64.files import write_file
+from monk_x86_64.lower import module as lower
 from monk_x86_64.program import compile
 from common import parse_ok
 from x86_64_common import compiled, shown
@@ -162,6 +163,33 @@ def test_the_address_of_a_declaration_no_c_symbol_spells_is_reported() raises:
         (
             'the backend cannot name the C symbol of external declaration @"a'
             ' b": it is not a word, or it starts with __funk'
+        ),
+    )
+
+
+def test_a_scripted_build_reports_the_address_of_a_declaration() raises:
+    var m = module(
+        "extern @abs(%x: i32) -> i32 {\n}\n\n"
+        "func @f() -> ptr {\n^e:\n  %p: ptr = funcaddr @abs @0\n"
+        "  ret %p @0\n}\n\n"
+        "locs {\n  @0 = unknown\n}\n"
+    )
+    _ = compiled(m)
+    var ds = List[Diagnostic]()
+    var lowered = False
+    try:
+        _ = lower.module(m, scripted=True)
+        lowered = True
+    except e:
+        ds = e^
+    assert_false(lowered, "a scripted build lowered funcaddr of @abs")
+    assert_equal(len(ds), 1, shown(ds))
+    assert_true(ds[0].func == String("f"), shown(ds))
+    assert_equal(
+        ds[0].message,
+        (
+            "a scripted build does not take the address of external"
+            " declaration @abs: its calls go to the observer's stubs"
         ),
     )
 

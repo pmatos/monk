@@ -17,6 +17,9 @@ defined function emits the relocation `.quad s+K`. Its addend wraps at
 `funcaddr @f` of an external declaration loads `f@GOTPCREL(%rip)` by its C
 symbol
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
+A scripted test build sends a declaration's direct calls to the
+observer's stubs, so it reports `funcaddr` of a declaration rather than
+give the C function's address (#178).
 Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
 result where it is defined unless the backend realises that memory, so
@@ -86,6 +89,15 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
             String(
                 "funcaddr names no definition or external declaration ",
                 print_symbol(name),
+            )
+        )
+    if op.name == "funcaddr" and not target.value().index and cx.scripted:
+        raise Unlowered.why(
+            String(
+                "a scripted build does not take the address of external",
+                " declaration ",
+                print_symbol(name),
+                ": its calls go to the observer's stubs",
             )
         )
     if op.name == "funcaddr" and not target.value().index:
