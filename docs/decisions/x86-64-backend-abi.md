@@ -178,8 +178,9 @@ probing and would delay the call's cleanup (ADR-2026-10-30-1232).
 A `byval` parameter or an `sret` result passes an aggregate whose layout
 the backend classifies by System V's rules (ADR-2026-11-09-1550). #53
 builds this in stages; `abi.aggregate`
-(`src/monk_x86_64/abi/aggregate.mojo`) holds the classification so far,
-with no caller until the calls that pass aggregates land.
+(`src/monk_x86_64/abi/aggregate.mojo`) holds the classification, and
+`abi.layout.place` and `abi.returned` where an aggregate passes and comes
+back, with no caller until the calls that pass aggregates land.
 
 Each eightbyte of the layout gets a class from the fields that overlap it,
 merged by the psABI's rules in their order: equal classes stay, NO_CLASS
@@ -199,6 +200,22 @@ back in `%st0`, as gcc returns `struct { long double x; }`. An eightbyte
 that no field overlaps is NO_CLASS and takes no register, and a layout of
 size 0 passes nothing. Tests pin each case to what gcc 16 gives the same C
 structure (`tests/mojo/test_x86_64_abi_aggregate.mojo`).
+
+A `byval` argument in registers takes, for each INTEGER eightbyte, the next
+free general-purpose register, for each SSE eightbyte the next free SSE
+register, and for SSEUP the high half of the SSE register before it, when
+all of its eightbytes fit. Otherwise, and when it passes in memory, it is
+copied onto the stack whole, in the eightbytes that cover its size, at the
+next offset that is a multiple of its alignment and of 8, and the registers
+left free go to later arguments, as for an `i128`. The stack area is
+aligned to the largest alignment of an aggregate on it, so one aligned to
+32 needs a call site aligned to 32, as gcc lays out `_Alignas(32)`. An
+`sret` result in registers comes back in `%rax` and `%rdx` for its
+INTEGER eightbytes and `%xmm0` and `%xmm1` for its SSE ones, in order; one
+in memory comes back through an address that the caller passes first, in
+`%rdi`, and the callee returns in `%rax`, as monk's result area does
+(ADR-2026-10-30-1232). Tests pin each case that C can write to gcc 16
+(`tests/mojo/test_x86_64_abi_place.mojo`).
 
 ## The unmarked `i1` result
 
