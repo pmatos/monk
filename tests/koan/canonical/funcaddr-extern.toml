@@ -1,0 +1,4 @@
+# Both definitions precede external declarations in the allocation table.
+tests = [
+  { func = "@addresses", expect = ["ptr(0, 0)", "ptr(2, 0)"] },
+]

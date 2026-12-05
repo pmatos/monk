@@ -16,14 +16,15 @@ harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
 `memory.mojo` adds an always-defined run of integer and pointer stack accesses (#47),
 `memops.mojo` one of `memcpy`, `memmove` and `memset` on a stack buffer,
 `exposure.mojo` one that turns a stack address into an integer and back,
-`convert.mojo` conversions between floats and integers, and `flags.mojo` a
-float op with fast-math flags.
+`convert.mojo` conversions between floats and integers, `flags.mojo` a
+float op with fast-math flags, and `func_table.mojo` one that calls
+functions through a stack table of their addresses.
 """
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
 from monk_ir.generate import convert, device, exposure, flags
-from monk_ir.generate import global_fields, memops
+from monk_ir.generate import func_table, global_fields, memops
 from monk_ir.generate.device import WorkItem
 from monk_ir.generate.draw import Widths
 from monk_ir.generate.floats import FLOAT_PREFIX, MAX_FLOAT_RESULTS, MAX_NAN_OPS
@@ -74,6 +75,8 @@ struct Run(Copyable, Equatable, Movable):
 
     var work_item: Optional[WorkItem]
     """The device coordinates of a nested kernel run."""
+    var world: String
+    """The script of the world that answers the run's events, or empty."""
 
     def __init__(
         out self,
@@ -83,6 +86,7 @@ struct Run(Copyable, Equatable, Movable):
         var expect: Optional[Expect],
         defined: Bool,
         var work_item: Optional[WorkItem] = None,
+        var world: String = "",
     ):
         self.func = func^
         self.args = args^
@@ -90,6 +94,7 @@ struct Run(Copyable, Equatable, Movable):
         self.expect = expect^
         self.defined = defined
         self.work_item = work_item^
+        self.world = world^
 
 
 @fieldwise_init
@@ -132,6 +137,8 @@ def sidecar_of(runs: List[Run]) -> String:
                     for v in vs:
                         shown.append(toml_string(v))
                     out += String(", expect = [", String(", ").join(shown), "]")
+        if r.world:
+            out += String(", world = ", toml_string(r.world))
         if r.work_item:
             out += String(", work_item = ", r.work_item.value().toml())
         if r.defined:
@@ -228,6 +235,7 @@ def program(mut rng: Rng) -> Program:
     device.add(rng, module, runs, loc)
     convert.add(rng, module, runs, loc)
     flags.add(rng, module, runs, loc)
+    func_table.add(rng, module, runs, loc)
     return Program(module^, runs^)
 
 

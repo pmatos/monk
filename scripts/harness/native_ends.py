@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 import ends
+from world_final import FinalRegions
 from world_region import WorldRegion
 
 # The x86-64 backend realises memories of 8-bit units and 64-bit
@@ -314,8 +315,11 @@ def refined(
     than failed. None when it refines. `types` are the result types; only
     pointer values and memory are compared here."""
     try:
-        r = _Native(source, allocations, escaped)
-        why = r.refined(want, got, types) or r.rest()
+        if isinstance(escaped, FinalRegions):
+            why = escaped.refined(source, want, allocations, got, types)
+        else:
+            r = _Native(source, allocations, escaped)
+            why = r.refined(want, got, types) or r.rest()
     except Unrelated as e:
         return f"{e}, so the test proves nothing", True
     except ValueError as e:

@@ -360,7 +360,7 @@ theorem Core.lawfulDialectText : LawfulDialectText CoreDialect where
   opName_isWord := Core.Op.name_isWord
   opAttrs_writable := Core.Op.attrs_writable
   tyAttr_isType := Core.Ty.attr_isType
-  sigAttrs_writable t as h := by
+  sigAttrs_writable _ _ t as h := by
     change Core.Ty.sigAttrsAllowed t as = true at h
     unfold Core.Ty.sigAttrsAllowed at h
     split at h

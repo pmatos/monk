@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The items a run gives each op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5487703215136030569")
+:::moduleDocs (fingerprint := "18089523073741376649")
 :::
 
 :::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "16296465486430365103")
@@ -72,7 +72,7 @@ field of this record, and the statements of those obligations and
 guarantees stay as they are.
 :::
 
-:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.Func.startId? Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "9523741701238696805")
+:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "9007634067537889163")
 *Definition: the items of a table.* In the memory $`n` of a module whose
 data layout is $`l`, a field of the type $`t` is placed at its offset,
 with its count, and with the step $`\mathrm{roundUp}(u, a)`, where one
@@ -91,7 +91,8 @@ of the memory $`m` of $`@s`, in the $`\mathrm{unitCount}` units that
 validation counts, the units of $`m`'s pointer width in memory $`n`. That
 pointer has the target's starting allocation as provenance. A global's
 id is its place among the globals in its memory. A function's id counts
-the globals in memory 0 and the preceding functions of $`T`. An address
+the globals in memory 0 and the definitions and declarations of $`T`
+before it. An address
 with no such target gives no units and fails validation.
 
 A function of $`T` starts as the allocation of kind `function` in memory
@@ -102,16 +103,20 @@ Q1).
 A run of a function of the symbol table $`T` gives each op the first
 layout of $`T` with each symbol, placed, under the canonical policy and
 resolver, and starts with the allocation of each global of $`T`, in $`T`'s
-order, then with that of each function of $`T`, in $`T`'s order: the
+order, then those of its definitions in order, followed by its external declarations in order: the
 items of its own table, not those of a table nested in it or around it
 (the human's ruling of 2026-11-20 on #49, Q3). It places each global of
 $`T` as an address in an initializer reads it: the first global of $`T`
 with a symbol, in its memory, at its place among the globals of $`T` in
-that memory. It places the first function of $`T` with a symbol $`f` in
-memory 0, after the globals of $`T` in memory 0, at its place among the
-functions of $`T`: the $`i`th function, counted from 0, of a table with
-$`g` globals in memory 0 has the id $`g + i`. A
-module's own items,
+that memory. It places the first definition or external declaration of
+$`T` with a symbol $`f` in memory 0, after the globals of $`T` in memory
+0, at its place among the callable symbols of $`T`, its definitions and
+then its declarations (`callableId?`): the $`i`th definition, counted from
+0, of a table with $`g` globals in memory 0 has the id $`g + i`, and with
+$`d` definitions the $`j`th declaration has the id $`g + d + j`. An
+address in a global's initializer reads the same ids; it names a global or
+a definition, as validation reads it (`Global.targetMem?`). A module's own
+items,
 $`\mathrm{items}(M)`, are those of its own table, in its data layout:
 the items that the runs the modes report give each op.
 :::
@@ -141,17 +146,13 @@ accepts in $`T` finds, in every run, a global of $`s` in the memory it
 was checked against.
 :::
 
-:::readable Koan.RunItems.ofTable_func Koan.RunItems.ofTable_func_ne (pin := Koan.SymbolTable.symbols) (fingerprint := "18286335098992459329")
+:::readable Koan.RunItems.ofTable_func Koan.RunItems.ofTable_functionAt Koan.RunItems.ofTable_func_ne (pin := Koan.SymbolTable.symbols) (fingerprint := "4067350357081281329")
 *Theorems: a run gives each function of the table an allocation of its
 own.* For every data layout $`l`, table $`T` and symbol $`f`, a run of a
 function of $`T` places $`f` exactly when
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[validation]
-finds a function of $`T` with that symbol, $`\mathrm{symtab}_T(f)`. So a
+finds a definition or external declaration of $`T` with that symbol. Looking up the resulting id returns that same symbol. So a
 $`\mathsf{funcaddr}` that validation accepts in $`T` finds its function's
 allocation in every run. And two different symbols are placed at two
 different allocations, so two functions' addresses are different pointers.
-:::
-
-:::readable Koan.Func.atId? Koan.RunItems.ofTable_functionAt (fingerprint := "9584701948368675749")
-Function allocations follow the globals of memory zero in source order. The reverse lookup checks the allocation index against that range and recovers the same name as a successful forward lookup, including in tables that also contain globals in other memories.
 :::

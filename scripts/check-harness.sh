@@ -44,12 +44,14 @@ monk=$tmp/monk
 
 scripts/build-spec.sh --lean
 scripts/build-monk.sh "$monk"
+scripts/build-monk.sh --example koan_world_build "$tmp/koan_world_build"
 scripts/build-monk.sh --example koan_texts "$tmp/koan_texts"
 "$tmp/koan_texts" "$tmp/generated"
 
 status=0
 harness=(python3 scripts/harness/main.py --monk "$monk"
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref"
+    --world-builder "$tmp/koan_world_build"
     --generated "$tmp/generated" tests/koan)
 if [[ -z "${GITHUB_STEP_SUMMARY:-}" ]]; then
     "${harness[@]}" || status=$?

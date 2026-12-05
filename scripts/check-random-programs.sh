@@ -8,7 +8,8 @@
 #   (nothing)      seeds 0 to 499, and those of
 #                  scripts/harness/regression_seeds.txt
 #   --fresh COUNT  COUNT programs from a new first seed, which it prints
-#   SEED...        replays exactly these seeds, each a program and a text
+#   SEED...        replays exactly these seeds, each a program, its world
+#                  module and a text
 set -euo pipefail
 
 usage() {
@@ -67,12 +68,14 @@ monk=$tmp/monk
 
 scripts/build-spec.sh --lean
 scripts/build-monk.sh "$monk"
+scripts/build-monk.sh --example koan_world_build "$tmp/koan_world_build"
 scripts/build-monk.sh --example koan_programs "$tmp/koan_programs"
 "$tmp/koan_programs" "$tmp" "$first" "$count" "${extra[@]}"
 
 status=0
 check=(python3 scripts/harness/programs.py --monk "$monk"
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref"
+    --world-builder "$tmp/koan_world_build"
     --programs "$tmp/programs" --texts "$tmp/texts")
 "${check[@]}" | tee "$tmp/out" || status=$?
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then

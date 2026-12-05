@@ -91,7 +91,7 @@ the regions that names a kind names it by a word and it accepts each block
 of the regions, at any depth.
 :::
 
-:::readable Koan.Text.decodeType_writable (pin := Koan.Text.decodeType) (pin := Koan.LawfulDialectText) (fingerprint := "10164009920424911703")
+:::readable Koan.Text.decodeType_writable (pin := Koan.Text.decodeType) (pin := Koan.LawfulDialectText) (fingerprint := "1326457347974072759")
 *Theorem: a type as read decodes back to itself.* Let $`d` be a dialect
 with a signature, validation rules and a text, whose text is
 {ref "The-koan-specification--Text-format--Grammar"}[lawful]. For every
@@ -130,7 +130,7 @@ everything that $`\mathrm{decode}` gives from $`a`:
 $$`\begin{aligned} & W(a) \implies \forall x.\ \mathrm{decode}(a) = \mathsf{ok}(x) \\ & \quad \implies P(x) \end{aligned}`
 :::
 
-:::readable Koan.Text.decodes_blocks_nil Koan.Text.decodes_blocks_cons Koan.Text.decodes_ops_nil Koan.Text.decodes_ops_cons Koan.Text.decodes_regions_nil Koan.Text.decodes_regions_cons (pin := Koan.Text.decodeBlocks) (pin := Koan.Text.decodeOps) (pin := Koan.Text.decodeRegions) (pin := Koan.LawfulDialectText) (pin := Koan.Text.SOp.Writable) (pin := Koan.DialectText) (fingerprint := "11693675472411397004")
+:::readable Koan.Text.decodes_blocks_nil Koan.Text.decodes_blocks_cons Koan.Text.decodes_ops_nil Koan.Text.decodes_ops_cons Koan.Text.decodes_regions_nil Koan.Text.decodes_regions_cons (pin := Koan.Text.decodeBlocks) (pin := Koan.Text.decodeOps) (pin := Koan.Text.decodeRegions) (pin := Koan.LawfulDialectText) (pin := Koan.Text.SOp.Writable) (pin := Koan.DialectText) (fingerprint := "4382671888959858732")
 *Theorems: the second pass, part by part.* Let $`d` be a dialect with a
 signature and a text, $`\mathit{sc}` a scope and $`g` a function's
 symbol. Each pass below decodes in $`\mathit{sc}`, for $`g`. The passes

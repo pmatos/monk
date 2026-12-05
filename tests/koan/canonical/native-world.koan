@@ -1,0 +1,65 @@
+extern @"a λ"(%a: i8 sext, %b: f32, %c: f64, %wide: i128) -> i8 sext, f64, i128 {
+}
+
+func @wide(%a: i8, %b: f32, %c: f64, %wide: i128) -> i8, f64, i128 {
+^entry:
+  %x: i8, %y: f64, %z: i128 = call @"a λ" %a, %b, %c, %wide @0
+  ret %x, %y, %z @0
+}
+
+extern @dispatch(%tag: i64, ...) -> i64 {
+}
+
+func @var(%x: i64, %y: f64, %z: i32) -> i64 {
+^entry:
+  %a: i64 = call @dispatch %x @0
+  %b: i64 = call @dispatch %a, %y @0
+  %c: i64 = call @dispatch %b, %z @0
+  ret %c @0
+}
+
+extern @malloc(%len: i32) -> ptr {
+}
+
+extern @free(%pointer: ptr) {
+}
+
+func @heap() -> ptr {
+^entry:
+  %n: i32 = const 4 @0
+  %p: ptr = call @malloc %n @0
+  call @free %p @0
+  ret %p @0
+}
+
+extern @acquire() -> ptr {
+}
+
+extern @close(%p: ptr) {
+}
+
+extern @other(%p: ptr) {
+}
+
+func @write() -> i32 {
+^entry:
+  %p: ptr = call @acquire @0
+  %x: i8 = const 7 @0
+  store nonatomic %x, %p @0
+  call @close %p @0
+  %k: i32 = const 19 @0
+  ret %k @0
+}
+
+extern @twice(%x: i64) -> i64 {
+}
+
+func @sum(%x: i64) -> i64 {
+^entry:
+  %r: i64 = call @twice %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
