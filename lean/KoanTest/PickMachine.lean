@@ -75,6 +75,12 @@ theorem pick_ok (op : Op) (ok : Name → Bool) (args : HVector toType (Koan.sig 
 theorem callee_ne_fixed (op : Op) (s : Name) : callee? (d := PickDialect) op ≠ some (.fixed s) := by
   cases op <;> simp [callee?]
 
+/-- An op whose callee is picked is not a terminator: no picking op makes a
+tail call. -/
+theorem picked_not_terminator (op : Op) (hc : callee? (d := PickDialect) op = some .picked) :
+    isTerminator (d := PickDialect) op = false := by
+  cases op <;> first | rfl | cases hc
+
 /-- No exit of a picking op jumps. -/
 theorem exit_ne_goto (op : Op) (args : HVector toType (Koan.sig (d := PickDialect) op)) (i : Nat) :
     ¬ DialectDenote.exit (d := PickDialect) (m := SetM) op args (.ok (.goto i)) := by
@@ -89,13 +95,16 @@ theorem exit_ret {op : Op} {args : HVector toType (Koan.sig (d := PickDialect) o
   | _ => cases h
 
 /-- Every function of the module runs within it: no op names a callee,
-`toy.pcall` picks only symbols the module can call, no exit jumps, and
-each `toy.ret` returns an `i8`, the result of its function. -/
+`toy.pcall` picks only symbols the module can call, no op makes a tail
+call, no exit jumps, and each `toy.ret` returns an `i8`, the result of its
+function. -/
 theorem pickModule_inModule (t : BitVec 8) :
     ∀ g ∈ (pickModule t).funcs, g.InModule (pickModule t) := by
   intro g hg
   refine ⟨fun _ _ o _ _ s hc => absurd hc (callee_ne_fixed o.op s),
     fun _ _ o _ _ _ args s h => pick_ok o.op _ args h,
+    fun _ _ o _ _ s hc => absurd hc (callee_ne_fixed o.op s),
+    fun _ _ o _ hT hc => absurd hT (by rw [picked_not_terminator o.op hc]; decide),
     fun _ _ o _ _ args i h => absurd h (exit_ne_goto o.op args i), ?_⟩
   intro b hb o ho _ args hx
   obtain ⟨w, hw⟩ := exit_ret hx

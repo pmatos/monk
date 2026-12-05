@@ -84,7 +84,9 @@ calls a declaration with the C ABI, directly or through its address
   the source's and the target's, holding the pair the run starts from and
   closed under the source's choices. Where the source has a step that
   matches the target's, the guard has one; where the target enters a
-  callee both modules run, the guard pairs the two entries. At a changed
+  callee both modules run, the guard pairs the two entries, and where the
+  target tail-calls one, the two entries in their callers' place, after
+  each leaves its caller's frame (#54). At a changed
   callee the selected inputs have an entry guard for the old body in the
   old module. Where the
   target calls a declaration, the guard has a source call where the two

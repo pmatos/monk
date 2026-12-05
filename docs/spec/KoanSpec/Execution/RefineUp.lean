@@ -120,7 +120,7 @@ calls: the returns and UB of the target. Divergence is the
 
 The proof is by strong induction on the target's budget, for every
 function at once, and follows the target's path by the
-{ref "The-koan-specification--Execution--The-ways-a-step-goes-on"}[eleven ways]
+{ref "The-koan-specification--Execution--The-ways-a-step-goes-on"}[fourteen ways]
 a step goes on:
 
 * The op's operands are found in the source's environment too,
@@ -136,6 +136,10 @@ a step goes on:
   the source can, so the source picks the same symbol, on arguments that
   the target's refine, or its rule is UB, which allows anything; a rule
   that is UB in the target is UB in the source too.
+* A tail call is allowed by the source's tail call to the same symbol,
+  whose callee has the same result types, by the previous theorem, with
+  the induction for a callee that is the same function; a picked callee
+  is as for a call.
 * A call to a declaration is UB in the target, and in the source too: a
   symbol that names no function of $`M'` names none of $`M`, and $`M`
   declares each symbol that $`M'` declares.

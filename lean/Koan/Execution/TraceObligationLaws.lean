@@ -131,8 +131,8 @@ theorem Func.TraceOpsMonotone.stepAt {f : Func d} {conds : TraceAgree d (TraceSt
     f.TraceOpsMonotone (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay)) conds :=
   fun b hb o ho => ⟨fun hc => OpTraceMonotone.stepAt lay ρ L ((h b hb o ho).1 hc),
     fun hT g hc => ExtTraceMonotone.stepAt lay ρ L ((h b hb o ho).2.1 hT g hc),
-    fun hT hc => ⟨OpTracePickMonotone.stepAt lay ρ L ((h b hb o ho).2.2 hT hc).1,
-      fun g => ExtTraceMonotone.stepAt lay ρ L (((h b hb o ho).2.2 hT hc).2 g)⟩⟩
+    fun hc => ⟨OpTracePickMonotone.stepAt lay ρ L ((h b hb o ho).2.2 hc).1,
+      fun hT g => ExtTraceMonotone.stepAt lay ρ L (((h b hb o ho).2.2 hc).2 hT g)⟩⟩
 
 end
 
@@ -275,8 +275,8 @@ theorem Func.TraceOpsMonotone.ofOpLift [DialectTrace d] {f : Func d}
     f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree :=
   fun b hb o ho => ⟨fun hc => OpTraceMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).1 hc),
     fun _ g _ => hlx g _ _,
-    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).2 hc),
-      fun g => hlx g _ _⟩⟩
+    fun hc => ⟨OpTracePickMonotone.ofLift lay ρ L (hl o.op) ((h b hb o ho).2 hc),
+      fun _ g => hlx g _ _⟩⟩
 
 /-- In a dialect's traced semantics where each op lifts its rule with
 memory, and so does the external-call rule, a function whose ops are

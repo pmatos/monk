@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8897825603718799155")
+:::moduleDocs (fingerprint := "17420682182480466469")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -41,7 +41,7 @@ each result it ends with from $`S`, with the memories $`S'`, is one that
 $`c(S)` may end with.
 :::
 
-:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns (fingerprint := "4560548095555733301")
+:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns Koan.MemReturnsTypes.inTail Koan.MemReturnsTypes.of_eq (fingerprint := "10748413171242745784")
 *Definition and theorems: a function returns values of its result types,
 with memory.* A run of ops $`x` _returns values of the types_ $`t^*` with
 memory when, from any memories, every return of $`x` returns values of the
@@ -53,9 +53,11 @@ the ops of a function $`f` with memory returns values of the result types
 of $`f`, for every dialect whose ops have a semantics in the state layer:
 the interpreter checks them before it returns, whatever the ops do to the
 memories.
+A tail call's callee returns what its run returns, and values of the
+types $`ts'` are values of the types $`ts` when the two are the same.
 :::
 
-:::readable Koan.Func.MemInModule (fingerprint := "7018455225161609770")
+:::readable Koan.Func.MemInModule (fingerprint := "2735451504717665249")
 *Definition: a function that runs within a module, with memory.* The ops
 of a function $`f` _run within the module $`M` with memory_ when, for every
 op $`o` of every block of $`f`:
@@ -66,6 +68,11 @@ op $`o` of every block of $`f`:
   that $`\mathrm{pick}_o` may give from any memories, on any operands, is
   one that the module can call on the operands but the first, for the
   results of $`o`;
+* if $`o` is a terminator that calls the symbol $`s`, a proper tail call,
+  the module can tail-call $`s` on the operand types of the op, for the
+  result types of $`f`; and if its callee is picked, so every symbol that
+  $`\mathrm{pick}_o` may give from any memories, on any operands, on the
+  operands but the first;
 * if $`o` is a terminator, whenever $`\mathrm{exit}_o` may end with
   $`\mathsf{goto}~i` from any memories, on any operands,
   $`i < \mathrm{nsucc}(o)`, and $`o` has no result types;

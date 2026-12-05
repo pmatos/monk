@@ -75,6 +75,7 @@ theorem runOps (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w 
         | apply pureExcept
         | apply check
         | apply Sound.frame
+        | apply Sound.tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply rules.denote

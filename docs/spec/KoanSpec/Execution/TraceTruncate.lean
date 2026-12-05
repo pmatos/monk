@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Truncating a traced run: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14238498241179200345")
+:::moduleDocs (fingerprint := "9622578375615925422")
 :::
 
-:::readable Koan.Func.traceOps_cut (fingerprint := "14238498241179200345")
+:::readable Koan.Func.traceOps_cut (fingerprint := "9622578375615925422")
 *Theorem: truncation.* When every path of every op,
 of every external call and of every rule that picks a callee shows exactly
 one step, and $`W > 0` exceeds the length of every chain of calls of the

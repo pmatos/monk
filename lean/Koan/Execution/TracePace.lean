@@ -27,7 +27,9 @@ call spends one step of fuel and starts the chain of its callee's entry
 block, one call longer; its callee returns, and the caller goes on. A call
 whose callee is picked (#48) shows the step of the rule that picks it and
 spends two steps of fuel, the rule's and the call's; the callee's chain
-then starts after a step, which is why `W` exceeds each chain by two.
+then starts after a step, which is why `W` exceeds each chain by two. A
+tail call (ADR-2026-11-09-1553) is a call whose callee's return is its
+caller's.
 -/
 
 namespace Koan
@@ -51,6 +53,7 @@ def TraceEnd.RetPaced (M : Module d) (W n : Nat) (os : List (Operation d)) :
 
 omit [DecidableEq d.Ty] [DecidableEq Mem] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] in
+omit [DialectSignature d] in
 /-- A return paced from the ops `os₁` with `m` steps, after the trace `t` of
 one step, is paced from ops that start no call with `m + 1` steps. -/
 theorem TraceEnd.RetPaced.after_step {W m : Nat} {os₁ os : List (Operation d)}
@@ -84,25 +87,48 @@ theorem Func.traceOps_retPaced (hone : OpsOneStep d A (TraceState Mem unit)) {W 
     | n + 1, o :: os, he =>
       cases (Func.tStepPath_iff hne).1 he with
       | exitUB => trivial
-      | ret _ _ hT _ hx =>
+      | ret _ _ _ _ hx _ hc =>
         have ht := (hone.1 _ _ _).2 _ hx
-        refine ⟨?_, ?_, 0, .stop (Module.callHead?_terminator os hT), ?_⟩ <;>
+        refine ⟨?_, ?_, 0, .stop (Module.callHead?_noCallee os hc), ?_⟩ <;>
           simp only [TraceEnd.trace] at ht <;> simp only [ht] <;> omega
-      | goto _ _ hT _ hx _ h =>
+      | goto _ _ _ _ hx _ h hc =>
         exact (ih n (Nat.lt_succ_self n) _ _ _ _ _ h (TraceEnd.NotStuck.of_after hne)).after_step
-          hW (Module.callHead?_terminator os hT) ((hone.1 _ _ _).2 _ hx)
+          hW (Module.callHead?_noCallee os hc) ((hone.1 _ _ _).2 _ hx)
+      | @tail _ _ _ _ n' t₀ _ _ _ _ _ _ _ _ _ ht hg _ hen hx =>
+        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inTail _ _ _).1 hx
+        rcases e₂ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
+        · trivial
+        rcases y with _ | (⟨vs, k⟩ | _)
+        · trivial
+        · have hle := ht.le
+          obtain ⟨hk₁, hp₁, c₁, hc₁, hb₁⟩ := ih n' (by omega) _ _ _ _ _ h₂
+            (TraceEnd.notStuck_ok _ _ _)
+          have hW₁ := hW _ _ hc₁
+          cases ht with
+          | fixed hc =>
+            have hcall := Module.CallChain.call (Module.callHead?_call os hc hg hen) hc₁
+            refine ⟨?_, ?_, c₁ + 1, hcall, ?_⟩ <;>
+              simp only [Step.ticks_append, Nat.mul_add, Step.ticks] <;> omega
+          | picked hc hs =>
+            have ht₀ := hone.2.2 _ _ _ _ _ hs
+            simp only [TraceEnd.trace] at ht₀
+            refine ⟨?_, ?_, 0, .stop (Module.callHead?_picked os hc), ?_⟩ <;>
+              simp only [Step.ticks_append, Nat.mul_add, ht₀] <;> omega
+        · trivial
+      | tailPickUB => trivial
+      | tailPickExh => trivial
       | denoteUB => trivial
       | denote _ _ _ hc hx _ h =>
         exact (ih n (Nat.lt_succ_self n) _ _ _ _ _ h (TraceEnd.NotStuck.of_after hne)).after_step
           hW (Module.callHead?_noCallee os hc) ((hone.1 _ _ _).1 _ hx)
       | extUB => trivial
-      | ext _ _ hT hc hg _ hx _ _ h =>
+      | ext _ _ _ hc hg _ hx _ _ h =>
         have hp := ih _ (Nat.lt_succ_of_le hc.le.1) _ _ _ _ _ h
           (TraceEnd.NotStuck.of_after (TraceEnd.NotStuck.of_after hne))
         cases hc with
         | fixed hc =>
           rw [TraceEnd.after_nil]
-          exact hp.after_step hW (Module.callHead?_noFunc os hT hc hg) (hone.2.1 _ _ _ _ _ hx)
+          exact hp.after_step hW (Module.callHead?_noFunc os hc hg) (hone.2.1 _ _ _ _ _ hx)
         | picked hc hs =>
           have hos := Module.callHead?_picked (M := M) os hc
           exact (hp.after_step hW hos (hone.2.1 _ _ _ _ _ hx)).after_step hW hos
@@ -111,7 +137,7 @@ theorem Func.traceOps_retPaced (hone : OpsOneStep d A (TraceState Mem unit)) {W 
       | callExh => trivial
       | pickUB => trivial
       | pickExh => trivial
-      | @callRet args sym _ _ n' t₀ _ g body genv vs k₁ tc s₁ e₂ _ _ hT hc hg hen hx _ _ h =>
+      | @callRet args sym _ _ n' t₀ _ g body genv vs k₁ tc s₁ e₂ _ _ _ hc hg hen hx _ _ h =>
         obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inFrame _ _ _).1 hx
         rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
         · cases he₁
@@ -131,7 +157,7 @@ theorem Func.traceOps_retPaced (hone : OpsOneStep d A (TraceState Mem unit)) {W 
           have hW₂ := hW _ _ hc₂
           cases hc with
           | fixed hc =>
-            have hcall := Module.CallChain.call (Module.callHead?_call os hT hc hg hen) hc₁
+            have hcall := Module.CallChain.call (Module.callHead?_call os hc hg hen) hc₁
             refine ⟨?_, ?_, c₁ + 1, hcall, ?_⟩ <;>
               simp only [Step.ticks_append, Nat.mul_add, Step.ticks] <;> omega
           | picked hc hs =>

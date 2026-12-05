@@ -31,7 +31,7 @@ inductive Next (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → List (St
       {s s₁ : TraceState Mem unit} {args : HVector toType (sig o.op)} {i : Nat} {t : List (Step A)}
       {b : Block d} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
+      isTerminator o.op = true → os = [] → callee? o.op = none →
       DialectDenote.exit (m := TraceM (Step A) (TraceState Mem unit)) o.op args s (.ok (.goto i, t, s₁)) →
       f.jump env o.succs i = .ok (b, env₁) →
       Next M ⟨f, env, o :: os, s⟩ ⟨f, env₁, b.body, s₁⟩ t 1
@@ -58,10 +58,10 @@ theorem Next.allowed {M : Module d} {c c₁ : TCfg d Mem unit} {t t' : List (Ste
     refine Koan.TAllowed.of_step (N₀ := 0) (k := 0) refines (fun m x done hx => ?_) rest
     rw [TraceEnd.addLeft_zero,Nat.zero_add]
     exact (head_iff respond done.notStuck.after).2 (.denote reg args nonterm callee op len hx)
-  | goto reg args term empty op jump =>
+  | goto reg args term empty callee op jump =>
     refine Koan.TAllowed.of_step (N₀ := 0) (k := 0) refines (fun m x done hx => ?_) rest
     rw [TraceEnd.addLeft_zero,Nat.zero_add]
-    exact (head_iff respond done.notStuck.after).2 (.goto reg args term empty op jump hx)
+    exact (head_iff respond done.notStuck.after).2 (.goto reg args term empty callee op jump hx)
   | @returned f env next o os s before after args n k sym ts vals selected budget left vs t reg operands nonterm sel ret types bind =>
     refine Koan.TAllowed.of_step (N₀ := n-k+budget) (k := min left budget) refines (fun m x done hx => ?_) rest
     have hr := dispatch_up respond M m budget sym ts vals.toDVals (returnTypes o.op) before _ ret (by trivial)

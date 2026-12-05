@@ -10,7 +10,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] {ε σ R : Type}
 one instruction. Fuel and the instruction's phase order all other steps. -/
 def Cur.order (c : Cur d ε σ) : Nat × Nat :=
   (c.rank, match c with
-    | .den _ _ _ _ _ t | .ex _ _ _ _ _ t | .pk _ _ _ _ _ _ t => treeSize t
+    | .den _ _ _ _ _ t | .ex _ _ _ _ _ t | .pk _ _ _ _ _ _ t | .tpk _ _ _ t => treeSize t
     | _ => 0)
 
 /-- Every suspended continuation is smaller than the state from which the

@@ -1,4 +1,4 @@
-import Koan.Execution.MemoryBlackBox
+import Koan.Execution.MemoryTailRefine
 import Koan.Execution.MemoryOpRefine
 
 /-!
@@ -31,6 +31,10 @@ memories:
   callee's return in its frame is allowed by the source's. A call of a black
   box is allowed by the black box's behaviours, which speak of the memories
   the call starts and ends with.
+* A tail call's callee in the target is allowed by the source's, as a
+  call's callee is, from the memories with the caller's frame left, which
+  keeps refinement; each return enters an empty frame in both, and ends
+  the caller's run (ADR-2026-11-09-1553).
 * When the source's callee returns at one budget, and the rest of the
   source's run is allowed at another, the source's run is allowed at their
   sum plus one, as in the set monad.
@@ -106,6 +110,34 @@ theorem MemCallsRefined.callee_allowed {M M' : Module d}
     obtain ⟨p, hen, hm⟩ := bb.allowed hr hS hen' he' hne hexh
     exact ⟨g, p, hg, hen, hm⟩
 
+/-- A return or UB of a tail call's callee in the target is allowed by the
+source's callee, from memories of which the target's refine the source's:
+as a call's callee, from the memories with the caller's frame left, with an
+empty frame entered on each return, which keeps refinement. -/
+theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
+    (hc : MemCallsRefined Mem unit M M') (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
+    {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
+    {S S' : Memories Mem unit} (hS : S ⊑ S') {p' : List (Operation d) × Env d}
+    (hen' : g₀.enter args'.toDVals = .ok p') {n : Nat}
+    (ih : g₀.MemOpsMonotone Mem unit → MemMonotoneOps Mem unit p'.1 → ∀ (env env' : Env d),
+      env.IsRefinedBy env' → ∀ (T T' : Memories Mem unit), T ⊑ T' →
+      ∀ e', (Func.memOps M' n g₀ env' p'.1 T').run e' →
+        MemAllowed (fun N => Func.memOps M N g₀ env p'.1 T) e')
+    {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
+    (he' : (Func.memTail M' n g₀ p'.2 p'.1 S').run e')
+    (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
+    ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
+      MemAllowed (fun N => Func.memTail M N g p.2 p.1 S) e' := by
+  rw [Func.memTail_eq_call] at he'
+  obtain ⟨e₀, he₀, hne₀, hexh₀, himp⟩ :=
+    MemAllowed.map_run (F := fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.enter))
+      (fun a a' (h : a ⊑ a') =>
+        show (a.1, a.2.enter) ⊑ (a'.1, a'.2.enter) from ⟨h.1, h.2.enter⟩) he' hne hexh
+  obtain ⟨g, p, hg, hen, hm⟩ := hc.callee_allowed hmono hg' hr hS.exit hen' ih he₀ hne₀ hexh₀
+  refine ⟨g, p, hg, hen, ?_⟩
+  simpa only [Func.memTail_eq_call] using himp _ hm
+
 /-- Every return and UB of the target's run of ops with memory is allowed
 by the source's at some budget, from environments and memories of which the
 target's refine the source's, when every call names the same function in
@@ -147,29 +179,56 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
           | .ok (.ok .fuelExhausted), hx, h => exact (Func.memStepPath_iff hx).2 (hcp N _ hx h)
           | .ok (.error st), hx, _ => exact absurd rfl (hx st)
       cases (Func.memStepPath_iff hne).1 he' with
-      | exitUB hreg hargs' hT hos hx =>
+      | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
-      | ret hreg hargs' hT hos hx hs =>
+        | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
+      | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
+        | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (_, S₁), he₀, ⟨rfl, hS₁⟩ =>
           exact .inr ⟨1, _, 0, (Func.memStepPath_iff (e := .ok (.ok (.ret ((args.toDVals, S₁), 0))))
-            (fun _ h => nomatch h)).2 (.ret hreg hargs hT hos he₀ hs),
+            (fun _ h => nomatch h)).2 (.ret hreg hargs hT hos he₀ hs hc),
             HVector.toDVals_isRefinedBy hr, hS₁⟩
-      | goto hreg hargs' hT hos hx hj he =>
+      | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
+        | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (_, S₁), he₀, ⟨rfl, hS₁⟩ =>
           obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
-          exact step (fun N x _ h => .goto hreg hargs hT hos he₀ hj₁ h)
+          exact step (fun N x _ h => .goto hreg hargs hT hos he₀ hj₁ h hc)
             (ihn _ _ _ _ _ _ hf (hf.jump hj) henv₁ hS₁ _ he)
+      | @tail _ _ _ _ n' _ _ _ _ _ hreg hargs' hT hos ht hg' hgr' hen' hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨cargs, S₁, ht₀, hcr, hS₁⟩ | ⟨hpc, r, hpu⟩ :=
+          ht.source hr hS hcalls.tailCallable hmo.2
+        case inr =>
+          exact MemAllowed.of_someUB
+            ⟨1, r, hub (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu)⟩ _
+        obtain ⟨g, p, hg, hen, hm⟩ :=
+          hcalls.tail_callee_allowed hmono hg' hcr hS₁ (p' := (_, _)) hen'
+            (fun hgm hbm env env' h T T' hT e' he' =>
+              ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ T T' hgm hbm h hT e' he') hx hne hexh
+        have hgr := (hcalls.results hg hg').symm.trans hgr'
+        exact MemAllowed.of_step (k := 0) (n - n') (fun N x hx _ h => by
+          rw [show n - n' + N + 1 = N + (n - n') + 1 by omega]
+          have hs := (Func.memStepPath_iff hx).2 (.tail hreg hargs hT hos (ht₀.at N) hg hgr hen h)
+          match x, hx, hs with
+          | .ok (.ok (.ret _)), _, hs => exact hs
+          | .ub _, _, hs => exact hs
+          | .ok (.ok .fuelExhausted), _, hs => exact hs
+          | .ok (.error st), hx, _ => exact absurd rfl (hx st)) hm
+      | tailPickUB hreg hargs' hT hos hpc hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨e₀, he₀, hle⟩ := hmo.2 hpc _ _ (hcalls.tailCallable _ _) args _ hr S S' hS _ hx
+        match e₀, he₀, hle with
+        | .ub r, he₀, _ =>
+          exact MemAllowed.of_someUB ⟨1, r, hub (.tailPickUB hreg hargs hT hos hpc he₀)⟩ _
+      | tailPickExh _ _ _ _ _ _ _ => exact absurd rfl hexh
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT S S' hS _ hx

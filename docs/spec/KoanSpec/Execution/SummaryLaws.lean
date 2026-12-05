@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Joins and the walk: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17326840570488226315")
+:::moduleDocs (fingerprint := "10366939500994612652")
 :::
 
 :::readable Koan.MemSet.Sub.refl Koan.Effects.le_refl Koan.Effects.le_trans Koan.Effects.empty_le Koan.Effects.le_all (fingerprint := "13072775289560013002")
@@ -46,19 +46,19 @@ each $`e_j \le \bigsqcup_i e_i`, and if every $`e_i \le c`, then
 $`\bigsqcup_i e_i \le c`.
 :::
 
-:::readable Koan.SymbolTable.mem_callees (fingerprint := "13278953439831622682")
+:::readable Koan.SymbolTable.mem_callees (fingerprint := "2208680436069433555")
 *Theorem: the callees of a function.* $`c` is a callee of $`f` in $`t`
 exactly when $`c` names a function of $`t` and some op of $`f`, at any
 depth, calls $`c`.
 :::
 
-:::readable Koan.SymbolTable.mem_reach (fingerprint := "10830068443380901127")
+:::readable Koan.SymbolTable.mem_reach (fingerprint := "6584759208898701034")
 *Theorem: the walk reaches its work.* Every symbol of $`S`, and every
 symbol of $`W` that names a function of $`t`, is in
 $`\mathrm{reach}_t(W, S)`.
 :::
 
-:::readable Koan.SymbolTable.reach_closed (fingerprint := "1486527240125510732")
+:::readable Koan.SymbolTable.reach_closed (fingerprint := "16852470929844348904")
 *Theorem: what the walk reaches is closed under calls.* If every callee
 of the function of each symbol of $`S` is in $`S` or $`W`, then every
 callee of the function of each symbol of $`\mathrm{reach}_t(W, S)` is in
@@ -66,7 +66,7 @@ it too. In particular, $`\mathrm{reach}_t([s], [])` holds every callee of
 each function it holds.
 :::
 
-:::readable Koan.SymbolTable.reach_sub (fingerprint := "11183696565585439105")
+:::readable Koan.SymbolTable.reach_sub (fingerprint := "9990670138913521110")
 *Theorem: the walk reaches nothing more.* If a set of symbols $`C` holds
 $`S` and $`W`, and every callee of the function of each symbol of $`C`,
 then $`C` holds $`\mathrm{reach}_t(W, S)`.

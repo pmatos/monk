@@ -228,7 +228,7 @@ theorem out_traceOpsMonotone (g : Func OutDialect)
   letI := DialectTrace.traceAt (d := OutDialect) lay Empty.elim RunItems.empty
   fun _ _ o _ => ⟨fun _ => out_monotone o.op,
     fun _ _ _ => ExtTraceMonotone.of_ub (fun _ _ _ => rfl) _ _ _,
-    fun _ h => by revert h; cases o.op <;> intro h <;> cases h⟩
+    fun h => by revert h; cases o.op <;> intro h <;> cases h⟩
 
 /-- Refined operands: `outMain` run on poison is refined by `outMain` run on
 the value `5`, at every outcome, divergence included. The source shows the

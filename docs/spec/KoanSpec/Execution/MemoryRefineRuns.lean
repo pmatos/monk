@@ -14,22 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Refined arguments and memories: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2936089885517756293")
-:::
-
-:::readable Koan.Func.memOps_allowedBelow (pin := Koan.MemAllowedBelow) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "11099947150487952014")
-*Theorem: every path of the target with memory that runs out of fuel or
-returns, allowed below a budget.* Let the target module $`M'` run each
-call with memory as the source $`M` does, with its calls bounded by
-$`\mathit{bound}`, and every op of $`M`'s functions,
-of $`f` and of $`o^*` that runs by its own rule be monotone with memory.
-Let $`E \sqsubseteq E'`, $`S \sqsubseteq S'`, and
-$`(\mathit{bound} + 1)(N + 1) \le n`. Then each path of
-$`\mathrm{ops}_{M'}(n, f, E', o^*) \mathbin{@} S'` that runs out of fuel or
-returns is allowed below the ratio $`\mathit{bound} + 1` by
-$`\mathrm{ops}_M(\cdot, f, E, o^*) \mathbin{@} S` at $`N`. The proof is by
-strong induction on $`n`, from every memories, as for runs in the set
-monad.
+:::moduleDocs (fingerprint := "12106935588159516671")
 :::
 
 :::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "4519760141000561866")

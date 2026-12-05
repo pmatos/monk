@@ -8,7 +8,7 @@ a distinct stand-in UB. A memory path that returns or reaches a genuine UB
 therefore avoids both rules. When ordinary ops lift their memory rules, the
 same choices give a path of
 the traced interpreter showing no acts. This applies to individual paths,
-including paths through calls and frames, regardless of what other paths
+including paths through calls, tail calls and frames, regardless of what other paths
 through the module show.
 -/
 
@@ -88,6 +88,18 @@ theorem frame [DecidableEq N] {x : ExceptT ε (MemoryMonad N w) α} {y : ExceptT
     · cases he
       exact ⟨_, h.ub { s with mem := s.mem.enter } r hr hx, rfl⟩
 
+theorem tail [DecidableEq N] {x : ExceptT ε (MemoryMonad N w) α} {y : ExceptT ε (TracedMonad A N w) α}
+    (h : ExceptPath x y) : ExceptPath (inTail x) (inTail y) := by
+  constructor
+  · rintro s a T (⟨⟨v, S⟩, hx, he⟩ | ⟨_, _, he⟩)
+    · cases he
+      exact ⟨_, h.ok { s with mem := s.mem.exit.enter } v S hx, rfl⟩
+    · cases he
+  · rintro s r hr (⟨_, _, he⟩ | ⟨_, hx, he⟩)
+    · cases he
+    · cases he
+      exact ⟨_, h.ub { s with mem := s.mem.exit.enter } r hr hx, rfl⟩
+
 theorem external {d : Dialect} [TyDenote d.Ty] (g : Name) (args : List (DVal d))
     (rs : List d.Ty) (y : TracedMonad A N w (List (DVal d))) :
     FollowsMem (DialectExtCall.extCall (m := MemoryMonad N w) g args rs) y := by
@@ -158,6 +170,7 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
         | apply pureExcept
         | apply check
         | apply frame
+        | apply tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply external

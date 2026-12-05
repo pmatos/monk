@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14461846253028777272")
+:::moduleDocs (fingerprint := "11558103671094466336")
 :::
 
-:::readable Koan.Func.traceRunsFrom Koan.Func.traceRunsFrom_truncates Koan.Func.traceRunsFrom_finitelyMany (fingerprint := "1839898195255563374")
+:::readable Koan.Func.traceRunsFrom Koan.Func.traceRunsFrom_truncates Koan.Func.traceRunsFrom_finitelyMany (fingerprint := "62536489879846726")
 *Definition: a function's traced runs from a traced state.* At $`\ell`,
 $`\rho` and $`L`, the traced runs of $`f` in $`M` from given traced states
 run $`f` on each argument vector from each traced state, each op that runs

@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The target's branch: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12839516254449576734")
+:::moduleDocs (fingerprint := "8214436858346365294")
 :::
 
 :::readable Koan.exists_seq_of_step (fingerprint := "17767689729752815650")
@@ -36,7 +36,7 @@ acts of the stream. One more move of a branch puts its marked trace at the
 end.
 :::
 
-:::readable Koan.Module.not_callChain_of_seq (fingerprint := "15662187006419996712")
+:::readable Koan.Module.not_callChain_of_seq (fingerprint := "7334023016371352600")
 *Theorem: an endless chain of calls.* A sequence of op lists, each starting
 with a call of a function whose entry block is the next, starts no chain of
 calls of any length: a chain ends at ops that do not start with such a

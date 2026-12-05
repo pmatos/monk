@@ -81,11 +81,11 @@ its operands, with the steps left, in any monad. -/
 theorem runOps_ret {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o : Operation d}
     {args : HVector toType (sig o.op)}
     (hreg : o.ownsCoreRegion = false) (hargs : env.operands (sig o.op) o.operands = .ok args)
-    (hT : isTerminator o.op = true) (he : DialectDenote.exit (m := m) o.op args = pure .ret)
-    (hsig : sig o.op = f.results) :
+    (hT : isTerminator o.op = true) (hc : callee? o.op = none)
+    (he : DialectDenote.exit (m := m) o.op args = pure .ret) (hsig : sig o.op = f.results) :
     Func.runOps (m := m) M (n + 1) f env [o] = pure (.ret (args.toDVals, n)) := by
   rw [Func.runOps]
-  simp [hreg, hargs, hT, he, hsig, liftExcept_ok]
+  simp [hreg, hargs, hT, hc, he, hsig, liftExcept_ok]
 
 end
 
