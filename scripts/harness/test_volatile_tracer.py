@@ -5,15 +5,21 @@ a scripted build's volatile moves. Sites 1 to 3 access the stack, so their
 addresses are known only at run time. Site 2 is an unaligned 16-byte load
 over three quadwords. Site 3 repeats its store. Site 4 is empty, as a dropped
 move leaves it, and shares its address with the end of site 3. A store to the
-same bytes between sites is not reported. This test fails, never skips, where
-the host cannot deliver debug register traps to the harness's own child.
+same bytes between sites is not reported. On x86-64 Linux, the host that the
+hooks require, this test fails, never skips, where the host cannot deliver
+debug register traps to the harness's own child or lacks gcc or binutils,
+which are repository prerequisites.
 """
 
+import platform
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import volatile_native
 
 HERE = Path(__file__).resolve().parent
 TRACER = HERE / "volatile_tracer.c"
@@ -51,20 +57,27 @@ RETRY = r"""
 #include <stdint.h>
 #include <sys/mman.h>
 #include <unistd.h>
-static char *page;
-static void writable(int sig) {
+static void writable(int sig, siginfo_t *info, void *context) {
     (void)sig;
-    mprotect(page, 4096, PROT_READ | PROT_WRITE);
+    (void)context;
+    uintptr_t page = (uintptr_t)info->si_addr & ~(uintptr_t)4095;
+    mprotect((void *)page, 4096, PROT_READ | PROT_WRITE);
 }
 int main(void) {
-    page = mmap(0, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    char *page = mmap(0, 8192, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (page == MAP_FAILED) return 1;
-    signal(SIGSEGV, writable);
+    struct sigaction action = {0};
+    action.sa_sigaction = writable;
+    action.sa_flags = SA_SIGINFO;
+    if (sigaction(SIGSEGV, &action, 0)) return 1;
     uint64_t value = 7;
+    __asm__ volatile("__monk_volatile_0_2_begin:\n__monk_volatile_0_2_end:\n"
+                     "\tmovq %0, (%%rdx)\n"
+                     : : "r"(value), "d"(page + 4096) : "memory");
     __asm__ volatile("__monk_volatile_0_1_begin:\n\tmovq %0, (%%rcx)\n"
                      "__monk_volatile_0_1_end:\n"
                      : : "r"(value), "c"(page) : "memory");
-    return *(uint64_t *)page == 7 ? 0 : 1;
+    return *(uint64_t *)page == 7 && *(uint64_t *)(page + 4096) == 7 ? 0 : 1;
 }
 """
 LABEL = re.compile(r"([0-9a-f]+) [tT] (__monk_volatile_\d+_\d+_\w+|probe_\w+)")
@@ -75,13 +88,23 @@ def run(argv):
     return subprocess.run(argv, capture_output=True, text=True, timeout=60, check=False)
 
 
+@unittest.skipUnless(
+    platform.system() == "Linux" and platform.machine() == "x86_64",
+    "debug register traps are an x86-64 Linux facility",
+)
 class Tracer(unittest.TestCase):
     def setUp(self):
+        missing = [t for t in ("gcc", "as", "ld", "nm") if not shutil.which(t)]
+        self.assertFalse(
+            missing,
+            f"the tracer test needs {', '.join(missing)}: gcc and binutils are "
+            "repository prerequisites (AGENTS.md)",
+        )
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         tracer = self.root / "volatile_tracer"
-        built = run(["cc", "-O2", "-Wall", "-Wextra", "-Werror", "-o", tracer, TRACER])
+        built = run([*volatile_native.BUILD, "-o", tracer, TRACER])
         self.assertEqual(built.returncode, 0, built.stderr)
         self.tracer = tracer
         source = self.root / "program.s"
@@ -140,10 +163,12 @@ class Tracer(unittest.TestCase):
 
     def test_a_move_that_faults_runs_again_in_the_same_visit(self):
         # The handler makes the page writable, so the faulting store retries.
+        # Site 2 is empty, and its labels sit on a store that faults: the
+        # retry reaches the labels again, in the same arrival.
         source = self.root / "retry.c"
         source.write_text(RETRY)
         exe = self.root / "retry"
-        built = run(["cc", "-O1", "-no-pie", "-o", exe, source])
+        built = run(["gcc", "-O1", "-no-pie", "-o", exe, source])
         self.assertEqual(built.returncode, 0, built.stderr)
         listed = run(["nm", "-n", exe])
         labels = {
@@ -153,14 +178,18 @@ class Tracer(unittest.TestCase):
         }
         begin = labels["__monk_volatile_0_1_begin"]
         end = labels["__monk_volatile_0_1_end"]
+        empty = labels["__monk_volatile_0_2_begin"]
         sites = self.root / "retry.sites"
-        sites.write_text(f"0 1 {begin:x} {end:x} 264\n")
+        sites.write_text(f"0 1 {begin:x} {end:x} 264\n0 2 {empty:x} {empty:x} 264\n")
         evidence = self.root / "retry.evidence"
         ran = run([self.tracer, evidence, sites, "--", exe])
         self.assertEqual(ran.returncode, 0, ran.stderr)
         lines = evidence.read_text().split("\n")
-        self.assertEqual(lines[1:], [f"move {end:x}", "end 0 1", ""])
-        self.assertTrue(lines[0].startswith("site 0 1 "))
+        self.assertTrue(lines[0].startswith("site 0 2 "), lines)
+        self.assertTrue(lines[2].startswith("site 0 1 "), lines)
+        self.assertEqual(lines[1::2], ["end 0 2", f"move {end:x}", ""], lines)
+        self.assertEqual(lines[4], "end 0 1", lines)
+        self.assertEqual(len(lines), 6, lines)
 
     def test_a_malformed_site_stops_the_tracer(self):
         sites = self.root / "sites"

@@ -67,8 +67,10 @@ catches a wrong world interaction.
 ## Volatile moves
 
 A volatile access is judged by the moves that the machine made, not only by
-the observer's call (#50). The human ruled that the witness uses x86-64
-hardware watchpoints through ptrace. `world_volatile.c` reports each access
+the observer's call (#50). The human ruled on 2026-12-04 that the witness
+uses x86-64 hardware watchpoints through ptrace
+([ruling](https://github.com/pmatos/monk/issues/50#issuecomment-7414236080)).
+Rejected: Valgrind Lackey, which its manual calls an example tool. `world_volatile.c` reports each access
 to the world as an ordinary event. For a store, the event carries the bytes
 that the move left in memory. When the build has volatile sites,
 `volatile_native.py` runs it under `volatile_tracer.c`, a small C helper

@@ -80,7 +80,7 @@ activation before the result registers are loaded. Each observer call is a
 call to C, so it counts toward the function's foreign stack, as a call to a
 declaration does, and leaves the function's stack need unbounded in the test
 executable. The [ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7379258253)
-sets the native observation direction, and the human's later ruling sets its
-means: x86-64 hardware watchpoints through ptrace, which
+sets the native observation direction, and the human's ruling of
+2026-12-04 sets its means: x86-64 hardware watchpoints through ptrace, which
 [testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)
 describes.

@@ -33,7 +33,8 @@ struct Site(Copyable, Movable):
     def bytes(self) -> Int:
         """The bytes that the site's moves access."""
         if self.ty.kind == FLOAT_KIND:
-            return 4 if self.ty.a == 8 else 8
+            # A sign bit, then the exponent and mantissa bits.
+            return (1 + Int(self.ty.a) + Int(self.ty.b) + 7) // 8
         if self.ty.kind == INT_KIND:
             return (Int(self.ty.a) + 7) // 8
         return 8

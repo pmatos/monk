@@ -14,6 +14,8 @@ import tools
 from volatile_witness import requests, sites, visits, witnessed
 
 HERE = Path(__file__).resolve().parent
+BUILD = ("gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror")
+"""How the tracer is built, the same in the harness and its tests."""
 
 
 @dataclass
@@ -41,17 +43,7 @@ class Watch:
         )
         watch.sites.write_text("".join(s.line() for s in found), encoding="ascii")
         built = tools.run(
-            [
-                "gcc",
-                "-std=gnu17",
-                "-O2",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-                "-o",
-                str(watch.tracer),
-                str(HERE / "volatile_tracer.c"),
-            ]
+            [*BUILD, "-o", str(watch.tracer), str(HERE / "volatile_tracer.c")]
         )
         if built.status != 0:
             raise ValueError(

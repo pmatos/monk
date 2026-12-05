@@ -157,16 +157,16 @@ static void read_sites(const char *path) {
     FILE *in = fopen(path, "r");
     if (!in) fail("cannot open the sites");
     unsigned access;
-    struct site *s = &sites[0];
-    while (fscanf(in, "%" SCNu64 " %" SCNu64 " %" SCNx64 " %" SCNx64 " %u", &s->function,
-                  &s->index, &s->begin, &s->end, &access) == 5) {
-        s->write = access >> 8;
-        s->bytes = access & 0xff;
+    struct site next;
+    while (fscanf(in, "%" SCNu64 " %" SCNu64 " %" SCNx64 " %" SCNx64 " %u", &next.function,
+                  &next.index, &next.begin, &next.end, &access) == 5) {
+        next.write = access >> 8;
+        next.bytes = access & 0xff;
         errno = 0;
-        if (s->write > 1 || s->bytes == 0 || s->bytes > 16 || s->end < s->begin)
+        if (next.write > 1 || next.bytes == 0 || next.bytes > 16 || next.end < next.begin)
             fail("a site is malformed");
-        if (++nsites == MAX_SITES) fail("too many sites");
-        s = &sites[nsites];
+        if (nsites == MAX_SITES) fail("too many sites");
+        sites[nsites++] = next;
     }
     errno = 0;
     if (!feof(in)) fail("a site is malformed");
@@ -215,6 +215,9 @@ int main(int argc, char **argv) {
         insert(sites[i].end);
     }
     int status, deliver = 0;
+    /* A signal that stops the step at a label runs its handler, which returns
+     * to the label, so the int3 there fires again for the same arrival. */
+    uint64_t replay = 0;
     for (;;) {
         if (ptrace(PTRACE_CONT, child, 0, deliver) < 0) fail("cannot continue");
         deliver = 0;
@@ -239,7 +242,8 @@ int main(int argc, char **argv) {
             continue;
         }
         uint64_t pc = p->address;
-        labels(pc, regs.rcx);
+        if (pc != replay) labels(pc, regs.rcx);
+        replay = 0;
         /* Run the original instruction once, then restore the breakpoint. */
         regs.rip = pc;
         if (ptrace(PTRACE_SETREGS, child, 0, &regs) < 0) fail("cannot set registers");
@@ -247,7 +251,12 @@ int main(int argc, char **argv) {
         if (ptrace(PTRACE_SINGLESTEP, child, 0, 0) < 0) fail("cannot step");
         if (waitpid(child, &status, 0) < 0) fail("cannot wait");
         if (!WIFSTOPPED(status)) stop_as(status);
-        if (WSTOPSIG(status) != SIGTRAP) deliver = WSTOPSIG(status);
+        if (WSTOPSIG(status) != SIGTRAP) {
+            deliver = WSTOPSIG(status);
+            struct user_regs_struct now;
+            if (ptrace(PTRACE_GETREGS, child, 0, &now) < 0) fail("cannot read registers");
+            if (now.rip == pc) replay = pc;
+        }
         dr6 = take_dr6();
         if (ours(dr6)) {
             if (ptrace(PTRACE_GETREGS, child, 0, &regs) < 0) fail("cannot read registers");
