@@ -18,15 +18,17 @@ once, for the module or the world. Without `--world`, `koan-ref run` prints
 what it printed before, byte for byte: M0's outputs, and every output of the
 corpus, the harness and `check-koan-ref-run.sh`, are unchanged.
 
-With `--world`, every mode walks the same bounded scripted tree
-(`Gpu.worldTree`). Each branch consumes an answer when it reaches an external
+With `--world`, every mode walks the same bounded scripted tree of the
+callback world (`Gpu.Callback.worldTree`), also when the script holds no
+`callback` line. Each branch consumes a response when it reaches an external
 declaration. Internal calls, ordinary operations and choices continue with the
-current memories and remaining answers. `KoanRef.worldTree_eq` proves that the
-call-frame machine computes precisely this tree. `Gpu.worldTree_admitted` proves
-that every reported return, undefined behaviour, stuck instruction or fuel limit
-has the same result and visible acts in the spec’s traced run at that fuel, and
-that every supplied answer matches its act. `KoanRef.worldTree_tracksUB` proves
-that every program fault goes through this tracked path.
+current memories and remaining responses. `KoanRef.CallbackCalls.entry_eq`
+proves that the call-frame machine computes precisely this tree.
+`KoanRef.CallbackCalls.entry_admitted` proves that every reported return,
+undefined behaviour, stuck instruction or fuel limit has the same result and
+visible acts in the spec’s traced run at that fuel.
+`KoanRef.Machine.Callback.entry_tracksUB` proves that every program fault goes
+through this tracked path.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the
@@ -113,10 +115,14 @@ from the source's after it.
 
 ## The scripted world
 
-WORLD is UTF-8 text, one line at a time:
+WORLD is UTF-8 text with one response or action per line.
 
-- `answer V...` starts the answer to the next event: its results, each
-  spelled as `koan-ref run` spells a value;
+- `answer V...` supplies the final values of the current event, each
+  spelled as `koan-ref run` spells a value, with pointers as described below.
+- `callback @name V...` asks the current external invocation to run that
+  function. Nested declarations consume subsequent responses from the same
+  file. After the callback returns, the world can request another callback
+  or supply the enclosing call’s final answer.
 - `store H O U...` writes the units `U...`, spelled as above but with
   `frag(M,H,O,I)` naming the escaped allocation by its handle `H`, or `none`,
   into the escaped allocation of handle `H`, from the offset `O`;
@@ -124,18 +130,20 @@ WORLD is UTF-8 text, one line at a time:
   the memory `M`, which escapes at once;
 - `free H` frees the escaped heap allocation of handle `H`.
 
-Each action belongs to the answer before it (`WorldAct`,
+Each action belongs to the preceding answer or callback request (`WorldAct`,
 `lean/Koan/Execution/TraceWorld.lean`). A blank line, or one whose first
-word starts with `#`, says nothing. An action before any answer, or a line
+word starts with `#`, says nothing. An action before any response, or a line
 that is none of these, is an error: `koan-ref: WORLD: line N: ...` on
 standard error and exit status 2.
 
-A script fits a path when it answers exactly the events that the path
-shows, in order (`TOutcome.Follows`, `TOutcome.follows_iff`,
-`lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
+A script fits a path when the path takes exactly its responses, in order:
+an answer or a callback request each time a declaration waits on the world.
+With answers only, this is following the script (`TOutcome.Follows`,
+`TOutcome.follows_iff`, `lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
 argument error, as a choice sequence that does not fit is: `koan-ref: @f:
 the world's script does not fit the run: ...` on standard error, nothing on
-standard output, and exit status 2. Every path explored by a mode must consume exactly its answers.
+standard output, and exit status 2. Every path explored by a mode must consume exactly its responses. A path that
+runs out of fuel or reaches UB with responses left is reported as this misfit.
 
 The call reads the answer at its exact result types. An integer or float uses
 its ordinary CLI spelling. At pointer type, `poison`, `ptr(none, O)` and
@@ -182,9 +190,26 @@ callback pointer identifies a granted allocation in its named memory.
 Function eligibility uses the module’s exported names and its already
 escaped function allocations. Requesting an eligible callback from a
 `nocallback` declaration records the attempted callback and faults before
-the body runs. The generic execution accepts the declaration and function
-metadata from the caller. #51 tracks connecting those fields to the normal
-`--world` entry point and the universal replacement theorem.
+the body runs. All four `koan-ref run --world` modes read these permissions from the
+current module. An exported function can be named directly. A private
+function must already have an escaped function address. A pointer
+argument with a grant must name its escaped handle, including one created
+by the actions on this request. #51 still tracks the theorem that replacing
+a callee's body preserves the runs that call back into it, at every budget.
+
+For example, the following script passes the callback a newly allocated
+byte containing `0x7f`. The new allocation takes the next free handle, 0
+here, because the declaration takes no pointer and nothing escaped before.
+The script then answers a declaration inside the callback's body with 9 and
+finishes the enclosing call with 37.
+
+```text
+callback @"read again" ptr(0, 0)
+alloc 0 1 0
+store 0 0 0x7f
+answer 9
+answer 37
+```
 
 `KoanRef.CallbackCalls.entry_admitted` connects the executable callback
 tree to the relational function observation at the same fuel. A returned

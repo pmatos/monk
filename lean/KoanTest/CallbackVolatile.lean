@@ -62,7 +62,7 @@ locs {
 
 #guard (replay faulting "callback @wide 4").out ==
   r##"{"kind":"ub","reason":"an access out of bounds","trace":[{"event":{"kind":"call","callee":"sort","args":[{"type":"ptr","value":"ptr(0, 0)"}],"seen":[[]]},"callbacks":[{"callee":"wide","args":[{"type":"i8","value":"4"}],"actions":[],"trace":[]}]}],"choices":0}"##
-#guard (replay faulting "callback @wide 4\nanswer 9").err.contains "the run shows 1 events, and the script answers 2"
+#guard (replay faulting "callback @wide 4\nanswer 9").err.contains "the run takes 1 response, and the script answers 2"
 #guard (replay program "callback @cmp 4\nanswer\nalloc 0 1 0\nanswer 7\nanswer\nanswer 9").err.contains
   "the volatile access rejects this reply or its actions"
 
