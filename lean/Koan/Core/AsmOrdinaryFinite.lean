@@ -111,7 +111,7 @@ theorem ordinary_opsFinite :
     cases args with
     | cons p xs =>
       erw [indirect_pick_lift lay ρ L ts rs ok p xs]
-      exact FinitelyMany.lift (indirectSet_finite L ok p)
+      exact FinitelyMany.lift (indirectSet_finite (L.placeFunctions ρ) ok p)
   cases hmem : op.touchesMemory with
   | true =>
     cases op <;> try cases hmem

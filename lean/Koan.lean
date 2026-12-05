@@ -157,6 +157,7 @@ import Koan.Execution.MemoryFiniteReplace
 import Koan.Execution.MemoryModes
 import Koan.Execution.NaNModes
 import Koan.Core.Lawful
+import Koan.Core.RuleMaps
 import Koan.Core.MemRules
 import Koan.Core.IndirectCallMemory
 import Koan.Execution.MemoryAllocLaws

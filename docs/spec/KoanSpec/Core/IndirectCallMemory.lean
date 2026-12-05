@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Indirect calls with memory" =>
 
-:::moduleDocs (fingerprint := "5243510534628812379")
+:::moduleDocs (fingerprint := "3826899210914949056")
 :::
 
-:::readable Koan.Core.indirect_pick_lift Koan.Core.picked_callable (fingerprint := "11042863872336533993")
+:::readable Koan.Core.indirect_pick_lift Koan.Core.picked_callable (fingerprint := "11084103978955674966")
 Resolving a pointer reads its module table and preserves the initial memory state. Every selected name passes the supplied test in that state.
 :::
 

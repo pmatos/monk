@@ -14,15 +14,16 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Function address obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4848921224184143806")
+:::moduleDocs (fingerprint := "9666819397759801515")
 :::
 
-:::readable Koan.Core.funcAddr_denote Koan.Core.funcAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.funcAddrResult) (fingerprint := "8280767783757724988")
+:::readable Koan.Core.funcAddr_denote Koan.Core.funcAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.funcAddrResult) (fingerprint := "9710921679291737232")
 *Theorems: $`\mathsf{funcaddr}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at every layout, naming and record $`L` of the items a run
 gives, the meaning of $`\mathsf{funcaddr}~f~N` is its result where $`L`
-places $`f`, a computation of the set monad run in the layer: it keeps the
+places $`f`, including preceding starts under any number that names the same memory,
+a computation of the set monad run in the layer: it keeps the
 memories. So what it runs has every property that each such computation
 has.
 :::

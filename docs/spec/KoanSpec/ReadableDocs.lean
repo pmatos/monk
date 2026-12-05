@@ -129,6 +129,7 @@ import KoanSpec.Core.BranchLaws
 import KoanSpec.Execution.Morphism
 import KoanSpec.Execution.ChoiceTree
 import KoanSpec.Execution.Modes
+import KoanSpec.Core.RuleMaps
 import KoanSpec.Core.MemRules
 import KoanSpec.Core.IndirectCallMemory
 import KoanSpec.Core.TreeRules

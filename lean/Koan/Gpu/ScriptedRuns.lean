@@ -138,7 +138,8 @@ def worldEndParts {A : Type} (mod : Module CoreGpu) (total : Nat) (remaining : L
       | .error (.misfit msg) => .misfit msg
       | .ok (.error e) => .done (.error e) tr
       | .ok (.ok .fuelExhausted) => .done (.ok .fuelExhausted) tr
-      | .ok (.ok (.ret (vs, mem))) => .done (.ok (.ret ⟨vs, mem, escaped⟩)) tr
+      | .ok (.ok (.ret (vs, mem))) =>
+        .done (.ok (.ret ⟨vs, mem, escaped, mod.runItems.globalRoots CoreGpu memName⟩)) tr
 
 /-- Observe the stateful interpreter at its final cursor. -/
 def worldEnd {A : Type} (mod : Module CoreGpu) (total : Nat)

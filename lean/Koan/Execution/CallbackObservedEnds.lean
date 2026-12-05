@@ -165,13 +165,13 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   (μ : Nat → N) (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2)))
 
 def snapshot (p : List (DVal d) × TraceState N (unitsOf lay)) : ObservedEnd (unitsOf lay) μ (List (DVal d)) :=
-  ⟨p.1,p.2.mem,p.2.escaped⟩
+  ⟨p.1,p.2.mem,p.2.escaped,items.globalRoots d ρ⟩
 
 /-- The actual public runs are the stateful guarded caller runs observed
 through the module's value, escaped allocations and allocation contents. -/
 theorem observed_eq_view (fuel : Nat) :
     observedRuns lay names ρ items surface access μ M f args fuel =
-      view (snapshot (d := d) lay μ) (fromEntry lay names ρ items surface access M f args.toDVals
+      view (snapshot (d := d) lay ρ items μ) (fromEntry lay names ρ items surface access M f args.toDVals
         (TraceState.init (RunItems.start d lay ρ items)) fuel) := by
   let s := TraceState.init (RunItems.start d lay ρ items)
   funext obs
@@ -220,14 +220,14 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   {G : Guarded d N (unitsOf lay)} {atCall : ReplacedAt d N (unitsOf lay)}
   {gate : PhasesAt d N (unitsOf lay)}
 
-omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [DialectValidation d] in
+omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectTrace d] [DialectValidation d] in
 theorem snapshot_refines (μ : Nat → N) (trans : ∀ {ty : d.Ty} {a b c : ⟦ty⟧},
     TyRefinement.IsRefinedBy a b → TyRefinement.IsRefinedBy b c → TyRefinement.IsRefinedBy a c)
-    (a b : List (DVal d) × TraceState N (unitsOf lay)) (h : a ⊑ b) : snapshot lay μ a ⊑ snapshot lay μ b := by
+    (a b : List (DVal d) × TraceState N (unitsOf lay)) (h : a ⊑ b) : snapshot lay ρ items μ a ⊑ snapshot lay ρ items μ b := by
   obtain ⟨vals,st⟩ := a
   obtain ⟨vals',st'⟩ := b
   obtain ⟨values,mem,escaped⟩ := h
-  change End.mk vals st.mem st.escaped ⊑ End.mk vals' st'.mem st'.escaped
+  change End.mk vals st.mem st.escaped (items.globalRoots d ρ) ⊑ End.mk vals' st'.mem st'.escaped (items.globalRoots d ρ)
   rw [escaped]
   exact End.isRefinedBy_of_mem (List.isRefinedBy_trans (DVal.isRefinedBy_trans trans)) _ values mem
 
@@ -248,7 +248,7 @@ theorem replaceBody_completed (M : Module d) (symbol : Name) (body : Region d) (
     ∃ before, traceObservable (observedRuns lay names ρ items surface access μ M f args) before ∧ before ⊑ out := by
   let s := TraceState.init (RunItems.start d lay ρ items)
   have project (m : Module d) : observedRuns lay names ρ items surface access μ m f args =
-      fun n => view (snapshot (d := d) lay μ) (fromEntry lay names ρ items surface access m f args.toDVals s n) :=
+      fun n => view (snapshot (d := d) lay ρ items μ) (fromEntry lay names ρ items surface access m f args.toDVals s n) :=
     funext (observed_eq_view lay names ρ items surface access μ m f args)
   rw [project] at path ⊢
   obtain ⟨target,reached,rfl⟩ := (observable_view _ _ _).1 path
@@ -258,6 +258,6 @@ theorem replaceBody_completed (M : Module d) (symbol : Name) (body : Region d) (
     (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) mono refl boxes ordinary
     (refl _) (TraceState.isRefinedBy_refl _) entry done reached
   exact ⟨outcomeView _ before,(observable_view _ _ _).2 ⟨before,source,rfl⟩,
-    outcomeView_refines _ (snapshot_refines lay μ trans) refines⟩
+    outcomeView_refines _ (snapshot_refines lay ρ items μ trans) refines⟩
 
 end Koan.CallbackWorld

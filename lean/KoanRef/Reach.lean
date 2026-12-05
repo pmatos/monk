@@ -6,7 +6,7 @@ The allocations that an observer reaches at the end of a return
 reports each of them, so that what it reports is what the spec's end of a
 return compares (`End.Reachable`). The roots are the escaped allocations, in
 the order they escaped, then the allocations that the returned pointers
-point into, in the order of the values; from each live allocation reached,
+point into in value order, then the exported globals in declaration order. From each live allocation reached, the walk visits
 the allocations that its units point into, in the order of its units. A
 dangling pointer, into a freed allocation, reaches nothing; an allocation
 that the memory never made is reached, and has no block.
@@ -130,9 +130,9 @@ def reachOf (μ : Nat → Mem) (S : Memories Mem unit) (np : Nat × Pointer) :
 
 /-- The roots of the end of a return: the escaped allocations, in the order
 they escaped, then the allocations that the returned pointers point into,
-unless dangling. -/
+unless dangling, then the exported globals of the table. -/
 def endRoots (s : End unit μ ar V) : List (Mem × AllocId) :=
-  s.escaped ++ (HasPtrs.ptrs s.vals).filterMap (reachOf μ s.mem)
+  s.escaped ++ ((HasPtrs.ptrs s.vals).filterMap (reachOf μ s.mem) ++ s.globals.map Prod.snd)
 
 /-- The allocations that the units of a live allocation point into, unless
 dangling, in the order of its units: none for a freed allocation or one
@@ -169,11 +169,12 @@ theorem mem_reachOf {S : Memories Mem unit} {np : Nat × Pointer} {xa : Mem × A
 
 theorem reachable_of_mem_roots {s : End unit μ ar V} {xa : Mem × AllocId} (h : xa ∈ endRoots s) :
     s.Reachable xa.1 xa.2 := by
-  rcases List.mem_append.1 h with h | h
-  · exact .escaped h
-  · obtain ⟨np, hnp, hr⟩ := List.mem_filterMap.1 h
-    obtain ⟨c, hc, hf, rfl⟩ := mem_reachOf.1 hr
-    exact .val hnp hc hf
+  simp only [endRoots, List.mem_append, List.mem_filterMap, List.mem_map] at h
+  rcases h with he | ⟨np, hp, hr⟩ | ⟨⟨name, _⟩, hg, rfl⟩
+  · exact .escaped he
+  · obtain ⟨c, hc, hf, rfl⟩ := mem_reachOf.1 hr
+    exact .val hp hc hf
+  · exact .global hg
 
 theorem reachable_succs {s : End unit μ ar V} {xa : Mem × AllocId} (h : s.Reachable xa.1 xa.2)
     {z : Mem × AllocId} (hz : z ∈ endSuccs s xa) : s.Reachable z.1 z.2 := by
@@ -199,11 +200,17 @@ theorem reach_iff {s : End unit μ ar V} {L : List (Mem × AllocId)} (h : endRea
       (fun _ hy => reachable_of_mem_roots hy) (fun _ hy => nomatch hy) _ hm
   · intro hr
     obtain ⟨hin, hcl⟩ := reachWalk_closed (endSuccs s) _ _ _ L h (fun _ hy => nomatch hy)
+    have root : ∀ xa ∈ endRoots s, xa ∈ L := fun xa hx => hin xa (.inr hx)
     induction hr with
-    | escaped he => exact hin _ (.inr (List.mem_append.2 (.inl he)))
+    | escaped he => exact root _ (by simp [endRoots, he])
+    | global hg =>
+      apply root
+      simp only [endRoots, List.mem_append, List.mem_map]
+      exact .inr (.inr ⟨_, hg, rfl⟩)
     | val hp hpa hf =>
-      exact hin _ (.inr (List.mem_append.2 (.inr (List.mem_filterMap.2
-        ⟨_, hp, mem_reachOf.2 ⟨_, hpa, hf, rfl⟩⟩))))
+      apply root
+      simp only [endRoots, List.mem_append, List.mem_filterMap]
+      exact .inr (.inl ⟨_, hp, mem_reachOf.2 ⟨_, hpa, hf, rfl⟩⟩)
     | unit _ hb hl hp hpa hf ih =>
       refine hcl _ ih _ ?_
       simp only [endSuccs, hb, hl, ite_true]

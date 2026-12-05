@@ -19,8 +19,8 @@ first shows a step, and so does a call to a declaration. A call to a
 function shows no step of its own: the ops of its callee show theirs.
 Erasing the steps maps the traced runs to the runs by the
 dialect's rules alone. An observer sees the acts of the trace and, at a
-return, the end of the return: the returned values, the memories and what
-escaped (`Koan.Execution.ObserveEnd`). The spec's traced runs compare no
+return, the end of the return: the values, memories, escaped allocations
+and the global roots named by the table (`Koan.Execution.ObserveEnd`). The spec's traced runs compare no
 addresses at the end of a return (`Func.observedRuns`).
 
 A dialect whose ops show no event has, in the traced layer, its semantics
@@ -93,10 +93,11 @@ act of its traces an act of the marked trace. -/
 variable [DecidableEq d.Ty] [DialectCall d]
 
 /-- How a path of a run ends, seen at the end of a return: a return of the
-values `v` is seen with the traced state `s` it ends in. -/
-def TraceState.endOf {V : Type} (μ : Nat → N) (ar : AddrRule) {w : N → Nat} (s : TraceState N w) :
+values `v` is seen with the traced state `s` it ends in and the named global roots of its table. -/
+def TraceState.endOf {V : Type} (μ : Nat → N) (ar : AddrRule) {w : N → Nat} (s : TraceState N w)
+    (globals : List (Name × N × AllocId)) :
     Except Stuck (Result V) → Except Stuck (Result (End w μ ar V))
-  | .ok (.ret v) => .ok (.ret ⟨v, s.mem, s.escaped⟩)
+  | .ok (.ret v) => .ok (.ret ⟨v, s.mem, s.escaped, globals⟩)
   | .ok .fuelExhausted => .ok .fuelExhausted
   | .error e => .error e
 
@@ -119,7 +120,7 @@ def Func.traceRuns (M : Module d) (f : Func d) :
   letI := DialectTrace.stepAt (d := d) lay ρ L
   fun args fuel e => ∃ e',
     (f.run M (m := TraceM (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay))) args fuel).run
-      (TraceState.init (RunItems.start d lay ρ L)) e' ∧ e = e'.map fun p => (p.2.2.endOf μ ar p.1, p.2.1)
+      (TraceState.init (RunItems.start d lay ρ L)) e' ∧ e = e'.map fun p => (p.2.2.endOf μ ar (L.globalRoots d ρ) p.1, p.2.1)
 
 /-- The spec's traced runs of the function `f`: its traced runs, where the
 end of each return compares no addresses (`AddrRule.ignore`). An address is
@@ -184,14 +185,14 @@ class LiftsMem (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignatur
     (MonadMorphism.traceMem N (unitsOf lay) (DialectTrace.Acts d)).MapsExtCall (d := d)
 
 /-- The runs with memory of the function `f`, each return seen at its end:
-the returned values and the memories it ends with, with nothing escaped.
+the returned values, the memories it ends with and the exported globals, with nothing escaped.
 They start from the memories that hold `L`'s starting allocations, as the
 runs with memory do. -/
 def Func.memEndRuns [DialectMemDenote d] (M : Module d) (f : Func d) :
     FuncRuns (HVector toType (f.params.map (·.2))) (End (unitsOf lay) μ ar (List (DVal d))) :=
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   fun args fuel => Functor.map (f := SetM)
-    (fun p => (TraceState.mk p.2 []).endOf μ ar p.1)
+    (fun p => (TraceState.mk p.2 []).endOf μ ar (L.globalRoots d ρ) p.1)
     ((f.run M (m := StateT (Memories N (unitsOf lay)) SetM) args fuel).run
       (RunItems.start d lay ρ L))
 

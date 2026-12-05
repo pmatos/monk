@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "2739794381142455635")
 :::
 
-:::readable Koan.Core.loadFloat_denote Koan.Core.loadFloatRule_poison Koan.Core.loadFloatRule_value Koan.Core.loadFloat_ownRuleHas (pin := Koan.Core.loadFloatRule) (pin := Koan.Core.loadAccess) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "12489150879035487578")
+:::readable Koan.Core.loadFloat_denote Koan.Core.loadFloatRule_poison Koan.Core.loadFloatRule_value Koan.Core.loadFloat_ownRuleHas (pin := Koan.Core.loadFloatRule) (pin := Koan.Core.loadAccess) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "12684722751454386531")
 *Theorems: the load of a float with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

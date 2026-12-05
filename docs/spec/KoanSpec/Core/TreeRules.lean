@@ -14,9 +14,9 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The core dialect in the tree of choices: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17129384242833423196")
+:::moduleDocs (fingerprint := "18139031883370380699")
 :::
 
-:::readable Koan.Core.memTreeDenote Koan.Core.ordinary_memMapsDenote Koan.Core.memTree_toSet_of_no_reachable_assembly (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "652066991218137393")
+:::readable Koan.Core.memTreeDenote Koan.Core.ordinary_memMapsDenote Koan.Core.memTree_toSet_of_no_reachable_assembly (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "3315225831421457570")
 The choice tree enumerates the ordinary memory rule for each core instruction. Taking its set of leaves gives exactly the ordinary interpreter. When no assembly is reachable from the selected entry, this is also the full interpreter at each fuel budget.
 :::
