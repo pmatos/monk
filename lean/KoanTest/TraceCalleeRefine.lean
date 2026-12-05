@@ -80,6 +80,12 @@ theorem retOps_iff {M : Module CallDialect} {f : Func CallDialect} (hres : f.res
         cases (step_pure _ _ _).1 hx
         rfl
       | goto _ _ _ _ hx => cases (step_pure _ _ _).1 hx
+      | tail _ _ _ _ ht =>
+        cases ht with
+        | fixed hc => cases hc
+        | picked hc _ => cases hc
+      | tailPickUB _ _ _ _ hpc => cases hpc
+      | tailPickExh _ _ _ _ hpc => cases hpc
       | denoteUB _ _ hT => cases hT
       | denote _ _ hT => cases hT
       | callUB _ _ hT => cases hT
@@ -92,7 +98,7 @@ theorem retOps_iff {M : Module CallDialect} {f : Func CallDialect} (hres : f.res
   · rintro (⟨rfl, rfl⟩ | ⟨m, rfl, rfl⟩)
     · exact Func.traceOps_zero.2 rfl
     · exact (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-        (.ret (args := .nil) rfl rfl rfl rfl ((step_pure _ _ _).2 rfl) (by rw [hres]; rfl))
+        (.ret (args := .nil) rfl rfl rfl rfl ((step_pure _ _ _).2 rfl) (by rw [hres]; rfl) rfl)
 
 /-- The old `@g` returns at the budget `2` from every traced state, after its
 two steps, with no value, in that traced state. -/

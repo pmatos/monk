@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12935069551250071311")
+:::moduleDocs (fingerprint := "18326861611557723692")
 :::
 
 :::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "195552342925287075")
@@ -47,7 +47,7 @@ stuck, calls and recursion included. These are the core's guarantees of
 progress, for the sum, and for a device module's kernels.
 :::
 
-:::readable Koan.Gpu.args_isRefinedBy (fingerprint := "14543955071731016328")
+:::readable Koan.Gpu.args_isRefinedBy (fingerprint := "336722535325014582")
 Refining the arguments refines the observed memory runs of a function whose reachable code is assembly-free, including kernels of nested tables.
 :::
 
@@ -83,7 +83,7 @@ The theorem asks that $`f`, $`g` and their replacements reach no
 inline assembly (`AssemblyFreeReplacement`).
 :::
 
-:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "5671334270138105021")
+:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "11033333703296330984")
 *Theorems: congruence for a callee that reaches no memory.* At every
 work-item, wherever a run names the sum's memories, let $`t` be a table of
 a valid module $`M` and $`g` a function of $`t` that reaches no memory in

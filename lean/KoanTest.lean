@@ -51,6 +51,8 @@ import KoanTest.OverCore
 import KoanTest.Toy
 import KoanTest.PickDialect
 import KoanTest.PickMachine
+import KoanTest.TailDialect
+import KoanTest.TailMachine
 import KoanTest.UseOnce
 import KoanTest.RegionKinds
 import KoanTest.RegionKindCases

@@ -1,0 +1,21 @@
+func @check() -> i1, i16, i32, i64 {
+^entry:
+  %p: ptr = alloca stack i128 @0
+  %v_i1: i1 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i1, %p @0
+  %r_i1: i1 = load nonatomic %p @0
+  %v_i16: i16 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i16, %p @0
+  %r_i16: i16 = load nonatomic %p @0
+  %v_i32: i32 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i32, %p @0
+  %r_i32: i32 = load nonatomic %p @0
+  %v_i64: i64 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i64, %p @0
+  %r_i64: i64 = load nonatomic %p @0
+  ret %r_i1, %r_i16, %r_i32, %r_i64 @0
+}
+
+locs {
+  @0 = unknown
+}

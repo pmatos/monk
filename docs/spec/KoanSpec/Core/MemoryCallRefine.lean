@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a core callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16994200968667885645")
+:::moduleDocs (fingerprint := "3396009174693382721")
 :::
 
 
@@ -40,7 +40,7 @@ The theorem asks that $`f`, $`g` and their replacements reach no
 inline assembly (`AssemblyFreeReplacement`).
 :::
 
-:::readable Koan.Core.replaceBody_isRefinedBy Koan.Core.caller_isRefinedBy (fingerprint := "3428116592216905453")
+:::readable Koan.Core.replaceBody_isRefinedBy Koan.Core.caller_isRefinedBy (fingerprint := "11476443404027313733")
 *Theorems: congruence in a core callee that touches no memory, with
 memory.* With $`M`, $`g`, $`s` and $`b` as above, let $`s` reach no memory
 both in $`M` and in $`M[s \leftarrow b]`. If the runs with

@@ -42,7 +42,7 @@ theorem ordinary_run_eq (M : Module CoreGpu) (f : Func CoreGpu)
   · exact fun _ _ _ => rfl
   · exact fun _ _ _ _ => rfl
   · exact fun _ _ _ => rfl
-  · exact fun _ => rfl
+  · exact ⟨fun _ => rfl, fun _ => rfl⟩
 
 /-- The same equality after initializing the module's globals and projecting
 the final values, for both finite and unbounded computations. -/

@@ -119,8 +119,8 @@ theorem traceOpsMonotone (g : Func CoreDialect) :
     g.TraceOpsMonotone (DialectTrace.Acts CoreDialect) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
   fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ _ _ ha _ _ hs hesc =>
     traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _,
-    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (Op.isVolatile_of_picked o.op hc))
-      (o.op.ordinaryPickMonotone hc lay ρ L), fun g _ _ ha _ _ hs hesc =>
+    fun hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (Op.isVolatile_of_picked o.op hc))
+      (o.op.ordinaryPickMonotone hc lay ρ L), fun _ g _ _ ha _ _ hs hesc =>
         traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _⟩⟩
 
 /-- The core world always has an answer and every successful reply can

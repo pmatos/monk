@@ -26,7 +26,7 @@ structure MonadMorphism.MapsReachable (M : Module d) (active : Func d → Prop) 
   pick : ∀ {f}, active f → ∀ {o : Operation d}, o ∈ f.allOps → ∀ good args,
     φ.map (DialectDenote.pick (m := m) o.op good args) = DialectDenote.pick (m := n) o.op good args
   callee : ∀ {f}, active f → ∀ {o : Operation d}, o ∈ f.allOps → ∀ {g name},
-    M.func? name = some g → isTerminator o.op = false →
+    M.func? name = some g →
     (callee? o.op = some (.fixed name) ∨ callee? o.op = some .picked) → active g
 
 omit [MonadFrame m] [MonadFrame n] in
@@ -71,26 +71,25 @@ theorem Func.runOps_map_reachable {M : Module d} {active : Func d → Prop}
             Func.runOps (m := n) M k f dest.2 dest.1.body :=
         ih k (by omega) f member _ _ (jump hj)
       have callRun (k' : Nat) (lt : k' < k + 1) {g name} (lookup : M.func? name = some g)
-          (nt : ¬isTerminator o.op = true)
           (call : callee? o.op = some (.fixed name) ∨ callee? o.op = some .picked)
           {args : List (DVal d)} {dest : List (Operation d) × Env d}
           (enter : g.enter args = .ok dest) :
           (φ.except Stuck).map (Func.runOps (m := m) M k' g dest.2 dest.1) =
             Func.runOps (m := n) M k' g dest.2 dest.1 :=
-        ih k' lt g (h.callee member here lookup (Bool.eq_false_iff.mpr nt) call) _ _ (nested enter)
+        ih k' lt g (h.callee member here lookup call) _ _ (nested enter)
       have hx' : ∀ (g : Name) (args : List (DVal d)) (rs : List d.Ty),
           φ.map (DialectExtCall.extCall (m := m) g args rs) =
             DialectExtCall.extCall (m := n) g args rs := hx
       simp only [Func.runOps]
       all_goals repeat' first
         | (rw [jumpRun (by assumption)])
-        | (erw [callRun _ (by omega) (by assumption) (by assumption)
+        | (erw [callRun _ (by omega) (by assumption)
               (by first | exact .inl (by assumption) | exact .inr (by assumption)) (by assumption)])
         | apply φ.afterCheck; intro _ _
         | (apply bind_congr; intro _)
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frame,
+            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frame, φ.except_inTail frame,
             h.denote member here, h.exit member here, h.pick member here, hx', afterTail]
 
 /-- Frame entry and a return preserve the same reachable-operation correspondence. -/

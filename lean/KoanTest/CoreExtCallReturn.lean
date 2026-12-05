@@ -50,7 +50,7 @@ private theorem resumes {name : Name} (p : ⟦P⟧)
   have run : Func.traceOps (Step A) (mod name) 1 (pick name) env [ret] s
       (.ok (.ok (.ret ([⟨P, p⟩], 0)), [.tick], s)) :=
     (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-      (.ret (o := ret) (args := .cons p .nil) rfl read rfl rfl hx rfl)
+      (.ret (o := ret) (args := .cons p .nil) rfl read rfl rfl hx rfl rfl)
   have framed : Func.traceCall (Step A) (mod name) 1 (pick name) env [ret] q4
       (.ok (.ok (.ret ([⟨P, p⟩], 0)), [.tick], q4)) := ⟨_, run, rfl⟩
   exact .ret (o := call) (args := args) rfl rfl rfl (.fixed rfl) rfl rfl framed rfl rfl

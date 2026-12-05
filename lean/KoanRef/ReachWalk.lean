@@ -24,7 +24,7 @@ def allOps (f : Func d) : List (Operation d) := f.allBlocks.flatMap (·.body)
 
 @[csimp] theorem allOps_eq_allOps : @Func.allOps = @allOps := rfl
 
-variable [DialectSignature d] [DialectCall d]
+variable [DialectCall d]
 
 /-- `SymbolTable.callees`, compiled after `allOps_eq_allOps`. -/
 def callees (t : SymbolTable d) (f : Func d) : List Name :=
@@ -51,7 +51,7 @@ theorem reach_eq (t : SymbolTable d) (work seen : List Name) : t.reach work seen
   fun_induction reach t work seen <;> rw [SymbolTable.reach] <;> (try simp_all) <;> split <;> simp_all
 
 @[csimp] theorem reach_eq_reach : @SymbolTable.reach = @reach := by
-  funext d _ _ t work seen
+  funext d _ t work seen
   exact reach_eq t work seen
 
 /-- `Func.hasOp`, compiled after `allOps_eq_allOps`. -/

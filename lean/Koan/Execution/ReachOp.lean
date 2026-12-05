@@ -6,7 +6,7 @@ table, so once the closure contains one, every function counts as reached. -/
 
 namespace Koan
 
-variable {d : Dialect} [DialectSignature d] [DialectCall d]
+variable {d : Dialect} [DialectCall d]
 
 def Func.hasOp (test : d.Op → Bool) (f : Func d) : Bool := f.allOps.any (fun o => test o.op)
 
@@ -21,7 +21,7 @@ def SymbolTable.reachesOp (test : d.Op → Bool) (t : SymbolTable d) (f : Func d
   f.hasOp test || (t.reach (t.callees f) []).any (fun n => (t.func? n).any (Func.hasOp test)) ||
     (t.reachesPick f && t.funcs.any (Func.hasOp test))
 
-omit [DialectSignature d] [DialectCall d] in
+omit [DialectCall d] in
 theorem SymbolTable.any_func?_eq_false {P : Func d → Bool} (t : SymbolTable d) (names : List Name) :
     names.any (fun n => (t.func? n).any P) = false ↔
       ∀ name ∈ names, ∀ g, t.func? name = some g → P g = false := by
@@ -85,22 +85,22 @@ theorem StaticReach.reachesPick {M : Module d} {entry f : Func d} (here : Static
 
 theorem StaticReach.callee {M : Module d} {entry f g : Func d}
     (here : StaticReach M entry f) {o : Operation d} (member : o ∈ f.allOps)
-    {name} (found : M.func? name = some g) (nonterm : isTerminator o.op = false)
+    {name} (found : M.func? name = some g)
     (call : callee? o.op = some (.fixed name) ∨ callee? o.op = some .picked) :
     StaticReach M entry g := by
   obtain fixed | picked := call
   · have exists_ : (M.table.func? name).isSome := Option.isSome_iff_exists.mpr ⟨g, found⟩
     have direct : name ∈ M.table.callees f :=
-      SymbolTable.mem_callees.mpr ⟨exists_, o, member, Operation.call?_of nonterm fixed⟩
+      SymbolTable.mem_callees.mpr ⟨exists_, o, member, Operation.call?_of fixed⟩
     rcases here with rfl | ⟨prev, visited, prevFound⟩ | ⟨picks, _⟩
     · exact Or.inr (Or.inl ⟨name, SymbolTable.mem_reach (.inr ⟨direct, exists_⟩), found⟩)
     · exact Or.inr (Or.inl ⟨name, SymbolTable.reach_closed (fun _ inNil => by cases inNil)
         prev visited f prevFound name direct, found⟩)
     · exact Or.inr (Or.inr ⟨picks, name, found⟩)
-  · have picks : o.picks = true := by simp [Operation.picks, nonterm, picked]
+  · have picks : o.picks = true := by simp [Operation.picks, picked]
     exact Or.inr (Or.inr ⟨here.reachesPick member picks, name, found⟩)
 
-variable [TyDenote d.Ty] [DecidableEq d.Ty] {m n : Type → Type} [Monad m] [LawfulMonad m] [Monad n] [LawfulMonad n]
+variable [DialectSignature d] [TyDenote d.Ty] [DecidableEq d.Ty] {m n : Type → Type} [Monad m] [LawfulMonad m] [Monad n] [LawfulMonad n]
     [MonadFrame m] [MonadFrame n] [DialectDenote d m] [DialectDenote d n]
     [DialectExtCall d m] [DialectExtCall d n]
 
@@ -125,7 +125,7 @@ theorem Func.run_map_of_no_reachable_op (φ : MonadMorphism m n) (M : Module d)
     ⟨fun {_} active {_} member => ordinary _ (StaticReach.quiet test quiet active member),
      fun {_} active {_} member => exit _ (StaticReach.quiet test quiet active member),
      fun {_} active {_} member => pick _ (StaticReach.quiet test quiet active member),
-     fun {_} active {_} member {_ _} found nonterm call => StaticReach.callee active member found nonterm call⟩
+     fun {_} active {_} member {_ _} found call => StaticReach.callee active member found call⟩
     external frames f (.inl rfl) args fuel
 
 end Koan

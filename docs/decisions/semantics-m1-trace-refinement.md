@@ -158,6 +158,16 @@ semantics-m1-trace.md.
   transitive (`Module.replaceBody_traceCallsRefined`). Rejected: ask the
   black box of the generic theorem directly, which leaves every caller to
   prove refined arguments from a traced state.
+- **Tail calls of a replaced callee.** A proper tail call (#54) of the
+  replaced callee is a black box too: the callee runs in its caller's place,
+  so its traced behaviour is its caller's from there on. Each black box asks
+  that the new callee have the old one's result types (`results` of
+  `BlackBox`, `MemBlackBox` and `TraceBlackBox`), so that a tail call of
+  either is stuck on the same callers. A call chain may end with a tail call
+  (`Module.callHead?`), and divergence follows it as a move of its own
+  (`TCfg.Move.tail`). Rejected: compare a tail call as a call and a return,
+  which leaves the caller's frame one step late and breaks the space
+  promise.
 - **Allowed at some budget, acts compared.** The old callee and the new one
   may take different numbers of steps, so a caller's two runs do not go in
   step. A path of the new module's run is allowed by one of the old module's
@@ -213,3 +223,7 @@ follows one source continuation through ordinary instructions and calls.
 At an external declaration it guards the first request and each callback
 return before the world acts again. Only callbacks that the world can
 actually enter need the changed function’s local contract.
+A tail call's guard gives the entry condition of the function it
+selects, at the states with the caller's frame left
+(`CallbackWorld.Conditions.tailSelect`), and its callee runs in the
+caller's place (ADR-2026-11-09-1553).

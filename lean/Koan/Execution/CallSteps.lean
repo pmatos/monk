@@ -107,6 +107,13 @@ theorem exhausted :
     ReturnsTypes ts (pure .fuelExhausted : ExceptT Stuck SetM (Result (List (DVal d) × Nat))) :=
   fun _ _ hk => nomatch (run_pure _ _).1 hk
 
+/-- A computation that returns values of the types `ts` returns values of
+types equal to them. -/
+theorem of_eq {ts' : List d.Ty}
+    {x : ExceptT Stuck SetM (Result (List (DVal d) × Nat))} (h : ts = ts')
+    (hx : ReturnsTypes ts x) : ReturnsTypes ts' x :=
+  h ▸ hx
+
 /-- A return of values of the types `ts`. -/
 theorem ret {vs : List (DVal d)} {k : Nat} (h : vs.map (·.1) = ts) :
     ReturnsTypes ts (pure (.ret (vs, k)) : ExceptT Stuck SetM (Result (List (DVal d) × Nat))) :=
@@ -128,14 +135,15 @@ theorem Func.runOps_returns (M : Module d) (n : Nat) :
     | 0, _ => simp only [Func.runOps]; exact ReturnsTypes.exhausted
     | _ + 1, [] => simp only [Func.runOps]; exact ReturnsTypes.of_stuck
     | k + 1, o :: os =>
-      simp only [Func.runOps]
+      simp only [Func.runOps, inTail_setM]
       all_goals repeat' (first
         | (apply ReturnsTypes.bind; intro _ _)
         | split
         | exact ReturnsTypes.of_stuck
         | exact ReturnsTypes.exhausted
         | exact ReturnsTypes.ret (by rw [HVector.toDVals_types]; assumption)
-        | exact ih _ (by omega) _ _ _)
+        | exact ih _ (by omega) _ _ _
+        | exact ReturnsTypes.of_eq (by assumption) (ih _ (by omega) _ _ _))
 
 omit [DialectSignature d] [DialectCall d] [DialectDenote d SetM] in
 /-- A run of `f` starts at its entry block, with its parameters bound to

@@ -172,13 +172,12 @@ def after(mut cx: Cx, op: Op) raises Unlowered:
                 )
             )
     if op.name == "load" or op.name == "store":
-        if len(op.attrs) > 1 and op.attrs[1].is_word("volatile"):
-            raise Unlowered.why(
-                "provenance does not track a volatile access yet (#50)"
-            )
+        # A volatile load's companion comes from the world, through the
+        # volatile observer. A volatile store moves real bytes like any other.
+        var is_volatile = len(op.attrs) > 1 and op.attrs[1].is_word("volatile")
         if op.name == "load":
             ref v = op.results[0].name
-            if v in cx.frame.tags:
+            if v in cx.frame.tags and not is_volatile:
                 ref p = op.operands[0]
                 read_tag(cx, p, Reg.Rdi)
                 cx.load(Reg.Rsi, p)

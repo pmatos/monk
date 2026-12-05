@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu that see the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4532178646120850931")
+:::moduleDocs (fingerprint := "6223608519009348370")
 :::
 
 :::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "5043361722547104991")
@@ -32,7 +32,7 @@ tree as they walk the tree that sees a return as its values.
 The scripted world uses the bounded tree in the section on running a script on the core and GPU.
 :::
 
-:::readable Koan.Gpu.quiet_memEndRuns Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "13652557140024199671")
+:::readable Koan.Gpu.quiet_memEndRuns Koan.Gpu.exhaustiveEnd_memOutcomes Koan.Gpu.exhaustiveNaNEnd_memOutcomes Koan.Gpu.scriptedEnd_memOutcomes Koan.Gpu.sampledEnd_memOutcomes (pin := Koan.Run.outcomes) (pin := Koan.ChoiceTree.Leaf.pathEnd) (pin := Koan.Func.memEndRuns) (fingerprint := "18369254453626959539")
 *Theorems: the modes give the outcomes of the run with memory, seen at
 their ends.* At every work-item, within its choice budget, exhaustive mode
 on a function of the sum from which no assembly is reachable lists exactly the outcomes of its run with memory
@@ -47,7 +47,7 @@ see the same ends at every fuel, so the modes, which walk the ordinary
 rules, cover the full run with memory.
 :::
 
-:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "10798182139276214895")
+:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "6494744562747724050")
 *Theorem.* For an entry from which no assembly is reachable, each return
 and each UB other than the two world-free stand-ins that a mode reports
 also occurs in the spec's traced runs, with an empty trace. The memory

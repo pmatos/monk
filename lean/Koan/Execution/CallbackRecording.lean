@@ -66,6 +66,12 @@ theorem frame {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x
   obtain ⟨z,hz,ok⟩ := hx rev history _ _ h
   rcases out with _ | ⟨(_|_),_,_⟩ <;> exact ⟨z,hz,ok⟩
 
+theorem tail {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x) : Tracks n p (inTail x) := by
+  intro rev history s e path
+  obtain ⟨out,h,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
+  obtain ⟨z,hz,ok⟩ := hx rev history _ _ h
+  rcases out with _ | ⟨(_|_),_,_⟩ <;> exact ⟨z,hz,ok⟩
+
 end Tracks
 
 def returnedAt (n : Nat) : Result α → Nat → Prop
@@ -210,6 +216,7 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         | apply Tracks.bindSame (rules.denote _ _ _ (by simpa using ‹¬isTerminator o.op = true›) (by assumption)); intro _
         | apply Tracks.bindResult; rotate_left; intro _; rotate_left; intro _; exact Tracks.pure _ trivial; rotate_left
         | apply Tracks.frame
+        | apply Tracks.tail
         | exact ext _ (by omega) _ _ _ (.invoke _)
         | exact ih _ (by omega) _ _ _ _
         | split

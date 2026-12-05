@@ -19,7 +19,9 @@ op that runs by its own rule, or a call of an external declaration, which
 runs by the external-call rule and shows a step too. The chain depends only
 on the module, not on
 values: an op's callee is its symbol's function, and the callee starts at
-its entry block. An op whose rule picks its callee when it runs (#48) ends
+its entry block. A tail call (ADR-2026-11-09-1553) of a callee that its op
+names is a call of the chain too: it shows no step, and its callee starts
+at its entry block in its place. An op whose rule picks its callee when it runs (#48) ends
 the chain: its rule shows a step before the call. So each list of ops
 starts a chain of a fixed length, or an endless one.
 
@@ -40,13 +42,12 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-! # Chains of calls -/
 
 /-- The ops of the entry block of the function that the first of the ops
-`os` calls, when it is an op that names a function of the module `M` that
-has an entry block as its callee. -/
+`os` calls, in its place or not, when it is an op that names a function of
+the module `M` that has an entry block as its callee. -/
 def Module.callHead? (M : Module d) : List (Operation d) → Option (List (Operation d))
   | [] => none
   | o :: _ =>
-    if isTerminator o.op then none
-    else match callee? o.op with
+    match callee? o.op with
       | some (.fixed s) => match M.func? s with
         | none => none
         | some g => g.blocks.head?.map (·.body)
@@ -63,6 +64,7 @@ inductive Module.CallChain (M : Module d) : List (Operation d) → Nat → Prop
 variable {M : Module d}
 
 omit [TyDenote d.Ty] [DecidableEq d.Ty] in
+omit [DialectSignature d] in
 /-- A list of ops starts at most one chain. -/
 theorem Module.CallChain.unique {os : List (Operation d)} {c c' : Nat} (h : M.CallChain os c)
     (h' : M.CallChain os c') : c = c' := by
@@ -80,18 +82,14 @@ theorem Module.CallChain.unique {os : List (Operation d)} {c c' : Nat} (h : M.Ca
       rw [ih h']
 
 omit [TyDenote d.Ty] [DecidableEq d.Ty] in
-/-- A terminator starts no call. -/
-theorem Module.callHead?_terminator {o : Operation d} (os : List (Operation d))
-    (hT : isTerminator o.op = true) : M.callHead? (o :: os) = none := by
-  simp [Module.callHead?, hT]
-
-omit [TyDenote d.Ty] [DecidableEq d.Ty] in
+omit [DialectSignature d] in
 /-- An op with no callee starts no call. -/
 theorem Module.callHead?_noCallee {o : Operation d} (os : List (Operation d))
     (hc : callee? o.op = none) : M.callHead? (o :: os) = none := by
   simp [Module.callHead?, hc]
 
 omit [TyDenote d.Ty] [DecidableEq d.Ty] in
+omit [DialectSignature d] in
 /-- An op whose callee is picked starts no call: its rule shows a step
 first. -/
 theorem Module.callHead?_picked {o : Operation d} (os : List (Operation d))
@@ -100,26 +98,28 @@ theorem Module.callHead?_picked {o : Operation d} (os : List (Operation d))
 
 omit [TyDenote d.Ty] in
 omit [DecidableEq d.Ty] in
+omit [DialectSignature d] in
 /-- A call of a symbol that names no function of the module, as a call of
 an external declaration, starts no call. -/
 theorem Module.callHead?_noFunc {o : Operation d} (os : List (Operation d)) {sym : Name}
-    (hT : isTerminator o.op = false) (hc : callee? o.op = some (.fixed sym))
-    (hg : M.func? sym = none) :
+    (hc : callee? o.op = some (.fixed sym)) (hg : M.func? sym = none) :
     M.callHead? (o :: os) = none := by
-  simp [Module.callHead?, hT, hc, hg]
+  simp [Module.callHead?, hc, hg]
 
-/-- A call of a function of the module that enters it starts a call of the
-ops of its entry block. -/
+omit [DialectSignature d] in
+/-- A call of a function of the module that enters it, in its place or not,
+starts a call of the ops of its entry block. -/
 theorem Module.callHead?_call {o : Operation d} (os : List (Operation d)) {sym : Name} {g : Func d}
     {dvs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
-    (hT : isTerminator o.op = false) (hc : callee? o.op = some (.fixed sym))
+    (hc : callee? o.op = some (.fixed sym))
     (hg : M.func? sym = some g) (hen : g.enter dvs = .ok (body, genv)) :
     M.callHead? (o :: os) = some body := by
   obtain ⟨e, he, -, -, hp⟩ := Func.enter_eq_ok hen
   cases hp
-  simp [Module.callHead?, hT, hc, hg, he]
+  simp [Module.callHead?, hc, hg, he]
 
 omit [TyDenote d.Ty] [DecidableEq d.Ty] in
+omit [DialectSignature d] in
 /-- The chains of a module have a bound: some `W` exceeds the length of every
 chain by at least two, one for the op that ends the chain and one for a
 picked call that may start it (#48). -/
@@ -144,8 +144,6 @@ theorem Module.exists_callBound (M : Module d) :
     match os, hs with
     | o :: _, hs =>
       simp only [Module.callHead?] at hs
-      split at hs
-      · cases hs
       split at hs
       · split at hs
         · cases hs
@@ -176,14 +174,14 @@ theorem Func.traceOps_silent (n : Nat) :
     | 0, _, he => exact ⟨s, Func.traceOps_zero.1 he⟩
     | _ + 1, [], _ => exact absurd (Module.CallChain.stop rfl) (hno 0)
     | n + 1, o :: os, he =>
-      have callee : ∀ {sym g genv body e₁}, isTerminator o.op = false →
+      have callee : ∀ {sym g genv body e₁},
           callee? o.op = some (.fixed sym) →
           M.func? sym = some g → ∀ {args : HVector toType (sig o.op)},
           g.enter args.toDVals = .ok (body, genv) → Func.traceCall B M n g genv body s e₁ →
           TraceEnd.NotStuck e₁ → ∃ s', e₁ = .ok (.ok .fuelExhausted, [], s') := by
-        intro sym g genv body e₁ hT hc hg args hen h₁ hne₁
+        intro sym g genv body e₁ hc hg args hen h₁ hne₁
         have hno' : ∀ c, ¬ M.CallChain body c := fun c hch =>
-          hno (c + 1) (.call (Module.callHead?_call os hT hc hg hen) hch)
+          hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)
         obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h₁
         have hne₂ : TraceEnd.NotStuck e₂ := by
           rintro st t s₂ rfl
@@ -192,38 +190,52 @@ theorem Func.traceOps_silent (n : Nat) :
         exact ⟨_, rfl⟩
       have stop : M.callHead? (o :: os) = none → False := fun h => hno 0 (.stop h)
       cases (Func.tStepPath_iff hne).1 he with
-      | exitUB _ _ hT => exact (stop (Module.callHead?_terminator os hT)).elim
-      | ret _ _ hT => exact (stop (Module.callHead?_terminator os hT)).elim
-      | goto _ _ hT => exact (stop (Module.callHead?_terminator os hT)).elim
+      | exitUB _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
+      | ret _ _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
+      | goto _ _ _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
+      | tail _ _ _ _ ht hg _ hen hx =>
+        cases ht with
+        | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
+        | fixed hc =>
+        have hno' : ∀ c, ¬ M.CallChain _ c := fun c hch =>
+          hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)
+        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inTail _ _ _).1 hx
+        have hne₂ : TraceEnd.NotStuck e₂ := by
+          rintro st t s₂ rfl
+          exact hne st t _ rfl
+        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) _ _ _ _ hno' e₂ h₂ hne₂
+        exact ⟨_, rfl⟩
+      | tailPickUB _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
+      | tailPickExh _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
       | denoteUB _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
       | denote _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
-      | callUB _ _ hT hc hg hen hx =>
+      | callUB _ _ _ hc hg hen hx =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-        obtain ⟨_, h⟩ := callee hT hc hg hen hx (TraceEnd.notStuck_error _ _)
+        obtain ⟨_, h⟩ := callee hc hg hen hx (TraceEnd.notStuck_error _ _)
         cases h
-      | callExh _ _ hT hc hg hen hx =>
+      | callExh _ _ _ hc hg hen hx =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-        obtain ⟨_, h⟩ := callee hT hc hg hen hx (TraceEnd.notStuck_ok _ _ _)
+        obtain ⟨_, h⟩ := callee hc hg hen hx (TraceEnd.notStuck_ok _ _ _)
         cases h
         exact ⟨_, rfl⟩
-      | callRet _ _ hT hc hg hen hx =>
+      | callRet _ _ _ hc hg hen hx =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-        obtain ⟨_, h⟩ := callee hT hc hg hen hx (TraceEnd.notStuck_ok _ _ _)
+        obtain ⟨_, h⟩ := callee hc hg hen hx (TraceEnd.notStuck_ok _ _ _)
         cases h
-      | extUB _ _ hT hc hg =>
+      | extUB _ _ _ hc hg =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
-        | fixed hc => exact (stop (Module.callHead?_noFunc os hT hc hg)).elim
-      | ext _ _ hT hc hg =>
+        | fixed hc => exact (stop (Module.callHead?_noFunc os hc hg)).elim
+      | ext _ _ _ hc hg =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
-        | fixed hc => exact (stop (Module.callHead?_noFunc os hT hc hg)).elim
+        | fixed hc => exact (stop (Module.callHead?_noFunc os hc hg)).elim
       | pickUB _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
       | pickExh _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
 

@@ -49,7 +49,7 @@ class Stubs(unittest.TestCase):
         address = head + "  %q: ptr = funcaddr @f @0\n  %r: i32 = const 1 @0\n" + tail
         self.assertIn("#178", world_stubs.unsupported(address))
         volatile = head + "  %r: i32 = load nonatomic volatile %p @0\n" + tail
-        self.assertIn("#50", world_stubs.unsupported(volatile))
+        self.assertIsNone(world_stubs.unsupported(volatile))
         initialized = "global @g() size(8) align(8) addr(@f) {\n}\n\n" + direct
         self.assertIn("#182", world_stubs.unsupported(initialized))
 

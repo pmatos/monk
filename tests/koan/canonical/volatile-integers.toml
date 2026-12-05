@@ -1,0 +1,12 @@
+[[tests]]
+func = "@check"
+world = """
+answer true
+answer
+answer -1234
+answer
+answer 65539
+answer
+answer -4294967299
+answer
+"""

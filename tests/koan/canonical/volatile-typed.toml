@@ -1,0 +1,13 @@
+[[tests]]
+func = "@typed"
+args = ["1208925819614629174706181", "1.0", "2.0"]
+world = """
+answer
+answer -1
+answer
+answer 0.5
+answer
+answer 1.5
+answer
+answer ptr(0, 3)
+"""

@@ -70,7 +70,8 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
         | apply bind_congr; intro _
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, ops.denote, ops.exit, ops.pick, ih, ext]
+            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, φ.except_inTail frames,
+            ops.denote, ops.exit, ops.pick, ih, ext]
 
 theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Respond d m) (tx : Respond d n)
     (hr : ∀ mod g ts rs phase, φ.map (sx mod g ts rs phase) = tx mod g ts rs phase)

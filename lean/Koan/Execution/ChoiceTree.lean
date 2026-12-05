@@ -91,8 +91,8 @@ instance : MonadChoice (ChoiceTree ε) where
 instance : MonadUB (ChoiceTree ε) := ⟨.ub⟩
 
 /-- The tree of choices has no memory, so a frame is the computation
-itself. -/
-instance : MonadFrame (ChoiceTree ε) := ⟨fun t => t⟩
+itself, and so is a tail call's callee. -/
+instance : MonadFrame (ChoiceTree ε) := ⟨fun t => t, fun t => t⟩
 
 /-- The tree of choices has no world, so an external call is UB. -/
 instance {d : Dialect} [TyDenote d.Ty] : DialectExtCall d (ChoiceTree ε) :=
@@ -167,7 +167,7 @@ theorem toSet_chooseNaN (e mb : Nat) :
 
 /-- `toSet` maps frames to frames: in both, a frame is the computation
 itself. -/
-theorem toSet_mapsFrame : (toSetMorphism (ε := ε)).MapsFrame := fun _ => rfl
+theorem toSet_mapsFrame : (toSetMorphism (ε := ε)).MapsFrame := ⟨fun _ => rfl, fun _ => rfl⟩
 
 /-- UB is the set monad's UB. -/
 theorem toSet_ub (r : String) :

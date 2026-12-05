@@ -49,6 +49,8 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Execution.ExtCall "The external-call rule" KoanSpec.Execution.ExtCall (level := 1)}
 
+{includeReadable "." Koan.Execution.RunParts "The parts of a run" KoanSpec.Execution.RunParts (level := 1)}
+
 {includeReadable "." Koan.Execution.Interpreter "The interpreter" KoanSpec.Execution.Interpreter (level := 1)}
 
 {includeReadable "." Koan.Core.Arith "Arithmetic rules" KoanSpec.Core.Arith (level := 1)}
@@ -163,6 +165,10 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Execution.CallsAt "The callee of a call" KoanSpec.Execution.CallsAt (level := 1)}
 
+{includeReadable "." Koan.Execution.TailsAt "The callee of a tail call" KoanSpec.Execution.TailsAt (level := 1)}
+
+{includeReadable "." Koan.Execution.StepPath "A run of ops, one step at a time" KoanSpec.Execution.StepPath (level := 1)}
+
 {includeReadable "." Koan.Execution.RunPaths "The ways a step goes on" KoanSpec.Execution.RunPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.FuelDown "A run that runs out of fuel, with less fuel" KoanSpec.Execution.FuelDown (level := 1)}
@@ -172,6 +178,8 @@ Each section renders one module of `lean/Koan`.
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineUp "Returns and UB, followed back" KoanSpec.Execution.RefineUp (level := 1)}
+
+{includeReadable "." Koan.Execution.RefineBudget "Budgets of a run that the source allows" KoanSpec.Execution.RefineBudget (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineDown "Running out of fuel, followed back" KoanSpec.Execution.RefineDown (level := 1)}
 

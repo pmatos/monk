@@ -145,10 +145,12 @@ memory rule, which would reach the stand-in UB inside a world.
 
 The per-access rules and their refinement proofs are in
 `lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`, and the core
-dialect and `koan-ref run --world` install them. #50 still tracks the
-instrumented native test build and the native comparison of volatile
-accesses. Until that comparison lands, the harness reads the world-free
-stand-in as UB, so no corpus test runs a volatile access natively.
+dialect and `koan-ref run --world` install them. The scripted native test
+build instruments each volatile access, and the differential harness
+witnesses its moves with hardware watchpoints
+([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md#volatile-moves)).
+A test without a world still reaches the world-free stand-in, which is UB,
+so only a scripted test runs a volatile access natively.
 
 ## The memories of a run
 

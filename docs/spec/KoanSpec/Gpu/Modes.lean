@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16098938836761101829")
+:::moduleDocs (fingerprint := "9437888081944029765")
 :::
 
 :::readable Koan.Gpu.memName (fingerprint := "13825472078770372078")
@@ -52,7 +52,7 @@ walk that tries a few NaNs below, on a function of the module or a kernel
 of a nested module run in the module of its table, and nothing else.
 :::
 
-:::readable Koan.Gpu.exhaustive_memOutcomes Koan.Gpu.exhaustive_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "17810187305231754944")
+:::readable Koan.Gpu.exhaustive_memOutcomes Koan.Gpu.exhaustive_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "3853856389753292009")
 *Theorems: exhaustive mode gives exactly the outcomes.* At every
 work-item, within its choice budget, exhaustive mode on a function of the
 sum lists exactly the outcomes of its run with memory at the fuel it runs
@@ -71,7 +71,7 @@ the {ref "The-koan-specification--Memory--Exhaustive-runs-that-try-a-few-NaNs"}[
 does. `koan-ref run --exhaustive --nans` computes it (ADR-2026-11-16-0855).
 :::
 
-:::readable Koan.Gpu.exhaustiveNaN_memOutcomes Koan.Gpu.exhaustiveNaN_memStuck Koan.Gpu.exhaustiveNaN_exact (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "3136882473518593781")
+:::readable Koan.Gpu.exhaustiveNaN_memOutcomes Koan.Gpu.exhaustiveNaN_memStuck Koan.Gpu.exhaustiveNaN_exact (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "11673379105305193571")
 *Theorems: the walk that tries a few NaNs gives outcomes, and all of them
 without a NaN choice.* At every work-item, each outcome that it lists on a
 function of the sum, and each stuck path, is one of its run with memory at
@@ -83,7 +83,7 @@ with memory is that of the interpreter restricted to ordinary
 instructions.
 :::
 
-:::readable Koan.Gpu.scripted_memOutcomes Koan.Gpu.scripted_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "5062427591909597220")
+:::readable Koan.Gpu.scripted_memOutcomes Koan.Gpu.scripted_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "245155009302748978")
 *Theorems: scripted mode gives an outcome.* At every work-item, on a choice
 sequence that fits, scripted mode on a function of the sum gives an outcome
 of its run with memory, and reports a stuck path only when the run has one.
@@ -93,7 +93,7 @@ with memory is that of the interpreter restricted to ordinary
 instructions.
 :::
 
-:::readable Koan.Gpu.sampled_fits Koan.Gpu.sampled_memOutcomes Koan.Gpu.sampled_memStuck (pin := Koan.ChoiceTree.readChosen) (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "6249643279849486819")
+:::readable Koan.Gpu.sampled_fits Koan.Gpu.sampled_memOutcomes Koan.Gpu.sampled_memStuck (pin := Koan.ChoiceTree.readChosen) (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "10178514106149496558")
 *Theorems: sampled mode gives an outcome.* The values that sampled mode
 chose are a choice sequence that fits the run: scripted mode on them reports
 the same path, with as many choices. So, whatever the generator, sampled

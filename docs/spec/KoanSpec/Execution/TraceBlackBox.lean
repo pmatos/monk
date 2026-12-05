@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Two modules in the traced layer, compared call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15212677822384123888")
+:::moduleDocs (fingerprint := "13034497706813023964")
 :::
 
 :::readable Koan.TraceEnd.withState Koan.Step.actsOf_append (fingerprint := "1818581789064780131")
@@ -63,11 +63,11 @@ its frame from $`s'` is allowed by the source's in its frame from $`s`:
 leaving a frame keeps refinement of traced states.
 :::
 
-:::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "5834344312597478962")
+:::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "12941986744907254854")
 *Definitions: traced black boxes, and modules whose calls refine in the
 traced layer.* A _traced black box_ is a function $`g` of the source module
 $`M` and a function $`g'` of the target module $`M'` with the same
-parameter types, such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'`
+parameter and result types, such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'`
 meeting the old callee's entry condition, and from traced states $`s \sqsubseteq s'`,
 
 $$`\mathrm{traceObservable}(g_M(\vec{v}, s)) \sqsubseteq \mathrm{traceObservable}(g'_{M'}(\vec{v}', s'))`

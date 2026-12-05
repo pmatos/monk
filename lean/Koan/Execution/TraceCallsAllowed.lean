@@ -1,5 +1,4 @@
-import Koan.Execution.TraceGuardCall
-import Koan.Execution.TraceCallSource
+import Koan.Execution.TraceTailAllowed
 
 /-!
 # Every return and UB of the target, allowed, call by call
@@ -47,6 +46,9 @@ function at once and from every traced state:
   sum plus the steps the call takes before its callee's, plus one: with
   more fuel the callee returns with more steps left
   (`Koan.Execution.TraceAhead`), and the rest ends as it did.
+* A tail call's callee, in its caller's place, is allowed as a call's is,
+  at the entry that the guard's tail clause gives
+  (`Koan.Execution.TraceTailAllowed`).
 -/
 
 namespace Koan
@@ -129,35 +131,47 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
       have src := fun {args args'} (hr : args.Forall₂ TyRefinement.IsRefinedBy args') {n₀ sym ts}
           {cargs' : HVector toType ts} {n' t₀' s₁'} (hT : isTerminator o.op = false)
           (hc : Func.TCallsAt M' o args' s' n₀ sym ts cargs' n' t₀' s₁') =>
-        hc.source (M := M) (args := args) hr hS hcalls.2.2 fun hpc => (hpick hT hpc).1
+        hc.source (M := M) (args := args) hr hS hcalls.2.2 fun hpc => (hpick hpc).1
       cases (Func.tStepPath_iff hne).1 he' with
-      | exitUB hreg hargs' hT hos hx =>
+      | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
-        · exact early (.exitUB hreg hargs hT hos he₀) hle
+        · exact early (.exitUB hreg hargs hT hos he₀ hc) hle
         · exact hle.elim
-      | ret hreg hargs' hT hos hx hs =>
+      | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
-        · exact early (.exitUB hreg hargs hT hos he₀) hle
+        · exact early (.exitUB hreg hargs hT hos he₀ hc) hle
         · obtain ⟨rfl, ht, hs₀⟩ := hle
           exact .inr ⟨1, _, 0, t₀, s₀, (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-            (.ret hreg hargs hT hos he₀ hs), HVector.toDVals_isRefinedBy hr,
+            (.ret hreg hargs hT hos he₀ hs hc), HVector.toDVals_isRefinedBy hr,
             Step.actsOf_isRefinedBy ht, hs₀⟩
-      | goto hreg hargs' hT hos hx hj he =>
+      | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
-        · refine early (.exitUB hreg hargs hT hos he₀) ?_
+        · refine early (.exitUB hreg hargs hT hos he₀ hc) ?_
           rw [TraceEnd.trace_after]
           exact hle.append_right _
         · obtain ⟨rfl, ht, hs₀⟩ := hle
           obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
-          exact go (Nat.lt_succ_self n) (.goto hreg hargs' hT hos hx hj) rfl (hf.jump hj) he
-            ⟨_, t₀, 1, .goto hreg hargs hT hos he₀ hj₁, ⟨rfl, rfl, henv₁, hs₀⟩,
+          exact go (Nat.lt_succ_self n) (.goto hreg hargs' hT hos hx hj hc) rfl (hf.jump hj) he
+            ⟨_, t₀, 1, .goto hreg hargs hT hos he₀ hj₁ hc, ⟨rfl, rfl, henv₁, hs₀⟩,
               Step.actsOf_isRefinedBy ht⟩
+      | tail hreg hargs' hT hos ht hg' hgr' hen' hx =>
+        exact Func.traceOps_tAllowed_tail hmono hcalls hG ih (fun hpc => (hpick hpc).1) henv hS hGc
+          hreg hargs' hT hos ht hg' hgr' hen' hx hd
+      | tailPickUB hreg hargs' hT hos hpc hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨e₀, he₀, hle⟩ := (hpick hpc).1 _ _
+          (Module.tailCallable_of_calls hcalls.1 (fun _ _ bb => ⟨bb.params, bb.results⟩) _ _) args _
+          hr s s' hS _ hx
+        rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
+        · exact early (.tailPickUB hreg hargs hT hos hpc he₀) hle
+        · exact hle.elim
+      | tailPickExh _ _ _ _ _ _ _ => exact hd.elim
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS
@@ -201,7 +215,7 @@ theorem Func.traceOps_tAllowed {M M' : Module d}
       | pickExh _ _ _ _ _ _ => exact hd.elim
       | pickUB hreg hargs' hT hpc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hpick hT hpc).1 _ _ (hcalls.2.2 _ _) args _ hr s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hpick hpc).1 _ _ (hcalls.2.2 _ _) args _ hr s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact early (.pickUB hreg hargs hT hpc he₀) hle
         · exact hle.elim
