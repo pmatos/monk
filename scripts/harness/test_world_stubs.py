@@ -51,7 +51,7 @@ class Stubs(unittest.TestCase):
         volatile = head + "  %r: i32 = load nonatomic volatile %p @0\n" + tail
         self.assertIn("#50", world_stubs.unsupported(volatile))
         initialized = "global @g() size(8) align(8) addr(@f) {\n}\n\n" + direct
-        self.assertIn("#182", world_stubs.unsupported(initialized))
+        self.assertIn("#178", world_stubs.unsupported(initialized))
 
 
 class CallbackArguments(unittest.TestCase):

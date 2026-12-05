@@ -122,7 +122,13 @@ other to `.data`. Each is aligned with `.balign` to its alignment, marked
 `.type @object` with its `.size`, and is `.globl` when it is `export`, a
 local symbol otherwise. Its initializer's units are bytes. An `addr(@s, K)`
 piece emits the relocation `.quad s+K` for a global or function of its
-own table. Its addend wraps at 64 bits as
+own table, and `.quad c+K` against the C symbol `c` of an external
+declaration (the human's ruling of 2026-12-05 on #182), the address that
+`funcaddr` gives
+([x86-64-backend-abi.md](x86-64-backend-abi.md#indirect-calls-to-external-declarations)).
+A scripted test build reports such a global, as it reports `funcaddr` of
+a declaration, until its stubs have addresses (#178). The addend wraps at
+64 bits as
 `ptradd`'s offset does, and the units past the initializer are zeros, as
 the human ruled on 2026-11-20 (#49 Q1). Each process runs one function,
 so each run starts with the initial units. The executable is not

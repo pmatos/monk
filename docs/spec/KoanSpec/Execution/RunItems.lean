@@ -85,8 +85,8 @@ memory $`n`, with its alignment and its constness. Its units are its
 initializer's pieces in order, cut to its size $`S`, then zeros up to
 $`S` (the human's ruling of 2026-11-20 on #49, Q1): $`\mathsf{units}(U,
 \ldots)` gives each $`U` cut to $`u` bits, $`\mathsf{zeros}(N)` gives
-$`N` zeros, and $`\mathsf{addr}(@s, K)` gives the pointer to the global or defined function
-$`@s` of $`T` plus $`K` as a store of it writes it, $`\mathrm{encodePtr}`
+$`N` zeros, and $`\mathsf{addr}(@s, K)` gives the pointer to the global, defined function
+or external declaration $`@s` of $`T` plus $`K` as a store of it writes it, $`\mathrm{encodePtr}`
 of the memory $`m` of $`@s`, in the $`\mathrm{unitCount}` units that
 validation counts, the units of $`m`'s pointer width in memory $`n`. That
 pointer has the target's starting allocation as provenance. A global's
@@ -114,8 +114,8 @@ $`T` with a symbol $`f` in memory 0, after the globals of $`T` in memory
 then its declarations (`callableId?`): the $`i`th definition, counted from
 0, of a table with $`g` globals in memory 0 has the id $`g + i`, and with
 $`d` definitions the $`j`th declaration has the id $`g + d + j`. An
-address in a global's initializer reads the same ids; it names a global or
-a definition, as validation reads it (`Global.targetMem?`). A module's own
+address in a global's initializer reads the same ids; it names a global, a
+definition or a declaration, as validation reads it (`Global.targetMem?`). A module's own
 items,
 $`\mathrm{items}(M)`, are those of its own table, in its data layout:
 the items that the runs the modes report give each op.

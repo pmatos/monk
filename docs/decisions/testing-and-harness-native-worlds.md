@@ -66,11 +66,11 @@ catches a wrong world interaction.
 
 ## What a scripted native build does not judge yet
 
-- A module that takes the address of an external declaration is not built:
-  the address bypasses the observer's stub (#178). A global initializer
-  that names a declaration is refused too: validation rejects it until
-  #182 rules on it. A test without a world in such a module builds with
-  `monk build`, as before.
+- A module that takes the address of an external declaration, with
+  `funcaddr` or in a global's initializer (#182), is not built: the
+  address bypasses the observer's stub, and the scripted build reports it
+  (#178). A test without a world in such a module builds with `monk
+  build`, as before.
 - A module with a volatile access is not built. The native comparison of
   volatile accesses belongs to #50, which adds its witness to this build.
 

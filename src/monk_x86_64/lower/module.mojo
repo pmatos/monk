@@ -136,7 +136,7 @@ def module(
                 used[k] = used[k] or l.used[k]
             functions.append(l.facts.copy())
     helpers.append(asm, used)
-    globals.data(m, asm, out)
+    globals.data(m, asm, out, scripted)
     asm.raw(NO_EXEC_STACK)
     if len(out) > 0:
         raise out^

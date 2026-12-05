@@ -208,8 +208,8 @@ def test_validation_checks_the_initializer() raises:
     assert_messages(
         messages(glob("size(8) align(8) addr(@h)")),
         [
-            "the initializer's address of @h names no global or defined"
-            " function of its table"
+            "the initializer's address of @h names no global, defined"
+            " function or external declaration of its table"
         ],
     )
     assert_messages(
@@ -217,6 +217,18 @@ def test_validation_checks_the_initializer() raises:
             one_func(
                 "global @g() size(8) align(8) addr(@f) {\n}\n\nfunc @f()"
                 " {\n^e:\n  ret @0\n}\n"
+            )
+        ),
+        [],
+    )
+    # So does an external declaration, variadic or not (the human's ruling
+    # of 2026-12-05 on #182).
+    assert_messages(
+        messages(
+            one_func(
+                "global @g() size(16) align(8) addr(@abs) addr(@printf, 8)"
+                " {\n}\n\nextern @abs(%x: i32) -> i32 {\n}\n\nextern"
+                " @printf(%f: ptr, ...) -> i32 {\n}\n"
             )
         ),
         [],
@@ -229,8 +241,8 @@ def test_validation_checks_the_initializer() raises:
             )
         ),
         [
-            "the initializer's address of @a names no global or defined"
-            " function of its table"
+            "the initializer's address of @a names no global, defined"
+            " function or external declaration of its table"
         ],
     )
 
@@ -309,6 +321,21 @@ def test_a_memory_of_16_bit_units_counts_its_own_units() raises:
             )
         ),
         [size_over(4, 3)],
+    )
+    # A declaration's address is a pointer of memory 0, four units here.
+    assert_messages(
+        messages(
+            String(
+                "layout ",
+                MEM16,
+                "\n\n",
+                one_func(
+                    "global @g() memory(1) size(1) align(1) addr(@ext)"
+                    " {\n}\n\nextern @ext() {\n}\n"
+                ),
+            )
+        ),
+        [size_over(4, 1)],
     )
 
 

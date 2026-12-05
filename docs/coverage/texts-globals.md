@@ -57,3 +57,12 @@ an `alloca` of the kind `function`. Stage 2 also moved the expected
 pointers of `alloca`, `globals`, `globals-memories`, `memcpy` and
 `pointer-store`: a run's own allocations in memory 0 now follow the
 table's functions'.
+
+The text of #182 lets an initializer name external declarations, as the
+human ruled on 2026-12-05. `globals-extern` holds a constant table of the
+addresses of a declaration and a variadic one, and one 3 units past the
+first: its entries are the pointers that `funcaddr` gives, a call through
+each runs the external-call rule at a scripted world, and a call through
+the moved entry is UB. Its tests are interpreter-only, since a scripted
+native build cannot observe a declaration's address yet (#178).
+`reject/global.toml` no longer rejects such an initializer.

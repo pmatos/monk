@@ -5,8 +5,9 @@
 # `zeros(N)`, `addr(@s)` and `addr(@s, K)` with K not 0; no parameters or
 # results, and an empty body. A valid global lives in a declared memory,
 # has an alignment that is a power of two, gives units that fit its
-# memory's unit, takes addresses of globals or defined functions of its
-# own table, and has an initializer no larger than its size.
+# memory's unit, takes addresses of globals, defined functions or external
+# declarations of its own table (the human's ruling of 2026-12-05 on #182
+# for declarations), and has an initializer no larger than its size.
 
 [[reject]]
 verdict = "parse-error"
@@ -347,29 +348,9 @@ locs {
 
 [[reject]]
 verdict = "validation-error"
-rule = "@h names no global or defined function of this table"
+rule = "@h names no global, defined function or external declaration of this table"
 text = '''
 global @g() size(8) align(8) addr(@h) {
-}
-
-func @f() {
-^e:
-  ret @0
-}
-
-locs {
-  @0 = unknown
-}
-'''
-
-[[reject]]
-verdict = "validation-error"
-rule = "an external declaration has no function allocation in the table"
-text = '''
-global @g() size(8) align(8) addr(@external) {
-}
-
-extern @external() {
 }
 
 func @f() {

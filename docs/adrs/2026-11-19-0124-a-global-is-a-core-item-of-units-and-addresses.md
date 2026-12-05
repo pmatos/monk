@@ -15,15 +15,16 @@ Tier: direction; area: semantics
 - **The initializer.** Pieces fill the global's units in order from its
   first: `units(U, ...)` gives units one by one, `zeros(N)` gives `N` zero
   units, and `addr(@s)` or `addr(@s, K)`, `K` not 0, gives the address of
-  the global or defined function `@s` plus `K` units. An address takes the
-  units of one pointer of `@s`'s memory in the global's memory, as a
-  stored pointer does. A unit is any natural number. Every other number is
+  the global, defined function or external declaration `@s` plus `K`
+  units. An address takes the units of one pointer of `@s`'s memory in the
+  global's memory, as a stored pointer does. A unit is any natural number. Every other number is
   at most `2^64 - 1`.
 - **Validity.** The memory is declared, the alignment is a valid one
   (`MemLayout.ValidAlign`), each unit is below `2^U` for its memory's unit
-  width `U`, each `addr` names a global or defined function of the item's
-  own table, and the initializer takes at most the size. A nested module's
-  globals are its own.
+  width `U`, each `addr` names a global, defined function or external
+  declaration of the item's own table (declarations by the human's ruling
+  of 2026-12-05 on #182), and the initializer takes at most the size. A
+  nested module's globals are its own.
 - **The words.** The item is `global` and the flag `const`, the words of
   ADR-2026-11-09-1546, as the human ruled on 2026-11-20 (#49 Q4). The
   core's text writes them too (`alloca`'s kind `global`, the op `const`),

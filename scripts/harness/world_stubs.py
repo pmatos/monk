@@ -166,7 +166,8 @@ def emit_stub(s: Stub) -> str:
 def unsupported(text: str) -> str | None:
     """Why the scripted native build cannot judge this module, if it cannot.
     Only direct calls reach the observer's stubs: the address of a
-    declaration would bypass them (#178)."""
+    declaration, taken by `funcaddr` or held in a global's initializer,
+    would bypass them (#178)."""
     reader = koantext.Reader(text)
     functions = reader.module()
     for f in functions:
@@ -194,8 +195,8 @@ def unsupported(text: str) -> str | None:
             if tokens[0].text == "addr" and tokens[2].text in reader.declarations:
                 return (
                     f"{symbol} is initialized with the address of external "
-                    f"declaration {tokens[2].text}, which validation rejects "
-                    "until #182 rules on it"
+                    f"declaration {tokens[2].text}, which a scripted native "
+                    "build cannot observe yet (#178)"
                 )
     return None
 
