@@ -1,8 +1,10 @@
 """Builds a scripted native test from the normal validated module and entry.
 
-Usage: koan_world_build SOURCE OUTPUT [OBSERVER.o]. The optional observer
-links only into OUTPUT. OUTPUT.o contains just the Koan module. The builder
-writes the same JSON report and uses the same exit statuses as monk build.
+Usage: koan_world_build SOURCE OUTPUT [OBSERVER.o [--provenance]]. The
+optional observer links only into OUTPUT. OUTPUT.o contains just the Koan
+module. `--provenance` makes the module report each pointer's identity to the
+observer. The builder writes the same JSON report and uses the same exit
+statuses as monk build.
 """
 
 from std.sys import exit
@@ -16,12 +18,17 @@ from files import args, fail
 
 
 def run(argv: List[String]) raises -> Int:
-    if len(argv) != 2 and len(argv) != 3:
-        raise Error("usage: koan_world_build SOURCE OUTPUT [OBSERVER.o]")
+    var provenance = len(argv) == 4 and argv[3] == "--provenance"
+    if len(argv) != 2 and len(argv) != 3 and not provenance:
+        raise Error(
+            "usage: koan_world_build SOURCE OUTPUT [OBSERVER.o [--provenance]]"
+        )
     var observer: Optional[String] = None
-    if len(argv) == 3:
+    if len(argv) >= 3:
         observer = argv[2]
-    var report = build_file(argv[0], argv[1], in_tree(), True, observer)
+    var report = build_file(
+        argv[0], argv[1], in_tree(), True, observer, provenance
+    )
     print(report.json())
     return exit_status(report.verdict, FmtMode.plain, False)
 

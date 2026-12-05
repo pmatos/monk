@@ -60,7 +60,8 @@ alias's GOT entry, and calls a match with its extensions. The weak alias
 keeps a candidate that nothing else names from having to link. The other
 targets take the unextended call, which sets `%al` when a variadic
 declaration is among the site's targets. The stack bound counts each
-declaration target as a call into C (#48).
+declaration target as a call into C, as a direct call to it counts: with
+the callback allowance unless it promises `nocallback` (#48).
 
 Rejected: taking a declaration's address with `leaq sym(%rip)`, which a PIE
 cannot link; and one unextended call for every target, which a C callee

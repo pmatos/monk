@@ -185,4 +185,4 @@ def alloca(mut cx: Cx, op: Op) raises Unlowered:
     cx.asm.ins("orq", "$0, (%rsp)")
     cx.store(p.name, Reg.Rax)
     if cx.observe_memory:
-        register(cx, t.value().a, bytes, s[1])
+        register(cx, t.value().a, bytes, s[1], p.name)

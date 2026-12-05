@@ -64,11 +64,12 @@ def build_with_backend(
     output: String,
     scripted: Bool = False,
     observer: Optional[String] = None,
+    provenance: Bool = False,
 ) -> Built:
     """The backend's `build` of `m` into the executable `output` and the
     object file next to it."""
     try:
-        var o = backend.build(m, output, scripted, observer)
+        var o = backend.build(m, output, scripted, observer, provenance)
         return Built.outputs(Outputs(o.object.copy(), o.executable.copy()))
     except e:
         match e:
@@ -92,6 +93,7 @@ def build_file(
     reg: Registry,
     scripted: Bool = False,
     observer: Optional[String] = None,
+    provenance: Bool = False,
 ) raises -> Report:
     """Builds `file` into the executable `output` and the object file next
     to it. The report names both when the build succeeds. Raises what the
@@ -114,7 +116,7 @@ def build_file(
             output, " would overwrite the observer object ", observer.value()
         )
         return file_report(file, Verdict.io_error, [Problem.io(why^)])
-    var built = build_with_backend(m, output, scripted, observer)
+    var built = build_with_backend(m, output, scripted, observer, provenance)
     match built:
         case .outputs(o):
             var report = file_report(file, Verdict.accepted, List[Problem]())

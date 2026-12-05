@@ -32,8 +32,9 @@ that a declaration that nothing links in compares unequal
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
 The stack bound gets an edge to every definition among the targets, and
 each declaration among them counts as a call into C, as a direct call to
-it does: a table's symbols are distinct, so the first-definition map holds
-every one.
+it does, with no callback allowance when it promises `nocallback`. A
+table's symbols are distinct, so the first-definition map holds every
+one.
 
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
@@ -45,6 +46,7 @@ from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
 from monk_x86_64.abi.results import Area, Layout
 from monk_x86_64.asm import Mem
+from monk_x86_64.lower import provenance
 from monk_x86_64.lower.callee import callee
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.width import Class, MarkedInt
@@ -93,7 +95,8 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         cx.stack.calls.append((signature.index.value(), outgoing))
     else:
         cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
-        cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
+        if not signature.nocallback:
+            cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
 
 
 def emit_call(
@@ -108,6 +111,8 @@ def emit_call(
     """Emits the call of `op` with its operands from `start` on as the
     arguments, to the symbol `target` or through the slot `indirect`, and
     stores its results; returns the bytes of arguments it pushed."""
+    if cx.provenance:
+        provenance.argument_tags(cx, op.operands, start)
     var args = List[Arg](capacity=len(op.operands) + 1)
     for i in range(start, len(op.operands)):
         ref x = op.operands[i]
@@ -141,6 +146,9 @@ def emit_call(
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)
+    if cx.provenance:
+        provenance.received(cx, op.results, "result")
+        provenance.service(cx, "end")
     return outgoing
 
 
@@ -196,7 +204,10 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
             cx.stack.calls.append((c.index.value(), outgoing))
         else:
             cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
-            cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
+            if not c.nocallback:
+                cx.stack.callback_stack = max(
+                    cx.stack.callback_stack, outgoing + 8
+                )
 
 
 def declared_symbol(name: String) raises Unlowered -> String:
