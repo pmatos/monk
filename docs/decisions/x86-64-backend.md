@@ -139,7 +139,7 @@ need the loader and glibc's development files for no gain.
 
 The differential harness can build its executable with
 `scripts/build-monk.sh --example koan_world_build BUILDER`, then run
-`BUILDER SOURCE OUTPUT [OBSERVER.o]`. The builder uses the normal loader,
+`BUILDER SOURCE OUTPUT [OBSERVER.o [--provenance]]`. The builder uses the normal loader,
 validator, register and stack placement, assembler, entry generator and
 linker. It emits the usual build report. The optional observer links with
 the entry and module into `OUTPUT`. The sibling `OUTPUT.o` contains the
@@ -156,6 +156,10 @@ use their normal symbols. A variadic declaration adds `_v` and the UTF-8
 hex of its actual extra type spellings, joined by commas. With no extras
 the suffix is just `_v`. Each C stub can use the prototype of the call
 site. The observer object can use the host C library.
+
+With `--provenance`, each pointer value also carries an identity word, which
+the build passes to the observer's `__monk_prov_*` routines at each op,
+copy and call. `lower/provenance.mojo` documents them (#46).
 
 ## Values and widths
 

@@ -1,6 +1,7 @@
 """Stack region lifetime in the native build linked with a test observer."""
 
-from monk_x86_64.lower.cx import Cx
+from monk_x86_64.lower import provenance
+from monk_x86_64.lower.cx import Cx, Unlowered
 
 
 def weak_call(mut cx: Cx, symbol: String):
@@ -16,14 +17,23 @@ def weak_call(mut cx: Cx, symbol: String):
     cx.stack.foreign_stack = max(cx.stack.foreign_stack, UInt64(8))
 
 
-def register(mut cx: Cx, memory: UInt32, size: UInt64, align: UInt64):
+def register(
+    mut cx: Cx, memory: UInt32, size: UInt64, align: UInt64, result: String
+) raises Unlowered:
     """Record the alloca result in RAX, after its SSA slot was filled.
-    Its logical size and alignment precede native stack rounding."""
+    Its logical size and alignment precede native stack rounding. A build
+    that tracks provenance gets the new allocation's identity back for
+    `result`."""
     cx.asm.ins("movl", String("$", memory, ", %esi"))
     cx.asm.ins("movq", "%rax, %rdx")
     cx.asm.ins("movabsq", String("$", Int64(size), ", %rcx"))
     cx.asm.ins("movabsq", String("$", Int64(align), ", %r8"))
-    weak_call(cx, "__monk_world_stack")
+    if cx.provenance:
+        cx.asm.ins("movq", "%rbp, %rdi")
+        provenance.service(cx, "stack")
+        provenance.capture(cx, result)
+    else:
+        weak_call(cx, "__monk_world_stack")
 
 
 def leave(mut cx: Cx):
