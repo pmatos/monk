@@ -134,11 +134,17 @@ more argument, and whether it is `nocallback`. Each of its two runs carries
 a `world` script: the reply and a `store` action that writes a new byte
 through the escaped address. `koan-ref` must find that the script fits the
 run and return the reply and the byte that the generator stated. Both tools
-must accept and reprint the module. In a planted bug, `koan-ref` dropped
+must accept and reprint the module. A script answers the call's event but
+does not state its arguments, and the harness compares only the returned
+values, so the seed's marker, variadic and `nocallback` choices are checked
+by validation, by the printers and by the script fitting the run, not by
+the call's recorded arguments; the native comparison of #46 compares those.
+The seed's module draws from its own stream, apart from its program's and
+its text's. In a planted bug, `koan-ref` dropped
 the actions of each answer it read. All 32 world runs of seeds 0 to 15 then
 failed, and nothing else did. On seed 0, `koan-ref` returned
-`[29851, 12]`, the argument still in the byte, where the generator stated
-`[29851, 42]`.
+`[-31, 10]`, the argument still in the byte, where the generator stated
+`[-31, 60]`.
 
 The module has no run compared with native code, and the harness builds
 none of its code: native code would need stubs that replay the script,

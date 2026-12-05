@@ -29,8 +29,11 @@ class Share(unittest.TestCase):
         self.assertIsNone(t.too_few_compared())
 
     def test_the_counts_name_each_reason(self):
-        t = programs.Tally(compared=2, planted=1, interpreter_only={"a reason": 3})
+        t = programs.Tally(
+            compared=2, planted=1, scripted=4, interpreter_only={"a reason": 3}
+        )
         self.assertIn("2 of 5 runs", t.show())
+        self.assertIn("4 runs at a scripted world", t.show())
         self.assertIn("3: a reason", t.show())
 
 
@@ -88,7 +91,7 @@ class WorldModule(unittest.TestCase):
                 programs.check_program(harness, koan, tally, errors)
         self.assertEqual(errors, [])
         harness.build.assert_not_called()
-        self.assertEqual(tally.planted, 1)
+        self.assertEqual((tally.planted, tally.scripted), (0, 1))
 
 
 class Fmt(unittest.TestCase):

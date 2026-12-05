@@ -73,6 +73,7 @@ class Tally:
     compared: int = 0
     defined: int = 0
     planted: int = 0
+    scripted: int = 0
     interpreter_only: dict[str, int] = field(default_factory=dict)
     failed_seeds: set[str] = field(default_factory=set)
 
@@ -97,8 +98,8 @@ class Tally:
         return (
             f"{self.compared} of {self.differential_runs()} runs compared with native"
             f" code ({self.defined} built to stay defined), {self.planted} planted"
-            " runs ended as planted"
-            + (f"; interpreter-only {reasons}" if reasons else "")
+            f" runs ended as planted, {self.scripted} runs at a scripted world"
+            " ended as stated" + (f"; interpreter-only {reasons}" if reasons else "")
         )
 
     def too_few_compared(self) -> str | None:
@@ -181,7 +182,10 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
         for t, defined in runs:
             if t.expect is not None:
                 if h.interpreter_only(koan, t) == PASSED:
-                    tally.planted += 1
+                    if t.world:
+                        tally.scripted += 1
+                    else:
+                        tally.planted += 1
                 continue
             r = run_generated(h, koan, t, types, params.get(t.func), exe, defined)
             tally.record(r, defined)

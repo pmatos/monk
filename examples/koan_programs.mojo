@@ -19,6 +19,10 @@ from monk_ir.text.printer import print_module
 
 from files import args, fail, join, make_dir, parse_u64, write_file
 
+comptime WORLD_STREAM: UInt64 = 0x9E3779B97F4A7C15
+"""Mixed into a seed for the module that calls the world, so that its draws
+do not repeat those of the seed's program or text."""
+
 
 def seed(s: String) raises -> UInt64:
     """`s` as a seed, or raises why it is not one."""
@@ -28,13 +32,14 @@ def seed(s: String) raises -> UInt64:
 
 
 def write_seed(programs: String, texts: String, s: UInt64) raises:
-    """Writes the program, its runs and the random text of the seed `s`."""
+    """Writes the program, the module that calls the world, their runs and
+    the random text of the seed `s`."""
     var rng = Rng(s)
     var p = program(rng)
     var stem = join(programs, String("program-", s))
     write_file(stem + ".koan", print_module(p.module).as_bytes())
     write_file(stem + ".toml", p.sidecar().as_bytes())
-    var world_rng = Rng(s)
+    var world_rng = Rng(s ^ WORLD_STREAM)
     var world = world_program(world_rng)
     write_file(stem + "-world.koan", print_module(world.module).as_bytes())
     write_file(stem + "-world.toml", world.sidecar().as_bytes())
