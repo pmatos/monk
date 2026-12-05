@@ -14,15 +14,16 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Global address obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9873124284205201094")
+:::moduleDocs (fingerprint := "14478541725478596416")
 :::
 
-:::readable Koan.Core.globalAddr_denote Koan.Core.globalAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.globalAddrResult) (fingerprint := "5143266594255446339")
+:::readable Koan.Core.globalAddr_denote Koan.Core.globalAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.globalAddrResult) (fingerprint := "5253980433496388854")
 *Theorems: $`\mathsf{globaladdr}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at every layout, naming and record $`L` of the items a run
 gives, the meaning of $`\mathsf{globaladdr}~s~N` is its result where $`L`
-places $`s`, a computation of the set monad run in the layer: it keeps the
+places $`s`, including preceding starts under any number that names the same memory,
+a computation of the set monad run in the layer: it keeps the
 memories. So what it runs has every property that each such computation
 has.
 :::

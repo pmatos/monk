@@ -74,6 +74,7 @@ class FinalRegions(tuple):
         functions = {g.address: g for g in linked if g.kind == "function"}
         roots = [None] * len(self)
         memory = []
+        exported = []
         spans = []
         for i, r in enumerate(self.regions):
             raw = r.private_bytes
@@ -89,6 +90,8 @@ class FinalRegions(tuple):
                         "native global disagrees with its module table entry"
                     )
                 raw = g.units
+                if g.exported:
+                    exported.append((g.name, (r.memory, i)))
             elif r.kind == "function":
                 if r.memory or not r.live or r.address not in functions:
                     raise ValueError("native function has no unique linked definition")
@@ -169,7 +172,9 @@ class FinalRegions(tuple):
                 raise ValueError("numeric native result has pointer provenance")
         if any(i >= len(got) for i in self.results):
             raise ValueError("native pointer result is outside the return signature")
-        target = ends.End(escaped=tuple(roots), memory=tuple(memory))
+        target = ends.End(
+            escaped=tuple(roots), memory=tuple(memory), globals=tuple(exported)
+        )
         return ends.Renaming(source, target).refined(want, actual, types)
 
 

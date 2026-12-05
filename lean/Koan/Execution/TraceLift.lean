@@ -15,7 +15,7 @@ each return seen at its end (`Koan.Execution.TraceDialect`).
 
 The end of a return relates what a run with memory ends with. Returned
 values that refine others, and memories that refine others, with the same
-allocations escaped, give ends of returns that refine each other: the
+escaped allocations and named global roots, give ends of returns that refine each other: the
 renaming of every allocation to itself shows the first in the second. The
 two memories have the same allocations, each of the same kind, alignment,
 liveness, size and address, and a live allocation's units refine the
@@ -120,18 +120,19 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] {μ : Nat → Mem} 
   {V : Type} [HRefinement V V] [HasPtrs V]
 
 /-- Returned values that refine others and memories that refine others, with
-the same allocations escaped, give ends of returns that refine each other:
+the same named global roots and the same allocations escaped, give ends of returns that refine each other:
 the renaming of every allocation to itself shows the first in the second,
 when refinement of the returned values is transitive. -/
 theorem isRefinedBy_of_mem (hV : ∀ {a b c : V}, a ⊑ b → b ⊑ c → a ⊑ c) {v v' : V}
-    {S S' : Memories Mem unit} (es : List (Mem × AllocId)) (hv : v ⊑ v') (hS : S ⊑ S') :
-    (⟨v, S, es⟩ : End unit μ ar V) ⊑ (⟨v', S', es⟩ : End unit μ ar V) := by
+    {S S' : Memories Mem unit} (es : List (Mem × AllocId)) (hv : v ⊑ v') (hS : S ⊑ S')
+    {gs : List (Name × Mem × AllocId)} :
+    (⟨v, S, es, gs⟩ : End unit μ ar V) ⊑ (⟨v', S', es, gs⟩ : End unit μ ar V) := by
   have hle : ∀ {W : Type} [HRefinement W W] [HasPtrs W] (w : W),
       HasPtrs.map (Renaming.id.ptr μ S) w ⊑ w := fun w => by
     have := HasPtrs.map_le (Renaming.id.ptr μ S) (fun _ p => some p) w
       fun n p _ => Renaming.ptr_id S n p
     rwa [HasPtrs.map_some] at this
-  refine ⟨Renaming.id, Renaming.id_injective, rfl, fun i e he => ⟨e, he, rfl, rfl⟩,
+  refine ⟨Renaming.id, Renaming.id_injective, GlobalsMatch.refl _, rfl, fun i e he => ⟨e, he, rfl, rfl⟩,
     fun n p _ => Renaming.id_covers _ n p, hV (hle v) hv, fun x a a' ha => ?_⟩
   cases ha
   refine ⟨?_, fun _ _ _ n p _ => Renaming.id_covers _ n p⟩
@@ -155,11 +156,11 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule)
 
 /-- How a path of a run from given memories ends, seen at the end of a
-return with nothing escaped. -/
-def Result.memEnd {V : Type} :
+return with its exported globals and nothing escaped. -/
+def Result.memEnd {V : Type} (gs : List (Name × N × AllocId)) :
     Except Stuck (Result (V × Memories N (unitsOf lay))) →
       Except Stuck (Result (End (unitsOf lay) μ ar V))
-  | .ok (.ret (v, S)) => .ok (.ret ⟨v, S, []⟩)
+  | .ok (.ret (v, S)) => .ok (.ret ⟨v, S, [], gs⟩)
   | .ok .fuelExhausted => .ok .fuelExhausted
   | .error e => .error e
 
@@ -170,11 +171,11 @@ theorem Func.memEndRuns_eq (M : Module d) (f : Func d) (a : HVector toType (f.pa
     (n : Nat) :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     f.memEndRuns lay ρ L μ ar M a n =
-      Functor.map (f := SetM) (Result.memEnd lay μ ar)
+      Functor.map (f := SetM) (Result.memEnd lay μ ar (L.globalRoots d ρ))
         (f.memRunsFrom M (a, (RunItems.start d lay ρ L)) n) := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   simp only [Func.memEndRuns, Func.memRunsFrom, fromState]
-  show _ = Result.memEnd lay μ ar <$> ExceptT.run (Result.withMem <$> ExceptT.mk _)
+  show _ = Result.memEnd lay μ ar (L.globalRoots d ρ) <$> ExceptT.run (Result.withMem <$> ExceptT.mk _)
   rw [ExceptT.run_map, ExceptT.run_mk, Functor.map_map, Functor.map_map]
   refine congrArg (· <$> _) (funext fun p => ?_)
   obtain ⟨r, S⟩ := p
@@ -189,21 +190,21 @@ variable {M : Module d} {f : Func d} {a : HVector toType (f.params.map (·.2))} 
 
 /-- A run with memory returns, seen at its end, what the run from the
 memories a run starts with returns, with the memories it ends with and
-nothing escaped. -/
+the exported roots of the run and nothing escaped. -/
 theorem Func.memEndRuns_ret_iff {o : End (unitsOf lay) μ ar (List (DVal d))} :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     (f.memEndRuns lay ρ L μ ar M a n).outcomes (.ret o) ↔
-      o.escaped = [] ∧ (f.memRunsFrom M (a, (RunItems.start d lay ρ L)) n).outcomes
+      o.escaped = [] ∧ o.globals = L.globalRoots d ρ ∧ (f.memRunsFrom M (a, (RunItems.start d lay ρ L)) n).outcomes
         (.ret (o.vals, o.mem)) := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   simp only [Run.outcomes, Func.memEndRuns_eq, SetM.map_iff]
   constructor
   · rintro (⟨x, hx, he⟩ | ⟨_, _, he⟩)
     · rcases x with _ | (⟨v, S⟩ | _) <;> cases he
-      exact ⟨rfl, hx⟩
+      exact ⟨rfl, rfl, hx⟩
     · cases he
-  · obtain ⟨v, S, es⟩ := o
-    rintro ⟨rfl, h⟩
+  · obtain ⟨v, S, es, gs⟩ := o
+    rintro ⟨rfl, rfl, h⟩
     exact .inl ⟨_, h, rfl⟩
 
 /-- A run with memory, each return seen at its end, hits UB exactly when the
@@ -256,13 +257,13 @@ theorem Func.memEndRuns_isRefinedBy_of_from
     fun ⟨m, hm⟩ => ⟨m, (Func.memEndRuns_ub_iff lay ρ L μ ar).2 hm⟩
   intro t ht
   match t, ht with
-  | .ret ⟨v', S', es⟩, ⟨n, hn⟩ =>
-    obtain ⟨rfl, hn⟩ := (Func.memEndRuns_ret_iff lay ρ L μ ar).1 hn
+  | .ret ⟨v', S', es, gs⟩, ⟨n, hn⟩ =>
+    obtain ⟨rfl, rfl, hn⟩ := (Func.memEndRuns_ret_iff lay ρ L μ ar).1 hn
     obtain ⟨s, hs, hst⟩ := h (.ret (v', S')) ⟨n, hn⟩
     match s, hs, hst with
     | .ub _, hs, _ => exact ⟨_, hub hs, trivial⟩
     | .ret (v, S), ⟨m, hm⟩, hle =>
-      exact ⟨.ret ⟨v, S, []⟩, ⟨m, (Func.memEndRuns_ret_iff lay ρ L μ ar).2 ⟨rfl, hm⟩⟩,
+      exact ⟨.ret ⟨v, S, [], L.globalRoots d ρ⟩, ⟨m, (Func.memEndRuns_ret_iff lay ρ L μ ar).2 ⟨rfl, rfl, hm⟩⟩,
         End.isRefinedBy_of_mem hV [] hle.1 hle.2⟩
   | .ub r, ⟨n, hn⟩ =>
     obtain ⟨s, hs, hst⟩ := h (.ub r) ⟨n, (Func.memEndRuns_ub_iff lay ρ L μ ar).1 hn⟩

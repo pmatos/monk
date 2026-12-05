@@ -50,7 +50,7 @@ def endTree (M : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.pa
     (fuel : Nat) : ChoiceTree Core.Op (Except Stuck (Result (RunEnd M))) :=
   letI := memTreeDenote M.layout.entry memName M.runItems
   f.memEndTree (unitsOf M.layout.entry) id AddrRule.ignore
-    (RunItems.start CoreGpu M.layout.entry memName M.runItems) M args fuel
+    (RunItems.start CoreGpu M.layout.entry memName M.runItems) (M.runItems.globalRoots CoreGpu memName) M args fuel
 
 /-- Exhaustive mode on the function `f` of the module `M` at the work-item,
 each return seen at its end. -/

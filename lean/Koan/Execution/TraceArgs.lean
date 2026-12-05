@@ -202,7 +202,7 @@ theorem Func.traceRuns_path_allowed
         (TraceState.init (RunItems.start d lay ρ L)) e ∧
       (f.run M (m := TraceM (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay))) a' n).run
         (TraceState.init (RunItems.start d lay ρ L)) e' ∧
-      o = e'.map (fun p => (p.2.2.endOf μ ar p.1, p.2.1)) ∧ TraceEnd.Allows Result.Finished e e' := by
+      o = e'.map (fun p => (p.2.2.endOf μ ar (L.globalRoots d ρ) p.1, p.2.1)) ∧ TraceEnd.Allows Result.Finished e e' := by
   letI := DialectTrace.stepAt (d := d) lay ρ L
   obtain ⟨e', he', rfl⟩ := hx
   have hne' : TraceEnd.NotStuck e' := by
@@ -306,7 +306,7 @@ theorem Func.traceRuns_ret_allowed
   · rcases y with _ | (vs | _)
     · exact hle.1.elim
     · obtain ⟨hvs, ht, hS, hesc⟩ := hle
-      refine ⟨.ret (Step.actsOf t) ⟨vs, s₁.mem, s₁.escaped⟩, ⟨n, t, ⟨_, he, rfl⟩, rfl⟩,
+      refine ⟨.ret (Step.actsOf t) ⟨vs, s₁.mem, s₁.escaped, L.globalRoots d ρ⟩, ⟨n, t, ⟨_, he, rfl⟩, rfl⟩,
         Step.actsOf_isRefinedBy ht, ?_⟩
       rw [hesc]
       exact End.isRefinedBy_of_mem (List.isRefinedBy_trans (DVal.isRefinedBy_trans htrans)) _

@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Laws of the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16008026219045451898")
+:::moduleDocs (fingerprint := "15792702733412948124")
 :::
 
 :::readable Koan.Renaming.ptr_id Koan.Renaming.id_covers (fingerprint := "7028788498025927560")
@@ -49,11 +49,11 @@ $`m` in $`t`, $`R_1;R_2` shows $`s` in $`t`, when refinement of the
 returned values is transitive.
 :::
 
-:::readable Koan.End.isRefinedBy_iff_vals (fingerprint := "17011150757556257531")
-*Theorem: with no pointer and nothing escaped, the values decide.* When the
-source returns no pointer and nothing escaped:
+:::readable Koan.End.isRefinedBy_iff_vals (fingerprint := "1049922760866542461")
+*Theorem: with no roots, the values decide.* When the
+source returns no pointer, exports no global and nothing escaped:
 
-$$`\langle \vec{v}, S, []\rangle \sqsubseteq \langle \vec{v}', S', E'\rangle \iff \vec{v} \sqsubseteq \vec{v}' \land E' = []`
+$$`\langle \vec{v}, S, [], []\rangle \sqsubseteq \langle \vec{v}', S', E', G'\rangle \iff \vec{v} \sqsubseteq \vec{v}' \land E' = [] \land G' = []`
 
 So M0's runs, which return no pointer and show no event, keep their
 refinement.

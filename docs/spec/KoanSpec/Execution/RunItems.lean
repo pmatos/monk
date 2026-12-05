@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The items a run gives each op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18089523073741376649")
+:::moduleDocs (fingerprint := "17429539037879755616")
 :::
 
-:::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "16296465486430365103")
+:::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.StartAlloc.placedId Koan.RunItems.globalAt Koan.RunItems.funcAt Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "9068060169929003506")
 *Definition: the items a run gives each op.* An op may name an item of
 its module by its symbol, as `call` names a function. A run gives each
 op's rule the items that ops name, beside each memory's layout entry (the
@@ -28,6 +28,14 @@ one, given as its memory, its size, its alignment and its placed fields.
 A placed field is its offset $`o`, its step $`t` from one element to the
 next, and its count $`c^?` when it is a repeated field, so its element
 $`i` starts at $`o + i \cdot t`. The empty record gives no item.
+
+The record lists the exported global symbols of this table. At return, each
+symbol names its global allocation in the run’s memory. If multiple numbers
+name that memory, all their preceding allocations count towards the placed id.
+For example, when memories 0 and 1 share a run memory, the second of two
+globals at the start of those numbered memories occupies block 1. Both
+global and function addresses use this placement. An id beyond the starting
+allocations retains its distance past their end.
 
 The record also carries the run's
 {ref "The-koan-specification--Memory--Address-policies"}[address policy]
@@ -52,14 +60,18 @@ that the data layout numbers $`n`: it has the kind $`k`, the alignment
 $`\alpha`, it is constant when $`c` is, and $`\vec{x}_u` are its units in
 a memory of $`u`-bit units. Each global of the run's table gives one
 ({ref "The-koan-specification--Memory--The-memories-a-run-starts-with"}[the memories a run starts with]),
-and each function another, of the kind `function` (the human's ruling of
+and each definition and external declaration another, of the kind `function` (the human's ruling of
 2026-11-19 on #48, Q1). With them, $`L.\mathrm{global}(s)` gives where
 the global with the symbol $`s` starts, if there is one: its memory's
 number $`m` and its allocation's id in that memory, which
 $`\mathsf{globaladdr}` reads (#49), and $`L.\mathrm{func}(f)` where the
-function with the symbol $`f` starts, its allocation's id in memory 0,
+definition or external declaration with the symbol $`f` starts, its allocation's id in memory 0,
 which $`\mathsf{funcaddr}` reads (#48); none unless the run says
-otherwise.
+otherwise. Back the other way, $`L.\mathrm{functionAt}(a)` gives the
+callable symbol whose allocation in memory 0 has the id $`a`, if there is one.
+An indirect call reads it through placement (`RunItems.placeFunctions`):
+it first maps the pointer's id in the run memory back to the id in memory
+0 that placement gave it.
 
 The record is the same for every dialect: its numbers count units of a
 memory of the module, and a step is already rounded, so no rule needs a
@@ -72,7 +84,7 @@ field of this record, and the statements of those obligations and
 guarantees stay as they are.
 :::
 
-:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "9007634067537889163")
+:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "6559628197921606735")
 *Definition: the items of a table.* In the memory $`n` of a module whose
 data layout is $`l`, a field of the type $`t` is placed at its offset,
 with its count, and with the step $`\mathrm{roundUp}(u, a)`, where one
@@ -115,7 +127,9 @@ then its declarations (`callableId?`): the $`i`th definition, counted from
 0, of a table with $`g` globals in memory 0 has the id $`g + i`, and with
 $`d` definitions the $`j`th declaration has the id $`g + d + j`. An
 address in a global's initializer reads the same ids; it names a global or
-a definition, as validation reads it (`Global.targetMem?`). A module's own
+a definition, as validation reads it (`Global.targetMem?`). The items
+also list, in the order of $`T`, the symbols of the globals of $`T` with
+export linkage, which the observer reaches at a return (#49). A module's own
 items,
 $`\mathrm{items}(M)`, are those of its own table, in its data layout:
 the items that the runs the modes report give each op.

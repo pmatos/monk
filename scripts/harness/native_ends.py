@@ -7,10 +7,11 @@ global of the module: its name, memory, address and units
 also reports the ordered handles that escaped to it and their final state.
 
 The harness compares the two ends as `ends` does, by a one-to-one renaming
-built from koan-ref's side. Globals supply their reported addresses and
-units. A module function is live at its linked address with zero units.
-A pointer of koan-ref's into an allocation it lists, at offset O, is related
-to the native allocation whose address plus O is the native pointer's address,
+built from koan-ref's side. Public data symbols root the independently
+reported native allocations at their linked addresses. A module function
+is live at its linked address with zero units. A pointer of koan-ref's
+into an allocation it lists, at offset O, is related to the native
+allocation whose address plus O is the native pointer's address,
 as the human ruled on 2026-11-22 (#46, Q2). Only the run's own addresses
 are related to each other; none is compared with koan-ref's, since the spec
 gives addresses that native code need not (pmatos/funk#232). A global is compared with
@@ -83,6 +84,7 @@ class Global:
     memory: int
     address: int
     units: bytes | Units
+    exported: bool = False
     kind = "global"
 
 
@@ -170,7 +172,15 @@ class _Native(ends.Renaming):
             else ends.Alloc(g.memory, i, g.kind, 0, len(g.units), True)
             for (_, i), g in self.allocations.items()
         )
-        super().__init__(source, ends.End(escaped=tuple(roots), memory=memory))
+        exported = tuple(
+            (g.name, key)
+            for key, g in self.allocations.items()
+            if isinstance(g, Global) and g.exported
+        )
+        super().__init__(
+            source,
+            ends.End(escaped=tuple(roots), memory=memory, globals=exported),
+        )
         # Fragments whose pointer's allocation was not yet renamed.
         self.later = []
 
