@@ -160,6 +160,15 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [manual]
+      # Replays every declaration of lean/ through Lean's kernel. Only the
+      # nightly workflow runs it (ADR-2026-10-30-1452).
+      - id: koan-kernel-replay
+        name: Lean's kernel accepts every declaration of lean/ again
+        entry: scripts/check-lean-kernel.sh
+        language: unsupported_script
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
       - id: koan-harness-test
         name: The differential harness passes its tests
         entry: python scripts/run_unittests.py koan-harness-test -m unittest discover -s scripts/harness -p test_*.py

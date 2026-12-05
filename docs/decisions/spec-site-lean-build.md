@@ -131,8 +131,8 @@ that imports it, runs `#check_axioms Koan KoanRef KoanTest` as its last command.
 The check names each declaration of those libraries, or of `KoanCheck`, that
 does one of these:
 
-- depends on an axiom other than `propext`, `Classical.choice`, `Quot.sound` or
-  an axiom of native evaluation;
+- depends on an axiom other than `propext`, `Classical.choice`, `Quot.sound` or,
+  in a module of `KoanTest`, an axiom of native evaluation;
 - is `unsafe`, or is an opaque constant with an `_unsafe_rec`, which is what
   `partial` makes;
 - has an `implemented_by` or an `extern` attribute.
@@ -167,8 +167,13 @@ writes, and prose may use the words. Rejected too: `#print axioms` for each
 theorem, where a missing line passes in silence, and a separate executable or
 hook that loads the built modules, a second Lake entry point to guard.
 
-Native evaluation is allowed, because the human ruled on 2026-10-30, in pmatos/funk#52, to
-trust Lean's compiler (ADR-2026-10-30-1452). This covers `native_decide`,
+Native evaluation is allowed in the tests, `KoanTest`, only. The human ruled
+on 2026-10-30, in pmatos/funk#52, to trust Lean's compiler, and on 2026-12-05
+limited that trust to the tests (ADR-2026-10-30-1452,
+[proof-trust.md](../proof-trust.md)): a declaration of `Koan` or `KoanRef`
+that rests on a native axiom fails the check. When `decide` is too slow
+there, use `decide +kernel`, a proof by hand or a general lemma.
+`KoanTest/AxiomsNative.lean` tests both sides. This covers `native_decide`,
 `decide +native`, and `bv_decide` when it uses native evaluation. An axiom
 counts as native evaluation only when all of these hold:
 
@@ -229,6 +234,32 @@ allowed in an `example` too. The build in `docs/spec/` stays a plain
 
 Rejected: keeping warnings as warnings. A `sorry` inside an `example` would
 pass.
+
+### The kernel replays lean/ every night
+
+`#check_axioms` reads the environment that the elaborator built. Every night,
+the `koan-kernel-replay` hook, of the manual stage, runs
+`scripts/check-lean-kernel.sh`: it builds `lean/` and replays every declaration
+that `KoanCheck` imports, Lean's own included, through the kernel with the
+toolchain's `leanchecker --fresh` (ADR-2026-10-30-1452). A declaration that
+reached the environment without the kernel, by `debug.skipKernelTC` or by a
+metaprogram, fails it. It took about 145 seconds on four cores. The human ruled
+on 2026-12-05 that it runs nightly. Rejected: running it on each pull request,
+for about two and a half minutes more per Lean change.
+
+### The headline results are pinned
+
+`KoanTest/Headline.lean` pins the statements of koan's headline results with
+`#pin_headline` (ADR-2026-12-05-0930), defined in `KoanTest/HeadlinePin.lean`
+and tested in `KoanTest/HeadlinePinTests.lean`. A pin is the hash of the
+declaration's type with its binders' names erased. The build fails when a
+listed declaration is missing, its pin changed or it rests on an axiom other
+than the three standard ones, and the message gives the new pin. Only the human
+changes the file: a pull request that touches it, or any other file that judges
+the proofs, waits for the human to queue it (ADR-2026-12-05-0931). The human
+ruled on 2026-12-05 to pin the statement only. Rejected: pinning the
+definitions each statement reaches too, which would trip on almost every
+extension of the spec; the spec's fingerprints cover them for review.
 
 ### Equality on strings, numbers and bit vectors
 

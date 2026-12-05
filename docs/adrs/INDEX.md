@@ -36,7 +36,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-10-30-1232](2026-10-30-1232-monk-function-abi.md) | [x86-64-backend](../decisions/x86-64-backend.md) | A monk function is a System V AMD64 function, with a symbol made from its koan name | this ADR |
 | [ADR-2026-10-30-1329](2026-10-30-1329-adr-ids-are-unique.md) | [process](../decisions/process.md) | ADR ids are unique: a taken minute adds the seconds, and a hook checks it | this ADR |
 | [ADR-2026-10-30-1450](2026-10-30-1450-koan-ref-runs-proved-implementations.md) | [koan-ref](../decisions/koan-ref.md) | `koan-ref` runs implementations of the spec's functions that are proved equal to them and registered with `@[csimp]` | this ADR |
-| [ADR-2026-10-30-1452](2026-10-30-1452-lean-axiom-check.md) | [spec-site](../decisions/spec-site.md) | The Lean build fails on sorry, untrusted axioms, unsafe code and any warning, and trusts native evaluation | this ADR |
+| [ADR-2026-10-30-1452](2026-10-30-1452-lean-axiom-check.md) | [spec-site](../decisions/spec-site.md) | The Lean build fails on sorry, untrusted axioms, unsafe code and any warning, and trusts native evaluation only in tests | this ADR |
 | [ADR-2026-10-30-1549](2026-10-30-1549-no-nesting-limit.md) | [semantics](../decisions/semantics.md) | koan has no nesting limit | this ADR |
 | [ADR-2026-10-30-2050](2026-10-30-2050-koan-test-corpus-format.md) | [testing-and-harness](../decisions/testing-and-harness.md) | The koan test corpus keeps canonical modules, TOML sidecars of tests, non-canonical inputs and TOML files of must-reject texts apart | this ADR |
 | [ADR-2026-10-30-2135](2026-10-30-2135-harness-judges-tests-by-refinement.md) | [testing-and-harness](../decisions/testing-and-harness.md) | The harness judges a differential test by refinement over its set of outcomes: UB and fuel exhausted make it invalid, and stuck or a tool error fails it | this ADR |
@@ -101,6 +101,8 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-11-21-1307](2026-11-21-1307-a-signature-s-markers-are-attributes-its-type-s-dialect-reads.md) | [text-format](../decisions/text-format.md) | A signature's markers are attributes after a type, which the type's dialect reads, and `...` ends the parameters | this ADR |
 | [ADR-2026-11-22-1336](2026-11-22-1336-a-native-run-reports-its-globals-and-the-harness-relates-them-by-koan-ref-s-offsets.md) | [testing-and-harness](../decisions/testing-and-harness.md) | A native run reports its globals, and the harness relates them by koan-ref's offsets | this ADR |
 | [ADR-2026-11-23-0906](2026-11-23-0906-a-function-s-address-is-a-zero-size-allocation-that-funcaddr-gives.md) | [semantics](../decisions/semantics.md) | A function's address is a zero-size allocation that funcaddr gives | this ADR |
+| [ADR-2026-12-05-0930](2026-12-05-0930-headline-results-pinned.md) | [spec-site](../decisions/spec-site.md) | The statements of koan's headline results are pinned, and only the human re-pins them | this ADR |
+| [ADR-2026-12-05-0931](2026-12-05-0931-human-queues-judge-changes.md) | [process](../decisions/process.md) | A pull request that changes what judges the proofs is queued only by the human | this ADR |
 
 ## Implementation
 
