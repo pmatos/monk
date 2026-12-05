@@ -14,15 +14,18 @@ when the Lean changes under it.
 
 #doc (Manual) "Stores in text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10231999611329565478")
+:::moduleDocs (fingerprint := "14103511661462733545")
 :::
 
-:::readable Koan.Core.decodeStore (pin := Koan.Core.decodeOrdering) (pin := Koan.Core.decodeAlign) (fingerprint := "18441325492502682381")
+:::readable Koan.Core.decodeStore (pin := Koan.Core.decodeOrdering) (pin := Koan.Core.decodeAlign) (fingerprint := "17958496067522541706")
 *Definition: the text of $`\mathsf{store}`.* The attributes of
 $`\mathsf{store}_N~o~W~a` are those of a load, written as
 $`\mathrm{loadattrs}(o, a)`: the word of its ordering $`o`, then
 $`\mathtt{align}(a)` when it gives an alignment. Its operands are the
-value, then the pointer, and it has no result.
+value, then the pointer, and it has no result. A volatile store writes the
+marker after the ordering and before any alignment. For example,
+`store nonatomic volatile align(4) %v, %p @1` stores the value and emits
+a store event.
 $`\mathrm{decodestore}(a^*, t^*, r^*)` reads it back: two operands, of an
 integer type $`\mathsf{i}W`, a pointer type
 $`\mathsf{ptr}\langle M \rangle` for the store of a pointer, or a float

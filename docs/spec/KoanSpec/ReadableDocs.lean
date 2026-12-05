@@ -52,6 +52,7 @@ import KoanSpec.Validation.Signature
 import KoanSpec.Validation.Rules
 import KoanSpec.Validation.RulesMore
 import KoanSpec.Core.Validation
+import KoanSpec.Core.ValidationMore
 import KoanSpec.Core.Rejects
 import KoanSpec.Validation.Check
 import KoanSpec.Validation.Tables
@@ -218,6 +219,7 @@ import KoanSpec.Execution.MemoryRuns
 import KoanSpec.Execution.StatePaths
 import KoanSpec.Execution.MemoryMonotone
 import KoanSpec.Execution.MemoryObligations
+import KoanSpec.Execution.FunctionAddresses
 import KoanSpec.Execution.RunItems
 import KoanSpec.Execution.RunStart
 import KoanSpec.Execution.MemoryObligationLaws
@@ -416,6 +418,9 @@ import KoanSpec.Core.ScriptCall
 import KoanSpec.Gpu.ScriptedRuns
 import KoanSpec.Gpu.ScriptedSound
 import KoanSpec.Validation.Nest
+import KoanSpec.Core.VolatileDispatch
+import KoanSpec.Sum.TraceOperation
+import KoanSpec.Gpu.ScriptedVolatile
 import KoanSpec.Execution.CallbackBudget
 import KoanSpec.Execution.CallbackExchanges
 import KoanSpec.Execution.CallbackRequests

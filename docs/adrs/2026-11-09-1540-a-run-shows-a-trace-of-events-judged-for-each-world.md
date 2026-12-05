@@ -36,6 +36,10 @@ Tier: direction; area: semantics
   M1 rules on 2026-11-10 in #61. Under G0 (ADR-2026-10-29-2016), the
   callback uses the function's dialect and its memory model. The host calling
   convention belongs to native execution.
+- The set and memory interpreters stop at a volatile load or store with a
+  distinct stand-in UB. The traced interpreter checks the access and uses the
+  world's answer. The human chose this over a separate nondeterministic
+  world-free abstraction on 2026-12-03 in [#50](https://github.com/pmatos/monk/issues/50#issuecomment-7384822622).
 - **Refinement.** A target refines a source when, for every world, each trace
   it shows is one the source shows, with poison refined as today. UB in the
   source allows only a target that first shows the source's events. The

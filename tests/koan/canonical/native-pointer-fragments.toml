@@ -1,0 +1,39 @@
+# The high byte at @root is physically zero in both copies. Only the surviving
+# pointer fragment grants the world access to @leaf.
+[[tests]]
+func = "@initialized"
+world = "answer"
+
+[[tests]]
+func = "@copied"
+args = ["true"]
+world = "answer"
+
+[[tests]]
+func = "@copied"
+args = ["false"]
+world = "answer"
+
+# These pointers have identical native bits and different semantic offsets.
+[[tests]]
+func = "@private_result"
+args = ["true"]
+world = ""
+
+[[tests]]
+func = "@private_result"
+args = ["false"]
+world = ""
+
+# A world fragment may have a mathematical index outside a machine word.
+[[tests]]
+func = "@initialized"
+world = """
+answer
+store 0 0 frag(0,1,-18446744073709551618,18446744073709551617)
+"""
+
+# Zero-size globals may share a real address and still escape separately.
+[[tests]]
+func = "@empty_globals"
+world = "answer"

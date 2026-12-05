@@ -23,6 +23,7 @@ jumps over a guard region into memory below it.
 
 from std.collections import Dict
 
+from monk_ir.dialects.core.types import PTR_KIND, core_type
 from monk_ir.ir.attr import Type
 from monk_ir.ir.body import Def
 from monk_ir.ir.module import Func
@@ -48,6 +49,9 @@ struct Frame(Copyable, Movable):
 
     var slots: Dict[String, Mem]
     """The slot of each value, by name."""
+    var tags: Dict[String, Mem]
+    """The provenance companion word of each pointer value, by name, only
+    in a scripted test build that tracks provenance."""
     var results: Optional[Mem]
     """The slot of the address of the function's own result area."""
     var return_extensions: List[Optional[Ext]]
@@ -57,7 +61,7 @@ struct Frame(Copyable, Movable):
     var size_: Int32
     """The frame's size in bytes below `%rbp`."""
 
-    def __init__(out self, f: Func) raises:
+    def __init__(out self, f: Func, provenance: Bool = False) raises:
         """The frame of `f`, or raises why it cannot have one: its slots must
         lie within 2 GiB of `%rbp`, the reach of a 32-bit displacement."""
         var defs = List[Def]()
@@ -78,6 +82,16 @@ struct Frame(Copyable, Movable):
                 raise too_big()
             if d.name not in self.slots:
                 self.slots[d.name] = Mem(disp.value())
+        self.tags = Dict[String, Mem]()
+        if provenance:
+            for d in defs:
+                var t = core_type(d.ty)
+                if t and t.value().kind == PTR_KIND and d.name not in self.tags:
+                    used += 1
+                    var disp = displacement(used)
+                    if not disp:
+                        raise too_big()
+                    self.tags[d.name] = Mem(disp.value())
         var count = used
         var returns = Layout.of_types(f.results)
         self.return_extensions = result_extensions(f)

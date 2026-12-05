@@ -1,0 +1,8 @@
+# A call through a declaration's address runs the external-call rule at a
+# scripted world; a site whose types the declaration does not accept is UB
+# before any event.
+tests = [
+  { func = "@via_abs", args = ["-42"], world = "answer 42", expect = ["42"] },
+  { func = "@via_vsum", args = ["5"], world = "answer 9", expect = ["9"] },
+  { func = "@abs_as_i64", args = ["1"], expect = "ub" },
+]

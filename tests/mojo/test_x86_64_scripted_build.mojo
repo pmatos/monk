@@ -68,7 +68,20 @@ def test_scripted_external_calls_and_the_module_object() raises:
         raise Error(why(err))
     var obj = String(exe, ".o")
     var data = read_file(obj)
-    assert_equal(undefined_symbols(data), ["__monk_world_call_6d616c6c6f63"])
+    # Besides the routed call, the module names only the observer's weak
+    # frame hook and the GOT through which it is loaded.
+    var undefined = undefined_symbols(data)
+    assert_true("__monk_world_call_6d616c6c6f63" in undefined)
+    for name in undefined:
+        assert_true(
+            name
+            in [
+                "__monk_world_call_6d616c6c6f63",
+                "__monk_world_leave",
+                "_GLOBAL_OFFSET_TABLE_",
+            ],
+            name,
+        )
     assert_false(holds(obj, "free"))
     assert_false(holds(obj, "__funk_cli_target_"))
     var ran = run(exe, ["--memory", "@test", "41"])

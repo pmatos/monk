@@ -19,11 +19,11 @@ from std.collections import Dict, Set
 from monk_ir.ir.attr import Type
 from monk_ir.ir.body import BLOCK, Block, Body
 from monk_ir.ir.globals import EXPORTED, INTERNAL
-from monk_ir.ir.module import Func, attrs_trimmed
+from monk_ir.ir.module import Func, SymbolTable, attrs_trimmed
 from monk_ir.ir.names import is_name
 from monk_ir.registry.errors import rust_debug
 from monk_ir.registry.registry import Registry
-from monk_ir.registry.spec import FuncContext, OpContext
+from monk_ir.registry.spec import FuncContext, OpContext, SigPlace
 from monk_ir.verify.cfg import Cfg
 from monk_ir.verify.diagnostic import Diagnostic
 from monk_ir.verify.ops import (
@@ -168,7 +168,7 @@ def check(
                 out.append(Diagnostic.at_block(f.name, blocks[0], String(why)))
             else:
                 out.append(Diagnostic.at_func(f.name, String(why)))
-    check_signature(f, reg, out)
+    check_signature(f, reg, ocx.symbols, out)
 
 
 def check_def(
@@ -203,11 +203,14 @@ def check_def(
     check_type(f, reg, ty, String("the type of %", name), out)
 
 
-def check_signature(f: Func, reg: Registry, mut out: List[Diagnostic]):
+def check_signature(
+    f: Func, reg: Registry, symbols: SymbolTable, mut out: List[Diagnostic]
+):
     """The rules of a function's signature (`Func.SigValid`): its
     parameters do not end in `...`, it holds their attributes and its
     results' as the text reads them, and the dialect of each parameter's or
-    result's type allows its attributes."""
+    result's type allows its attributes, given the layouts of its table
+    `symbols`."""
     if f.linkage != INTERNAL and f.linkage != EXPORTED:
         out.append(Diagnostic.at_func(f.name, "unknown function linkage"))
     if f.variadic:
@@ -233,7 +236,9 @@ def check_signature(f: Func, reg: Registry, mut out: List[Diagnostic]):
             )
         )
     for i in range(len(f.params)):
-        if not reg.sig_attrs(f.params[i].ty, f.param_attrs_of(i)):
+        if not reg.sig_attrs(
+            f.params[i].ty, f.param_attrs_of(i), SigPlace.param(), symbols
+        ):
             out.append(
                 Diagnostic.at_func(
                     f.name,
@@ -245,7 +250,12 @@ def check_signature(f: Func, reg: Registry, mut out: List[Diagnostic]):
                 )
             )
     for i in range(len(f.results)):
-        if not reg.sig_attrs(f.results[i], f.result_attrs_of(i)):
+        if not reg.sig_attrs(
+            f.results[i],
+            f.result_attrs_of(i),
+            SigPlace.of_result(len(f.results)),
+            symbols,
+        ):
             out.append(
                 Diagnostic.at_func(
                     f.name,

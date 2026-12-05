@@ -65,8 +65,12 @@ def test_validation_accepts_a_function_of_the_table_in_memory_0() raises:
     valid(module(0, "%q: ptr = funcaddr @f @0"))
 
 
+def test_validation_accepts_an_external_declaration_of_the_table() raises:
+    valid(module(0, "%q: ptr = funcaddr @ext @0"))
+
+
 def test_validation_rejects_a_symbol_that_names_no_function() raises:
-    var symbols: List[String] = ["@none", "@msg", "@pair", "@ext"]
+    var symbols: List[String] = ["@none", "@msg", "@pair"]
     for s in symbols:
         _ = rejects(
             module(0, String("%q: ptr = funcaddr ", s, " @0")),

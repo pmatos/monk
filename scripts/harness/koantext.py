@@ -48,6 +48,19 @@ class Op:
 
 
 @dataclass(frozen=True)
+class Header:
+    """The signature as written, including the ABI attributes at each position."""
+
+    symbol: str
+    params: tuple[tuple[str, str], ...]
+    param_attrs: tuple[tuple[str, ...], ...]
+    results: tuple[str, ...]
+    result_attrs: tuple[tuple[str, ...], ...]
+    variadic: bool
+    nocallback: bool = False
+
+
+@dataclass(frozen=True)
 class Function:
     """`symbol` is the function's path: the symbols of the modules that
     hold it, then its own, joined by `::`, and `scope` that path up to its
@@ -58,6 +71,9 @@ class Function:
     results: tuple[str, ...]
     ops: tuple[Op, ...]
     scope: str = ""
+    exported: bool = False
+    param_attrs: tuple[tuple[str, ...], ...] = ()
+    result_attrs: tuple[tuple[str, ...], ...] = ()
 
     def callees(self) -> set[str]:
         """The paths of the functions it calls: a call refers to an item of
@@ -146,7 +162,8 @@ def sigil(text: str, i: int, line: int) -> tuple[str, int]:
 class Reader:
     def __init__(self, text: str):
         self.toks = tokens(text)
-        self.declarations: set[str] = set()
+        self.declarations: dict[str, Header] = {}
+        self.globals: dict[str, tuple[str, ...]] = {}
         self.i = 0
 
     def peek(self) -> Token | None:
@@ -212,9 +229,10 @@ class Reader:
             if self.peek().text == "module":
                 found += self.nested(scope)
             elif self.peek().text in ("aggregate", "global"):
-                self.empty_item()
+                self.empty_item(scope)
             elif self.peek().text == "extern":
-                self.declarations.add(scope + self.declaration())
+                header = self.declaration()
+                self.declarations[scope + header.symbol] = header
             else:
                 found.append(self.item(scope))
         return found
@@ -231,42 +249,66 @@ class Reader:
             depth += {"(": 1, ")": -1}.get(t.kind, 0)
             self.i += 1
 
-    def empty_item(self) -> None:
-        """Skips an aggregate's layout or a global: its header, its
-        attributes and its empty body."""
-        self.take("word")
-        self.take("symbol")
-        self.take("(")
-        self.take(")")
-        while not self.at("{"):
-            self.attr()
-        self.take("{")
-        self.take("}")
-
-    def declaration(self) -> str:
-        """Read an external declaration and return its symbol."""
-        self.take("word")
-        if self.at("word") and self.peek().text == "nocallback":
-            self.take("word")
-        symbol, _, _ = self.header()
-        self.take("{")
-        self.take("}")
-        return symbol
-
-    def header(
-        self,
-    ) -> tuple[str, tuple[tuple[str, str], ...], tuple[str, ...]]:
-        """A function's header after its kind: its symbol, its parameters
-        and its results, up to its `{`."""
+    def empty_item(self, scope: str) -> None:
+        kind = self.take("word").text
         symbol = self.take("symbol").text
         self.take("(")
-        params = () if self.at(")") else self.params()
         self.take(")")
-        results = ()
+        attrs = []
+        while not self.at("{"):
+            attrs.append(self.attr())
+        self.take("{")
+        self.take("}")
+        if kind == "global" and not scope:
+            self.globals[symbol] = tuple(attrs)
+
+    def declaration(self) -> Header:
+        self.take("word")
+        nocallback = self.at("word") and self.peek().text == "nocallback"
+        if nocallback:
+            self.take("word")
+        header = self.header(nocallback=nocallback)
+        self.take("{")
+        self.take("}")
+        return header
+
+    def header(self, *, nocallback=False) -> Header:
+        """Read a function or declaration, up to its opening brace."""
+        symbol = self.take("symbol").text
+        self.take("(")
+        params, param_attrs = [], []
+        variadic = False
+        while not self.at(")"):
+            if self.at("..."):
+                self.take("...")
+                variadic = True
+                break
+            params.append(self.define())
+            param_attrs.append(self.marks())
+            if not self.at(","):
+                break
+            self.take(",")
+            if self.at(")"):
+                raise TextError(f"{symbol}: expected a parameter after comma")
+        self.take(")")
+        results, result_attrs = [], []
         if self.at("->"):
             self.take("->")
-            results = self.results()
-        return symbol, params, results
+            while True:
+                results.append(self.type())
+                result_attrs.append(self.marks())
+                if not self.at(","):
+                    break
+                self.take(",")
+        return Header(
+            symbol,
+            tuple(params),
+            tuple(param_attrs),
+            tuple(results),
+            tuple(result_attrs),
+            variadic,
+            nocallback,
+        )
 
     def nested(self, scope: str) -> list[Function]:
         """The functions of a nested module, in the table `scope`."""
@@ -283,13 +325,13 @@ class Reader:
         kind = self.take("word")
         if kind.text != "func":
             raise TextError(f"line {kind.line}: an item of kind {kind.text}")
-        link = self.peek()
-        if link is not None and link.text == "export":
+        exported = self.at("word") and self.peek().text == "export"
+        if exported:
             self.take("word")
-        symbol, params, results = self.header()
-        symbol = scope + symbol
+        header = self.header()
+        symbol = scope + header.symbol
         self.take("{")
-        defined, ops = list(params), []
+        defined, ops = list(header.params), []
         while self.at("label"):
             self.take("label")
             if self.at("("):
@@ -307,10 +349,13 @@ class Reader:
             raise TextError(f"{symbol} defines a value twice")
         return Function(
             symbol,
-            tuple(t for _, t in params),
-            results,
+            tuple(t for _, t in header.params),
+            header.results,
             tuple(typed(o, env, symbol) for o in ops),
             scope,
+            exported,
+            header.param_attrs,
+            header.result_attrs,
         )
 
     def defs(self) -> tuple[tuple[str, str], ...]:
@@ -325,34 +370,12 @@ class Reader:
         self.take(":")
         return name, self.type()
 
-    def params(self) -> tuple[tuple[str, str], ...]:
-        """A function's parameters, each with the attributes after its type,
-        such as an extension marker, which it skips, then maybe `...`."""
+    def marks(self) -> tuple[str, ...]:
+        """The attributes following a parameter or result type."""
         out = []
-        while not self.at("..."):
-            out.append(self.define())
-            self.marks()
-            if not self.at(","):
-                return tuple(out)
-            self.take(",")
-        self.take("...")
-        return tuple(out)
-
-    def results(self) -> tuple[str, ...]:
-        """A function's results, each with the attributes after its type,
-        which it skips."""
-        out = [self.type()]
-        self.marks()
-        while self.at(","):
-            self.take(",")
-            out.append(self.type())
-            self.marks()
-        return tuple(out)
-
-    def marks(self) -> None:
-        """Skips the attributes after a parameter's or a result's type."""
         while (t := self.peek()) is not None and t.kind in ATTR_START:
-            self.attr()
+            out.append(self.attr())
+        return tuple(out)
 
     def type(self) -> str:
         return self.attr()
@@ -439,7 +462,7 @@ def read_items(text: str) -> tuple[dict[str, Function], set[str]]:
     """Definitions and declared callees, qualified by their enclosing modules."""
     reader = Reader(text)
     functions = {f.symbol: f for f in reader.module()}
-    return functions, reader.declarations
+    return functions, set(reader.declarations)
 
 
 def read(text: str) -> dict[str, Function]:

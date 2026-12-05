@@ -71,6 +71,14 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
         raise Unlowered.why(
             String(op.name, " takes a symbol and defines a pointer")
         )
+    var target = cx.callees[].get(op.attrs[0].text())
+    if op.name == "funcaddr" and (not target or not target.value().index):
+        raise Unlowered.why(
+            String(
+                "the backend cannot take the address of external declaration ",
+                print_symbol(op.attrs[0].text()),
+            )
+        )
     ref p = op.results[0]
     _ = cx.width(p.name)
     cx.asm.ins("leaq", String(symbol(op.attrs[0].text()), "(%rip), %rax"))

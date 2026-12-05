@@ -1,0 +1,22 @@
+func @test(%x: i8) -> i8, i8 {
+^entry:
+  %p: ptr = alloca stack i8 @0
+  store nonatomic %x, %p @0
+  store nonatomic volatile %x, %p @0
+  %fresh: i8 = load nonatomic volatile %p @0
+  store nonatomic %x, %p @0
+  %local: i8 = load nonatomic %p @0
+  ret %fresh, %local @0
+}
+
+func @ordered(%a: i8, %b: i8) -> i8 {
+^entry:
+  %p: ptr = alloca stack i8 @0
+  store nonatomic volatile %a, %p @0
+  store nonatomic volatile %b, %p @0
+  ret %a @0
+}
+
+locs {
+  @0 = unknown
+}

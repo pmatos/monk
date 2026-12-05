@@ -22,7 +22,7 @@ from monk_x86_64.frame import Frame
 from monk_x86_64.lower.callee import Callee
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
-from monk_x86_64.lower.scripted import ScriptedCalls
+from monk_x86_64.lower.scripted import Items, ScriptedCalls
 from monk_x86_64.lower.stack import Function
 from monk_x86_64.width import PAIR, Class, lowered
 
@@ -78,8 +78,13 @@ struct Cx(Movable):
     """The label of the block after the one being lowered, if any."""
     var locals: Int
     """How many local labels the function has made so far."""
+    var observe_memory: Bool
+    """Whether a linked C observer records volatile accesses and stack lifetimes."""
     var scripted: Optional[ScriptedCalls]
     """Whether external calls go to the test observer's private symbols."""
+    var provenance: Optional[Items]
+    """The item ordinals that the provenance observer names, when the
+    scripted test build tracks pointer provenance."""
     var callees: ArcPointer[Dict[String, Callee]]
     """First-definition symbol resolution, shared by all function
     lowerings."""
@@ -108,6 +113,8 @@ struct Cx(Movable):
         places: ArcPointer[Places],
         var looping: Set[String],
         var scripted: Optional[ScriptedCalls] = None,
+        observe_memory: Bool = False,
+        provenance: Optional[Items] = None,
     ):
         """The context of the `func`-th function, with its frame, before
         any value is defined or any block lowered."""
@@ -121,6 +128,8 @@ struct Cx(Movable):
         self.locals = 0
         self.callees = callees
         self.scripted = scripted^
+        self.observe_memory = observe_memory
+        self.provenance = provenance
         self.stack = stack^
         self.helpers = helpers^
         self.layout = layout^

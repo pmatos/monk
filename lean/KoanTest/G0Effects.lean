@@ -208,7 +208,7 @@ The core dialect declares a class and a set of effects for each of its ops,
 case by case: `Core.Op.poisonClass` and `Core.Op.effects` have no case for
 the rest, so a new core op does not build until it has both, and
 `scripts/check_g0.py` fails if a case for the rest comes back. Forty-six
-ops propagate poison and nine are exceptions (ADR-2026-10-29-2006). The
+ops propagate poison and eleven are exceptions (ADR-2026-10-29-2006). The
 samples of the core ops name all 57 of their names, the float constant
 sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `memcpy` and `memmove`, a fill `memset`, and `ptr_expose` and
@@ -216,8 +216,8 @@ sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `alloca` allocates in the memory of its result, `load` reads the memory of
 its pointer, `store` and `memset` write it, `memcpy` and `memmove` read
 and write it, and `ptr_expose` and `ptr_from_int` read it and allocate in
-it; no other core op declares an effect on memory, and no core op is observable, since the core dialect has no trace
-yet (ADR-2026-11-09-1541).
+it. Volatile loads and stores also declare the observable effect
+(ADR-2026-11-09-1541).
 -/
 
 #guard (Core.samples.map Core.Op.name).eraseDups.length == 57
@@ -229,7 +229,7 @@ yet (ADR-2026-11-09-1541).
    "fptosi", "fptoui", "memcpy", "memmove", "memset", "ptr_from_int"]
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name).eraseDups ==
   ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "call_indirect",
-   "ptr_expose"]
+   "load", "store", "ptr_expose"]
 #guard ((Core.samples.filter (Core.Op.effects · == {})).map Core.Op.name).eraseDups ==
   ["const", "add", "and", "or", "xor", "select", "zext", "sext", "trunc", "freeze", "call", "icmp",
    "fcmp", "fadd", "fdiv", "fneg", "fabs", "bitcast", "sitofp", "uitofp", "fpext", "fptrunc",
@@ -256,7 +256,7 @@ yet (ADR-2026-11-09-1541).
 #guard [({ nnan := true } : Core.FastMath), { ninf := true }, { nnan := true, nsz := true }].all
   fun fl => [Core.Op.fcmp .olt fl 8 23, .fbin (.fadd .rne) fl 8 23, .funary .fneg fl 8 23,
     .fma fl .rne 8 23].all (·.effects == { mayPoison := true })
-#guard Core.samples.all fun o => !o.effects.observable
+#guard Core.samples.all fun o => o.effects.observable == o.isVolatile
 #guard ((Core.samples.filter (·.effects.writes != .these [])).map Core.Op.name).eraseDups ==
   ["store", "memcpy", "memmove", "memset"]
 #guard ((Core.samples.filter (·.effects.reads != .these [])).map Core.Op.name).eraseDups ==

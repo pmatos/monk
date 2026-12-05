@@ -59,6 +59,15 @@ class DialectRun (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (m : Type �
 world. -/
 def extCallUB : String := "an external call has no meaning without a world"
 
+/-- The distinct stand-in for a volatile load or store in an interpreter
+without a world. The traced interpreter uses the volatile request instead. -/
+def volatileAccessUB : String := "a volatile access has no meaning without a world"
+
+/-- These two world-free UB outcomes stand in for behavior that requires
+a world. Neither is a fault that an actual traced execution must reach. -/
+def IsWorldStandIn (reason : String) : Prop :=
+  reason = extCallUB ∨ reason = volatileAccessUB
+
 /-- In the set monad, which has no world, an external call is UB. -/
 instance : DialectExtCall d SetM := ⟨fun _ _ _ => MonadUB.ub extCallUB⟩
 
