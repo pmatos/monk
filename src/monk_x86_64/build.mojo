@@ -47,25 +47,33 @@ struct Outputs(Copyable, Equatable, Movable):
     """The executable."""
 
 
-def build(m: Module, exe: String) raises BuildError -> Outputs:
+def build(
+    m: Module,
+    exe: String,
+    scripted: Bool = False,
+    observer: Optional[String] = None,
+) raises BuildError -> Outputs:
     """Compiles `m`, which must be valid, then writes its object file and
     the executable `exe` with its entry point, as `build_program` does."""
     var program: Program
     try:
-        program = compile(m)
+        program = compile(m, scripted, Bool(observer))
     except ds:
         raise BuildError.unsupported(ds^)
-    return build_program(program, exe)
+    return build_program(program, exe, observer)
 
 
-def build_program(program: Program, exe: String) raises BuildError -> Outputs:
+def build_program(
+    program: Program, exe: String, observer: Optional[String] = None
+) raises BuildError -> Outputs:
     """Assembles `program`, then writes its object file and the executable
     `exe`, linking the entry against a copy with private function bindings
     when its wrappers need them.
 
     When the object file references a symbol that it does not define, the
-    executable links with the host's C library; otherwise it is static and
-    links nothing else
+    executable links with the host's C library. A test observer also uses
+    that library and links only into the executable. Otherwise the executable
+    is static and links nothing else
     (`docs/decisions/x86-64-backend.md#linking-with-the-host-c-library`).
 
     Every file is first written to a temporary directory next to `exe`.
@@ -96,7 +104,7 @@ def build_program(program: Program, exe: String) raises BuildError -> Outputs:
         raise BuildError.io(String("cannot read ", built_o, ": ", e))
     var libc: Bool
     try:
-        libc = len(undefined_symbols(built)) > 0
+        libc = len(undefined_symbols(built)) > 0 or Bool(observer)
     except e:
         raise BuildError.tool(String(e))
     var executable_module = built_o.copy()
@@ -116,7 +124,10 @@ def build_program(program: Program, exe: String) raises BuildError -> Outputs:
         write(entry_s, program.entry)
     try:
         assemble(entry_s, entry_o)
-        link([executable_module, entry_o], built_exe, libc)
+        var objects: List[String] = [executable_module, entry_o]
+        if observer:
+            objects.append(observer.value())
+        link(objects, built_exe, libc)
     except e:
         raise BuildError.tool(String(e))
     place(built_o, object)

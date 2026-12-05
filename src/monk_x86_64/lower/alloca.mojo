@@ -44,6 +44,7 @@ from monk_ir.ir.layout import memory
 from monk_x86_64.asm import Reg
 from monk_x86_64.frame import PAGE
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
+from monk_x86_64.lower.observed_stack import register
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.stack import saturating_add
 
@@ -183,3 +184,5 @@ def alloca(mut cx: Cx, op: Op) raises Unlowered:
     cx.asm.ins("movq", "%rax, %rsp")
     cx.asm.ins("orq", "$0, (%rsp)")
     cx.store(p.name, Reg.Rax)
+    if cx.observe_memory:
+        register(cx, t.value().a, bytes, s[1])

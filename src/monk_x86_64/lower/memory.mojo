@@ -44,6 +44,7 @@ from monk_ir.ir.body import Op
 from monk_x86_64.asm import Reg
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.farith import format
+from monk_x86_64.lower import volatile
 from monk_x86_64.width import PAIR, Class, Ext, extend
 
 
@@ -94,7 +95,7 @@ def moved(w: UInt32) raises Unlowered -> UInt32:
 
 
 def load(mut cx: Cx, op: Op) raises Unlowered:
-    """`%v: T = load nonatomic [align(A)] %p`."""
+    """`%v: T = load nonatomic [volatile] [align(A)] %p`."""
     if len(op.operands) != 1 or len(op.results) != 1:
         raise Unlowered.why("load takes a pointer and defines one value")
     var v = op.results[0].name
@@ -105,12 +106,13 @@ def load(mut cx: Cx, op: Op) raises Unlowered:
     if cx.class_(v) == Class.Sse:
         var mov = format(cx, op, v).mov
         var slot = cx.slot(v)
-        cx.asm.ins(mov, "(%rcx), %xmm0")
+        volatile.move(cx, op, v, p, False, mov, "(%rcx), %xmm0")
         cx.asm.ins("movq", String("%xmm0, ", slot))
         return
     if w == PAIR:
-        cx.asm.ins("movq", "(%rcx), %rax")
-        cx.asm.ins("movq", "8(%rcx), %rdx")
+        volatile.move(
+            cx, op, v, p, False, "movq", "(%rcx), %rax", "8(%rcx), %rdx"
+        )
         cx.store_pair(v, Reg.Rax, Reg.Rdx)
         return
     var bits = moved(w)
@@ -122,12 +124,12 @@ def load(mut cx: Cx, op: Op) raises Unlowered:
     elif bits == 32:
         mnemonic = "movl"
     var into = "%rax" if mnemonic == "movq" else "%eax"
-    cx.asm.ins(mnemonic, String("(%rcx), ", into))
+    volatile.move(cx, op, v, p, False, mnemonic, String("(%rcx), ", into))
     cx.store(v, Reg.Rax)
 
 
 def store(mut cx: Cx, op: Op) raises Unlowered:
-    """`store nonatomic [align(A)] %v, %p`."""
+    """`store nonatomic [volatile] [align(A)] %v, %p`."""
     if len(op.operands) != 2 or len(op.results) != 0:
         raise Unlowered.why(
             "store takes a value and a pointer and defines nothing"
@@ -141,12 +143,13 @@ def store(mut cx: Cx, op: Op) raises Unlowered:
         var mov = format(cx, op, v).mov
         var slot = cx.slot(v)
         cx.asm.ins(mov, String(slot, ", %xmm0"))
-        cx.asm.ins(mov, "%xmm0, (%rcx)")
+        volatile.move(cx, op, v, p, True, mov, "%xmm0, (%rcx)")
         return
     if w == PAIR:
         cx.load_pair(Reg.Rax, Reg.Rdx, v)
-        cx.asm.ins("movq", "%rax, (%rcx)")
-        cx.asm.ins("movq", "%rdx, 8(%rcx)")
+        volatile.move(
+            cx, op, v, p, True, "movq", "%rax, (%rcx)", "%rdx, 8(%rcx)"
+        )
         return
     cx.load(Reg.Rax, v)
     if w == 1:
@@ -159,4 +162,6 @@ def store(mut cx: Cx, op: Op) raises Unlowered:
         mnemonic = "movw"
     elif bits == 32:
         mnemonic = "movl"
-    cx.asm.ins(mnemonic, String(Reg.Rax.at(bits), ", (%rcx)"))
+    volatile.move(
+        cx, op, v, p, True, mnemonic, String(Reg.Rax.at(bits), ", (%rcx)")
+    )

@@ -22,6 +22,11 @@ Tier: direction; area: semantics
   answers for both forms. Each answer obeys the declared effects. Repeated
   executions of an unobservable block with the same operands and read contents
   receive the same answer within a run. The human ruled this on 2026-12-03 on #52.
+- **Refinement.** Across a reachable block, memory refinement requires
+  matching accesses: operands, read contents, live allocations and
+  capabilities under the run's renaming, with one keyed answer per key for
+  the run. Code that cannot reach assembly keeps unconditional refinement.
+  The human ruled this on 2026-12-03 on #52.
 - **In M1:** the spec, the parser, printer and verifier on both sides, and
   `koan-ref`. Until M4 the naive backend rejects inline assembly with a
   diagnostic.
@@ -42,6 +47,8 @@ a block that reads changing memory out of a loop.
 
 ## Rejected alternatives
 
+- **Unconditional refinement across a block.** A block given poison where
+  the source gave a pointer could write a byte the source cannot reach.
 - **Let the caller supply the target.** The same file could pass one validator
   and fail the other depending on which target each caller selected.
 - **Stand-in UB without a world.** An assembly block can have defined answers

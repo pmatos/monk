@@ -71,7 +71,14 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         raise Unlowered.why("call names no definition or external declaration")
     ref signature = resolved.value()
     var target_symbol = abi.symbol(name)
-    if not signature.index:
+    if not signature.index and cx.scripted:
+        try:
+            target_symbol = cx.scripted.value().symbol(
+                name, signature, op.operands
+            )
+        except e:
+            raise why(e)
+    elif not signature.index:
         target_symbol = declared_symbol(name)
     var outgoing = emit_call(
         cx,

@@ -63,12 +63,13 @@ def itemHeadS (kind : String) (p : TextPos) (ts : List Token) :
   pure (⟨kind, p, name, params, variadic, results, attrs, modifier⟩, r₆)
 
 /-- What `readItem` reads of an item's body, after its `{`. -/
-def itemBodyS (ts : List Token) : Except ParseError (SBody × List Token) :=
+def itemBodyS (kind : String) (ts : List Token) : Except ParseError (SBody × List Token) :=
   match ts with
   | ⟨.word w, q⟩ :: tl => do
     let (ds, r) ← U (readDialects (⟨.word w, q⟩ :: tl))
-    let (is, r') ← U (readItems false r)
-    pure (SBody.items ds is, r')
+    let (target, rt) := readTarget kind r
+    let (is, r') ← U (readItems false rt.1)
+    pure (SBody.items ds is target, r')
   | ts' => do
     let (bs, r) ← U (readBlocks ts')
     pure (SBody.blocks bs, r)
@@ -88,7 +89,7 @@ theorem U_bind_of {α β : Type} {P Q : List Token → Prop} {X : Except ParseEr
 theorem U_readItem (kind : String) (p : TextPos) (ts : List Token) :
     U (readItem kind p ts) = (do
       let (hd, r₆) ← itemHeadS kind p ts
-      let (body, r₇) ← itemBodyS r₆
+      let (body, r₇) ← itemBodyS kind r₆
       let ((), r₈) ← U (expect .rbrace "} to close the item's body" r₇)
       pure (hd.item body, r₈)) := by
   rw [readItem.eq_def]
@@ -133,7 +134,7 @@ theorem U_readItem (kind : String) (p : TextPos) (ts : List Token) :
   refine U_bind_of rfl ?_
   rintro ⟨⟩ r₆ h₆
   simp only [pure_bind]
-  refine U_bind_of (Y := itemBodyS r₆) ?_ ?_
+  refine U_bind_of (Y := itemBodyS kind r₆) ?_ ?_
   · split
     · simp only [itemBodyS]
       refine U_bind_of rfl ?_

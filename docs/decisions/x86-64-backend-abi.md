@@ -25,9 +25,11 @@ The mapping is one-to-one, and never gives a name that the toolchain, such as
 An external declaration's symbol is its name, as it is, so that `@_exit` and
 `@__errno_location` name the C functions they declare. The backend reports a
 call to a declaration whose name is not a word, or starts with `__funk`, which
-the runtime and the mapping above own. Rejected: mapping a declaration's name
-as a definition's, which would turn every C name that starts with `_` into an
-undefined `__funk_sym_` symbol.
+the runtime and the mapping above own. The scripted native test build is
+the exception: it hex-encodes every declaration's name into its observer
+symbol ([x86-64-backend.md](x86-64-backend.md#scripted-native-test-builds)).
+Rejected: mapping a declaration's name as a definition's, which would turn
+every C name that starts with `_` into an undefined `__funk_sym_` symbol.
 
 C can call an exported function whose name is a word starting with a letter
 by that name. The C and C++ frontend (M4) will need exact link names, such as
@@ -166,6 +168,33 @@ lays out their natural types, since every `ret` and call would pack and unpack;
 the call's result slots as the area, since slots run down from `%rbp` while a
 structure runs up; and an area below the frame at each call, which would need
 probing and would delay the call's cleanup (ADR-2026-10-30-1232).
+
+## Aggregates
+
+A `byval` parameter or an `sret` result passes an aggregate whose layout
+the backend classifies by System V's rules (ADR-2026-11-09-1550). #53
+builds this in stages; `abi.aggregate`
+(`src/monk_x86_64/abi/aggregate.mojo`) holds the classification so far,
+with no caller until the calls that pass aggregates land.
+
+Each eightbyte of the layout gets a class from the fields that overlap it,
+merged by the psABI's rules in their order: equal classes stay, NO_CLASS
+gives way, MEMORY wins, then INTEGER, then X87 or X87UP with another class
+is MEMORY, and SSE otherwise. An integer or a pointer is INTEGER; `f16`,
+`bf16`, `f32` and `f64` are SSE; `f128` is SSE then SSEUP, as
+`__float128`; `float(15, 64)` is X87 then X87UP, as `long double`. A float
+format that no C type has is INTEGER: its bits are bytes, as an integer's
+are. This is the agent's choice in #53's stage 2, since no C ABI says.
+Rejected: MEMORY for such a format, which would send a small aggregate of
+`fp8` values to the stack for no ABI's sake.
+
+After the merge, an aggregate of more than two eightbytes passes in memory,
+as does one with a MEMORY eightbyte or an X87UP not after X87. An argument
+with X87 passes in memory, while a result of exactly X87 then X87UP comes
+back in `%st0`, as gcc returns `struct { long double x; }`. An eightbyte
+that no field overlaps is NO_CLASS and takes no register, and a layout of
+size 0 passes nothing. Tests pin each case to what gcc 16 gives the same C
+structure (`tests/mojo/test_x86_64_abi_aggregate.mojo`).
 
 ## The unmarked `i1` result
 

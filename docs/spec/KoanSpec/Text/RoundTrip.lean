@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Round trips: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7950717441220428973")
+:::moduleDocs (fingerprint := "11662659089114013011")
 :::
 
 :::readable Koan.Func.OpWellFormed (pin := Koan.Func.typeOf) (pin := Koan.DialectSignature) (pin := Koan.Location.limit) (fingerprint := "18370833757371018914")
@@ -58,7 +58,7 @@ and each type it states is written as a type and decodes back to itself.
 Its symbol can be any string.
 :::
 
-:::readable Koan.Func.WellFormed Koan.Item.WellFormed Koan.Item.WellFormedList Koan.Item.wellFormedList_iff Koan.Module.WellFormed Koan.Module.WellFormed.funcs (pin := Koan.Func.defs) (pin := Koan.Func.types) (pin := Koan.LocTable.InLimits) (pin := Koan.Location.numbers) (pin := Koan.Location.limit) (pin := Koan.Module.funcs) (fingerprint := "5668792038839160501")
+:::readable Koan.Func.WellFormed Koan.Item.WellFormed Koan.Item.WellFormedList Koan.Item.wellFormedList_iff Koan.Module.WellFormed Koan.Module.WellFormed.funcs (pin := Koan.Func.defs) (pin := Koan.Func.types) (pin := Koan.LocTable.InLimits) (pin := Koan.Location.numbers) (pin := Koan.Location.limit) (pin := Koan.Module.funcs) (fingerprint := "14161054706263841334")
 *Definition: a well-formed function, item and module.* A function
 $`f` is _well formed_ when:
 
@@ -161,7 +161,7 @@ attributes have the short form, and can be written since its types allow
 them.
 :::
 
-:::readable Koan.Func.Valid.wellFormed Koan.SymbolTable.Valid.itemsWellFormed Koan.MemLayout.Valid.inLimits Koan.validIsWellFormed (pin := Koan.Func.Valid) (pin := Koan.LocTable.Valid) (pin := Koan.Module.Valid) (pin := Koan.SymbolTable.Valid) (pin := Koan.Location.limit) (fingerprint := "6795462279293366980")
+:::readable Koan.Func.Valid.wellFormed Koan.SymbolTable.Valid.itemsWellFormed Koan.MemLayout.Valid.inLimits Koan.validIsWellFormed (pin := Koan.Func.Valid) (pin := Koan.LocTable.Valid) (pin := Koan.Module.Valid) (pin := Koan.SymbolTable.Valid) (pin := Koan.Location.limit) (fingerprint := "15126852161021946549")
 *Theorems: a valid function is well formed, and so is every valid module.*
 Let $`d` be a dialect with a signature, a text and validation rules, whose
 text is {ref "The-koan-specification--Text-format--Grammar"}[lawful]. Then:

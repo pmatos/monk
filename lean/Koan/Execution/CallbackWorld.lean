@@ -106,7 +106,8 @@ def step (surface : Surface d E A) (access : Permissions d) (names : Nat → N) 
   match choice with
   | .answer reply =>
     let some (vs, after) := prepare names before results reply false
-      | throw s!"@{name}'s answer has an invalid value, handle or action"
+      | throw (if reply.values.map (·.1) = results then s!"@{name}'s answer uses an unavailable handle or memory action"
+          else s!"@{name}'s answer does not have the requested result types")
     return ⟨.ok (.finish vs), ⟨observable, .inl (surface.answer reply)⟩, after⟩
   | .callback req =>
     let some f := mod.func? req.name | throw s!"@{req.name} is not a function in this module"

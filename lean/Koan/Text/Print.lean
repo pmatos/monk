@@ -160,6 +160,11 @@ or nothing when it names no dialect. -/
 def printDialects (n : Nat) (ns : List Name) : String :=
   if ns.isEmpty then "" else indent n ++ "dialects " ++ ", ".intercalate ns ++ "\n\n"
 
+/-- A module's declared target follows its dialect set at the same indentation. -/
+def printTarget (n : Nat) : Option String → String
+  | none => ""
+  | some target => indent n ++ "target " ++ quote target ++ "\n\n"
+
 /-- A data layout, `layout` and its entries separated by commas, then an
 empty line, or nothing when the layout is empty. -/
 def printLayout (l : DataLayout) : String :=
@@ -185,12 +190,13 @@ def Extern.print (n : Nat) (e : Extern d) : String :=
 mutual
 /-- An item at indentation `n`, with its line feed. A nested module is an
 item of kind `module`, with no parameters, results or attributes: its body,
-its dialect set and its items, is two spaces deeper, and its `}` at `n`. -/
+its dialect set, its declared target and its items, is two spaces deeper,
+and its `}` at `n`. -/
 def Item.print (n : Nat) : Item d → String
   | .func f => f.print n
-  | .module name ds is =>
+  | .module name ds is target =>
     indent n ++ "module " ++ printSymbol name ++ "() {\n" ++ printDialects (n + 2) ds ++
-      Item.printList (n + 2) is ++ indent n ++ "}\n"
+      printTarget (n + 2) target ++ Item.printList (n + 2) is ++ indent n ++ "}\n"
   | .dialect i => i.print n
   | .aggregate a => a.item.print n
   | .global g => (g.item (d := d)).print n
@@ -207,9 +213,9 @@ def LocTable.print (t : LocTable) : String :=
   "locs {\n" ++ String.join (t.map fun (r, l) => "  " ++ printLocRef r ++ " = " ++ l.print ++ "\n") ++
     "}\n"
 
-/-- A module: its dialect set, its data layout, its items, each followed by
-an empty line, then its table. -/
+/-- A module: its dialect set, its declared target, its data layout, its
+items, each followed by an empty line, then its table. -/
 def Module.print (m : Module d) : String :=
-  printDialects 0 m.dialects ++ printLayout m.layout ++ Item.printList 0 m.items ++ m.locs.print
+  printDialects 0 m.dialects ++ printTarget 0 m.target ++ printLayout m.layout ++ Item.printList 0 m.items ++ m.locs.print
 
 end Koan

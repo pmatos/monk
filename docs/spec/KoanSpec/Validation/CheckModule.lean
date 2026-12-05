@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking modules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3983659744293727983")
+:::moduleDocs (fingerprint := "16651985357530474386")
 :::
 
 :::readable Koan.Location.malformed (pin := Koan.Location.WellFormed) (fingerprint := "4614977038524167863")
@@ -116,7 +116,7 @@ kind, the check gives no problem exactly when $`i` is
 $`C`. So whether it is valid is decidable.
 :::
 
-:::readable Koan.SymbolTable.lookup Koan.SymbolTable.lookup_agrees (fingerprint := "10130685821149311400")
+:::readable Koan.SymbolTable.lookup Koan.SymbolTable.lookup_agrees (fingerprint := "251690602134099877")
 *Definition and theorem: the lookup of a symbol table.* The
 {ref "The-koan-specification--Validation--The-validation-check"}[lookup] of
 the table $`T`, given a hash set of the references of the module's location
@@ -124,7 +124,8 @@ table, gives each symbol the type of the first function of $`T` with that
 symbol, from a hash table built once, has the references of the hash
 set, gives each symbol the first layout of $`T` with that symbol,
 from another hash table built once, and gives each symbol the memory of
-the first global of $`T` with that symbol, from a third. External declarations are grouped by name. When a definition is absent, any matching declaration in that group can satisfy the query.
+the first global of $`T` with that symbol, from a third. External declarations are grouped by name. When a definition is absent, any matching declaration in that group can satisfy the query. The lookup
+also carries the target declared by $`T`'s module.
 
 *Theorem:* for every table $`T` and every list of references $`K`, the
 lookup of $`T` with a hash set of $`K` agrees with the context of $`T` in

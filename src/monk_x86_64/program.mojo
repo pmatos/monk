@@ -54,12 +54,14 @@ struct Program(Copyable, Equatable, Movable):
         self.entry_bindings = entry_bindings^
 
 
-def compile(m: Module) raises List[Diagnostic] -> Program:
+def compile(
+    m: Module, scripted: Bool = False, observer_end: Bool = False
+) raises List[Diagnostic] -> Program:
     """Lowers `m`, which must be valid, or raises every part of it that the
     backend cannot lower."""
-    var lowered = lower.module(m)
+    var lowered = lower.module(m, scripted, observer_end)
     var bindings = String()
-    var entry = generate(m, lowered.needs, bindings)
+    var entry = generate(m, lowered.needs, bindings, observer_end)
     return Program(lowered.text.copy(), entry^, bindings^)
 
 
