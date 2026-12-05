@@ -37,7 +37,7 @@ the {ref "The-koan-specification--Execution--Arithmetic-obligations"}[strict rul
 of binary ops, which keep the width, do not apply as they are stated.
 :::
 
-:::readable Koan.Core.icmp_propagatesPoison Koan.Core.icmp_returnsOnDefined Koan.Core.icmp_total Koan.Core.icmp_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.icmpValues) (fingerprint := "1636662060747633269")
+:::readable Koan.Core.icmp_propagatesPoison Koan.Core.icmp_returnsOnDefined Koan.Core.icmp_total Koan.Core.icmp_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.icmpValues) (fingerprint := "12033864820452280715")
 *Theorem: $`\mathsf{icmp}` is lawful, with every predicate.* For every
 predicate $`p` and width $`w`, under koan's execution rules,
 $`\mathsf{icmp}_w~p` meets every obligation of an op that
@@ -70,7 +70,7 @@ chosen operand on the right refines the one on the left. The operand not
 chosen plays no part, so it may be poison.
 :::
 
-:::readable Koan.Core.select_total Koan.Core.select_monotone (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.selectValues) (fingerprint := "3048661419141006026")
+:::readable Koan.Core.select_total Koan.Core.select_monotone (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.selectValues) (fingerprint := "5625122415812431620")
 *Theorem: $`\mathsf{select}` is total and monotone.* For every width
 $`w`, under koan's execution rules, $`\mathsf{select}_w` is
 {ref "The-koan-specification--Execution--Poison-classes"}[total] and

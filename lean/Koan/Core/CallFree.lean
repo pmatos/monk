@@ -104,6 +104,8 @@ theorem Op.total : (op : Op) → op.isCall = false → op.touchesMemory = false 
   | .br, _, _, _ => br_total
   | .condBr, _, _, _ => condBr_total
   | .ret ts, _, _, _ => ret_total ts
+  | .volatileLoad .., _, _, _ | .volatileStore .., _, _, _ =>
+    fun _ => ⟨fun _ => ⟨.ub volatileAccessUB, rfl⟩, fun h => nomatch h⟩
   | .unreachable, _, _, _ => unreachable_total
   | .call .., h, _, _ | .callIndirect .., h, _, _ => nomatch h
   | .alloca .., _, h, _ | .load .., _, h, _ | .store .., _, h, _ | .loadPtr .., _, h, _

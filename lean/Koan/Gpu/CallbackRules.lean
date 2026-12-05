@@ -18,12 +18,6 @@ variable [WorkItem]
 theorem surface_monotone : surface.Monotone := fun _ _ _ _ _ vs seen =>
   .inl ⟨rfl,ExternalCall.map_refines coreVal ExternalCall.coreVal_refines vs,seen⟩
 
-omit [WorkItem] in
-theorem lift_coreVal (x : DVal CoreGpu) : Dialect.sum.DVal.toSum (e := GpuExt) (coreVal x) = x := by
-  obtain ⟨(_|e),v⟩ := x
-  · rfl
-  · exact e.elim
-
 theorem answer_injective (x y : CallbackWorld.Payload CoreGpu) (h : surface.answer x = surface.answer y) : x=y := by
   obtain ⟨xs,xa⟩ := x; obtain ⟨ys,ya⟩ := y
   change (Sum.inl (xs.map coreVal,xa) : DialectTrace.Answer CoreGpu) = .inl (ys.map coreVal,ya) at h
@@ -58,7 +52,7 @@ theorem admitted (reader : CallbackWorld.Reader CoreGpu W) (access : CallbackWor
       p.Follows (reader.Fits surface) script := by
   letI := CallbackWorld.tracedOps (d := CoreGpu) mod.layout.entry memName mod.runItems
   letI := CallbackWorld.markedOps (d := CoreGpu) mod.layout.entry memName mod.runItems
-  letI := scriptDenote (W := W) mod.layout.entry memName mod.runItems
+  letI := scriptDenote mod.layout.entry memName mod.runItems reader
   let sr := CallbackWorld.scripted (ε := Core.Op) (w := unitsOf mod.layout.entry) reader surface access id
   let initial : Script.State Phases (TraceState Nat (unitsOf mod.layout.entry)) W :=
     ⟨TraceState.init (RunItems.start CoreGpu mod.layout.entry memName mod.runItems), script, []⟩

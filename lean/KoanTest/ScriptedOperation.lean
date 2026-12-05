@@ -26,6 +26,10 @@ private def handler : OpHandler EmitDialect Nat Unit Nat Units where
       | [] => (.error (.misfit "no answer"), s)
       | 0 :: _ => (.error (.ub "world fault"), s)
       | next :: rest => (.ok .nil, { s with remaining := rest, revActs := next :: s.revActs })
+  keeps op selected _ s := by
+    cases op with
+    | ret => nomatch selected
+    | emit => dsimp only; split <;> simp_all
 
 private def twice : Func EmitDialect :=
   { emitMain with body := { blocks := [{ label := "entry", params := [], body := emitOps.take 1 ++ emitOps }] } }

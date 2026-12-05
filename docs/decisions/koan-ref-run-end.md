@@ -174,6 +174,14 @@ leaves the callback open. A void return or answer carries an explicit empty
 value list. A callback return as a fourth public event would lose its
 association with the suspended invocation.
 
+A volatile access inside a callback reads the next word as its answer, as
+it does outside one, and its event joins that callback's `trace`. A
+`callback @name` word does not answer a volatile access: the traced rule of
+#50 gives the access a reply and world actions, never a callback.
+Rejected: letting the world run a callback while it answers a volatile access.
+No traced rule admits that path, so the scripted run would leave the
+semantics.
+
 The callback reader accepts `callback @name ARG...` in place of `answer`.
 The name has Koan symbol syntax, including quoted names. Actions following
 that response run before its typed arguments are resolved. They may allocate

@@ -197,9 +197,10 @@ These are pmatos/funk#233's choices of form, within the rules above.
   handles to pointers in the stored value, then projects the location and
   value. Accessing a location grants no handle. Pointers use world handles
   or project to poison. Events refine at the same kind by comparing observed
-  values. Acts also require the same answer at each position. #50 implements
-  these formal acts. Its syntax and execution follow separately. Observable
-  assembly belongs to #52. Rejected: program allocation ids in events.
+  values. Acts also require the same answer at each position. A load or store
+  with the `volatile` qualifier runs this rule in the traced interpreter and
+  consumes one typed answer in a scripted run. Observable assembly belongs to
+  #52. Rejected: program allocation ids in events.
 - **A sum's events.** A sum of dialects shows both sides' events, and its
   world answers each as its side does (`Koan.Sum.Trace`). So CoreGpu shows
   the core's events, since `gpu` has none. An external call goes to the

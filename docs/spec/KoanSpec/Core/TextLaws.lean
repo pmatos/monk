@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5780759260614338273")
 :::
 
-:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "3301490702839160878")
+:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "1788852730239633356")
 *Theorems: every core op instance reads back from its spelling, and only
 from it.* For every core op instance $`o`, valid or not:
 
@@ -62,7 +62,7 @@ the last three laws: what the core dialect writes fits the grammar.
 *Theorems: the core dialect's text is lawful, and every valid core module
 is well formed.* The theorems above are the seven laws of a
 {ref "The-koan-specification--Text-format--Grammar"}[lawful text] for the
-core dialect, so its text is lawful, for all 55 ops and every type, and
+core dialect, so its text is lawful, for all its ops and every type, and
 the proofs about the parser use this proof for core modules. With it, every
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] core
 module is
