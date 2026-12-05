@@ -135,13 +135,20 @@ def call() -> OpSpec:
 
 
 def matches_types(
-    attribute: Attr, head: String, types: List[Type], start: Int
+    attribute: Attr,
+    head: String,
+    types: List[Type],
+    start: Int,
+    variadic: Bool = False,
 ) -> Bool:
     """Whether `attribute` is `head(...)` spelling the core types of
-    `types` from index `start` on, in order."""
+    `types` from index `start` on, in order. With `variadic`, it may spell
+    more types after them, as the arguments of a variadic declaration."""
+    var count = attribute.arg_count()
     if (
         not attribute.is_app(head)
-        or attribute.arg_count() != len(types) - start
+        or count < len(types) - start
+        or (not variadic and count != len(types) - start)
     ):
         return False
     for i in range(start, len(types)):

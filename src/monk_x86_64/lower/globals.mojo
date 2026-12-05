@@ -1,6 +1,7 @@
-"""Globals and their addresses: the data of a module's globals and
-`globaladdr` (`dialects/core/global_addr.mojo` in `monk_ir`;
-`docs/decisions/x86-64-backend-lowering-memory.md#globals`).
+"""Globals and addresses: the data of a module's globals, `globaladdr`
+(`dialects/core/global_addr.mojo` in `monk_ir`;
+`docs/decisions/x86-64-backend-lowering-memory.md#globals`) and
+`funcaddr` (`dialects/core/func_addr.mojo`).
 
 Each global of the module's own table is a symbol of the object file,
 as a function is, with `abi.symbol`'s spelling: global when the global
@@ -12,7 +13,14 @@ defined function emits the relocation `.quad s+K`. Its addend wraps at
 64 bits as `ptradd` does, and the units past the initializer are zeros
 (#49 Q1). A nested module's globals are left out with its functions.
 
-`globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the
+`globaladdr @g` is `leaq g(%rip)`, as is `funcaddr @f` of a definition.
+`funcaddr @f` of an external declaration loads `f@GOTPCREL(%rip)` by its C
+symbol
+(`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
+A scripted test build sends a declaration's direct calls to the
+observer's stubs, so it reports `funcaddr` of a declaration rather than
+give the C function's address (#178).
+Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
 result where it is defined unless the backend realises that memory, so
 every global that an op names is placed here.
@@ -42,6 +50,7 @@ from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.abi.abi import symbol
 from monk_x86_64.asm import Asm, Reg
+from monk_x86_64.lower.call import declared_symbol
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.realise import realised
 
@@ -53,15 +62,15 @@ comptime PER_LINE = 16
 
 
 def lowering(name: String) -> Optional[Lower]:
-    """Both address operations materialize the assembly symbol of their item."""
+    """`globaladdr` and `funcaddr`, which `symbol_addr` lowers."""
     if name == "globaladdr" or name == "funcaddr":
         return symbol_addr
     return None
 
 
 def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
-    """Materialize a data or code address relative to the instruction pointer.
-    """
+    """The address of a global or a definition, relative to `%rip`, or of
+    an external declaration, from its GOT entry."""
     if (
         len(op.attrs) != 1
         or op.attrs[0].kind() != SYM
@@ -71,17 +80,32 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
         raise Unlowered.why(
             String(op.name, " takes a symbol and defines a pointer")
         )
-    var target = cx.callees[].get(op.attrs[0].text())
-    if op.name == "funcaddr" and (not target or not target.value().index):
-        raise Unlowered.why(
-            String(
-                "the backend cannot take the address of external declaration ",
-                print_symbol(op.attrs[0].text()),
-            )
-        )
+    var name = op.attrs[0].text()
     ref p = op.results[0]
     _ = cx.width(p.name)
-    cx.asm.ins("leaq", String(symbol(op.attrs[0].text()), "(%rip), %rax"))
+    var target = cx.callees[].get(name)
+    if op.name == "funcaddr" and not target:
+        raise Unlowered.why(
+            String(
+                "funcaddr names no definition or external declaration ",
+                print_symbol(name),
+            )
+        )
+    if op.name == "funcaddr" and not target.value().index and cx.scripted:
+        raise Unlowered.why(
+            String(
+                "a scripted build does not take the address of external",
+                " declaration ",
+                print_symbol(name),
+                ": its calls go to the observer's stubs",
+            )
+        )
+    if op.name == "funcaddr" and not target.value().index:
+        cx.asm.ins(
+            "movq", String(declared_symbol(name), "@GOTPCREL(%rip), %rax")
+        )
+    else:
+        cx.asm.ins("leaq", String(symbol(name), "(%rip), %rax"))
     cx.store(p.name, Reg.Rax)
 
 
