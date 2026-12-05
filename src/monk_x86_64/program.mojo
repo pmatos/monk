@@ -59,7 +59,7 @@ def compile(
 ) raises List[Diagnostic] -> Program:
     """Lowers `m`, which must be valid, or raises every part of it that the
     backend cannot lower."""
-    var lowered = lower.module(m, scripted)
+    var lowered = lower.module(m, scripted, observer_end)
     var bindings = String()
     var entry = generate(m, lowered.needs, bindings, observer_end)
     return Program(lowered.text.copy(), entry^, bindings^)
