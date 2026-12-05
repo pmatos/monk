@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Whole-program runs with callbacks" =>
 
-:::moduleDocs (fingerprint := "3823150478480678625")
+:::moduleDocs (fingerprint := "2702029583101882798")
 :::
 
 :::readable Koan.CallInteraction.exchange_map Koan.CallInteraction.runOps_map Koan.CallInteraction.run_map (fingerprint := "15151562743908182635")
@@ -22,6 +22,6 @@ Ordinary dialect events and answers retain their identity inside the callback tr
 Each executed instruction contributes a timing mark. The initial transfer to an external declaration carries the mark for that call. Continuing the same invocation after a callback adds its next phase at that position. Erasing timing marks recovers the original actions.
 :::
 
-:::readable Koan.CallbackWorld.erase Koan.CallbackWorld.runsFrom Koan.CallbackWorld.observedRuns (fingerprint := "9378293492683023169")
-Erasing timing marks through an entire function gives the same state and acts, including nested callbacks. A run can start from an arbitrary traced state. The public entry starts with the module’s real allocations and projects a returned end through the named memories and escaped handles.
+:::readable Koan.CallbackWorld.erase Koan.CallbackWorld.runsFrom Koan.CallbackWorld.observedRuns (fingerprint := "17549735149809705694")
+Erasing timing marks through an entire function gives the same state and acts, including nested callbacks. A run can start from an arbitrary traced state. The public entry starts with the module’s real allocations and projects a returned end through the named memories, the escaped handles and the exported globals of the module's own table.
 :::

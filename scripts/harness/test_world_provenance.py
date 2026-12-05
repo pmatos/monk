@@ -89,3 +89,18 @@ class Results(unittest.TestCase):
         self.assertIsNotNone(compare(0))
         observed.results.clear()
         self.assertIsNotNone(compare(1 << 64))
+
+    def test_a_world_run_reports_its_exported_globals(self):
+        source = ends.End(
+            memory=(ends.Alloc(0, 5, "global", 1, 1, True, ("0x07",)),),
+            globals=(("@root", (0, 5)),),
+        )
+        region = Allocation(0, 0x1000, 1, 1, "global", True, None, b"", 0)
+        observed = FinalRegions((), [region], {})
+        root = native_ends.Global("@root", 0, 0x1000, b"\x07", exported=True)
+        self.assertIsNone(observed.refined(source, [], [root], [], []))
+        hidden = replace(root, exported=False)
+        self.assertIn(
+            "does not report exported global @root",
+            observed.refined(source, [], [hidden], [], []),
+        )

@@ -48,9 +48,9 @@ theorem funcAddr_denote (args : HVector toType (Koan.sig (d := CoreDialect) (Op.
     @Eq (StateT (Memories N (unitsOf lay)) SetM (HVector toType [Ty.ptr n]))
       (DialectDenote.denote (d := CoreDialect) (m := StateT (Memories N (unitsOf lay)) SetM)
         (Op.funcAddr s n) args)
-      (StateT.lift (pure (funcAddrResult (L.func? s)))) := by
+      (StateT.lift (pure (funcAddrResult (L.funcAt ρ s)))) := by
   funext S
-  exact (SetM.pure_bind (funcAddrResult (n := n) (L.func? s)) fun a => pure (a, S)).symm
+  exact (SetM.pure_bind (funcAddrResult (n := n) (L.funcAt ρ s)) fun a => pure (a, S)).symm
 
 /-- What `funcAddr` runs by its own rule has every property that each
 computation of the set monad, run in the state layer, has. -/
@@ -86,7 +86,7 @@ theorem funcAddr_finitelyMany
     FinitelyMany (DialectDenote.denote (d := CoreDialect)
       (m := StateT (Memories N (unitsOf lay)) SetM) (Op.funcAddr s n) args) := by
   rw [funcAddr_denote]
-  exact FinitelyMany.lift ⟨[funcAddrResult (L.func? s)], fun a h => by
+  exact FinitelyMany.lift ⟨[funcAddrResult (L.funcAt ρ s)], fun a h => by
     cases h
     exact List.mem_singleton_self _⟩
 
@@ -146,7 +146,7 @@ inside a call. -/
 theorem funcAddr_memReturnsOnDefined :
     MemReturnsOnDefined (d := CoreDialect) (.funcAddr s n) := by
   intro _ _ lay ρ L
-  refine ⟨funcAddrNoArgs s n, ?_, Memories.empty.enter, funcAddrResult (L.func? s),
+  refine ⟨funcAddrNoArgs s n, ?_, Memories.empty.enter, funcAddrResult (L.funcAt ρ s),
     Memories.empty.enter,
     List.cons_ne_nil _ _, ?_⟩
   · exact fun h => h.elim

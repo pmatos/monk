@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import tools
+from native_symbols import Executable
 
 from explorer.toolchain import Toolchain
 
@@ -161,6 +162,8 @@ class RunTest(Stand):
         self.assertEqual(got["kind"], "error")
 
 
+# The stand-in build runs a script with no ELF data symbols.
+@mock.patch.object(Executable, "exported", {})
 class CompareTest(Stand):
     def test_a_native_result_in_the_set_refines(self):
         got = toolchain(self).compare(TEXT, CALL)

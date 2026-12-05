@@ -163,6 +163,6 @@ def observedRuns (μ : Nat → N) (mod : Module d) (f : Func d) :
     FuncTraceRuns (HVector toType (f.params.map (·.2))) (Acts d) (ObservedEnd (unitsOf lay) μ (List (DVal d))) :=
   fun args fuel e => ∃ out,
     runsFrom lay names ρ items surface access mod f args (TraceState.init (RunItems.start d lay ρ items)) fuel out ∧
-      e = out.map fun p => (p.2.2.endOf μ .ignore p.1,p.2.1)
+      e = out.map fun p => (p.2.2.endOf μ .ignore (items.globalRoots d ρ) p.1,p.2.1)
 
 end Koan.CallbackWorld

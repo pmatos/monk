@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 792 | 450 | 817 | 902 | 641 |
+| `const` |  | 519 | 793 | 450 | 817 | 902 | 641 |
 | `add` |  | 205 | 367 | 316 | 307 | 443 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
@@ -181,7 +181,7 @@ says how to read it.
 | `ptradd` | 2 | 4 | 4 | 4 | 178 | 6 |  |  |  |
 | `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 14 | 20 | 17 |
 | `load` | 2 | 48 | 11 | 48 | 196 | 5 | 36 | 16 | 17 |
-| `store` | 4 | 12 | 10 | 62 | 191 | 5 | 18 | 21 | 20 |
+| `store` | 4 | 13 | 10 | 62 | 191 | 5 | 18 | 21 | 20 |
 
 ## Passed and returned values
 
@@ -191,7 +191,7 @@ says how to read it.
 | `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
 | `cond_br` | a successor passes nothing | 870 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
-| `ret` | returns no value | 81 |  |  |  |  |  |  |  |  |
+| `ret` | returns no value | 82 |  |  |  |  |  |  |  |  |
 | `ret` | returns one value |  | 2953 | 1640 | 1281 | 1737 | 1654 | 2490 | 546 | 473 |
 | `ret` | returns several values |  | 285 | 441 | 272 | 260 | 405 | 541 | 13 | 14 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
@@ -201,7 +201,7 @@ says how to read it.
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 4 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
-| `func` | returns no value | 48 |  |  |  |  |  |  |  |  |
+| `func` | returns no value | 49 |  |  |  |  |  |  |  |  |
 | `func` | returns one value |  | 2953 | 1640 | 1281 | 1737 | 1654 | 2490 | 544 | 471 |
 | `func` | returns several values |  | 285 | 439 | 270 | 249 | 405 | 505 | 13 | 14 |
 
@@ -215,7 +215,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 42 |
+| `globaladdr` | 43 |
 
 ## Addresses of functions
 

@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "7093568371679897053")
 :::
 
-:::readable Koan.Core.poisonExposePointer Koan.Core.ptrExposeRule (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.RunItems) (fingerprint := "493625824766460992")
+:::readable Koan.Core.poisonExposePointer Koan.Core.ptrExposeRule (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.RunItems) (fingerprint := "7467829443315054200")
 *Definition: the rule of $`\mathsf{ptr\_expose}`.* Let a run's memories
 have the layout entries $`\ell`, let the run name the core's memory $`x` as
 $`\rho(x)` and give the items $`L`. For $`\mathsf{ptrExpose}~N~W` on the
@@ -35,7 +35,7 @@ A valid module has $`W = P`, so the cut and the padding only make the rule
 total for a module that `koan-ref run` runs without validating it.
 :::
 
-:::readable Koan.Core.ptrFromIntRule (pin := Koan.MonadMemory) (pin := Koan.RunItems) (fingerprint := "1065221637130053014")
+:::readable Koan.Core.ptrFromIntRule (pin := Koan.MonadMemory) (pin := Koan.RunItems) (fingerprint := "12781075237283256670")
 *Definition: the rule of $`\mathsf{ptr\_from\_int}`.* For
 $`\mathsf{ptrFromInt}~N~W` on the integer $`i`, with $`P` as above: when
 $`i` is defined, the pointer that the memory effect turns $`i`, cut or

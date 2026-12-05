@@ -116,7 +116,36 @@ structure RunItems where
   starts : List StartAlloc := []
   global? : Name → Option (Nat × Memory.AllocId) := fun _ => none
   func? : Name → Option Memory.AllocId := fun _ => none
+  /-- Global symbols that the observer can name at return. -/
+  exports : List Name := []
   functionAt? : Memory.AllocId → Option Name := fun _ => none
+
+/-- The id of allocation `a` of numbered memory `n` after placement by
+`ρ`. Every preceding start whose number names the same run memory counts
+towards its id there. Ids past the starts keep their distance from the end. -/
+def StartAlloc.placedId {N : Type} [DecidableEq N] (ρ : Nat → N) (starts : List StartAlloc)
+    (n : Nat) (a : Memory.AllocId) : Memory.AllocId :=
+  place starts a 0
+where
+  place : List StartAlloc → Nat → Nat → Nat
+    | [], remaining, next => next + remaining
+    | s :: ss, remaining, next =>
+      if s.mem = n then
+        match remaining with
+        | 0 => next
+        | k + 1 => place ss k (next + 1)
+      else place ss remaining (if ρ s.mem = ρ n then next + 1 else next)
+
+/-- The number and placed allocation of a global named by an op. -/
+def RunItems.globalAt {N : Type} [DecidableEq N] (L : RunItems) (ρ : Nat → N) (name : Name) :
+    Option (Nat × Memory.AllocId) :=
+  (L.global? name).map fun (n, a) => (n, StartAlloc.placedId ρ L.starts n a)
+
+/-- The placed allocation of a definition or external declaration named by
+an op, in numbered memory 0. -/
+def RunItems.funcAt {N : Type} [DecidableEq N] (L : RunItems) (ρ : Nat → N) (name : Name) :
+    Option Memory.AllocId :=
+  (L.func? name).map (StartAlloc.placedId ρ L.starts 0)
 
 /-- The items of a run that gives no item, under the canonical layout. -/
 def RunItems.empty : RunItems := { layout? := fun _ => none }
@@ -197,7 +226,8 @@ each of `t`'s globals, in order, then of its definitions and then its
 external declarations, each in order,
 where each global of `t` starts, as an address in an initializer reads it
 (`Global.startId?`), and where each function of `t` starts
-(`callableId?` in memory zero). The layouts are placed once, not at each lookup. -/
+(`callableId?` in memory zero), and the symbols of `t`'s exported globals,
+in order. The layouts are placed once, not at each lookup. -/
 def RunItems.ofTable (l : DataLayout) (t : SymbolTable d) : RunItems :=
   let placed := t.aggregates.map fun a => (a.name, a.place l)
   let base := (t.globals.filter (·.mem == 0)).length
@@ -208,6 +238,7 @@ def RunItems.ofTable (l : DataLayout) (t : SymbolTable d) : RunItems :=
   { layout? := fun s => placed.lookup s,
     starts := t.globals.map (Global.start l addrOf) ++ names.map fun _ => funcStart,
     global? := globalId, func? := funcId,
+    exports := (t.globals.filter (·.linkage == .exported)).map (·.name),
     functionAt? := callableAt? base names }
 
 /-- The items that a run of a function of a module's own table gives each
