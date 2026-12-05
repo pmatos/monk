@@ -25,11 +25,11 @@ def decode(op: OpTypes) raises -> Tuple[String, UInt32]:
 
 
 def decode_op(name: String, op: OpTypes) raises -> OpShape:
-    """`%p: ptr = funcaddr @f`. The symbol is one the op refers to, so the
-    verifier checks that it names a function of the op's table
-    (`Op.symbolRefs`)."""
+    """`%p: ptr = funcaddr @f`. The symbol is one the op refers to as a
+    callee, so the verifier checks that it names a definition or an
+    external declaration of the op's table (`Op.symbolRefs`)."""
     var s = OpShape()
-    s.symbols.append(decode(op)[0])
+    s.add_callee_ref(decode(op)[0])
     return s^
 
 

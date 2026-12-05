@@ -15,6 +15,7 @@ kind of item are registered under their dialect's name as an op is.
 
 from monk_ir.effects import Effects
 from monk_ir.ir.attr import Attr, Type
+from monk_ir.ir.module import SymbolTable
 from monk_ir.ir.names import is_word, word_dialect
 from monk_ir.registry.errors import RegistryError
 from monk_ir.registry.spec import (
@@ -24,6 +25,7 @@ from monk_ir.registry.spec import (
     OpSpec,
     OpTypes,
     RegionKindSpec,
+    SigPlace,
     TypeCheck,
     TypeSpec,
 )
@@ -301,16 +303,23 @@ struct Registry(Copyable, Movable):
                 return m
         return None
 
-    def sig_attrs(self, ty: Type, attrs: List[Attr]) -> Bool:
-        """Whether a parameter or result of type `ty` may carry the
-        attributes `attrs` in a function's signature, as the dialect that
-        its head word names says (`validSigAttrs`). A type that no
-        registered dialect claims carries none."""
+    def sig_attrs(
+        self,
+        ty: Type,
+        attrs: List[Attr],
+        place: SigPlace,
+        symbols: SymbolTable,
+    ) -> Bool:
+        """Whether a parameter or result of type `ty` at `place` may carry
+        the attributes `attrs` in a function's signature, given the layouts
+        of the function's table `symbols`, as the dialect that its head word
+        names says (`validSigAttrs`). A type that no registered dialect
+        claims carries none."""
         var i = self.dialect_index(self.head_dialect(ty))
         if i:
             for t in self.dialects[i.value()].types:
                 if t.check(ty):
-                    return t.sig_attrs(ty, attrs)
+                    return t.sig_attrs(ty, attrs, place, symbols)
         return len(attrs) == 0
 
     def field_shape(

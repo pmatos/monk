@@ -20,17 +20,24 @@ theorem globals_replaceBody (M : Module d) (name : Name) (body : Region d) :
   funext item
   cases item <;> rfl
 
+omit [DecidableEq d.Ty] [DialectValidation d] in
+/-- Replacing a body keeps the module's definitions and external declarations,
+in order, so it keeps the order of their allocations. -/
+theorem callableNames_replaceBody (M : Module d) (name : Name) (body : Region d) :
+    (M.replaceBody name body).table.callableNames = M.table.callableNames := by
+  change (M.replaceBody name body).funcs.map (·.name) ++ _ = M.funcs.map (·.name) ++ _
+  rw [Module.funcs_replaceBody, Module.externs_replaceBody, List.map_map]
+  congr 1
+
 omit [DecidableEq d.Ty] in
 /-- An escaped function handle continues to designate the corresponding
-function when a body changes, regardless of preceding globals or functions. -/
+function when a body changes, regardless of preceding globals, functions or
+external declarations. -/
 theorem funcId_replaceBody (M : Module d) (name : Name) (body : Region d) (target : Name) :
     (M.replaceBody name body).runItems.func? target = M.runItems.func? target := by
-  change Func.startId? _ _ _ = Func.startId? _ _ _
-  rw [globals_replaceBody]
-  change Func.startId? _ (M.replaceBody name body).funcs _ = Func.startId? _ M.funcs _
-  rw [Module.funcs_replaceBody]
-  simp [Func.startId?, List.findIdx_map, Function.comp_def]
-  cases M.funcs[M.funcs.findIdx (·.name == target)]? <;> rfl
+  change callableId? _ (M.replaceBody name body).table.callableNames _ =
+    callableId? _ M.table.callableNames _
+  rw [globals_replaceBody, callableNames_replaceBody]
 
 /-- Replacing one function's body preserves external declarations,
 callback signatures, exported symbols and escaped function handles. -/

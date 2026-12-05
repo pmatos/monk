@@ -41,12 +41,12 @@ def fnModule (n : Nat) (op : String) : String :=
 /-! # Validation -/
 
 #guard valid (fnModule 0 "%q: ptr = funcaddr @f @0")
--- A symbol that names no function: none, a global's, a layout's and an
--- external declaration's; and a result of memory 1.
+-- A declaration can be addressed. Missing names, globals, layouts and
+-- a result in memory 1 are rejected.
 #guard !valid (fnModule 0 "%q: ptr = funcaddr @none @0")
 #guard !valid (fnModule 0 "%q: ptr = funcaddr @msg @0")
 #guard !valid (fnModule 0 "%q: ptr = funcaddr @pair @0")
-#guard !valid (fnModule 0 "%q: ptr = funcaddr @ext @0")
+#guard valid (fnModule 0 "%q: ptr = funcaddr @ext @0")
 #guard !valid (fnModule 1 "%q: ptr(1) = funcaddr @f @0")
 
 /-- A function `@out` of the module, a nested module with a function `@in`

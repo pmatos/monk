@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking functions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1703679250504597748")
+:::moduleDocs (fingerprint := "14986881377081410263")
 :::
 
 :::readable Koan.Func.problem Koan.Func.blockProblem (fingerprint := "12962184773168477144")
@@ -49,9 +49,10 @@ names the function and its entry block, and has the location reference of
 that block's first op. A function with no blocks has only its symbol.
 :::
 
-:::readable Koan.Func.sigProblems Koan.Func.sigProblems_eq_nil (fingerprint := "14174397190923328400")
+:::readable Koan.Func.sigProblems Koan.Func.sigProblems_eq_nil (fingerprint := "12696385572442551252")
 *Definition and theorem: the check of a signature.* The check of the
-signature of a function $`f` gives, in this order:
+signature of a function $`f`, given the layouts of its table, gives, in
+this order:
 
 * "the function's parameters end in ...: a koan function is not variadic,
   only an external declaration is" when $`f` is variadic;
@@ -60,16 +61,18 @@ signature of a function $`f` gives, in this order:
   or a list of attributes for parameters or results that ends in an empty
   one;
 * "the attributes of parameter `%x` are not ones its type allows" for each
-  parameter whose dialect does not allow its attributes;
+  parameter whose dialect does not allow its attributes in a parameter's
+  place;
 * "the attributes of a result of the function are not ones its type
-  allows" for each such result.
+  allows" for each result whose dialect does not allow its attributes in
+  the place of one of the function's results.
 
 It gives no problem exactly when the
 {ref "The-koan-specification--Validation--A-function___s-signature"}[signature of $`f`]
 is valid.
 :::
 
-:::readable Koan.Func.problemsIn Koan.Func.problems (fingerprint := "609174178645099666")
+:::readable Koan.Func.problemsIn Koan.Func.problems (fingerprint := "8735297361831461704")
 *Definition: the check of a function.* Given a
 {ref "The-koan-specification--Validation--The-validation-check"}[lookup] and
 a list of the function's blocks at any depth, the check of the function
@@ -105,7 +108,7 @@ The check of $`f` in its module, $`\mathrm{problems}(f)`, runs this with
 the list $`\mathrm{allblocks}(f)`.
 :::
 
-:::readable Koan.Func.valid_iff Koan.Func.reached_all Koan.Func.ops_all Koan.Func.inner_all Koan.Func.types_all (fingerprint := "14302316962137839842")
+:::readable Koan.Func.valid_iff Koan.Func.reached_all Koan.Func.ops_all Koan.Func.inner_all Koan.Func.types_all (fingerprint := "11532820895798471519")
 *Theorems: the rule of a valid function, taken apart.* For every function
 $`f`, module context $`C` and lookup:
 

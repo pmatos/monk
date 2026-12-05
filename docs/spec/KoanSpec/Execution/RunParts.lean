@@ -28,7 +28,7 @@ while an environment and a return hold typed values; this turns the one
 into the other.
 :::
 
-:::readable Koan.Env Koan.stuck Koan.Env.value Koan.Env.bind (pin := Koan.Stuck) (pin := Koan.DVal) (pin := Koan.Func.Valid) (fingerprint := "6565639302421463085")
+:::readable Koan.Env Koan.stuck Koan.Env.value Koan.Env.bind (pin := Koan.Stuck) (pin := Koan.DVal) (pin := Koan.Func.Valid) (fingerprint := "8987875660921901687")
 *Definition: environments, being stuck, looking a name up and binding
 names.* An _environment_ $`E` is a list of the values a run has defined,
 each a name with a typed value, $`x \mapsto (t, v)`, the latest first.

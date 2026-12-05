@@ -108,7 +108,7 @@ def check_table(
     for item in items:
         match item:
             case .extern_(e):
-                extern_decl.check(e, reg, out)
+                extern_decl.check(e, reg, ocx.symbols, out)
             case _:
                 pass
     dialect_set.check_names(m.dialects_of(t), out)

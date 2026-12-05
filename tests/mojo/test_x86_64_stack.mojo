@@ -442,10 +442,13 @@ def test_emitted_mixed_calls_keep_their_stack_reservation() raises:
 
 
 def test_only_eligible_callback_frames_raise_the_standalone_minimum() raises:
-    for variant in range(2):
-        var linkage = "export " if variant == 0 else ""
+    for variant in range(3):
+        var marker = "nocallback " if variant == 1 else ""
+        var linkage = "export " if variant < 2 else ""
         var text = String(
-            "extern @getpid() -> i32 {\n}\nfunc ",
+            "extern ",
+            marker,
+            "@getpid() -> i32 {\n}\nfunc ",
             linkage,
             "@heavy() {\n^e:\n  %scratch: ptr = alloca stack i8 2097152 @0\n",
             "  ret @0\n}\nfunc @via() -> i32 {\n^e:\n",

@@ -105,9 +105,9 @@ def declaredCall (params results args : String) : String := oneFunc
 #guard checks (oneFunc ("extern @g() {\n}\n\nmodule @dev() {\n" ++
     "  func @f() {\n  ^e:\n    call @g @0\n    ret @0\n  }\n\n}\n"))
   ["the op refers to @g, which names no function", "the op breaks its dialect's own rule"]
--- A declaration has no module function allocation for funcaddr.
+-- The symbol table gives a same-module declaration a callable address.
 #guard checks (oneFunc ("extern @g() {\n}\n\nfunc @f() -> ptr {\n^e:\n" ++
     "  %p: ptr = funcaddr @g @0\n  ret %p @0\n}\n"))
-  ["the op refers to @g, which names no function"]
+  []
 
 end KoanTest

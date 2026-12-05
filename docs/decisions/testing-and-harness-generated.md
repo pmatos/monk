@@ -134,6 +134,28 @@ NaN result cost at most 3 bits of the run's budget. Since native code
 refines poison with any value, only a bug in `koan-ref` that drops a flag
 shows, and only the run with stated results can catch it.
 
+### Function addresses
+
+Each program also has `@functions.table` (`func_table.mojo`, #47, #48). It
+stores the addresses of `@functions.first` and `@functions.second`, taken
+with `funcaddr`, into a stack table in an order that the seed chooses. It
+loads the entry at its argument's low bit, then the other entry, calls each
+with `call_indirect` and returns both pointers and both results. Each target
+returns its own index. Two runs, one for each low bit, and a run of each
+target are built to stay defined. The harness relates each native pointer
+to the start of a function of the module, one to one. `koan-ref` does not
+name the function (#160), so only the calls' results show a native swap of
+the two entries.
+
+In a planted backend bug, each `funcaddr` of a target took the other
+target's address. All 32 table runs of seeds 0 to 15 then failed, and
+nothing else did. On seed 0, `koan-ref` returned `["ptr(25, 0)",
+"ptr(24, 0)", "1", "0"]` and native code two function addresses and
+`["0", "1"]`. Before the calls, a table that returned only its two pointers
+passed this bug. Measured on that earlier table: `funcaddr` giving the
+symbol's address plus 16, and `funcaddr @functions.second` giving the
+address of `@functions.first`, each failed all 32 table runs.
+
 ### Float functions
 
 Each program also has one or two float functions (`floats.mojo`, pmatos/funk#219), at
@@ -155,6 +177,34 @@ the budget of a generated run, since the human ruled on 2026-11-16 that NaN
 tries count against the budget (pmatos/funk#219 Q2). Rejected: making a run past the
 budget interpreter-only, which would hide a native NaN that no NaN choice
 gives.
+
+### Calls to the world
+
+Each seed also writes `program-SEED-world.koan` and its sidecar
+(`world.mojo`, #47, #51). Its `@world.exchange` passes the address of a
+private stack byte and its `i8` argument to the external declaration
+`@world.reply`, then loads the byte. The seed chooses the declaration's
+result width, its extension marker, whether it is variadic and takes one
+more argument, and whether it is `nocallback`. Each of its two runs carries
+a `world` script: the reply and a `store` action that writes a new byte
+through the escaped address. `koan-ref` must find that the script fits the
+run and return the reply and the byte that the generator stated. Both tools
+must accept and reprint the module. A script answers the call's event but
+does not state its arguments, and the harness compares only the returned
+values, so the seed's marker, variadic and `nocallback` choices are checked
+by validation, by the printers and by the script fitting the run, not by
+the call's recorded arguments; the native comparison of #46 compares those.
+The seed's module draws from its own stream, apart from its program's and
+its text's. In a planted bug, `koan-ref` dropped
+the actions of each answer it read. All 32 world runs of seeds 0 to 15 then
+failed, and nothing else did. On seed 0, `koan-ref` returned
+`[-31, 10]`, the argument still in the byte, where the generator stated
+`[-31, 60]`.
+
+The module has no run compared with native code, and the harness builds
+none of its code: native code would need stubs that replay the script,
+which #46 adds. Volatile accesses join the module once `koan-ref` reads
+them (#50), and callbacks once `koan-ref run --world` dispatches them (#51).
 
 ### Fresh seeds
 

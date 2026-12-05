@@ -223,6 +223,7 @@ import KoanSpec.Execution.MemoryRuns
 import KoanSpec.Execution.StatePaths
 import KoanSpec.Execution.MemoryMonotone
 import KoanSpec.Execution.MemoryObligations
+import KoanSpec.Execution.FunctionAddresses
 import KoanSpec.Execution.RunItems
 import KoanSpec.Execution.RunStart
 import KoanSpec.Execution.MemoryObligationLaws
