@@ -187,24 +187,39 @@ private stack byte and its `i8` argument to the external declaration
 result width, its extension marker, whether it is variadic and takes one
 more argument, and whether it is `nocallback`. Each of its two runs carries
 a `world` script: the reply and a `store` action that writes a new byte
-through the escaped address. `koan-ref` must find that the script fits the
-run and return the reply and the byte that the generator stated. Both tools
-must accept and reprint the module. A script answers the call's event but
-does not state its arguments, and the harness compares only the returned
-values, so the seed's marker, variadic and `nocallback` choices are checked
-by validation, by the printers and by the script fitting the run, not by
-the call's recorded arguments; the native comparison of #46 compares those.
-The seed's module draws from its own stream, apart from its program's and
-its text's. In a planted bug, `koan-ref` dropped
-the actions of each answer it read. All 32 world runs of seeds 0 to 15 then
-failed, and nothing else did. On seed 0, `koan-ref` returned
-`[-31, 10]`, the argument still in the byte, where the generator stated
-`[-31, 60]`.
+through the escaped address. On about half the seeds whose declaration is
+not `nocallback`, the module also exports `@world.bump`, which adds a
+constant to the byte at its pointer argument and returns the byte it read.
+Each script then calls it back on the escaped address before it answers, on
+about half of the runs with a `store` action on the request that writes the
+byte first, so the run returns the reply and the byte the callback found
+plus the constant, wrapped to `i8`. The world discards what the callback
+returns, so the harness does not check it. `koan-ref` must find that the
+script fits the run and return the reply and the byte that the generator
+stated. Both tools must accept and reprint the module. A script answers the
+call's event but does not state its arguments, and the harness compares
+only the returned values, so the seed's marker, variadic and `nocallback`
+choices are checked by validation, by the printers and by the script
+fitting the run, not by the call's recorded arguments, which a native
+comparison would judge. The seed's module draws from its own
+stream, apart from its program's and its text's. In a planted bug,
+`koan-ref` dropped the actions of each answer and callback request it read.
+The 22 runs of seeds 0 to 15 whose answer writes through a `store` action
+and the 3 whose callback request does then failed, and nothing else did. On
+seed 1, `koan-ref` returned `[16293, 19]`, the argument still in the byte,
+where the generator stated `[16293, 36]`; on seed 0, it returned
+`[-61, 42]`, the argument 28 plus the constant 14, where the generator
+stated `[-61, 119]`, the stored 105 plus 14. In another, `koan-ref` took
+every exported function for a private one. The 10 callback runs of seeds 0
+to 15, on seeds 0, 6, 7, 9 and 15, then failed, as the script calling a
+private function that never escaped, and nothing else did.
 
 The module has no run compared with native code, and the harness builds
-none of its code: native code would need stubs that replay the script,
-which #46 adds. Volatile accesses join the module once `koan-ref` reads
-them (#50), and callbacks once `koan-ref run --world` dispatches them (#51).
+none of its code. The harness judges native code at a scripted world since
+#199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),
+with stubs that replay the script and make its callbacks; running this
+module there is #47's next step. Volatile accesses join the module once
+`koan-ref` reads them (#50).
 
 ### Fresh seeds
 
