@@ -22,7 +22,8 @@ return it records the escaped allocations and their final units.
 The harness then judges the native trace and end against `koan-ref`'s with
 the existing refinement judge (`trace_events.py`, `ends.py`), as
 [world observations](testing-and-harness-corpus.md#world-observations)
-says. A missing, extra or malformed observation fails the test.
+says. A missing, extra or malformed observation fails the test. The
+result format is ADR-2026-11-22-1336's.
 
 ## Pointer identity
 
@@ -49,6 +50,19 @@ escaped allocations in handle and byte order. A surviving fragment can
 expose its allocation. At program return, the harness checks raw memory and
 linked static identities independently and compares reachable allocations
 under a single renaming.
+
+## Planted errors, end to end
+
+When the harness has the world builder, it also builds mutated copies of
+scripted fixtures natively and judges each against `koan-ref`'s run of the
+unmutated fixture (`world_mutations.py`). The mutations are a wrong stored
+byte, a wrong external call, a skipped callback, a wrong callback result
+and a wrong nested call. Each mutation passes only when the unmutated build
+passes in the same run and the mutant fails by judgement; a build failure
+or an invalid test does not count. The human approved this check, inside
+the existing harness check, on 2026-12-04 (#46). Rejected: only the
+judge-level planted tests, which do not show that the whole native path
+catches a wrong world interaction.
 
 ## What a scripted native build does not judge yet
 

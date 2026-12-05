@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import world_mutations
 import world_observations
 import world_plan
 import world_script
@@ -203,3 +204,16 @@ class Observations(unittest.TestCase):
             world_observations.read(
                 report.replace("end 0\n", ""), "answer\n", stopped=True
             )
+
+
+class Mutations(unittest.TestCase):
+    def test_each_planted_error_changes_its_fixture_once(self):
+        root = Path(__file__).resolve().parents[2] / "tests/koan"
+        for m in world_mutations.MUTATIONS:
+            text = (root / m.fixture).read_text(encoding="utf-8")
+            self.assertTrue(m.old or m.world, m)
+            self.assertNotEqual(
+                world_mutations.mutate(text, m) if m.old else m.world, text
+            )
+        with self.assertRaises(ValueError):
+            world_mutations.mutate("", world_mutations.MUTATIONS[0])

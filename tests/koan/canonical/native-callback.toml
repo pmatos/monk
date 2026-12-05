@@ -1,0 +1,17 @@
+[[tests]]
+func = "@main"
+world = """
+callback @cmp 4
+answer
+callback @cmp 5
+answer
+answer
+"""
+
+[[tests]]
+func = "@main_public"
+world = """
+callback @public 4
+answer
+answer
+"""
