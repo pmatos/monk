@@ -151,6 +151,17 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
     cases op with
     | inl op => exact Core.setPicked_callable op hc _ (HVector.ofSum args) s picked
     | inr op => cases op <;> cases hc
+  tails _ _ o _ hT s h := by
+    generalize o.op = op at hT h
+    rcases op with op | op
+    · obtain ⟨ts, rs, rfl⟩ := Core.Op.eq_call_of_callee h
+      cases hT
+    · cases op <;> cases h
+  tailPicks _ _ o _ _ hc args s picked := by
+    generalize o.op = op at hc args picked ⊢
+    cases op with
+    | inl op => exact Core.setPicked_callable op hc _ (HVector.ofSum args) s picked
+    | inr op => cases op <;> cases hc
 
 omit [WorkItem] in
 /-- Refinement of values of the sum is reflexive, since the core's is and

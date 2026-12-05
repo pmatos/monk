@@ -167,6 +167,17 @@ private theorem guard : TCfg.Guard A agree M M G := by
       cases he
       exact .inl rfl
     · rw [last] at hos'; cases hos'; cases ht
+  · intro c d o os av bv n n' sym ts ca tr s₁ g g' body genv hg hos hos' ha hb hr ht ct hs hs' hen source
+    rcases hg with same | ⟨s, rfl, rfl⟩ | ⟨s, rfl, rfl⟩ | last
+    · obtain ⟨_, _, _, cs, hv, htr, hu, inside, box⟩ :=
+        eqGuard.tail same hos hos' ha hb hr ht ct hs hs' hen source
+      exact ⟨_, _, _, cs, hv, htr, hu, fun eq e he => .inl (inside eq e he), box⟩
+    · cases hos'; cases ht
+    · cases hos'; cases ht
+    · rw [last] at hos'; cases hos'
+      cases ct with
+      | fixed h => cases h
+      | picked h _ => cases h
   · intro c d o os av bv n n' sym ts ca tr s₁ hg hos hos' ha hb hr ht ct hs hd source
     rcases hg with same | ⟨s, rfl, rfl⟩ | ⟨s, rfl, rfl⟩ | last
     · exact eqGuard.ext same hos hos' ha hb hr ht ct hs hd source
@@ -206,7 +217,7 @@ private theorem source_path (b : Bool) (s : S) :
       (.cons (.value ⟨some 0, 0⟩) (.cons (.value ⟨some 1, 0⟩) .nil))
     exact .enter (o := invoke) (args := av) (sym := "dispatch") rfl rfl rfl (.fixed rfl) rfl rfl
   · refine .goto (o := branch) (args := single (.value (bit b))) (b := send) (i := index b)
-      rfl rfl rfl rfl ?_ (by cases b <;> rfl)
+      rfl rfl rfl rfl ?_ (by cases b <;> rfl) rfl
     exact (TraceM.bind_apply _ _ _ _).2 (.inl ⟨(), [.tick], entered s, _, rfl,
       ⟨_, .inl ⟨Exit.goto (index b), (entered s).mem, by cases b <;> rfl, rfl⟩, rfl⟩, rfl⟩)
 

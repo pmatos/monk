@@ -156,6 +156,17 @@ theorem exit_length (S : Memories Mem unit) (x : Mem) :
   · exact freeAll_length x _ _
 
 /-!
+# A tail call's frame
+-/
+
+/-- Leaving a call and entering another keeps the frame depth, inside a
+call: the callee of a tail call runs at its caller's depth. -/
+theorem exit_enter_frames_length {S : Memories Mem unit} (h : S.frames ≠ []) :
+    S.exit.enter.frames.length = S.frames.length := by
+  obtain ⟨fr, frs, hf⟩ := List.exists_cons_of_ne_nil h
+  simp only [enter, exit_frames hf, hf, List.length_cons]
+
+/-!
 # Allocating
 -/
 

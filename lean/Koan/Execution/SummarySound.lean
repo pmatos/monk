@@ -36,7 +36,9 @@ induction covers its run, recursion included.
   UB, and gives no poison on operands with no poison. No semantics in the
   set monad is asked for, so an op that touches memory is covered too.
 * A call runs its callee, whose summary is below its caller's, so it leaves
-  out the effects that its caller's leaves out.
+  out the effects that its caller's leaves out. So does a tail call, whose
+  callee runs from the memories with its caller's frame left and a fresh
+  one entered, and ends its caller's run (ADR-2026-11-09-1553).
 * For poison, the run keeps an environment with no poison (the section on
   values with no poison): the arguments
   have none, the operands that it finds there have none, so neither do the
@@ -67,10 +69,11 @@ theorem Func.enter_ops [TyDenote d.Ty] [DecidableEq d.Ty] {g : Func d} {dvs : Li
 
 variable [DialectSignature d] [DialectCall d]
 
-/-- An op that is not a terminator calls the callee it names. -/
-theorem Operation.call?_of {o : Operation d} {c : Name} (hT : isTerminator o.op = false)
+omit [DialectSignature d] in
+/-- An op calls the callee it names, in place or as a tail call. -/
+theorem Operation.call?_of {o : Operation d} {c : Name}
     (hc : callee? o.op = some (.fixed c)) : o.call? = some c := by
-  simp [Operation.call?, hT, hc]
+  simp [Operation.call?, hc]
 
 /-! # Runs of ops with memory, from any memories -/
 
@@ -79,38 +82,6 @@ section
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] [TyDenote d.Ty] [DecidableEq d.Ty]
   [TyPoison d.Ty] [DialectEffects d] [DialectValidation d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] {ctx : ModuleContext d} {M : Module d}
-
-omit [TyPoison d.Ty] [DialectEffects d] [DialectValidation d] in
-/-- A run in a call's frame hits UB only where its ops hit UB, from the
-memories with a frame entered. -/
-theorem Func.memCall_ub {M : Module d} {n : Nat} {g : Func d} {genv : Env d}
-    {body : List (Operation d)} {S : Memories Mem unit} {r : String}
-    (h : (Func.memCall M n g genv body S).run (.ub r)) :
-    (Func.memOps M n g genv body S.enter).run (.ub r) := by
-  rw [Func.memCall_eq] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
-  · cases he
-  · cases he
-  · cases he
-    exact hu
-
-omit [TyPoison d.Ty] [DialectEffects d] [DialectValidation d] in
-/-- A run in a call's frame returns what its ops return, from the memories
-with a frame entered, with the frame left. -/
-theorem Func.memCall_ret {M : Module d} {n : Nat} {g : Func d} {genv : Env d}
-    {body : List (Operation d)} {S : Memories Mem unit} {vs : List (DVal d)}
-    {S' : Memories Mem unit} {k : Nat}
-    (h : (Func.memCall M n g genv body S).run (.ok (.ok (.ret ((vs, S'), k))))) :
-    ∃ T, (Func.memOps M n g genv body S.enter).run (.ok (.ok (.ret ((vs, T), k)))) := by
-  rw [Func.memCall_eq] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-  · match a, ha, he with
-    | .ret ((_, T), _), ha, he =>
-      cases he
-      exact ⟨T, ha⟩
-    | .fuelExhausted, _, he => cases he
-  · cases he
-  · cases he
 
 omit [TyPoison d.Ty] in
 /-- No run with memory of ops of a function of `M` ends in UB when the
@@ -153,32 +124,43 @@ theorem Module.memOps_notUB (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     obtain ⟨_, _, _, hblk, -⟩ := Func.jump_eq_ok hj
     exact ih n (Nat.lt_succ_self n) s f _ _ _ r hf hs
       (fun o' h' => ⟨_, (Func.block?_some hblk).1, h'⟩) hrun
-  | denoteUB _ _ hT hc hx => exact (hub o.op htv (.inr hc) hown _).1 hT S r hx
-  | denote _ _ _ _ _ _ hrun => exact ih n (Nat.lt_succ_self n) s f _ os _ r hf hs htail hrun
-  | @callUB _ c _ _ _ _ g _ _ _ _ _ hT hc hg hen hx =>
-    cases hc with
-    | picked hpc _ => exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hT hpc).elim
+  | @tail _ c _ _ _ _ g _ _ _ _ _ _ _ ht hg _ hen hx =>
+    cases ht with
+    | picked hpc _ => exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
     | fixed hc =>
     have hg' : M.table.func? c = some g := hg
     have hcs : (M.table.summary c).mayUB = false :=
       (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
-        (Operation.call?_of hT hc) (by simp [hg'])).mayUB_false hs
+        (Operation.call?_of hc) (by simp [hg'])).mayUB_false hs
+    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memTail_ub hx)
+  | tailPickUB _ _ _ _ hpc _ =>
+    exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
+  | denoteUB _ _ hT hc hx => exact (hub o.op htv (.inr hc) hown _).1 hT S r hx
+  | denote _ _ _ _ _ _ hrun => exact ih n (Nat.lt_succ_self n) s f _ os _ r hf hs htail hrun
+  | @callUB _ c _ _ _ _ g _ _ _ _ _ hT hc hg hen hx =>
+    cases hc with
+    | picked hpc _ => exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
+    | fixed hc =>
+    have hg' : M.table.func? c = some g := hg
+    have hcs : (M.table.summary c).mayUB = false :=
+      (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
+        (Operation.call?_of hc) (by simp [hg'])).mayUB_false hs
     exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memCall_ub hx)
   | callRet _ _ _ hc _ _ _ _ _ hrun =>
     exact ih _ (Nat.lt_succ_of_le (Nat.le_trans (Nat.min_le_right _ _) hc.le.1)) s f _ os _ r hf hs
       htail hrun
   | extUB _ _ hT hc hg _ =>
     cases hc with
-    | picked hpc _ => exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hT hpc).elim
+    | picked hpc _ => exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
     | fixed hc =>
     have hg' : M.table.func? _ = none := hg
     have hall : (M.table.opOwn o).mayUB = true := by
-      simp [SymbolTable.opOwn, Operation.call?_of hT hc, hg', Effects.callerView, Effects.join,
+      simp [SymbolTable.opOwn, Operation.call?_of hc, hg', Effects.callerView, Effects.join,
         Effects.all]
     have hle := M.table.summary_closed.own s f hf o (Func.mem_allOps hb ho)
     exact absurd (hle.mayUB_false hs) (by simp [hall])
   | pickUB _ _ hT hpc _ =>
-    exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hT hpc).elim
+    exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
 
 /-- A run with memory of ops of a function of `M` returns no poison when the
 function's summary leaves out may produce poison and its environment has
@@ -223,6 +205,19 @@ theorem Module.memOps_clean (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     obtain ⟨_, vs', _, hblk, hvs, -, -, rfl⟩ := Func.jump_eq_ok hj
     exact ih n (Nat.lt_succ_self n) s f _ _ _ vs S' k hf hs (henv.bind _ (henv.mapM_value hvs))
       (fun o' h' => ⟨_, (Func.block?_some hblk).1, h'⟩) hrun
+  | @tail args c _ _ _ _ g _ _ _ _ hargs _ _ ht hg _ hen hx =>
+    cases ht with
+    | picked hpc _ =>
+      exact (M.table.not_picked_of_mayPoison hf hs (Func.mem_allOps hb ho) hpc).elim
+    | fixed hc =>
+    have hg' : M.table.func? c = some g := hg
+    have hcs : (M.table.summary c).mayPoison = false :=
+      (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
+        (Operation.call?_of hc) (by simp [hg'])).mayPoison_false hs
+    obtain ⟨hops, rfl⟩ := Func.enter_ops hen
+    obtain ⟨T, hT'⟩ := Func.memTail_ret hx
+    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ T _ hg hcs
+      (Env.Clean.params _ args (henv.operands hargs)) hops hT'
   | @denote args rs _ _ _ hargs hT hc hx _ hrun =>
     have hrs := hnp o.op htv hT hc hown args (henv.operands hargs) _ rs _ hx
     exact ih n (Nat.lt_succ_self n) s f _ os _ vs S' k hf hs
@@ -230,12 +225,12 @@ theorem Module.memOps_clean (hv : ∀ g ∈ M.funcs, g.Valid ctx)
   | @callRet args c _ _ _ _ g _ _ vs' _ k' _ _ hargs hT hc hg hen hcallee _ _ hrun =>
     cases hc with
     | picked hpc _ =>
-      exact (M.table.not_picked_of_mayPoison hf hs (Func.mem_allOps hb ho) hT hpc).elim
+      exact (M.table.not_picked_of_mayPoison hf hs (Func.mem_allOps hb ho) hpc).elim
     | fixed hc =>
     have hg' : M.table.func? c = some g := hg
     have hcs : (M.table.summary c).mayPoison = false :=
       (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
-        (Operation.call?_of hT hc) (by simp [hg'])).mayPoison_false hs
+        (Operation.call?_of hc) (by simp [hg'])).mayPoison_false hs
     obtain ⟨hops, rfl⟩ := Func.enter_ops hen
     obtain ⟨T, hT'⟩ := Func.memCall_ret hcallee
     have hvs' : DVals.Clean vs' := ih n (Nat.lt_succ_self n) c g _ _ _ _ T _ hg hcs

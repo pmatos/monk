@@ -5,7 +5,7 @@ import Koan.Execution.TraceShowsObs
 /-!
 # Completed paths across replacement
 
-Induction over the target budget follows ordinary operations, direct and indirect dispatch, arbitrary reentry, and the rest of the caller. A matching source return may need another budget, and source undefined behavior may account for an earlier refined prefix.
+Induction over the target budget follows ordinary operations, direct and indirect dispatch, tail calls, arbitrary reentry, and the rest of the caller. A matching source return may need another budget, and source undefined behavior may account for an earlier refined prefix.
 -/
 
 namespace Koan.CallbackWorld
@@ -24,7 +24,7 @@ def Ordinary (os : List (Operation d)) : Prop :=
   letI := markedOps (d := d) lay ρ items
   ∀ o ∈ os, ((isTerminator o.op = true ∨ callee? o.op = none) →
     OpTraceMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op) ∧
-    (isTerminator o.op = false → callee? o.op = some .picked →
+    (callee? o.op = some .picked →
       OpTracePickMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op)
 
 def BlackBoxes (src tgt : Module d) (rename : Func d → Func d) (atCall : ReplacedAt d N (unitsOf lay)) : Prop :=
@@ -67,8 +67,10 @@ theorem program_allowed (guards : Conditions lay names ρ items surface access G
       exact (TraceM.run_stuck done.notStuck path).elim
     | n+1, o::os =>
       obtain ⟨step,pick⟩ := ops o List.mem_cons_self
-      apply frameStep response environments states guards.keeps paired step pick admit _ _ done ((head_iff response done.notStuck).1 path)
-      · apply guards.site lay names ρ items surface access tables decs mono refl paired
+      have bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
+          EntryFor lay G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
+          (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
+          TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out := by
         intro g args a args' b found values memory entry k within endState run
         by_cases same : g = rename g
         · rw [← same] at run
@@ -80,6 +82,10 @@ theorem program_allowed (guards : Conditions lay names ρ items surface access G
           exact ih k (by omega) g (called sym g hg) block.body (ordinary g (called sym g hg) _ (List.mem_of_mem_head? member))
             _ _ _ _ hr hs hG e he
         · exact fromBody_allowed (boxes g found same args a args' b values memory (entry.2 same)) run
+      apply frameStep response environments states guards.keeps paired step pick admit (tables.tailCallable)
+        (guards.site lay names ρ items surface access tables decs mono refl paired bodies)
+        (guards.tailSite lay names ρ items surface access tables paired bodies) _ done
+        ((head_iff response done.notStuck).1 path)
       · intro c c' matched inG fn block m younger e he
         obtain ⟨g,env₁,body,st⟩ := c
         obtain ⟨g',env₂,body',st'⟩ := c'

@@ -19,10 +19,13 @@ A configuration goes on to another by a _move_ (`TCfg.Move`):
   outcomes: its marked trace, of one step, and one step of fuel;
 * a call that enters its callee: no marked trace of its own, and one step of
   fuel;
+* a tail call that enters its callee in its caller's place, its caller's
+  frame left and a fresh one entered: no marked trace of its own, and one
+  step of fuel;
 * a call whose callee returns at the budget `U`: the callee's marked trace,
   and `U + 1` steps of fuel.
 
-A call whose callee its rule picks (#48) makes the same three moves after
+A call whose callee its rule picks (#48) makes the same moves after
 the rule: their marked traces start with the rule's, of one step, and they
 take one more step of fuel, the rule's (`δ`, the steps a call takes before
 its callee's, `Func.TCallsAt`). With only one step of fuel, the rule runs
@@ -36,7 +39,7 @@ more fuel lets it return with more steps left (`Func.traceCall_up`), and less
 cuts it (`Func.traceOps_cut`), in the module whose chains of calls are
 bounded. UB of the next configuration is UB of the configuration, after the
 move's marked trace (`TCfg.Move.ub`). Only a move that enters a callee that
-its op names shows no step, and it goes one call along the chain of calls of
+its op names, by a call or a tail call, shows no step, and it goes one call along the chain of calls of
 the ops (`TCfg.Move.callHead`).
 -/
 
@@ -101,7 +104,7 @@ inductive TCfg.Move (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → Lis
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] →
       DialectDenote.exit (m := TraceM (Step A) (TraceState Mem unit)) o.op args s (.ok (.goto i, t, s₁)) →
-      f.jump env o.succs i = .ok (b, env₁) →
+      f.jump env o.succs i = .ok (b, env₁) → callee? o.op = none →
       TCfg.Move M ⟨f, env, o :: os, s⟩ ⟨f, env₁, b.body, s₁⟩ t 1
   | enter {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ : TraceState Mem unit} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
@@ -111,6 +114,15 @@ inductive TCfg.Move (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → Lis
       isTerminator o.op = false → Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ →
       M.func? sym = some g → g.enter cargs.toDVals = .ok (body, genv) →
       TCfg.Move M ⟨f, env, o :: os, s⟩ ⟨g, genv, body, { s₁ with mem := s₁.mem.enter }⟩ t₀ (δ + 1)
+  | tail {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
+      {s s₁ : TraceState Mem unit} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
+      {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)} {g : Func d}
+      {body : List (Operation d)} {genv : Env d} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → Func.TTailsAt M f o args s δ sym ts cargs 0 t₀ s₁ →
+      M.func? sym = some g → g.results = f.results → g.enter cargs.toDVals = .ok (body, genv) →
+      TCfg.Move M ⟨f, env, o :: os, s⟩ ⟨g, genv, body, { s₁ with mem := s₁.mem.exit.enter }⟩ t₀
+        (δ + 1)
   | ret {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ s₂ : TraceState Mem unit} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
       {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)} {g : Func d}
@@ -133,6 +145,22 @@ theorem Func.TCallsAt.ticks {o : Operation d}
     {args : HVector toType (sig o.op)} {s s₁ : TraceState Mem unit} {n n' : Nat} {sym : Name}
     {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)}
     (h : Func.TCallsAt M o args s n sym ts cargs n' t₀ s₁)
+    (hone : OpsOneStep d A (TraceState Mem unit)) : Step.ticks t₀ = n - n' := by
+  cases h with
+  | fixed _ => simp [Step.ticks]
+  | picked _ hs =>
+    have := hone.2.2 _ _ _ _ _ hs
+    simp only [TraceEnd.trace] at this
+    omega
+
+omit [DecidableEq Mem] in
+/-- The acts of a tail call before its callee show as many steps as it
+takes before its callee's, when every path of every op shows exactly one
+step. -/
+theorem Func.TTailsAt.ticks {f : Func d} {o : Operation d}
+    {args : HVector toType (sig o.op)} {s s₁ : TraceState Mem unit} {n n' : Nat} {sym : Name}
+    {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)}
+    (h : Func.TTailsAt M f o args s n sym ts cargs n' t₀ s₁)
     (hone : OpsOneStep d A (TraceState Mem unit)) : Step.ticks t₀ = n - n' := by
   cases h with
   | fixed _ => simp [Step.ticks]
@@ -198,10 +226,10 @@ theorem TCfg.Move.tStep (hone : OpsOneStep d A (TraceState Mem unit)) {c c₁ : 
       simp only [TraceEnd.trace] at this
       rw [Step.ticks_append]
       omega
-  | goto hreg hargs hT hos hx hj =>
+  | goto hreg hargs hT hos hx hj hc =>
     refine one (δ := 0) (Nat.zero_le _) (fun n₁ mt₁ ⟨s₂, h₁⟩ =>
       ⟨s₂, (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-        (.goto hreg hargs hT hos hx hj h₁)⟩) (fun h => absurd h (Nat.lt_irrefl _)) ?_
+        (.goto hreg hargs hT hos hx hj h₁ hc)⟩) (fun h => absurd h (Nat.lt_irrefl _)) ?_
     have := (hone.1 _ _ _).2 _ hx
     simp only [TraceEnd.trace] at this
     omega
@@ -212,6 +240,15 @@ theorem TCfg.Move.tStep (hone : OpsOneStep d A (TraceState Mem unit)) {c c₁ : 
       (TraceEnd.notStuck_ok _ _ _)).2 (.callExh hreg hargs hT (hc.at n₁) hg hen
         ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩))⟩)
       (fun hδ => ⟨_, low hreg hargs hT hc hδ, List.prefix_refl _⟩) (by omega)
+  | tail hreg hargs hT hos hc hg hgr hen =>
+    have ht₀ := hc.ticks hone
+    have hδ := hc.le
+    refine one (by omega) (fun n₁ mt₁ ⟨s₂, h₁⟩ => ⟨_, (Func.tStepPath_iff
+      (TraceEnd.notStuck_ok _ _ _)).2 (.tail hreg hargs hT hos (hc.at n₁) hg hgr hen
+        ((TraceM.run_inTail _ _ _).2 ⟨_, h₁, rfl⟩))⟩) (fun hδ => ?_) (by omega)
+    obtain ⟨hpc, hs⟩ := hc.picked_of_lt hδ
+    exact ⟨_, ⟨_, (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
+      (.tailPickExh hreg hargs hT hos hpc hs rfl)⟩, List.prefix_refl _⟩
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g body genv U k vs t hreg hargs hT hc hg hen hx
       hty hlen =>
     have hpace := Func.traceCall_retPaced hone hx
@@ -262,9 +299,12 @@ theorem TCfg.Move.ub {c c₁ : TCfg d Mem unit} {t : List (Step A)} {F : Nat}
     have := mk (.ext hreg hargs hT (hc.at n) hg hd hx hty hlen h₁)
     rw [← List.append_assoc] at this
     exact ⟨_, this⟩
-  | goto hreg hargs hT hos hx hj => exact ⟨_, mk (.goto hreg hargs hT hos hx hj h₁)⟩
+  | goto hreg hargs hT hos hx hj hc => exact ⟨_, mk (.goto hreg hargs hT hos hx hj h₁ hc)⟩
   | enter hreg hargs hT hc hg hen =>
     exact ⟨_, mk (.callUB hreg hargs hT (hc.at n) hg hen ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩))⟩
+  | tail hreg hargs hT hos hc hg hgr hen =>
+    exact ⟨_, mk (.tail hreg hargs hT hos (hc.at n) hg hgr hen
+      ((TraceM.run_inTail _ _ _).2 ⟨_, h₁, rfl⟩))⟩
   | @ret _ _ o os s s₁ s₂ args δ sym ts cargs t₀ g body genv U k vs t hreg hargs hT hc hg hen hx
       hty hlen =>
     have hup := Func.traceCall_up n U hx trivial
@@ -295,7 +335,14 @@ theorem TCfg.Move.callHead (hone : OpsOneStep d A (TraceState Mem unit)) {c c₁
     omega
   | enter _ _ hT hc hg hen =>
     cases hc with
-    | fixed hc => exact Module.callHead?_call _ hT hc hg hen
+    | fixed hc => exact Module.callHead?_call _ hc hg hen
+    | picked _ hs =>
+      have := hone.2.2 _ _ _ _ _ hs
+      simp only [TraceEnd.trace] at this
+      omega
+  | tail _ _ _ _ hc hg _ hen =>
+    cases hc with
+    | fixed hc => exact Module.callHead?_call _ hc hg hen
     | picked _ hs =>
       have := hone.2.2 _ _ _ _ _ hs
       simp only [TraceEnd.trace] at this

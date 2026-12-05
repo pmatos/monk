@@ -12,7 +12,7 @@ let escape the same allocations, in the same order (the human's rulings of
 2026-11-21 and 2026-11-22 on #51, Q4 to Q6), and whether they do depends
 on that path. So the condition under which refinement holds binds the
 source's path, through a _guard_ (`TCfg.Guard`): a set of pairs of
-configurations, the source's and the target's, with four requirements.
+configurations, the source's and the target's, with five requirements.
 
 * _Operation inputs._ At a nonterminator running its own rule, the
   operands and states in the selected pair meet that operation's agreement.
@@ -30,6 +30,11 @@ configurations, the source's and the target's, with four requirements.
   paired with the target's in the set. If the symbol names different
   functions, the selected arguments and states meet the old function's
   black-box entry condition.
+* _Tail calls that enter a function._ The same, for a tail call
+  (ADR-2026-11-09-1553): the callees' entries are paired with the caller's
+  frame left and a fresh one entered, and a black box's entry condition
+  holds of the states with the caller's frame left, as a call from there
+  would start.
 * _External calls._ When the target calls an external declaration, and the
   source has a call to it on arguments that the target's refine, the
   source has one where the two calls agree. That call shows, by the
@@ -44,7 +49,8 @@ module, so are the pairs of equal configurations (`TCfg.Guard.eq`).
 
 A step of a frame that the source takes goes on as the source's run of the
 ops after it, so a path of the step's next configuration that the target's
-path allows gives one of the configuration (`TCfg.Next.tAllowed`).
+path allows gives one of the configuration (`TCfg.Next.tAllowed`,
+`Koan.Execution.TraceGuardCall`).
 -/
 
 namespace Koan
@@ -90,7 +96,7 @@ inductive TCfg.Next (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → Lis
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] →
       DialectDenote.exit (m := TraceM (Step A) (TraceState Mem unit)) o.op args s (.ok (.goto i, t, s₁)) →
-      f.jump env o.succs i = .ok (b, env₁) →
+      f.jump env o.succs i = .ok (b, env₁) → callee? o.op = none →
       TCfg.Next M ⟨f, env, o :: os, s⟩ ⟨f, env₁, b.body, s₁⟩ t 1
   | ret {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ s₂ : TraceState Mem unit} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
@@ -111,47 +117,12 @@ theorem TCfg.Next.move {c c₁ : TCfg d Mem unit} {t : List (Step A)} {F : Nat}
   cases h with
   | denote hreg hargs hT hc hx hlen => exact .denote hreg hargs hT hc hx hlen
   | ext hreg hargs hT hc hg hd hx hty hlen => exact .ext hreg hargs hT hc hg hd hx hty hlen
-  | goto hreg hargs hT hos hx hj => exact .goto hreg hargs hT hos hx hj
+  | goto hreg hargs hT hos hx hj hc => exact .goto hreg hargs hT hos hx hj hc
   | ret hreg hargs hT hc hg hen hx hty hlen => exact .ret hreg hargs hT hc hg hen hx hty hlen
 
 section
 
 variable [HRefinement A A] [TyRefinement d.Ty]
-
-/-- A path of the configuration that a step of a frame goes on to, allowing
-the target's path, gives one of the configuration, allowing the target's
-path after acts that refine the step's: the step, then the path. -/
-theorem TCfg.Next.tAllowed {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
-    (h : TCfg.Next A M c c₁ t F) (ht : Step.actsOf t ⊑ Step.actsOf t')
-    {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (ha : TAllowed (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
-    TAllowed (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
-  cases h with
-  | denote hreg hargs hT hc hx hlen =>
-    refine TAllowed.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
-    rw [TraceEnd.addLeft_zero, Nat.zero_add]
-    exact (Func.tStepPath_iff hd.notStuck.after).2 (.denote hreg hargs hT hc hx hlen hx₁)
-  | goto hreg hargs hT hos hx hj =>
-    refine TAllowed.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
-    rw [TraceEnd.addLeft_zero, Nat.zero_add]
-    exact (Func.tStepPath_iff hd.notStuck.after).2 (.goto hreg hargs hT hos hx hj hx₁)
-  | @ext _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ hreg hargs hT hc hg hd hx hty hlen =>
-    refine TAllowed.of_step (k := 0) (N₀ := δ) ht (fun N x hdn hx₁ => ?_) ha
-    rw [TraceEnd.addLeft_zero, ← TraceEnd.after_after, show δ + N + 1 = N + δ + 1 by omega]
-    have hc' := hc.at N
-    rw [Nat.sub_zero] at hc'
-    exact (Func.tStepPath_iff hdn.notStuck.after.after).2 (.ext hreg hargs hT hc' hg hd hx hty hlen hx₁)
-  | @ret _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ _ U k _ _ hreg hargs hT hc hg hen hx hty hlen =>
-    refine TAllowed.of_step (k := min k U) (N₀ := U + δ) ht (fun N x hdn hx₁ => ?_) ha
-    have hcall := Func.traceCall_up N U hx trivial
-    have hrest := Func.traceOps_up (min k U) N _ _ _ _ _ hx₁ hdn
-    have hmin : min (k + N) (U + N) = N + min k U := by
-      rw [Nat.add_min_add_right, Nat.add_comm]
-    have hc' := hc.at (U + N)
-    rw [Nat.sub_zero] at hc'
-    rw [← TraceEnd.after_after, show U + δ + N + 1 = U + N + δ + 1 by omega]
-    exact (Func.tStepPath_iff ((hdn.addLeft _).notStuck.after.after)).2
-      (.callRet hreg hargs hT hc' hg hen hcall hty hlen (hmin ▸ hrest))
 
 /-- The source's configuration `c` is matched with the target's `c'`: the same
 ops of the same function, from an environment and a traced state that the
@@ -165,14 +136,16 @@ structure TCfg.Matched (c c' : TCfg d Mem unit) : Prop where
 variable (A) in
 /-- A guard of the source module `M` and the target module `M'`, under the
 agreement `agree` of two external calls: a set `G` of pairs of
-configurations, the source's first, closed in three ways. Where the target
+configurations, the source's first, closed in four ways. Where the target
 goes on by a step of its frame, and the source has a step that ends matched
 with it, with acts that the target's refine, the source has one that ends
 in a pair of `G`. Where the target enters a callee that both modules run,
 and the source calls it on arguments that the target's refine, the source
 has such a call whose entry into the callee is paired with the target's in
 `G`. Where the symbol names different functions, the selected call
-meets the old function's entry condition `atCall`. Where the target calls an external declaration, and the source calls
+meets the old function's entry condition `atCall`. A tail call is closed in
+the same way, its entries with the caller's frame left and a fresh one
+entered, and `atCall` at the states with the caller's frame left. Where the target calls an external declaration, and the source calls
 it on arguments that the target's refine, the source has such a call where
 the two agree. A nonterminator that runs its own rule compares its
 operands and traced states by the operation-specific agreement. -/
@@ -208,6 +181,25 @@ structure TCfg.Guard
         G ⟨g', genv, body, { s₁ with mem := s₁.mem.enter }⟩
         ⟨g', genv', body, { s₁' with mem := s₁'.mem.enter }⟩) ∧
       (g ≠ g' → atCall g cargs.toDVals s₁ cargs'.toDVals s₁')
+  tail : ∀ {c c' : TCfg d Mem unit} {o : Operation d} {os : List (Operation d)}
+    {args args' : HVector toType (sig o.op)} {n n' : Nat} {sym : Name} {ts : List d.Ty}
+    {cargs' : HVector toType ts} {t₀' : List (Step A)} {s₁' : TraceState Mem unit} {g g' : Func d}
+    {body : List (Operation d)} {genv' : Env d}, G c c' → c.os = o :: os → c'.os = o :: os →
+    c.env.operands (sig o.op) o.operands = .ok args →
+    c'.env.operands (sig o.op) o.operands = .ok args' → o.ownsCoreRegion = false → isTerminator o.op = true →
+    Func.TTailsAt M' c'.f o args' c'.s n sym ts cargs' n' t₀' s₁' → M.func? sym = some g →
+    M'.func? sym = some g' → g'.enter cargs'.toDVals = .ok (body, genv') →
+    (∃ (cargs : HVector toType ts) (t₀ : List (Step A)) (s₁ : TraceState Mem unit),
+      Func.TTailsAt M c.f o args c.s n sym ts cargs n' t₀ s₁ ∧
+      cargs.Forall₂ TyRefinement.IsRefinedBy cargs' ∧ t₀ ⊑ t₀' ∧ s₁ ⊑ s₁') →
+    ∃ (cargs : HVector toType ts) (t₀ : List (Step A)) (s₁ : TraceState Mem unit),
+      Func.TTailsAt M c.f o args c.s n sym ts cargs n' t₀ s₁ ∧
+      cargs.Forall₂ TyRefinement.IsRefinedBy cargs' ∧ t₀ ⊑ t₀' ∧ s₁ ⊑ s₁' ∧
+      (g = g' → ∀ genv, g'.enter cargs.toDVals = .ok (body, genv) →
+        G ⟨g', genv, body, { s₁ with mem := s₁.mem.exit.enter }⟩
+        ⟨g', genv', body, { s₁' with mem := s₁'.mem.exit.enter }⟩) ∧
+      (g ≠ g' → atCall g cargs.toDVals { s₁ with mem := s₁.mem.exit } cargs'.toDVals
+        { s₁' with mem := s₁'.mem.exit })
   ext : ∀ {c c' : TCfg d Mem unit} {o : Operation d} {os : List (Operation d)}
     {args args' : HVector toType (sig o.op)} {n n' : Nat} {sym : Name} {ts : List d.Ty}
     {cargs' : HVector toType ts} {t₀' : List (Step A)} {s₁' : TraceState Mem unit}, G c c' →
@@ -233,6 +225,8 @@ theorem TCfg.Guard.of_always {M M' : Module d}
   operation := fun _ _ _ _ _ _ _ _ => trivial
   next := fun _ _ ⟨c₁, t, F, hn, hm, ht⟩ => ⟨c₁, t, F, hn, hm, ht, trivial⟩
   enter := fun _ _ _ _ _ _ _ _ _ _ _ ⟨cargs, t₀, s₁, hc, hr, ht, hs⟩ =>
+    ⟨cargs, t₀, s₁, hc, hr, ht, hs, fun _ _ _ => trivial, fun _ => all _ _ _ _ _⟩
+  tail := fun _ _ _ _ _ _ _ _ _ _ _ ⟨cargs, t₀, s₁, hc, hr, ht, hs⟩ =>
     ⟨cargs, t₀, s₁, hc, hr, ht, hs, fun _ _ _ => trivial, fun _ => all _ _ _ _ _⟩
   ext := fun _ _ _ _ _ _ _ _ _ _ ⟨cargs, t₀, s₁, hc, hr, ht, hs⟩ =>
     ⟨cargs, t₀, s₁, hc, hr, ht, hs, trivial⟩
@@ -262,6 +256,17 @@ theorem TCfg.Guard.eq
     exact ⟨c₁', t', F', hn, ⟨rfl, rfl, Env.isRefinedBy_refl hrefl _, TraceState.isRefinedBy_refl _⟩,
       List.isRefinedBy_refl hA _, rfl⟩
   enter := fun {c c' o os args args' n n' sym ts cargs' t₀' s₁' g g' body genv'} hG _ _ hargs hargs' _ _
+      hc _ _ hen' _ => by
+    subst hG
+    rw [hargs] at hargs'
+    cases hargs'
+    refine ⟨cargs', t₀', s₁', hc, HVector.forall₂_refl (fun v => hrefl v) _,
+      Step.list_isRefinedBy_refl hA _, TraceState.isRefinedBy_refl _, ?_, fun _ => trivial⟩
+    intro _ genv hen
+    rw [hen'] at hen
+    cases hen
+    rfl
+  tail := fun {c c' o os args args' n n' sym ts cargs' t₀' s₁' g g' body genv'} hG _ _ hargs hargs' _ _
       hc _ _ hen' _ => by
     subst hG
     rw [hargs] at hargs'

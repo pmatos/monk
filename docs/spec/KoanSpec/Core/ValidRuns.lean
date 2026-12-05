@@ -55,7 +55,7 @@ they are the ops that the progress theorem for modules asks to be total,
 the ops that the interpreter runs by their own rule.
 :::
 
-:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "8588815706636877173")
+:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "8799278949187215784")
 *Theorem: every core function valid in the context of a module runs
 within that module.* Let $`M` be a core module, and $`f` a core function
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in the
@@ -75,5 +75,7 @@ $`M`:
   result types of $`f`;
 * $`\mathsf{unreachable}` neither jumps nor returns: its exit is UB, which
   ends the run;
-* an indirect call checks the resolved name against its signature before entering the callee.
+* an indirect call checks the resolved name against its signature before entering the callee;
+* no core terminator calls a function, so no core op is a tail call, named
+  or picked, and the tail-call requirements of running within $`M` hold.
 :::

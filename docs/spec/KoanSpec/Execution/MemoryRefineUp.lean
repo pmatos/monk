@@ -14,7 +14,7 @@ the build fails when the Lean changes under it.
 
 #doc (Manual) "Returns and UB with memory, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17036879295732493244")
+:::moduleDocs (fingerprint := "18067340885108859886")
 :::
 
 :::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "17654350744234437821")
@@ -29,13 +29,17 @@ blocks, and a jump goes to the ops of one of its blocks, so they are
 monotone with memory too.
 :::
 
-:::readable Koan.MemCallsRefined.callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "3098742143167064289")
+:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "7870931172624136439")
 *Theorem: a callee's return or UB, allowed.* In modules whose calls
 refine, a return or UB of a call's callee in the target, in its frame,
 entered on arguments and from memories that refine the source's, is
 allowed by the source's callee in its frame: the same function, by the
 induction, which covers its ops from $`\mathrm{enter}(S) \sqsubseteq \mathrm{enter}(S')`,
 or a black box.
+A return or UB of a tail call's callee in the target is allowed by the
+source's callee in the same way, as a call's callee from the memories with
+the caller's frame left, an empty frame entered on each return, which
+keeps refinement.
 :::
 
 :::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "16928503423719078403")

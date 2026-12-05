@@ -3,7 +3,7 @@ import Koan.Execution.CallbackDispatches
 /-!
 # Paths through an instruction
 
-A successful operand lookup can reach a terminator, an ordinary instruction or a call. A picked callee can fault or exhaust the budget during target selection. A completed dispatch puts the returned values into the caller’s SSA environment.
+A successful operand lookup can reach a terminator, an ordinary instruction, a call or a tail call. A picked callee can fault or exhaust the budget during target selection. A completed dispatch puts the returned values into the caller’s SSA environment.
 -/
 
 namespace Koan.CallInteraction
@@ -95,22 +95,43 @@ inductive Head (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operatio
     TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat))) → Prop
   | exitUB {args : HVector toType (sig o.op)} {r : String} {t : List (Step A)} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
+      isTerminator o.op = true → os = [] → callee? o.op = none →
       DialectDenote.exit (m := TraceM (Step A) (TraceState Mem unit)) o.op args s (.error (r, t)) →
       Head M n f env o os s (.error (r, t))
   | ret {args : HVector toType (sig o.op)} {t : List (Step A)} {s' : TraceState Mem unit} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
+      isTerminator o.op = true → os = [] → callee? o.op = none →
       DialectDenote.exit (m := TraceM (Step A) (TraceState Mem unit)) o.op args s (.ok (.ret, t, s')) →
       sig o.op = f.results →
       Head M n f env o os s (.ok (.ok (.ret (args.toDVals, n)), t, s'))
   | goto {args : HVector toType (sig o.op)} {i : Nat} {t : List (Step A)} {s' : TraceState Mem unit}
       {b : Block d} {env₁ : Env d} {e} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
+      isTerminator o.op = true → os = [] → callee? o.op = none →
       DialectDenote.exit (m := TraceM (Step A) (TraceState Mem unit)) o.op args s (.ok (.goto i, t, s')) →
       f.jump env o.succs i = .ok (b, env₁) → (program respond M n f env₁ b.body).run s' e →
       Head M n f env o os s (e.after t)
+  | tail {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty} {vals : HVector toType ts}
+      {k : Nat} {t : List (Step A)} {s₁ : TraceState Mem unit} {g : Func d} {body : List (Operation d)}
+      {genv : Env d} {e} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → Func.TTailsAt M f o args s n sym ts vals k t s₁ →
+      M.func? sym = some g → g.results = f.results → g.enter vals.toDVals = .ok (body, genv) →
+      (inTail (program respond M k g genv body)).run s₁ e →
+      Head M n f env o os s (e.after t)
+  | tailFault {args : HVector toType (sig o.op)} {r : String} {t : List (Step A)} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → callee? o.op = some .picked →
+      DialectDenote.pick (m := TraceM (Step A) (TraceState Mem unit)) o.op
+        (M.tailCallable (sig o.op).tail f.results) args s (.error (r, t)) →
+      Head M n f env o os s (.error (r, t))
+  | tailExhausted {args : HVector toType (sig o.op)} {sym : Name} {t : List (Step A)}
+      {after : TraceState Mem unit} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → callee? o.op = some .picked → n = 0 →
+      DialectDenote.pick (m := TraceM (Step A) (TraceState Mem unit)) o.op
+        (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t, after)) →
+      Head M n f env o os s (.ok (.ok .fuelExhausted, t, after))
   | denoteUB {args : HVector toType (sig o.op)} {r : String} {t : List (Step A)} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → callee? o.op = none →
@@ -154,23 +175,55 @@ theorem head_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
         cases h
       rename_i hos
       have hos' : os = [] := by simpa using hos
-      rcases (TraceM.run_lift_bind _ _ _ _).1 h with ⟨x, t, s', e', hx, h, he⟩ | ⟨r, t, hr, he⟩ <;>
-        rw [he]
-      · cases x with
-        | ret =>
-          dsimp only at h
+      split at h
+      · rename_i hc
+        rcases (TraceM.run_lift_bind _ _ _ _).1 h with ⟨x, t, s', e', hx, h, he⟩ | ⟨r, t, hr, he⟩ <;>
+          rw [he]
+        · cases x with
+          | ret =>
+            dsimp only at h
+            split at h
+            · have h : e' = _ := h
+              subst h
+              simp only [TraceEnd.after, List.append_nil]
+              exact .ret hreg' hargs hT hos' hc hx (by assumption)
+            · exact absurd h (TraceM.run_stuck (he ▸ hne).of_after)
+          | goto i =>
+            dsimp only at h
+            obtain ⟨⟨b, env₁⟩, hj, h⟩ :=
+              (TraceM.run_liftExcept_bind (he ▸ hne).of_after).1 h
+            exact .goto hreg' hargs hT hos' hc hx hj h
+        · exact .exitUB hreg' hargs hT hos' hc hr
+      · rename_i sym hc
+        split at h
+        · rename_i g hg
           split at h
-          · have h : e' = _ := h
-            subst h
-            simp only [TraceEnd.after, List.append_nil]
-            exact .ret hreg' hargs hT hos' hx (by assumption)
-          · exact absurd h (TraceM.run_stuck (he ▸ hne).of_after)
-        | goto i =>
-          dsimp only at h
-          obtain ⟨⟨b, env₁⟩, hj, h⟩ :=
-            (TraceM.run_liftExcept_bind (he ▸ hne).of_after).1 h
-          exact .goto hreg' hargs hT hos' hx hj h
-      · exact .exitUB hreg' hargs hT hos' hr
+          · rename_i hgr
+            obtain ⟨⟨body, genv⟩, hen, h⟩ := (TraceM.run_liftExcept_bind hne).1 h
+            simpa only [TraceEnd.after_nil] using
+              Head.tail (respond := respond) hreg' hargs hT hos' (.fixed hc) hg hgr hen h
+          · exact absurd h (TraceM.run_stuck hne)
+        · exact absurd h (TraceM.run_stuck hne)
+      · rename_i hc
+        rcases (TraceM.run_lift_bind _ _ _ _).1 h with ⟨sym, t, s₁, e', hp, h, he⟩ | ⟨r, t, hr, he⟩ <;>
+          rw [he]
+        · cases n with
+          | zero =>
+            cases (TraceM.run_except_pure _ _ _).1 h
+            simpa only [TraceEnd.after, List.append_nil] using
+              Head.tailExhausted (respond := respond) (env := env) hreg' hargs hT hos' hc rfl hp
+          | succ n =>
+            dsimp only at h
+            split at h
+            · rename_i g hg
+              split at h
+              · rename_i hgr
+                obtain ⟨⟨body, genv⟩, hen, h⟩ :=
+                  (TraceM.run_liftExcept_bind (he ▸ hne).of_after).1 h
+                exact .tail hreg' hargs hT hos' (.picked hc hp) hg hgr hen h
+              · exact absurd h (TraceM.run_stuck (he ▸ hne).of_after)
+            · exact absurd h (TraceM.run_stuck (he ▸ hne).of_after)
+        · exact .tailFault hreg' hargs hT hos' hc hr
     · rename_i hT
       have hT' : isTerminator o.op = false := by simpa using hT
       split at h
@@ -192,26 +245,59 @@ theorem head_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
     cases path with
     | call region operands nonterm callee run =>
       exact (callPath_iff respond M region operands nonterm callee).2 run
-    | exitUB hreg hargs hT hos hx =>
+    | exitUB hreg hargs hT hos hc hx =>
       simp only [program,Func.runOps]
       rw [ite_eq_right (by simp [hreg])]
       refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
       rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
       exact (TraceM.run_lift_bind _ _ _ _).2 (.inr ⟨_, _, hx, rfl⟩)
-    | ret hreg hargs hT hos hx hs =>
+    | ret hreg hargs hT hos hc hx hs =>
       simp only [program,Func.runOps]
       rw [ite_eq_right (by simp [hreg])]
       refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
       rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
       exact (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hx,
         by dsimp only; rw [ite_eq_left hs]; rfl, by simp [TraceEnd.after]⟩)
-    | goto hreg hargs hT hos hx hj h =>
+    | goto hreg hargs hT hos hc hx hj h =>
       simp only [program,Func.runOps]
       rw [ite_eq_right (by simp [hreg])]
       refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
       rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
       exact (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hx,
         (TraceM.run_liftExcept_bind (TraceEnd.NotStuck.of_after hne)).2 ⟨_, hj, h⟩, rfl⟩)
+    | tail hreg hargs hT hos ht hg hgr hen hx =>
+      simp only [program,Func.runOps]
+      rw [ite_eq_right (by simp [hreg])]
+      refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
+      rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      cases ht with
+      | fixed hc =>
+        simp only [hc, hg, hgr, ite_true]
+        rw [TraceEnd.after_nil] at hne ⊢
+        exact (TraceM.run_liftExcept_bind hne).2 ⟨_, hen, hx⟩
+      | picked hc hp =>
+        simp only [hc]
+        exact (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hp,
+          by simp only [hg, hgr, ite_true]; exact (TraceM.run_liftExcept_bind hne.of_after).2 ⟨_, hen, hx⟩,
+          rfl⟩)
+    | tailFault hreg hargs hT hos hc hx =>
+      simp only [program,Func.runOps]
+      rw [ite_eq_right (by simp [hreg])]
+      refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
+      rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
+      exact (TraceM.run_lift_bind _ _ _ _).2 (.inr ⟨_, _, hx, rfl⟩)
+    | tailExhausted hreg hargs hT hos hc hn hx =>
+      subst hn
+      simp only [program,Func.runOps]
+      rw [ite_eq_right (by simp [hreg])]
+      refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
+      rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
+      exact (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hx, rfl, by simp [TraceEnd.after]⟩)
     | denoteUB hreg hargs hT hc hx =>
       simp only [program,Func.runOps]
       rw [ite_eq_right (by simp [hreg])]
