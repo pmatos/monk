@@ -4,6 +4,11 @@ Each entry point reads the arguments that the executable actually passes.
 The script controls the result and the world actions. A variadic declaration
 has an entry point per concrete list of extra types used by the module.
 The real caller still uses its variadic calling convention.
+
+A declaration whose address the module takes has its stub, which is that
+address. A variadic one's address is a canonical stub that only stops the
+run: a `call_indirect` that it reaches calls the stub for its own extra
+types, so each such site that the declaration accepts gets one (#178).
 """
 
 import re
@@ -48,7 +53,48 @@ class Stub:
         return base
 
 
-def calls(text: str) -> dict[str, Stub]:
+@dataclass(frozen=True)
+class Trap:
+    """The canonical address of a variadic declaration, which C must not
+    call: no stub of its own extra types stands behind it."""
+
+    name: bytes
+    symbol: str
+
+    @property
+    def label(self):
+        return "__monk_world_addr_" + self.name.hex()
+
+
+def taken(reader: koantext.Reader, functions) -> set[str]:
+    """The declarations whose address the module takes, by `funcaddr` or
+    in a global's initializer."""
+    out = set()
+    for f in functions:
+        if f.scope:
+            continue
+        for op in f.ops:
+            if op.name == "funcaddr" and op.attrs:
+                out.add(op.attrs[0])
+    for attrs in reader.globals.values():
+        for attr in attrs:
+            tokens = koantext.tokens(attr)
+            if tokens[0].text == "addr":
+                out.add(tokens[2].text)
+    return out & set(reader.declarations)
+
+
+def accepts(decl, op) -> bool:
+    """Whether the `call_indirect` site `op` may pick the declaration: its
+    arguments have the declaration's parameter types, followed by any
+    others when it is variadic, and its results are the declaration's."""
+    params = tuple(t for _, t in decl.params)
+    args = op.operands[1:]
+    fits = args == params or (decl.variadic and args[: len(params)] == params)
+    return fits and op.results == decl.results
+
+
+def calls(text: str) -> dict[str, Stub | Trap]:
     reader = koantext.Reader(text)
     found = {}
     functions = reader.module()
@@ -68,6 +114,13 @@ def calls(text: str) -> dict[str, Stub]:
         )
         found[stub.label] = stub
 
+    addressed = [declarations[n] for n in sorted(taken(reader, functions))]
+    for decl in addressed:
+        if decl.variadic:
+            trap = Trap(name_bytes(decl.symbol), decl.symbol)
+            found[trap.label] = trap
+        else:
+            add(decl, tuple(t for _, t in decl.params))
     for f in functions:
         if f.scope:
             continue
@@ -76,6 +129,10 @@ def calls(text: str) -> dict[str, Stub]:
                 decl = declarations.get(op.attrs[0])
                 if decl is not None:
                     add(decl, op.operands)
+            if op.name == "call_indirect":
+                for decl in addressed:
+                    if decl.variadic and accepts(decl, op):
+                        add(decl, op.operands[1:])
     return found
 
 
@@ -164,25 +221,13 @@ def emit_stub(s: Stub) -> str:
 
 
 def unsupported(text: str) -> str | None:
-    """Why the scripted native build cannot judge this module, if it cannot.
-    Only direct calls reach the observer's stubs: the address of a
-    declaration would bypass them (#178)."""
+    """Why the scripted native build cannot judge this module, if it cannot."""
     reader = koantext.Reader(text)
     functions = reader.module()
     for f in functions:
         if f.scope:
             continue
         for op in f.ops:
-            if (
-                op.name == "funcaddr"
-                and op.attrs
-                and op.attrs[0] in reader.declarations
-            ):
-                return (
-                    f"{f.symbol} takes the address of external declaration "
-                    f"{op.attrs[0]}, which a scripted native build cannot "
-                    "observe yet (#178)"
-                )
             if op.name in ("load", "store") and "volatile" in op.attrs:
                 return (
                     f"{f.symbol} makes a volatile access, which the native "
@@ -200,10 +245,23 @@ def unsupported(text: str) -> str | None:
     return None
 
 
+def emit_trap(t: Trap) -> str:
+    reason = (
+        f"C called the address of variadic declaration {t.symbol}, which "
+        "only a koan call_indirect can call with its types"
+    )
+    escaped = reason.replace("\\", "\\\\").replace('"', '\\"')
+    return f'void {t.label}(void) {{\n    monk_world_error("{escaped}");\n}}'
+
+
+def emit(stub: Stub | Trap) -> str:
+    return emit_trap(stub) if isinstance(stub, Trap) else emit_stub(stub)
+
+
 def source(text: str) -> str:
     stubs = calls(text)
     return (
         '#include "world_observer.h"\n\n'
-        + "\n\n".join(emit_stub(stubs[label]) for label in sorted(stubs))
+        + "\n\n".join(emit(stubs[label]) for label in sorted(stubs))
         + "\n"
     )

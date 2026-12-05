@@ -155,7 +155,10 @@ allocate host memory with libc's own `malloc`. Calls to defined functions
 use their normal symbols. A variadic declaration adds `_v` and the UTF-8
 hex of its actual extra type spellings, joined by commas. With no extras
 the suffix is just `_v`. Each C stub can use the prototype of the call
-site. The observer object can use the host C library.
+site. A declaration's address is its stub's. A variadic one's is
+`__monk_world_addr_` and its hex name, a trap: a `call_indirect` that
+reaches it calls the `_v` stub for its own extra types (#178). The
+observer object can use the host C library.
 
 With `--provenance`, each pointer value also carries an identity word, which
 the build passes to the observer's `__monk_prov_*` routines at each op,

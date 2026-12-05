@@ -1,0 +1,13 @@
+# Calls through declaration addresses reach the observer's stubs: a marked
+# parameter, a variadic declaration at two sites of different extra types,
+# a plain address, and both addresses passed to the world (#178).
+[[tests]]
+func = "@chain"
+args = ["4"]
+world = """
+answer -50
+answer 1250
+answer 3
+answer 2501
+answer 7
+"""
