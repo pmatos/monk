@@ -70,6 +70,27 @@ MUTATIONS = (
 )
 
 
+class Observed:
+    """The runs of one test, keeping each native result, so that a failure
+    counts as a catch only when the native run itself was judged."""
+
+    def __init__(self, runs: ProcessRuns):
+        self.runs = runs
+        self.unavailable = runs.unavailable
+        self.natives = []
+
+    def __getattr__(self, name):
+        return getattr(self.runs, name)
+
+    def native(self, args):
+        result = self.runs.native(args)
+        self.natives.append(result)
+        return result
+
+    def judged(self) -> bool:
+        return bool(self.natives) and not any(isinstance(r, str) for r in self.natives)
+
+
 def mutate(text: str, m: Mutation) -> str:
     if not m.old:
         return text
@@ -114,14 +135,19 @@ def check(
             if isinstance(exe, str):
                 statuses.append((None, f"{name} {exe}"))
                 continue
-            runs = ProcessRuns(koan_ref, path, test, exe)
+            runs = Observed(ProcessRuns(koan_ref, path, test, exe))
             result = differential.evaluate(test, types, params, runs)
-            statuses.append((result.judgement.status, f"{name}: {result.detail}"))
+            status = result.judgement.status
+            if result.reference_failure is not None or not runs.judged():
+                status = None
+            statuses.append((status, f"{name}: {result.detail}"))
         (control, control_detail), (got, detail) = statuses
         if control != PASSED:
             report.add(
                 FAILED, title, f"the unmutated build must pass; {control_detail}"
             )
+        elif got is None:
+            report.add(FAILED, title, f"the mutant is not judged; {detail}")
         elif got != FAILED:
             report.add(FAILED, title, f"the harness does not catch it; {detail}")
         else:

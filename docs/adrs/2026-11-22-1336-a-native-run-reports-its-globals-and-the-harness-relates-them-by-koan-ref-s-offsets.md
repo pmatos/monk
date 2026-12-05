@@ -15,21 +15,14 @@ Tier: direction; area: testing-and-harness
   `--memory` the output is byte for byte what it was. The harness passes
   `--memory` on every native run, and a line without the field, or with
   any other key, fails.
-- **Scripted native runs.** A test with a world builds with the scripted
-  test builder and `--provenance`. The build links typed C stubs, generated
-  from the module, for its external calls, and an observer, generated from
-  the world. The observer replays the world's responses, actions and
-  callbacks. It writes each request, its arguments, the memory the request
-  exposes and each callback's return to an observation file, in order.
-  At the return it adds the escaped allocations, their final units and
-  their pointer fragments. The harness reads the file into
-  `koan-ref run --world`'s trace and end format and judges both with the
-  same refinement. A missing, extra or malformed observation fails. Each
-  pointer carries a companion witness of its memory, allocation and exact
-  offset, which the observer checks against the actual registers, slots
-  and bytes. The human approved this instrumentation on 2026-12-03 (#46).
+- **Scripted native runs.** A test with a world runs natively from a
+  scripted build with `--provenance`. Its observer writes an observation
+  file, which the harness reads into `koan-ref run --world`'s trace and
+  end and judges with the same refinement. Each pointer carries a witness
+  that the observer checks against the machine bytes. The human approved
+  this on 2026-12-03 (#46);
   [testing-and-harness-native-worlds.md](../decisions/testing-and-harness-native-worlds.md)
-  says how grants work.
+  has the mechanism.
 - **How the harness relates the two ends.** It judges the end of a native
   return against `koan-ref run --world`'s
   ([koan-ref-run-end.md](../decisions/koan-ref-run-end.md#how-a-judge-compares-two-ends)),
