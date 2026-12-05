@@ -169,13 +169,13 @@ A call to opaque C puts its function and transitive local callers under the
 recursive-run reservation below. Its known minimum counts the caller's
 frame, outgoing stack arguments with padding, and the return address pushed
 by the call. For a call that permits callbacks, which every call to a
-declaration does, it also counts the known
+declaration without `nocallback` does, it also counts the known
 Koan stack for exported functions and functions whose addresses can escape.
 A nested chain can activate each callback that calls back into C once
 before repeating a target and can end in one terminal callback. The static
 bound adds the known local path for each such re-entering target and the
 largest terminal callback. Repeated re-entry and C's own frames have
-unknown depth.
+unknown depth. A `nocallback` declaration omits the callback allowance.
 An embedding host linking the module object supplies its own stack.
 
 The human chose this minimum on 2026-12-03 in #51. Counting only the
