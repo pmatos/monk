@@ -213,3 +213,15 @@ follows one source continuation through ordinary instructions and calls.
 At an external declaration it guards the first request and each callback
 return before the world acts again. Only callbacks that the world can
 actually enter need the changed function’s local contract.
+
+The hypotheses of `completed_refines` can hold together in the
+degenerate case: with one module on both sides and no function renamed,
+equality guards every configuration, entry and phase
+(`CallbackWorld.completed_refines_self`). That instance still assumes
+reflexive refinement of values and acts, a monotone surface and
+`Ordinary` blocks, and its black boxes hold vacuously. It does not
+instantiate `replaceBody_completed`. A replaced body leaves the run items
+unchanged (`CallbackWorld.runItems_replaceBody`), so
+`replaceBody_completed` can take `items := M.runItems` for both modules.
+Export is kept only by hypothesis, because the permissions see the whole
+function.
