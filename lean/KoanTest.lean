@@ -4,6 +4,9 @@ import KoanRef
 import KoanRef.Main
 import KoanTest.Axioms
 import KoanTest.AxiomsCtorIdx
+import KoanTest.AxiomsNative
+import KoanTest.Headline
+import KoanTest.HeadlinePinTests
 import KoanTest.Parse
 import KoanTest.Print
 import KoanTest.PrintInt

@@ -151,12 +151,13 @@ Every pull request merges through the Mergify merge queue, configured in
 `.mergify.yml`. On 2026-12-04 the human installed Mergify and dropped the rule
 that a pull request is up to date with `main`
 ([#44](https://github.com/pmatos/monk/issues/44#issuecomment-7413610102)):
-`main.json` sets `strict_required_status_checks_policy` to `false`. A change to
-`.mergify.yml` decides how `main` is merged, so it gets a careful review.
+`main.json` sets `strict_required_status_checks_policy` to `false`.
 
 Agents open each pull request as a draft, and mark it ready (`gh pr ready`) once
 it is reviewed. Mergify queues every ready pull request to `main` that `pmatos`
-opened by itself, through Merge Protections' `auto_merge_conditions`. Agents
+opened by itself, through Merge Protections' `auto_merge_conditions`, unless it
+changes what judges the proofs
+([process-ci.md](process-ci.md#changes-to-what-judges-the-proofs)). Agents
 open pull requests as `pmatos`. Any other, such as Dependabot's or a fork's, is
 queued by hand with `mergify queue add` once its reviewed commit is its head. A
 push takes it out of the queue for good. The human ruled this on 2026-12-04

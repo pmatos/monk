@@ -1,4 +1,4 @@
-# The Lean build fails on sorry, untrusted axioms, unsafe code and any warning, and trusts native evaluation
+# The Lean build fails on sorry, untrusted axioms, unsafe code and any warning, and trusts native evaluation only in tests
 
 Status: accepted
 Tier: direction; area: spec-site
@@ -10,7 +10,8 @@ Tier: direction; area: spec-site
   `#check_axioms Koan KoanRef KoanTest` as its last command. It fails, naming
   each declaration, on one that:
   - depends on an axiom other than `propext`, `Classical.choice`,
-    `Quot.sound` or an axiom of native evaluation;
+    `Quot.sound` or, in a module of `KoanTest`, an axiom of native
+    evaluation;
   - is `unsafe`, or is an opaque constant with an `_unsafe_rec`, which is
     what `partial` makes;
   - has an `implemented_by` or an `extern` attribute.
@@ -22,8 +23,10 @@ Tier: direction; area: spec-site
   for a closed `e : Bool` and the check runs `e` again and gets `true`
   ([the page](../decisions/spec-site-lean-build.md#what-lean-code-in-lean-may-not-do)
   has the exact test). So `native_decide`, `decide +native` and native
-  `bv_decide` are allowed. The human ruled to trust Lean's compiler on
-  2026-10-30, in pmatos/funk#52.
+  `bv_decide` are allowed in `KoanTest` only. The human ruled to trust Lean's
+  compiler on 2026-10-30, in pmatos/funk#52, and on 2026-12-05 limited that
+  trust to the tests: the spec, `Koan`, and what `koan-ref` runs, `KoanRef`,
+  rest on the standard axioms alone ([proof-trust.md](../proof-trust.md)).
 - Lean's own `T.ctorIdx` and `T.ctorIdx._impl`, which Lean v4.36.0 makes
   for each inductive type with more than one constructor, are exempt from
   the bans on `unsafe` and `implemented_by`, in exactly the shape that Lean
@@ -40,14 +43,20 @@ Tier: direction; area: spec-site
   do not own.
 - Code that must be `partial`, `unsafe` or `extern` stays out of `lean/`
   until this ADR is edited to allow it.
+- Every night, `scripts/check-lean-kernel.sh` replays every declaration of
+  `lean/` through the kernel, from scratch, with the toolchain's
+  `leanchecker --fresh`. The human ruled on 2026-12-05 that it runs nightly,
+  not on each pull request.
 
 ## Why
 
 `koan-ref` runs the definitions that the proofs are about, so the code that
 Lean compiles must not differ from them, and no proof may rest on a claim
 nobody checked. An `example` is not a declaration, so the check never sees
-one; only `--wfail` catches a `sorry` in it. Native evaluation adds Lean's
-compiler and runtime to the trusted base, and the bans on `unsafe`,
+one; only `--wfail` catches a `sorry` in it. The check reads the environment
+that the elaborator built, so the nightly replay checks it again with the
+kernel alone. Native evaluation adds Lean's compiler and runtime to the
+trusted base, so only tests may lean on it, and the bans on `unsafe`,
 `partial`, `implemented_by` and `extern` keep compiled code equal to the
 proved definitions. A swap proved from a native axiom could make that
 axiom's false claim run as `true` when the check runs it again. Lean needs
@@ -65,6 +74,10 @@ that the runtime keeps as the constructor's index.
   second Lake entry point to guard.
 - **A text check that bans `native_decide`.** Proposed, then dropped when the
   human chose to trust the compiler.
+- **Native evaluation anywhere in `lean/`.** It was allowed until 2026-12-05;
+  only two test theorems used it, and general theorems already covered them.
+- **The kernel replay on each pull request.** It takes about two and a half
+  minutes; nightly was ruled enough, since `#check_axioms` runs on each one.
 - **Staying on Lean v4.35.0** until Lean can drop only the `implemented_by`
   of `T.ctorIdx`.
 - **Keeping warnings as warnings.** A `sorry` inside an `example` would pass.

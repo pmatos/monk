@@ -1,8 +1,13 @@
-# Proposal: how `lean/` enforces proof trust
+# How `lean/` enforces proof trust
 
-Status: proposal, waiting for the human's ruling. Nothing here is in force
-until it is ruled and implemented. Measured on `main` at `f741b6c`
-(2026-12-04).
+Status: ruled by the human on 2026-12-05 (see [Rulings](#rulings)) and
+implemented in the same pull request as this file. The audit was measured on
+`main` at `f741b6c` (2026-12-04). What holds now is on the pages
+[spec-site-lean-build.md](decisions/spec-site-lean-build.md#what-lean-code-in-lean-may-not-do)
+and [process-ci.md](decisions/process-ci.md#changes-to-what-judges-the-proofs),
+in ADR-2026-10-30-1452, ADR-2026-12-05-0930 and ADR-2026-12-05-0931, and in
+the section "Lean proof trust" of `AGENTS.md`. This file keeps the audit and
+the reasons.
 
 The threat model is coding agents writing proofs under pressure, not
 adversarial strangers. The failure modes: a leftover `sorry`, an `axiom`
@@ -255,15 +260,23 @@ first, with no allowlist needed, in this order, one PR each:
 7. Only if native evaluation is banned outright: replace the two `_32`
    theorems by instances of the general ones.
 
-## Open questions
+## Rulings
 
-1. Native evaluation: allowed only in `KoanTest` (recommended), banned
-   everywhere, or allowed anywhere as now?
-2. The headline list: is the seed list above right, and what is missing?
-3. Lock depth: statement only (recommended; rarely changes), or statement
-   plus every definition it reaches, which also catches a changed `print` or
-   `Valid` but trips on most spec extensions?
-4. The gate: manual queueing by you for gated PRs (recommended now), or a
-   separate GitHub identity for agents so CODEOWNERS and a required review
-   from you become real?
-5. Kernel replay on every Lean PR (about 2.5 minutes), or nightly?
+The human answered the open questions on 2026-12-05:
+
+1. Native evaluation is allowed only in test code, `KoanTest`.
+2. The seed headline list stands for now. `KoanTest/Headline.lean` pins 27
+   results: the round trip, the validity check, the dialect laws of core,
+   `gpu` and their sum, and `Koan.Gpu.Callback.run_sound`. The `@[csimp]`
+   equalities are left out: Lean fixes their shape, and the axiom check
+   covers them.
+3. The pin covers the statement only.
+4. The gate is the human queueing gated pull requests by hand, for now.
+   CODEOWNERS waits for agents to have their own GitHub identity.
+5. The kernel replay runs nightly.
+
+As built, the pin command is `#pin_headline` in `KoanTest/HeadlinePin.lean`,
+the native scope's tests are in `KoanTest/AxiomsNative.lean`, the replay is
+the `koan-kernel-replay` hook in `.github/workflows/nightly.yml`, and the
+gate's paths are in `.mergify.yml`. Step 7 of the migration plan does not
+apply: native evaluation stays allowed in the tests.

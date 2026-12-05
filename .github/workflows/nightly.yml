@@ -1,5 +1,6 @@
 # The long checks that no pull request waits for (ADR-2026-11-08-2116):
-# generated programs from fresh seeds, and the fuzzers. Each is a hook of the
+# the kernel's replay of lean/ (ADR-2026-10-30-1452), generated programs from
+# fresh seeds, and the fuzzers. Each is a hook of the
 # manual stage, so that every check stays in .pre-commit-config.yaml. A
 # failure fails this workflow and prints the seed to replay, or keeps the
 # input that crashed a fuzzer as an artifact; nothing files an issue.
@@ -72,6 +73,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             libglib2.0-dev ninja-build pkg-config python3-venv
+      - if: ${{ !cancelled() }}
+        run: uvx --no-build pre-commit@4.6.2 run koan-kernel-replay --all-files --hook-stage manual --verbose
       - if: ${{ !cancelled() }}
         run: uvx --no-build pre-commit@4.6.2 run koan-random-nightly --all-files --hook-stage manual --verbose
       - if: ${{ !cancelled() }}

@@ -96,6 +96,22 @@ workflow, and [#16](https://github.com/pmatos/monk/issues/16) brought back its
 fuzzing, by AFL++ in QEMU mode in place of cargo-fuzz, which the human ruled
 on 2026-11-30 (#1).
 
+## Changes to what judges the proofs
+
+Mergify queues a ready pull request by itself only when it touches none of the
+files that judge the proofs or set the checks around them: the Lean axiom check
+and its tests, the headline pins, `lean/KoanCheck.lean`, `lean/lakefile.lean`,
+`lean/lean-toolchain`, the fingerprint code, `scripts/build-spec.sh`,
+`scripts/check-lean-kernel.sh`, `.github/`, `.pre-commit-config.yaml`,
+`.mergify.yml`, `AGENTS.md`, `docs/proof-trust.md`, the ADRs of the Lean check
+and of this gate, and `docs/decisions/spec-site-lean-build.md`. The condition in
+`.mergify.yml` names the exact paths (ADR-2026-12-05-0931). The human queues
+such a pull request by hand. An agent never queues or merges one, and edits
+these files only when its ticket names them. The human ruled this on
+2026-12-05, as the gate to use while every agent opens pull requests as
+`pmatos`. Rejected: CODEOWNERS with a required review, since an author cannot
+approve their own pull request.
+
 ## The smoke test before a push
 
 Before a push, an agent runs a smoke test, not every hook
