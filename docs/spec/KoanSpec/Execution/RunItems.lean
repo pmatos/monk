@@ -68,8 +68,10 @@ $`\mathsf{globaladdr}` reads (#49), and $`L.\mathrm{func}(f)` where the
 function with the symbol $`f` starts, its allocation's id in memory 0,
 which $`\mathsf{funcaddr}` reads (#48); none unless the run says
 otherwise. Back the other way, $`L.\mathrm{functionAt}(a)` gives the
-function whose allocation in memory 0 has the id $`a`, if there is one,
-which an indirect call reads to pick its callee.
+function whose allocation in memory 0 has the id $`a`, if there is one.
+An indirect call reads it through placement (`RunItems.placeFunctions`):
+it first maps the pointer's id in the run memory back to the id in memory
+0 that placement gave it.
 
 The record is the same for every dialect: its numbers count units of a
 memory of the module, and a step is already rounded, so no rule needs a

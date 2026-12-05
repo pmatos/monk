@@ -111,6 +111,12 @@ class Comparison(unittest.TestCase):
             refined(source, (), replace(target, globals=target.globals[1:]), (), ()),
         )
 
+    def test_ends_that_export_different_globals_differ(self):
+        exported = End(globals=(("@a", (0, 1)),))
+        self.assertNotEqual(exported, NOTHING)
+        self.assertEqual(exported, End(globals=(("@a", (0, 1)),)))
+        self.assertEqual(len({exported, NOTHING}), 2)
+
     def test_the_escaped_lists_match_place_by_place(self):
         s = End((), ((0, 2), (0, 1)), (block(2, "0x01"), block(1, "0x02")))
         t = target(block(7, "0x01"), block(8, "0x02"), escaped=((0, 7), (0, 8)))

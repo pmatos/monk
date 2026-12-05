@@ -73,6 +73,7 @@ class End:
         return (
             self.escaped == other.escaped
             and self.memory == other.memory
+            and self.globals == other.globals
             and report_json.equal(self.trace, other.trace)
         )
 
