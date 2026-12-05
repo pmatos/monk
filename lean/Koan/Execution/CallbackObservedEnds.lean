@@ -30,9 +30,9 @@ theorem callableNames_replaceBody (M : Module d) (name : Name) (body : Region d)
   congr 1
 
 omit [DecidableEq d.Ty] in
-/-- Replacing a body gives the same run items: a run reads the layouts,
-globals and callable symbols of the table, never a function's body. So one
-`items` serves a module and its replacement. -/
+/-- Replacing a body gives the same run items: `RunItems.ofTable` reads the
+layouts, globals and callable symbols of the table, never a function's body.
+So one `items` serves a module and its replacement. -/
 theorem runItems_replaceBody (M : Module d) (name : Name) (body : Region d) :
     (M.replaceBody name body).runItems = M.runItems := by
   have aggregates : (M.replaceBody name body).table.aggregates = M.table.aggregates := by
