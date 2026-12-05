@@ -1,0 +1,17 @@
+func @typed(%wide: i128, %single: f32, %double: f64) -> i128, f32, f64, ptr {
+^entry:
+  %p: ptr = alloca stack i128 @0
+  store nonatomic volatile %wide, %p @0
+  %a: i128 = load nonatomic volatile %p @0
+  store nonatomic volatile %single, %p @0
+  %b: f32 = load nonatomic volatile %p @0
+  store nonatomic volatile %double, %p @0
+  %c: f64 = load nonatomic volatile %p @0
+  store nonatomic volatile %p, %p @0
+  %d: ptr = load nonatomic volatile %p @0
+  ret %a, %b, %c, %d @0
+}
+
+locs {
+  @0 = unknown
+}
