@@ -201,6 +201,16 @@ failed, and nothing else did. On seed 0, `koan-ref` returned
 `[-31, 10]`, the argument still in the byte, where the generator stated
 `[-31, 60]`.
 
+On about half the seeds `@world.exchange` calls `@world.reply` through its
+address instead (#48, #177): `funcaddr @world.reply`, then a
+`call_indirect` whose `params` and `results` are the call's own types,
+which runs the external-call rule as the direct call does. Its runs and
+scripts are those of the direct call. In a planted bug, monk's `funcaddr`
+again named only definitions, as before #177. The 8 world modules of seeds
+0 to 15 that call through the address, on seeds 0, 6, 7, 8, 9, 10, 14 and
+15, then failed, as `monk verify` rejecting what `koan-ref validate`
+accepts, and nothing else did.
+
 The module has no run compared with native code, and the harness builds
 none of its code: native code would need stubs that replay the script,
 which #46 adds. Volatile accesses join the module once `koan-ref` reads

@@ -121,6 +121,29 @@ def funcs_of(items: List[Item]) -> List[Func]:
     return out^
 
 
+def attr_kinds(op: Op) -> Tuple[Bool, Bool, Bool]:
+    """Whether the attributes of `op` hold a string, an applied attribute
+    with arguments and one without. A `call_indirect`'s core signature,
+    its first attribute `params(...)` and its second `results(...)`, is
+    left out; any other attribute of it counts."""
+    var strings = False
+    var applied = False
+    var applied_to_none = False
+    for i in range(len(op.attrs)):
+        ref a = op.attrs[i]
+        if op.name == "call_indirect" and (
+            (i == 0 and a.is_app("params")) or (i == 1 and a.is_app("results"))
+        ):
+            continue
+        for node in a.nodes:
+            strings = strings or node.kind == STR
+            applied = applied or (node.kind == APP and node.args > 0)
+            applied_to_none = applied_to_none or (
+                node.kind == APP and node.args == 0
+            )
+    return (strings, applied, applied_to_none)
+
+
 def has(mut n: Dict[String, Int], key: String, yes: Bool):
     """Counts `yes` under `key`."""
     n[key] = n.get(key, 0) + Int(yes)
@@ -174,13 +197,10 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         var applied = False
         var applied_to_none = False
         for op in all:
-            for a in op.attrs:
-                for node in a.nodes:
-                    strings = strings or node.kind == STR
-                    applied = applied or (node.kind == APP and node.args > 0)
-                    applied_to_none = applied_to_none or (
-                        node.kind == APP and node.args == 0
-                    )
+            var k = attr_kinds(op)
+            strings = strings or k[0]
+            applied = applied or k[1]
+            applied_to_none = applied_to_none or k[2]
         has(n, "strings", strings)
         has(n, "applied", applied)
         has(n, "applied_to_none", applied_to_none)
@@ -244,6 +264,7 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         var layouts = List[String]()
         var float_fields = False
         var externs = False
+        var extern_names = List[String]()
         for item in m.items:
             match item:
                 case .module(i):
@@ -264,8 +285,9 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
                         float_fields = float_fields or Bool(float_format(t))
                 case .global_(g):
                     globals.append(g.name)
-                case .extern_(_):
+                case .extern_(e):
                     externs = True
+                    extern_names.append(e.name)
                 case _:
                     pass
         has(n, "nested_modules", nested_modules)
@@ -285,6 +307,18 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         var global_addrs = False
         var of_globals = False
         var of_funcs = False
+        var of_externs = False
+        var through_externs = False
+        var extern_addrs = List[String]()
+        for op in all:
+            var sym = first_sym(op)
+            if (
+                op.name == "funcaddr"
+                and Bool(sym)
+                and sym.value() in extern_names
+            ):
+                for d in op.results:
+                    extern_addrs.append(d.name)
         for op in all:
             var sym = first_sym(op)
             if op.name == "fieldaddr":
@@ -301,6 +335,13 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
                 )
             elif op.name == "funcaddr":
                 of_funcs = of_funcs or (Bool(sym) and sym.value() in symbols)
+                of_externs = of_externs or (
+                    Bool(sym) and sym.value() in extern_names
+                )
+            elif op.name == "call_indirect":
+                through_externs = through_externs or (
+                    len(op.operands) > 0 and op.operands[0] in extern_addrs
+                )
         has(n, "field_addrs", field_addrs)
         has(n, "indexed_field_addrs", indexed)
         has(n, "field_addrs_of_layouts", of_layouts)
@@ -313,6 +354,8 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         has(n, "nested_global_addrs", nested_has(m, "globaladdr"))
         has(n, "func_addrs_of_funcs", of_funcs)
         has(n, "nested_func_addrs", nested_has(m, "funcaddr"))
+        has(n, "func_addrs_of_externs", of_externs)
+        has(n, "calls_through_externs", through_externs)
         has(n, "externs", externs)
         has(n, "nested_externs", nested_externs)
         has(n, "rejected", len(verify(m, reg)) > 0)

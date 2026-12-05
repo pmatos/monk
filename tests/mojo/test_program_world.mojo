@@ -1,6 +1,7 @@
 """Checks of the generated module that calls the world (#47): each seed's
-`@world.exchange` is valid and calls `@world.reply` once, and the stated results of each run are those that a reading
-of its script gives."""
+`@world.exchange` is valid and calls `@world.reply` once, directly or
+through its `funcaddr`, and the stated results of each run are those that
+a reading of its script gives."""
 
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -56,6 +57,7 @@ def test_each_run_states_what_its_script_gives() raises:
     var variadic = 0
     var nocallback = 0
     var markers = 0
+    var indirect = 0
     var widths = List[String]()
     for seed in range(SEEDS):
         var rng = Rng(UInt64(seed))
@@ -74,8 +76,23 @@ def test_each_run_states_what_its_script_gives() raises:
             var w = f.results[0].name
             if w not in widths:
                 widths.append(w)
+            var address = String("")
             for o in top_ops(f):
+                if o.name == "funcaddr":
+                    assert_equal(o.attrs[0].text(), FOREIGN)
+                    address = o.results[0].name
                 if o.name == "call":
+                    assert_equal(o.attrs[0].text(), FOREIGN)
+                    calls += 1
+                if o.name == "call_indirect":
+                    assert_equal(o.operands[0], address, String("seed ", seed))
+                    var params = o.attrs[0].app_args("params").value().copy()
+                    var arity = 3 if "..." in head else 2
+                    assert_equal(len(params), arity, String("seed ", seed))
+                    var results = o.attrs[1].app_args("results").value().copy()
+                    assert_equal(len(results), 1)
+                    assert_equal(results[0].text(), w)
+                    indirect += 1
                     calls += 1
         assert_equal(calls, 1, String("seed ", seed))
         assert_equal(len(p.runs), 2)
@@ -88,7 +105,7 @@ def test_each_run_states_what_its_script_gives() raises:
                     assert_true(v == scripted(r.world), String("seed ", seed))
                 case _:
                     raise Error("a world run must return")
-    for n in [variadic, nocallback, markers]:
+    for n in [variadic, nocallback, markers, indirect]:
         assert_true(n >= SEEDS // 8 and n <= SEEDS - SEEDS // 8, String(n))
     assert_equal(len(widths), 4)
 
