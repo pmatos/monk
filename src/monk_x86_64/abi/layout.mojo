@@ -29,7 +29,7 @@ passes by its classes (`abi.aggregate`). Each INTEGER eightbyte takes the
 next free register, each SSE eightbyte the next free SSE register, an SSEUP
 eightbyte the high half of the SSE register before it, and a NO_CLASS
 eightbyte none, when all of them fit. Otherwise, and when its classes say
-memory, it is copied onto the stack whole, in as many eightbytes as cover
+memory or hold X87, it is copied onto the stack whole, in as many eightbytes as cover
 its size, at the next offset that is a multiple of its alignment and of 8,
 and the registers left free go to later arguments, as for an `i128`. The
 stack area is then aligned to the largest alignment of an aggregate on it.
@@ -40,7 +40,7 @@ The caller (`abi.call`) and the callee's prologue (`lower.module.func`)
 read this one layout. Stack accounting uses the caller's emitted byte count.
 """
 
-from monk_x86_64.abi.aggregate import Classes, Word
+from monk_x86_64.abi.aggregate import Classes, Word, fits_regs
 from monk_x86_64.abi.regs import arg_regs
 from monk_x86_64.asm import Reg
 from monk_x86_64.width import Class
@@ -174,6 +174,7 @@ def place(shapes: List[Shape]) -> Placement:
                 pass
             elif (
                 not c.memory
+                and fits_regs(c.words, False)
                 and next + gp <= len(regs)
                 and xmm + sse <= SSE_ARGS
             ):
@@ -186,7 +187,7 @@ def place(shapes: List[Shape]) -> Placement:
                         xmm += 1
                     elif w == Word.SseUp:
                         locs.append(Loc.xmm(xmm - 1))
-                    else:
+                    elif w == Word.NoClass:
                         locs.append(None)
             else:
                 var at = max(a.align, 8)

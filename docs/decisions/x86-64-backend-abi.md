@@ -211,7 +211,9 @@ left free go to later arguments, as for an `i128`. The stack area is
 aligned to the largest alignment of an aggregate on it, so one aligned to
 32 needs a call site aligned to 32, as gcc lays out `_Alignas(32)`. An
 `sret` result in registers comes back in `%rax` and `%rdx` for its
-INTEGER eightbytes and `%xmm0` and `%xmm1` for its SSE ones, in order; one
+INTEGER eightbytes and `%xmm0` and `%xmm1` for its SSE ones, in order, an
+SSEUP eightbyte in the high half of the SSE register before it, and X87
+then X87UP in `%st0`; one
 in memory comes back through an address that the caller passes first, in
 `%rdi`, and the callee returns in `%rax`, as monk's result area does
 (ADR-2026-10-30-1232). Tests pin each case that C can write to gcc 16

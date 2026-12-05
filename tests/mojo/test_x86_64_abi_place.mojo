@@ -193,6 +193,19 @@ def test_an_aggregate_of_size_0_passes_nothing() raises:
     area(p, 0, 16)
 
 
+def test_classes_that_cleanup_never_gives_go_on_the_stack() raises:
+    var shapes = List[Shape]()
+    shapes.append(agg([Word.X87, Word.X87Up], 16, 16))
+    shapes.append(agg([Word.SseUp], 8, 8))
+    shapes.append(agg([Word.Integer, Word.Memory], 16, 8))
+    var p = place(shapes)
+    at(p, 0, [stk(0), stk(8)])
+    at(p, 1, [stk(16)])
+    at(p, 2, [stk(24), stk(32)])
+    assert_true(not returned(Classes(False, [Word.SseUp])))
+    assert_true(not returned(Classes(False, [Word.X87Up, Word.X87])))
+
+
 def back(c: Classes, want: List[Back]) raises:
     """Fails unless a result of the classes `c` comes back at `want`."""
     var got = returned(c)

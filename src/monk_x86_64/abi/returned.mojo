@@ -11,7 +11,7 @@ callee returns that address in `%rax`, as for monk's result area
 (`docs/decisions/x86-64-backend-abi.md#aggregates`).
 """
 
-from monk_x86_64.abi.aggregate import Classes, Word
+from monk_x86_64.abi.aggregate import Classes, Word, fits_regs
 from monk_x86_64.abi.results import result_regs
 from monk_x86_64.asm import Reg
 
@@ -46,7 +46,7 @@ def returned(c: Classes) -> Optional[List[Back]]:
     """Where each eightbyte of an aggregate result of the classes `c` comes
     back, the lowest first, or none when it comes back in memory that the
     caller provides."""
-    if c.memory:
+    if c.memory or not fits_regs(c.words, True):
         return None
     var regs = result_regs()
     var gp = 0
