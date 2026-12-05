@@ -177,8 +177,9 @@ layer of marked traces (`PickTotal`, `PickMonotone`, `MemPickTotal`,
 `OpsTraceFinite`, `OpsStepFinite` and `OpsOneStep`). What a caller sees of
 such an op is every effect but control, since its callee is unknown
 (ADR-2026-11-09-1541).
-No core op picks its callee yet, so the core's and `CoreGpu`'s guarantees keep
-their statements. A test dialect whose op picks its callee runs the case in
+The core's `call_indirect` picks its callee, and the core's and `CoreGpu`'s
+guarantees cover it through `op_memPickMonotone` and `memPickMonotone_all`.
+A test dialect whose op picks its callee runs the case in
 the spec's interpreter (`KoanTest.PickDialect`) and in `koan-ref`'s machine
 (`KoanTest.PickMachine`), and proves the dialect lawful, its refined
 arguments and progress in the set monad, and that its test module runs

@@ -287,7 +287,8 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
     | inl o =>
       intro h ok args
       exact (Core.opsIgnoreMemory lay (ρ ∘ Sum.inl) L).2 o hc
-        (Core.Op.effects_touchesNoMemory o (core_touchesMemory_false h)) ok (HVector.ofSum args)
+        (Core.Op.effects_touchesNoMemory o (core_touchesMemory_false h) (Core.Op.isVolatile_of_picked o hc))
+        ok (HVector.ofSum args)
     | inr o => exact nomatch hc
 
 /-- Congruence in the callee, with memory, for every valid module of

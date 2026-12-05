@@ -1,0 +1,89 @@
+[[reject]]
+verdict = "parse-error"
+rule = "The modifier follows the ordering."
+text = '''
+func @f(%p: ptr, %v: i8, %n: i64) -> i8 {
+^entry:
+  %x: i8 = load volatile nonatomic %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "The modifier precedes the alignment."
+text = '''
+func @f(%p: ptr, %v: i8, %n: i64) -> i8 {
+^entry:
+  store nonatomic align(1) volatile %v, %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "A scalar access accepts the modifier once."
+text = '''
+func @f(%p: ptr, %v: i8, %n: i64) -> i8 {
+^entry:
+  %x: i8 = load nonatomic volatile volatile %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "The modifier applies only to scalar loads and stores."
+text = '''
+func @f(%p: ptr, %v: i8, %n: i64) -> i8 {
+^entry:
+  memset nonatomic volatile %p, %v, %n @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "A volatile store must satisfy the ordinary alignment rule."
+text = '''
+func @f(%p: ptr, %v: i8, %n: i64) -> i8 {
+^entry:
+  store nonatomic volatile align(3) %v, %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "A volatile load must have a supported ordering."
+text = '''
+func @f(%p: ptr, %v: i8, %n: i64) -> i8 {
+^entry:
+  %x: i8 = load acquire volatile %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}
+'''

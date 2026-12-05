@@ -43,7 +43,7 @@ theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d
     [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [TyRefinement d.Ty] {Mem : Type}
     {unit : Mem → Nat} [DecidableEq Mem] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))]
-    {agree : CallInputRel d (TraceState Mem unit)}
+    {agree : TraceAgree d (TraceState Mem unit)}
     {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
     {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M') (hG : TCfg.Guard A agree M M' G) (n : Nat)
@@ -65,7 +65,7 @@ theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [Decidab
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
-    {agree : CallInputRel d (TraceState N (unitsOf lay))}
+    {agree : TraceAgree d (TraceState N (unitsOf lay))}
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

@@ -5,15 +5,14 @@ import Koan.Execution.OpEffects
 # The effects of the core ops
 
 Every core op of M0 is pure, may produce poison, may hit UB, or is a
-terminator, as its rules say (ADR-2026-11-09-1541). The core dialect names
+terminator, and a volatile access of M1 is observable too, as its rules say (ADR-2026-11-09-1541). The core dialect names
 the memories of a module by their numbers, as a pointer type `ptr<N>` names
 memory `N`, and the module's data layout says which of them it has. The
 stack allocation `alloca` allocates in the memory of its result, `load`
 reads the memory of its pointer, `store` writes it, a copy or a move,
 `memCopy`, reads and writes it, a fill, `memSet`, writes it, and
 `ptrExpose` and `ptrFromInt` read it and allocate in it. No core
-op frees
-memory, or adds an event to the trace: M0's runs have no trace. A frame
+op frees memory. A volatile load or store adds an event to the trace. A frame
 frees its call's stack allocations when the call returns.
 
 * Pure: `const`, a float's included, `and`, `or`, `xor`, `icmp`,
@@ -56,6 +55,13 @@ frees its call's stack allocations when the call returns.
   faults depends on the allocations of its memory, not on what their units
   hold. Each gives no result, so it makes no poison, though it may store a
   poison value's units.
+* Reads memory `N`, may-UB, may produce poison and observable:
+  `volatileLoad` through a pointer of `ptr<N>`. It faults as `load` does,
+  and its value comes from the world, which may give poison.
+* Writes memory `N`, may-UB and observable: `volatileStore` through a
+  pointer of `ptr<N>`. It faults as `store` does, and shows the world the
+  value it writes. Being observable, neither volatile access may be
+  removed, duplicated or reordered with another event.
 * Reads and writes memory `N`, and may-UB: `memCopy`, a copy or a move,
   over a pointer of `ptr<N>`. It reads the units it carries and writes
   them, and is UB on a poison pointer, on an access that faults and, for a
@@ -117,6 +123,9 @@ def Op.effects : Op → Effects Mem
   | .callIndirect .. => { mayUB := true }
   | .condBr | .unreachable => { mayUB := true, control := true }
   | .alloca _ _ _ _ n => { allocates := .these [n] }
+  | .volatileLoad _ _ _ n =>
+    { reads := .these [n], mayUB := true, mayPoison := true, observable := true }
+  | .volatileStore _ _ _ n => { writes := .these [n], mayUB := true, observable := true }
   | .load _ _ _ n | .loadPtr _ _ _ n | .loadFloat _ _ _ _ n =>
     { reads := .these [n], mayUB := true, mayPoison := true }
   | .store _ _ _ n | .storePtr _ _ _ n | .storeFloat _ _ _ _ n | .memSet _ _ _ n =>

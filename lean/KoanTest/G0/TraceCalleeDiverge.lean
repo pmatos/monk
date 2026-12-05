@@ -27,13 +27,13 @@ open Koan Koan.Memory
 in the traced layer and have finitely many outcomes given the world's
 answers, its traced runs from a traced state in a target module whose calls
 refine the source's, on arguments that refine others, refine its traced runs
-in the source from a pair of entries in a guard for the external calls and black boxes,
+in the source from a pair of entries in a guard for external calls, operations and black boxes,
 divergence included. -/
 theorem traceRunsFrom_isRefinedBy_of_calls (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M M' : Module d} {f : Func d}
-    (agree : CallInputRel d (TraceState N (unitsOf lay)))
+    (agree : TraceAgree d (TraceState N (unitsOf lay)))
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -60,7 +60,7 @@ theorem traceRunsFrom_replaceBody_isRefinedBy_at (d : Dialect) [TyDenote d.Ty] [
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
-    (agree : CallInputRel d (TraceState N (unitsOf lay)))
+    (agree : TraceAgree d (TraceState N (unitsOf lay)))
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -88,7 +88,7 @@ theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (d : Dialect) [TyDenote
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule) {M : Module d}
     {f : Func d}
-    {agree : CallInputRel d (TraceState N (unitsOf lay))}
+    {agree : TraceAgree d (TraceState N (unitsOf lay))}
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
