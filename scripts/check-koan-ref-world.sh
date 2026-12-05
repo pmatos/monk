@@ -129,8 +129,9 @@ printf 'answer ptr(0, -3)\nalloc 0 4 2\nstore 0 0 0xda\nanswer\nfree 0\n' >"$tmp
 malloc='{"event":{"kind":"call","callee":"malloc","args":[{"type":"i32","value":"4"}],"seen":[]},"answer":{"values":[{"type":"ptr","value":"ptr(0, -3)"}],"actions":[{"kind":"alloc","memory":0,"size":4,"align":4},{"kind":"store","handle":0,"offset":0,"units":["0xda"]}]}}'
 free='{"event":{"kind":"call","callee":"free","args":[{"type":"ptr","value":"ptr(0, -3)"}],"seen":[["0xda","poison","poison","poison"]]},"answer":{"values":[],"actions":[{"kind":"free","handle":0}]}}'
 acts="\"trace\":[$malloc,$free]"
-heap='"escaped":[{"memory":0,"alloc":1}],"memory":[{"memory":0,"alloc":1,"kind":"heap","align":4,"size":4,"live":false}]'
-ret="\"kind\":\"return\",\"values\":[\"ptr(1, -3)\"],$acts,$heap"
+# Global-free @main, @malloc and @free occupy function IDs 0 through 2.
+heap='"escaped":[{"memory":0,"alloc":3}],"memory":[{"memory":0,"alloc":3,"kind":"heap","align":4,"size":4,"live":false}]'
+ret="\"kind\":\"return\",\"values\":[\"ptr(3, -3)\"],$acts,$heap"
 args=(--world "$tmp/heap.world" "$tmp/heap.koan" @main)
 runs 0 "{$ret,\"choices\":0}" "${args[@]}" || status=1
 runs 0 "{$ret,\"choices\":0,\"sequence\":[]}" --seed 23 "${args[@]}" || status=1
@@ -197,7 +198,8 @@ callback='"callee":"read again","args":[{"type":"ptr","value":"ptr(0, 0)"}],"act
 audit='{"event":{"kind":"call","callee":"audit","args":[],"seen":[["0x7f"]]},"answer":{"values":[{"type":"i8","value":"9"}],"actions":[]}}'
 returned='"returned":{"values":[{"type":"i8","value":"127"}],"seen":[["0x7f"]]}'
 outer_answer='"answer":{"values":[{"type":"i8","value":"37"}],"actions":[]}'
-heap='"escaped":[{"memory":0,"alloc":2}],"memory":[{"memory":0,"alloc":2,"kind":"heap","align":1,"size":1,"live":true,"units":["0x7f"]}]'
+# Global-free @"read again", @main, @host and @audit occupy function IDs 0 through 3.
+heap='"escaped":[{"memory":0,"alloc":4}],"memory":[{"memory":0,"alloc":4,"kind":"heap","align":1,"size":1,"live":true,"units":["0x7f"]}]'
 trace="\"trace\":[{$call_event,\"callbacks\":[{$callback,\"trace\":[$audit],$returned}],$outer_answer}]"
 result="\"kind\":\"return\",\"values\":[\"37\"],$trace,$heap"
 args=(--world "$tmp/callbacks.world" "$tmp/callbacks.koan" @main)

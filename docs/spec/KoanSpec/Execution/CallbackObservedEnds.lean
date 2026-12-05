@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Observing completed callback runs" =>
 
-:::moduleDocs (fingerprint := "7704299745295478325")
+:::moduleDocs (fingerprint := "4212262511539111255")
 :::
 
-:::readable Koan.CallbackWorld.globals_replaceBody Koan.CallbackWorld.funcId_replaceBody Koan.CallbackWorld.Tables.replaceBody (fingerprint := "10612146182321950322")
-Replacement changes one function body in the current table. It preserves global allocations, function handles, signatures, declaration promises and the visibility that follows from the function header. A world request therefore refers to the same symbol on both sides.
+:::readable Koan.CallbackWorld.globals_replaceBody Koan.CallbackWorld.callableNames_replaceBody Koan.CallbackWorld.funcId_replaceBody Koan.CallbackWorld.Tables.replaceBody (fingerprint := "11063416399105992048")
+Replacement changes one function body in the current table. It preserves global allocations, the order of definitions and external declarations, and so the function handles that follow them, signatures, declaration promises and the visibility that follows from the function header. A world request therefore refers to the same symbol on both sides.
 :::
 
 :::readable Koan.CallInteraction.run_enter Koan.CallbackWorld.fromEntry_iff (fingerprint := "16960126047452351821")
