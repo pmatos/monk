@@ -117,7 +117,8 @@ structure FuncType (d : Dialect) where
 fixed parameter types, its result types, and whether it has a variadic tail. -/
 abbrev DeclLookup (d : Dialect) := Name → (List d.Ty → List d.Ty → Bool → Bool) → Bool
 
-/-- A symbol used by an op: a direct callee may also be an external declaration.
+/-- A symbol used by an op. A callee can be a definition or an external declaration,
+whether the call names it directly or takes its address.
 Every other function reference requires a definition. -/
 structure FuncRef where
   name : Name
@@ -181,6 +182,13 @@ that is not repeated. -/
 structure LayoutRef where
   mem : Nat
   counts : List (Option Nat)
+  deriving DecidableEq
+
+/-- Where the attributes of a signature sit: after a parameter's type, or
+after the type of one of a function's `count` results. -/
+inductive SigPlace where
+  | param
+  | result (count : Nat)
   deriving DecidableEq
 
 /-- What the rule of an op sees of an aggregate's layout. -/
@@ -356,8 +364,11 @@ The rules a dialect adds to validation.
 * `validSigAttrs` says which attributes a parameter or a result of a
   function may carry after its type, read by the dialect of the type, such
   as the core's extension markers `sext` and `zext` on an integer narrower
-  than 32 bits (ADR-2026-11-09-1547). A dialect that reads none allows none,
-  the default.
+  than 32 bits (ADR-2026-11-09-1547). It sees the layouts of the function's
+  table and the place of the attributes, a parameter or one of the
+  function's results, since a marker that passes an aggregate by value
+  names a layout and belongs to one place (ADR-2026-11-09-1550). A dialect
+  that reads none allows none, the default.
 -/
 class DialectValidation (d : Dialect) where
   validTy : d.Ty → Prop
@@ -375,7 +386,8 @@ class DialectValidation (d : Dialect) where
   opUnits : d.Op → List (Nat × Nat) := fun _ => []
   opAddrs : d.Op → List (Nat × Nat) := fun _ => []
   fieldShape : (Nat → MemLayout) → Nat → d.Ty → Option (Nat × Nat) := fun _ _ _ => none
-  validSigAttrs : d.Ty → List Attr → Prop := fun _ as => as = []
+  validSigAttrs : (Name → Option LayoutRef) → SigPlace → d.Ty → List Attr → Prop :=
+    fun _ _ _ as => as = []
 export DialectValidation (validTy symbolRefs validOp validFunc regionKindNames validRegion
   itemKindNames validItem tyMemory opTypes opUnits opAddrs fieldShape validSigAttrs)
 

@@ -151,7 +151,7 @@ def tableProblems (held : Std.HashSet LocRef) (t : SymbolTable d) : List Problem
     { message := "the symbol " ++ Text.printSymbol s ++ " names more than one item", func := s }) ++
   t.funcs.flatMap (·.problems lk) ++
   t.dialectItems.flatMap (·.problems ⟨lk.symbols⟩) ++
-  t.externs.flatMap Extern.problems ++
+  t.externs.flatMap (Extern.problems lk.layouts) ++
   t.dialects.filterMap (fun x => if isWord x then none else
     some { message := "the dialect set names " ++ Text.quote x ++ ", which is not a word" }) ++
   (repeats t.dialects).map fun x => { message := "the dialect set names " ++ x ++ " more than once" }

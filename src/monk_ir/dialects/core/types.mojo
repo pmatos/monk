@@ -19,7 +19,13 @@ one with fewer than 2 exponent bits or 1 mantissa bit (ADR-2026-11-09-1549).
 
 from monk_ir.ir.attr import INT, WORD, Attr, Type
 from monk_ir.ir.layout import MemLayout
-from monk_ir.registry.spec import MemEntries, TypeCheck, TypeSpec
+from monk_ir.ir.module import SymbolTable
+from monk_ir.registry.spec import (
+    MemEntries,
+    SigPlace,
+    TypeCheck,
+    TypeSpec,
+)
 
 comptime MAX_WIDTH: UInt32 = (1 << 24) - 1
 """The widest integer type, `i16777215`: `2^24 - 1` bits, MLIR's limit."""
@@ -274,7 +280,9 @@ def check(ty: Type) -> Optional[TypeCheck]:
     return TypeCheck.valid()
 
 
-def sig_attrs(ty: Type, attrs: List[Attr]) -> Bool:
+def sig_attrs(
+    ty: Type, attrs: List[Attr], place: SigPlace, symbols: SymbolTable
+) -> Bool:
     """`Core.Ty.sigAttrsAllowed`: an integer narrower than 32 bits may carry
     one extension marker, `sext` or `zext`, which says how a caller or a
     callee outside monk extends it (ADR-2026-11-09-1547); no other type

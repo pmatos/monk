@@ -63,16 +63,17 @@ class DecidableDialectValidation (d : Dialect) [DialectValidation d] where
   decValidItem : ∀ {host : Dialect} (v : DialectView d host) (ctx : FuncContext host)
     (i : DialectItem host), Decidable (validItem v ctx i) := by
     intros; exact inferInstanceAs (Decidable False)
-  decValidSigAttrs : ∀ (t : d.Ty) (as : List Attr), Decidable (validSigAttrs t as) := by
-    intro _ as; exact decidable_of_iff (as.isEmpty = true) List.isEmpty_iff
+  decValidSigAttrs : ∀ (layouts : Name → Option LayoutRef) (p : SigPlace) (t : d.Ty)
+      (as : List Attr), Decidable (validSigAttrs layouts p t as) := by
+    intro _ _ _ as; exact decidable_of_iff (as.isEmpty = true) List.isEmpty_iff
 
 instance [DialectValidation d] [DecidableDialectValidation d] (t : d.Ty) :
     Decidable (validTy t) :=
   DecidableDialectValidation.decValidTy t
 
-instance [DialectValidation d] [DecidableDialectValidation d] (t : d.Ty) (as : List Attr) :
-    Decidable (validSigAttrs t as) :=
-  DecidableDialectValidation.decValidSigAttrs t as
+instance [DialectValidation d] [DecidableDialectValidation d] (layouts : Name → Option LayoutRef)
+    (p : SigPlace) (t : d.Ty) (as : List Attr) : Decidable (validSigAttrs layouts p t as) :=
+  DecidableDialectValidation.decValidSigAttrs layouts p t as
 
 instance [DialectValidation d] [DecidableDialectValidation d] (ctx : OpContext d) (o : d.Op) :
     Decidable (validOp ctx o) :=

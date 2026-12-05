@@ -203,30 +203,6 @@ locs {
 
 [[reject]]
 verdict = "validation-error"
-rule = "funcaddr names a function: @ext is an external declaration"
-text = '''
-global @msg() size(1) align(1) {
-}
-
-aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, ptr) {
-}
-
-extern @ext() {
-}
-
-func @f() -> ptr {
-^e:
-  %q: ptr = funcaddr @ext @0
-  ret %q @0
-}
-
-locs {
-  @0 = unknown
-}
-'''
-
-[[reject]]
-verdict = "validation-error"
 rule = "funcaddr's result is a pointer of memory 0: a result of memory 1"
 text = '''
 layout memory(1, unit(8), pointer(64), little)

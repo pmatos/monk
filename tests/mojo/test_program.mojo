@@ -9,7 +9,8 @@ from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
-from monk_ir.generate import convert, exposure, flags, global_fields, memops
+from monk_ir.generate import convert, exposure, flags, func_table
+from monk_ir.generate import global_fields, memops
 from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
     SAFE_FUEL,
@@ -78,6 +79,7 @@ def lowered(t: Type, func: String) -> Bool:
         or func == memops.FUNCTION
         or func == exposure.FUNCTION
         or func == global_fields.FUNCTION
+        or func == func_table.FUNCTION
     ) and t == ptr_type(0)
 
 
@@ -284,6 +286,9 @@ def test_every_program_has_a_function_built_to_stay_defined() raises:
                 String("@", SAFE_PREFIX)
             ) or r.func.startswith(String('@"', SAFE_PREFIX))
             safe = safe or r.func == print_symbol(String(MEMORY_FUNCTION))
+            safe = safe or r.func == print_symbol(String(func_table.FUNCTION))
+            for t in func_table.targets():
+                safe = safe or r.func == print_symbol(t)
             if stated_memory(r):
                 safe = not Bool(r.expect)
             assert_equal(r.defined, safe, String("seed ", seed, ": ", r.func))

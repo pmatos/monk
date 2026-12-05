@@ -1,0 +1,31 @@
+extern @abs(%x: i32) -> i32 {
+}
+
+extern @vsum(%n: i32, ...) -> i64 {
+}
+
+func @via_abs(%x: i32) -> i32 {
+^entry:
+  %p: ptr = funcaddr @abs @0
+  %r: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %r @0
+}
+
+func @via_vsum(%x: i64) -> i64 {
+^entry:
+  %p: ptr = funcaddr @vsum @0
+  %n: i32 = const 1 @0
+  %r: i64 = call_indirect params(i32, i64) results(i64) %p, %n, %x @0
+  ret %r @0
+}
+
+func @abs_as_i64(%x: i64) -> i64 {
+^entry:
+  %p: ptr = funcaddr @abs @0
+  %r: i64 = call_indirect params(i64) results(i64) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
