@@ -4,19 +4,22 @@ callbacks), with the scripted world of each run.
 `@world.exchange` stores its `i8` argument in a private stack byte and passes
 the byte's address and the argument to the external declaration
 `@world.reply`. The world answers with a value of the declaration's result
-type and writes a new byte through the escaped address, or, on about half
-the seeds whose declaration is not `nocallback`, first calls back the
-exported `@world.bump` on that address, which adds the seed's constant to
-the byte. The function
-returns the reply and the byte it loads after the call. The seed chooses the
-reply's width, its extension marker, whether the declaration is variadic and
-takes one more argument, whether it is `nocallback`, and the values.
+type and writes a new byte through the escaped address. On about half the
+seeds whose declaration is not `nocallback`, the module also exports
+`@world.bump`, and the world instead calls it back on that address before
+it answers, on about half of the runs with a `store` action on the request
+that writes the byte first. The callback adds the seed's constant to the
+byte and returns the byte it read, which the world discards. The function
+returns the reply and the byte it loads after the call. The seed chooses
+the reply's width, its extension marker, whether the declaration is
+variadic and takes one more argument, whether it is `nocallback`, whether
+the module exports `@world.bump` and its constant, and the values.
 
 `koan-ref` runs it at its script, which must fit the run, and must return
 the stated values. A world's events need native code built with stubs that
-replay the script, which the harness does not do yet (#46), so the module is
-written apart from the seed's native program and has no run compared with
-native code. Volatile accesses join it once `koan-ref` reads them (#50).
+replay the script and make its callbacks, which the harness does not do
+yet (#46), so the module is written apart from the seed's native program
+and has no run compared with native code. Volatile accesses join it once `koan-ref` reads them (#50).
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type
@@ -168,14 +171,18 @@ def world_program(mut rng: Rng) -> Program:
         var script: String
         var changed: Int128
         if bump != 0:
-            changed = wrapped_i8(Int128(input) + bump)
-            script = String(
-                "callback ",
-                print_symbol(String(CALLBACK)),
-                " ptr(0, 0)\nanswer ",
-                reply,
-                "\n",
+            var request = String(
+                "callback ", print_symbol(String(CALLBACK)), " ptr(0, 0)\n"
             )
+            var before = Int128(input)
+            if rng.one_in(2):
+                var byte = 32 + rng.below(96)
+                before = Int128(byte)
+                request += String(
+                    "store 0 0 0x", hex_digits(UInt32(byte), 2), "\n"
+                )
+            changed = wrapped_i8(before + bump)
+            script = String(request, "answer ", reply, "\n")
         else:
             var byte = 32 + rng.below(32)
             changed = Int128(byte)

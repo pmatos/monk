@@ -29,24 +29,38 @@ def wrap_i8(v: Int) -> Int:
     return b - 256 if b > 127 else b
 
 
+def stored(line: StringSpan) raises -> Int:
+    """The byte that the `store 0 0 0xNN` action `line` writes."""
+    assert_true(line.startswith("store 0 0 0x"))
+    return atol(line[byte=12:], 16)
+
+
 def scripted(script: String, input: Int, bump: Int) raises -> List[String]:
     """The values that a run on `input` at `script` returns: the reply,
     then the byte that the store action writes or, when the world calls
-    `@world.bump` back, the argument plus the callback's constant."""
+    `@world.bump` back, the byte it finds plus the callback's constant.
+    A callback script is what a module that exports `@world.bump` takes,
+    and only that."""
     var lines = script.split("\n")
-    assert_equal(len(lines), 3)
-    assert_equal(lines[2], "")
+    assert_equal(lines[len(lines) - 1], "")
     if lines[0].startswith("callback "):
+        assert_true(bump != 0)
         assert_equal(
             lines[0],
             String("callback ", print_symbol(String(CALLBACK)), " ptr(0, 0)"),
         )
-        assert_true(lines[1].startswith("answer "))
-        return [String(lines[1][byte=7:]), String(wrap_i8(input + bump))]
+        var before = input
+        if len(lines) == 4:
+            before = stored(lines[1])
+        else:
+            assert_equal(len(lines), 3)
+        var answer = lines[len(lines) - 2]
+        assert_true(answer.startswith("answer "))
+        return [String(answer[byte=7:]), String(wrap_i8(before + bump))]
+    assert_equal(bump, 0)
+    assert_equal(len(lines), 3)
     assert_true(lines[0].startswith("answer "))
-    assert_true(lines[1].startswith("store 0 0 0x"))
-    var byte = atol(lines[1][byte=12:], 16)
-    return [String(lines[0][byte=7:]), String(byte)]
+    return [String(lines[0][byte=7:]), String(stored(lines[1]))]
 
 
 def test_world_modules_are_valid_and_deterministic() raises:
@@ -77,6 +91,8 @@ def test_each_run_states_what_its_script_gives() raises:
     var nocallback = 0
     var markers = 0
     var callbacks = 0
+    var primed = 0
+    var wrapped = 0
     var widths = List[String]()
     for seed in range(SEEDS):
         var rng = Rng(UInt64(seed))
@@ -118,11 +134,18 @@ def test_each_run_states_what_its_script_gives() raises:
                         v == scripted(r.world, atol(r.args[0]), bump),
                         String("seed ", seed),
                     )
+                    if r.world.startswith("callback "):
+                        if "store " in r.world:
+                            primed += 1
+                        if v[1].startswith("-"):
+                            wrapped += 1
                 case _:
                     raise Error("a world run must return")
     for n in [variadic, nocallback, markers, callbacks]:
         assert_true(n >= SEEDS // 8 and n <= SEEDS - SEEDS // 8, String(n))
     assert_equal(len(widths), 4)
+    assert_true(primed >= SEEDS // 16, String(primed))
+    assert_true(wrapped >= SEEDS // 16, String(wrapped))
 
 
 def test_the_sidecar_spells_a_world_script() raises:
