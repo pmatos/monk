@@ -20,6 +20,7 @@ from monk_ir.generate.program import SAFE_FUEL, Run
 from monk_ir.generate.rng import Rng
 from monk_ir.ir.attr import Attr
 from monk_ir.ir.body import Block, Op
+from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Func, Module
 from monk_ir.text.chars import print_symbol
@@ -67,17 +68,19 @@ def add(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
     e.ops.append(
         Op("alloca", loc)
         .attr(Attr.word("stack"))
-        .attr(Attr.word("ptr"))
+        .attr(Attr.word(ptr_type(0).name))
         .attr(Attr.int(2))
         .result("table", ptr_type(0))
     )
     e.ops.append(
-        Op("const", loc).attr(Attr.int(8)).result("eight", int_type(64))
+        Op("const", loc)
+        .attr(Attr.int(Int128(MemLayout.default().pointer_units())))
+        .result("stride", int_type(64))
     )
     e.ops.append(
         Op("ptradd", loc)
         .operand("table")
-        .operand("eight")
+        .operand("stride")
         .result("second", ptr_type(0))
     )
     var swapped = rng.one_in(2)
@@ -96,7 +99,7 @@ def add(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
     e.ops.append(
         Op("mul", loc)
         .operand("bit")
-        .operand("eight")
+        .operand("stride")
         .result("offset", int_type(64))
     )
     e.ops.append(
@@ -108,7 +111,7 @@ def add(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
     e.ops.append(load(loc, "entry", "p", ptr_type(0)))
     e.ops.append(
         Op("sub", loc)
-        .operand("eight")
+        .operand("stride")
         .operand("offset")
         .result("rest", int_type(64))
     )

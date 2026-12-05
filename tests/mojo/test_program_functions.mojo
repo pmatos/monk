@@ -23,10 +23,14 @@ def test_the_table_holds_both_functions_in_either_order() raises:
         var p = program(rng)
         var taken = List[String]()
         var found = 0
+        var returned = List[String]()
         var calls = 0
         for f in funcs(p.module):
             if f.name in names:
                 found += 1
+                for op in top_ops(f):
+                    if op.name == "const":
+                        returned.append(String(f.name, "=", op.attrs[0].text()))
             if f.name != func_table.FUNCTION:
                 continue
             assert_equal(len(f.results), 4, String("seed ", seed))
@@ -39,15 +43,27 @@ def test_the_table_holds_both_functions_in_either_order() raises:
         assert_equal(calls, 2, String("seed ", seed))
         assert_equal(len(taken), 2, String("seed ", seed))
         assert_true(taken[0] != taken[1], String("seed ", seed))
-        assert_true(taken[0] in names and taken[1] in names)
+        assert_true(
+            taken[0] in names and taken[1] in names, String("seed ", seed)
+        )
+        for i in range(2):
+            assert_true(
+                String(names[i], "=", i) in returned, String("seed ", seed)
+            )
         if taken[0] == names[1]:
             swapped += 1
         var bits = List[Int]()
+        var target_runs = 0
         for r in p.runs:
+            for n in names:
+                if r.func == print_symbol(n):
+                    target_runs += 1
+                    assert_true(r.defined, String("seed ", seed))
             if r.func == symbol:
-                assert_true(r.defined and not r.expect)
+                assert_true(r.defined and not r.expect, String("seed ", seed))
                 bits.append(Int(r.args[0]) & 1)
         assert_equal(len(bits), 2, String("seed ", seed))
+        assert_equal(target_runs, 2, String("seed ", seed))
         assert_true(bits[0] != bits[1], String("seed ", seed))
     assert_true(swapped > SEEDS // 4 and swapped < 3 * SEEDS // 4)
 
