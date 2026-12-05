@@ -1,7 +1,8 @@
 """Writes what the differential harness runs (pmatos/funk#165): for each
 seed, `programs/program-SEED.koan` and its runs,
-`programs/program-SEED.toml`, and a random text for `koan-ref fmt`,
-`texts/soup-SEED.koan`.
+`programs/program-SEED.toml`, the module that calls the world,
+`programs/program-SEED-world.koan`, with its runs, and a random text for
+`koan-ref fmt`, `texts/soup-SEED.koan`.
 
 The port of funk's example `fir_programs`.
 
@@ -12,10 +13,15 @@ The seeds are FIRST to FIRST + COUNT - 1, and each SEED.
 
 from monk_ir.generate.program import program
 from monk_ir.generate.rng import Rng
+from monk_ir.generate.world import world_program
 from monk_ir.generate.soup import random_bytes, token_soup
 from monk_ir.text.printer import print_module
 
 from files import args, fail, join, make_dir, parse_u64, write_file
+
+comptime WORLD_STREAM: UInt64 = 0x9E3779B97F4A7C15
+"""Mixed into a seed for the module that calls the world, so that its draws
+do not repeat those of the seed's program or text."""
 
 
 def seed(s: String) raises -> UInt64:
@@ -26,12 +32,17 @@ def seed(s: String) raises -> UInt64:
 
 
 def write_seed(programs: String, texts: String, s: UInt64) raises:
-    """Writes the program, its runs and the random text of the seed `s`."""
+    """Writes the program, the module that calls the world, their runs and
+    the random text of the seed `s`."""
     var rng = Rng(s)
     var p = program(rng)
     var stem = join(programs, String("program-", s))
     write_file(stem + ".koan", print_module(p.module).as_bytes())
     write_file(stem + ".toml", p.sidecar().as_bytes())
+    var world_rng = Rng(s ^ WORLD_STREAM)
+    var world = world_program(world_rng)
+    write_file(stem + "-world.koan", print_module(world.module).as_bytes())
+    write_file(stem + "-world.toml", world.sidecar().as_bytes())
     var soup_rng = Rng(s)
     var text: List[Byte]
     if soup_rng.one_in(2):
