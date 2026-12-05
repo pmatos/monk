@@ -47,7 +47,7 @@ maps it to the choice of the traced layer, and it maps UB to UB for the
 same reason.
 :::
 
-:::readable Koan.MonadMorphism.traceMem_mapsFrame Koan.MonadMorphism.mapActs_mapsFrame (pin := Koan.instMonadFrameTraceMTraceState) (fingerprint := "14536138477600887929")
+:::readable Koan.MonadMorphism.traceMem_mapsFrame Koan.MonadMorphism.mapActs_mapsFrame (pin := Koan.instMonadFrameTraceMTraceState) (fingerprint := "14448915860571430320")
 *Definition: frames in the traced layer.* A frame enters a call on the
 memories before its computation, and leaves it after, freeing the call's
 stack allocations, which may have escaped. What escaped stays escaped, and

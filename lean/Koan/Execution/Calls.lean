@@ -18,6 +18,10 @@ each fixed callee resolves to a definition or declaration of the right type.
   results, and a terminator that returns returns values of the function's
   result types, as for a function that runs within itself, which runs
   within every module.
+* A terminator that calls is a proper tail call (ADR-2026-11-09-1553): it
+  names, or its rule picks, only symbols that the module can tail-call
+  (`Module.tailCallable`), functions of the module whose results are the
+  caller's.
 
 Calls, recursion and mutual recursion are included: a run may call any
 function of the module, itself among them, as often as its fuel allows.
@@ -40,7 +44,9 @@ call step needs gives its parts:
   checks before it returns, so the callee returns values of the call's
   result types, and _an op's results join the scope_;
 * the caller goes on with the steps that the callee leaves, fewer again
-  than it had, so the induction covers the rest of its run.
+  than it had, so the induction covers the rest of its run;
+* a tail call's callee runs in its caller's place with fewer steps, so the
+  induction covers it too, and what it returns the caller returns.
 
 Showing that no path is stuck needs nothing more of the ops' semantics.
 Progress needs each op that runs by its own rule, a terminator or an op
@@ -64,6 +70,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-- The ops of `f` run within the module `M`: a fixed callee resolves to a definition or
 declaration accepting the operand and result types; an op whose rule picks its callee picks only
 symbols that `M` can call on its other operands for its results (#48); a
+tail call names, or its rule picks, only a function of `M` that takes its
+operands and gives `f`'s result types (ADR-2026-11-09-1553); a
 terminator that jumps names a
 successor that it has, and gives no results; and a terminator that returns
 returns values of `f`'s result types. -/
@@ -74,6 +82,12 @@ structure Func.InModule (M : Module d) (f : Func d) : Prop where
     callee? o.op = some .picked → ∀ args s,
       DialectDenote.pick (m := SetM) o.op (M.callable (sig o.op).tail (returnTypes o.op)) args
         (.ok s) → M.callable (sig o.op).tail (returnTypes o.op) s = true
+  tails : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → ∀ s,
+    callee? o.op = some (.fixed s) → M.tailCallable (sig o.op) f.results s = true
+  tailPicks : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true →
+    callee? o.op = some .picked → ∀ args s,
+      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args
+        (.ok s) → M.tailCallable (sig o.op).tail f.results s = true
   jumps : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → ∀ args i,
     DialectDenote.exit (m := SetM) o.op args (.ok (.goto i)) →
       i < succCount o.op ∧ returnTypes o.op = []
@@ -85,10 +99,50 @@ no function. -/
 theorem Func.Local.inModule {f : Func d} (hl : f.Local) (M : Module d) : f.InModule M where
   calls b hb o ho _ s h := by rw [hl.noCall b hb o ho] at h; cases h
   picks b hb o ho _ h := by rw [hl.noCall b hb o ho] at h; cases h
+  tails b hb o ho _ s h := by rw [hl.noCall b hb o ho] at h; cases h
+  tailPicks b hb o ho _ h := by rw [hl.noCall b hb o ho] at h; cases h
   jumps := hl.jumps
   returns := hl.returns
 
 variable [DialectValidation d] {ctx : ModuleContext d} {M : Module d}
+
+/-- A tail call of a function that `M` can tail-call, with `n` steps for
+the callee, has no stuck path, when no run of a function of `M` with at
+most `n` steps is stuck from the entry of its body. -/
+theorem Module.tail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
+    (ih : ∀ m < N + 1, ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d),
+      i < b.body.length → env.Scoped f b.label i →
+        NoStuck (Func.runOps (m := SetM) M m f env (b.body.drop i)))
+    {ts rs : List d.Ty} {s : Name} (hok : M.tailCallable ts rs s = true)
+    {us : List d.Ty} (args : HVector toType us) (hty : args.toDVals.map (·.1) = ts) {n : Nat}
+    (hn : n ≤ N) :
+    NoStuck (match M.func? s with
+      | some g =>
+        if g.results = rs then do
+          let (body, genv) ← liftExcept (g.enter args.toDVals)
+          inTail (Func.runOps M n g genv body)
+        else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
+      | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
+        ExceptT Stuck SetM (Result (List (DVal d) × Nat))) := by
+  unfold Module.tailCallable at hok
+  split at hok
+  · rename_i g hg
+    simp only [Bool.and_eq_true, beq_iff_eq] at hok
+    obtain ⟨hgp, hgr⟩ := hok
+    simp only [hg]
+    rw [ite_eq_left hgr]
+    have hgm : g ∈ M.funcs := List.mem_of_find?_eq_some hg
+    have hvg := hv g hgm
+    obtain ⟨e, he, hep⟩ := hvg.entry
+    have hem : e ∈ g.blocks := List.mem_of_mem_head? he
+    have hty' : args.toDVals.map (·.1) = g.params.map (·.2) := hty.trans hgp.symm
+    simp only [Func.enter_ok he hep hty', inTail_setM]
+    refine NoStuck.bind NoStuck.liftExcept_ok fun p hp => ?_
+    cases (run_liftExcept _ _).1 hp
+    have hns := ih n (by omega) g hgm e hem 0 _
+      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty')
+    rwa [List.drop_zero] at hns
+  · cases hok
 
 /-- No path of a run of a function of the module `M` is stuck, from any op
 of any of its blocks on, with an environment that holds the values in
@@ -114,20 +168,31 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     split
     · rename_i hT
       rw [ite_eq_right (by simp [hlast hT])]
-      refine NoStuck.bind NoStuck.lift fun x hx => ?_
-      have hex := exit_of_lift hx
-      cases x with
-      | ret => rw [ite_eq_left ((hm f hf).returns b hb _ ho hT args' hex)]; exact NoStuck.pure'
-      | goto k =>
-        obtain ⟨hk, hres⟩ := (hm f hf).jumps b hb _ ho hT args' k hex
-        obtain ⟨tgt, env', hj, htm, hold'⟩ := Func.jump_ok hvf hb hi hold hT hres hk
-        refine NoStuck.bind ?_ fun p hp => ?_
-        · rw [hj]; exact NoStuck.liftExcept_ok
-        rw [hj] at hp
-        cases (run_liftExcept _ _).1 hp
-        have hns := ih n (by omega) f hf tgt htm 0 env'
-          (List.length_pos_iff.2 (hvf.blocksNonEmpty tgt htm)) hold'
-        rwa [List.drop_zero] at hns
+      split
+      · refine NoStuck.bind NoStuck.lift fun x hx => ?_
+        have hex := exit_of_lift hx
+        cases x with
+        | ret => rw [ite_eq_left ((hm f hf).returns b hb _ ho hT args' hex)]; exact NoStuck.pure'
+        | goto k =>
+          obtain ⟨hk, hres⟩ := (hm f hf).jumps b hb _ ho hT args' k hex
+          obtain ⟨tgt, env', hj, htm, hold'⟩ := Func.jump_ok hvf hb hi hold hT hres hk
+          refine NoStuck.bind ?_ fun p hp => ?_
+          · rw [hj]; exact NoStuck.liftExcept_ok
+          rw [hj] at hp
+          cases (run_liftExcept _ _).1 hp
+          have hns := ih n (by omega) f hf tgt htm 0 env'
+            (List.length_pos_iff.2 (hvf.blocksNonEmpty tgt htm)) hold'
+          rwa [List.drop_zero] at hns
+      · rename_i s heq
+        exact Module.tail_noStuck hv ih ((hm f hf).tails b hb _ ho hT s heq) args'
+          (HVector.toDVals_types args') (Nat.le_refl n)
+      · rename_i heq
+        refine NoStuck.bind_lift fun s hs => ?_
+        cases n with
+        | zero => exact NoStuck.pure'
+        | succ n =>
+        exact Module.tail_noStuck hv ih ((hm f hf).tailPicks b hb _ ho hT heq args' s hs)
+          args'.tail (HVector.toDVals_types _) (Nat.le_succ n)
     · rename_i hT
       have hTf : isTerminator b.body[i].op = false := by simpa using hT
       split
@@ -148,6 +213,7 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         unfold Module.callable at hok
         split at hok
         · rename_i g hg
+          try simp only [hg]
           simp only [Bool.and_eq_true, beq_iff_eq] at hok
           obtain ⟨hgp, hgr⟩ := hok
           have hgm : g ∈ M.funcs := List.mem_of_find?_eq_some hg
@@ -178,7 +244,9 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
             cases (run_liftExcept _ _).1 henv'
             exact ih (min k n) (Nat.lt_succ_of_le (Nat.min_le_right _ _)) f hf b hb (i + 1) _
               (hnext hTf) (Func.scoped_results hvf hb hi hold (hvs.trans hrty.symm))
-        · simp only [hok, ↓reduceIte]
+        · rename_i hg
+          try simp only [hg]
+          simp only [hok, ↓reduceIte]
           exact NoStuck.bind_lift fun _ hvs => by cases hvs
       · rename_i heq
         refine NoStuck.bind_lift fun s hs => ?_
@@ -190,6 +258,7 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         unfold Module.callable at hok
         split at hok
         · rename_i g hg
+          try simp only [hg]
           simp only [Bool.and_eq_true, beq_iff_eq] at hok
           obtain ⟨hgp, hgr⟩ := hok
           have hgm : g ∈ M.funcs := List.mem_of_find?_eq_some hg
@@ -220,7 +289,9 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
             cases (run_liftExcept _ _).1 henv'
             exact ih (min k n) (by omega) f hf b hb (i + 1) _
               (hnext hTf) (Func.scoped_results hvf hb hi hold (hvs.trans hrty.symm))
-        · simp only [hok, ↓reduceIte]
+        · rename_i hg
+          try simp only [hg]
+          simp only [hok, ↓reduceIte]
           exact NoStuck.bind_lift fun _ hvs => by cases hvs
 
 /-- No path of a run of a function of the module `M` is stuck, at any

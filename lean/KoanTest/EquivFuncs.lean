@@ -93,7 +93,7 @@ theorem addSelfWith_runs (f : WrapFlags) (x : ⟦i w⟧) :
     L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .cons x (.cons x .nil)) (rs := .cons (addWith f x x) .nil)
     rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
-    runOps_ret (args := .cons (addWith f x x) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl]
+    runOps_ret (args := .cons (addWith f x x) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
   rfl
 
 /-- `mul %x, 2`, with any flags, returns after three steps, with memory. -/
@@ -107,7 +107,7 @@ theorem mulTwoWith_runs (f : WrapFlags) (x : ⟦i w⟧) :
     runOps_denote (args := .cons x (.cons (PoisonOr.value 2) .nil))
       (rs := .cons (mulWith f x (.value 2)) .nil)
       rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
-    runOps_ret (args := .cons (mulWith f x (.value 2)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl]
+    runOps_ret (args := .cons (mulWith f x (.value 2)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
   rfl
 
 /-- `@shl_one` returns `shl %x, 1` after three steps, with memory. -/
@@ -121,7 +121,7 @@ theorem shlOne_runs (x : ⟦i w⟧) :
     runOps_denote (args := .cons x (.cons (PoisonOr.value 1) .nil))
       (rs := .cons (shlValues x (.value 1)) .nil)
       rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
-    runOps_ret (args := .cons (shlValues x (.value 1)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl]
+    runOps_ret (args := .cons (shlValues x (.value 1)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
   rfl
 
 /-! # Refinement of two such functions -/

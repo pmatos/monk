@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Matching one continuation" =>
 
-:::moduleDocs (fingerprint := "2942199496479489957")
+:::moduleDocs (fingerprint := "3470327460381692647")
 :::
 
-:::readable Koan.CallInteraction.Next Koan.CallInteraction.Next.allowed Koan.CallInteraction.Following Koan.CallInteraction.following_iff (fingerprint := "4465848316841649949")
+:::readable Koan.CallInteraction.Next Koan.CallInteraction.Next.allowed Koan.CallInteraction.Following Koan.CallInteraction.following_iff (fingerprint := "9399383059751265751")
 A completed jump, ordinary operation or returned call produces the next caller configuration. Installing a following path at that point prepends exactly the acts of the completed edge. A selected call can also finish the execution early by faulting.
 :::
 

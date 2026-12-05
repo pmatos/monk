@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "16723334200597750300")
 :::
 
-:::readable Koan.Func.local_memNoStuck Koan.Func.local_memHasPath (pin := Koan.Func.MemInModule) (pin := Koan.HasOutcome) (fingerprint := "18307219174841789752")
+:::readable Koan.Func.local_memNoStuck Koan.Func.local_memHasPath (pin := Koan.Func.MemInModule) (pin := Koan.HasOutcome) (fingerprint := "6997059757369461647")
 *Theorem: the run with memory of a valid function without calls, from any
 op of any of its blocks, from any memories, has no stuck path, and has a
 path when its ops have outcomes.* Let $`f` be valid in a module context

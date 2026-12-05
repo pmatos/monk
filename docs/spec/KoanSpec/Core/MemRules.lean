@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's rules with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12216141563465384933")
+:::moduleDocs (fingerprint := "18304073612824709009")
 :::
 
 :::readable Koan.Core.freezeValue_map Koan.Core.ruleOfEv_map Koan.Core.exitOfEv_map (pin := Koan.MonadMorphism.KeepsChoiceUB) (pin := Koan.Core.freezeValue) (pin := Koan.Core.ruleOfEv) (pin := Koan.Core.exitOfEv) (fingerprint := "12522629805489152571")
@@ -53,7 +53,7 @@ keeps UB; and an op with no rule, as $`\mathsf{call}`, maps by the
 hypothesis on $`z_m` and $`z_n`.
 :::
 
-:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "15233198124759918945")
+:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "972212295923338438")
 *Definition: the core's rules with memory.* Let $`m` be a monad with
 choice, UB and the
 {ref "The-koan-specification--Memory--The-memory-effect"}[memory effect] on
@@ -92,10 +92,10 @@ memory of $`\mathsf{fieldaddr}~s~j` is its
 layout $`L.\mathrm{layout}(s)`, given at once, and that of
 $`\mathsf{globaladdr}~s` its
 {ref "The-koan-specification--Memory--Global-address-rules"}[result] where
-$`L.\mathrm{global}(s)` places the global $`s`, given at once, and that
+the run places the global $`s` under $`\rho`, given at once, and that
 of $`\mathsf{funcaddr}~f` its
 {ref "The-koan-specification--Memory--Function-address-rules"}[result] where
-$`L.\mathrm{func}(f)` places the function $`f`, given at once: none
+the run places the function $`f` under $`\rho`, given at once: none
 touches memory, but each reads an item, so none has a rule without
 memory. Volatile loads and stores stop at the world-free volatile-access UB before consulting memory. Every other op
 touches no memory and reads no item, so its
@@ -105,10 +105,12 @@ is its
 
 The core's semantics in $`m` at $`\ell`, $`\rho` and $`L`, with $`z` for an op
 with no rule, gives each op its rule with memory, and $`z(p)` to an op
-$`p` that has none, and resolves an indirect callee against the same table of module items.
+$`p` that has none, and resolves an indirect callee against the same table of module items,
+by the ids that the run places functions at under $`\rho`, the ids that
+$`\mathsf{funcaddr}` gives.
 :::
 
-:::readable Koan.Core.memCopyRule_map Koan.Core.memDenoteIn_mapsDenote (pin := Koan.Core.memCopyRule) (fingerprint := "8618037756825435922")
+:::readable Koan.Core.memCopyRule_map Koan.Core.memDenoteIn_mapsDenote (pin := Koan.Core.memCopyRule) (fingerprint := "8276653279229823262")
 *Theorem: the core's rules with memory mean the same in both monads.* For
 monads $`m` and $`n` with choice, UB and the memory effect, a morphism
 $`\varphi` from $`m` to $`n` that keeps choice, UB, allocation, loads,
@@ -140,7 +142,7 @@ keeps allocation, loads, stores, exposing and turning integers back into
 pointers.
 :::
 
-:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "9681002001168165014")
+:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "15708166633700003193")
 *Definition: the core's semantics with memory.* At the layout entries
 $`\ell`, the naming $`\rho` and the items $`L`, the core's
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]

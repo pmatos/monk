@@ -331,17 +331,17 @@ variable (B σ) in
 callee, is monotone in the traced layer. A nonterminator uses its operation
 agreement. The external-call rule uses its external agreement for each op of `os` that calls a callee
 it names; and for each op of `os` whose callee is picked, the rule that
-picks it and the external-call rule for each symbol, on its operands but
-the first. -/
+picks it, a tail call's included, and, for an op in place, the
+external-call rule for each symbol, on its operands but the first. -/
 def TraceMonotoneOps (os : List (Operation d))
     (agree : TraceAgree d σ := {}) : Prop :=
   ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none →
       OpTraceMonotone (B := B) (σ := σ) o.op (agree.operation o.op)) ∧
     (isTerminator o.op = false → ∀ g, callee? o.op = some (.fixed g) →
       ExtTraceMonotone (B := B) (σ := σ) g (sig o.op) (returnTypes o.op) agree.external) ∧
-    (isTerminator o.op = false → callee? o.op = some .picked →
-      OpTracePickMonotone (B := B) (σ := σ) o.op ∧
-        ∀ g, ExtTraceMonotone (B := B) (σ := σ) g (sig o.op).tail (returnTypes o.op) agree.external)
+    (callee? o.op = some .picked → OpTracePickMonotone (B := B) (σ := σ) o.op ∧
+      (isTerminator o.op = false →
+        ∀ g, ExtTraceMonotone (B := B) (σ := σ) g (sig o.op).tail (returnTypes o.op) agree.external))
 
 variable (B σ) in
 /-- Every op of the function `f` that runs by its own rule is monotone in the

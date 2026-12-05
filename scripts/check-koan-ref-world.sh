@@ -69,6 +69,30 @@ runs 0 "{\"kind\":\"outcomes\",\"choices\":0,\"outcomes\":[{\"kind\":\"return\",
 # shellcheck disable=SC2086
 runs 0 "{\"kind\":\"return\",\"values\":[\"-10\"],$end,\"choices\":0,\"sequence\":[]}" \
     $w --seed 7 $c/add.koan @double -5 || status=1
+# Only the nested function's own table supplies its exported symbols. The two
+# tables use the same quoted name with different contents. Neither private
+# byte is a root and neither export consumes a world handle.
+cat >"$tmp/exports.koan" <<'KOAN'
+global @"a b"() size(1) align(1) export units(9) {
+}
+global @private() size(1) align(1) {
+}
+module @dev() {
+  global @private() size(1) align(1) {
+  }
+  global @"a b"() size(1) align(1) export units(7) {
+  }
+  func @get() {
+  ^entry:
+    ret @0
+  }
+}
+locs {
+  @0 = unknown
+}
+KOAN
+runs 0 '{"kind":"return","values":[],"trace":[],"escaped":[],"globals":[{"name":"@\"a b\"","memory":0,"alloc":1}],"memory":[{"memory":0,"alloc":1,"kind":"global","align":1,"size":1,"live":true,"units":["0x07"]}],"choices":0}' \
+    --world "$tmp/none.world" "$tmp/exports.koan" @dev::@get || status=1
 # The work-group allocations that a kernel returns pointers into outlive the
 # call, and an observer reaches them; a stack allocation is freed at the
 # return, so a pointer into it is dangling and reaches nothing.

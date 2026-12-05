@@ -1,4 +1,4 @@
-import Koan.Execution.TracePaths
+import Koan.Execution.TraceTailsAt
 
 /-!
 # The ways a traced step goes on
@@ -7,7 +7,8 @@ The run of ops in the traced layer, from a traced state, and the run of a
 callee's ops in a call's frame (`Func.traceOps`, `Func.traceCall`); the call
 that an op makes, to the callee it names or to the one its rule picks
 (`Func.TCallsAt`, #48); and every way in which a path of a run of ops goes
-on from its first op (`Func.TStepPath`). `Koan.Execution.TraceStepPaths`
+on from its first op (`Func.TStepPath`), a tail call's included
+(`Koan.Execution.TraceTailsAt`). `Koan.Execution.TraceStepPaths`
 proves that these are the paths of the run.
 -/
 
@@ -146,12 +147,12 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] →
       DialectDenote.exit (m := TraceM B (TraceState Mem unit)) o.op args s (.error (r, t)) →
-      Func.TStepPath M n f env o os s (.error (r, t))
+      callee? o.op = none → Func.TStepPath M n f env o os s (.error (r, t))
   | ret {args : HVector toType (sig o.op)} {t : List B} {s' : TraceState Mem unit} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] →
       DialectDenote.exit (m := TraceM B (TraceState Mem unit)) o.op args s (.ok (.ret, t, s')) →
-      sig o.op = f.results →
+      sig o.op = f.results → callee? o.op = none →
       Func.TStepPath M n f env o os s (.ok (.ok (.ret (args.toDVals, n)), t, s'))
   | goto {args : HVector toType (sig o.op)} {i : Nat} {t : List B} {s' : TraceState Mem unit}
       {b : Block d} {env₁ : Env d} {e} :
@@ -159,7 +160,27 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       isTerminator o.op = true → os = [] →
       DialectDenote.exit (m := TraceM B (TraceState Mem unit)) o.op args s (.ok (.goto i, t, s')) →
       f.jump env o.succs i = .ok (b, env₁) → Func.traceOps B M n f env₁ b.body s' e →
-      Func.TStepPath M n f env o os s (e.after t)
+      callee? o.op = none → Func.TStepPath M n f env o os s (e.after t)
+  | tail {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty}
+      {cargs : HVector toType ts} {n' : Nat} {t₀ : List B} {s₁ : TraceState Mem unit} {g : Func d}
+      {body genv} {e} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → Func.TTailsAt M f o args s n sym ts cargs n' t₀ s₁ →
+      M.func? sym = some g → g.results = f.results → g.enter cargs.toDVals = .ok (body, genv) →
+      Func.traceTail B M n' g genv body s₁ e → Func.TStepPath M n f env o os s (e.after t₀)
+  | tailPickUB {args : HVector toType (sig o.op)} {r : String} {t : List B} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → callee? o.op = some .picked →
+      DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
+        (M.tailCallable (sig o.op).tail f.results) args s (.error (r, t)) →
+      Func.TStepPath M n f env o os s (.error (r, t))
+  | tailPickExh {args : HVector toType (sig o.op)} {sym : Name} {t : List B}
+      {s₁ : TraceState Mem unit} :
+      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
+      isTerminator o.op = true → os = [] → callee? o.op = some .picked →
+      DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
+        (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t, s₁)) → n = 0 →
+      Func.TStepPath M n f env o os s (.ok (.ok .fuelExhausted, t, s₁))
   | denoteUB {args : HVector toType (sig o.op)} {r : String} {t : List B} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → callee? o.op = none →

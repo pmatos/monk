@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Frame laws: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13057986827834506512")
+:::moduleDocs (fingerprint := "17204995570015383860")
 :::
 
 :::readable Koan.Memory.Memories.enter_mem Koan.Memory.Memories.exit_enter (fingerprint := "8548626032433615812")
@@ -66,6 +66,15 @@ $`\mathit{fr}`, so the frames are $`\mathit{fr}^*`; it kills the
 allocation $`a` of $`x` when $`(x, a) \in \mathit{fr}`, and leaves every
 other allocation, of every memory, as it was. Leaving a call never adds
 or removes an allocation.
+:::
+
+:::readable Koan.Memory.Memories.exit_enter_frames_length (fingerprint := "950661225241381927")
+*Theorem: a tail call keeps the frame depth.* Inside a call, when the
+memories $`S` have a frame, leaving the call and entering another,
+$`\mathrm{enter}(\mathrm{exit}(S))`, gives memories with as many frames
+as $`S`. So the callee of a proper tail call runs at its caller's frame
+depth, the number of calls that have not returned
+(ADR-2026-11-09-1553).
 :::
 
 :::readable Koan.Memory.Memories.record_mem Koan.Memory.Memories.alloc_fst Koan.Memory.Memories.alloc_mem_self Koan.Memory.Memories.alloc_mem_ne (fingerprint := "9741408935499877893")

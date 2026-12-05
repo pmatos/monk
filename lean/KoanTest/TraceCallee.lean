@@ -44,6 +44,8 @@ example (agree : CallInputRel OutDialect (TraceState Unit (unitsOf lay))) (s : T
   · exact fun _ _ ⟨c, t, F, hn, hm, ht⟩ => ⟨c, t, F, hn, hm, ht, hm.s.2⟩
   · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, s₁, hc, hr, ht, hs⟩ =>
       ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ => hs.2, fun _ => trivial⟩
+  · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, s₁, hc, hr, ht, hs⟩ =>
+      ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ => hs.2, fun _ => trivial⟩
   · exact fun _ _ _ _ _ _ _ _ _ declared _ => nomatch (show false = true from declared)
 
 /-- `emitMain` with its own body, in `emitModule` with that body, refines

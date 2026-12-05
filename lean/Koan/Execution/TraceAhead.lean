@@ -14,7 +14,7 @@ the same environment and traced state,
 
 The proof follows the ways a step goes on, by strong induction on the
 budget. A call's callee returns with `j` more steps left, so the caller goes
-on with `j` more steps too. The theorems with memory say the same of runs
+on with `j` more steps too; a tail call's callee's return is its caller's. The theorems with memory say the same of runs
 with memory (`Koan.Execution.MemoryMonotone`). Congruence in the callee over
 traced runs needs it: the source's callee may return at one budget and the
 rest of the source's run end at another, and the whole ends at their sum.
@@ -87,6 +87,25 @@ theorem TraceEnd.Done.of_exit :
   | .ok (.ok (.ret _), _, _), _ | .error _, _ => trivial
   | .ok (.ok .fuelExhausted, _, _), h | .ok (.error _, _, _), h => h.elim
 
+/-- Adding steps left commutes with a tail call's leaving a frame and
+entering an empty one. -/
+theorem TraceEnd.addLeft_exitEnter (j : Nat) :
+    ∀ e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (V × Nat))),
+      TraceEnd.addLeft j (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit.enter } :
+          TraceState Mem unit))) =
+        (e.addLeft j).map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter })
+  | .ok (.ok (.ret _), _, _) | .ok (.ok .fuelExhausted, _, _) | .ok (.error _, _, _)
+  | .error _ => rfl
+
+/-- A way of ending done once a tail call's callee leaves its frame and
+enters an empty one is done before. -/
+theorem TraceEnd.Done.of_exitEnter :
+    ∀ {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (V × Nat)))},
+      TraceEnd.Done (V := V) (e.map fun p => (p.1, p.2.1, ({ p.2.2 with
+        mem := p.2.2.mem.exit.enter } : TraceState Mem unit))) → e.Done
+  | .ok (.ok (.ret _), _, _), _ | .error _, _ => trivial
+  | .ok (.ok .fuelExhausted, _, _), h | .ok (.error _, _, _), h => h.elim
+
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
   [DialectExtCall d (TraceM B (TraceState Mem unit))] {M : Module d}
@@ -123,16 +142,33 @@ theorem Func.traceOps_up (j n : Nat) :
         rw [TraceEnd.addLeft_exit]
         exact (TraceM.run_inFrame _ _ _).2
           ⟨_, ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ h₂ hd₁.of_exit, rfl⟩
+      have tail : ∀ {n' : Nat} {g : Func d} {genv : Env d} {body : List (Operation d)}
+          {s₁ : TraceState Mem unit}
+          {e₁ : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))},
+          n' ≤ n → Func.traceTail B M n' g genv body s₁ e₁ → e₁.Done →
+          Func.traceTail B M (n' + j) g genv body s₁ (e₁.addLeft j) := by
+        intro n' g genv body s₁ e₁ hn' h₁ hd₁
+        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inTail _ _ _).1 h₁
+        rw [TraceEnd.addLeft_exitEnter]
+        exact (TraceM.run_inTail _ _ _).2
+          ⟨_, ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ h₂ hd₁.of_exitEnter, rfl⟩
       cases (Func.tStepPath_iff hne).1 he with
-      | exitUB hreg hargs hT hos hx =>
-        exact mk (TraceEnd.notStuck_error _ _) (.exitUB hreg hargs hT hos hx)
-      | ret hreg hargs hT hos hx hs =>
-        exact mk (TraceEnd.notStuck_ok _ _ _) (.ret hreg hargs hT hos hx hs)
-      | goto hreg hargs hT hos hx hj h =>
+      | exitUB hreg hargs hT hos hx hc =>
+        exact mk (TraceEnd.notStuck_error _ _) (.exitUB hreg hargs hT hos hx hc)
+      | ret hreg hargs hT hos hx hs hc =>
+        exact mk (TraceEnd.notStuck_ok _ _ _) (.ret hreg hargs hT hos hx hs hc)
+      | goto hreg hargs hT hos hx hj h hc =>
         rw [TraceEnd.addLeft_after]
         have h₁ := ihn _ _ _ _ _ h hd.of_after
         exact mk ((hd.of_after.addLeft j).notStuck.after)
-          (.goto hreg hargs hT hos hx hj h₁)
+          (.goto hreg hargs hT hos hx hj h₁ hc)
+      | tail hreg hargs hT hos ht hg hgr hen hx =>
+        rw [TraceEnd.addLeft_after]
+        exact mk ((hd.of_after.addLeft j).notStuck.after)
+          (.tail hreg hargs hT hos (ht.up j) hg hgr hen (tail ht.le.1 hx hd.of_after))
+      | tailPickUB hreg hargs hT hos hc hx =>
+        exact mk (TraceEnd.notStuck_error _ _) (.tailPickUB hreg hargs hT hos hc hx)
+      | tailPickExh _ _ _ _ _ _ _ => exact hd.elim
       | denoteUB hreg hargs hT hc hx =>
         exact mk (TraceEnd.notStuck_error _ _) (.denoteUB hreg hargs hT hc hx)
       | denote hreg hargs hT hc hx hlen h =>

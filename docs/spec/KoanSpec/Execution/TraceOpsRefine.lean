@@ -14,20 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced run of ops on refined environments and states: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16239462266657128661")
+:::moduleDocs (fingerprint := "1517403471190731430")
 :::
 
-:::readable Koan.Result.InStep Koan.TraceEnd.Allows.exitFrame Koan.TraceEnd.Allows.ub_prefix (fingerprint := "16701715939694165404")
-*Definition: in step.* What a source's run of ops ends with allows, in
-step, what the target's ends with when both return, the second values
-refining the first's, with the same steps left, or both run out of fuel.
-
-*Theorems.* Leaving a frame keeps one way of ending allowing another. UB after acts
-$`t` that are a refined prefix of $`t'` allows every way that the target
-ends after $`t'`.
-:::
-
-:::readable Koan.Func.traceCall_allowed Koan.Func.traceOps_allowed (fingerprint := "6750656822012747066")
+:::readable Koan.Func.traceOps_allowed (fingerprint := "1517403471190731430")
 *Theorem: traced runs of ops in step.* When every terminator and every op
 with no callee of the module's functions, of the function $`f` and of
 $`os` is monotone in the traced layer, and so is the external-call rule at
@@ -41,6 +31,7 @@ left, or running out of fuel, each after acts that the target's refine one
 by one, in a traced state that the target's refines; or UB after a
 refined prefix of the target's acts. Calls and recursion are included: a
 call enters the same callee in both, in a frame, and its return, in step,
-leaves the same steps in both; a call to a declaration runs the same
+leaves the same steps in both; a proper tail call enters the same callee in
+both, in its caller's place; a call to a declaration runs the same
 external-call rule in both, which is monotone.
 :::

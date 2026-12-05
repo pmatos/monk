@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "State and paths of a scripted world" =>
 
-:::moduleDocs (fingerprint := "8004830298585386259")
+:::moduleDocs (fingerprint := "35762726637167111")
 :::
 
 :::readable Koan.Script.State Koan.Script.Fault Koan.Script.M Koan.Script.packResult (fingerprint := "13042899187855940000")
@@ -26,6 +26,8 @@ For a successful scripted computation, the traced rules admit the value, state a
 An ordinary memory operation runs on the memories of the current path. A returned value installs its resulting memories while preserving the escaped allocations. An access fault preserves the preceding acts. Every program path in this lifted tree comes from a path in the ordinary operation.
 :::
 
-:::readable Koan.Script.scriptFrame Koan.Script.Sound.frame (fingerprint := "7427116846472882497")
+:::readable Koan.Script.scriptFrame Koan.Script.Sound.frame Koan.Script.Sound.tail (fingerprint := "10139650728523512061")
 Entering and leaving a call frame updates the memories while carrying the current script and all earlier acts. Running the body between those frame operations preserves its simulation by the traced semantics.
+A tail call's frame, which takes its caller's place, preserves the
+simulation too.
 :::

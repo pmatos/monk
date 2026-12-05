@@ -94,11 +94,13 @@ def Allowed (src : Nat → ExceptT Stuck SetM (Result (List (DVal d) × Nat))) :
 
 /-- A black box: the function `g` of the source module `M`, whose calls
 the target module `M'` runs as calls of `g'`. Their parameters have the
-same types; on arguments that refine others, the behaviour of `g'`
+same types, and so do their results, so that a tail call of one is a tail
+call of the other (ADR-2026-11-09-1553); on arguments that refine others, the behaviour of `g'`
 refines that of `g`; and on each argument vector, `g'` diverges, or none
 of its runs with `bound` steps or more runs out of fuel. -/
 structure BlackBox (M M' : Module d) (bound : Nat) (g g' : Func d) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
+  results : g'.results = g.results
   refines : ∀ a a' : HVector toType (g.params.map (·.2)), a.Forall₂ TyRefinement.IsRefinedBy a' →
     observable (g.runs M a) ⊑ observable (g'.runs M' (a'.cast params.symm))
   bounded : ∀ a' : HVector toType (g'.params.map (·.2)),
@@ -123,6 +125,17 @@ theorem CallsRefined.ext {M M' : Module d} {bound : Nat} (hc : CallsRefined M M'
     {s : Name} {ts rs : List d.Ty} (hg : M'.func? s = none) (hd : M'.declares s ts rs = true) :
     M.func? s = none ∧ M.declares s ts rs = true :=
   ⟨Module.func?_none_of_calls hc.1 hg, hc.2.1 s ts rs hd⟩
+
+/-- A symbol names, in both modules, functions of the same result types. -/
+theorem CallsRefined.results {M M' : Module d} {bound : Nat} (hc : CallsRefined M M' bound)
+    {s : Name} {g g' : Func d} (hg : M.func? s = some g) (hg' : M'.func? s = some g') :
+    g'.results = g.results :=
+  Module.results_of_calls hc.1 (fun _ _ bb => bb.results) hg hg'
+
+/-- The target module can tail-call each symbol that the source can. -/
+theorem CallsRefined.tailCallable {M M' : Module d} {bound : Nat} (hc : CallsRefined M M' bound) :
+    ∀ ts rs s, M.tailCallable ts rs s = true → M'.tailCallable ts rs s = true :=
+  Module.tailCallable_of_calls hc.1 fun _ _ bb => ⟨bb.params, bb.results⟩
 
 /-- The way a path ends, with `k` more steps left if it returns. -/
 def Ev.addLeft (k : Nat) :

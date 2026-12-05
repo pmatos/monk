@@ -14,7 +14,7 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What a call step needs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5608266515236864947")
+:::moduleDocs (fingerprint := "6280233203321421167")
 :::
 
 :::readable Koan.HasPath.bind (pin := Koan.HasPath) (fingerprint := "8354061845829692564")
@@ -62,7 +62,7 @@ the functions of $`M`, and $`\mathrm{type}(g)` the types of the parameters
 and results of $`g`.
 :::
 
-:::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret (fingerprint := "18444460778390220951")
+:::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret Koan.ReturnsTypes.of_eq (fingerprint := "15599183655802533627")
 *Definition: returning values of given types.* A computation $`s` of a run
 _returns values of the types_ $`t^*` when every path of $`s` that ends
 with a return returns values whose types are $`t^*`. Paths that are stuck,
@@ -79,6 +79,8 @@ Four facts follow, one for each way the interpreter builds a computation:
 * So does a run that has run out of fuel.
 * A return of the values $`v^*` meets it when the types of $`v^*` are
   $`t^*`.
+A computation that returns values of the types $`ts` returns values of
+types equal to them.
 :::
 
 :::readable Koan.Func.runOps_returns (fingerprint := "4874594205743220416")

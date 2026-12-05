@@ -104,6 +104,7 @@ instance phaseEventRefinement : HRefinement (E ⊕ Returned d) (E ⊕ Returned d
 structure Tables (access : Permissions d) (rename : Func d → Func d) (src tgt : Module d) : Prop where
   lookup : ∀ name, tgt.func? name = (src.func? name).map rename
   params : ∀ f, (rename f).params = f.params
+  results : ∀ f, (rename f).results = f.results
   exported : ∀ f, access.exported (rename f) = access.exported f
   allocations : ∀ name, tgt.runItems.func? name = src.runItems.func? name
   promises : ∀ name ts rs, noCallback access tgt name ts rs = noCallback access src name ts rs

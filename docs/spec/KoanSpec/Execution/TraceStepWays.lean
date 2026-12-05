@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a traced step goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9405146708979745643")
+:::moduleDocs (fingerprint := "12123503249806779839")
 :::
 
 :::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "13697847494301810981")
@@ -44,15 +44,22 @@ every budget that leaves it $`m` steps; and a call that leaves fewer steps
 than its op picks its callee.
 :::
 
-:::readable Koan.Func.TStepPath (fingerprint := "132191069940714550")
+:::readable Koan.Func.TStepPath (fingerprint := "2519676517674637034")
 *Definition: the ways a step goes on.* A path of the traced run of
 $`o :: os` with $`n + 1` steps, from $`s`, that is not stuck goes on in
-one of twelve ways, each from $`s`:
+one of fifteen ways, each from $`s`:
 
 * a terminator's exit hits UB after the acts $`t`; or returns, after $`t`,
   in $`s'`, giving its operands back with $`n` steps left; or goes to a
   block, after $`t`, from $`s'`, whose run with $`n` steps ends the path
-  after $`t`;
+  after $`t`; a terminator that calls is a proper tail call
+  (ADR-2026-11-09-1553), and does neither;
+* a proper tail call calls a function of the module whose results are the
+  caller's, on arguments with $`n'` steps, from $`s_1`, after $`t_0`, and
+  its callee, in its caller's place, ends the path after $`t_0`; or its
+  callee is picked, and its rule hits UB after $`t`, or picks a symbol
+  after $`t` in $`s_1` with no step left, $`n = 0`, and the path runs out
+  of fuel after $`t`, in $`s_1`;
 * an op with no callee hits UB after $`t`, or gives results after $`t`,
   in $`s'`, from which the rest of the block runs with $`n` steps, after
   $`t`;

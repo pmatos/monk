@@ -171,11 +171,37 @@ script position and observations. -/
 instance scriptFrame [DecidableEq N] : MonadFrame (M A (TraceState N w) W ε) where
   frame x := ExceptT.mk fun s => (fun (r, t) => (r, { t with state.mem := t.state.mem.exit })) <$>
     x.run { s with state.mem := s.state.mem.enter }
+  tail x := ExceptT.mk fun s =>
+    (fun (r, t) => (r, { t with state.mem := t.state.mem.exit.enter })) <$>
+      x.run { s with state.mem := s.state.mem.exit.enter }
 
 /-- A function frame preserves the simulation. -/
 theorem Sound.frame [DecidableEq N] {x : M A (TraceState N w) W ε α}
     {y : TraceM A (TraceState N w) α} (h : Sound fits x y) :
     Sound fits (MonadFrame.frame x) (MonadFrame.frame y) := by
+  intro s res out hx
+  change (ChoiceTree.bind (x.run _) _).toSet _ at hx
+  rw [ChoiceTree.toSet_bind] at hx
+  rcases hx with ⟨⟨r, t⟩, hx, he⟩ | ⟨_, _, he⟩
+  · cases he
+    have hy := h _ _ _ hx
+    cases res with
+    | ok a =>
+      obtain ⟨tr, hrec, hrun⟩ := hy
+      exact ⟨tr, ⟨hrec.revActs, hrec.consumed⟩, ⟨_, hrun, rfl⟩⟩
+    | error err =>
+      cases err with
+      | misfit why => trivial
+      | ub r =>
+        obtain ⟨tr, hrec, hrun⟩ := hy
+        exact ⟨tr, ⟨hrec.revActs, hrec.consumed⟩, ⟨_, hrun, rfl⟩⟩
+  · cases he
+
+/-- A tail call's frame, which takes its caller's place, preserves the
+simulation. -/
+theorem Sound.tail [DecidableEq N] {x : M A (TraceState N w) W ε α}
+    {y : TraceM A (TraceState N w) α} (h : Sound fits x y) :
+    Sound fits (MonadFrame.tail x) (MonadFrame.tail y) := by
   intro s res out hx
   change (ChoiceTree.bind (x.run _) _).toSet _ at hx
   rw [ChoiceTree.toSet_bind] at hx

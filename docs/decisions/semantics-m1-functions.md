@@ -105,12 +105,15 @@ decodes, and validation rejects it.
   does: `RunItems.func?` gives each callable symbol's allocation id,
   filled by `callableId?` (`lean/Koan/Execution/FunctionAddresses.lean`).
   Definitions keep the ids they had before declarations had addresses,
-  and the declarations follow them, in the table's order. The pointer
-  has that allocation as its provenance and offset 0. A record that gives
-  no allocation for `@f`, or an op whose result is not of memory 0,
-  gives the pointer with no provenance at offset 0, so the op is never UB
-  and never gives poison for every record, and its laws hold with no
-  hypothesis on the record. Validation
+  and the declarations follow them, in the table's order. The op places
+  that id in the run memory (`RunItems.funcAt`, as `StartAlloc.placedId`
+  places globals), and the pointer has the placed allocation as its
+  provenance and offset 0. An indirect call maps a placed id back
+  through `RunItems.placeFunctions`. A record that gives no allocation
+  for `@f`, or an op whose result is not of memory 0, gives the pointer
+  with no provenance at offset 0, so the op is never UB and never gives
+  poison for every record, and its laws hold with no hypothesis on the
+  record. Validation
   and the run read a table's functions alike (`RunItems.ofTable_func`),
   and two symbols get different allocations (`RunItems.ofTable_func_ne`).
 - **Effects.** Pure. Poison class: propagates, with no operand.
