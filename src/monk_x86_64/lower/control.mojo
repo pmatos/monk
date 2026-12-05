@@ -36,6 +36,7 @@ from monk_ir.ir.body import Op, Succ
 from monk_x86_64.abi.results import Layout
 from monk_x86_64.asm import Mem, Reg
 from monk_x86_64.frame import epilogue
+from monk_x86_64.lower.observed_stack import leave
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.lower.moves import Step, sequence
 from monk_x86_64.width import PAIR, Class
@@ -171,6 +172,8 @@ def ret(mut cx: Cx, op: Op) raises Unlowered:
         layout = Layout.of_classes(classes)
     except e:
         raise why(e)
+    if cx.observe_memory:
+        leave(cx)
     var address = cx.frame.results_address()
     try:
         layout.give(cx.asm, address, from_, cx.frame.return_extensions)
