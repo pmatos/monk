@@ -61,21 +61,25 @@ variable [DialectSignature d] [DialectValidation d] [DecidableEq d.Ty]
 
 /-- The problems of a function's signature: parameters that end in `...`,
 attributes held in another form than the text reads, and attributes that
-the dialect of a parameter's or result's type does not allow. -/
-def Func.sigProblems (f : Func d) : List Problem :=
+the dialect of a parameter's or result's type does not allow, given the
+layouts `layouts` of the function's table. -/
+def Func.sigProblems (layouts : Name → Option LayoutRef) (f : Func d) : List Problem :=
   (if f.variadic then [f.problem ("the function's parameters end in ...: " ++
     "a koan function is not variadic, only an external declaration is")] else []) ++
   (if AttrsTrimmed f.params.length f.paramAttrs ∧ AttrsTrimmed f.results.length f.resultAttrs
     then [] else [f.problem ("the function holds the attributes of its parameters or results " ++
       "in another form than the text reads")]) ++
-  (f.params.zip f.paramAttrsAll).filterMap (fun x => if validSigAttrs x.1.2 x.2 then none else
+  (f.params.zip f.paramAttrsAll).filterMap (fun x =>
+    if validSigAttrs layouts .param x.1.2 x.2 then none else
     some (f.problem ("the attributes of parameter " ++ valueRef x.1.1 ++
       " are not ones its type allows"))) ++
-  (f.results.zip f.resultAttrsAll).filterMap (fun x => if validSigAttrs x.1 x.2 then none else
+  (f.results.zip f.resultAttrsAll).filterMap (fun x =>
+    if validSigAttrs layouts (.result f.results.length) x.1 x.2 then none else
     some (f.problem "the attributes of a result of the function are not ones its type allows"))
 
 omit [DecidableEq d.Ty] [DialectSignature d] in
-theorem Func.sigProblems_eq_nil (f : Func d) : f.sigProblems = [] ↔ f.SigValid := by
+theorem Func.sigProblems_eq_nil (layouts : Name → Option LayoutRef) (f : Func d) :
+    f.sigProblems layouts = [] ↔ f.SigValid layouts := by
   unfold Func.sigProblems
   constructor
   · intro h
@@ -120,7 +124,7 @@ def Func.problemsIn (lk : Lookup d) (f : Func d) (all : List (Block d)) : List P
     b.body.zipIdx.flatMap fun (o, i) => opProblems lk f t b n i o) ++
   all.flatMap (fun b => b.body.flatMap (·.innerProblems lk f t)) ++
   (if validFunc (DialectView.id d) ⟨lk.symbols⟩ f then [] else [f.ruleProblem]) ++
-  f.sigProblems
+  f.sigProblems lk.layouts
 
 /-- The problems of a function, in the context of its module. -/
 def Func.problems (lk : Lookup d) (f : Func d) : List Problem :=
@@ -139,7 +143,7 @@ theorem Func.valid_iff (ctx : ModuleContext d) (f : Func d) : f.Valid ctx ↔
     (∀ b ∈ f.blocks, b.body ≠ []) ∧
     (∀ b ∈ f.blocks, ∀ (i : Nat) (o : Operation d), b.body[i]? = some o → f.OpValid ctx b i o) ∧
     (∀ b ∈ f.allBlocks, ∀ o ∈ b.body, ∀ o' ∈ o.innerOps, f.InnerOpValid ctx o') ∧
-    validFunc (DialectView.id d) ⟨ctx.symbols⟩ f ∧ f.SigValid :=
+    validFunc (DialectView.id d) ⟨ctx.symbols⟩ f ∧ f.SigValid ctx.layouts :=
   ⟨fun ⟨k, a, b, c, d, e, f, g, h, i, n, j, s⟩ => ⟨k, a, b, c, d, e, f, g, h, i, n, j, s⟩,
     fun ⟨k, a, b, c, d, e, f, g, h, i, n, j, s⟩ => ⟨k, a, b, c, d, e, f, g, h, i, n, j, s⟩⟩
 
@@ -189,6 +193,6 @@ theorem Func.problems_eq_nil {lk : Lookup d} {ctx : ModuleContext d} {f : Func d
     Func.entryProblems_eq_nil,
     List.filterMap_eq_nil_iff, ite_none_eq_none, List.map_eq_nil_iff, repeats_eq_nil,
     List.flatMap_eq_nil_iff, Func.defs, List.mem_append, or_imp, forall_and, Prod.forall,
-    and_assoc, ite_nil_eq_nil, h.symbols, Func.sigProblems_eq_nil]
+    and_assoc, ite_nil_eq_nil, h.symbols, h.layouts, Func.sigProblems_eq_nil]
 
 end Koan

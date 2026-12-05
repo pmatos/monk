@@ -169,7 +169,7 @@ structure Func.Valid (ctx : ModuleContext d) (f : Func d) : Prop where
     b.body[i]? = some o → f.OpValid ctx b i o
   inner : ∀ b ∈ f.allBlocks, ∀ o ∈ b.body, ∀ o' ∈ o.innerOps, f.InnerOpValid ctx o'
   dialect : validFunc (DialectView.id d) ⟨ctx.symbols⟩ f
-  signature : f.SigValid
+  signature : f.SigValid ctx.layouts
 
 /-!
 # Modules
@@ -215,7 +215,7 @@ structure SymbolTable.Valid (keys : List LocRef) (t : SymbolTable d) : Prop wher
   symbolsUnique : (t.items.map Item.name).Nodup
   funcs : ∀ f ∈ t.funcs, f.Valid (t.context keys)
   dialectItems : ∀ i ∈ t.dialectItems, i.Valid ⟨t.symbols⟩
-  externs : ∀ e ∈ t.externs, e.Valid
+  externs : ∀ e ∈ t.externs, e.Valid t.layouts
   dialectNames : ∀ x ∈ t.dialects, isWord x
   dialectsUnique : t.dialects.Nodup
 
