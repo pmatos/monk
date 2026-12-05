@@ -191,8 +191,8 @@ def Op.name : Op → String
   | .funcAddr .. => "funcaddr"
   | .callIndirect .. => "call_indirect"
   | .alloca .. => "alloca"
-  | .load .. | .loadPtr .. | .loadFloat .. => "load"
-  | .store .. | .storePtr .. | .storeFloat .. => "store"
+  | .load .. | .loadPtr .. | .loadFloat .. | .volatileLoad .. => "load"
+  | .store .. | .storePtr .. | .storeFloat .. | .volatileStore .. => "store"
   | .fptosi .. => "fptosi" | .fptoui .. => "fptoui" | .memCopy k .. => k.name
   | .memSet .. => "memset" | .ptrExpose .. => "ptr_expose" | .ptrFromInt .. => "ptr_from_int"
   | .freeze _ => "freeze" | .poison _ => "poison" | .br => "br" | .condBr => "cond_br"
@@ -227,6 +227,7 @@ def Op.attrs : Op → List Attr
   | .alloca k t c a _ => allocaAttrs k t c a
   | .load o _ a _ | .store o _ a _ | .loadPtr o _ a _ | .storePtr o _ a _
   | .loadFloat o _ _ a _ | .storeFloat o _ _ a _ => loadAttrs o a
+  | .volatileLoad o _ a _ | .volatileStore o _ a _ => volatileAttrs o a
   | .memCopy _ o _ _ | .memSet o _ _ _ => loadAttrs o none
   | _ => []
 

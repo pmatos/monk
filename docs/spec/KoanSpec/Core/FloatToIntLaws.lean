@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "3868084710913541396")
 :::
 
-:::readable Koan.Core.floatToIntOp (pin := Koan.Core.Op) (fingerprint := "14130880995120684881")
+:::readable Koan.Core.floatToIntOp (pin := Koan.Core.Op) (fingerprint := "15254683811487490787")
 *Definition: the conversion of a signedness.* $`\mathrm{conv}_{e,m,N}(\mathit{true})`
 is $`\mathsf{fptosi}_{e,m,N}`, and $`\mathrm{conv}_{e,m,N}(\mathit{false})`
 is $`\mathsf{fptoui}_{e,m,N}`, so that the theorems below are stated once
@@ -32,7 +32,7 @@ $`\mathsf{poison}`, as the
 do.
 :::
 
-:::readable Koan.Core.floatToInt_propagatesPoison Koan.Core.floatToInt_returnsOnDefined Koan.Core.floatToInt_total Koan.Core.floatToInt_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (fingerprint := "17907595820233676095")
+:::readable Koan.Core.floatToInt_propagatesPoison Koan.Core.floatToInt_returnsOnDefined Koan.Core.floatToInt_total Koan.Core.floatToInt_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (fingerprint := "4709355814684253889")
 *Theorem: $`\mathsf{fptosi}` and $`\mathsf{fptoui}` are lawful, from every
 format to every width.* Under koan's execution rules, each meets every
 obligation of an op that

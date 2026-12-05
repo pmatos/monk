@@ -1,13 +1,14 @@
 import Koan.Execution.TraceObligationLaws
 
 /-!
-# Memory paths before the first external call
+# Memory paths before the first world interaction
 
-An external call is UB in a run without a world. A memory path that returns
-or hits any other UB therefore never reaches the external-call rule. When
-the ordinary ops lift their memory rules, the same choices give a path of
+An external call and a volatile access each stop a run without a world at
+a distinct stand-in UB. A memory path that returns or reaches a genuine UB
+therefore avoids both rules. When ordinary ops lift their memory rules, the
+same choices give a path of
 the traced interpreter showing no acts. This applies to individual paths,
-including paths through calls and frames, regardless of what other paths
+including paths through calls, tail calls and frames, regardless of what other paths
 through the module show.
 -/
 
@@ -22,11 +23,11 @@ namespace MemoryTrace
 abbrev MemoryMonad (N : Type) (w : N → Nat) := StateT (Memories N w) SetM
 abbrev TracedMonad (A N : Type) (w : N → Nat) := TraceM A (TraceState N w)
 
-/-- Every value path and every UB path other than the external-call stand-in
+/-- Every value path and every UB path other than a world-free stand-in
 has the same result and memory in the traced computation, showing no acts. -/
 structure FollowsMem (x : MemoryMonad N w α) (y : TracedMonad A N w α) : Prop where
   ok : ∀ s a T, x s.mem (.ok (a, T)) → y s (.ok (a, [], {s with mem := T}))
-  ub : ∀ s r, r ≠ extCallUB → x s.mem (.ub r) → y s (.error (r, []))
+  ub : ∀ s r, ¬ IsWorldStandIn r → x s.mem (.ub r) → y s (.error (r, []))
 
 namespace FollowsMem
 
@@ -107,7 +108,18 @@ theorem external {d : Dialect} [TyDenote d.Ty] (g : Name) (args : List (DVal d))
     cases (extCall_stateT_setM g args rs s.mem _).1 h
   · intro s r hr h
     cases (extCall_stateT_setM g args rs s.mem _).1 h
-    exact (hr rfl).elim
+    exact (hr (.inl rfl)).elim
+
+/-- An operation that always stops at a world-free stand-in imposes no
+empty-trace requirement on its actual interaction with a world. -/
+theorem standIn (reason : String) (h : IsWorldStandIn reason) (y : TracedMonad A N w α) :
+    FollowsMem (MonadUB.ub (m := MemoryMonad N w) reason) y := by
+  constructor
+  · intro s a T hx
+    cases hx
+  · intro s r hr hx
+    cases hx
+    exact (hr h).elim
 
 end FollowsMem
 
@@ -121,7 +133,24 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 
 open FollowsMem
 
-theorem Func.runOps_followsMem (ops : ∀ op, OpLiftsMem (d := d) lay ρ L op)
+/-- Each world-free result other than a stand-in has a matching silent
+path for this op. A dialect may give a stand-in op an observable traced rule. -/
+def OpFollowsMem (op : d.Op) : Prop :=
+  letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+  letI := DialectTrace.traceAt (d := d) lay ρ L
+  ∀ args : HVector toType (sig op),
+    FollowsMem (DialectDenote.denote op args)
+        (DialectDenote.denote (m := TracedMonad (DialectTrace.Acts d) N (unitsOf lay)) op args) ∧
+    FollowsMem (DialectDenote.exit op args)
+        (DialectDenote.exit (m := TracedMonad (DialectTrace.Acts d) N (unitsOf lay)) op args) ∧
+    ∀ ok, FollowsMem (DialectDenote.pick op ok args)
+        (DialectDenote.pick (m := TracedMonad (DialectTrace.Acts d) N (unitsOf lay)) op ok args)
+
+omit [DecidableEq d.Ty] [DialectCall d] in
+theorem OpLiftsMem.follows {op : d.Op} (h : OpLiftsMem lay ρ L op) : OpFollowsMem lay ρ L op :=
+  fun args => ⟨(h args).1 ▸ liftMem _, (h args).2.1 ▸ liftMem _, fun ok => (h args).2.2 ok ▸ liftMem _⟩
+
+theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
     (M : Module d) (fuel : Nat) :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -145,13 +174,13 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpLiftsMem (d := d) lay ρ L op)
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply external
-        | exact (ops _ _).1 ▸ liftMem _
-        | exact (ops _ _).2.1 ▸ liftMem _
-        | exact (ops _ _).2.2 _ ▸ liftMem _
+        | exact (ops _ _).1
+        | exact (ops _ _).2.1
+        | exact (ops _ _).2.2 _
         | exact ih _ (by omega) _ _ _
         | split
 
-theorem Func.run_followsMem (ops : ∀ op, OpLiftsMem (d := d) lay ρ L op)
+theorem Func.run_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
     (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -168,11 +197,11 @@ theorem Func.run_followsMem (ops : ∀ op, OpLiftsMem (d := d) lay ρ L op)
 /-- A return or non-stand-in UB of the memory interpreter has an empty-act
 path in the observed semantics whenever the dialect's ordinary ops lift
 memory. Its traced external-call rule can be arbitrary. -/
-theorem Func.traceObservable_of_internalMemEnd (ops : ∀ op, OpLiftsMem (d := d) lay ρ L op)
+theorem Func.traceObservable_of_internalMemEnd (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
     (μ : Nat → N) (ar : AddrRule) (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) {fuel : Nat}
     {o : Outcome (End (unitsOf lay) μ ar (List (DVal d)))} (ho : o ≠ .fuelExhausted)
-    (hinternal : o ≠ .ub extCallUB) (h : Run.outcomes (f.memEndRuns lay ρ L μ ar M args fuel) o) :
+    (hinternal : ∀ r, IsWorldStandIn r → o ≠ .ub r) (h : Run.outcomes (f.memEndRuns lay ρ L μ ar M args fuel) o) :
     traceObservable (f.traceRuns lay ρ L μ ar M args) (.ofOutcome o) := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -195,7 +224,7 @@ theorem Func.traceObservable_of_internalMemEnd (ops : ∀ op, OpLiftsMem (d := d
     · cases he
   | ub r =>
     rcases h with ⟨_, _, he⟩ | ⟨_, hr, he⟩ <;> cases he
-    have hy := follows.ub s r (fun h => hinternal (congrArg Outcome.ub h)) hr
+    have hy := follows.ub s r (fun h => hinternal r h rfl) hr
     rw [← erased] at hy
     obtain ⟨(⟨r', mt⟩ | ⟨_, _, _⟩), hx, he'⟩ := hy
     · simp only [TraceEnd.mapActs, Except.error.injEq, Prod.mk.injEq] at he'

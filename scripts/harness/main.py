@@ -20,6 +20,7 @@ import tempfile
 from pathlib import Path
 
 import corpus
+import world_mutations
 from checks import Harness
 from refine import FAILED
 from report import Report
@@ -28,6 +29,10 @@ from report import Report
 def arguments(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="harness", description=__doc__.split("\n")[0])
     p.add_argument("--monk", required=True, help="the monk executable")
+    p.add_argument(
+        "--world-builder",
+        help="the test build of the native backend for scripted worlds",
+    )
     p.add_argument("--koan-ref", required=True, help="the koan-ref executable")
     p.add_argument(
         "--generated",
@@ -43,7 +48,7 @@ def check(args: argparse.Namespace, work: Path, report: Report):
     c = corpus.load(args.corpus)
     for e in c.errors:
         report.add(FAILED, "corpus format", e)
-    h = Harness(args.monk, args.koan_ref, work, report)
+    h = Harness(args.monk, args.koan_ref, work, report, args.world_builder)
     accepted = {m.name: h.accepted(m.name, m.path) for m in c.modules}
     for name, path in c.inputs:
         h.accepted(name, path)
@@ -61,6 +66,10 @@ def check(args: argparse.Namespace, work: Path, report: Report):
         h.rejected(r, i)
     for m in c.modules:
         h.tests(m, accepted[m.name])
+    if args.world_builder:
+        world_mutations.check(
+            args.koan_ref, args.world_builder, c.modules, work, report
+        )
 
 
 def main(argv: list[str]) -> int:

@@ -14,17 +14,17 @@ when the Lean changes under it.
 
 #doc (Manual) "Core poison classes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1402458461910540830")
+:::moduleDocs (fingerprint := "10576744243368206785")
 :::
 
-:::readable Koan.Core.Op.poisonClass (fingerprint := "2302712541959540042")
+:::readable Koan.Core.Op.poisonClass (fingerprint := "17612829867737574165")
 *Definition: the poison class of each core op.* Forty-six core ops
 {ref "The-koan-specification--Execution--Poison-classes"}[propagate poison],
-and nine are exceptions:
+and eleven are exceptions:
 
 $$`\begin{aligned} \mathsf{propagates}:\ & \mathsf{const}_N,\ \mathsf{const}_{e,m},\ \mathsf{poison},\ \mathsf{add}, \\ & \mathsf{sub},\ \mathsf{mul},\ \mathsf{sdiv},\ \mathsf{udiv}, \\ & \mathsf{srem},\ \mathsf{urem},\ \mathsf{and},\ \mathsf{or}, \\ & \mathsf{xor},\ \mathsf{shl},\ \mathsf{lshr},\ \mathsf{ashr}, \\ & \mathsf{icmp},\ \mathsf{fcmp},\ \mathsf{zext},\ \mathsf{sext},\ \mathsf{trunc}, \\ & \mathit{fbin},\ \mathit{funary},\ \mathsf{fma},\ \mathsf{bitcast}^{\to \mathsf{i}},\ \mathsf{bitcast}^{\mathsf{i} \to}, \\ & \mathsf{sitofp},\ \mathsf{uitofp},\ \mathsf{fpext},\ \mathsf{fptrunc},\ \mathsf{ptradd}, \\ & \mathsf{fieldaddr},\ \mathsf{globaladdr},\ \mathsf{funcaddr},\ \mathsf{fptosi},\ \mathsf{fptoui},\ \mathsf{alloca}, \\ & \mathsf{load},\ \mathsf{store},\ \mathsf{load}~\mathsf{ptr},\ \mathsf{store}~\mathsf{ptr}, \\ & \mathsf{load}~\mathsf{float},\ \mathsf{store}~\mathsf{float},\ \mathsf{memcpy}, \\ & \mathsf{memmove},\ \mathsf{memset},\ \mathsf{ptr\_from\_int} \end{aligned}`
 
-$$`\begin{aligned} \mathsf{exception}:\ & \mathsf{select},\ \mathsf{freeze},\ \mathsf{br}, \\ & \mathsf{cond\_br},\ \mathsf{ret},\ \mathsf{unreachable},\ \mathsf{call},\ \mathsf{call\_indirect}, \\ & \mathsf{ptr\_expose} \end{aligned}`
+$$`\begin{aligned} \mathsf{exception}:\ & \mathsf{select},\ \mathsf{freeze},\ \mathsf{br}, \\ & \mathsf{cond\_br},\ \mathsf{ret},\ \mathsf{unreachable},\ \mathsf{call},\ \mathsf{call\_indirect}, \\ & \mathsf{ptr\_expose},\ \mathsf{volatileLoad},\ \mathsf{volatileStore} \end{aligned}`
 
 $`\mathsf{alloca}`, $`\mathsf{globaladdr}` and $`\mathsf{funcaddr}`, like
 $`\mathsf{const}` and $`\mathsf{poison}`, have no operands, so they propagate poison whatever
@@ -37,7 +37,7 @@ $`\mathsf{load}~\mathsf{ptr}` and $`\mathsf{store}~\mathsf{ptr}`
 (`loadPtr` and `storePtr` in the Lean), propagate poison as
 $`\mathsf{load}` and $`\mathsf{store}` do, and so do the load and store
 of a float, $`\mathsf{load}~\mathsf{float}` and
-$`\mathsf{store}~\mathsf{float}` (`loadFloat` and `storeFloat`).
+$`\mathsf{store}~\mathsf{float}` (`loadFloat` and `storeFloat`). Volatile access has its own poison rules. The traced address check faults on a poison pointer, and a scripted load can supply a poison value.
 $`\mathsf{memcpy}` and $`\mathsf{memmove}` (`memCopy`) give no result
 and do nothing for a length of 0. With another length, a poison pointer is
 UB, since a pointer with no provenance in its place faults, and a poison

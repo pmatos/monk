@@ -1,8 +1,10 @@
 # Each row calls a declaration in its own symbol table at a scripted world.
+# Native code calls the generated stub of the declaration with the C ABI.
+# A kernel runs on koan-ref alone.
 tests = [
-  { func = "@fixed_caller", args = ["-1"], world = "answer -7", expect = ["-7"] },
-  { func = "@prefix_only", args = ["3"], world = "answer 3", expect = ["3"] },
-  { func = "@extra", args = ["3", "-1"], world = "answer 19", expect = ["19"] },
-  { func = "@no_args", world = "answer", expect = [] },
+  { func = "@fixed_caller", args = ["-1"], world = "answer -7" },
+  { func = "@prefix_only", args = ["3"], world = "answer 3" },
+  { func = "@extra", args = ["3", "-1"], world = "answer 19" },
+  { func = "@no_args", world = "answer" },
   { func = "@dev::@local", args = ["3"], world = "answer", expect = [] },
 ]

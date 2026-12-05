@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4994300593215902744")
+:::moduleDocs (fingerprint := "11531921392561207601")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -50,7 +50,7 @@ in every module, and $`\mathsf{ptr}\langle N \rangle` with $`N \ge 1` is in
 a module whose layout declares memory $`N` (ADR-2026-11-12-1821).
 :::
 
-:::readable Koan.Core.Op.symbolRefs (fingerprint := "467928831976256751")
+:::readable Koan.Core.Op.symbolRefs (fingerprint := "11147045000566601877")
 *Definition: the symbols a core op refers to.* $`\mathsf{call}~f : t^* \to r^*`
 refers to the symbol $`f` of its callee, in the callee role, and
 $`\mathsf{funcaddr}_N~f` to the symbol $`f` of the function whose address
@@ -66,7 +66,7 @@ $$`\mathrm{refs}(\mathit{op}) = \epsilon \ \text{ for every other op}`
 Both references accept a function definition or an external declaration in the enclosing table.
 :::
 
-:::readable Koan.Core.Op.attrTypes (fingerprint := "17375790066378359942")
+:::readable Koan.Core.Op.attrTypes (fingerprint := "11000728742319358499")
 *Definition: the types a core op carries.* $`\mathsf{alloca}_N~k~t~c~a`
 carries the type $`t` that it allocates values of in its attributes, when
 $`t` is valid:
@@ -82,7 +82,7 @@ core op carries a type of its own: $`\mathsf{call}`'s are its callee's, and
 $`\mathsf{ret}`'s the function's results.
 :::
 
-:::readable Koan.Core.Op.addrWidths (fingerprint := "12136161389285813446")
+:::readable Koan.Core.Op.addrWidths (fingerprint := "18064034066294785683")
 *Definition: the pointer widths a core op asks.*
 $`\mathsf{ptr\_expose}_N~W` and $`\mathsf{ptr\_from\_int}_N~W` turn
 pointers of memory $`N` into integers of $`\mathsf{i}W`, or back, so each
@@ -97,7 +97,7 @@ $`\mathsf{ptr}` into an $`\mathsf{i32}` is not valid where memory 0 has
 64-bit pointers, and neither is one of a non-integral memory.
 :::
 
-:::readable Koan.Core.Op.unitWidths (fingerprint := "12303780384425067078")
+:::readable Koan.Core.Op.unitWidths (fingerprint := "17897222813459596169")
 *Definition: the unit widths a core op asks.* $`\mathsf{memset}_N~o~V~W`
 writes values of $`\mathsf{i}V` in the units of memory $`N`, so it asks
 that they be $`V` bits wide (the human's ruling on pmatos/funk#251: a fill writes
@@ -111,32 +111,7 @@ $`\mathsf{memset}` of an $`\mathsf{i16}` into memory 0, of bytes, is not
 valid.
 :::
 
-:::readable Koan.Core.pow2AtLeast Koan.Core.pow2AtLeast.go Koan.Core.pow2AtLeast.two_mul_le Koan.Core.pow2AtLeast.go_spec Koan.Core.pow2AtLeast_eq (fingerprint := "4098410353750124288")
-*Definition: the least power of two at least a number.* $`\mathrm{pow2}(n)`
-doubles $`1` while it is below $`n`, at most $`n` times. It is the least
-power of two that is at least $`n`, Lean's `Nat.nextPowerOfTwo`: each
-doubling keeps a power of two that no power of two at least $`n` is below,
-and $`n` doublings reach $`n`. It is written as a loop of at most $`n`
-steps, by structural recursion, so the rules that use it rest on no axiom.
-:::
-
-:::readable Koan.Core.Ty.fieldShape (fingerprint := "10494008449699813761")
-*Definition: a core field's units and alignment.* In the memory $`n` of a
-module whose memories have the entries $`\ell`, with $`e = \ell(n)`, a field
-of a core type takes (ADR-2026-11-16-1546):
-
-$$`\begin{aligned} \mathrm{shape}(\mathsf{i}W) &= (u_W,~\mathrm{pow2}(u_W)) \\ \mathrm{shape}(\mathsf{ptr}\langle M \rangle) &= (u_P,~a) \quad\text{where } P = \mathrm{ptr}_{\ell(M)} \end{aligned}`
-
-where $`u_W` is $`W` bits in whole units of $`e`, and $`a` is the alignment
-that $`e` gives its pointers when $`M = n` and it writes one, and
-$`\mathrm{pow2}(u_P)` otherwise. A float type $`\mathsf{float}\langle e,m \rangle`
-takes the units of its $`1 + e + m` bits, as $`\mathsf{i}(1+e+m)` does:
-$`\mathrm{shape}(\mathsf{float}\langle e,m \rangle) = (u_{1+e+m},~\mathrm{pow2}(u_{1+e+m}))`.
-So every core type may be a field (pmatos/funk#236). These are the units and the
-alignment that $`\mathsf{alloca}` gives one value of a field's type.
-:::
-
-:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "14354839664926693360")
+:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "6623192477010272668")
 *Definition: the core rules of an op.* Beyond its signature, which the
 {ref "The-koan-specification--Validation--The-general-rules"}[general rules]
 check, a core op obeys these rules in its op context $`C`:
@@ -279,6 +254,8 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
   $`\mathsf{store}`. The pointer type $`\mathsf{ptr}\langle M \rangle`
   that they load or store is a value's type, so the data layout must
   declare memory $`M`, as for every type.
+* A volatile scalar access has the ordering and alignment rules of an
+  ordinary scalar access. Its value type is checked through its signature.
 * The load and store of a float have the rules of $`\mathsf{load}` and
   $`\mathsf{store}` too. With no alignment, the access is aligned to the
   natural alignment of the float's size in its memory, that of

@@ -1,0 +1,39 @@
+# Actual call arguments, reply bits, escaped memory and the final return.
+[[tests]]
+func = "@wide"
+args = ["-1", "0x7fa12345", "-0.0", "1237940039285380274899124301"]
+world = "answer -99 0xfff8000000000037 81129638414606681695789005144138"
+
+[[tests]]
+func = "@var"
+args = ["32", "1.0", "7"]
+world = """
+answer 33
+answer 35
+answer 42
+"""
+
+[[tests]]
+func = "@heap"
+world = """
+answer ptr(0, -3)
+alloc 0 4 2
+store 0 0 0xda
+answer
+free 0
+"""
+
+[[tests]]
+func = "@write"
+world = """
+answer ptr(0, 0)
+alloc 0 1 0
+answer
+free 0
+"""
+
+# A module function may share its name with a static helper of the observer.
+[[tests]]
+func = "@sum"
+args = ["3"]
+world = "answer 6"
