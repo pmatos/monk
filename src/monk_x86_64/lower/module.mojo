@@ -308,6 +308,4 @@ def block(i: Int, f: Func, mut cx: Cx, bi: Int, mut out: List[Diagnostic]):
                     pass
             continue
         if helpers.mark(op, cx.helpers):
-            cx.stack.helper_stack = max(
-                cx.stack.helper_stack, helpers.helper_stack()
-            )
+            cx.stack.helper_stack = helpers.helper_stack()

@@ -1,0 +1,52 @@
+func @check() -> i1, i7, i8, i16, i32, i33, i64, i128, f16, bf16, f32, f64, f128, ptr {
+^entry:
+  %p: ptr = alloca stack i128 @0
+  %v_i1: i1 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i1, %p @0
+  %r_i1: i1 = load nonatomic %p @0
+  %v_i7: i7 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i7, %p @0
+  %r_i7: i7 = load nonatomic %p @0
+  %v_i8: i8 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i8, %p @0
+  %r_i8: i8 = load nonatomic %p @0
+  %v_i16: i16 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i16, %p @0
+  %r_i16: i16 = load nonatomic %p @0
+  %v_i32: i32 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i32, %p @0
+  %r_i32: i32 = load nonatomic %p @0
+  %v_i33: i33 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i33, %p @0
+  %r_i33: i33 = load nonatomic %p @0
+  %v_i64: i64 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i64, %p @0
+  %r_i64: i64 = load nonatomic %p @0
+  %v_i128: i128 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_i128, %p @0
+  %r_i128: i128 = load nonatomic %p @0
+  %v_f16: f16 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_f16, %p @0
+  %r_f16: f16 = load nonatomic %p @0
+  %v_bf16: bf16 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_bf16, %p @0
+  %r_bf16: bf16 = load nonatomic %p @0
+  %v_f32: f32 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_f32, %p @0
+  %r_f32: f32 = load nonatomic %p @0
+  %v_f64: f64 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_f64, %p @0
+  %r_f64: f64 = load nonatomic %p @0
+  %v_f128: f128 = load nonatomic volatile %p @0
+  store nonatomic volatile %v_f128, %p @0
+  %r_f128: f128 = load nonatomic %p @0
+  store nonatomic volatile %p, %p @0
+  %v_ptr: ptr = load nonatomic volatile %p @0
+  store nonatomic volatile %v_ptr, %p @0
+  %r_ptr: ptr = load nonatomic %p @0
+  ret %r_i1, %r_i7, %r_i8, %r_i16, %r_i32, %r_i33, %r_i64, %r_i128, %r_f16, %r_bf16, %r_f32, %r_f64, %r_f128, %r_ptr @0
+}
+
+locs {
+  @0 = unknown
+}

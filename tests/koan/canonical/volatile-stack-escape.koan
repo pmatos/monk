@@ -1,0 +1,26 @@
+func @rec(%n: i8) -> i8 {
+^entry:
+  %p: ptr = alloca stack i8 9 align(2) @0
+  store nonatomic volatile align(1) %p, %p @0
+  %zero: i8 = const 0 @0
+  %more: i1 = icmp sgt %n, %zero @0
+  cond_br %more, ^rec, ^base @0
+^rec:
+  %one: i8 = const 1 @0
+  %m: i8 = sub %n, %one @0
+  %r: i8 = call @rec %m @0
+  ret %r @0
+^base:
+  ret %n @0
+}
+
+func @test(%x: i8) -> i8, i8 {
+^entry:
+  %a: i8 = call @rec %x @0
+  %b: i8 = call @rec %x @0
+  ret %a, %b @0
+}
+
+locs {
+  @0 = unknown
+}

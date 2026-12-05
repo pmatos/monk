@@ -33,6 +33,12 @@ def arguments(argv: list[str]) -> argparse.Namespace:
         "--world-builder",
         help="the test build of the native backend for scripted worlds",
     )
+    p.add_argument(
+        "--world-mutations",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="with --world-builder, also build the planted world errors",
+    )
     p.add_argument("--koan-ref", required=True, help="the koan-ref executable")
     p.add_argument(
         "--generated",
@@ -66,7 +72,7 @@ def check(args: argparse.Namespace, work: Path, report: Report):
         h.rejected(r, i)
     for m in c.modules:
         h.tests(m, accepted[m.name])
-    if args.world_builder:
+    if args.world_builder and args.world_mutations:
         world_mutations.check(
             args.koan_ref, args.world_builder, c.modules, work, report
         )

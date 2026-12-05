@@ -218,8 +218,8 @@ The module has no run compared with native code, and the harness builds
 none of its code. The harness judges native code at a scripted world since
 #199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),
 with stubs that replay the script and make its callbacks; running this
-module there is #47's next step. Volatile accesses join the module once
-`koan-ref` reads them (#50).
+module there is #47's next step. Volatile accesses, which `koan-ref` now
+reads, join the module with #47.
 
 ### Fresh seeds
 
