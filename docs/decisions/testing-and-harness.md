@@ -114,6 +114,8 @@ in a return value or eight little-endian units. The human ruled this use of the 
 2026-11-22 (#46, Q2 A). The allocation must agree in kind, size and
 liveness, meet the source's alignment and refine each of its units.
 
+A `world` test runs natively too: [native worlds](testing-and-harness-native-worlds.md).
+
 When the reference observes a function, the harness reads its native
 candidates once per build. GNU `nm` identifies the module object's local
 and exported koan text functions and their bases in the fixed-address

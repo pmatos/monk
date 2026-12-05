@@ -1,0 +1,69 @@
+global @leaf() size(1) align(1) units(7) {
+}
+
+global @root() size(8) align(8) addr(@leaf) {
+}
+
+global @first() size(0) align(1) {
+}
+
+global @second() size(0) align(1) {
+}
+
+extern @sink(%a: ptr, %b: ptr) {
+}
+
+extern @observe(%p: ptr) {
+}
+
+func @initialized() {
+^entry:
+  %root: ptr = globaladdr @root @0
+  call @observe %root @0
+  ret @0
+}
+
+func @copied(%typed: i1) {
+^entry:
+  %leaf: ptr = globaladdr @leaf @0
+  %temporary: ptr = alloca stack ptr @0
+  %root: ptr = globaladdr @root @0
+  cond_br %typed, ^pointer, ^integer @0
+^pointer:
+  store nonatomic %leaf, %temporary @0
+  br ^copy @0
+^integer:
+  %raw: i64 = ptr_expose %leaf @0
+  store nonatomic %raw, %temporary @0
+  br ^copy @0
+^copy:
+  %eight: i64 = const 8 @0
+  memcpy nonatomic %root, %temporary, %eight @0
+  %seven: i64 = const 7 @0
+  %zero: i8 = const 0 @0
+  memset nonatomic %root, %zero, %seven @0
+  call @observe %root @0
+  ret @0
+}
+
+func @private_result(%typed: i1) -> ptr {
+^entry:
+  %leaf: ptr = globaladdr @leaf @0
+  %delta: i128 = const 18446744073709551616 @0
+  %far: ptr = ptradd %leaf, %delta @0
+  cond_br %typed, ^return(%leaf), ^return(%far) @0
+^return(%p: ptr):
+  ret %p @0
+}
+
+func @empty_globals() -> ptr, ptr {
+^entry:
+  %a: ptr = globaladdr @first @0
+  %b: ptr = globaladdr @second @0
+  call @sink %a, %b @0
+  ret %a, %b @0
+}
+
+locs {
+  @0 = unknown
+}

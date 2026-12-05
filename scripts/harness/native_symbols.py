@@ -34,14 +34,19 @@ def link_name(printed: str) -> str:
             )
 
         name = ESCAPE.sub(decode, name[1:-1])
+    return linked_name(name)
+
+
+def linked_name(name: str) -> str:
+    """The ELF spelling for a decoded Koan symbol."""
     if WORD.fullmatch(name) and not name.startswith("_"):
         return name
     return "__funk_sym_" + name.encode().hex()
 
 
-def symbols(path: Path):
+def symbols(path: Path, include=KOAN_SYMBOL.fullmatch):
     output = subprocess.check_output(
-        ["nm", "--defined-only", "--format=sysv", "--radix=x", "--", str(path)],
+        ["nm", "--format=sysv", "--radix=x", "--", str(path)],
         env={**os.environ, "LC_ALL": "C"},
         stderr=subprocess.STDOUT,
         text=True,
@@ -54,8 +59,10 @@ def symbols(path: Path):
         fields = [field.strip() for field in line.split("|")]
         if len(fields) == 7:
             name, value, binding, kind, _, _, section = fields
-            if KOAN_SYMBOL.fullmatch(name):
-                rows.append((name, int(value, 16), binding, kind, section))
+            if include(name):
+                rows.append(
+                    (name, int(value, 16) if value else 0, binding, kind, section)
+                )
     return rows
 
 

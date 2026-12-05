@@ -18,6 +18,7 @@ import ends
 import native_ends
 import trace_events
 import value_text
+from world_final import FinalRegions
 
 DECIMAL = value_text.DECIMAL
 FLOAT_ALIASES = value_text.FLOAT_ALIASES
@@ -96,7 +97,7 @@ class Returned(tuple):
         r.memory = tuple(memory)
         r.executable = executable
         r.trace = None if trace is None else tuple(trace)
-        r.escaped = tuple(escaped)
+        r.escaped = escaped if isinstance(escaped, tuple) else tuple(escaped)
         return r
 
     def with_values(self, values) -> "Returned":
@@ -116,7 +117,9 @@ def native_allocations(native, outcomes) -> tuple | str:
         globals_ = native.executable.globals(globals_)
         if isinstance(globals_, str):
             return globals_
-    if any(
+    if (
+        isinstance(native, Returned) and isinstance(native.escaped, FinalRegions)
+    ) or any(
         a.kind == "function" and a.live for o in outcomes for a in o.end.memory or ()
     ):
         if not isinstance(native, Returned) or native.executable is None:
