@@ -23,7 +23,9 @@ definition and a declaration each have a function address (`funcaddr`),
 and a `call_indirect` that picks a declaration runs this rule, under the
 same acceptance test ([function addresses](semantics-m1-functions.md)).
 Each valid external call carries
-the effects described on semantics-effects-summaries.md. Native code generation diagnoses direct external calls until the target implements their ABI.
+the effects described on semantics-effects-summaries.md. Native code
+calls a declaration with the C ABI, directly or through its address
+([the ABI](x86-64-backend-abi.md#indirect-calls-to-external-declarations)).
 
 - **The core's traced rule.** The spec defines the core's
   traced external-call rule (`lean/Koan/Core/ExtCallRule.lean`): the call

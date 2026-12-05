@@ -464,5 +464,23 @@ def test_only_eligible_callback_frames_raise_the_standalone_minimum() raises:
             assert_equal(ns[i].bytes >= 2097152, variant == 0, text)
 
 
+def test_an_indirect_call_keeps_a_declaration_s_callback_promise() raises:
+    for variant in range(2):
+        var marker = "nocallback " if variant == 1 else ""
+        var text = String(
+            "extern ",
+            marker,
+            "@getpid() -> i32 {\n}\nfunc export ",
+            "@heavy() {\n^e:\n  %scratch: ptr = alloca stack i8 2097152 @0\n",
+            "  ret @0\n}\nfunc @via() -> i32 {\n^e:\n",
+            "  %p: ptr = funcaddr @getpid @0\n",
+            "  %r: i32 = call_indirect params() results(i32) %p @0\n",
+            "  ret %r @0\n}\nlocs {\n  @0 = unknown\n}\n",
+        )
+        var ns = lowered_needs(text)
+        assert_true(ns[1].unbounded, text)
+        assert_equal(ns[1].bytes >= 2097152, variant == 0, text)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

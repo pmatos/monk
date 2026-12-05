@@ -35,7 +35,7 @@ from monk_x86_64.entry.memory_s import MEMORY_S
 from monk_x86_64.entry.runtime_s import RUNTIME_S
 from monk_x86_64.entry.values_s import VALUES_S
 from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
-from monk_x86_64.lower.callee import param_extensions
+from monk_x86_64.lower.callee import address_taken, param_extensions
 from monk_x86_64.lower.cx import at
 from monk_x86_64.lower.module import funcs
 from monk_x86_64.lower.stack import Need, saturating_add, unsigned_abs
@@ -147,6 +147,19 @@ def generate(
                 line += String(bytes[k])
             asm.directive(line)
             start += 16
+    # An absolute relocation in the executable makes the linker give each
+    # declaration whose address the module takes its canonical PLT address,
+    # so that the module's GOT load and C code see the same pointer.
+    var taken = address_taken(m)
+    asm.directive(".p2align\t3")
+    for item in m.items:
+        match item:
+            case .extern_(e):
+                var c = abi.c_symbol(e.name)
+                if e.name in taken and c:
+                    asm.directive(String(".quad\t", c.value()))
+            case _:
+                pass
     asm.raw(NO_EXEC_STACK)
     return asm^.finish()
 
