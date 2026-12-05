@@ -29,6 +29,7 @@ ordering, `nonatomic` alone, needs no code.
 from monk_ir.ir.body import Op
 
 from monk_x86_64.asm import Reg
+from monk_x86_64.lower import provenance
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.memops_s import MEMOPS_S
 from monk_x86_64.width import PAIR, Ext, extend
@@ -82,9 +83,36 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     var n = op.operands[2]
     _ = cx.width(d)
     _ = cx.width(s)
-    var w = cx.width(n)
+    if cx.provenance and op.name != "memset":
+        load_length(cx, n)
+        cx.asm.ins("movq", "%rdx, %r8")
+        provenance.read_tag(cx, d, Reg.Rdi)
+        cx.load(Reg.Rsi, d)
+        provenance.read_tag(cx, s, Reg.Rdx)
+        cx.load(Reg.Rcx, s)
+        provenance.service(cx, "copy_begin")
+        cx.asm.ins("subq", "$16, %rsp")
+        cx.asm.ins("movq", "%rax, (%rsp)")
     cx.load(Reg.Rdi, d)
     cx.load(Reg.Rsi, s)
+    load_length(cx, n)
+    cx.asm.ins("call", routine.value())
+    if cx.provenance:
+        if op.name == "memset":
+            provenance.read_tag(cx, d, Reg.Rdi)
+            cx.load(Reg.Rsi, d)
+            load_length(cx, n)
+            provenance.service(cx, "clear")
+        else:
+            cx.asm.ins("movq", "(%rsp), %rdi")
+            cx.asm.ins("addq", "$16, %rsp")
+            provenance.service(cx, "copy_end")
+            cx.stack.foreign_stack = max(cx.stack.foreign_stack, UInt64(24))
+
+
+def load_length(mut cx: Cx, n: String) raises Unlowered:
+    """The machine helper and its observer receive the same unsigned length."""
+    var w = cx.width(n)
     if w == PAIR:
         cx.load_pair(Reg.Rdx, Reg.Rax, n)
         cx.asm.ins("movq", "$-1, %rcx")
@@ -93,4 +121,3 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     else:
         cx.load(Reg.Rdx, n)
         extend(cx.asm, Ext.Zero, w, Reg.Rdx)
-    cx.asm.ins("call", routine.value())
