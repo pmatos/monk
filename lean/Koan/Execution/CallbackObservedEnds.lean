@@ -30,17 +30,32 @@ theorem callableNames_replaceBody (M : Module d) (name : Name) (body : Region d)
   congr 1
 
 omit [DecidableEq d.Ty] in
+/-- Replacing a body gives the same run items: a run reads the layouts,
+globals and callable symbols of the table, never a function's body. So one
+`items` serves a module and its replacement. -/
+theorem runItems_replaceBody (M : Module d) (name : Name) (body : Region d) :
+    (M.replaceBody name body).runItems = M.runItems := by
+  have aggregates : (M.replaceBody name body).table.aggregates = M.table.aggregates := by
+    simp only [SymbolTable.aggregates, Module.table, Module.replaceBody, List.filterMap_map]
+    congr 1
+    funext item
+    cases item <;> rfl
+  unfold Module.runItems RunItems.ofTable
+  rw [globals_replaceBody, aggregates, callableNames_replaceBody]
+  rfl
+
+omit [DecidableEq d.Ty] in
 /-- An escaped function handle continues to designate the corresponding
 function when a body changes, regardless of preceding globals, functions or
 external declarations. -/
 theorem funcId_replaceBody (M : Module d) (name : Name) (body : Region d) (target : Name) :
     (M.replaceBody name body).runItems.func? target = M.runItems.func? target := by
-  change callableId? _ (M.replaceBody name body).table.callableNames _ =
-    callableId? _ M.table.callableNames _
-  rw [globals_replaceBody, callableNames_replaceBody]
+  rw [runItems_replaceBody]
 
 /-- Replacing one function's body preserves external declarations,
-callback signatures, exported symbols and escaped function handles. -/
+callback signatures and escaped function handles. `Permissions.exported`
+sees the whole function, so its export is kept only by the hypothesis
+`link`: the permissions must not read the replaced body. -/
 theorem Tables.replaceBody (access : Permissions d) (M : Module d) (name : Name) (body : Region d)
     (link : ∀ f, access.exported (f.replaceBody name body) = access.exported f) :
     Tables access (Func.replaceBody name body) M (M.replaceBody name body) where

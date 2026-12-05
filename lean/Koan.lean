@@ -410,3 +410,4 @@ import Koan.Execution.CallbackObservation
 import Koan.Core.CallbackRules
 import Koan.Gpu.CallbackRules
 import Koan.Execution.CallbackObservedEnds
+import Koan.Execution.CallbackSelf
