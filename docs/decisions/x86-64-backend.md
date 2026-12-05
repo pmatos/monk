@@ -135,6 +135,28 @@ files, and which glibc does not support without its start-up code. Also
 rejected: always linking with the C library, which would make every program
 need the loader and glibc's development files for no gain.
 
+### Scripted native test builds
+
+The differential harness can build its executable with
+`scripts/build-monk.sh --example koan_world_build BUILDER`, then run
+`BUILDER SOURCE OUTPUT [OBSERVER.o]`. The builder uses the normal loader,
+validator, register and stack placement, assembler, entry generator and
+linker. It emits the usual build report. The optional observer links with
+the entry and module into `OUTPUT`. The sibling `OUTPUT.o` contains the
+module alone so the harness can inspect its functions and data. A linked
+observer may define `void __monk_world_end(void)`. The entry wrapper calls
+it once after saving all results and before printing them, including on a
+void return. This lets the observer snapshot escaped memory at return.
+
+Calls to a declaration in this build target `__monk_world_call_` followed
+by the lowercase hex bytes of the UTF-8 Koan name. For example, a test
+declaring `@malloc` calls `__monk_world_call_6d616c6c6f63`. Its observer can
+allocate host memory with libc's own `malloc`. Calls to defined functions
+use their normal symbols. A variadic declaration adds `_v` and the UTF-8
+hex of its actual extra type spellings, joined by commas. With no extras
+the suffix is just `_v`. Each C stub can use the prototype of the call
+site. The observer object can use the host C library.
+
 ## Values and widths
 
 A value of `iN`, with `N` at most 64, lives in one 64-bit register or slot. Its
