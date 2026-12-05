@@ -216,18 +216,18 @@ says how to read it.
 | `br` | passes values |  | 24 | 81 | 84 | 7 | 10 | 79 | 9 | 7 | 5 | 5 | 7 | 5 | 5 |
 | `cond_br` | a successor passes nothing | 441 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
-| `ret` | returns no value | 31 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2572 | 1583 | 853 | 845 | 1014 | 1609 | 844 | 1083 | 830 | 782 | 709 | 612 | 533 |
+| `ret` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `ret` | returns one value |  | 2572 | 1583 | 853 | 844 | 1012 | 1609 | 844 | 1083 | 830 | 782 | 709 | 612 | 533 |
 | `ret` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 51 | 6 | 7 | 7 | 9 | 6 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `call` | gives no result | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 74 | 92 | 28 | 24 | 26 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
+| `call` | gives no result | 15 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `call` | gives one result |  | 74 | 92 | 28 | 23 | 24 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
 | `call` | gives several results |  | 41 | 92 | 17 | 11 | 11 | 92 | 25 | 27 | 2 | 3 | 2 | 3 | 2 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
-| `func` | returns no value | 28 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2571 | 1583 | 854 | 845 | 1014 | 1609 | 844 | 1083 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns no value | 27 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `func` | returns one value |  | 2571 | 1583 | 854 | 844 | 1012 | 1609 | 844 | 1083 | 828 | 780 | 707 | 610 | 531 |
 | `func` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 49 | 6 | 7 | 7 | 9 | 6 |
 
 ## Ops of the gpu dialect in a dimension

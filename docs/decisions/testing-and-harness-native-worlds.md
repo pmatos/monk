@@ -1,0 +1,60 @@
+# Scripted native worlds
+
+A corpus test's `world` gives `koan-ref` and the test executable the same
+sequence of responses. The harness builds such a module with the scripted
+test builder (`examples/koan_world_build.mojo`, see
+[x86-64-backend.md](x86-64-backend.md#scripted-native-test-builds)) and
+`--provenance`. It generates two C files for the module and its script:
+
+- `world_stubs.py` writes one typed stub for each declaration called
+  directly, and one for each list of extra types passed to a variadic
+  declaration. The stub receives the arguments that the compiled code
+  actually passes with the C ABI and hands them to the observer.
+- `world_plan.py` compiles the script into a replay function: each
+  response's values, memory actions and callback requests, in order.
+
+These link with the observer (`world_observer.c` and its siblings) into the
+executable. The observer records each call's arguments, the memory that the
+call exposes and each callback's return in an observation file. At the
+return it records the escaped allocations and their final units.
+`world_observations.py` reads that file into the trace format of
+`koan-ref run --world`, and `world_final.py` reads the final allocations.
+The harness then judges the native trace and end against `koan-ref`'s with
+the existing refinement judge (`trace_events.py`, `ends.py`), as
+[world observations](testing-and-harness-corpus.md#world-observations)
+says. A missing, extra or malformed observation fails the test.
+
+## Pointer identity
+
+On 2026-12-03 the human approved tracking pointer provenance in the
+instrumented native test build, including ordinary stores, copies and
+initializers (#46). The human rejected inferring provenance from a matching
+address. Storing a pointer and storing its exposed address as an integer can
+deposit the same bytes and grant the world different access.
+
+Each pointer witness names its memory, its allocation or explicit absence of
+provenance, and its mathematical offset. A pointer addition can wrap its
+native word while its offset grows. Function arguments, results and block
+parameters carry the witness alongside the program's physical value. A
+pointer load recovers it from a complete, ordered series of matching
+fragments. A numeric write erases the fragments for its byte range. A copy
+takes its source fragments before the machine move, including when the
+source and destination overlap. Global address initializers use the linked
+addresses of the named items. At each boundary the observer checks the
+witness against the actual addresses and bytes.
+
+At a call or callback return, the observer grants the live allocations
+named by pointer arguments or results. It then visits the contents of
+escaped allocations in handle and byte order. A surviving fragment can
+expose its allocation. At program return, the harness checks raw memory and
+linked static identities independently and compares reachable allocations
+under a single renaming.
+
+## What a scripted native build does not judge yet
+
+- A module that takes the address of an external declaration is not built:
+  the address bypasses the observer's stub (#178).
+- A module with a volatile access is not built. The native comparison of
+  volatile accesses belongs to #50, which adds its witness to this build.
+
+Such a test can still run on `koan-ref` alone with `expect`.

@@ -6,6 +6,8 @@ from pathlib import Path
 import corpus
 import differential
 import tools
+import world_native
+import world_stubs
 from execution import ProcessRuns
 from refine import FAILED, PASSED, Judgement, expected
 from report import Report
@@ -17,12 +19,20 @@ def show(result) -> str:
 
 
 class Harness:
-    def __init__(self, monk: str, koan_ref: str, work: Path, report: Report):
+    def __init__(
+        self,
+        monk: str,
+        koan_ref: str,
+        work: Path,
+        report: Report,
+        world_builder: str | None = None,
+    ):
         self.monk = monk
         self.koan_ref = koan_ref
         self.work = work
         self.report = report
         self.builds = 0
+        self.world_builder = world_builder
 
     def verdicts(self, path: Path):
         """What `monk verify --json` and `koan-ref validate` say of `path`."""
@@ -77,20 +87,33 @@ class Harness:
         text = module.path.read_text(encoding="utf-8")
         types = corpus.result_types(text)
         params = corpus.param_types(text)
-        exe = "is not built: the module has no differential test"
-        if any(t.expect is None for t in module.tests):
-            exe = self.build(module)
+        images = self.images(module, text)
         for t in module.tests:
-            self.test(module.path, t, types, exe, params.get(t.func))
+            self.test(
+                module.path,
+                t,
+                types,
+                images.get(t.world, "is not built"),
+                params.get(t.func),
+            )
 
-    def build(self, module: corpus.Module) -> tools.Executable | str:
-        """The executable that `monk build` makes of a module, or why it
-        made none."""
-        self.builds += 1
-        out = self.work / f"build-{self.builds}"
-        out.mkdir()
-        exe = out / "exe"
-        return tools.build(self.monk, module.path, exe)
+    def images(self, module: corpus.Module, text: str):
+        """One native image per distinct script. An empty script still provides
+        the link-time stubs when another function in the module calls out."""
+        scripts = dict.fromkeys(t.world for t in module.tests if t.expect is None)
+        externs = bool(scripts and "extern" in text and world_stubs.calls(text))
+        images = {}
+        for script in scripts:
+            self.builds += 1
+            out = self.work / f"build-{self.builds}"
+            out.mkdir()
+            if script or (externs and self.world_builder):
+                images[script] = world_native.build(
+                    self.world_builder, module.path, script, out
+                )
+            else:
+                images[script] = tools.build(self.monk, module.path, out / "exe")
+        return images
 
     def interpreter_only(self, path: Path, t: corpus.Test) -> str:
         """Runs a test with `expect` on koan-ref alone, adds it to the report

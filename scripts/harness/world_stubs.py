@@ -1,0 +1,200 @@
+"""Generate typed C entry points for the harness's external calls.
+
+Each entry point reads the arguments that the executable actually passes.
+The script controls the result and the world actions. A variadic declaration
+has an entry point per concrete list of extra types used by the module.
+The real caller still uses its variadic calling convention.
+"""
+
+import re
+from dataclasses import dataclass
+
+import koantext
+
+ESCAPE = re.compile(r'\\(?:"|\\|n|t|u\{([0-9a-f]+)\})')
+FLOATS = {"f32": "float", "f64": "double"}
+WIDTHS = {"i1": 1, "i8": 8, "i16": 16, "i32": 32, "i64": 64, "i128": 128}
+POINTER = re.compile(r"ptr(?:\([0-9]+\))?")
+
+
+def name_bytes(symbol: str) -> bytes:
+    name = symbol[1:]
+    if name.startswith('"'):
+
+        def unescape(m):
+            if m[1] is not None:
+                return chr(int(m[1], 16))
+            return {'\\"': '"', "\\\\": "\\", "\\n": "\n", "\\t": "\t"}[m[0]]
+
+        name = ESCAPE.sub(unescape, name[1:-1])
+    return name.encode("utf-8")
+
+
+@dataclass(frozen=True)
+class Stub:
+    name: bytes
+    operands: tuple[str, ...]
+    results: tuple[str, ...]
+    result_attrs: tuple[tuple[str, ...], ...]
+    extras: tuple[str, ...] | None
+
+    nocallback: bool
+
+    @property
+    def label(self):
+        base = "__monk_world_call_" + self.name.hex()
+        if self.extras is not None:
+            base += "_v" + ",".join(self.extras).encode("ascii").hex()
+        return base
+
+
+def calls(text: str) -> dict[str, Stub]:
+    reader = koantext.Reader(text)
+    found = {}
+    functions = reader.module()
+    declarations = {
+        name: decl for name, decl in reader.declarations.items() if name == decl.symbol
+    }
+
+    def add(decl, operands):
+        extras = operands[len(decl.params) :] if decl.variadic else None
+        stub = Stub(
+            name_bytes(decl.symbol),
+            operands,
+            decl.results,
+            decl.result_attrs,
+            extras,
+            decl.nocallback,
+        )
+        found[stub.label] = stub
+
+    for f in functions:
+        if f.scope:
+            continue
+        for op in f.ops:
+            if op.name == "call" and op.attrs:
+                decl = declarations.get(op.attrs[0])
+                if decl is not None:
+                    add(decl, op.operands)
+    return found
+
+
+def c_type(ty: str) -> str:
+    if ty in FLOATS:
+        return FLOATS[ty]
+    if POINTER.fullmatch(ty):
+        return "uintptr_t"
+    if ty in WIDTHS:
+        return "monk_bits" if ty == "i128" else "uint64_t"
+    raise ValueError(f"the native world cannot represent {ty}")
+
+
+def as_bits(ty: str, arg: str) -> str:
+    if ty in FLOATS:
+        return f"monk_{ty}_bits({arg})"
+    width = WIDTHS.get(ty, 64)
+    if width == 1:
+        return f"({arg} & 1)"
+    if width < 64:
+        return f"(uint{width}_t){arg}"
+    return arg
+
+
+def from_bits(ty: str, attrs: tuple[str, ...], val: str) -> str:
+    if ty in FLOATS:
+        return f"monk_bits_{ty}({val})"
+    width = WIDTHS.get(ty, 64)
+    if "sext" in attrs and width < 64:
+        if width == 1:
+            return f"-(uint64_t)({val} & 1)"
+        return f"(uint64_t)(int{width}_t){val}"
+    return as_bits(ty, val)
+
+
+def result_declaration(label, types):
+    returns = [c_type(t) for t in types]
+    if len(returns) > 1:
+        result_type = "struct result_" + label
+        fields = [
+            ("_Alignas(8) " if t != "monk_bits" else "") + f"{t} v{i};"
+            for i, t in enumerate(returns)
+        ]
+        lines = [result_type + " {", *("    " + field for field in fields), "};"]
+    else:
+        result_type = returns[0] if returns else "void"
+        lines = []
+    return result_type, lines
+
+
+def emit_stub(s: Stub) -> str:
+    result_type, lines = result_declaration(s.label, s.results)
+    params = ", ".join(f"{c_type(t)} a{i}" for i, t in enumerate(s.operands))
+    lines += [f"{result_type} {s.label}({params or 'void'}) {{"]
+    bytes_ = ", ".join(map(str, s.name)) or "0"
+    lines += [f"    static const unsigned char name[] = {{{bytes_}}};"]
+    if s.operands:
+        lines.append("    struct monk_value args[] = {")
+        for i, t in enumerate(s.operands):
+            tag = f"__monk_prov_in({i}, a{i})" if POINTER.fullmatch(t) else "0"
+            lines.append(f'        {{"{t}", {as_bits(t, f"a{i}")}, {tag}}},')
+        lines.append("    };")
+    if s.results:
+        lines.append("    struct monk_value result[] = {")
+        lines.extend(f'        {{"{t}", 0, 0}},' for t in s.results)
+        lines.append("    };")
+    args = "args" if s.operands else "NULL"
+    res = "result" if s.results else "NULL"
+    lines.append(
+        f"    monk_world_call(name, {len(s.name)}, {args}, {len(s.operands)}, "
+        f"{res}, {len(s.results)}, {int(s.nocallback)});"
+    )
+    for i, t in enumerate(s.results):
+        if POINTER.fullmatch(t):
+            lines.append(f"    __monk_prov_out({i}, result[{i}].provenance);")
+    values = [
+        from_bits(t, s.result_attrs[i], f"result[{i}].bits")
+        for i, t in enumerate(s.results)
+    ]
+    if len(values) > 1:
+        lines.append(f"    return ({result_type}){{" + ", ".join(values) + "};")
+    elif values:
+        lines.append(f"    return {values[0]};")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def unsupported(text: str) -> str | None:
+    """Why the scripted native build cannot judge this module, if it cannot.
+    Only direct calls reach the observer's stubs: the address of a
+    declaration would bypass them (#178)."""
+    reader = koantext.Reader(text)
+    functions = reader.module()
+    for f in functions:
+        if f.scope:
+            continue
+        for op in f.ops:
+            if (
+                op.name == "funcaddr"
+                and op.attrs
+                and op.attrs[0] in reader.declarations
+            ):
+                return (
+                    f"{f.symbol} takes the address of external declaration "
+                    f"{op.attrs[0]}, which a scripted native build cannot "
+                    "observe yet (#178)"
+                )
+            if op.name in ("load", "store") and "volatile" in op.attrs:
+                return (
+                    f"{f.symbol} makes a volatile access, which the native "
+                    "comparison does not judge yet (#50)"
+                )
+    return None
+
+
+def source(text: str) -> str:
+    stubs = calls(text)
+    return (
+        '#include "world_observer.h"\n\n'
+        + "\n\n".join(emit_stub(stubs[label]) for label in sorted(stubs))
+        + "\n"
+    )
