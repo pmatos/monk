@@ -193,7 +193,7 @@ theorem Item.WellFormed.decodeItem_eq : ∀ {i : Item d}, i.WellFormed → ∀ {
   | .aggregate _, ha, _, h => Aggregate.WellFormed.decodeItem_eq ha h
   | .global _, hg, _, h => Global.decodeItem_eq hg h
   | .extern _, he, _, h => Extern.decodeItem_eq he h
-  | .module name ds is, hm,
+  | .module name ds is target, hm,
       ⟨kind, kindPos, sname, params, paramAttrs, variadic, results, resultAttrs, attrs, body, modifier⟩, h => by
     simp only [SItem.erase, Item.tree, SItem.mk.injEq] at h
     obtain ⟨rfl, -, rfl, hp, hpa, hv, hr, hra, ha, hb, -⟩ := h
@@ -205,9 +205,10 @@ theorem Item.WellFormed.decodeItem_eq : ∀ {i : Item d}, i.WellFormed → ∀ {
     obtain rfl : attrs = [] := List.map_eq_nil_iff.mp ha
     rw [Text.decodeItem.eq_def]
     simp only [String.reduceEq, ↓reduceIte, plainHeader, List.flatten_nil, moduleHeader]
-    by_cases he : ds.isEmpty = true ∧ (Item.treeList is).isEmpty = true
+    by_cases he : ds.isEmpty = true ∧ (Item.treeList is).isEmpty = true ∧ target.isNone = true
     · simp only [moduleBody, he, and_self, ite_true] at hb
-      obtain ⟨hd, hi⟩ := he
+      obtain ⟨hd, hi, htarget⟩ := he
+      obtain rfl : target = none := Option.isNone_iff_eq_none.mp htarget
       rw [List.isEmpty_iff] at hd hi
       subst hd
       obtain rfl : is = [] := by
@@ -227,9 +228,9 @@ theorem Item.WellFormed.decodeItem_eq : ∀ {i : Item d}, i.WellFormed → ∀ {
     · simp only [moduleBody, he, ite_false] at hb
       cases body with
       | blocks => simp [SBody.erase] at hb
-      | items ds' sis =>
+      | items ds' sis _ =>
         simp only [SBody.erase, SBody.items.injEq] at hb
-        obtain ⟨rfl, hb⟩ := hb
+        obtain ⟨rfl, hb, rfl⟩ := hb
         simp only [Item.WellFormed.decodeItems_eq hm.2 hb, ok_bind]
         rfl
 

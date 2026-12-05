@@ -237,11 +237,25 @@ The sum of the core and `gpu` keeps every one of them, at every work-item,
 for the functions of every table of a valid module, a device module's
 kernels included (`lean/Koan/Gpu/Runs.lean`, pmatos/funk#212; semantics-m1-dialects.md).
 
-Each new op with no tie, one that touches memory or reads the run's items,
-keeps every one of them holding, with its own rule with memory and its own
-proofs: each op that touches memory does, and so do `fieldAddr`,
-`globalAddr` and `funcAddr`, which touch no memory but read items. `Core.Op.memCases` joins them to the tied ops
-(semantics-effects.md#soundness lists each op's laws files).
+Each ordinary op that touches memory or reads the run's items establishes those
+guarantees with its own memory rule and proofs. `Core.Op.memCases` joins it
+to the tied ops (semantics-effects.md#soundness lists the laws files).
+
+On 2026-12-03 the human ruled on #52 that memory refinement at a reachable
+assembly instruction requires matching accesses. A fixed world receives
+corresponding typed operands, readable contents and live write and escape
+capabilities under one allocation renaming. Unobservable sites use
+corresponding answers for the same key across the complete run
+(`Core.traceAsm_matched`, `Core.traceAsm_under`). Taking the union over
+possible worlds preserves this comparison under the run's own naming
+(`Core.asmNoWorld_matched`); under a partial renaming #157 tracks it. The
+ruling keeps unconditional argument refinement for each entry that cannot
+reach assembly, in the world-free memory interpreter, where a foreign call
+stops at its stand-in fault. The human rejected unconditional argument
+refinement at an assembly site. With a poison operand the block cannot reach
+a private byte containing 7. A pointer to that byte gives the otherwise
+identical write-only block the option of storing 9
+(`lean/KoanTest/AsmGuarantees.lean`, ADR-2026-11-09-1552).
 
 PR pmatos/funk#382 narrowed these statements, which now cover memory-free code; beside
 each is what covers the whole core:

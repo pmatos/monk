@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17737150690006816865")
+:::moduleDocs (fingerprint := "14170657512780262238")
 :::
 
 :::readable Koan.FuncTables Koan.Func.defSites Koan.Func.tables (fingerprint := "14127892972382246931")
@@ -171,7 +171,7 @@ check gives no problem exactly when the regions of $`o` are valid:
 $$`\begin{aligned} & \mathrm{regionproblems}(o) = \epsilon \\ \iff\ & C, f \vdash \mathrm{regions}(o)~\text{valid} \end{aligned}`
 :::
 
-:::readable Koan.generalProblems Koan.succCountProblems (fingerprint := "14659722323494273569")
+:::readable Koan.generalProblems Koan.succCountProblems (fingerprint := "6743987210185682034")
 *Definition: the checks of an op that hold in every region.* Two parts of
 the check of an op hold for every op, whatever the kind of its region. The
 first gives the problems of its operand and result types, and then those
@@ -205,7 +205,7 @@ is valid:
 $$`\begin{aligned} & \mathrm{opproblems}(o) = \epsilon \\ \iff\ & C, f, b, i \vdash o~\text{valid} \end{aligned}`
 :::
 
-:::readable Koan.innerOpProblems Koan.Operation.innerProblems Koan.Func.scope_contains Koan.innerOpProblems_eq_nil Koan.Operation.innerProblems_eq_nil (pin := Koan.Func.InnerOpValid) (fingerprint := "18160127045907201128")
+:::readable Koan.innerOpProblems Koan.Operation.innerProblems Koan.Func.scope_contains Koan.innerOpProblems_eq_nil Koan.Operation.innerProblems_eq_nil (pin := Koan.Func.InnerOpValid) (fingerprint := "4559722926572548389")
 *Definitions and theorems: the check of the ops inside a region.* The check
 of an op inside a region tests the premises of the rule of a
 {ref "The-koan-specification--Validation--The-general-rules"}[valid op inside a region]

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Scope and symbols: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5091900141960560110")
+:::moduleDocs (fingerprint := "3670438314592847550")
 :::
 
 :::readable Koan.Func.blocks Koan.Region.allBlocks Koan.Block.allBlocks Koan.Operation.regionBlocks Koan.Func.allBlocks (fingerprint := "5461986536107662486")
@@ -108,7 +108,7 @@ A valid module has one function for each symbol. A call is valid only when
 the symbol table gives its symbol the type the call states.
 :::
 
-:::readable Koan.SymbolTable Koan.SymbolTable.funcs Koan.SymbolTable.dialectItems Koan.SymbolTable.aggregates Koan.SymbolTable.globals Koan.SymbolTable.externs Koan.SymbolTable.symbols (fingerprint := "11803032408386427411")
+:::readable Koan.SymbolTable Koan.SymbolTable.funcs Koan.SymbolTable.dialectItems Koan.SymbolTable.aggregates Koan.SymbolTable.globals Koan.SymbolTable.externs Koan.SymbolTable.symbols (fingerprint := "8849508494308709068")
 *Definition: a symbol table of a module.* A module nested in another is a
 symbol table of its own, with its own dialect set (ADR-2026-11-10-1510). A
 _symbol table_ $`T` is a dialect set $`\mathrm{dialects}(T)` and a list of
@@ -131,9 +131,10 @@ $`s`. The symbol of a nested module, of an item of a dialect's kind, of
 an aggregate's layout, of a global or of an external declaration names no
 function, so no op refers to it as a callee: a call to an external
 declaration waits on the rule of an external call (#51).
+The table also carries the optional target declared by its module.
 :::
 
-:::readable Koan.Item.tables Koan.Item.tablesIn Koan.Module.table Koan.Module.tables (fingerprint := "17269527158047007032")
+:::readable Koan.Item.tables Koan.Item.tablesIn Koan.Module.table Koan.Module.tables (fingerprint := "12106917519751270211")
 *Definition: the symbol tables of a module.* The tables that an item
 holds, at any depth, are none for a function, an item of a dialect's
 kind, an aggregate's layout, a global or an external declaration, and for
@@ -168,12 +169,13 @@ $`\mathrm{symtab}_{\mathrm{table}(M)} = \mathrm{symtab}_M`.
 *Definition.* Each function reference carries its symbol and whether the op admits an external declaration. Both a direct call and an address of a callable symbol admit one. A function definition satisfies either role. A declaration lookup tests the fixed parameter types, result types and variadic flag of each declaration with that name. A definition of the name takes precedence.
 :::
 
-:::readable Koan.LayoutRef Koan.Aggregate.ref Koan.SymbolTable.layouts Koan.SymbolTable.globalMems Koan.OpContext (fingerprint := "17832749101409077754")
+:::readable Koan.LayoutRef Koan.Aggregate.ref Koan.SymbolTable.layouts Koan.SymbolTable.globalMems Koan.OpContext (fingerprint := "2023594177010005442")
 *Definition: the context of an op.* A dialect's rule for an op may look at
 the following parts of its context: the module's symbol
 table, the result types of the function that holds the op, the
-aggregates' layouts of the op's table, the memories of its globals, and the
-external declarations of that table. An
+aggregates' layouts of the op's table, the memories of its globals, the
+external declarations of that table, and the optional target declared by
+the module containing that table. An
 _op context_ $`C` holds them: $`\mathrm{symtab}_C(s)` gives the function
 type of the symbol $`s`, or is undefined, $`\mathrm{results}_C` is the
 list of result types, $`\mathrm{layouts}_C(s)` gives the layout with the

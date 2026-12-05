@@ -251,7 +251,7 @@ theorem Item.spells (n : Nat) :
   | .aggregate a, hw => DialectItem.spells n a.item hw
   | .global g, hw => DialectItem.spells n (g.item (d := d)) hw
   | .extern e, hw => Extern.spells n e hw
-  | .module name ds is, hw => by
+  | .module name ds is target, hw => by
     have hds := spellsDialects (n + 2) ds fun t ht => hw t (by simp [Item.tokens, ht])
     have his := Item.spellsList (n + 2) is fun t ht => hw t (by simp [Item.tokens, ht])
     intro cs us hl
@@ -259,7 +259,7 @@ theorem Item.spells (n : Nat) :
       toList_indent, List.append_assoc, List.cons_append, List.nil_append]
     exact Lexes.spaces (Lexes.lit "module" ['m', 'o', 'd', 'u', 'l', 'e'] (boundary_space _) <|
       Lexes.space <| Lexes.sym _ (boundary_cons (by decide)) <| Lexes.lparen <| Lexes.rparen <|
-      Lexes.space <| Lexes.lbrace <| Lexes.lf <| hds _ _ <| his _ _ <|
+      Lexes.space <| Lexes.lbrace <| Lexes.lf <| hds _ _ <| spellsTarget (n + 2) target _ _ <| his _ _ <|
       Lexes.spaces (Lexes.rbrace <| Lexes.lf hl) n) n
 
 /-- Items at indentation `n`, each followed by an empty line, read back as
@@ -312,7 +312,8 @@ theorem Module.spells (m : Module d) (hw : ∀ t ∈ m.tokens, t.Writable) :
   simp only [Module.print, Module.tokens, String.toList_append, List.forall_mem_append,
     ← Item.tokensList_eq_flatMap] at hw ⊢
   exact SpellsAny.append_any (SpellsAny.append_any (SpellsAny.append_any
-    (spellsDialects 0 m.dialects hw.1.1.1) (spellsLayout m.layout hw.1.1.2))
+    (SpellsAny.append_any (spellsDialects 0 m.dialects hw.1.1.1.1) (spellsTarget 0 m.target))
+    (spellsLayout m.layout hw.1.1.2))
     (Item.spellsList 0 m.items hw.1.2)) (LocTable.spells m.locs hw.2)
 
 /-- Lexing printed text: for every module whose tokens can be written, the

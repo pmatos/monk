@@ -78,7 +78,7 @@ def gFn : Func CoreDialect where
       op [] (.ret [i 32]) ["r"] 0]⟩]⟩
 
 /-- The module of `@count` and `@g`. -/
-def ubModule : Module CoreDialect := ⟨[], [], [.func countFn, .func gFn], [(0, .unknown)]⟩
+def ubModule : Module CoreDialect := ⟨[], [], [.func countFn, .func gFn], [(0, .unknown)], none⟩
 
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
   (ρ : DialectEffects.Mem CoreDialect → N) (L : RunItems)

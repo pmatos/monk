@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The validation check: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16713930780610762433")
+:::moduleDocs (fingerprint := "2138164145188422436")
 :::
 
 :::readable Koan.DecidableDialectValidation (fingerprint := "11342399209187676676")
@@ -76,19 +76,20 @@ So a message holds no line break and no hidden character, whatever names
 the module uses.
 :::
 
-:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "1139230186785650581")
+:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "16196610740825095956")
 *Definition: what the check of a function looks up, and when it agrees with
-a context.* The check of a function asks five questions of its module:
+a context.* The check of a function asks six questions of its module:
 the function type of a symbol, $`\mathrm{symtab}(s)`, whether the location
 table has the reference $`r`, $`\mathrm{hasloc}(r)`, the layout of a
 symbol, $`\mathrm{layouts}(s)`, and the memory of the global of a symbol,
-$`\mathrm{globals}(s)`. The fifth question asks whether a declaration of the symbol satisfies a predicate on its signature. A _lookup_ answers
+$`\mathrm{globals}(s)`. The fifth question asks whether a declaration of the symbol satisfies a predicate on its signature, and the sixth gives the target
+that its module declares. A _lookup_ answers
 them; a module builds its lookup once, as hash tables, so that every
 name lookup takes about constant time. A declaration query checks the candidates for that name.
 
 A lookup _agrees_ with a
 {ref "The-koan-specification--Validation--The-general-rules"}[module context]
-$`C` when it gives the same symbol table, the same layouts, the same globals and the same declaration answers, and has exactly the references of $`C`:
+$`C` when it gives the same symbol table, the same layouts, the same globals, the same declaration answers and the same target, and has exactly the references of $`C`:
 
 $$`\mathrm{declarations} = \mathrm{declarations}_C \qquad \mathrm{symtab} = \mathrm{symtab}_C \qquad \mathrm{layouts} = \mathrm{layouts}_C \qquad \mathrm{globals} = \mathrm{globals}_C`
 

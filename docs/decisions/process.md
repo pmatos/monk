@@ -157,18 +157,22 @@ that a pull request is up to date with `main`
 Agents open each pull request as a draft, and mark it ready (`gh pr ready`) once
 it is reviewed. Mergify queues every ready pull request to `main` that `pmatos`
 opened by itself, through Merge Protections' `auto_merge_conditions`. Agents
-open pull requests as `pmatos`. Any other pull request, such as Dependabot's or
-a fork's, is queued only by hand, after review. The human ruled this on
-2026-12-04 too. A pull request that waits on another stays a draft. A pull
-request enters the queue when its own `pre-commit` and `PR title` checks pass.
+open pull requests as `pmatos`. Any other, such as Dependabot's or a fork's, is
+queued by hand with `mergify queue add` once its reviewed commit is its head. A
+push takes it out of the queue for good. The human ruled this on 2026-12-04
+too. A pull request that waits on another stays a draft. A pull request enters
+the queue when its `pre-commit` and `PR title` checks pass.
 
 The queue tests up to five queued pull requests together on top of the latest
 `main`, in a draft pull request. When `pre-commit` passes there, it squash merges
 each of them. A failed batch is split to find the pull request that broke it. So
-two pull requests still cannot break `main` together. If a push takes a queued
-pull request out of the queue and it does not come back by itself, a
-`@mergifyio queue` comment puts it back. A pull request that conflicts with
-`main` merges `main` into its branch first.
+two pull requests still cannot break `main` together.
+
+A ready pull request re-enters the queue after every push. So before pushing
+work that needs review, an agent runs `gh pr ready --undo`, and marks it ready
+again after the review. A pull request that conflicts with `main` merges `main`
+into its branch. The fix may stay ready only if it keeps existing sides and
+writes no new code. The human ruled this on 2026-12-04.
 
 Rejected: the up-to-date rule with one merge at a time. Each merge left every
 other pull request behind, so with a 40-minute CI run about one merged per run.
