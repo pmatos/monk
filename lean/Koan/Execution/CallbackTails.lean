@@ -67,7 +67,7 @@ theorem enter_ok {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)} {s :
 
 variable [HRefinement A A] [TyRefinement d.Ty]
 
-/-- A source tail call that the target's selects: the same symbol on
+/-- A source tail call that matches the one the target selects: the same symbol on
 arguments that the target's refine, after acts and from a state that the
 target's refine. -/
 def TailSelected {o : Operation d} {ts : List d.Ty} (M : Module d) (f : Func d) (args : HVector toType (sig o.op))

@@ -15,7 +15,7 @@ A larger budget can replay a completed path. The path produces the same acts and
 :::
 
 :::readable Koan.CallInteraction.Up.bind Koan.CallInteraction.Up.bindResult Koan.CallInteraction.Up.frame Koan.CallInteraction.Up.tail (fingerprint := "305855549733921951")
-Sequencing preserves replay when a prior result supplies the same values. Opening and leaving a program frame preserves the final visible state and the increase in residual fuel, and so does running a tail call’s callee in its caller’s frame.
+Sequencing preserves replay when a prior result supplies the same values. Opening and leaving a program frame preserves the final visible state and the increase in residual fuel, and so does running a tail call’s callee in its caller’s place.
 :::
 
 :::readable Koan.CallInteraction.exchange_up Koan.CallInteraction.runOps_up (fingerprint := "17202383648716317950")

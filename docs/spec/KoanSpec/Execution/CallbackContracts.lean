@@ -19,5 +19,5 @@ Each declaration and signature has a phase guard. Each replaced function has a l
 :::
 
 :::readable Koan.CallbackWorld.Conditions Koan.CallbackWorld.Conditions.site Koan.CallbackWorld.Conditions.tailSite Koan.CallbackWorld.Tables.tailCallable (fingerprint := "10743891575075972448")
-A caller selects matching inputs, and a declaration selects a compatible callback return before resuming. Callback entry conditions apply to functions that a request actually reaches. These conditions give the local call-site proof for both fixed and selected calls. A tail call’s guard gives the entry condition of the function it selects, at the states with the caller’s frame left. Corresponding tables can tail-call the same symbols, since renaming keeps parameter and result types.
+A caller selects matching inputs, and a declaration selects a compatible callback return before resuming. Callback entry conditions apply to functions that a request actually reaches. These conditions give the local call-site proof for both fixed and selected calls. A tail call’s guard gives the entry condition of the function it selects, at the states with the caller’s frame left. The target can tail-call each symbol that the source can, since renaming keeps parameter and result types.
 :::

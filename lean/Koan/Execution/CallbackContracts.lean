@@ -186,7 +186,7 @@ theorem Conditions.tailSite (guards : Conditions lay names ρ items surface acce
 
 omit [TyDenote d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
   [TyRefinement d.Ty] [TyPointers d.Ty] in
-/-- Corresponding tables can tail-call the same symbols. -/
+/-- The target can tail-call each symbol that the source can. -/
 theorem Tables.tailCallable (tables : Tables access rename src tgt) (ts rs : List d.Ty) (x : Name)
     (h : src.tailCallable ts rs x = true) : tgt.tailCallable ts rs x = true := by
   simp only [Module.tailCallable, tables.lookup] at h ⊢
