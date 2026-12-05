@@ -23,12 +23,14 @@ def callee(op: Op) -> Optional[String]:
 @fieldwise_init
 struct Callee(Copyable, Movable):
     """The information a native call needs from the callee's signature.
-    A definition has a local call-graph index. A declaration has none."""
+    A definition has a local call-graph index. A declaration has none, and
+    `nocallback` holds its promise never to call back into the module."""
 
     var index: Optional[Int]
     var extensions: List[Optional[MarkedInt]]
     var variadic: Bool
     var signature: FuncType
+    var nocallback: Bool
 
     def accepts(self, op: Op) -> Bool:
         """Whether the `call_indirect` site `op` may pick this callee: its
@@ -67,6 +69,7 @@ def targets(m: Module, funcs: List[Func]) -> Dict[String, Callee]:
                 param_extensions(f.params, f.param_attrs),
                 False,
                 f.func_type(),
+                False,
             )
     for item in m.items:
         match item:
@@ -80,6 +83,7 @@ def targets(m: Module, funcs: List[Func]) -> Dict[String, Callee]:
                         param_extensions(e.params, e.param_attrs),
                         e.variadic,
                         FuncType(params^, e.results.copy()),
+                        e.nocallback,
                     )
             case _:
                 pass

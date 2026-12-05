@@ -55,13 +55,17 @@ struct Program(Copyable, Equatable, Movable):
 
 
 def compile(
-    m: Module, scripted: Bool = False, observer_end: Bool = False
+    m: Module,
+    scripted: Bool = False,
+    observer_end: Bool = False,
+    provenance: Bool = False,
 ) raises List[Diagnostic] -> Program:
     """Lowers `m`, which must be valid, or raises every part of it that the
-    backend cannot lower."""
-    var lowered = lower.module(m, scripted)
+    backend cannot lower. `provenance` makes a scripted test build report
+    each pointer's identity to its observer (`lower/provenance.mojo`)."""
+    var lowered = lower.module(m, scripted, observer_end, provenance)
     var bindings = String()
-    var entry = generate(m, lowered.needs, bindings, observer_end)
+    var entry = generate(m, lowered.needs, bindings, observer_end, provenance)
     return Program(lowered.text.copy(), entry^, bindings^)
 
 

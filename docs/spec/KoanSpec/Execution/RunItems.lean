@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The items a run gives each op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14167983022864541941")
+:::moduleDocs (fingerprint := "17429539037879755616")
 :::
 
 :::readable Koan.FieldPlace Koan.LayoutPlace Koan.StartAlloc Koan.RunItems Koan.StartAlloc.placedId Koan.RunItems.globalAt Koan.RunItems.funcAt Koan.RunItems.empty Koan.RunItems.withAddrs Koan.RunItems.withResolvers (pin := Koan.Memory.Policy.canonical) (pin := Koan.Memory.Resolver.canonical) (fingerprint := "9068060169929003506")
@@ -60,15 +60,15 @@ that the data layout numbers $`n`: it has the kind $`k`, the alignment
 $`\alpha`, it is constant when $`c` is, and $`\vec{x}_u` are its units in
 a memory of $`u`-bit units. Each global of the run's table gives one
 ({ref "The-koan-specification--Memory--The-memories-a-run-starts-with"}[the memories a run starts with]),
-and each function another, of the kind `function` (the human's ruling of
+and each definition and external declaration another, of the kind `function` (the human's ruling of
 2026-11-19 on #48, Q1). With them, $`L.\mathrm{global}(s)` gives where
 the global with the symbol $`s` starts, if there is one: its memory's
 number $`m` and its allocation's id in that memory, which
 $`\mathsf{globaladdr}` reads (#49), and $`L.\mathrm{func}(f)` where the
-function with the symbol $`f` starts, its allocation's id in memory 0,
+definition or external declaration with the symbol $`f` starts, its allocation's id in memory 0,
 which $`\mathsf{funcaddr}` reads (#48); none unless the run says
 otherwise. Back the other way, $`L.\mathrm{functionAt}(a)` gives the
-function whose allocation in memory 0 has the id $`a`, if there is one.
+callable symbol whose allocation in memory 0 has the id $`a`, if there is one.
 An indirect call reads it through placement (`RunItems.placeFunctions`):
 it first maps the pointer's id in the run memory back to the id in memory
 0 that placement gave it.
@@ -84,7 +84,7 @@ field of this record, and the statements of those obligations and
 guarantees stay as they are.
 :::
 
-:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.Func.startId? Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "3950606058120325488")
+:::readable Koan.Field.place Koan.Aggregate.place Koan.Global.startId? Koan.InitPiece.startUnits Koan.Global.start Koan.funcStart Koan.RunItems.ofTable Koan.Module.runItems (pin := Koan.Field.shape) (pin := Koan.roundUp) (pin := Koan.InitPiece.unitCount) (pin := Koan.Memory.encodePtr) (fingerprint := "6559628197921606735")
 *Definition: the items of a table.* In the memory $`n` of a module whose
 data layout is $`l`, a field of the type $`t` is placed at its offset,
 with its count, and with the step $`\mathrm{roundUp}(u, a)`, where one
@@ -103,7 +103,8 @@ of the memory $`m` of $`@s`, in the $`\mathrm{unitCount}` units that
 validation counts, the units of $`m`'s pointer width in memory $`n`. That
 pointer has the target's starting allocation as provenance. A global's
 id is its place among the globals in its memory. A function's id counts
-the globals in memory 0 and the preceding functions of $`T`. An address
+the globals in memory 0 and the definitions and declarations of $`T`
+before it. An address
 with no such target gives no units and fails validation.
 
 A function of $`T` starts as the allocation of kind `function` in memory
@@ -114,16 +115,22 @@ Q1).
 A run of a function of the symbol table $`T` gives each op the first
 layout of $`T` with each symbol, placed, under the canonical policy and
 resolver, and starts with the allocation of each global of $`T`, in $`T`'s
-order, then with that of each function of $`T`, in $`T`'s order: the
+order, then those of its definitions in order, followed by its external declarations in order: the
 items of its own table, not those of a table nested in it or around it
 (the human's ruling of 2026-11-20 on #49, Q3). It places each global of
 $`T` as an address in an initializer reads it: the first global of $`T`
 with a symbol, in its memory, at its place among the globals of $`T` in
-that memory. It places the first function of $`T` with a symbol $`f` in
-memory 0, after the globals of $`T` in memory 0, at its place among the
-functions of $`T`: the $`i`th function, counted from 0, of a table with
-$`g` globals in memory 0 has the id $`g + i`. A
-module's own items,
+that memory. It places the first definition or external declaration of
+$`T` with a symbol $`f` in memory 0, after the globals of $`T` in memory
+0, at its place among the callable symbols of $`T`, its definitions and
+then its declarations (`callableId?`): the $`i`th definition, counted from
+0, of a table with $`g` globals in memory 0 has the id $`g + i`, and with
+$`d` definitions the $`j`th declaration has the id $`g + d + j`. An
+address in a global's initializer reads the same ids; it names a global or
+a definition, as validation reads it (`Global.targetMem?`). The items
+also list, in the order of $`T`, the symbols of the globals of $`T` with
+export linkage, which the observer reaches at a return (#49). A module's own
+items,
 $`\mathrm{items}(M)`, are those of its own table, in its data layout:
 the items that the runs the modes report give each op.
 :::
@@ -153,17 +160,13 @@ accepts in $`T` finds, in every run, a global of $`s` in the memory it
 was checked against.
 :::
 
-:::readable Koan.RunItems.ofTable_func Koan.RunItems.ofTable_func_ne (pin := Koan.SymbolTable.symbols) (fingerprint := "18286335098992459329")
+:::readable Koan.RunItems.ofTable_func Koan.RunItems.ofTable_functionAt Koan.RunItems.ofTable_func_ne (pin := Koan.SymbolTable.symbols) (fingerprint := "4067350357081281329")
 *Theorems: a run gives each function of the table an allocation of its
 own.* For every data layout $`l`, table $`T` and symbol $`f`, a run of a
 function of $`T` places $`f` exactly when
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[validation]
-finds a function of $`T` with that symbol, $`\mathrm{symtab}_T(f)`. So a
+finds a definition or external declaration of $`T` with that symbol. Looking up the resulting id returns that same symbol. So a
 $`\mathsf{funcaddr}` that validation accepts in $`T` finds its function's
 allocation in every run. And two different symbols are placed at two
 different allocations, so two functions' addresses are different pointers.
-:::
-
-:::readable Koan.Func.atId? Koan.RunItems.ofTable_functionAt (fingerprint := "9584701948368675749")
-Function allocations follow the globals of memory zero in source order. The reverse lookup checks the allocation index against that range and recovers the same name as a successful forward lookup, including in tables that also contain globals in other memories.
 :::

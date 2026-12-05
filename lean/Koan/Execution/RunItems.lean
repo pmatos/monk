@@ -1,3 +1,4 @@
+import Koan.Execution.FunctionAddresses
 import Koan.Validation.Global
 import Koan.Memory.Policy
 import Koan.Memory.Resolver
@@ -35,17 +36,18 @@ gives it, and the spec's runs replace it by each resolver that they keep
 (the section on runs under every address policy).
 
 The record also lists the allocations that a run starts with: one for each
-global of the table, in the table's order, then one for each function of
-the table, in the table's order (the section on the memories a run starts
-with). Each lives in the memory of its number for the whole
-run, with the global's alignment, its constness, and its initializer's
+global in table order, then one for each function definition and one for
+each external declaration, in their respective table orders (the section
+on the memories a run starts with). Each lives in the memory of its number
+for the whole run, with the global's alignment, its constness, and its initializer's
 units followed by zeros up to its size (the human's ruling of 2026-11-20 on
 #49, Q1). A function's lives in memory 0 for the whole run, constant,
 aligned to 1, with no units (the human's ruling of 2026-11-19 on #48,
 Q1). The record gives, for each global's symbol, its memory and its
-allocation's id there, which `globalAddr` reads (#49), and for each
-function's symbol its allocation's id in memory 0, which `funcAddr` reads
-(#48). A run holds the globals of its own function's table only (Q3):
+allocation's id there, which `globalAddr` reads (#49), for each symbol
+of a definition or a declaration its allocation's id in memory 0, which
+`funcAddr` reads, and for each such id its symbol back, which
+`callIndirect` reads (#48). A run holds the globals of its own function's table only (Q3):
 a nested module's globals are its kernels', as an op of a table names only
 the items of that table.
 
@@ -62,9 +64,11 @@ every run, the layout it was checked against (`RunItems.ofTable_ref`).
 They read its globals alike too: each takes the first global with a
 symbol, so an op that validation accepts finds, in every run, a global of
 the memory it was checked against (`RunItems.ofTable_globalMem`). And they
-read its functions alike: the run gives an allocation to each symbol that
-names a function of the table, as validation reads the table's symbols,
-and to no other (`RunItems.ofTable_func`), and the allocations of two
+read its callable symbols alike: the run gives an allocation to each
+symbol that names a definition or an external declaration of the table,
+as validation reads the table's symbols, and to no other
+(`RunItems.ofTable_func`), looking that allocation up gives the symbol
+back (`RunItems.ofTable_functionAt`), and the allocations of two
 symbols differ (`RunItems.ofTable_func_ne`).
 -/
 
@@ -137,7 +141,8 @@ def RunItems.globalAt {N : Type} [DecidableEq N] (L : RunItems) (ρ : Nat → N)
     Option (Nat × Memory.AllocId) :=
   (L.global? name).map fun (n, a) => (n, StartAlloc.placedId ρ L.starts n a)
 
-/-- The placed allocation of a function named by an op, in numbered memory 0. -/
+/-- The placed allocation of a definition or external declaration named by
+an op, in numbered memory 0. -/
 def RunItems.funcAt {N : Type} [DecidableEq N] (L : RunItems) (ρ : Nat → N) (name : Name) :
     Option Memory.AllocId :=
   (L.func? name).map (StartAlloc.placedId ρ L.starts 0)
@@ -214,39 +219,27 @@ address faults. -/
 def funcStart : StartAlloc :=
   { mem := 0, kind := .function, align := 1, const := true, units := fun _ => [] }
 
-/-- Where a run starts the function `s` of a table whose globals are `gs`
-and whose functions are `fs`: its allocation's id in memory 0, which counts
-the globals of memory 0, which the run starts first, and the functions
-before it. The first function with the symbol is the one, as a call finds
-its callee. -/
-def Func.startId? (gs : List Global) (fs : List (Func d)) (s : Name) : Option Memory.AllocId :=
-  let i := fs.findIdx (·.name == s)
-  match fs[i]? with
-  | some _ => some ((gs.filter (·.mem == 0)).length + i)
-  | none => none
-
-/-- Resolve an allocation of memory zero to its function in this table.
-Globals occupy the prefix. Allocations made while running follow the functions. -/
-def Func.atId? (globals : Nat) (fs : List (Func d)) (id : Memory.AllocId) : Option Name :=
-  if id < globals then none else (fs[id - globals]?).map (·.name)
-
 /-- The items that a run of a function of the symbol table `t`, in a module
 whose data layout is `l`, gives each op: the first aggregate's layout of
 `t` with each symbol, placed, under the canonical layout, the allocation of
-each of `t`'s globals, in order, then of each of its functions, in order,
+each of `t`'s globals, in order, then of its definitions and then its
+external declarations, each in order,
 where each global of `t` starts, as an address in an initializer reads it
 (`Global.startId?`), and where each function of `t` starts
-(`Func.startId?`). The layouts are placed once, not at each lookup. -/
+(`callableId?` in memory zero), and the symbols of `t`'s exported globals,
+in order. The layouts are placed once, not at each lookup. -/
 def RunItems.ofTable (l : DataLayout) (t : SymbolTable d) : RunItems :=
   let placed := t.aggregates.map fun a => (a.name, a.place l)
+  let base := (t.globals.filter (·.mem == 0)).length
+  let names := t.callableNames
   let globalId := Global.startId? t.globals
-  let funcId := Func.startId? t.globals t.funcs
+  let funcId := callableId? base names
   let addrOf := fun s => globalId s <|> ((funcId s).map fun id => (0, id))
   { layout? := fun s => placed.lookup s,
-    starts := t.globals.map (Global.start l addrOf) ++ t.funcs.map fun _ => funcStart,
+    starts := t.globals.map (Global.start l addrOf) ++ names.map fun _ => funcStart,
     global? := globalId, func? := funcId,
     exports := (t.globals.filter (·.linkage == .exported)).map (·.name),
-    functionAt? := Func.atId? (t.globals.filter (·.mem == 0)).length t.funcs }
+    functionAt? := callableAt? base names }
 
 /-- The items that a run of a function of a module's own table gives each
 op. -/
@@ -289,58 +282,25 @@ theorem RunItems.ofTable_globalMem (l : DataLayout) (t : SymbolTable d) (s : Nam
   dsimp only
   split <;> rename_i h <;> simp [h]
 
-/-- The run gives an allocation to each symbol that names a function of the
-table, as validation reads the table's symbols (`SymbolTable.symbols`),
-and to no other. So an op that validation accepts in a table, naming a
-function, finds its allocation in each run of a function of the table. -/
+/-- The allocated function names are exactly those admitted by a reference that
+can name either a definition or an external declaration. -/
 theorem RunItems.ofTable_func (l : DataLayout) (t : SymbolTable d) (s : Name) :
-    ((RunItems.ofTable l t).func? s).isSome = (t.symbols s).isSome := by
-  show (Func.startId? t.globals t.funcs s).isSome = ((t.funcs.find? (·.name == s)).map _).isSome
-  unfold Func.startId?
-  rw [List.find?_eq_getElem?_findIdx]
-  dsimp only
-  split <;> rename_i h <;> simp [h]
+    ((RunItems.ofTable l t).func? s).isSome =
+      (FuncRef.mk s true).found t.symbols t.declarations :=
+  t.callableId_found _ s
 
-/-- Looking up the address supplied by `funcaddr` recovers the original
-symbol, including in tables with globals in several memories. -/
+/-- Resolving a function pointer recovers the symbol whose address was taken. -/
 theorem RunItems.ofTable_functionAt (l : DataLayout) (t : SymbolTable d) (s : Name)
     {id : Memory.AllocId} (h : (RunItems.ofTable l t).func? s = some id) :
-    (RunItems.ofTable l t).functionAt? id = some s := by
-  change Func.startId? t.globals t.funcs s = some id at h
-  change Func.atId? _ t.funcs id = some s
-  unfold Func.startId? at h
-  dsimp only at h
-  split at h
-  next f hf =>
-    cases h
-    have hs := List.findIdx_of_getElem?_eq_some hf
-    simp only [beq_iff_eq] at hs
-    simp [Func.atId?, hf, hs]
-  next => cases h
+    (RunItems.ofTable l t).functionAt? id = some s := callableAt_of_id h
 
-/-- The run gives two symbols different allocations. -/
+/-- Two distinct callable symbols have distinct allocations. -/
 theorem RunItems.ofTable_func_ne (l : DataLayout) (t : SymbolTable d) {s s' : Name}
     {a a' : Memory.AllocId} (hs : (RunItems.ofTable l t).func? s = some a)
     (hs' : (RunItems.ofTable l t).func? s' = some a') (hne : s ≠ s') : a ≠ a' := by
-  change Func.startId? t.globals t.funcs s = some a at hs
-  change Func.startId? t.globals t.funcs s' = some a' at hs'
-  unfold Func.startId? at hs hs'
-  dsimp only at hs hs'
-  split at hs
-  case h_2 => cases hs
-  rename_i f hf
-  split at hs'
-  case h_2 => cases hs'
-  rename_i f' hf'
-  cases hs
-  cases hs'
-  intro heq
-  have hi : t.funcs.findIdx (·.name == s) = t.funcs.findIdx (·.name == s') := Nat.add_left_cancel heq
-  have hn := List.findIdx_of_getElem?_eq_some hf
-  have hn' := List.findIdx_of_getElem?_eq_some hf'
-  rw [hi, hf'] at hf
-  cases hf
-  simp only [beq_iff_eq] at hn hn'
-  exact hne (hn.symm.trans hn')
+  rintro rfl
+  have h := RunItems.ofTable_functionAt l t s hs
+  rw [RunItems.ofTable_functionAt l t s' hs'] at h
+  exact hne (Option.some.inj h).symm
 
 end Koan

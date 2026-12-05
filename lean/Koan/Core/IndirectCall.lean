@@ -106,7 +106,7 @@ theorem StartAlloc.unplace_placedId {N : Type} [DecidableEq N] (ρ : Nat → N)
   have := unplace_place ρ n starts a 0 0
   simpa [StartAlloc.placedId] using this
 
-/-- The items `L` whose functions are looked up by their placed ids in the
+/-- The items `L` whose callable symbols are looked up by their placed ids in the
 run memory that `ρ` names numbered memory 0, the ids `RunItems.funcAt`
 gives. -/
 def RunItems.placeFunctions {N : Type} [DecidableEq N] (L : RunItems) (ρ : Nat → N) : RunItems :=

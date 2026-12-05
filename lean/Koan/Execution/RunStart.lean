@@ -9,14 +9,17 @@ Each global is one allocation of kind `global`, live for the whole run
 ruling of 2026-11-19 on #48, Q1). So a run does not start from empty
 memories: it starts from memories that already hold the allocations that
 the items of the run list (`RunItems.starts`), one for each global of its
-function's table, then one for each function of the table, outside every
-call. Each is the next allocation of the memory of its number, in the order
-of the list, so in each memory the globals of the table take the ids from 0
-up, in the table's order, and in memory 0 the functions take the ids after
-them, in the table's order, before anything the run allocates. A run of a
-function of a table with functions `@f` and `@g` and no global of memory 0
-starts memory 0 with `@f`'s allocation, 0, and `@g`'s, 1, so the first
-`alloca` of memory 0 makes its allocation 2. A global's units are its initializer's, followed by zeros up
+function's table, then one for each function definition and then one for
+each external declaration of the table, outside every call. Each is the
+next allocation of the memory of its number, in the order of the list, so
+in each memory the globals of the table take the ids from 0 up, in the
+table's order, and in memory 0 the definitions and then the declarations
+take the ids after them, each in the table's order, before anything the
+run allocates. A run of a function of a table with the definitions `@f` and
+`@g`, no external declaration and no global of memory 0 starts memory 0
+with `@f`'s allocation, 0, and `@g`'s, 1, so the first `alloca` of memory 0
+makes its allocation 2; with one declaration too, that is its allocation, 2,
+and the `alloca`'s is 3. A global's units are its initializer's, followed by zeros up
 to its size (the human's ruling of 2026-11-20 on #49, Q1). A constant
 global's block is constant, so a store to it faults: writing a constant
 global is UB when the write runs (Q2). A run holds the globals of its own

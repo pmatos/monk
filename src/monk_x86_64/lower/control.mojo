@@ -36,6 +36,8 @@ from monk_ir.ir.body import Op, Succ
 from monk_x86_64.abi.results import Layout
 from monk_x86_64.asm import Mem, Reg
 from monk_x86_64.frame import epilogue
+from monk_x86_64.lower import provenance
+from monk_x86_64.lower.observed_stack import leave
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.lower.moves import Step, sequence
 from monk_x86_64.width import PAIR, Class
@@ -130,6 +132,8 @@ def moves(cx: Cx, s: Succ) raises Unlowered -> List[Step[Mem]]:
         var to = cx.slot(p.name)
         var from_ = cx.slot(a)
         pairs.append((to, from_))
+        if cx.provenance and p.name in cx.frame.tags:
+            pairs.append((provenance.tag(cx, p.name), provenance.tag(cx, a)))
         if w == PAIR:
             pairs.append((to.high(), from_.high()))
     return sequence(pairs)
@@ -171,6 +175,10 @@ def ret(mut cx: Cx, op: Op) raises Unlowered:
         layout = Layout.of_classes(classes)
     except e:
         raise why(e)
+    if cx.provenance:
+        provenance.returning(cx, op.operands)
+    if cx.observe_memory:
+        leave(cx)
     var address = cx.frame.results_address()
     try:
         layout.give(cx.asm, address, from_, cx.frame.return_extensions)

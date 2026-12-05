@@ -24,6 +24,7 @@ from monk_ir.ir.body import Op
 from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.asm import Reg
+from monk_x86_64.lower.provenance import derive
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.memory import load_signed
 
@@ -116,3 +117,5 @@ def field_addr(mut cx: Cx, op: Op) raises Unlowered:
         cx.asm.ins("movabsq", String("$", offset, ", %rcx"))
         cx.asm.ins("addq", "%rcx, %rax")
     cx.store(q.name, Reg.Rax)
+    if cx.provenance:
+        derive(cx, op, offset, UInt64(stride))

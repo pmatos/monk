@@ -58,7 +58,9 @@ not what the ADR and its readers call a global. A global's allocation keeps
 the kind `global`; a function's address is an allocation of kind `function`
 (the human's ruling of 2026-11-19 on #48), so `addr(@f, K)` stores a pointer
 to the same allocation as `funcaddr @f`, at offset `K` in memory 0.
-A declaration has no starting allocation. Rejected:
+An external declaration's starting allocation follows the definitions'
+([function addresses](semantics-m1-functions.md)), but an initializer
+names a global or a definition only (`Global.targetMem?`). Rejected:
 units and relocations at explicit offsets, two parts that must agree.
 
 ## Globals in runs
@@ -104,8 +106,9 @@ globals and functions, and pointer fragments in initializers use the resulting
 allocation ids. So the guarantees over runs with memory,
 the pmatos/funk#384 ones and their `CoreGpu` counterparts included, keep their
 statements: they hold for every record of the items. A function's address
-is another starting allocation, of the kind `function`, after the globals
-of memory 0 ([semantics-m1-functions.md](semantics-m1-functions.md)). This
+is another starting allocation, of the kind `function`, after every global
+in start order, definitions first and then external declarations
+([semantics-m1-functions.md](semantics-m1-functions.md)). This
 is the agent's design for #49, not a ruling. Rejected: a start given to
 each run as an argument, which would change the statements of the
 guarantees.
