@@ -186,8 +186,9 @@ resumes in the same activation, so the caller, nested calls and operations
 advance one cursor. The default selector leaves ordinary operations on the
 existing memory path. The machine's equivalence proof checks the selected
 response against the dialect's installed scripted rule. The callback machine
-does not select operations yet: inside a callback every operation follows its
-memory rule (#169).
+selects the same operations, inside a callback body as well as around it, and
+its proof checks them in the same way. A response may consume answers but
+never lengthens the script, which bounds the machine's recursion.
 
 
 Rejected: bare JSON numbers. `i1` would read as booleans, and wide values lose
@@ -304,3 +305,10 @@ its name and attributes (`sub`, `add nsw`), and nothing on standard output. The
 exit status is 2. `koan-ref` never reports such a run as stuck or as UB
 ([koan-ref.md](koan-ref.md#an-op-without-rules)). The same error holds in
 scripted mode, in sampled mode, and in exhaustive mode within the budget.
+
+A scripted volatile load reads one answer at its requested type. A volatile
+store consumes an empty answer. Both reject memory actions on their response.
+An invalid access stops with its actual fault before consuming an answer.
+The ordinary world-free interpreter stops at either access with the distinct
+volatile-access stand-in UB. The [memory rules](semantics-m1-memory.md)
+record the human's ruling.

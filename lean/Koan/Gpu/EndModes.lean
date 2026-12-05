@@ -21,7 +21,7 @@ Within its budget, exhaustive mode gives exactly the outcomes of the run
 with memory, each return seen at its end; scripted and sampled modes give
 one of them, and so does the walk that tries a few NaNs, all of them when
 no path made a NaN choice. Every return and every UB other
-than the memory layer's external-call stand-in has a matching path in the
+than either world-free stand-in has a matching path in the
 spec's traced runs (`Func.observedRuns`) with an empty trace. Such a path
 finishes before it reaches any call to a declaration.
 -/
@@ -134,16 +134,16 @@ theorem sampledEnd_memOutcomes {γ : Type} (draw : (w : Nat) → γ → BitVec w
   rw [Nat.zero_add] at h
   exact scriptedEnd_memOutcomes _ M f args fuel _ h ho
 
-/-- Each return and each UB other than the external-call stand-in that a
+/-- Each return and each UB other than a world-free stand-in that a
 memory path reaches at some fuel budget is an outcome of the spec's traced
 runs of the function, with an empty trace and the same end at a return. -/
 theorem observedRuns_of_memEnd (M : Module CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) {fuel : Nat} {o : Outcome (RunEnd M)}
-    (ho : o ≠ .fuelExhausted) (hinternal : o ≠ .ub extCallUB)
+    (ho : o ≠ .fuelExhausted) (hinternal : ∀ r, IsWorldStandIn r → o ≠ .ub r)
     (h : Run.outcomes (f.memEndRuns M.layout.entry memName M.runItems id AddrRule.ignore M args
       fuel) o) :
     traceObservable (f.observedRuns M.layout.entry memName M.runItems id M args) (.ofOutcome o) :=
   Func.traceObservable_of_internalMemEnd M.layout.entry memName M.runItems
-    (opLiftsMem M.layout.entry memName M.runItems) id AddrRule.ignore M f args ho hinternal h
+    (opFollowsMem M.layout.entry memName M.runItems) id AddrRule.ignore M f args ho hinternal h
 
 end Koan.Gpu

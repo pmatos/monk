@@ -1,6 +1,7 @@
 import Koan.Core.ScriptCall
 import Koan.Execution.ScriptTreeRuns
 import Koan.Gpu.EndModes
+import Koan.Gpu.ScriptedVolatile
 
 /-!
 # Core and GPU runs at a scripted world
@@ -14,21 +15,6 @@ namespace Koan.Gpu
 
 variable [WorkItem] {W : Type} {N : Type} [DecidableEq N]
   (lay : N → MemLayout) (names : DialectEffects.Mem CoreGpu → N) (items : RunItems)
-
-abbrev ScriptActs [WorkItem] := DialectTrace.Acts CoreGpu
-
-abbrev Scripted {N W : Type} [WorkItem] (unit : N → Nat) := Script.M ScriptActs (TraceState N unit) W Core.Op
-
-/-- The CLI supplies the reader for its script syntax. The model sees only
-the decoded reply and ordered memory actions. -/
-abbrev ReadAnswer (W : Type) := List Core.Ty → W → Except String (Core.Reply × List WorldAct)
-
-/-- The CLI answer is consumed by this actual act exactly when reading it
-at the world's reply types gives those values and the same actions. -/
-def AnswerFits (read : ReadAnswer W) (word : W) (a : ScriptActs) : Prop :=
-  match a.answer with
-  | .inl (reply, actions) => read (reply.map (·.1)) word = .ok (reply, actions)
-  | .inr _ => False
 
 /-- Run one external declaration against the next answer. Resolve handles in
 the state after its writes and heap actions. Each successful path records
@@ -81,9 +67,11 @@ theorem scriptCall_sound (read : ReadAnswer W) (g : Name) (args : List (DVal Cor
 /-- The sum's ordinary operation rules in the scripted tree. Their memory
 semantics receives the memories of the current path, including every update
 made by earlier calls. -/
-@[instance_reducible] def scriptDenote : DialectDenote CoreGpu (Scripted (W := W) (unitsOf lay)) :=
+@[instance_reducible] def scriptDenote (read : ReadAnswer W) : DialectDenote CoreGpu (Scripted (W := W) (unitsOf lay)) :=
   let mem := memTreeDenote lay names items
-  { denote := fun o args => Script.liftMem (mem.denote o args)
+  { denote := fun o args => if h : opVolatile o then
+        ExceptT.mk fun s => .pure (consumeVolatile lay names read o h args s)
+      else Script.liftMem (mem.denote o args)
     exit := fun o args => Script.liftMem (mem.exit o args)
     pick := fun o good args => Script.liftMem (mem.pick o good args) }
 
@@ -91,11 +79,11 @@ made by earlier calls. -/
 function simulation, including declarations and indirect calls. -/
 theorem scriptRules (read : ReadAnswer W) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay names items
-    letI := scriptDenote (W := W) lay names items
+    letI := scriptDenote lay names items read
     letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf lay)) := ⟨scriptCall lay names read⟩
     Script.Sound.Rules (d := CoreGpu) (A := ScriptActs) (N := N) (W := W) (ε := Core.Op) (w := unitsOf lay) (AnswerFits read) := by
   letI := DialectTrace.traceAt (d := CoreGpu) lay names items
-  letI := scriptDenote (W := W) lay names items
+  letI := scriptDenote lay names items read
   letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf lay)) := ⟨scriptCall lay names read⟩
   letI := memTreeDenote lay names items
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay names items
@@ -103,13 +91,19 @@ theorem scriptRules (read : ReadAnswer W) :
   refine ⟨?_, scriptCall_sound lay names items read⟩
   constructor
   · intro o args
-    rw [← (opLiftsMem lay names items o args).1, ← mapped.denote o args]
-    exact Script.Sound.liftMem _
+    by_cases h : opVolatile o = true
+    · change Script.Sound _ (dite (opVolatile o = true) _ _) _
+      rw [dite_eq_left h]
+      exact consumeVolatile_sound lay names items read o h args
+    · have ordinary := Bool.eq_false_iff.mpr h
+      change Script.Sound _ (dite (opVolatile o = true) _ _) _
+      rw [dite_eq_right h, ← (opLiftsMem lay names items o ordinary args).1, ← mapped.denote o args]
+      exact Script.Sound.liftMem _
   · intro o args
-    rw [← (opLiftsMem lay names items o args).2.1, ← mapped.exit o args]
+    rw [← (opExitPickLift lay names items o args).1, ← mapped.exit o args]
     exact Script.Sound.liftMem _
   · intro o good args
-    rw [← (opLiftsMem lay names items o args).2.2 good, ← mapped.pick o good args]
+    rw [← (opExitPickLift lay names items o args).2 good, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
 
 end Koan.Gpu
@@ -158,7 +152,7 @@ start memories, frame discipline, work item and function table. -/
 def worldTree (read : ReadAnswer W) (mod : Module CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List W) :
     ChoiceTree Core.Op (WorldPath ScriptActs (RunEnd mod)) :=
-  letI := scriptDenote (W := W) mod.layout.entry memName mod.runItems
+  letI := scriptDenote mod.layout.entry memName mod.runItems read
   letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf mod.layout.entry)) :=
     ⟨scriptCall mod.layout.entry memName read⟩
   let initial : Script.State ScriptActs (TraceState Nat (unitsOf mod.layout.entry)) W :=

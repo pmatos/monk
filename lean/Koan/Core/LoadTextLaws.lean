@@ -36,20 +36,44 @@ theorem loadAttrs_of_decodeAccess {as : List Attr} {o : Memory.Ordering} {a : Op
     simp [loadAttrs, word_of_decodeOrdering ho, toList_of_decodeAlign ha]
   · cases h
 
+/-- The volatile reader only accepts an access with its marker. -/
+theorem decodeVolatileAccess_loadAttrs (o : Memory.Ordering) (a : Option Nat) :
+    decodeVolatileAccess (loadAttrs o a) = none := by cases a <;> rfl
+
+/-- A volatile access reads back with its ordering and alignment. -/
+theorem decodeVolatileAccess_volatileAttrs (o : Memory.Ordering) (a : Option Nat) :
+    decodeVolatileAccess (volatileAttrs o a) = some (o, a) :=
+  decodeAccess_loadAttrs o a
+
+/-- A successful volatile access reader determines all its attributes. -/
+theorem volatileAttrs_of_decodeVolatileAccess {as : List Attr} {o : Memory.Ordering} {a : Option Nat}
+    (h : decodeVolatileAccess as = some (o, a)) : volatileAttrs o a = as := by
+  unfold decodeVolatileAccess at h
+  split at h
+  · have eq := loadAttrs_of_decodeAccess h
+    simp only [loadAttrs, List.cons.injEq] at eq
+    simp [volatileAttrs, eq.1, eq.2]
+  · cases h
+
 /-- Each `load` reads back from how it is written. -/
 theorem decodeLoad_loadAttrs (o : Memory.Ordering) (w : Nat) (a : Option Nat) (n : Nat) :
     decodeLoad (loadAttrs o a) [.ptr n] [.int w] = some (.load o w a n) := by
-  simp [decodeLoad, decodeAccess_loadAttrs]
+  simp [decodeLoad, decodeScalarAccess, decodeVolatileAccess_loadAttrs, decodeAccess_loadAttrs]
 
 /-- Each `loadPtr` reads back from how it is written. -/
 theorem decodeLoad_loadPtr (o : Memory.Ordering) (mp : Nat) (a : Option Nat) (n : Nat) :
     decodeLoad (loadAttrs o a) [.ptr n] [.ptr mp] = some (.loadPtr o mp a n) := by
-  simp [decodeLoad, decodeAccess_loadAttrs]
+  simp [decodeLoad, decodeScalarAccess, decodeVolatileAccess_loadAttrs, decodeAccess_loadAttrs]
 
 /-- Each `loadFloat` reads back from how it is written. -/
 theorem decodeLoad_loadFloat (o : Memory.Ordering) (e m : Nat) (a : Option Nat) (n : Nat) :
     decodeLoad (loadAttrs o a) [.ptr n] [.float e m] = some (.loadFloat o e m a n) := by
-  simp [decodeLoad, decodeAccess_loadAttrs]
+  simp [decodeLoad, decodeScalarAccess, decodeVolatileAccess_loadAttrs, decodeAccess_loadAttrs]
+
+/-- Each volatile load reads back for every scalar type. -/
+theorem decodeLoad_volatileAttrs (o : Memory.Ordering) (t : Ty) (a : Option Nat) (n : Nat) :
+    decodeLoad (volatileAttrs o a) [.ptr n] [t] = some (.volatileLoad o t a n) := by
+  cases t <;> simp [decodeLoad, decodeScalarAccess, decodeVolatileAccess_volatileAttrs]
 
 /-- `load`, `loadPtr` and `loadFloat` decode only from their name, their
 attributes, a pointer operand and an integer, pointer or float result. -/
@@ -58,13 +82,24 @@ theorem decodeLoad_eq {as : List Attr} {ts rs : List Ty} {op : Op}
     op.name = "load" ∧ op.attrs = as ∧ op.sig = ts ∧ op.returnTypes = rs := by
   unfold decodeLoad at h
   split at h <;> first
-    | (obtain ⟨⟨o, a⟩, ha, rfl⟩ := Option.map_eq_some_iff.mp h
-       exact ⟨rfl, loadAttrs_of_decodeAccess ha, rfl, rfl⟩)
+    | (unfold decodeScalarAccess at h
+       split at h
+       · rename_i hmark
+         cases h
+         exact ⟨rfl, volatileAttrs_of_decodeVolatileAccess hmark, rfl, rfl⟩
+       · obtain ⟨⟨o, a⟩, ha, rfl⟩ := Option.map_eq_some_iff.mp h
+         exact ⟨rfl, loadAttrs_of_decodeAccess ha, rfl, rfl⟩)
     | cases h
 
 /-- `load`'s attributes are written as tokens. -/
 theorem loadAttrs_writable (o : Memory.Ordering) (a : Option Nat) : Attr.AllWritable (loadAttrs o a) := by
   have ho : isWord o.word := by cases o <;> decide
   cases a <;> simp [loadAttrs, Attr.AllWritable, Attr.Writable, ho] <;> decide
+
+/-- The volatile marker is a bare word between the ordering and alignment. -/
+theorem volatileAttrs_writable (o : Memory.Ordering) (a : Option Nat) :
+    Attr.AllWritable (volatileAttrs o a) := by
+  have ho : isWord o.word := by cases o <;> decide
+  cases a <;> simp [volatileAttrs, Attr.AllWritable, Attr.Writable, ho] <;> decide
 
 end Koan.Core
