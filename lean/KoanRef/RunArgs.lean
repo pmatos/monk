@@ -182,23 +182,36 @@ inductive WorldInput where
   | text (what text : String)
 
 /-- Run the entry `f` of `n` at a scripted world. An entry that reaches
-inline assembly runs on the assembly machine (`worldRun`), which answers
-no callbacks yet (#197); any other entry runs on the callback machine. -/
+inline assembly runs on the assembly machine (`worldRun`), and any other
+on the callback machine. The assembly machine answers no callback, and the
+callback machine runs no assembly, so a script whose callbacks reach
+inline assembly, or that calls back into an entry that reaches it, is
+refused (#197). -/
 def runWorldInput [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
     (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : WorldInput) (mode : Mode)
     (name : String) : RunReport :=
   let access : CallbackWorld.Permissions CoreGpu := ⟨fun f => f.linkage == .exported, (·.nocallback)⟩
   let unread (what why : String) : RunReport := { err := s!"koan-ref: {what}: {why}", status := 2 }
+  let reaches (g : Func CoreGpu) := n.table.reachesOp Gpu.opAssembly g
+  let refused (why : String) : RunReport := { err := s!"koan-ref: {name}: {why} yet (#197)", status := 2 }
+  let calls (script : List CallbackCalls.Raw) : RunReport :=
+    let targets := script.filterMap (·.target)
+    match targets.find? fun t => (n.table.func? t).any reaches with
+    | some t => refused s!"the callback to @{t} reaches inline assembly, which a callback does not run"
+    | none =>
+      if !reaches f then CallbackCalls.run n access f vs fuel script mode name
+      else if targets.isEmpty then worldRun n f vs fuel (.ofAnswers (script.map (·.body))) mode name
+      else refused "a run that reaches inline assembly takes no callback"
   match world with
-  | .calls script => CallbackCalls.run n access f vs fuel script mode name
+  | .calls script => calls script
   | .text what t =>
-    if n.table.reachesOp Gpu.opAssembly f then
+    if reaches f then
       match readWorld t with
       | .error why => unread what why
       | .ok script => worldRun n f vs fuel script mode name
     else match CallbackCalls.read t with
       | .error why => unread what why
-      | .ok script => CallbackCalls.run n access f vs fuel script mode name
+      | .ok script => calls script
 
 /-- What `koan-ref run` reports on the bytes of `file`: it runs the function
 that `func` names, a function of the module or a kernel of one of its

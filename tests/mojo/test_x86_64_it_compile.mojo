@@ -162,5 +162,22 @@ def test_inline_assembly_reports_the_operation_and_source_location() raises:
     assert_true(ds[0].loc == Optional[LocRef](LocRef(9)), shown(ds))
 
 
+def test_a_declaration_s_address_reports_the_missing_native_abi() raises:
+    var m = module(
+        "extern @abs(%x: i32) -> i32 {\n}\n\n"
+        "func @f() -> ptr {\n^e:\n"
+        "  %p: ptr = funcaddr @abs @0\n  ret %p @0\n}\n\n"
+        "locs {\n  @0 = unknown\n}\n"
+    )
+    var ds = compile_err(m)
+    assert_equal(len(ds), 1, shown(ds))
+    assert_true(ds[0].func == String("f"), shown(ds))
+    assert_true(ds[0].op == Optional[Int](0), shown(ds))
+    assert_equal(
+        ds[0].message,
+        "the backend cannot take the address of external declaration @abs",
+    )
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

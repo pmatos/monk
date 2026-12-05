@@ -166,10 +166,15 @@ def asm_event(e) -> bool:
     )
 
 
+def fault(r) -> bool:
+    return isinstance(r, dict) and set(r) == {"ub"}
+
+
 def asm_answer(e, r) -> bool:
-    """A block's answer: its typed results and actions, or a fault."""
-    if isinstance(r, dict) and set(r) == {"ub"}:
-        return isinstance(r["ub"], str)
+    """A block's answer: its typed results and actions, or a fault of a
+    block that declares `may_ub`."""
+    if fault(r):
+        return isinstance(r["ub"], str) and "may_ub" in e["effects"]
     return answer(r) and [v["type"] for v in r["values"]] == e["results"]
 
 
@@ -264,18 +269,28 @@ def phases(trace, partial):
 
 
 def valid_trace(trace, *, partial=False) -> bool:
+    """A fault ends its path, so it can only be the last response of a
+    trace that does not return."""
     if not isinstance(trace, list):
         return False
     try:
-        for _ in phases(trace, partial):
+        responses = [r for _, r in phases(trace, partial)]
+    except (TypeError, ValueError):
+        return False
+    return not any(
+        fault(r[1]) and (not partial or i + 1 != len(responses))
+        for i, r in enumerate(responses)
+    )
+
+
+def act(a) -> bool:
+    """One act of a trace, well formed on its own: a fault is one too."""
+    try:
+        for _ in phases([a], False):
             pass
     except (TypeError, ValueError):
         return False
     return True
-
-
-def act(a) -> bool:
-    return valid_trace([a])
 
 
 def allows(source, target) -> bool:

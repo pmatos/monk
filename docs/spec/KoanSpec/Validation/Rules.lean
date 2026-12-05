@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The general rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3211325175817255482")
+:::moduleDocs (fingerprint := "14137631603435614475")
 :::
 
 :::readable Koan.ModuleContext (fingerprint := "16934788044915250695")
@@ -52,7 +52,7 @@ target (ADR-2026-10-29-2010). No branch may go to the entry block: it has
 no predecessors, and its arguments are the function's parameters.
 :::
 
-:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "10684505790283135785")
+:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "17806240078312969703")
 *Definition: the valid regions of an op.* Let $`o` be an op of the
 function $`f`, checked in the module context $`C`, let $`p` be its op
 instance, and let $`d` be the dialect. The regions of $`o` are valid when:
@@ -106,7 +106,7 @@ type of each operand, in turn. In words, the premises say:
 * Each successor is valid, by the rule for a valid successor above.
 * Each value it uses, an operand or a value passed to a successor, is
   {ref "The-koan-specification--Validation--Dominance"}[in scope] at the op.
-* Each function reference names a definition of its own table. A direct callee may also name an external declaration there.
+* Each function reference names a definition of its own table. Direct calls and function addresses may also name an external declaration there.
 * Its dialect's own rule holds, in the op context of the module's symbol
   table, the result types of $`f`, and the layouts and globals of the
   table.
@@ -144,12 +144,12 @@ each of its regions, and not deeper.
 at any depth, every op inside a region of $`f` is valid: there is none.
 :::
 
-:::readable Koan.Func.Valid (pin := Koan.isName) (pin := Koan.isNameChar) (pin := Koan.isWordStart) (pin := Koan.isLetter) (pin := Koan.Func.types) (fingerprint := "7257796098118424906")
+:::readable Koan.Func.Valid (pin := Koan.isName) (pin := Koan.isNameChar) (pin := Koan.isWordStart) (pin := Koan.isLetter) (pin := Koan.Func.types) (fingerprint := "1768910525265376296")
 *Definition: a valid function.* The function $`f` is valid in the module
 context $`C` when every premise of this rule holds, where
 $`B = \mathrm{blocks}(f)` and $`d` is the dialect of $`f`:
 
-$$`\dfrac{\begin{array}{c} \mathrm{kind}(\mathrm{body}(f)) = \epsilon \\ B = e~b^* \qquad \mathrm{args}(e) = \epsilon \\ \mathrm{reachable}_f(\mathrm{label}(b)) \ \text{ for each } b \in B \\ \text{the labels of } B \text{ are distinct} \\ \text{the names of } \mathrm{defs}(f) \text{ are distinct} \\ \mathrm{isname}(x) \ \text{ for each value name } x \\ \text{in } \mathrm{defs}(f) \text{ and each label } x \\ \text{of a block in } \mathrm{allblocks}(f) \\ \vdash_d t~\text{valid} \ \text{ for each } t \in \mathrm{types}(f) \\ \mathrm{body}(b) \neq \epsilon \ \text{ for each } b \in B \\ C, f, b, i \vdash o~\text{valid for each } b \in B \\ \text{and each op } o \text{ at an index } i \text{ of } b \\ C, f \vdash o'~\text{valid inside for each } o' \in \mathrm{inner}(o) \\ \text{and each op } o \text{ of a block of } \mathrm{allblocks}(f) \\ (\mathrm{symtab}_C), \mathrm{id} \vdash_d f~\text{valid} \\ \text{the signature of } f \text{ is valid} \end{array}}{C \vdash f~\text{valid}}`
+$$`\dfrac{\begin{array}{c} \mathrm{kind}(\mathrm{body}(f)) = \epsilon \\ B = e~b^* \qquad \mathrm{args}(e) = \epsilon \\ \mathrm{reachable}_f(\mathrm{label}(b)) \ \text{ for each } b \in B \\ \text{the labels of } B \text{ are distinct} \\ \text{the names of } \mathrm{defs}(f) \text{ are distinct} \\ \mathrm{isname}(x) \ \text{ for each value name } x \\ \text{in } \mathrm{defs}(f) \text{ and each label } x \\ \text{of a block in } \mathrm{allblocks}(f) \\ \vdash_d t~\text{valid} \ \text{ for each } t \in \mathrm{types}(f) \\ \mathrm{body}(b) \neq \epsilon \ \text{ for each } b \in B \\ C, f, b, i \vdash o~\text{valid for each } b \in B \\ \text{and each op } o \text{ at an index } i \text{ of } b \\ C, f \vdash o'~\text{valid inside for each } o' \in \mathrm{inner}(o) \\ \text{and each op } o \text{ of a block of } \mathrm{allblocks}(f) \\ (\mathrm{symtab}_C), \mathrm{id} \vdash_d f~\text{valid} \\ \text{the signature of } f \text{ is valid in } C \end{array}}{C \vdash f~\text{valid}}`
 
 In words:
 
@@ -177,7 +177,8 @@ In words:
   in the context of the module's symbol table and through the identity view.
 * Its {ref "The-koan-specification--Validation--A-function___s-signature"}[signature]
   is valid: it is not variadic, and the dialect of each parameter's and
-  result's type allows the attributes after it.
+  result's type allows the attributes after it, at its place and given the
+  layouts of $`C`.
 
 A function's symbol may be any string: the text quotes it when it is not a
 word.
@@ -201,7 +202,7 @@ reads its kinds by name, so a sum of dialects sends the item to the
 dialect that registers its kind.
 :::
 
-:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "5058693269576897631")
+:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "3947233295336585772")
 *Definition: a valid symbol table and a valid module.* The context of the
 module $`M`, $`\mathrm{ctx}(M)`, is its symbol table $`\mathrm{symtab}_M`,
 the references of its location table and the layouts, globals and external declarations of its own table. A module holds a

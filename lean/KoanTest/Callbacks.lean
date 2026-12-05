@@ -68,6 +68,8 @@ local instance : Gpu.WorkItem := .single
 
 def twice := "callback @cmp 4\nanswer\ncallback @cmp 5\nanswer\nanswer"
 def throughAudit := "callback @cmp 4\nanswer"
+-- @probe and @main take ids 0 and 1, @sort 2, so the world's
+-- allocation is 3.
 def fresh := "callback @probe ptr(1, 0)\nalloc 0 1 0\nstore 1 0 0x7f\nanswer"
 
 #guard (replay program twice).out ==
@@ -80,7 +82,7 @@ def fresh := "callback @probe ptr(1, 0)\nalloc 0 1 0\nstore 1 0 0x7f\nanswer"
   r##"{"kind":"ub","reason":"external declaration @sort promised nocallback","trace":[{"event":{"kind":"call","callee":"sort","args":[{"type":"ptr","value":"ptr(0, 0)"}],"seen":[[]]},"callbacks":[{"callee":"cmp","args":[{"type":"i32","value":"4"}],"actions":[],"trace":[]}]}],"choices":0}"##
 
 #guard (replay grant fresh).out ==
-  r##"{"kind":"return","values":[],"trace":[{"event":{"kind":"call","callee":"sort","args":[{"type":"ptr","value":"ptr(0, 0)"}],"seen":[[]]},"callbacks":[{"callee":"probe","args":[{"type":"ptr","value":"ptr(1, 0)"}],"actions":[{"kind":"alloc","memory":0,"size":1,"align":1},{"kind":"store","handle":1,"offset":0,"units":["0x7f"]}],"trace":[],"returned":{"values":[{"type":"i8","value":"127"}],"seen":[[],["0x7f"]]}}],"answer":{"values":[],"actions":[]}}],"escaped":[{"memory":0,"alloc":0},{"memory":0,"alloc":2}],"memory":[{"memory":0,"alloc":0,"kind":"function","align":1,"size":0,"live":true,"units":[]},{"memory":0,"alloc":2,"kind":"heap","align":1,"size":1,"live":true,"units":["0x7f"]}],"choices":0}"##
+  r##"{"kind":"return","values":[],"trace":[{"event":{"kind":"call","callee":"sort","args":[{"type":"ptr","value":"ptr(0, 0)"}],"seen":[[]]},"callbacks":[{"callee":"probe","args":[{"type":"ptr","value":"ptr(1, 0)"}],"actions":[{"kind":"alloc","memory":0,"size":1,"align":1},{"kind":"store","handle":1,"offset":0,"units":["0x7f"]}],"trace":[],"returned":{"values":[{"type":"i8","value":"127"}],"seen":[[],["0x7f"]]}}],"answer":{"values":[],"actions":[]}}],"escaped":[{"memory":0,"alloc":0},{"memory":0,"alloc":3}],"memory":[{"memory":0,"alloc":0,"kind":"function","align":1,"size":0,"live":true,"units":[]},{"memory":0,"alloc":3,"kind":"heap","align":1,"size":1,"live":true,"units":["0x7f"]}],"choices":0}"##
 
 #guard (replay program twice (mode := .sampled 1)).out.contains r#""values":["2"]"#
 #guard (replay program twice (mode := .exhaustive 8)).out.contains r#""callee":"audit""#

@@ -7,7 +7,7 @@ from ends import End
 from refine import FAILED, INVALID, PASSED, RETURN, UB, Outcome, Returned, refines
 from sets import judge_declared
 from tools import read_outcome
-from trace_events import act, difference
+from trace_events import act, difference, valid_trace
 
 
 def val(x, ty="i8"):
@@ -53,7 +53,10 @@ ASM = observed(
     },
     [val("30", "i16")],
 )
-FAULT = {"event": {**ASM["event"], "results": []}, "answer": {"ub": "trap"}}
+FAULT = {
+    "event": {**ASM["event"], "results": [], "effects": "effects(may_ub, observable)"},
+    "answer": {"ub": "trap"},
+}
 
 
 class Traces(unittest.TestCase):
@@ -202,3 +205,9 @@ class Traces(unittest.TestCase):
         self.assertFalse(act(wrong))
         self.assertFalse(act({**FAULT, "answer": {"ub": 1}}))
         self.assertFalse(act({**ASM, "answer": {"ub": "x", "values": []}}))
+        self.assertFalse(act({**ASM, "answer": {"ub": "trap"}}))
+
+    def test_a_fault_ends_a_trace_that_does_not_return(self):
+        self.assertTrue(valid_trace([ASM, FAULT], partial=True))
+        self.assertFalse(valid_trace([ASM, FAULT]))
+        self.assertFalse(valid_trace([FAULT, ASM], partial=True))

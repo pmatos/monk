@@ -4,7 +4,7 @@ import Koan
 The effects of each op instance of the dialects in tree, the core and
 `gpu`, on the shared cases of `tests/dialects/effects.cases`,
 `tests/dialects/effects-gpu.cases` and `tests/dialects/effects-asm.cases`, which
-`crates/monk-ir/tests/effects.rs` reads too, so the Rust registry's sets
+`tests/mojo/test_effects_cases.mojo` reads too, so the Mojo registry's sets
 are `Core.Op.effects` and those of `gpu` (ADR-2026-11-09-1541), each read
 in the sum `CoreGpu`. A memory of the sum is named by the core's number.
 
@@ -12,7 +12,7 @@ Each case names the set of the first op of the entry block of `@f`. A set
 is written `pure`, or as its effects joined by `,`, in the order of the
 fields of `Effects`. The cases pin all 58 core op names, every flag set of `add`,
 `sub` and `mul`, and `exact` on `sdiv` and `udiv`, and the five ops of
-`gpu`; the Rust test checks that they cover each attribute that changes a
+`gpu`; the Mojo test checks that they cover each attribute that changes a
 set.
 -/
 

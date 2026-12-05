@@ -24,7 +24,7 @@ def memory_set(a: Attr) raises -> MemSet:
         if m.kind() != INT or not n or n.value() > MAX_MEMORY:
             raise Error("asm memory effects take memory numbers or all")
         memories.append(m.text())
-    return MemSet.these(memories^).sorted()
+    return MemSet.these(memories^)
 
 
 def declared(a: Attr) raises -> Effects:

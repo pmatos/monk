@@ -119,6 +119,18 @@ def misfit (func why : String) : RunReport :=
 #guard run "@both" "callback @call\n" ==
   { err := "koan-ref: world: line 1: a run that reaches inline assembly takes no callback yet (#197)", status := 2 }
 
+-- A callback whose function reaches assembly is refused too (#197).
+#guard run "@call" "callback @nested\nanswer 1\n" == { err := "koan-ref: @call: the callback to " ++
+  "@nested reaches inline assembly, which a callback does not run yet (#197)", status := 2 }
+-- A script read ahead of the run takes the same machine as its text.
+#guard runBytes "asm.koan" program.toUTF8 defaultFuel "@strict" [] (.scripted []) .single
+  (some [⟨[], []⟩]) == run "@strict" "answer\n"
+#guard (runBytes "asm.koan" program.toUTF8 defaultFuel "@strict" [] (.scripted []) .single
+  (some [⟨[], []⟩])).status == 0
+#guard runBytesWithWorld "asm.koan" program.toUTF8 defaultFuel "@strict" [] (.scripted []) .single
+  (some [⟨some "call", ⟨[], []⟩⟩]) == { err := "koan-ref: @strict: a run that reaches inline " ++
+  "assembly takes no callback yet (#197)", status := 2 }
+
 /-! # Reading a world with assembly -/
 
 #guard (readWorld ("# keyed rows go anywhere\n" ++ key ++ "\nanswer 1\nub \"x\"")).toOption.map

@@ -8,7 +8,8 @@
 #   (nothing)      seeds 0 to 499, and those of
 #                  scripts/harness/regression_seeds.txt
 #   --fresh COUNT  COUNT programs from a new first seed, which it prints
-#   SEED...        replays exactly these seeds, each a program and a text
+#   SEED...        replays exactly these seeds, each a program, its world
+#                  module and a text
 set -euo pipefail
 
 usage() {

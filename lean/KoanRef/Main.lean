@@ -144,7 +144,8 @@ def validateFile (file : String) : IO UInt32 := do
 
 /-- The scripted world that the file `p` holds, or `-` for standard input,
 as text that the run reads once it knows the entry (`runWorldInput`), or
-why it cannot be read. -/
+why it cannot be read: a script that neither reader accepts is refused
+here, with the callback reader's reason, before the module is read. -/
 def worldFile (p : String) : IO (Except String WorldInput) := do
   let what := if p == "-" then "standard input" else shown p
   match ← (readInput p).toBaseIO with
@@ -153,7 +154,9 @@ def worldFile (p : String) : IO (Except String WorldInput) := do
     pure (.error s!"cannot read {what}: {why}")
   | .ok bytes => match String.fromUTF8? bytes with
     | none => pure (.error s!"{what}: the world's script is not UTF-8")
-    | some t => pure (.ok (.text what t))
+    | some t => pure (match CallbackCalls.read t, readWorld t with
+      | .error why, .error _ => .error s!"{what}: {why}"
+      | _, _ => .ok (.text what t))
 
 /-- What `run` reports on its arguments, and its exit status. -/
 def runFile (a : RunArgs) : IO UInt32 := do

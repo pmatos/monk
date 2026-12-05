@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The sum of dialects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13634759905002393687")
+:::moduleDocs (fingerprint := "1559323738385055746")
 :::
 
 :::readable Koan.Dialect.over Koan.Dialect.sum (fingerprint := "16955901359127747737")
@@ -127,7 +127,7 @@ As for region kinds, the laws of names send each kind of item to the
 dialect that registers it.
 :::
 
-:::readable Koan.Dialect.sum.instDialectSignature Koan.Dialect.sum.instDialectValidation Koan.Dialect.sum.instDecidableDialectValidation (fingerprint := "4350672712980338556")
+:::readable Koan.Dialect.sum.instDialectSignature Koan.Dialect.sum.instDialectValidation Koan.Dialect.sum.instDecidableDialectValidation (fingerprint := "5599765475530567973")
 *Definition: the signature and the rules of a sum.* An op of the sum has
 the signature of its side. A base op's types are the base's, tagged
 $`\mathsf{inl}`:
