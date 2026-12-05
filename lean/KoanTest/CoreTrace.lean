@@ -9,8 +9,9 @@ namespace KoanTest
 
 open Koan Core Example
 
-/-- The arithmetic examples have neither an external declaration nor a
-volatile access. This remains true at each suffix, jump and recursive entry. -/
+/-- The arithmetic examples have no volatile access (`noDecl` rules out
+external declarations). This remains true at each suffix, jump, recursive
+entry and tail entry. -/
 private def quietFunction (f : Func CoreDialect) : Bool :=
   f.blocks.all (fun b => b.body.all (fun o => !o.op.isVolatile))
 

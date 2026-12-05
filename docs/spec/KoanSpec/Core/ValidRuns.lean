@@ -76,6 +76,6 @@ $`M`:
 * $`\mathsf{unreachable}` neither jumps nor returns: its exit is UB, which
   ends the run;
 * an indirect call checks the resolved name against its signature before entering the callee;
-* no core terminator makes a tail call, and a tail call that picks its
-  callee checks the resolved name the same way.
+* no core terminator calls a function, so no core op is a tail call, named
+  or picked, and the tail-call requirements of running within $`M` hold.
 :::
