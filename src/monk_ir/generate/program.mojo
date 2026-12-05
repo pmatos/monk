@@ -74,6 +74,8 @@ struct Run(Copyable, Equatable, Movable):
 
     var work_item: Optional[WorkItem]
     """The device coordinates of a nested kernel run."""
+    var world: String
+    """The script of the world that answers the run's events, or empty."""
 
     def __init__(
         out self,
@@ -83,6 +85,7 @@ struct Run(Copyable, Equatable, Movable):
         var expect: Optional[Expect],
         defined: Bool,
         var work_item: Optional[WorkItem] = None,
+        var world: String = "",
     ):
         self.func = func^
         self.args = args^
@@ -90,6 +93,7 @@ struct Run(Copyable, Equatable, Movable):
         self.expect = expect^
         self.defined = defined
         self.work_item = work_item^
+        self.world = world^
 
 
 @fieldwise_init
@@ -132,6 +136,8 @@ def sidecar_of(runs: List[Run]) -> String:
                     for v in vs:
                         shown.append(toml_string(v))
                     out += String(", expect = [", String(", ").join(shown), "]")
+        if r.world:
+            out += String(", world = ", toml_string(r.world))
         if r.work_item:
             out += String(", work_item = ", r.work_item.value().toml())
         if r.defined:
