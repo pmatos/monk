@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2175706182773530229")
 :::
 
-:::readable Koan.Core.Op.propagates_all Koan.Core.load_propagatesPoison Koan.Core.store_propagatesPoison Koan.Core.loadPtr_propagatesPoison Koan.Core.storePtr_propagatesPoison Koan.Core.loadFloat_propagatesPoison Koan.Core.storeFloat_propagatesPoison Koan.Core.memCopy_propagatesPoison Koan.Core.memSet_propagatesPoison Koan.Core.ptrFromInt_propagatesPoison Koan.Core.fieldAddr_propagatesPoison Koan.Core.globalAddr_propagatesPoison Koan.Core.funcAddr_propagatesPoison (pin := Koan.Core.Op.poisonClass) (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.IsFilledBy) (fingerprint := "4253843755023291113")
+:::readable Koan.Core.Op.propagates_all Koan.Core.load_propagatesPoison Koan.Core.store_propagatesPoison Koan.Core.loadPtr_propagatesPoison Koan.Core.storePtr_propagatesPoison Koan.Core.loadFloat_propagatesPoison Koan.Core.storeFloat_propagatesPoison Koan.Core.memCopy_propagatesPoison Koan.Core.memSet_propagatesPoison Koan.Core.ptrFromInt_propagatesPoison Koan.Core.fieldAddr_propagatesPoison Koan.Core.globalAddr_propagatesPoison Koan.Core.funcAddr_propagatesPoison (pin := Koan.Core.Op.poisonClass) (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.IsFilledBy) (fingerprint := "1430661367487078079")
 *Theorem: each core op that propagates poison does.* For every
 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core op] $`o`
 whose
@@ -56,7 +56,8 @@ copies and moves, the fills and $`\mathsf{asm}` have no outcome in the set monad
 give no result and hit no UB there. The other
 ops, $`\mathsf{select}`, $`\mathsf{freeze}`, $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}`, $`\mathsf{unreachable}`,
-$`\mathsf{call}` and $`\mathsf{ptr\_expose}`, are poison
+$`\mathsf{call}`, $`\mathsf{call\_indirect}`, $`\mathsf{ptr\_expose}`
+and the volatile load and store, are poison
 exceptions with rules of their own.
 :::
 

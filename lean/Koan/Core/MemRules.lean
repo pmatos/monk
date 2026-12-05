@@ -55,9 +55,8 @@ So each core op but `alloca`, the loads and stores, `fieldAddr`,
 `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
 `ptrFromInt` and `asmBlock` is tied: it runs with memory by its rule in the set monad
 and keeps the memories. Each obligation with memory of a tied op follows from
-its own tie and its obligation in the set monad, and `alloca`, the loads
-and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`
-and `ptrFromInt` meet each by their own proofs (the sections on the stack
+its own tie and its obligation in the set monad, and the untied ops but
+`asmBlock` meet each by their own proofs (the sections on the stack
 allocation, load, store, pointer load, pointer store, float load, float
 store, field address, global address, copy and move, fill, and pointers
 as integers obligations). `asmBlock` runs by `Koan.Core.AsmPrimitive`.
@@ -123,6 +122,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .fcmp .., .cons _ (.cons _ .nil) | .select _, .cons _ (.cons _ (.cons _ .nil))
       | .ptradd .., .cons _ (.cons _ .nil) | .const .., _ | .fconst .., _ | .poison _, _ =>
         φ.map_pure _
+      | .volatileLoad .., _ | .volatileStore .., _ => hk.ub _
       | .freeze _, .cons a .nil => φ.map_bind_pure (freezeValue_map φ hk a) _
       | .fbin o fl _ _, .cons a (.cons b .nil) => φ.map_bind_pure (fbinValues_map φ hk o fl a b) _
       | .funary o fl _ _, .cons a .nil => φ.map_bind_pure (funaryValue_map φ hk o fl a) _
@@ -151,6 +151,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .freeze _, _ | .poison _, _ | .callIndirect .., _ | .call .., _ | .fconst .., _
       | .fcmp .., _ | .fbin .., _ | .funary .., _ | .fma .., _ | .toBits .., _ | .ofBits .., _
       | .sitofp .., _ | .uitofp .., _ | .fpext .., _ | .fptrunc .., _
+      | .volatileLoad .., _ | .volatileStore .., _
       | .ptradd .., _ | .alloca .., _ | .load .., _ | .store .., _ | .loadPtr .., _
       | .storePtr .., _ | .loadFloat .., _ | .storeFloat .., _ | .fptosi .., _
       | .fptoui .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _

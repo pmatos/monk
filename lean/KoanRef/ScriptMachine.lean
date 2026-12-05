@@ -36,16 +36,18 @@ abbrev Respond (d : Dialect) [TyDenote d.Ty] (A N W : Type) (unit : N → Nat) :
     Except Script.Fault (List (DVal d)) × Script.State A (TraceState N unit) W
 
 /-- The selected non-calling operations that need the current world. Their
-typed values and updated cursor resume the same instruction's continuation. -/
+typed values and updated cursor resume the same instruction's continuation.
+A response consumes answers and never lengthens the script. -/
 structure OpHandler (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (A N W : Type) (unit : N → Nat) where
   select : d.Op → Bool
   respond : (op : d.Op) → select op = true → HVector toType (sig op) →
     Script.State A (TraceState N unit) W →
     Except Script.Fault (HVector toType (returnTypes op)) × Script.State A (TraceState N unit) W
+  keeps : ∀ op h args s, (respond op h args s).2.remaining.length ≤ s.remaining.length
 
 /-- All operations follow their ordinary memory rules in this configuration. -/
 def OpHandler.none : OpHandler d A N W unit :=
-  ⟨fun _ => false, fun _ h => nomatch h⟩
+  ⟨fun _ => false, (fun _ h => nomatch h), fun _ h => nomatch h⟩
 
 /-- Resume the caller at the instruction after the external declaration.
 The same arity/type and SSA binding checks apply to external responses as

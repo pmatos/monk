@@ -215,6 +215,7 @@ class Tests(unittest.TestCase):
                 "fl.attrs ++ o.attrs",
                 "allocaAttrs k t c a",
                 "loadAttrs o a",
+                "volatileAttrs o a",
                 "loadAttrs o none",
                 "fieldAddrAttrs s i",
                 "globalAddrAttrs s",
@@ -242,6 +243,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(
             flagged["loadAttrs o a"],
             {"load", "store", "loadPtr", "storePtr", "loadFloat", "storeFloat"},
+        )
+        self.assertEqual(
+            flagged["volatileAttrs o a"], {"volatileLoad", "volatileStore"}
         )
         self.assertEqual(flagged["loadAttrs o none"], {"memCopy", "memSet"})
         self.assertEqual(flagged["b.attrs"], {"asmBlock"})

@@ -177,7 +177,7 @@ theorem traceRuns_args_isRefinedBy (μ : Nat → N) (ar : AddrRule)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a')
     (entry : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-      f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t) (M.nest t)
+      f.GuardedEntry (DialectTrace.Acts CoreGpu) (Gpu.traceAgree lay ρ) (M.nest t) (M.nest t)
         a.toDVals s a'.toDVals s) :
     ∀ w t', (traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a')).atWorld w t' →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a) s ∧ s ⊑ t' :=
@@ -196,10 +196,10 @@ theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (μ : Nat → N) (ar : 
     (entries : letI := DialectTrace.stepAt (d := CoreGpu) lay ρ L
       ∀ a : HVector toType (f.params.map (·.2)), f.name ≠ g.name →
         let s := TraceState.init (RunItems.start CoreGpu lay ρ L)
-        f.GuardedEntry (DialectTrace.Acts CoreGpu) (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t)
+        f.GuardedEntry (DialectTrace.Acts CoreGpu) (Gpu.traceAgree lay ρ) (M.nest t)
           ((M.nest t).replaceBody g.name b) a.toDVals s a.toDVals s
           (fun callee v u v' u' => callee.GuardedEntry (DialectTrace.Acts CoreGpu)
-            (TraceAgree.calls (ExtAgree.escaped (d := CoreGpu) (fun n => ρ (.inl n)))) (M.nest t) (M.nest t) v u v' u')) :
+            (Gpu.traceAgree lay ρ) (M.nest t) (M.nest t) v u v' u')) :
     ∀ a w t', (traceObservable ((f.replaceBody g.name b).traceRuns lay ρ L μ ar
         ((M.nest t).replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a) s ∧ s ⊑ t' :=

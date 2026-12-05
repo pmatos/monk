@@ -24,22 +24,16 @@ def withAssembly {N W A : Type} [DecidableEq N] {w : N → Nat}
   respond op selected args state :=
     if h : Gpu.opAssembly op = true then Gpu.consumeAssembly μ inject read oracle op h args state
     else other.respond op (by simpa [Bool.eq_false_iff.mpr h] using selected) args state
+  keeps op selected args state := by
+    split
+    · exact (Gpu.consumeAssembly_cursor μ inject read oracle _ _ _ _).remaining_le
+    · apply other.keeps
 
 section
 variable {N W A : Type} [DecidableEq N] {w : N → Nat}
   (other : Machine.OpHandler CoreGpu A N W w)
   (μ : Nat → N) (inject : Act Core.AsmRequest Core.AsmTraceAnswer → A)
   (read : List Core.Ty → W → Except String Core.AsmTraceAnswer) (oracle : Core.AsmOracle N)
-
-/-- Installing assembly preserves the callback machine's decreasing script budget. -/
-theorem withAssembly_remaining
-    (remaining : ∀ op h args s, (other.respond op h args s).2.remaining.length ≤ s.remaining.length)
-    (op h args s) :
-    ((withAssembly other μ inject read oracle).respond op h args s).2.remaining.length ≤ s.remaining.length := by
-  simp only [withAssembly]
-  split
-  · exact (Gpu.consumeAssembly_cursor μ inject read oracle _ _ _ _).remaining_le
-  · apply remaining
 
 /-- At each callback depth, installing ordinary assembly acts preserves the
 existing operation handler's invariant on the reversed observed prefix. -/

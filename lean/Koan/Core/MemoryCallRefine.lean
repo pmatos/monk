@@ -41,11 +41,11 @@ second for a callee that reaches no memory:
 
 The core dialect meets what the general theorems ask:
 
-* no core op but `alloca`, the loads `load`, `loadPtr` and `loadFloat`,
-  the stores `store`, `storePtr` and `storeFloat`, `memCopy`, `memSet`,
-  `ptrExpose`, `ptrFromInt` and `asmBlock` declares a memory effect, so a function of a core module reaches no
-  memory when no function that its run may reach has one of them. The form
-  with memory asks it of `@g`;
+* the core memory effects come from allocations, ordinary and volatile
+  loads and stores, bulk memory operations, pointer/integer conversion and
+  inline assembly. A function reaches no memory if its reach contains none
+  of those operations and, if anything in that reach picks its callee, no
+  function of the table has one;
 * each core op that declares no memory effect ignores the memories, since
   it touches none: it is tied, or it is `fieldAddr`, `globalAddr` or `funcAddr`, which
   read an item of the run, not memory, and give their results at once. The ops that touch

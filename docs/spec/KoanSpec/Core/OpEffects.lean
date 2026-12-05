@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core effects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "206420707508165435")
+:::moduleDocs (fingerprint := "13640371881559557733")
 :::
 
 :::readable Koan.Core.Mem (fingerprint := "11401156343561318334")
@@ -32,7 +32,7 @@ $`\mathsf{ptr\_from\_int}` the memory of their pointers; no other core op
 names a memory.
 :::
 
-:::readable Koan.Core.Op.effects (fingerprint := "16791134993133559662")
+:::readable Koan.Core.Op.effects (fingerprint := "3082306644664779080")
 *Definition: the effects of each core op.* For each
 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core op instance]:
 
@@ -107,4 +107,6 @@ $`\mathsf{call}`'s own rule only runs its callee, so its own set is empty;
 a direct call also has its callee’s effects. An indirect call declares may-UB for its signature check and adds every caller-visible effect of an unknown callee. The definition lists every op, with no
 case for the rest, so a new core op does not build until it declares its
 effects (ADR-2026-11-03-0600).
+A volatile scalar access adds the observable effect to the ordinary
+load or store effects at that memory.
 :::

@@ -1,0 +1,49 @@
+global @calls() size(4) align(4) {
+}
+
+extern @sort(%cb: ptr) {
+}
+
+extern @audit() {
+}
+
+extern @visit() {
+}
+
+func @cmp(%x: i32) -> i32 {
+^entry:
+  call @audit @0
+  %p: ptr = globaladdr @calls @0
+  %v: i32 = load nonatomic %p @0
+  %one: i32 = const 1 @0
+  %n: i32 = add %v, %one @0
+  store nonatomic %n, %p @0
+  ret %x @0
+}
+
+func @main() -> i32 {
+^entry:
+  %cmp: ptr = funcaddr @cmp @0
+  call @sort %cmp @0
+  %p: ptr = globaladdr @calls @0
+  %end: i32 = load nonatomic %p @0
+  ret %end @0
+}
+
+func export @public(%x: i32) -> i32 {
+^entry:
+  %r: i32 = call @cmp %x @0
+  ret %r @0
+}
+
+func @main_public() -> i32 {
+^entry:
+  call @visit @0
+  %p: ptr = globaladdr @calls @0
+  %v: i32 = load nonatomic %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}

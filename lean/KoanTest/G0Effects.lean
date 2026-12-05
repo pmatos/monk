@@ -208,7 +208,7 @@ The core dialect declares a class and a set of effects for each of its ops,
 case by case: `Core.Op.poisonClass` and `Core.Op.effects` have no case for
 the rest, so a new core op does not build until it has both, and
 `scripts/check_g0.py` fails if a case for the rest comes back. Forty-seven
-ops propagate poison and nine are exceptions (ADR-2026-10-29-2006). The
+ops propagate poison and eleven are exceptions (ADR-2026-10-29-2006). The
 samples of the core ops name all 58 of their names, the float constant
 sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `memcpy` and `memmove`, a fill `memset`, and `ptr_expose` and
@@ -216,9 +216,9 @@ sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `alloca` allocates in the memory of its result, `load` reads the memory of
 its pointer, `store` and `memset` write it, `memcpy` and `memmove` read
 and write it, and `ptr_expose` and `ptr_from_int` read it and allocate in
-it; `asm` declares the effects that its block names, and is the only core
-op that can be observable (ADR-2026-11-09-1552); no other core op declares
-an effect on memory (ADR-2026-11-09-1541).
+it; `asm` declares the effects that its block names (ADR-2026-11-09-1552).
+Volatile loads and stores declare the observable effect, and the only
+other core op that can is `asm` (ADR-2026-11-09-1541).
 -/
 
 #guard (Core.samples.map Core.Op.name).eraseDups.length == 58
@@ -230,7 +230,7 @@ an effect on memory (ADR-2026-11-09-1541).
    "fptosi", "fptoui", "asm", "memcpy", "memmove", "memset", "ptr_from_int"]
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name).eraseDups ==
   ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "call_indirect",
-   "ptr_expose"]
+   "load", "store", "ptr_expose"]
 #guard ((Core.samples.filter (Core.Op.effects · == {})).map Core.Op.name).eraseDups ==
   ["const", "add", "and", "or", "xor", "select", "zext", "sext", "trunc", "freeze", "call", "icmp",
    "fcmp", "fadd", "fdiv", "fneg", "fabs", "bitcast", "sitofp", "uitofp", "fpext", "fptrunc",
@@ -257,7 +257,9 @@ an effect on memory (ADR-2026-11-09-1541).
 #guard [({ nnan := true } : Core.FastMath), { ninf := true }, { nnan := true, nsz := true }].all
   fun fl => [Core.Op.fcmp .olt fl 8 23, .fbin (.fadd .rne) fl 8 23, .funary .fneg fl 8 23,
     .fma fl .rne 8 23].all (·.effects == { mayPoison := true })
-#guard ((Core.samples.filter (·.effects.observable)).map Core.Op.name).eraseDups == ["asm"]
+#guard Core.samples.all fun o => !o.isVolatile || o.effects.observable
+#guard ((Core.samples.filter fun o => o.effects.observable && !o.isVolatile).map Core.Op.name).eraseDups ==
+  ["asm"]
 #guard ((Core.samples.filter (·.effects.writes != .these [])).map Core.Op.name).eraseDups ==
   ["store", "asm", "memcpy", "memmove", "memset"]
 #guard ((Core.samples.filter (·.effects.reads != .these [])).map Core.Op.name).eraseDups ==

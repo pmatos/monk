@@ -182,6 +182,7 @@ theorem Op.propagates_all : (op : Op) → Koan.poisonClass (d := CoreDialect) op
   | .fptoui e m n, _ => floatToInt_propagatesPoison e m n false
   | .asmBlock .., _ => ⟨fun _ _ _ h => h.elim, fun _ _ _ h => h.elim⟩
   | .poison w, _ => poison_propagatesPoison w
+  | .volatileLoad .., h | .volatileStore .., h => nomatch h
   | .select _, h | .freeze _, h | .br, h | .condBr, h | .ret _, h | .unreachable, h
   | .call .., h | .ptrExpose .., h => nomatch h
 
@@ -233,6 +234,7 @@ theorem Op.returnsOnDefined_valid : (op : Op) → op.touchesMemory = false →
   | .fptosi e m n, _, _, _, _ => floatToInt_returnsOnDefined e m n true
   | .fptoui e m n, _, _, _, _ => floatToInt_returnsOnDefined e m n false
   | .poison w, _, _, _, _ => poison_returnsOnDefined w
+  | .volatileLoad .., _, _, _, h | .volatileStore .., _, _, _, h => nomatch h
   | .select _, _, _, _, h | .freeze _, _, _, _, h | .br, _, _, _, h | .condBr, _, _, _, h
   | .ret _, _, _, _, h | .unreachable, _, _, _, h | .call .., _, _, _, h => nomatch h
   | .alloca .., h, _, _, _ | .load .., h, _, _, _ | .store .., h, _, _, _ | .loadPtr .., h, _, _, _

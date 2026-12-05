@@ -25,6 +25,13 @@ def machineWorldEnd [Gpu.WorkItem] {A W : Type} (mod : Module CoreGpu) (total : 
     (r : Machine.ScriptFinish CoreGpu A Nat W (unitsOf mod.layout.entry)) :=
   Gpu.worldEndParts mod total r.2.remaining r.2.revActs r.2.escaped r.1
 
+/-- The selected volatile operation shares the declaration's scripted state
+and resumes the current machine frame with its actual result. -/
+def worldOperations [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : Module CoreGpu) :
+    Machine.OpHandler CoreGpu Gpu.ScriptActs Nat W (unitsOf mod.layout.entry) :=
+  ⟨Gpu.opVolatile, Gpu.consumeVolatile mod.layout.entry Gpu.memName read,
+    Gpu.consumeVolatileAs_keeps mod.layout.entry Gpu.memName read Act.inl⟩
+
 /-- The CLI's scripted world tree using the existing state-and-choice machine. -/
 def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : Module CoreGpu)
     (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List W) :=
@@ -32,20 +39,28 @@ def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : 
   let initial : Machine.ScriptState Gpu.ScriptActs Nat W (unitsOf mod.layout.entry) :=
     ⟨TraceState.init (gpuStart mod), script, []⟩
   machineWorldEnd mod script.length <$> Machine.scriptEntry (ε := Core.Op) mod
-    (Gpu.consumeCall mod.layout.entry Gpu.memName read) f args fuel initial
+    (Gpu.consumeCall mod.layout.entry Gpu.memName read) f args fuel initial (worldOperations read mod)
 
 @[csimp] theorem worldTree_eq : @Gpu.worldTree = @machineWorldTree := by
   funext item W read mod f args fuel script
   letI := Gpu.memTreeDenote mod.layout.entry Gpu.memName mod.runItems
-  letI := Gpu.scriptDenote (W := W) mod.layout.entry Gpu.memName mod.runItems
+  letI := Gpu.scriptDenote mod.layout.entry Gpu.memName mod.runItems read
   letI : DialectExtCall CoreGpu (Gpu.Scripted (W := W) (unitsOf mod.layout.entry)) :=
     ⟨Gpu.scriptCall mod.layout.entry Gpu.memName read⟩
   let initial : Machine.ScriptState Gpu.ScriptActs Nat W (unitsOf mod.layout.entry) :=
     ⟨TraceState.init (gpuStart mod), script, []⟩
   have quiet : Machine.QuietRules (d := CoreGpu) (A := Gpu.ScriptActs) (N := Nat)
-      (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) :=
-    ⟨fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have eq := Machine.scriptEntry_eq .none (fun _ h => nomatch h) quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
+      (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) Gpu.opVolatile :=
+    ⟨fun o h _ => by
+      change dite (Gpu.opVolatile o = true) _ _ = _
+      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl⟩
+  have eq := Machine.scriptEntry_eq (worldOperations read mod)
+    (fun o h _ s => by
+      change Gpu.opVolatile o = true at h
+      change (dite (Gpu.opVolatile o = true) _ _ :
+        Gpu.Scripted (W := W) (unitsOf mod.layout.entry) (HVector toType (returnTypes o))).run s = _
+      rw [dite_eq_left h]
+      rfl) quiet mod (Gpu.consumeCall mod.layout.entry Gpu.memName read)
     (fun _ _ _ _ => rfl) f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = machineWorldEnd mod script.length <$> _
   rw [eq, Functor.map_map]
@@ -64,7 +79,7 @@ theorem worldTree_tracksUB [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W)
   rw [ChoiceTree.toSet_bind]
   rintro (⟨_, _, h⟩ | ⟨r, hr, h⟩)
   · cases h
-  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r .none hr
+  · exact Machine.scriptEntry_tracksUB _ _ _ _ _ _ r (worldOperations read mod) hr
 
 
 /-- Values at the world boundary retain their types, including the width
@@ -136,6 +151,24 @@ def operation (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu
     Machine.Callback.Response CoreGpu Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry) :=
   fun frame params boundary => reader.word Gpu.Callback.surface access id mod frame.s params (returnTypes frame.o.op) boundary
 
+/-- A volatile access inside or outside a callback reads a plain answer from
+the same cursor and resumes its own frame. -/
+def operations (mod : Module CoreGpu) :
+    Machine.OpHandler CoreGpu Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry) :=
+  ⟨Gpu.opVolatile,
+    Gpu.consumeVolatileAs mod.layout.entry Gpu.memName (Gpu.Callback.volatileRead reader) Gpu.Callback.volatileAct,
+    Gpu.consumeVolatileAs_keeps mod.layout.entry Gpu.memName _ _⟩
+
+/-- A volatile access records one ordinary phase, so the nesting depth is unchanged. -/
+theorem operations_record (mod : Module CoreGpu) : Machine.Callback.RecordsOps (operations mod) := by
+  intro n op h args s hs
+  rcases Gpu.consumeVolatileAs_step mod.layout.entry Gpu.memName (Gpu.Callback.volatileRead reader)
+    Gpu.Callback.volatileAct op h args s with same | ⟨_, a, _, acts⟩
+  · change CallbackTrace.Recorded n (Gpu.consumeVolatileAs _ _ _ _ op h args s).2.revActs
+    rw [same]; exact hs
+  · change CallbackTrace.Recorded n (Gpu.consumeVolatileAs _ _ _ _ op h args s).2.revActs
+    rw [acts]; exact CallbackTrace.Recorded.next (n := n) (Gpu.Callback.volatileAct a) hs
+
 def entry (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw) :
     ChoiceTree Core.Op (Gpu.WorldPath Gpu.Callback.Phases (Gpu.RunEnd mod)) :=
@@ -144,7 +177,7 @@ def entry (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f
     ⟨TraceState.init (gpuStart mod), script, []⟩
   let finish (r : Machine.ScriptFinish CoreGpu Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry)) :=
     Gpu.worldEndParts mod script.length r.2.remaining r.2.revActs r.2.escaped r.1
-  finish <$> Machine.Callback.entry mod (operation mod access) f args fuel initial
+  finish <$> Machine.Callback.entry mod (operation mod access) f args fuel initial (operations mod)
 
 /-- Reading a concrete world word on the CLI implements the same typed
 response, state update and act as the dialect's semantic reader. -/
@@ -167,19 +200,42 @@ theorem operation_records (mod : Module CoreGpu) (access : CallbackWorld.Permiss
     Machine.Callback.RecordsPhase (operation mod access) :=
   fun _ _ _ _ _ _ _ _ h => CallbackWorld.Reader.word_depth h
 
+/-- Every reported end of the CLI's callback machine, including one whose
+trace holds volatile accesses inside callbacks, has a public projection. -/
+theorem run_projects (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (initial : TraceState Nat (unitsOf mod.layout.entry))
+    (words : List Raw) (out : Machine.ScriptFinish CoreGpu Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry))
+    (h : (letI := gpuTreeDenote mod.layout.entry Gpu.memName mod.runItems
+      Machine.Callback.entry (ε := Core.Op) mod (operation mod access) f args fuel ⟨initial, words, []⟩
+        (operations mod)).toSet (.ok out)) :
+    ∃ tr, CallbackTrace.project out.2.revActs.reverse = some tr ∧
+      tr.flatMap CallbackTrace.Observation.phases = out.2.revActs.reverse :=
+  letI := gpuTreeDenote mod.layout.entry Gpu.memName mod.runItems
+  Machine.Callback.entry_projects mod (operation mod access) (operation_records mod access)
+    (operations mod) (operations_record mod) f args fuel initial words out h
+
 /-- The four CLI walkers share the exact tree of the mathematical scripted
 function, including calls from inside callbacks. -/
 theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw) :
     Gpu.Callback.worldTree reader access mod f args fuel script = entry mod access f args fuel script := by
   letI := Gpu.memTreeDenote mod.layout.entry Gpu.memName mod.runItems
-  letI := Gpu.Callback.scriptDenote (W := Raw) mod.layout.entry Gpu.memName mod.runItems
+  letI := Gpu.Callback.scriptDenote mod.layout.entry Gpu.memName mod.runItems reader
   let response := CallbackWorld.scripted (ε := Core.Op) (w := unitsOf mod.layout.entry) reader Gpu.Callback.surface access id
   let initial : Machine.ScriptState Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry) :=
     ⟨TraceState.init (gpuStart mod), script, []⟩
   have quiet : Machine.QuietRules (d := CoreGpu) (A := Gpu.Callback.Phases) (N := Nat)
-      (W := Raw) (ε := Core.Op) (unit := unitsOf mod.layout.entry) := ⟨fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have h := Machine.Callback.entry_eq quiet mod response (operation mod access) (operation_implements mod access)
+      (W := Raw) (ε := Core.Op) (unit := unitsOf mod.layout.entry) Gpu.opVolatile :=
+    ⟨fun o h _ => by
+      change dite (Gpu.opVolatile o = true) _ _ = _
+      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl⟩
+  have h := Machine.Callback.entry_eq (operations mod)
+    (fun o h _ s => by
+      change Gpu.opVolatile o = true at h
+      change (dite (Gpu.opVolatile o = true) _ _ :
+        Gpu.Callback.Scripted (W := Raw) (unitsOf mod.layout.entry) (HVector toType (returnTypes o))).run s = _
+      rw [dite_eq_left h]
+      rfl) quiet mod response (operation mod access) (operation_implements mod access)
     f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]

@@ -154,7 +154,7 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
 
-{includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first external call" KoanSpec.Execution.TraceMemPaths (level := 1)}
+{includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first world interaction" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}
 
@@ -207,6 +207,12 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Gpu.ScriptedRuns "Running a script on the core and GPU" KoanSpec.Gpu.ScriptedRuns (level := 1)}
 
 {includeReadable "." Koan.Gpu.ScriptedSound "Scripted paths in the observed semantics" KoanSpec.Gpu.ScriptedSound (level := 1)}
+
+{includeReadable "." Koan.Core.VolatileDispatch "Selecting a volatile access" KoanSpec.Core.VolatileDispatch (level := 1)}
+
+{includeReadable "." Koan.Sum.TraceOperation "Injecting an operation into a traced sum" KoanSpec.Sum.TraceOperation (level := 1)}
+
+{includeReadable "." Koan.Gpu.ScriptedVolatile "Answering a volatile operation in a script" KoanSpec.Gpu.ScriptedVolatile (level := 1)}
 
 {includeReadable "." Koan.Execution.Callback "Suspending a declaration for a callback" KoanSpec.Execution.Callback (level := 1)}
 

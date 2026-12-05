@@ -15,7 +15,7 @@ changes under it.
 
 #doc (Manual) "Core signatures: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3050745813131833659")
+:::moduleDocs (fingerprint := "16947341578716612917")
 :::
 
 :::readable Koan.CoreDialect Koan.Core.i (fingerprint := "1557082874835606469")
@@ -30,7 +30,7 @@ specification is written in. The Lean writes $`\mathsf{i}N` as `i N`, a
 shorthand for the type `int N`.
 :::
 
-:::readable Koan.Core.Op.sig Koan.Core.Op.returnTypes (pin := Koan.Core.Op) (pin := Koan.Func.OpValid) (fingerprint := "14936554080345941104")
+:::readable Koan.Core.Op.sig Koan.Core.Op.returnTypes (pin := Koan.Core.Op) (pin := Koan.Func.OpValid) (fingerprint := "5886433635013285370")
 *Definition: the types of each core op's operands and results.* Each core op
 takes operands and gives results of fixed types, which follow from the op
 instance. As in the WebAssembly specification, $`[t_1^*] \to [t_2^*]`
@@ -73,9 +73,14 @@ These types are what
 {ref "The-koan-specification--Validation--The-general-rules"}[validation]
 checks every op against: each operand must be a value of the operand's
 type, and each result is declared with the result's type.
+A volatile load of type $`t` takes the pointer of memory $`N` and returns
+one $`t`. A volatile store takes that $`t` followed by the pointer and returns
+no values. An inline assembly block $`\mathsf{asm}~b : t^* \to r^*`
+(`asmBlock`), like a call, takes operands of the types $`t^*` and gives
+results of the types $`r^*`.
 :::
 
-:::readable Koan.Core.Op.isTerminator Koan.Core.Op.succCount (pin := Koan.instDialectSignatureCoreDialect) (fingerprint := "10621412474232749326")
+:::readable Koan.Core.Op.isTerminator Koan.Core.Op.succCount (pin := Koan.instDialectSignatureCoreDialect) (fingerprint := "15483229231441814807")
 *Definition: the core terminators and their successors.* $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}~t^*` and $`\mathsf{unreachable}` are
 the terminators of the core dialect, the ops that end a block.

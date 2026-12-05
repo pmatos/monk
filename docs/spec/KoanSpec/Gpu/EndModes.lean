@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu that see the end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4135462919143163600")
+:::moduleDocs (fingerprint := "5541874516772918108")
 :::
 
 :::readable Koan.Gpu.RunEnd Koan.Gpu.EndLeaf Koan.Gpu.endTree Koan.Gpu.exhaustiveEnd Koan.Gpu.exhaustiveNaNEnd Koan.Gpu.scriptedEnd Koan.Gpu.sampledEnd (pin := Koan.ObservedEnd) (pin := Koan.Func.memEndTree) (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.exploreNaN) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (fingerprint := "3001185660555284935")
@@ -46,10 +46,11 @@ see the same ends at every fuel, so the modes, which walk the ordinary
 rules, cover the full run with memory.
 :::
 
-:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "16208266253870260691")
+:::readable Koan.Gpu.observedRuns_of_memEnd (pin := Koan.Func.observedRuns) (fingerprint := "10798182139276214895")
 *Theorem.* For an entry from which no assembly is reachable, each return
-and each UB other than the external-call stand-in that a mode reports also
-occurs in the spec's traced runs, with an empty trace. The memory path producing it never took the rule for a declaration.
+and each UB other than the two world-free stand-ins that a mode reports
+also occurs in the spec's traced runs, with an empty trace. The memory
+path producing it never reached a declaration call or volatile access.
 The matching traced path makes the same choices and sees the same memory
 at a return.
 :::

@@ -186,13 +186,18 @@ inline assembly runs on the assembly machine (`worldRun`), and any other
 on the callback machine. The assembly machine answers no callback, and the
 callback machine runs no assembly, so a script whose callbacks reach
 inline assembly, or that calls back into an entry that reaches it, is
-refused (#197). -/
+refused (#197). The assembly machine selects no volatile access, whose
+world-free rule is a stand-in, so an entry that reaches both is refused
+too (#197). -/
 def runWorldInput [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
     (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : WorldInput) (mode : Mode)
     (name : String) : RunReport :=
   let access : CallbackWorld.Permissions CoreGpu := ⟨fun f => f.linkage == .exported, (·.nocallback)⟩
   let unread (what why : String) : RunReport := { err := s!"koan-ref: {what}: {why}", status := 2 }
   let reaches (g : Func CoreGpu) := n.table.reachesOp Gpu.opAssembly g
+  let both := reaches f && n.table.reachesOp Gpu.opVolatile f
+  let mixed : RunReport := { err := s!"koan-ref: {name}: a run that reaches both inline assembly and a " ++
+    "volatile access does not run yet (#197)", status := 2 }
   let refused (why : String) : RunReport := { err := s!"koan-ref: {name}: {why} yet (#197)", status := 2 }
   let calls (script : List CallbackCalls.Raw) : RunReport :=
     let targets := script.filterMap (·.target)
@@ -200,12 +205,14 @@ def runWorldInput [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
     | some t => refused s!"the callback to @{t} reaches inline assembly, which a callback does not run"
     | none =>
       if !reaches f then CallbackCalls.run n access f vs fuel script mode name
+      else if both then mixed
       else if targets.isEmpty then worldRun n f vs fuel (.ofAnswers (script.map (·.body))) mode name
       else refused "a run that reaches inline assembly takes no callback"
   match world with
   | .calls script => calls script
   | .text what t =>
-    if reaches f then
+    if both then mixed
+    else if reaches f then
       match readWorld t with
       | .error why => unread what why
       | .ok script => worldRun n f vs fuel script mode name

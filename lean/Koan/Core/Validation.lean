@@ -295,7 +295,8 @@ def Op.Valid (ctx : OpContext CoreDialect) : Op → Prop
   | .alloca k t c a _ => k = .stack ∧ 1 ≤ c ∧ (∀ x ∈ a, MemLayout.ValidAlign x) ∧
       t.Valid
   | .load o _ a _ | .store o _ a _ | .loadPtr o _ a _ | .storePtr o _ a _
-  | .loadFloat o _ _ a _ | .storeFloat o _ _ a _ =>
+  | .loadFloat o _ _ a _ | .storeFloat o _ _ a _
+  | .volatileLoad o _ a _ | .volatileStore o _ a _ =>
     o = .nonatomic ∧ ∀ x ∈ a, MemLayout.ValidAlign x
   | .memCopy _ o _ _ | .memSet o _ _ _ => o = .nonatomic
   | .fieldAddr s i n w => (ctx.layouts s).map (·.admits i n w.isSome) = some true

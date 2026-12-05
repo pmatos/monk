@@ -7,6 +7,8 @@ import Koan.Execution.CallbackScript
 The machine suspends a declaration while requested Koan code runs in its
 own frame. A callback can suspend for another genuine event. Returning
 re-enters the original world invocation with the same per-path cursor.
+A selected operation, such as a volatile access, answers from that cursor in
+its own frame, inside a callback body or outside one.
 -/
 
 namespace KoanRef.Machine.Callback
@@ -36,14 +38,15 @@ variable [DecidableEq N] [DecidableEq d.Ty] [DialectCall d]
   [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))]
 
 def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N ε u)
-    (world : WorldCursor A N W) (suspended : List (Suspended d × Nat)) : ScriptTree d A N W ε u :=
+    (world : WorldCursor A N W) (suspended : List (Suspended d × Nat))
+    (ops : OpHandler d A N W u) : ScriptTree d A N W ε u :=
   match control with
   | .program c callers =>
-    match _hp : pause mod (fun vs k mem => (vs,k,mem)) c callers with
+    match _hp : pauseWith ops.select mod (fun vs k mem => (vs,k,mem)) c callers with
     | .external fr args mem stack =>
-      drive mod handler (.respond ⟨fr, stack, args.map (·.1)⟩ (.invoke args) fr.n mem) world suspended
+      drive mod handler (.respond ⟨fr, stack, args.map (·.1)⟩ (.invoke args) fr.n mem) world suspended ops
     | .stopped (.choose w kind k) =>
-      .choose w kind fun b => drive mod handler (.program (k b).1 (k b).2) world suspended
+      .choose w kind fun b => drive mod handler (.program (k b).1 (k b).2) world suspended ops
     | .stopped (.leaf l) =>
       match l with
       | .ub r => .pure (.error (.ub r), world)
@@ -54,7 +57,12 @@ def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N
         match suspended with
         | [] => .pure (.ok (.ok (.ret (vs,mem))), world)
         | (outer, budget) :: more =>
-          drive mod handler (.respond outer (.returned vs) (min k (budget - 1)) mem) world more
+          drive mod handler (.respond outer (.returned vs) (min k (budget - 1)) mem) world more ops
+    | .operation n f env o os args mem stack selected =>
+      match _hr : ops.respond o.op selected args (world.atMem mem) with
+      | (.error e, s) => .pure (.error e, .ofState s)
+      | (.ok vs, s) => drive mod handler (.program (.den n f env o os (.pure (vs, s.state.mem))) stack)
+          (.ofState s) suspended ops
   | .respond outer boundary fuel mem =>
     match _words : world.remaining with
     | [] => .pure (.error (.misfit s!"there is no answer for the call to @{outer.frame.s}"), world)
@@ -69,28 +77,38 @@ def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N
           match outer.frame.resume vs with
           | .error e => .pure (.ok (.error e), next)
           | .ok env => drive mod handler (.program (.ops (min fuel outer.frame.n) outer.frame.f env
-              outer.frame.os after.mem) outer.callers) next suspended
+              outer.frame.os after.mem) outer.callers) next suspended ops
         | .ok (.invoke target vs) =>
           match target.enter vs with
           | .error e => .pure (.ok (.error e), next)
           | .ok (body, env) =>
             drive mod handler (.program (.ops fuel target (Bindings.ofEnv env) body after.mem.enter) [])
-              next ((outer, fuel) :: suspended)
+              next ((outer, fuel) :: suspended) ops
 termination_by (world.remaining.length, control.rank)
 decreasing_by
   all_goals first
     | exact Prod.Lex.right _ (Prod.Lex.left _ _ (by decide : 0 < 1))
     | apply Prod.Lex.right; apply Prod.Lex.right
-      have h := pause_earlier mod (fun vs k mem => (vs,k,mem)) c callers
+      have h := pauseWith_earlier ops.select mod (fun vs k mem => (vs,k,mem)) c callers
       rw [_hp] at h; exact h _
     | apply Prod.Lex.left; change words.length < world.remaining.length; rw [_words]; simp
+    | have keeps := ops.keeps o.op selected args (world.atMem mem)
+      have h := pauseWith_earlier ops.select mod (fun vs k mem => (vs,k,mem)) c callers
+      rw [_hp] at h
+      rw [_hr] at keeps
+      change s.remaining.length ≤ world.remaining.length at keeps
+      apply Prod.lex_def.2
+      rcases Nat.lt_or_eq_of_le keeps with lt | eq
+      · exact .inl lt
+      · exact .inr ⟨eq, Prod.Lex.right _ (Prod.Lex.left _ _ h)⟩
 
 /-- Enter the requested program with an empty callback stack and the supplied
 world. Every subsequent call or return inherits this script position. -/
 def entry (mod : Module d) (handler : Response d A N W u) (f : Func d)
-    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W u) : ScriptTree d A N W ε u :=
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W u)
+    (ops : OpHandler d A N W u) : ScriptTree d A N W ε u :=
   match f.enter args.toDVals with
   | .error e => .pure (.ok (.error e), .ofState s)
-  | .ok (ops, env) => drive mod handler (.program (.ops fuel f (Bindings.ofEnv env) ops s.state.mem.enter) []) (.ofState s) []
+  | .ok (body, env) => drive mod handler (.program (.ops fuel f (Bindings.ofEnv env) body s.state.mem.enter) []) (.ofState s) [] ops
 
 end KoanRef.Machine.Callback

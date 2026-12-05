@@ -34,7 +34,7 @@ $`v` is poison. In memory 0, the $`\mathsf{i32}` `0x04030201` is the bytes
 1, 2, 3 and 4, in that order, aligned to 4.
 :::
 
-:::readable Koan.Core.poisonStorePointer Koan.Core.storeRule (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.Core.Op) (fingerprint := "12909956064071287797")
+:::readable Koan.Core.poisonStorePointer Koan.Core.storeRule (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.Core.Op) (fingerprint := "460081189942980024")
 *Definition: the rule of $`\mathsf{store}`.* Let a run's memories have the
 layout entries $`\ell`, and let the run name the core's memory $`x` as
 $`\rho(x)`. For $`\mathsf{store}_N~o~W~a` on the operands $`v`, the value,

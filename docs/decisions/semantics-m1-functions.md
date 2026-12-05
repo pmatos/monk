@@ -106,17 +106,20 @@ decodes, and validation rejects it.
   filled by `callableId?` (`lean/Koan/Execution/FunctionAddresses.lean`).
   Definitions keep the ids they had before declarations had addresses,
   and the declarations follow them, in the table's order. The pointer
-  has that allocation as its provenance and offset 0. A record that gives no allocation for `@f`, or an op whose
-  result is not of memory 0, gives the pointer with no provenance at
-  offset 0, so the op is never UB and never gives poison for every
-  record, and its laws hold with no hypothesis on the record. Validation
+  has that allocation as its provenance and offset 0. A record that gives
+  no allocation for `@f`, or an op whose result is not of memory 0,
+  gives the pointer with no provenance at offset 0, so the op is never UB
+  and never gives poison for every record, and its laws hold with no
+  hypothesis on the record. Validation
   and the run read a table's functions alike (`RunItems.ofTable_func`),
   and two symbols get different allocations (`RunItems.ofTable_func_ne`).
 - **Effects.** Pure. Poison class: propagates, with no operand.
 
 monk's IR registers the op (`src/monk_ir/dialects/core/func_addr.mojo`)
 with the same effects and checks, and its well-formed generator writes it.
-The native backend uses RIP-relative address materialization.
+The native backend uses RIP-relative address materialization for a
+definition and loads a declaration's address from its GOT entry
+([the ABI](x86-64-backend-abi.md#indirect-calls-to-external-declarations)).
 The differential harness checks addresses against the linked bases of the
 module's own functions.
 
@@ -144,9 +147,14 @@ x86-64, the caller places arguments and reserves any result area according
 to the site signature, loads the saved function pointer into a register
 and issues an indirect call. A caller extends a marked argument
 ([the ABI](x86-64-backend-abi.md#calls-between-monk-functions)), so the
-site first compares the pointer with each definition of its types that
-marks a parameter and calls a match with those extensions. Stack sizing
-includes each compatible function in the module. The corpus checks two
-different targets through a single table load, a call with no results, a
-call returning three values, and a marked and an unmarked target of one
-signature.
+site first compares the pointer with each definition or declaration of
+its types that marks a parameter and calls a match with those extensions;
+the other targets take one call that sets `%al` when a variadic
+declaration is among them, and each declaration among the targets counts
+as a call into C for the stack bound. Stack sizing includes each
+compatible function in the module. The corpus checks two different targets
+through a single table load, a call with no results, a call returning
+three values, and a marked and an unmarked target of one signature.
+`tests/mojo/test_x86_64_it_indirect_foreign.mojo` calls libc's `abs` and
+`printf` through their addresses, and has a C host pass two marked
+declarations' addresses to one site.

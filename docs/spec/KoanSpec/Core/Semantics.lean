@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10971188643330424939")
+:::moduleDocs (fingerprint := "6602513741389374264")
 :::
 
-:::readable Koan.Core.Op.denote? (fingerprint := "9923276841594192388")
+:::readable Koan.Core.Op.denote? (fingerprint := "13565029324175715619")
 *Definition: the rule of each core op that is not a terminator.* For
 every way of computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[choice and UB effects],
@@ -95,7 +95,7 @@ effects, so the spec's set of the ways a run may end and the tree of
 choices that `koan-ref run` walks share them.
 :::
 
-:::readable Koan.Core.Op.exit? (fingerprint := "3357038219892589908")
+:::readable Koan.Core.Op.exit? (fingerprint := "1158638754169228692")
 *Definition: the rule of each core terminator.* For every way of
 computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[UB effect],
@@ -119,7 +119,7 @@ tree of choices and the state layer use the same tables, or tables with
 memory, with their own $`z`.
 :::
 
-:::readable Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "11368595049498263996")
+:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "11860851328773289906")
 *Definition: the core ops that touch memory.* $`\mathsf{alloca}`, which
 allocates, $`\mathsf{load}`, which reads, and $`\mathsf{store}`, which
 writes, an integer, a pointer or a float (`loadPtr`, `storePtr`,
@@ -128,7 +128,7 @@ $`\mathsf{memmove}` (`memCopy`), which read and write,
 $`\mathsf{memset}` (`memSet`), which writes, and $`\mathsf{ptr\_expose}`
 and $`\mathsf{ptr\_from\_int}` (`ptrExpose` and `ptrFromInt`), which read
 addresses and give them or count a call, touch memory, and no other core
-op does. Each rule needs the memory effect, so each has one only in a
+world-free operation does. A volatile access stops immediately at its world-free stand-in. Its actual load or store requires a traced world. Each ordinary rule listed here needs the memory effect, so each has one only in a
 monad with memory.
 
 *Definition: the core ops that read the run's items.*
@@ -189,6 +189,6 @@ either: their meaning in the set monad has no outcome, and their rules and their
 obligations are those with memory.
 :::
 
-:::readable Koan.Core.Op.picked_iff Koan.Core.Op.pickIn (fingerprint := "8790622010290386699")
-Only `call_indirect` takes its callee from an operand. It consults the module allocation table and checks the signature before dispatching. Direct calls retain their fixed callee.
+:::readable Koan.Core.Op.picked_iff Koan.Core.Op.isVolatile_of_picked Koan.Core.Op.pickIn (fingerprint := "17477830154973688579")
+Only `call_indirect` takes its callee from an operand, so no volatile access picks one. It consults the module allocation table and checks the signature before dispatching. Direct calls retain their fixed callee.
 :::

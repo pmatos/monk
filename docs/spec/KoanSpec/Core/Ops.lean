@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Core ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15503435778906192894")
+:::moduleDocs (fingerprint := "11774032827421859371")
 :::
 
-:::readable Koan.Core.Op (fingerprint := "15503435778906192894")
+:::readable Koan.Core.Op (fingerprint := "11774032827421859371")
 *Ops.* An op of the core dialect carries the width $`N` of the integers it
 works on, or the format $`\mathsf{float}\langle e,m \rangle` of the floats
 it works on, so the types of its operands and results follow from it.
@@ -290,44 +290,45 @@ alloca \mathsf{alloca}_{N}~k~t~c~a
   valid type: an integer, a pointer or a float (pmatos/funk#264); the count has no
   bound (ADR-2026-11-14-0915).
 
-*Loads and stores* read and write a value in memory (pmatos/funk#231,
-pmatos/funk#264).
+*Scalar memory accesses* load and store integers, pointers and floats
+(pmatos/funk#231, pmatos/funk#264).
 
 ```grammar Koan.Core.Op
 \mathit{op}
--          \dots
-load       \mathsf{load}_{N}~o~W~a
-loadPtr    \mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a
-loadFloat  \mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a
-store      \mathsf{store}_{N}~o~W~a
-storePtr   \mathsf{store}_{N}~o~\mathsf{ptr}\langle M \rangle~a
-storeFloat \mathsf{store}_{N}~o~\mathsf{float}\langle e,m \rangle~a
+-             \dots
+load          \mathsf{load}_{N}~o~W~a
+loadPtr       \mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a
+loadFloat     \mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a
+volatileLoad  \mathsf{load}_{N}~o~\mathsf{volatile}~t~a
+store         \mathsf{store}_{N}~o~W~a
+storePtr      \mathsf{store}_{N}~o~\mathsf{ptr}\langle M \rangle~a
+storeFloat    \mathsf{store}_{N}~o~\mathsf{float}\langle e,m \rangle~a
+volatileStore \mathsf{store}_{N}~o~\mathsf{volatile}~t~a
 ```
 
-Each accesses memory through a pointer of $`\mathsf{ptr}\langle N \rangle`,
-with the ordering $`o`, aligned to $`a` units, or to the natural alignment
-of its value's type in memory $`N` when $`a` is none. A poison pointer, and
-an access out of bounds, to a freed allocation, without provenance or
-misaligned, is immediate UB. The
+All access a pointer of $`\mathsf{ptr}\langle N \rangle`. An explicit
+alignment $`a` is in units. Otherwise, the accessed type supplies its
+default alignment in memory $`N`. The
 {ref "The-koan-specification--Validation--Core-rules"}[core rules]
-accept only the ordering $`\mathsf{nonatomic}` and an alignment that is
-a power of two no larger than $`2^{24} - 1`.
+accept $`\mathsf{nonatomic}` and power-of-two alignments up to
+$`2^{24}-1`. A poison pointer or a fault gives immediate UB. An access
+can fault on bounds, freed allocations, missing provenance or alignment.
+Writing a constant allocation also faults.
 
-* $`\mathsf{load}_{N}~o~W~a` loads an $`\mathsf{i}W`. Units that are not
-  an integer's encoding, as fresh memory's, give poison.
-* $`\mathsf{load}_{N}~o~\mathsf{ptr}\langle M \rangle~a` (`loadPtr`)
-  loads a pointer of memory $`M`. Only one such pointer's fragments, in
-  order, give it; other units give poison (pmatos/funk#231, Q3).
-* $`\mathsf{load}_{N}~o~\mathsf{float}\langle e,m \rangle~a`
-  (`loadFloat`) loads the integer of width $`1+e+m` and gives the float
-  whose bits it is: a NaN keeps its payload and sign.
-* $`\mathsf{store}_{N}~o~W~a` stores an $`\mathsf{i}W` and gives no
-  result. It writes the value's encoding, with zero bits past $`W`, or
-  poison units for poison.
-* $`\mathsf{store}_{N}~o~\mathsf{ptr}\langle M \rangle~a` (`storePtr`)
-  stores a pointer's fragments, or poison units.
-* $`\mathsf{store}_{N}~o~\mathsf{float}\langle e,m \rangle~a`
-  (`storeFloat`) stores the integer of its bits.
+An ordinary load of an integer reads its bits. A pointer load requires
+one pointer's fragments of the requested memory in order
+(pmatos/funk#231, Q3). Units that
+cannot supply the requested type, including fresh poison units, give
+poison. Floats read the integer bit pattern, including a NaN's sign and
+payload. A store writes the corresponding units and returns no values.
+Integer padding beyond the width is zero, a pointer writes its fragments
+and poison writes poison units.
+
+A volatile load checks the memory and emits a request with the projected
+location and requested type. The world supplies its value. A volatile
+store writes its value, gives the world handles for pointers in that
+value, and emits the projected location and value. Each successful
+access contributes one act to the trace.
 
 *Copies and moves* carry units from one place of a memory to another
 (pmatos/funk#234; ADR-2026-11-09-1551; the human's rulings of 2026-11-18 on pmatos/funk#234).

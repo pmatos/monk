@@ -49,6 +49,13 @@ func @call() -> i8 {
   ret %x @0
 }
 
+func @mixed(%p: ptr) -> i8 {
+^entry:
+  asm \"host\" \"nop\" \"\" clobbers() effects(observable) @0
+  %x: i8 = load nonatomic volatile %p @0
+  ret %x @0
+}
+
 func @both() -> i8 {
 ^entry:
   %x: i8 = call @ext @0
@@ -130,6 +137,15 @@ def misfit (func why : String) : RunReport :=
 #guard runBytesWithWorld "asm.koan" program.toUTF8 defaultFuel "@strict" [] (.scripted []) .single
   (some [⟨some "call", ⟨[], []⟩⟩]) == { err := "koan-ref: @strict: a run that reaches inline " ++
   "assembly takes no callback yet (#197)", status := 2 }
+
+-- The assembly machine selects no volatile access, so an entry that reaches
+-- both is refused rather than given the access's stand-in (#197).
+#guard runBytesWithInput "asm.koan" program.toUTF8 defaultFuel "@mixed" ["poison"] (.scripted [])
+  .single (some (.text "world" "answer\nanswer 1\n")) == { err := "koan-ref: @mixed: a run that " ++
+  "reaches both inline assembly and a volatile access does not run yet (#197)", status := 2 }
+#guard runBytes "asm.koan" program.toUTF8 defaultFuel "@mixed" ["poison"] (.scripted []) .single
+  (some []) == { err := "koan-ref: @mixed: a run that reaches both inline assembly and a volatile " ++
+  "access does not run yet (#197)", status := 2 }
 
 /-! # Reading a world with assembly -/
 

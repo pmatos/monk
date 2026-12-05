@@ -32,14 +32,14 @@ each rule has as its set what it is in the set monad, and `koan-ref run`'s
 modes give the spec's outcomes on the conversions between formats.
 :::
 
-:::readable Koan.Core.convertOp (pin := Koan.Core.Op) (fingerprint := "5564591624296821424")
+:::readable Koan.Core.convertOp (pin := Koan.Core.Op) (fingerprint := "12436954686510562557")
 *Definition: the conversion of a kind.* $`\mathrm{conv}_{e,m,e',m'}(\mathit{none})`
 is $`\mathsf{fpext}_{e,m,e',m'}`, which has no rounding mode, and
 $`\mathrm{conv}_{e,m,e',m'}(r)` is $`\mathsf{fptrunc}_{e,m,e',m'}~r`, with
 the mode $`r`, so that the theorems below are stated once for both.
 :::
 
-:::readable Koan.Core.convertFloat_propagatesPoison Koan.Core.convertFloat_returnsOnDefined Koan.Core.convertFloat_total Koan.Core.convertFloat_monotone Koan.Core.convertFloat_neverUB Koan.Core.convertFloat_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "5193975593254895284")
+:::readable Koan.Core.convertFloat_propagatesPoison Koan.Core.convertFloat_returnsOnDefined Koan.Core.convertFloat_total Koan.Core.convertFloat_monotone Koan.Core.convertFloat_neverUB Koan.Core.convertFloat_makesNoPoison (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.NeverUBSetM) (pin := Koan.MakesNoPoisonSetM) (pin := Koan.Core.Op.denote?) (fingerprint := "16653993462493106643")
 *Theorem: $`\mathsf{fpext}` and $`\mathsf{fptrunc}` are lawful, between
 every two formats.* Under koan's execution rules, each meets every
 obligation of an op that

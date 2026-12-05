@@ -6,7 +6,7 @@ import Koan.Core.OpEffects
 /-!
 # The poison classes of the core ops
 
-Every one of the 55 core ops has a class (ADR-2026-10-29-2006).
+Every core op has a class (ADR-2026-10-29-2006).
 
 Forty-seven ops propagate poison: `const`, the float constant `fconst`,
 `poison`, `add`, `sub`, `mul`, `sdiv`, `udiv`, `srem`, `urem`, `and`, `or`,
@@ -48,7 +48,7 @@ divisor, and propagate a poison dividend, but for one case: `sdiv` and
 allows both kinds of UB, because a defined value in place of the poison
 would be UB too: a zero divisor, or a dividend that is the signed minimum.
 
-Nine ops are exceptions, each with its own rule:
+Eleven ops are exceptions, each with its own rule:
 
 * `ptrExpose`: a poison pointer is immediate UB. It cannot propagate
   poison: exposing a defined pointer may give its allocation an address,
@@ -65,6 +65,10 @@ Nine ops are exceptions, each with its own rule:
 * `br`, `ret` and `call` pass values on as they are, poison included: to
   block arguments, to the caller, or to the callee and back.
 * `unreachable` has no operands, and reaching it is immediate UB.
+* `volatileLoad` and `volatileStore`: the world-free semantics stops on
+  either at its distinct stand-in UB. With a world, a poison destination
+  faults before any event; a valid store can hand poison to the world, and
+  a valid load can receive poison from it.
 
 Each op family has its execution rules and the proofs of its obligations in
 sections of their own, after the interpreter: the sections from arithmetic
@@ -112,7 +116,7 @@ def Op.poisonClass : Op → PoisonClass
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. | .fptosi .. | .fptoui .. | .alloca .. | .load .. | .store ..
   | .loadPtr .. | .storePtr .. | .loadFloat .. | .storeFloat .. | .memCopy .. | .memSet ..
   | .ptrFromInt .. | .asmBlock .. => .propagates
-  | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. | .callIndirect .. => .exception
+  | .volatileLoad .. | .volatileStore .. | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. | .callIndirect .. => .exception
 
 /-- A core value is poison when it is the poison of its type: `iN`, a
 float type or a pointer type. -/
@@ -134,8 +138,8 @@ instance : TyPoison Core.Ty := ⟨Core.Ty.IsPoison⟩
 
 -- The exceptions among one instance of every core op.
 #guard (Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name ==
-  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "call_indirect", "ptr_expose",
-  "ptr_expose", "ptr_expose"]
+  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "call_indirect", "load", "store",
+  "load", "ptr_expose", "ptr_expose", "ptr_expose"]
 
 /-- A poison core value is refined by every value of its type. -/
 theorem Core.Ty.poison_isRefinedBy :

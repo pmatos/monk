@@ -17,6 +17,7 @@ from tempfile import NamedTemporaryFile
 import tools
 from corpus import Test
 from differential import Runs
+from world_native import WorldExecutable
 
 
 @contextmanager
@@ -37,7 +38,7 @@ class ProcessRuns(Runs):
         koan_ref: str,
         path: Path,
         test: Test,
-        exe: tools.Executable | str,
+        exe: tools.Executable | WorldExecutable | str,
         bits: int | None = None,
     ):
         self.koan_ref = koan_ref
@@ -81,5 +82,7 @@ class ProcessRuns(Runs):
         return tools.path(self._reference(args, "--seed", str(seed)), world=True)
 
     def native(self, args: tuple[str, ...]):
+        if isinstance(self.exe, WorldExecutable):
+            return self.exe.native(self.test.func, args)
         ran = tools.run_native([str(self.exe.path), "--memory", self.test.func, *args])
         return tools.native_values(ran, memory=True, executable=self.exe)

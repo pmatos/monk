@@ -58,6 +58,8 @@ def samples : List Op :=
    .asmBlock ⟨"host", "mov $1, $0", "=r,r", ["cc", "memory"],
      .explicit [.reads (.these [0]), .writes .every, .mayPoison, .observable]⟩ [.int 32, .ptr 0] [.int 32],
    .asmBlock ⟨"gpu", "", "", [], .all⟩ [.float 8 23] [.int 1, .ptr 1]] ++
+  [.volatileLoad .nonatomic (.int 32) none 0, .volatileStore .nonatomic (.ptr 0) (some 1) 1,
+   .volatileLoad .seqCst (.float 8 23) (some 3) maxMemory] ++
   [.memCopy .copy .nonatomic 64 0, .memCopy .move .nonatomic 8 1,
    .memCopy .copy .seqCst 1 maxMemory, .memCopy .move .acquire 128 0] ++
   [.memSet .nonatomic 8 64 0, .memSet .nonatomic 16 8 1, .memSet .seqCst 1 1 maxMemory] ++
