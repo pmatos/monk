@@ -95,7 +95,7 @@ signature, gives its results the types it returns, and states only types
 that decode back to themselves, so each condition holds.
 :::
 
-:::readable Koan.decodeOps_cons (pin := Koan.LawfulDialectText) (pin := Koan.Text.decodeOps) (fingerprint := "16018135719761071749")
+:::readable Koan.decodeOps_cons (pin := Koan.LawfulDialectText) (pin := Koan.Text.decodeOps) (fingerprint := "8913348384727640485")
 *Theorem: the second pass gives an op back.* For every dialect with
 signatures, validation rules and a text format whose text is
 {ref "The-koan-specification--Text-format--Grammar"}[lawful], every scope

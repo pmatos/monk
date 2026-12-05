@@ -15,7 +15,7 @@ changes under it. The grammar of a module opens the section.
 
 #doc (Manual) "Grammar: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4862209364171866083")
+:::moduleDocs (fingerprint := "353745650041940675")
 :::
 
 A module is written by the grammar below, in the tokens of the
@@ -107,7 +107,7 @@ operands and results are defined. The parser has no code for any op of any
 dialect beyond these functions.
 :::
 
-:::readable Koan.LawfulDialectText (pin := Koan.DialectSignature) (pin := Koan.DialectValidation) (fingerprint := "18188062703316973551")
+:::readable Koan.LawfulDialectText (pin := Koan.DialectSignature) (pin := Koan.DialectValidation) (fingerprint := "16438964409978694241")
 *Definition: a dialect whose text is lawful.* Let $`d` be a dialect with its
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[signature], which
 gives each op instance $`o` its operand types $`\mathrm{sig}(o)` and its
@@ -134,7 +134,8 @@ $`r^*`:
 6. every attribute of $`\mathrm{opattrs}(o)` can be written;
 7. if $`t` is valid, $`\mathrm{tyattr}(t)` is written as a type;
 8. if the dialect allows the attributes $`a^*` after $`t` in a function's
-   signature, every attribute of $`a^*` can be written.
+   signature, at any place and given any layouts, every attribute of
+   $`a^*` can be written.
 
 The first four make each op instance and each valid type have exactly one
 spelling. A type that is not valid, such as a core integer type wider

@@ -16,10 +16,11 @@ variadic and takes one more argument, whether it is `nocallback`, whether
 the module exports `@world.bump` and its constant, and the values.
 
 `koan-ref` runs it at its script, which must fit the run, and must return
-the stated values. A world's events need native code built with stubs that
-replay the script and make its callbacks, which the harness does not do
-yet (#46), so the module is written apart from the seed's native program
-and has no run compared with native code. Volatile accesses join it once `koan-ref` reads them (#50).
+the stated values. The harness can judge native code at a scripted world
+since #199, but these runs state their results and run in `koan-ref` only,
+so the module is written apart from the seed's native program; comparing
+it with native code is #47's next step. Volatile accesses join it once
+`koan-ref` reads them (#50).
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type

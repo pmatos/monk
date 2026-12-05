@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Scope and symbols: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3670438314592847550")
+:::moduleDocs (fingerprint := "2737632627764011724")
 :::
 
 :::readable Koan.Func.blocks Koan.Region.allBlocks Koan.Block.allBlocks Koan.Operation.regionBlocks Koan.Func.allBlocks (fingerprint := "5461986536107662486")
@@ -166,7 +166,7 @@ $`\mathrm{symtab}_{\mathrm{table}(M)} = \mathrm{symtab}_M`.
 :::
 
 :::readable Koan.DeclLookup Koan.FuncRef Koan.FuncRef.found Koan.SymbolTable.declarations (fingerprint := "3948148497852971510")
-*Definition.* Each function reference carries its symbol and whether its use is a direct callee. A function definition satisfies either role. A direct callee may also be an external declaration in the same table. A declaration lookup tests the fixed parameter types, result types and variadic flag of each declaration with that name. A definition of the name takes precedence.
+*Definition.* Each function reference carries its symbol and whether the op admits an external declaration. Both a direct call and an address of a callable symbol admit one. A function definition satisfies either role. A declaration lookup tests the fixed parameter types, result types and variadic flag of each declaration with that name. A definition of the name takes precedence.
 :::
 
 :::readable Koan.LayoutRef Koan.Aggregate.ref Koan.SymbolTable.layouts Koan.SymbolTable.globalMems Koan.OpContext (fingerprint := "2023594177010005442")
@@ -190,6 +190,14 @@ for $`\mathsf{ret}`, the third for $`\mathsf{fieldaddr}` (pmatos/funk#236) and t
 fourth for $`\mathsf{globaladdr}` (#49).
 :::
 
+:::readable Koan.SigPlace (fingerprint := "7959548018333374023")
+*Definition: a place in a signature.* The attributes of a signature sit in
+a _place_: after a parameter's type, $`\mathsf{param}`, or after the type
+of one of a function's $`n` results, $`\mathsf{result}~n`. A dialect's rule
+for a signature's attributes reads the place, so that a marker may belong to
+parameters alone, or to the one result of a function.
+:::
+
 :::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "6808238908242162917")
 *Definition: what a function rule sees.* A dialect's rule over a whole
 function reads the module's symbol table, and nothing else of the module: a
@@ -204,7 +212,7 @@ operands and the results of such an op stay visible. A dialect sees its own
 functions through the identity view.
 :::
 
-:::readable Koan.DialectValidation (fingerprint := "15986824337896477004")
+:::readable Koan.DialectValidation (fingerprint := "12118607135213397306")
 *Definition: what a dialect adds to validation.* The general rules of the
 next sections hold for every
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[dialect]. Each
@@ -213,7 +221,7 @@ dialect $`d` adds twelve things of its own:
 * which of its types are valid, written $`\vdash_d t~\text{valid}`;
 * $`\mathrm{refs}_d(\mathit{op})`, the symbols that the op instance
   $`\mathit{op}` refers to; validation checks that each one names a
-  function of the module, or, for a direct callee, an external declaration;
+  function of the module, or, for a callable reference, an external declaration;
 * its own rule for an op instance in an op context, written
   $`C \vdash_d \mathit{op}~\text{valid}`, beyond the general rules;
 * its own rule for a whole function in a function context and through a
@@ -264,8 +272,11 @@ dialect $`d` adds twelve things of its own:
 * which attributes a parameter or a result of type $`t` may carry after
   its type in a function's signature, written $`\vdash_d t~a^*~\text{valid}`
   ($`\mathrm{validSigAttrs}` in the Lean), such as the core's extension
-  markers `sext` and `zext` (ADR-2026-11-21-1307). By default a type carries
-  none.
+  markers `sext` and `zext` (ADR-2026-11-21-1307). The rule sees the
+  layouts of the function's table and the place of the attributes, a
+  parameter or one of $`n` results, since a marker that passes an aggregate
+  by value names a layout and belongs to one place (ADR-2026-11-09-1550).
+  By default a type carries none.
 
 The {ref "The-koan-specification--Validation--Core-rules"}[core rules] give
 these for the core dialect: for example, $`\mathsf{ret}` must return the

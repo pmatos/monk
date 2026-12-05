@@ -100,7 +100,8 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         cx.stack.calls.append((signature.index.value(), outgoing))
     else:
         cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
-        cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
+        if not signature.nocallback:
+            cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
 
 
 def emit_call(
