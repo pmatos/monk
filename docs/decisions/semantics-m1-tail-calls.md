@@ -43,15 +43,26 @@ whose calls are all tail calls no state it stops at has one, nor any
 step between, whatever the fuel (`Machine.reaches_noCaller`, `lean/KoanRef/MachineSpace.lean`).
 Rejected: a tail call as a call and a return, which grows the stack.
 
-The promise holds in every module, ordinary calls included: each caller
-that waits in a state the machine reaches made a call that is not a tail
-call, whatever the fuel (`Machine.reaches_ordinary`). Each step between,
-and each stop for the world or for an operation, keeps this
-(`Machine.pauseWith_ordinary`). So the callers that wait are the pending
-calls that are not tail calls, and a chain of tail calls adds none. The
-spec document renders both promises, in the execution chapter's section
-"Frame depth and the space promise" (spec-site.md). Rejected: proving only the module whose calls are all tail calls, which
-says nothing of a tail loop under an ordinary call, the common case.
+In every module, ordinary calls included, a tail call keeps the machine's
+stack of callers that wait, and only a call that is not a tail call pushes
+onto it: a call pushes its caller and nothing else
+(`Machine.pauseWith_call`), and a tail call, named or picked, runs its
+callee with the callers that wait as they were (`Machine.pauseWith_tail`,
+`Machine.pauseWith_tailPick`). So no tail call site ever waits, whatever
+the fuel (`Machine.reaches_ordinary`, `Machine.pauseWith_ordinary`). These
+theorems follow the machine without a world, which does not go on past an
+external call or an operation that the world answers, and they count the
+machine's stack, not `Memories.frames`. The spec document renders them in
+the execution chapter's section "Frame depth and the space promise"
+(spec-site.md). Rejected: proving only the module whose calls are all tail
+calls, which says nothing of a tail loop under an ordinary call, the common
+case.
+
+What is built: the interpreter's rule, `koan-ref`'s machine and these
+proofs, run on a test dialect in `lean/KoanTest`. What is still design: the
+core's `tail_call` ops, the verifier's rules, the backends' lowering and the
+corpus's native check (#54), and a bound on the machine's waiting callers
+across a whole run in every module, and in runs with a world (#222).
 
 The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed it on

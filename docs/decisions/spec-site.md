@@ -183,6 +183,10 @@ The gaps that got no check:
   definition its prose restates (ADR-2026-11-05-2012).
 - A module doc can restate a definition from another module without any pin
   covering it. So can a module that declares nothing.
+- No check keeps the `KoanRef.MachineSpace` section: the module check lists
+  only `lean/Koan`, so deleting its `{includeReadable}` line leaves the
+  build green. Adding one is new checking machinery, which waits for the
+  human (ADR-2026-11-06-0744).
 
 Rejected: a check that a block's prose changed when its fingerprint did. It
 would invite token edits.

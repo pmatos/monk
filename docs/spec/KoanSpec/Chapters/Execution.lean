@@ -12,7 +12,8 @@ set_option pp.rawOnError true
 The chapter on execution of the koan specification, which `KoanSpec.lean`
 includes as its third chapter. It is a document of its own so that
 `KoanSpec.lean` keeps within the file-size budget (ADR-2026-10-28-0724).
-Each section renders one module of `lean/Koan`.
+Each section renders one module of `lean/Koan`, but for the section on the
+space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 -/
 
 #doc (Manual) "Execution" =>

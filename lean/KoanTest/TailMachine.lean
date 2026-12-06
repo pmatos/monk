@@ -127,15 +127,15 @@ theorem countf_noCaller {x : BitVec 8} {body : List (Operation TailDialect)} {en
   (Machine.reaches_noCaller tailOnly_tailCallsOnly
     (Machine.start_tailOnly tailOnly_tailCallsOnly (by simp [tailOnly, Module.funcs, List.filterMap, Item.func?]) hen fuel _) h).1
 
-/-- The space promise in a module that also makes calls that are not tail
-calls: each caller that waits in a state that the machine reaches from the
-start of a run of `@outer` made a call that is not a tail call. -/
-theorem outer_callersOrdinary {body : List (Operation TailDialect)} {env : Bindings TailDialect}
-    (fuel : Nat)
-    {q : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Frame TailDialect)}
-    (h : Machine.Reaches tailModule (fun vs _ => vs)
-      (.ops fuel outer env body Memories.empty.enter, []) q) :
-    ∀ fr ∈ q.2, fr.Ordinary :=
-  (Machine.reaches_ordinary (Machine.start_ordinary fuel _) h).1
+/-- Under `@outer`'s call, `@countf`'s tail call to itself runs the callee
+with the callers that wait as they were, whichever callers wait. -/
+theorem countf_tailKeeps {n : Nat} {cargs : HVector toType [int 8]} {body : List (Operation TailDialect)}
+    {genv : Bindings TailDialect} {S : Memories Unit fun _ => 0} {st : List (Machine.Frame TailDialect)}
+    (he : Bindings.enter countf cargs = .ok (body, genv)) :
+    Machine.pauseWith (ε := Empty) (fun _ => false) tailModule (fun vs _ _ => vs)
+        (.tail n countf "countf" cargs S) st =
+      Machine.pauseWith (fun _ => false) tailModule (fun vs _ _ => vs)
+        (.ops n countf genv body S.exit.enter) st :=
+  Machine.pauseWith_tail (by rfl) rfl he
 
 end KoanTest.Tail
