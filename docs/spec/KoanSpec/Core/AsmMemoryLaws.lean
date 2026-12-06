@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Memory changes permitted by assembly" =>
 
-:::moduleDocs (fingerprint := "8111191017391939388")
+:::moduleDocs (fingerprint := "15028610288329468867")
 :::
 
 :::readable Koan.Core.asmMayAccess_iff Koan.Core.AsmMemoryAllowed Koan.Core.AsmMemoryAllowed.refl Koan.Core.AsmMemoryAllowed.trans (fingerprint := "11195228902442996700")
@@ -23,5 +23,9 @@ Checking every action and finishing the typed results preserves the accumulated 
 :::
 
 :::readable Koan.Core.asmMemoryStep_allowed (fingerprint := "9664235191795747674")
+The memory-only operation satisfies the dialect obligations for writes, allocations and address preservation. The same bounds apply under any naming of the core memories.
+:::
+
+:::readable Koan.Core.asm_writesNot Koan.Core.asm_allocatesNot Koan.Core.asm_keepsAddrs (fingerprint := "16856745838464202548")
 The memory-only operation satisfies the dialect obligations for writes, allocations and address preservation. The same bounds apply under any naming of the core memories.
 :::

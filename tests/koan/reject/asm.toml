@@ -1,0 +1,185 @@
+# Must-reject texts of inline assembly (ADR-2026-11-09-1552). An asm op
+# writes a quoted target, template and constraint string, a clobbers list
+# of quoted names and an explicit effects declaration; any other shape does
+# not decode. Validation accepts it when the symbol table that holds it
+# declares the same target, and each memory its effects name is in the data
+# layout (the human's ruling of 2026-12-03 on #52). A nested module without
+# its own target declaration has none. canonical/asm.koan holds the
+# accepted forms; the backend rejects the op until M4, so runs wait for a
+# scripted world.
+
+[[reject]]
+verdict = "validation-error"
+rule = "an asm op needs a target declaration in its enclosing module"
+text = '''
+func @f() {
+^e:
+  asm "host" "" "" clobbers() effects() @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "an asm op names the target of its enclosing module"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm "spirv64" "" "" clobbers() effects() @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a nested module does not inherit its parent's target"
+text = '''
+target "host"
+
+module @device() {
+  func @k() {
+  ^e:
+    asm "host" "" "" clobbers() effects() @0
+    ret @0
+  }
+
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a nested module's asm op names the nested module's target, not its parent's"
+text = '''
+target "host"
+
+module @device() {
+  target "spirv64"
+
+  func @k() {
+  ^e:
+    asm "host" "" "" clobbers() effects() @0
+    ret @0
+  }
+
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a memory that an asm op's effects name is in the data layout"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm "host" "" "" clobbers() effects(reads(17), writes(0), observable) @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an asm op declares its effects explicitly"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm "host" "" "" clobbers() @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "control is not an effect that an asm op can declare"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm "host" "" "" clobbers() effects(control) @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an asm memory effect names memory numbers or all"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm "host" "" "" clobbers() effects(writes(16777216)) @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an asm op's clobbers are quoted names"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm "host" "" "" clobbers(cc) effects() @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an asm op writes its target as a quoted string"
+text = '''
+target "host"
+
+func @f() {
+^e:
+  asm host "" "" clobbers() effects() @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''

@@ -169,6 +169,7 @@ import Koan.Execution.MemoryFiniteReplace
 import Koan.Execution.MemoryModes
 import Koan.Execution.NaNModes
 import Koan.Core.Lawful
+import Koan.Core.RuleMaps
 import Koan.Core.MemRules
 import Koan.Core.IndirectCallMemory
 import Koan.Execution.MemoryAllocLaws
@@ -425,4 +426,19 @@ import Koan.Gpu.CallbackRun
 import Koan.Execution.CallbackObservation
 import Koan.Core.CallbackRules
 import Koan.Gpu.CallbackRules
+import Koan.Core.ScalarEffectLaws
+import Koan.Execution.ReachMorphism
+import Koan.Execution.ReachOp
+import Koan.Core.AsmRuns
+import Koan.Core.AsmQuietRuns
+import Koan.Core.AsmOrdinaryRefine
+import Koan.Core.AsmOrdinaryFinite
+import Koan.Gpu.Asm
+import Koan.Gpu.AsmRuns
+import Koan.Gpu.AsmQuietRuns
+import Koan.Core.AsmConsume
+import Koan.Core.AsmScriptResults
+import Koan.Gpu.ScriptedAsm
+import Koan.Gpu.ScriptedAsmWorld
+import Koan.Gpu.ScriptedAsmSound
 import Koan.Execution.CallbackObservedEnds

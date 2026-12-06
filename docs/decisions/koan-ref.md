@@ -55,7 +55,7 @@ without rules ends its path with no outcome and names itself.
 `ChoiceTree.toSet` maps a tree to the set of ways its paths end. It is a
 monad morphism, and a path with no outcome adds nothing. `Func.run_map`
 proves that such a morphism carries a run in one monad to the run in the
-other. `Core.memMapsDenote` proves that the core rules with memory in the
+other. `Core.ordinary_memMapsDenote` proves that the core rules with memory in the
 layer over the tree map to those in the layer over `SetM`. `ChoiceTree.explore` and `ChoiceTree.script` are the two walks,
 proved sound once for any tree (`explore_toSet`, `script_toSet`), and lifted
 to a run of any dialect by `Func.explore_outcomes` and `Func.script_outcomes`,
@@ -69,7 +69,7 @@ module's layout, and `Gpu.exhaustive_memOutcomes` and
 so exhaustive mode runs the rest of the function once for each value it tries.
 
 A new op family adds its rule to `Core.Op.denote?` or `Core.Op.exit?`, and
-`Core.memMapsDenote` covers it, usually by `rfl`. A new effect needs its node in
+`Core.ordinary_memMapsDenote` covers it, usually by `rfl`. A new effect needs its node in
 the tree, its image in the set monad, and its case in the morphism's proofs.
 Calls need none of these, since the interpreter's call path uses only `pure`,
 `bind` and `liftExcept` (ADR-2026-10-29-2009). A change to the interpreter

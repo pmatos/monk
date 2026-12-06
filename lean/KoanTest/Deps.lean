@@ -1,3 +1,4 @@
+import Koan.Core.AsmOrdinaryRefine
 import KoanTest.Bit
 import KoanTest.Mixed
 
@@ -80,7 +81,9 @@ instance coreToy_lawfulTotal : LawfulDialectTotal CoreToy :=
 
 /-- The sum of the core and the toy dialect is lawful in its monotonicity,
 since both are. -/
-instance coreToy_lawfulMonotone : LawfulDialectMonotone CoreToy :=
+theorem coreToy_lawfulMonotone : letI := Core.ordinaryMemory; LawfulDialectMonotone CoreToy :=
+  letI := Core.ordinaryMemory
+  letI := Core.ordinary_lawfulMonotone
   Dialect.sum.lawfulMonotone fun _ h => h
 
 /-- The sum of the core and the toy dialect is lawful in its poison with
@@ -101,7 +104,9 @@ instance coreToyBit_lawfulTotal : LawfulDialectTotal CoreToyBit :=
 /-- The sum of three dialects is lawful in its monotonicity: the inclusion
 of the core's types is lawful, and the bit dialect accepts each core type
 that the core accepts. -/
-instance coreToyBit_lawfulMonotone : LawfulDialectMonotone CoreToyBit :=
+theorem coreToyBit_lawfulMonotone : letI := Core.ordinaryMemory; LawfulDialectMonotone CoreToyBit :=
+  letI := Core.ordinaryMemory
+  letI := coreToy_lawfulMonotone
   Dialect.lift.sum_lawfulMonotone TyIncl.lawful_inl fun _ h => h
 
 /-- The sum of three dialects is lawful in its poison with memory, under the

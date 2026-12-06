@@ -18,17 +18,36 @@ once, for the module or the world. Without `--world`, `koan-ref run` prints
 what it printed before, byte for byte: M0's outputs, and every output of the
 corpus, the harness and `check-koan-ref-run.sh`, are unchanged.
 
-With `--world`, every mode walks the same bounded scripted tree of the
-callback world (`Gpu.Callback.worldTree`), also when the script holds no
-`callback` line. Each branch consumes a response when it reaches an external
-declaration. Internal calls, ordinary operations and choices continue with the
-current memories and remaining responses. `KoanRef.CallbackCalls.entry_eq`
-proves that the call-frame machine computes precisely this tree.
-`KoanRef.CallbackCalls.entry_admitted` proves that every reported return,
-undefined behaviour, stuck instruction or fuel limit has the same result and
-visible acts in the spec’s traced run at that fuel.
+With `--world`, every mode walks the same bounded scripted tree. Which tree
+depends on the entry (`KoanRef.runWorldInput`). `KoanRef.ReachWalk` decides
+whether it reaches inline assembly with copies of the spec's walks that
+take no stack per op, proved equal to them.
+
+An entry that reaches no inline assembly (`SymbolTable.reachesOp`) walks the
+tree of the callback world (`Gpu.Callback.worldTree`), also when the script
+holds no `callback` line. Each branch consumes a response when it reaches an
+external declaration. Internal calls, ordinary operations and choices
+continue with the current memories and remaining responses.
+`KoanRef.CallbackCalls.entry_eq` proves that the call-frame machine computes
+precisely this tree. `KoanRef.CallbackCalls.entry_admitted` proves that every
+reported return, undefined behaviour, stuck instruction or fuel limit has the
+same result and visible acts in the spec’s traced run at that fuel.
 `KoanRef.Machine.Callback.entry_tracksUB` proves that every program fault goes
 through this tracked path.
+
+An entry that reaches inline assembly walks `Gpu.worldAsmTree`, and its
+script is read by `KoanRef.readWorld`, which has no `callback` lines. Each
+branch consumes an answer when it reaches an external declaration or an
+observable `asm` block, and looks up a keyed row at an `asm` block without
+`observable`. `KoanRef.worldAsmTree_eq` proves that the call-frame machine
+computes precisely this tree. `Gpu.worldAsmTree_admitted` proves that every
+reported return, undefined behaviour, stuck instruction or fuel limit has the
+same result and visible acts in the spec’s run with assembly (`Gpu.asmRunAt`)
+at that fuel and at the world's keyed rows, with its external calls answered
+as the traced run answers them, and that every supplied answer matches its
+act. `KoanRef.worldAsmTree_tracksUB` proves that every program fault goes
+through this tracked path. A callback in such a run, and `asm` inside a
+callback, wait on #197.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the
@@ -136,7 +155,16 @@ WORLD is UTF-8 text with one response or action per line.
   into the escaped allocation of handle `H`, from the offset `O`;
 - `alloc M N K` creates a heap allocation of `N` units aligned to `2^K` in
   the memory `M`, which escapes at once;
-- `free H` frees the escaped heap allocation of handle `H`.
+- `free H` frees the escaped heap allocation of handle `H`;
+- `ub "REASON"` answers the next observable `asm` block with a fault;
+- `key asm(...) ...` answers an `asm` block without `observable`, wherever
+  the line is ([Assembly responses](#assembly-responses)).
+
+`callback` lines are read only for an entry that reaches no inline
+assembly, and `ub` and `key` lines only for one that does
+(`KoanRef.runWorldInput`); #197 joins the two. An entry that reaches both
+inline assembly and a volatile access is refused, whatever its script. A script that neither
+reader accepts is refused before the module is read.
 
 Each action belongs to the preceding answer or callback request (`WorldAct`,
 `lean/Koan/Execution/TraceWorld.lean`). A blank line, or one whose first
@@ -166,6 +194,72 @@ undefined behaviour with the acts already performed. The CLI gate
 
 Rejected: a JSON script. Lean's JSON reader takes stack per level of
 nesting, and `koan-ref` must take none per element of its input.
+
+### Assembly responses
+
+#52 makes `asm` an event of the trace that the world answers
+(ADR-2026-11-09-1552, [semantics-m1-trace.md](semantics-m1-trace.md)).
+An observable block consumes the next ordered line when it runs. An
+`answer` line and its action lines answer it as they answer a call: the
+values at the block's result types, then the actions its effects allow. The
+line `ub "target exception"` answers a block that declares `may_ub` with a
+program fault. The fault consumes the line and keeps the block's event in
+the trace. A `ub` line answers no external call. A response that the block's
+types, effects or memory do not admit makes the script ill-fitting
+(`Core.consumeAsm`).
+
+The event's `kind` is `asm`. The `target`, `template` and `constraints`
+fields are strings. `clobbers` lists the clobber names. `effects` is the
+printed Koan attribute. `results` lists the declared result types, and
+`args` holds typed world values. Each entry of `reads` pairs its `handle`
+with its visible `units`, spelled as a call's. A returning answer has
+`values` and `actions`, as a call's does. A fault has the single field `ub`
+with its reason.
+
+A block without `observable` looks up its response by key, and the lookup
+adds nothing to the trace and keeps the ordered cursor in place. Each keyed
+row is one line, in Koan attribute syntax
+(`KoanRef.AsmKeyInput`). This row supplies 7 to an effects-free byte result:
+
+```text
+key asm("host", "pure", "", clobbers(), effects()) results(i8) args() reads() returned(values(7), actions())
+```
+
+The `asm` fields are the block's attributes. `results` lists types, and
+`args` lists operands as `val(type, value)`. A key names allocations by
+their program IDs in `ptr(id, offset)`, including a dangling pointer. The
+`reads` field holds one `read(memory, id, units...)` per live allocation
+the block may read. A unit is `bits(n)`, `poison` or `frag(memory,
+id-or-none, offset, index)`. The order of the reads does not matter, and a
+repeated allocation or a repeated key is an error.
+
+A keyed response is `returned(values(...), actions(...))`, or `ub("reason")`
+for a block that declares `may_ub`. In a pointer result or a stored
+fragment, a provenance is `existing(memory, id)` for an allocation
+accessible on entry, or `fresh(index)` for the allocation made earlier by
+this response's actions at that zero-based index. The actions are
+`alloc(memory, count, alignment-log)`, `store(reference, offset, units...)`
+and `free(reference)`. One row answers every run of a block with that key,
+in every frame of the run (`Core.AsmOracle.ofTable`).
+
+Rejected: answering a block without `observable` from the ordered lines.
+Its answer must not depend on where in the trace it runs.
+
+An entry that reaches inline assembly runs on the assembly machine, whose
+script has no `callback` lines, and an entry that reaches none runs on the
+callback machine (`KoanRef.runWorldInput`). A script with a callback to a
+function that reaches inline assembly is refused before the run, so no
+callback reaches an `asm` block. The assembly machine selects no volatile
+access, so an entry that reaches both inline assembly and a volatile access
+is refused before the run. Running `asm` inside a callback or beside a
+volatile access, with one keyed table and one ordered cursor for the whole
+run, waits on #197.
+
+Rejected: running such a volatile access by its world-free stand-in on the
+assembly machine. That reports a UB that the traced semantics does not give.
+
+Rejected: routing by the script's lines. An answer-only script for an
+observable block reads the same as one for an external call.
 
 ## Callback observations
 

@@ -1,3 +1,4 @@
+import Koan.Core.AsmRequest
 import Koan.Core.Observe
 import Koan.Execution.TraceEscape
 import Koan.Execution.TraceSeen
@@ -6,8 +7,8 @@ import Koan.Execution.TraceSeen
 # The core's events
 
 A run of the core shows an ordered trace of events (ADR-2026-11-09-1540).
-The core represents calls to external declarations and volatile loads and
-stores. An event asks the world a question. The event and its answer form
+The core represents calls to external declarations, volatile loads and
+stores, and observable inline assembly. An event asks the world a question. The event and its answer form
 one act at one position in the trace.
 
 An external call shows, as the world sees them (`Koan.Execution.TraceSeen`):
@@ -32,6 +33,9 @@ supplies. A store shows the value it writes. Pointers in that value escape
 before the event is projected. A store receives an empty reply. Neither
 access grants the world actions on other memory.
 
+An observable assembly instruction shows its request (`Koan.Core.AsmRequest`):
+its block, operands, result types and the readable units, by handle.
+
 Events refine at matching kinds. Symbols, memory numbers and requested
 types agree. The observed locations, arguments, values and units refine as
 values do, poison by any value (the human's ruling of 2026-11-18 on
@@ -53,6 +57,7 @@ inductive Event where
   | call (callee : Name) (args : List (DVal CoreDialect)) (seen : List (List WUnit))
   | volatileLoad (mem : Nat) (loc : PoisonOr Pointer) (ty : Ty)
   | volatileStore (mem : Nat) (loc : PoisonOr Pointer) (value : DVal CoreDialect)
+  | asm (request : AsmRequest)
 
 /-- The values the world supplies, with pointers named by handle. A call
 receives its results, a volatile load one value, and a volatile store none. -/
@@ -60,11 +65,12 @@ abbrev Reply : Type := List (DVal CoreDialect)
 
 /-- Event kinds agree. A call compares its symbol, arguments and units.
 A volatile access compares its memory and observed location, and its load
-type or stored value. -/
+type or stored value. Assembly compares its requests. -/
 def Event.IsRefinedBy : Event → Event → Prop
   | .call g args seen, .call g' args' seen' => g = g' ∧ args ⊑ args' ∧ seen ⊑ seen'
   | .volatileLoad n p t, .volatileLoad n' q t' => n = n' ∧ p ⊑ q ∧ t = t'
   | .volatileStore n p v, .volatileStore n' q v' => n = n' ∧ p ⊑ q ∧ v ⊑ v'
+  | .asm a, .asm b => a.IsRefinedBy b
   | _, _ => False
 
 instance : HRefinement Event Event := ⟨Event.IsRefinedBy⟩
@@ -76,10 +82,12 @@ theorem Event.isRefinedBy_refl : ∀ ev : Event, ev ⊑ ev
     List.isRefinedBy_refl (List.isRefinedBy_refl WUnit.isRefinedBy_refl) _⟩
   | .volatileLoad _ p _ => ⟨rfl, PoisonOr.isRefinedBy_refl p, rfl⟩
   | .volatileStore _ p v => ⟨rfl, PoisonOr.isRefinedBy_refl p, ⟨rfl, Ty.isRefinedBy_refl v.2⟩⟩
+  | .asm a => a.isRefinedBy_refl
 
 /-- Refinement of events is transitive. -/
 theorem Event.isRefinedBy_trans {e₁ e₂ e₃ : Event} (h : e₁ ⊑ e₂) (h' : e₂ ⊑ e₃) : e₁ ⊑ e₃ := by
-  cases e₁ <;> cases e₂ <;> cases e₃ <;> first | exact False.elim h | exact False.elim h' | skip
+  cases e₁ <;> cases e₂ <;> cases e₃ <;>
+    first | exact False.elim h | exact False.elim h' | exact AsmRequest.isRefinedBy_trans h h' | skip
   · exact ⟨h.1.trans h'.1,
       List.isRefinedBy_trans (DVal.isRefinedBy_trans (d := CoreDialect) Ty.isRefinedBy_trans) h.2.1 h'.2.1,
       List.isRefinedBy_trans (List.isRefinedBy_trans WUnit.isRefinedBy_trans) h.2.2 h'.2.2⟩

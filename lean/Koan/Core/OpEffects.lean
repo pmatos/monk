@@ -11,8 +11,11 @@ memory `N`, and the module's data layout says which of them it has. The
 stack allocation `alloca` allocates in the memory of its result, `load`
 reads the memory of its pointer, `store` writes it, a copy or a move,
 `memCopy`, reads and writes it, a fill, `memSet`, writes it, and
-`ptrExpose` and `ptrFromInt` read it and allocate in it. No core
-op frees memory. A volatile load or store adds an event to the trace. A frame
+`ptrExpose` and `ptrFromInt` read it and allocate in it. Inline
+assembly, `asmBlock`, has the effects its block declares, which may name
+every memory and say observable (ADR-2026-11-09-1552). No core op frees
+memory. A volatile load or store adds an event to the trace, and so does an
+observable `asmBlock`. A frame
 frees its call's stack allocations when the call returns.
 
 * Pure: `const`, a float's included, `and`, `or`, `xor`, `icmp`,
@@ -116,6 +119,7 @@ def Op.effects : Op → Effects Mem
   | .fptrunc .. | .ptradd .. | .fieldAddr .. | .globalAddr .. | .funcAddr .. => {}
   | .fcmp _ fl .. | .fbin _ fl .. | .funary _ fl .. | .fma fl .. => { mayPoison := fl.mayPoison }
   | .add _ f | .sub _ f | .mul _ f => { mayPoison := f != {} }
+  | .asmBlock b _ _ => b.decl.effects
   | .sdiv _ x | .udiv _ x => { mayUB := true, mayPoison := x }
   | .srem _ | .urem _ => { mayUB := true }
   | .shl _ | .lshr _ | .ashr _ | .poison _ | .fptosi .. | .fptoui .. => { mayPoison := true }
