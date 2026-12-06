@@ -223,11 +223,14 @@ memory carries their guarantees, by their own rules and proofs.
 
 These hold for every core op, and for every function of a valid core
 module, the ops that touch memory, `fieldaddr`, `globaladdr` and
-`funcaddr` included:
+`funcaddr` included. Monotonicity, refined arguments and congruence are
+proved for the ordinary projection, in which `asm` has no computation, and
+so hold for each entry from which no `asm` is reachable
+(`Core.ordinary_memRuns_eq`, `lean/Koan/Core/AsmQuietRuns.lean`):
 
 - the lawful classes with memory: `Core.lawfulDialectTotal`,
-  `Core.lawfulDialectMonotone` and `Core.lawfulDialectMemPoison`
-  (`lean/Koan/Core/MemoryRuns.lean`), and the class of its effects,
+  `Core.ordinary_lawfulMonotone` and `Core.lawfulDialectMemPoison`
+  (`lean/Koan/Core/MemoryRuns.lean`, `AsmOrdinaryRefine.lean`), and the class of its effects,
   `LawfulDialectEffects`, proved by `Core.lawfulDialectEffects`, from which
   its instance is built;
 - progress, `Core.progress`, and no stuck path, `Core.neverStuck`;
@@ -235,8 +238,10 @@ module, the ops that touch memory, `fieldaddr`, `globaladdr` and
   invalid module;
 - congruence in the callee from given memories,
   `Core.replaceBody_isRefinedBy_of_from` and
-  `Core.caller_isRefinedBy_of_from`, with no condition on the callee
-  (pmatos/funk#214; `lean/Koan/Core/MemoryCallRefine.lean`).
+  `Core.caller_isRefinedBy_of_from`, with no condition on the callee but
+  that it, the caller and their replacements reach no `asm`
+  (`AssemblyFreeReplacement`; pmatos/funk#214;
+  `lean/Koan/Core/MemoryCallRefine.lean`).
 
 Each holds wherever a run names the core's memories and for every record of
 the items a run gives each op (`RunItems`, `lean/Koan/Execution/RunItems.lean`),
@@ -271,8 +276,12 @@ possible worlds preserves this comparison under the run's own naming
 (`Core.asmNoWorld_matched`); under a partial renaming #157 tracks it. The
 ruling keeps unconditional argument refinement for each entry that cannot
 reach assembly, in the world-free memory interpreter, where a foreign call
-stops at its stand-in fault. The human rejected unconditional argument
-refinement at an assembly site. With a poison operand the block cannot reach
+stops at its stand-in fault: `Core.args_isRefinedBy` proves it for an entry
+from which `reachesAssembly` finds no `asm`, since such an entry runs as in
+the ordinary projection (`Core.ordinary_memRuns_eq`). Once an indirect call
+is in reach, `reachesAssembly` looks at every function of the table, since
+the call may select any of them. The human rejected
+unconditional argument refinement at an assembly site. With a poison operand the block cannot reach
 a private byte containing 7. A pointer to that byte gives the otherwise
 identical write-only block the option of storing 9
 (`lean/KoanTest/AsmGuarantees.lean`, ADR-2026-11-09-1552).

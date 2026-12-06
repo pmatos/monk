@@ -14,12 +14,19 @@ changes under it.
 
 #doc (Manual) "The core's words are bare: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13714942117517010645")
+:::moduleDocs (fingerprint := "3865973848762256562")
 :::
 
 :::readable Koan.wordDialect_eq_none (fingerprint := "550983621575958832")
 *Theorem: a word with no $`.` names no dialect.* If $`w` holds no $`.`,
 then $`\mathrm{dialect}(w) = \bot`.
+:::
+
+:::readable Koan.Core.attrsMap_bare Koan.Core.asmMemories_bare Koan.Core.asmEffect_bare Koan.Core.asmEffects_bare (fingerprint := "13734618053771965400")
+*Theorems: an assembly block's attributes are bare.* A list of attributes
+that each name no dialect names none. The memories that an effect of
+$`\mathsf{asm}` names are integers, so each effect, and the effects of a
+block, name no dialect.
 :::
 
 :::readable Koan.Core.instDialectSet Koan.Core.name_new Koan.Core.opName_bare Koan.Core.Attr.dialectsAll_append Koan.Core.opAttrs_bare Koan.Core.tyAttr_bare Koan.Core.lawfulDialectSet Koan.Core.instLawfulDialectSet (fingerprint := "13379809066141600706")

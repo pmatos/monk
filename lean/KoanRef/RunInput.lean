@@ -1,4 +1,5 @@
 import Koan.Text.Lex
+import KoanRef.AsmKeyInput
 import KoanRef.Run
 
 /-!
@@ -142,25 +143,56 @@ def worldActWords : List String → Option WorldAct
   | ["free", h] => do pure (.free (← natWord h))
   | _ => none
 
-/-- The scripted world that a text spells, one line at a time: `answer`
+/-- One ordered line of a scripted world: an answer with its actions, or
+`ub "reason"`, a fault that only assembly declaring `may_ub` accepts. -/
+inductive WorldRow where
+  | answer (a : WorldAnswer)
+  | fault (reason : String)
+  deriving DecidableEq, Repr
+
+/-- A scripted world: its ordered lines, and the keyed rows that answer
+assembly without `observable` (`AsmKeyInput`). -/
+structure ScriptWorld where
+  rows : List WorldRow
+  keyed : List (Core.AsmEntry Nat) := []
+
+/-- A world of answers only. -/
+def ScriptWorld.ofAnswers (answers : List WorldAnswer) : ScriptWorld := ⟨answers.map .answer, []⟩
+
+/-- The ordered lines that a text spells, one line at a time: `answer`
 then the results of the next event's answer, each spelled as a value;
-then that answer's actions on escaped memory, one per line, in order. A
-line that is blank, or whose first word starts with `#`, says nothing. It
-reads the lines in a loop of tail calls, so it takes no stack per line. -/
-def readWorld (text : String) : Except String (List WorldAnswer) :=
+then that answer's actions on escaped memory, one per line, in order; or
+`ub` and a quoted reason. A line that is blank, or whose first word starts
+with `#`, says nothing. It reads the lines in a loop of tail calls, so it
+takes no stack per line. -/
+def readWorldRows (text : String) : Except String (List WorldRow) :=
   go (text.splitOn "\n") 1 []
 where
-  go : List String → Nat → List WorldAnswer → Except String (List WorldAnswer)
-    | [], _, acc => .ok (acc.reverse.map fun a => { a with acts := a.acts.reverse })
+  go : List String → Nat → List WorldRow → Except String (List WorldRow)
+    | [], _, acc => .ok (acc.reverse.map fun
+        | .answer a => .answer { a with acts := a.acts.reverse }
+        | .fault r => .fault r)
     | l :: ls, n, acc => match words l, acc with
       | [], _ => go ls (n + 1) acc
       | w :: ws, acc =>
         if w.startsWith "#" then go ls (n + 1) acc
-        else if w == "answer" then go ls (n + 1) (⟨ws, []⟩ :: acc)
+        else if w == "answer" then go ls (n + 1) (.answer ⟨ws, []⟩ :: acc)
+        else if w == "ub" then do
+          let reason ← (AsmKeyInput.orderedUB l).mapError (s!"line {n}: " ++ ·)
+          go ls (n + 1) (.fault reason :: acc)
+        else if w == "callback" then
+          .error s!"line {n}: a run that reaches inline assembly takes no callback yet (#197)"
         else match worldActWords (w :: ws), acc with
-          | some act, a :: acc => go ls (n + 1) ({ a with acts := act :: a.acts } :: acc)
+          | some act, .answer a :: acc => go ls (n + 1) (.answer { a with acts := act :: a.acts } :: acc)
+          | some _, .fault _ :: _ => .error s!"line {n}: a ub line has no actions of the world"
           | some _, [] => .error s!"line {n}: an action of the world comes before any answer"
           | none, _ => .error s!"line {n}: {shown l} is not an answer or an action of the world"
+
+/-- The scripted world that a text spells: its keyed rows, wherever they
+are, and its ordered lines (`readWorldRows`). -/
+def readWorld (text : String) : Except String ScriptWorld := do
+  let (keyed, ordered) ← AsmKeyInput.split text
+  pure ⟨← readWorldRows ordered, keyed⟩
 
 /-- A pointer written with a world handle in the place of an allocation
 id, using the same spelling as `ptrText`. -/
@@ -207,6 +239,17 @@ The declaration rule applies and validates the actions and translates the
 world's pointer handles after those actions. -/
 def typedAnswer : Gpu.ReadAnswer WorldAnswer := fun ts ans => do
   pure (← readWorldValues ts (resultWords ans.results), ans.acts)
+
+/-- An ordered line as the answer to a call: a `ub` line answers none. -/
+def callAnswer : Gpu.ReadAnswer WorldRow
+  | ts, .answer a => typedAnswer ts a
+  | _, .fault _ => .error "a ub line answers only assembly"
+
+/-- An ordered line as the answer to observable assembly at its result
+types: it returns, or it is the fault of a `ub` line. -/
+def asmAnswer : Gpu.ReadAsm WorldRow
+  | ts, .answer a => .returned <$> typedAnswer ts a
+  | _, .fault r => .ok (.ub r)
 
 end KoanRef
 

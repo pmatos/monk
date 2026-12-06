@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3608282001632872512")
+:::moduleDocs (fingerprint := "9437888081944029765")
 :::
 
 :::readable Koan.Gpu.memName (fingerprint := "13825472078770372078")
@@ -34,13 +34,8 @@ it gives the sum's ops; an op with no rule ends its path with no outcome,
 naming that op.
 :::
 
-:::readable Koan.Gpu.treeMapsDenote Koan.Gpu.memMapsDenote (fingerprint := "11523254136493197817")
-*Theorems: the tree denotes the runs with memory.* Taking the set of each
-path through the state layer keeps a result, the memories and an
-allocation, so it maps the rules of `gpu` in the tree to its rules with
-memory, and so, with the core's, the sum's rules in the tree to
-its rules with memory, at every layout and naming of the sum's memories
-and every record of items.
+:::readable Koan.Gpu.treeMapsDenote Koan.Gpu.ordinary_memMapsDenote (fingerprint := "69311561868583044")
+The tree and set semantics agree on GPU extension instructions and on ordinary core memory instructions. The exhaustive, scripted and sampled mode comparisons therefore apply to the selected entry and reachable callees when they contain no assembly.
 :::
 
 :::readable Koan.Gpu.modeTree Koan.Gpu.Leaf Koan.Gpu.exhaustive Koan.Gpu.scripted Koan.Gpu.sampled (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.script) (pin := Koan.ChoiceTree.sample) (pin := Koan.Func.memTree) (fingerprint := "16494182526565632471")
@@ -57,12 +52,16 @@ walk that tries a few NaNs below, on a function of the module or a kernel
 of a nested module run in the module of its table, and nothing else.
 :::
 
-:::readable Koan.Gpu.exhaustive_memOutcomes Koan.Gpu.exhaustive_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "17916850117784679696")
+:::readable Koan.Gpu.exhaustive_memOutcomes Koan.Gpu.exhaustive_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "3853856389753292009")
 *Theorems: exhaustive mode gives exactly the outcomes.* At every
 work-item, within its choice budget, exhaustive mode on a function of the
 sum lists exactly the outcomes of its run with memory at the fuel it runs
 with, where the run gives each op the items of the module's own table, and
 lists a stuck path exactly when the run has one.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::
 
 :::readable Koan.Gpu.exhaustiveNaN (pin := Koan.ChoiceTree.exploreNaN) (fingerprint := "5638365093861060545")
@@ -72,24 +71,36 @@ the {ref "The-koan-specification--Memory--Exhaustive-runs-that-try-a-few-NaNs"}[
 does. `koan-ref run --exhaustive --nans` computes it (ADR-2026-11-16-0855).
 :::
 
-:::readable Koan.Gpu.exhaustiveNaN_memOutcomes Koan.Gpu.exhaustiveNaN_memStuck Koan.Gpu.exhaustiveNaN_exact (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "6375239033874952537")
+:::readable Koan.Gpu.exhaustiveNaN_memOutcomes Koan.Gpu.exhaustiveNaN_memStuck Koan.Gpu.exhaustiveNaN_exact (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "11673379105305193571")
 *Theorems: the walk that tries a few NaNs gives outcomes, and all of them
 without a NaN choice.* At every work-item, each outcome that it lists on a
 function of the sum, and each stuck path, is one of its run with memory at
 the fuel it runs with. When no path that it lists made a NaN choice, it
 lists exactly the outcomes of the run.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::
 
-:::readable Koan.Gpu.scripted_memOutcomes Koan.Gpu.scripted_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "17377243734407852054")
+:::readable Koan.Gpu.scripted_memOutcomes Koan.Gpu.scripted_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "245155009302748978")
 *Theorems: scripted mode gives an outcome.* At every work-item, on a choice
 sequence that fits, scripted mode on a function of the sum gives an outcome
 of its run with memory, and reports a stuck path only when the run has one.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::
 
-:::readable Koan.Gpu.sampled_fits Koan.Gpu.sampled_memOutcomes Koan.Gpu.sampled_memStuck (pin := Koan.ChoiceTree.readChosen) (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "5227288571597637253")
+:::readable Koan.Gpu.sampled_fits Koan.Gpu.sampled_memOutcomes Koan.Gpu.sampled_memStuck (pin := Koan.ChoiceTree.readChosen) (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "10178514106149496558")
 *Theorems: sampled mode gives an outcome.* The values that sampled mode
 chose are a choice sequence that fits the run: scripted mode on them reports
 the same path, with as many choices. So, whatever the generator, sampled
 mode gives an outcome of the run with memory, and reports a stuck path only
 when the run has one.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::

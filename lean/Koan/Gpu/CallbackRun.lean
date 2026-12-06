@@ -99,8 +99,8 @@ theorem opRules (reader : CallbackWorld.Reader CoreGpu W) :
   letI := tracedDenote lay names items
   letI := scriptDenote lay names items reader
   letI := memTreeDenote lay names items
-  letI := DialectMemDenote.denoteAt (d := CoreGpu) lay names items
-  have mapped := memMapsDenote lay names items
+  letI := ordinaryMemory.denoteAt lay names items
+  have mapped := ordinary_memMapsDenote lay names items
   constructor
   · intro o args
     by_cases h : opVolatile o = true

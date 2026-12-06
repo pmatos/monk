@@ -86,8 +86,8 @@ theorem scriptRules (read : ReadAnswer W) :
   letI := scriptDenote lay names items read
   letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf lay)) := ⟨scriptCall lay names read⟩
   letI := memTreeDenote lay names items
-  letI := DialectMemDenote.denoteAt (d := CoreGpu) lay names items
-  have mapped := memMapsDenote lay names items
+  letI := ordinaryMemory.denoteAt lay names items
+  have mapped := ordinary_memMapsDenote lay names items
   refine ⟨?_, scriptCall_sound lay names items read⟩
   constructor
   · intro o args

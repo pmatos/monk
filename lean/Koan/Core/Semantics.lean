@@ -46,15 +46,17 @@ choice effect, and the divisions,
   `fieldAddr`, the address of a global `globalAddr` and the address of a
   function `funcAddr`: they read the layout, the global or the function
   they name in the items that the run gives each op, so their rules too
-  are among the core's rules with memory.
+  are among the core's rules with memory. Inline assembly, `asmBlock`,
+  has none in the set monad either: the world answers it, within the
+  effects its block declares, so its rule is one with memory.
 * Each terminator has the rule of the control-flow rules or the branch
   rules.
 * An op has rules when one of the two tables gives it one, when it calls
   a function, when it touches memory, or when it reads the run's items.
   Every core op has rules: each family gave its ops theirs, the call rules
   name the callee of `call`, and `alloca`, the loads and stores,
-  `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-  `ptrFromInt` have their rules with memory.
+  `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
+  `ptrFromInt` and `asmBlock` have their rules with memory.
 
 An op has no rules when its dialect's semantics gives it none. The rule for
 such an op, first written while its family had not landed, is the one the spec
@@ -112,12 +114,13 @@ def Op.isVolatile : Op → Bool
 `loadPtr` and `loadFloat`, which read, `store`, `storePtr` and
 `storeFloat`, which write, `memCopy`, which reads and writes,
 `memSet`, which writes, and `ptrExpose` and `ptrFromInt`, which read the
-addresses of their memory and allocate in it. Each has a
+addresses of their memory and allocate in it, and `asmBlock`, whose
+world may act on the memories its effects name. Each has a
 rule only in a monad with the memory effect (the section on the core's
 rules with memory). -/
 def Op.touchesMemory : Op → Bool
   | .alloca .. | .load .. | .store .. | .loadPtr .. | .storePtr .. | .loadFloat ..
-  | .storeFloat .. | .memCopy .. | .memSet .. | .ptrExpose .. | .ptrFromInt .. => true
+  | .storeFloat .. | .memCopy .. | .memSet .. | .ptrExpose .. | .ptrFromInt .. | .asmBlock .. => true
   | _ => false
 
 /-- The core ops that touch no memory but whose rules read the items that

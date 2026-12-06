@@ -42,7 +42,7 @@ stop the rule being strict, which speaks only of poison operands, and a
 defined amount is refined only by itself, so it changes no proof below.
 :::
 
-:::readable Koan.Core.and_propagatesPoison Koan.Core.and_returnsOnDefined Koan.Core.and_total Koan.Core.and_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.andValues) (fingerprint := "7108304445384335111")
+:::readable Koan.Core.and_propagatesPoison Koan.Core.and_returnsOnDefined Koan.Core.and_total Koan.Core.and_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.andValues) (fingerprint := "1003370983786485980")
 *Theorem: $`\mathsf{and}` is lawful.* For every width $`w`, under koan's
 execution rules, $`\mathsf{and}_w` meets every obligation of an op that
 {ref "The-koan-specification--Execution--Poison-classes"}[propagates poison]:
@@ -57,7 +57,7 @@ execution rules, $`\mathsf{and}_w` meets every obligation of an op that
   operands, and that result keeps refinement, since its rule is strict.
 :::
 
-:::readable Koan.Core.or_propagatesPoison Koan.Core.or_returnsOnDefined Koan.Core.or_total Koan.Core.or_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.orValues) (fingerprint := "10585556502309722237")
+:::readable Koan.Core.or_propagatesPoison Koan.Core.or_returnsOnDefined Koan.Core.or_total Koan.Core.or_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.orValues) (fingerprint := "15333159204079644062")
 *Theorem: $`\mathsf{or}` is lawful.* For every width $`w`, under koan's
 execution rules, $`\mathsf{or}_w` propagates poison, returns a result on
 defined operands, and is total and monotone, for the reasons that
@@ -65,14 +65,14 @@ $`\mathsf{and}` is: its rule is strict, never UB, gives a result on $`0`
 and $`0`, and gives exactly one result on every two operands.
 :::
 
-:::readable Koan.Core.xor_propagatesPoison Koan.Core.xor_returnsOnDefined Koan.Core.xor_total Koan.Core.xor_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.xorValues) (fingerprint := "11912854102918725941")
+:::readable Koan.Core.xor_propagatesPoison Koan.Core.xor_returnsOnDefined Koan.Core.xor_total Koan.Core.xor_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.xorValues) (fingerprint := "4618230644983726654")
 *Theorem: $`\mathsf{xor}` is lawful.* For every width $`w`, under koan's
 execution rules, $`\mathsf{xor}_w` propagates poison, returns a result on
 defined operands, and is total and monotone, for the reasons that
 $`\mathsf{and}` is.
 :::
 
-:::readable Koan.Core.shl_propagatesPoison Koan.Core.shl_returnsOnDefined Koan.Core.shl_total Koan.Core.shl_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.shlValues) (fingerprint := "10889885591798919249")
+:::readable Koan.Core.shl_propagatesPoison Koan.Core.shl_returnsOnDefined Koan.Core.shl_total Koan.Core.shl_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.shlValues) (fingerprint := "16418417099416986418")
 *Theorem: $`\mathsf{shl}` is lawful.* For every width $`w`, under koan's
 execution rules, $`\mathsf{shl}_w` propagates poison, returns a result on
 defined operands, and is total and monotone. A poison value or a poison
@@ -83,14 +83,14 @@ is a result too. It gives exactly one result on every two operands, and
 its rule is strict, so it is monotone.
 :::
 
-:::readable Koan.Core.lshr_propagatesPoison Koan.Core.lshr_returnsOnDefined Koan.Core.lshr_total Koan.Core.lshr_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.lshrValues) (fingerprint := "6377194888469845840")
+:::readable Koan.Core.lshr_propagatesPoison Koan.Core.lshr_returnsOnDefined Koan.Core.lshr_total Koan.Core.lshr_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.lshrValues) (fingerprint := "8654949666136530635")
 *Theorem: $`\mathsf{lshr}` is lawful.* For every width $`w`, under koan's
 execution rules, $`\mathsf{lshr}_w` propagates poison, returns a result
 on defined operands, and is total and monotone, for the reasons that
 $`\mathsf{shl}` is.
 :::
 
-:::readable Koan.Core.ashr_propagatesPoison Koan.Core.ashr_returnsOnDefined Koan.Core.ashr_total Koan.Core.ashr_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.ashrValues) (fingerprint := "9112316178272978001")
+:::readable Koan.Core.ashr_propagatesPoison Koan.Core.ashr_returnsOnDefined Koan.Core.ashr_total Koan.Core.ashr_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.ashrValues) (fingerprint := "2150006570016668418")
 *Theorem: $`\mathsf{ashr}` is lawful.* For every width $`w`, under koan's
 execution rules, $`\mathsf{ashr}_w` propagates poison, returns a result
 on defined operands, and is total and monotone, for the reasons that
