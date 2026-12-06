@@ -26,7 +26,7 @@ for $`f` too. A store locates its units by their number alone, and its
 alignment check reads the allocations, not the units.
 :::
 
-:::readable Koan.Core.storeAccess Koan.Core.store_denote Koan.Core.storeRule_poison Koan.Core.storeRule_value Koan.Core.store_ownRuleHas (pin := Koan.Core.storeRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "1491338724600765386")
+:::readable Koan.Core.storeAccess Koan.Core.store_denote Koan.Core.storeRule_poison Koan.Core.storeRule_value Koan.Core.store_ownRuleHas (pin := Koan.Core.storeRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "9526409594888949962")
 *Definitions and theorems: $`\mathsf{store}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

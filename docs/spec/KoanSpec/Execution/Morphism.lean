@@ -98,7 +98,7 @@ translation, run in a frame.
 It maps a tail call's callee in $`\mathrm{ExceptT}~\varepsilon~m` too.
 :::
 
-:::readable Koan.MonadMorphism.MapsDenote (pin := Koan.DialectDenote) (fingerprint := "2651092445453262680")
+:::readable Koan.MonadMorphism.MapsDenote (pin := Koan.DialectDenote) (fingerprint := "1718300615280534846")
 *Definition: a translation that keeps each op's semantics.* Let a dialect,
 with the values of its types and its signatures, give its ops a {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics]
 in both $`m` and $`n`. A monad morphism $`\varphi` from $`m` to $`n`
