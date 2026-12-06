@@ -21,7 +21,7 @@ changes under it.
 :::moduleDocs (fingerprint := "17529450864458359813")
 :::
 
-:::readable Koan.HVector Koan.HVector.tail (pin := Koan.DialectDenote) (fingerprint := "11568936192041429663")
+:::readable Koan.HVector Koan.HVector.tail (pin := Koan.DialectDenote) (fingerprint := "3020356441478780961")
 *Definition: a vector of values of given types.* Let $`a_1 \dots a_n` be a
 list of types, and let $`f` give each type $`a` a set of values $`f(a)`. A
 _heterogeneous vector_ for $`a_1 \dots a_n` holds one value of $`f(a_i)`

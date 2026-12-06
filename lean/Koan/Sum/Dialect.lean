@@ -372,7 +372,9 @@ instance instDialectCall [DialectCall base] [DialectCall (base.over e)] :
 
 /-- An op of the sum runs by its side's rule. An op of the base takes its
 operands as values of the base's types, and its results become values of
-the sum's types. -/
+the sum's types. A place of a callee's signature goes to the side of its
+type: one of the base's types to the base's rule, with its value as a
+value of the base, and any other to `e`'s. -/
 instance instDialectDenote [TyDenote base.Ty] [TyDenote e.Ty] [DialectSignature base]
     [DialectSignature (base.over e)] {m : Type → Type} [Functor m] [DialectDenote base m]
     [DialectDenote (base.over e) m] : DialectDenote (base ⊞ e) m where
@@ -385,6 +387,15 @@ instance instDialectDenote [TyDenote base.Ty] [TyDenote e.Ty] [DialectSignature 
   pick
     | .inl o, ok, args => DialectDenote.pick o ok (HVector.ofSum args)
     | .inr o, ok, args => DialectDenote.pick (d := base.over e) o ok args
+  resultSlot
+    | as, .inl t => DialectDenote.resultSlot (d := base) as t
+    | as, .inr t => DialectDenote.resultSlot (d := base.over e) as (.inr t)
+  enterArg
+    | as, .inl t, x => DialectDenote.enterArg (d := base) as t x
+    | as, .inr t, x => DialectDenote.enterArg (d := base.over e) as (.inr t) x
+  leaveResult
+    | as, .inl t, slot, x => DialectDenote.leaveResult (d := base) as t slot x
+    | as, .inr t, slot, x => DialectDenote.leaveResult (d := base.over e) as (.inr t) slot x
 
 /-! # Text -/
 

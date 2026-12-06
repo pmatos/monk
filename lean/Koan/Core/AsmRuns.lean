@@ -49,6 +49,10 @@ one. The supplied external call handler distinguishes these two interpreters. -/
       | op, args => TraceM.liftMem (DialectDenote.denote (d := CoreDialect) op args)
     exit op args := TraceM.liftMem (DialectDenote.exit (d := CoreDialect) op args)
     pick op ok args := TraceM.liftMem (DialectDenote.pick (d := CoreDialect) op ok args)
+    resultSlot as t := TraceM.liftMem (DialectDenote.resultSlot (d := CoreDialect) as t)
+    enterArg as t x := TraceM.liftMem (DialectDenote.enterArg (d := CoreDialect) as t x)
+    leaveResult as t slot x :=
+      TraceM.liftMem (DialectDenote.leaveResult (d := CoreDialect) as t slot x)
     extCall := external }
 
 /-- Genuine external calls share the trace with observable assembly. Their
