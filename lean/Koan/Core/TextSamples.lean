@@ -54,6 +54,10 @@ def samples : List Op :=
    .loadFloat .seqCst 15 112 (some 3) maxMemory, .storeFloat .nonatomic 11 52 none 0,
    .storeFloat .nonatomic 5 10 (some 2) 1, .storeFloat .release 1 0 none maxMemory] ++
   [.fptosi 8 23 32, .fptoui 11 52 64, .fptosi 5 10 1, .fptoui 15 112 128, .fptosi 2 1 7] ++
+  [.asmBlock ⟨"host", "nop", "", [], .explicit []⟩ [] [],
+   .asmBlock ⟨"host", "mov $1, $0", "=r,r", ["cc", "memory"],
+     .explicit [.reads (.these [0]), .writes .every, .mayPoison, .observable]⟩ [.int 32, .ptr 0] [.int 32],
+   .asmBlock ⟨"gpu", "", "", [], .all⟩ [.float 8 23] [.int 1, .ptr 1]] ++
   [.volatileLoad .nonatomic (.int 32) none 0, .volatileStore .nonatomic (.ptr 0) (some 1) 1,
    .volatileLoad .seqCst (.float 8 23) (some 3) maxMemory] ++
   [.memCopy .copy .nonatomic 64 0, .memCopy .move .nonatomic 8 1,

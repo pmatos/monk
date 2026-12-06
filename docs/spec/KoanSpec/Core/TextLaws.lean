@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5780759260614338273")
 :::
 
-:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "1788852730239633356")
+:::readable Koan.Core.Op.decode_encode Koan.Core.Op.encode_decode (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (fingerprint := "4261700004699177714")
 *Theorems: every core op instance reads back from its spelling, and only
 from it.* For every core op instance $`o`, valid or not:
 

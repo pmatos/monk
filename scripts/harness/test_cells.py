@@ -86,9 +86,11 @@ def decoded_attrs(text: str, floats: str) -> dict[str, tuple[str, ...]]:
     result, and a store's the width of its value. Nor are the layout and
     field that `decodeFieldAddr` reads for `fieldaddr`: its cell is the
     width of its index. Nor is the symbol that `decodeGlobalAddr` and
-    `decodeFuncAddr` read: each address is one cell. Nor is the signature
-    that `decodeIndirectCall` reads: an indirect call's cells are its
-    results, as a direct call's are. Nor is the ordering that `decodeMemCopy` and
+    `decodeFuncAddr` read: each address is one cell. Nor are the target,
+    template, constraints, clobbers and effects that `AsmBlock.read` reads
+    for `asm`: it is one cell. Nor is the signature that `decodeIndirectCall`
+    reads: an indirect call's cells are its results, as a direct call's
+    are. Nor is the ordering that `decodeMemCopy` and
     `decodeMemSet` read: a copy's, a move's and a fill's cell is the width
     of its length. `decodePtrExpose` and `decodePtrFromInt` read no
     attributes. Any other arm is not known."""
@@ -121,6 +123,7 @@ def decoded_attrs(text: str, floats: str) -> dict[str, tuple[str, ...]]:
         "decodePtrFromInt": ("",),
         "decodeGlobalAddr": ("",),
         "decodeFuncAddr": ("",),
+        "AsmBlock.read": ("",),
     }
     by_ctor = {
         "decodeFBin": op_attrs(floats, "FBin"),
@@ -217,6 +220,7 @@ class Tests(unittest.TestCase):
                 "fieldAddrAttrs s i",
                 "globalAddrAttrs s",
                 "funcAddrAttrs s",
+                "b.attrs",
                 "indirectCallAttrs ts rs",
                 "[]",
             },
@@ -244,6 +248,7 @@ class Tests(unittest.TestCase):
             flagged["volatileAttrs o a"], {"volatileLoad", "volatileStore"}
         )
         self.assertEqual(flagged["loadAttrs o none"], {"memCopy", "memSet"})
+        self.assertEqual(flagged["b.attrs"], {"asmBlock"})
         self.assertEqual(flagged["[]"], set())
 
     def test_the_ops_of_the_core_dialect(self):

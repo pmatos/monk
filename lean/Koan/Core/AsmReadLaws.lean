@@ -6,7 +6,8 @@ import Koan.Core.AsmReadActions
 The same answer can be replayed after replacing the units of any memory the
 block cannot read. The shapes of its allocations and all its handles remain
 the same, so the two executions agree on the returned values and on every
-unit written or allocated by that answer.
+unit written or allocated by that answer. Projected to the memory execution,
+the op reads no memory its effects omit (`asm_readsNot`).
 -/
 
 namespace Koan.Core
@@ -183,5 +184,10 @@ theorem asmMemoryStep_readsNot (b : AsmBlock) (ts rs : List Ty) (args : HVector 
     refine ⟨.ok (vs, next.mem), ⟨next, ⟨oracle, tr, replay⟩, rfl⟩, rfl, same.agree, ?_⟩
     intro a i
     simpa only [TraceState.init, Memories.set_mem_self] using same.units a i
+
+theorem asm_readsNot (b : AsmBlock) (ts rs : List Ty) (lay : N → MemLayout)
+    (ρ : Nat → N) (L : RunItems) (x : N) (hx : ¬ (b.decl.effects.reads.map ρ).Has x) :
+    OwnRuleHas lay ρ L (ReadsNot x) (d := CoreDialect) (.asmBlock b ts rs) :=
+  fun args => ⟨fun _ => asmMemoryStep_readsNot ρ b ts rs args hx, fun ht => nomatch ht⟩
 
 end Koan.Core

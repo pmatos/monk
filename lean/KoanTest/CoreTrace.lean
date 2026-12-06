@@ -76,17 +76,28 @@ example (a : HVector toType (factFn.params.map (·.2))) {n e}
     (h : Run.outcomes (factFn.memEndRuns recModule.layout.entry id recModule.runItems id
       AddrRule.ignore recModule a n) (.ret e)) :
     traceObservable (factFn.observedRuns recModule.layout.entry id recModule.runItems id recModule a)
-      (.ret [] e) :=
-  Func.traceObservable_of_internalMemEnd _ _ _ (Core.opFollowsMem _ _ _) _ _ _ _ _
+      (.ret [] e) := by
+  have quiet : reachesAssembly recModule.table factFn = false :=
+    scalarEntry (by decide +kernel) (by simp [recModule, Module.funcs])
+  have runs : (letI := Core.ordinaryMemory; factFn.memEndRuns recModule.layout.entry id recModule.runItems id
+      AddrRule.ignore recModule a n) = factFn.memEndRuns recModule.layout.entry id recModule.runItems id
+      AddrRule.ignore recModule a n := by
+    unfold Func.memEndRuns
+    rw [Core.ordinary_run_eq _ _ _ _ _ quiet a n]
+  rw [← runs] at h
+  letI := Core.ordinaryMemory
+  exact Func.traceObservable_of_internalMemEnd _ _ _ (Core.opFollowsMem _ _ _) _ _ _ _ _
     (by intro h; cases h) (by intro _ _ h; cases h) h
 
 /-- An ordinary GPU UB is covered at its own budget, even in a module that
-also declares external functions. No module validity assumption is needed. -/
+also declares external functions, from an entry that reaches no assembly. No
+module validity assumption is needed. -/
 example [Gpu.WorkItem] (M : Module CoreGpu) (f : Func CoreGpu)
+    (quiet : M.table.reachesOp Gpu.opAssembly f = false)
     (a : HVector toType (f.params.map (·.2))) {n r} (hr : ¬ IsWorldStandIn r)
     (h : Run.outcomes (f.memEndRuns M.layout.entry Gpu.memName M.runItems id AddrRule.ignore M a n) (.ub r)) :
     traceObservable (f.observedRuns M.layout.entry Gpu.memName M.runItems id M a) (.ub [] r) :=
-  Gpu.observedRuns_of_memEnd M f a (o := .ub r) (by intro h; cases h)
+  Gpu.observedRuns_of_memEnd M f quiet a (o := .ub r) (by intro h; cases h)
     (by intro _ stand eq; cases eq; exact hr stand) h
 
 /-! # Refined arguments -/

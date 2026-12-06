@@ -11,7 +11,8 @@ operand and result types, its place in its block, its successors and its
 uses against its signature, and the core rules add the rules of `ret`,
 `call`, `zext`, `sext`, `trunc`, `fpext`, `fptrunc`, `sitofp`, `uitofp`,
 `alloca`, the loads and stores of an integer, a pointer or a float,
-`fieldAddr`, `globalAddr` and `funcAddr`, and those of the float ops'
+`fieldAddr`, `globalAddr` and `funcAddr`, the target of `asmBlock`, and
+those of the float ops'
 reserved words and rounding modes.
 -/
 

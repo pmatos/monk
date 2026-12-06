@@ -8,7 +8,9 @@ import Koan.Execution.MemoryAllocLaws
 
 Each memory action preserves the contents of allocations outside the
 declared write set and the allocation inventory outside the declared
-allocation set. A sequence of actions preserves both properties.
+allocation set. A sequence of actions preserves both properties, so the op meets the
+dialect's write, allocation and address obligations (`asm_writesNot`,
+`asm_allocatesNot`, `asm_keepsAddrs`).
 -/
 
 namespace Koan.Core
@@ -178,5 +180,21 @@ theorem asmMemoryStep_allowed {b : AsmBlock} {ts rs} {args : HVector toType ts} 
     AsmMemoryAllowed μ b.decl.effects s after := by
   obtain ⟨st, ⟨oracle, tr, hh⟩, rfl⟩ := h
   exact traceAsm_memory μ hh
+
+theorem asm_writesNot (b : AsmBlock) (ts rs : List Ty) (lay : N → MemLayout)
+    (ρ : Nat → N) (L : RunItems) (x : N) (hx : ¬ (b.decl.effects.writes.map ρ).Has x) :
+    OwnRuleHas lay ρ L (WritesNot x) (d := CoreDialect) (.asmBlock b ts rs) :=
+  fun _ => ⟨fun _ _ _ _ acted => (asmMemoryStep_allowed ρ acted).writes x hx, fun ht => nomatch ht⟩
+
+theorem asm_allocatesNot (b : AsmBlock) (ts rs : List Ty) (lay : N → MemLayout)
+    (ρ : Nat → N) (L : RunItems) (x : N) (hx : ¬ (b.decl.effects.allocates.map ρ).Has x) :
+    OwnRuleHas lay ρ L (AllocatesNot x) (d := CoreDialect) (.asmBlock b ts rs) :=
+  fun _ => ⟨fun _ _ _ _ acted => (asmMemoryStep_allowed ρ acted).allocates x hx, fun ht => nomatch ht⟩
+
+theorem asm_keepsAddrs (b : AsmBlock) (ts rs : List Ty) (lay : N → MemLayout)
+    (ρ : Nat → N) (L : RunItems) (x : N) :
+    OwnRuleHas lay ρ L (KeepsAddrs x) (d := CoreDialect) (.asmBlock b ts rs) :=
+  fun _ => ⟨fun _ => ⟨fun _ _ _ acted => (asmMemoryStep_allowed ρ acted).addresses x,
+    fun _ _ _ acted => (asmMemoryStep_allowed ρ acted).rebuilds x⟩, fun ht => nomatch ht⟩
 
 end Koan.Core

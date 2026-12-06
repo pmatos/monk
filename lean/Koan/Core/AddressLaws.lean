@@ -139,7 +139,8 @@ theorem lawfulDialectAddresses : LawfulDialectAddresses CoreDialect :=
     (fun n w hx => OwnRuleHas.keeps (ptrExpose_exposesNot n w lay ρ L x hx)
       (ptrExpose_rebuildsNot n w lay ρ L x))
     (fun n w hx => OwnRuleHas.keeps (ptrFromInt_exposesNot n w lay ρ L x)
-      (ptrFromInt_rebuildsNot n w lay ρ L x hx)) hx
+      (ptrFromInt_rebuildsNot n w lay ρ L x hx))
+    (fun b ts rs _ => asm_keepsAddrs b ts rs lay ρ L x) hx
 
 end Koan.Core
 

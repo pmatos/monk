@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4129516448725114411")
+:::moduleDocs (fingerprint := "6602513741389374264")
 :::
 
-:::readable Koan.Core.Op.denote? (fingerprint := "305537011940420204")
+:::readable Koan.Core.Op.denote? (fingerprint := "13565029324175715619")
 *Definition: the rule of each core op that is not a terminator.* For
 every way of computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[choice and UB effects],
@@ -95,7 +95,7 @@ effects, so the spec's set of the ways a run may end and the tree of
 choices that `koan-ref run` walks share them.
 :::
 
-:::readable Koan.Core.Op.exit? (fingerprint := "3949114464166792919")
+:::readable Koan.Core.Op.exit? (fingerprint := "1158638754169228692")
 *Definition: the rule of each core terminator.* For every way of
 computing with the
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[UB effect],
@@ -119,7 +119,7 @@ tree of choices and the state layer use the same tables, or tables with
 memory, with their own $`z`.
 :::
 
-:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "866596286692259179")
+:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "11860851328773289906")
 *Definition: the core ops that touch memory.* $`\mathsf{alloca}`, which
 allocates, $`\mathsf{load}`, which reads, and $`\mathsf{store}`, which
 writes, an integer, a pointer or a float (`loadPtr`, `storePtr`,
@@ -189,6 +189,6 @@ either: their meaning in the set monad has no outcome, and their rules and their
 obligations are those with memory.
 :::
 
-:::readable Koan.Core.Op.picked_iff Koan.Core.Op.isVolatile_of_picked Koan.Core.Op.pickIn (fingerprint := "17276163090082709237")
+:::readable Koan.Core.Op.picked_iff Koan.Core.Op.isVolatile_of_picked Koan.Core.Op.pickIn (fingerprint := "17477830154973688579")
 Only `call_indirect` takes its callee from an operand, so no volatile access picks one. It consults the module allocation table and checks the signature before dispatching. Direct calls retain their fixed callee.
 :::

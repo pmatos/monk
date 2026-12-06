@@ -1,26 +1,20 @@
 import Koan.Core.OpAttrs
-import Koan.Core.Types
+import Koan.Core.AsmBlock
 import Koan.Memory.Model
 import Koan.Memory.Ordering
 import Koan.Syntax.Dialect
 
 /-!
-The core dialect's ops: constants, integer arithmetic, bitwise ops and
-shifts, comparison and selection, width changes, `freeze` and `poison`,
-branches, direct and indirect calls, the float constants, comparisons, arithmetic, bit
-casts, conversions from integers, conversions between formats and
-conversions to integers, pointer offsets, field addresses, the
-addresses of globals and of functions, stack allocation, loads and
-stores, of integers, pointers and floats, copies and moves of units,
-fills of units, and the exposure of pointers as integers and back.
-Each op below is an op instance: it carries its
+The core dialect's ops, in the families listed below, from constants to
+inline assembly. Each op below is an op instance: it carries its
 attributes and the widths it is used at, so that its operand and result
 types follow from it.
 
 This chapter gives the ops and their signatures. What each op computes, and
 when it yields poison or immediate UB, is stated in prose here and defined in
 Lean in the execution rules of its op family, in the sections _Arithmetic
-rules_ to _Call rules_ of the execution chapter. The execution chapter
+rules_ to _Call rules_ of the execution chapter, and for `asm` in the
+assembly sections of the traces chapter. The execution chapter
 explains poison and immediate UB in plain words.
 
 # Poison and UB in short
@@ -29,8 +23,9 @@ These rules follow the poison semantics of ADR-2026-10-29-2006 and LLVM, as
 that ADR records them:
 
 * A poison operand gives a poison result, unless the op says otherwise. The
-  ops that say otherwise are `select`, `freeze`, the terminators and calls;
-  the execution chapter lists each op's poison class.
+  ops that say otherwise are `select`, `freeze`, the terminators, calls,
+  `ptrExpose` and the volatile accesses; the execution chapter lists each
+  op's poison class.
 * `poison` gives poison on every run: it is how a program writes a poison
   value.
 * A broken flag (`nuw`, `nsw`, `exact`, `nnan`, `ninf`) gives poison.
@@ -42,6 +37,8 @@ that ADR records them:
 * `select` with a poison condition gives poison.
 * A branch on poison is immediate UB.
 * Reaching `unreachable` is immediate UB.
+* `asm` gives only poison results on a poison operand, and is immediate UB
+  only where its block's declared effects allow it.
 
 The UB of a poison divisor, and of a poison dividend by `-1`, follows from
 one principle of LLVM's reference (LangRef, "Poison Values"; Alive2's
@@ -328,6 +325,12 @@ Calls:
   of types `ts` and receiving results of types `rs`, any number of each.
   Poison passes through: a poison operand is a poison argument, and a
   poison that the callee returns is a poison result. Recursion is allowed.
+
+Inline assembly (ADR-2026-11-09-1552):
+
+* `asmBlock b ts rs`: runs the target-tagged block `b` on operands of
+  types `ts`, giving results of types `rs`. Its effects are
+  those `b` declares, and the world answers it within them.
 -/
 inductive Op where
   | const (w : Nat) (v : BitVec w)
@@ -385,6 +388,7 @@ inductive Op where
   | condBr
   | ret (ts : List Ty)
   | unreachable
+  | asmBlock (block : AsmBlock) (params results : List Ty)
   | call (f : String) (ts rs : List Ty)
   | callIndirect (ts rs : List Ty)
   deriving Repr, DecidableEq

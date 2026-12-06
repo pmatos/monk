@@ -29,6 +29,7 @@ koan's `shl` has no flags, so the flagged pair keeps `shl` as it is. -/
 overflows it gives poison, which every value refines. -/
 theorem addNsw_shl_32 :
     funcRuns (pairs 32) (addNswSelf 32) ⊑ funcRuns (pairs 32) (shlOne 32) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (shlOne_runs _ _ _)).2 fun x => ?_
   cases x with
   | poison => trivial
@@ -41,6 +42,7 @@ theorem addNsw_shl_32 :
 gives `-2^31` and `add nsw` overflows, so gives poison. -/
 theorem shl_addNsw_fails_32 :
     ¬ funcRuns (pairs 32) (shlOne 32) ⊑ funcRuns (pairs 32) (addNswSelf 32) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   intro h
   exact (unary_isRefinedBy_iff _ _ _ (shlOne_runs _ _ _) (addSelfWith_runs _ _ _ _)).1 h
     (.value 1073741824)
@@ -53,6 +55,7 @@ theorem shl_addNsw_fails_32 :
 `add nsw %x, %x`. -/
 theorem addNsw_shl (w : Nat) (hw : 2 ≤ w) :
     funcRuns (pairs w) (addNswSelf w) ⊑ funcRuns (pairs w) (shlOne w) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (shlOne_runs _ _ _)).2 fun x => ?_
   cases x with
   | poison => trivial
@@ -65,6 +68,7 @@ theorem addNsw_shl (w : Nat) (hw : 2 ≤ w) :
 `add nsw` gives `false` and `shl` gives poison. -/
 theorem addNsw_shl_fails_1 :
     ¬ funcRuns (pairs 1) (addNswSelf 1) ⊑ funcRuns (pairs 1) (shlOne 1) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   intro h
   exact (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (shlOne_runs _ _ _)).1 h (.value 0)
 
@@ -73,6 +77,7 @@ theorem addNsw_shl_fails_1 :
 /-- At `i1`, `add nsw %x, %x` refines `shl %x, 1`: `shl` shifts by the
 width there, so gives poison, which every value refines. -/
 theorem shl_addNsw_1 : funcRuns (pairs 1) (shlOne 1) ⊑ funcRuns (pairs 1) (addNswSelf 1) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (shlOne_runs _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x => ?_
   cases x <;> trivial
 
@@ -81,6 +86,7 @@ theorem shl_addNsw_1 : funcRuns (pairs 1) (shlOne 1) ⊑ funcRuns (pairs 1) (add
 /-- At `i32`, `add nsw %x, %x` refines `mul nsw %x, 2`. -/
 theorem mulNsw_addNsw_32 :
     funcRuns (pairs 32) (mulNswTwo 32) ⊑ funcRuns (pairs 32) (addNswSelf 32) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (mulTwoWith_runs _ _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -93,6 +99,7 @@ theorem mulNsw_addNsw_32 :
 /-- At `i32`, `mul nsw %x, 2` refines `add nsw %x, %x`. -/
 theorem addNsw_mulNsw_32 :
     funcRuns (pairs 32) (addNswSelf 32) ⊑ funcRuns (pairs 32) (mulNswTwo 32) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (mulTwoWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -125,6 +132,7 @@ theorem pow_saddOverflow (k : Nat) :
 `shl %x, 1`: on `2^(N-2)`, `shl` gives a value and `add nsw` overflows. -/
 theorem shl_addNsw_fails (k : Nat) :
     ¬ funcRuns (pairs (k + 2)) (shlOne (k + 2)) ⊑ funcRuns (pairs (k + 2)) (addNswSelf (k + 2)) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   intro h
   have h1 := (unary_isRefinedBy_iff _ _ _ (shlOne_runs _ _ _) (addSelfWith_runs _ _ _ _)).1 h
     (.value (BitVec.ofNat (k + 2) (2 ^ k)))
@@ -151,6 +159,7 @@ theorem saddOverflow_eq_smulOverflow {w : Nat} (hw : 3 ≤ w) (x : BitVec w) :
 `mul nsw %x, 2`. -/
 theorem mulNsw_addNsw (w : Nat) (hw : 3 ≤ w) :
     funcRuns (pairs w) (mulNswTwo w) ⊑ funcRuns (pairs w) (addNswSelf w) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (mulTwoWith_runs _ _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -164,6 +173,7 @@ theorem mulNsw_addNsw (w : Nat) (hw : 3 ≤ w) :
 `add nsw %x, %x`. -/
 theorem addNsw_mulNsw (w : Nat) (hw : 3 ≤ w) :
     funcRuns (pairs w) (addNswSelf w) ⊑ funcRuns (pairs w) (mulNswTwo w) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (mulTwoWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -177,6 +187,7 @@ theorem addNsw_mulNsw (w : Nat) (hw : 3 ≤ w) :
 there, so on `1`, `mul nsw` gives `-2` and `add nsw` overflows. -/
 theorem mulNsw_addNsw_fails_2 :
     ¬ funcRuns (pairs 2) (mulNswTwo 2) ⊑ funcRuns (pairs 2) (addNswSelf 2) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   intro h
   exact (unary_isRefinedBy_iff _ _ _ (mulTwoWith_runs _ _ _ _) (addSelfWith_runs _ _ _ _)).1 h
       (.value 1)
@@ -185,6 +196,7 @@ theorem mulNsw_addNsw_fails_2 :
 `add nsw` gives `-2` and `mul nsw` overflows, since `-1 * -2` is `2`. -/
 theorem addNsw_mulNsw_fails_2 :
     ¬ funcRuns (pairs 2) (addNswSelf 2) ⊑ funcRuns (pairs 2) (mulNswTwo 2) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   intro h
   exact (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (mulTwoWith_runs _ _ _ _)).1 h
       (.value 3)
@@ -198,6 +210,7 @@ theorem addNsw_mulNsw_fails_2 :
 there, so on `true`, `mul nsw` gives `false` and `add nsw` overflows. -/
 theorem mulNsw_addNsw_fails_1 :
     ¬ funcRuns (pairs 1) (mulNswTwo 1) ⊑ funcRuns (pairs 1) (addNswSelf 1) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   intro h
   exact (unary_isRefinedBy_iff _ _ _ (mulTwoWith_runs _ _ _ _) (addSelfWith_runs _ _ _ _)).1 h
       (.value 1)
@@ -206,6 +219,7 @@ theorem mulNsw_addNsw_fails_1 :
 gives poison. -/
 theorem addNsw_mulNsw_1 :
     funcRuns (pairs 1) (addNswSelf 1) ⊑ funcRuns (pairs 1) (mulNswTwo 1) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (mulTwoWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -230,7 +244,7 @@ theorem addNsw_shl_32_mem {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (addNswSelf 32).memRuns lay ρ L (pairs 32) ⊑ (shlOne 32).memRuns lay ρ L (pairs 32) :=
   unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => addSelfWith_runs lay ρ L _)
-      (fun lay ρ L => shlOne_runs lay ρ L) addNsw_shl_32
+      (fun lay ρ L => shlOne_runs lay ρ L) (by simpa only [shlOne_ordinary, addSelfWith_ordinary] using addNsw_shl_32)
 
 /-- Pair 4 at `i32`, both ways, for the runs with memory at every
 layout and naming. -/
@@ -240,9 +254,9 @@ theorem mulNsw_addNsw_32_mem {N : Type} [DecidableEq N] (lay : N → MemLayout)
       (addNswSelf 32).memRuns lay ρ L (pairs 32) ⊑ (mulNswTwo 32).memRuns lay ρ L (pairs 32) :=
   ⟨unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => mulTwoWith_runs lay ρ L _)
-      (fun lay ρ L => addSelfWith_runs lay ρ L _) mulNsw_addNsw_32,
+      (fun lay ρ L => addSelfWith_runs lay ρ L _) (by simpa only [mulTwoWith_ordinary, addSelfWith_ordinary] using mulNsw_addNsw_32),
     unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => addSelfWith_runs lay ρ L _)
-      (fun lay ρ L => mulTwoWith_runs lay ρ L _) addNsw_mulNsw_32⟩
+      (fun lay ρ L => mulTwoWith_runs lay ρ L _) (by simpa only [mulTwoWith_ordinary, addSelfWith_ordinary] using addNsw_mulNsw_32)⟩
 
 end KoanTest.Equiv

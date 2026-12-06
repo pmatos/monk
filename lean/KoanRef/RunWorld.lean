@@ -21,8 +21,8 @@ open Koan Memory
 
 /-- Observe the world cursor and, on return, the final memories delivered
 by the stack machine. -/
-def machineWorldEnd [Gpu.WorkItem] {W : Type} (mod : Module CoreGpu) (total : Nat)
-    (r : Machine.ScriptFinish CoreGpu Gpu.ScriptActs Nat W (unitsOf mod.layout.entry)) :=
+def machineWorldEnd [Gpu.WorkItem] {A W : Type} (mod : Module CoreGpu) (total : Nat)
+    (r : Machine.ScriptFinish CoreGpu A Nat W (unitsOf mod.layout.entry)) :=
   Gpu.worldEndParts mod total r.2.remaining r.2.revActs r.2.escaped r.1
 
 /-- The selected volatile operation shares the declaration's scripted state
@@ -103,9 +103,21 @@ def worldActJson : WorldAct → String
       ("size", toString n), ("align", toString (2 ^ k))]
   | .free h => jsonObject [("kind", jsonString "free"), ("handle", toString h)]
 
+/-- An observable assembly request: the complete instruction and the typed
+values visible to its world, each readable block paired with its handle. -/
+def asmRequestJson (e : Core.AsmRequest) : String :=
+  let reads := (e.handles.zip e.seen).map fun (handle, units) =>
+    jsonObject [("handle", toString handle), ("units", jsonArray (units.map (jsonString ∘ worldUnitText)))]
+  jsonObject [("kind", jsonString "asm"), ("target", jsonString e.block.target),
+    ("template", jsonString e.block.template), ("constraints", jsonString e.block.constraints),
+    ("clobbers", jsonArray (e.block.clobbers.map jsonString)), ("effects", jsonString e.block.decl.attr.print),
+    ("results", jsonArray (e.results.map (jsonString ∘ tyText))), ("args", jsonArray (e.args.map worldValueJson)),
+    ("reads", jsonArray reads)]
+
 /-- The public event, including the typed values and escaped memory of
 a call. Other operational events use the same event object on the wire. -/
 def worldEventJson [Gpu.WorkItem] : DialectTrace.Event CoreGpu → String
+  | .inl (.asm request) => asmRequestJson request
   | .inl (.call callee args seen) => jsonObject [("kind", jsonString "call"), ("callee", jsonString callee),
       ("args", jsonArray (args.map worldValueJson)),
       ("seen", jsonArray (seen.map fun us => jsonArray (us.map (jsonString ∘ worldUnitText))))]
@@ -120,35 +132,6 @@ def worldAnswerJson [Gpu.WorkItem] : DialectTrace.Answer CoreGpu → String
   | .inl (reply, actions) => jsonObject [("values", jsonArray (reply.map worldValueJson)),
       ("actions", jsonArray (actions.map worldActJson))]
   | .inr _ => jsonObject []
-
-/-- One observed event and final answer, through the ordinary world wire format. -/
-def traceActJson [Gpu.WorkItem] (a : Gpu.ScriptActs) : String :=
-  jsonObject [("event", worldEventJson a.event), ("answer", worldAnswerJson a.answer)]
-
-/-- Format a scripted path in the established run schema. An ill-fitting
-script is an argument error in every choice mode. -/
-def worldLeafFields [Gpu.WorkItem] (mod : Module CoreGpu) (name : String) :
-    LeafFields (ChoiceTree.Leaf Core.Op (Gpu.WorldPath Gpu.ScriptActs (Gpu.RunEnd mod)))
-  | .noOutcome op => .error (noRules name op)
-  | .ub r => (endFields (M := mod) "[]" (.outcome (.ub r))).mapError (noRules name)
-  | .ok (.misfit msg) => .error { err := s!"koan-ref: {name}: the world's script does not fit the run: {msg}", status := 2 }
-  | .ok (.done how tr) => do
-    let path := match how with
-      | .ok o => PathEnd.outcome o
-      | .error e => .stuck e
-    (endFields (M := mod) (jsonArray (tr.map traceActJson)) path).mapError (noRules name)
-
-/-- All four choice modes consume the same scripted world on every path. -/
-def worldRun [Gpu.WorkItem] (mod : Module CoreGpu) (f : Func CoreGpu)
-    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List WorldAnswer)
-    (mode : Mode) (name : String) : RunReport :=
-  let tree := Gpu.worldTree typedAnswer mod f args fuel script
-  let fields := worldLeafFields mod name
-  match mode with
-  | .scripted cs => scriptedLeafReport fields name (Machine.scriptFrom Machine.Walker.ofTree constOf tree cs 0)
-  | .exhaustive b => exhaustiveLeafReport fields b (Machine.exploreTree tree b)
-  | .exhaustiveNaN b nans => exhaustiveNaNLeafReport fields b (Machine.exploreNaNTree tree nans b)
-  | .sampled s => sampledLeafReport fields (Machine.sampleTree tree draw ⟨s.toUInt64⟩)
 
 end KoanRef
 

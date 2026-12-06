@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The GPU dialect in text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9234662338289262180")
+:::moduleDocs (fingerprint := "8475364097176019895")
 :::
 
 :::readable Koan.Gpu.Dim.word Koan.Gpu.Dim.decode Koan.Gpu.Query.name Koan.Gpu.Query.decode (fingerprint := "2895854535298870084")
@@ -27,7 +27,7 @@ Reading goes the other way: a word in the table gives its dimension or
 question, and every other word gives none.
 :::
 
-:::readable Koan.Gpu.allocName Koan.Gpu.Op.name Koan.Gpu.Op.attrs Koan.Gpu.decodeAlloc Koan.Gpu.Op.decode (fingerprint := "5932888760061197375")
+:::readable Koan.Gpu.allocName Koan.Gpu.Op.name Koan.Gpu.Op.attrs Koan.Gpu.decodeAlloc Koan.Gpu.Op.decode (fingerprint := "10676684874127504712")
 *Definition: the text of an op of `gpu`.* $`\mathsf{query}_N~q~d` is
 written as the name of $`q`, then the word of $`d` as its one attribute,
 with its result type $`\mathsf{i}N`:
