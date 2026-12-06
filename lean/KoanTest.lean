@@ -70,6 +70,7 @@ import KoanTest.RunsCalls
 import KoanTest.RefineCalls
 import KoanTest.RefineCallsFrom
 import KoanTest.RefineCallsPtr
+import KoanTest.RefineCallsSelf
 import KoanTest.Lawful
 import KoanTest.LawfulRefine
 import KoanTest.Effects
@@ -87,6 +88,9 @@ import KoanTest.TraceCalleeRefine
 import KoanTest.TraceCalleeDiverge
 import KoanTest.TraceCalleeEnter
 import KoanTest.WorldScript
+import KoanTest.WorldAsm
+import KoanTest.AsmScript
+import KoanTest.AsmKeyInput
 import KoanTest.CallbackObservations
 import KoanTest.Callbacks
 import KoanTest.CallbackVolatile

@@ -1,0 +1,20 @@
+# Tests of asm-world.koan: inline assembly answered by the scripted world
+# (#52, docs/decisions/koan-ref-run-end.md#assembly-responses). @keyed's
+# block has no `observable`, so its keyed row answers it and adds nothing
+# to the trace. @twice enters @nested twice: each entry looks up the same
+# keyed row for its pure block, then its observable block consumes the
+# next ordered answer, 30 and then 12. A `ub` line ends @fault, whose block
+# declares `may_ub`. @device::@k's observable block takes an empty answer.
+# Every test is interpreter-only: the backend rejects `asm`.
+tests = [
+  { func = "@keyed", args = ["5"], world = '''
+key asm("host", "mov $1, $0", "=r,r", clobbers("cc"), effects()) results(i32) args(val(i32, 5)) reads() returned(values(-9), actions())
+''', expect = ["-9"] },
+  { func = "@twice", world = '''
+answer 30
+key asm("host", "pure", "=r", clobbers(), effects()) results(i8) args() reads() returned(values(7), actions())
+answer 12
+''', expect = ["18"] },
+  { func = "@fault", world = 'ub "target exception"', expect = "ub" },
+  { func = "@device::@k", world = "answer", expect = [] },
+]

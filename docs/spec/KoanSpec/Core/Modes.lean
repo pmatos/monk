@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core dialect's modes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6356731285395381467")
+:::moduleDocs (fingerprint := "6729301682592120145")
 :::
 
 :::readable Koan.Core.modeTree Koan.Core.exhaustive Koan.Core.scripted (pin := Koan.ChoiceTree.explore) (pin := Koan.ChoiceTree.script) (pin := Koan.Func.memTree) (fingerprint := "7387374337073894611")
@@ -56,7 +56,7 @@ leaf of the path on which $`\mathrm{draw}` gives each choice, from
 $`g`, and the values chosen on it, in order.
 :::
 
-:::readable Koan.Core.exhaustive_memOutcomes Koan.Core.exhaustive_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "2164212855684813205")
+:::readable Koan.Core.exhaustive_memOutcomes Koan.Core.exhaustive_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "14136083205702570380")
 *Theorem: exhaustive mode gives exactly the outcomes of a core run with
 memory.* For every module $`M`, function $`f`, arguments $`\vec{v}`,
 fuel $`k` and choice budget $`B`, let $`R^M_k` be the
@@ -79,9 +79,13 @@ same hypotheses, $`R^M_k` is stuck exactly when some leaf of $`L` has
 the path end $`\mathsf{stuck}~s`, for some $`s`. Both are the
 {ref "The-koan-specification--Memory--Modes-with-memory"}[theorems of modes with memory],
 since the core's semantics in the tree denotes its semantics with memory.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::
 
-:::readable Koan.Core.scripted_memOutcomes Koan.Core.scripted_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "17352340098517367510")
+:::readable Koan.Core.scripted_memOutcomes Koan.Core.scripted_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "1277838250576112301")
 *Theorem: on a sequence that fits, scripted mode gives an outcome of a
 core run with memory.* For every $`\mathrm{read}`, module $`M`, function
 $`f`, arguments $`\vec{v}`, fuel $`k` and choice
@@ -94,6 +98,10 @@ $`o \in \mathrm{out}(R^M_k)`.
 *Theorem: it reports a stuck path only when the run has one.* With the
 same hypotheses, if $`\mathrm{path\_end}(\ell) = \mathsf{stuck}~s`,
 then $`R^M_k` is stuck.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::
 
 :::readable Koan.Core.sampled_fits (pin := Koan.ChoiceTree.readChosen) (fingerprint := "206674021041523616")
@@ -111,7 +119,7 @@ So a sampled run can be replayed exactly, from the values `koan-ref`
 reports.
 :::
 
-:::readable Koan.Core.sampled_memOutcomes Koan.Core.sampled_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "12310869034850266104")
+:::readable Koan.Core.sampled_memOutcomes Koan.Core.sampled_memStuck (pin := Koan.Run.outcomes) (pin := Koan.Run.IsStuck) (pin := Koan.ChoiceTree.Leaf.pathEnd) (fingerprint := "1298054075095172432")
 *Theorem: sampled mode gives an outcome of a core run with memory,
 whatever the generator.* For every $`\mathrm{draw}`, module $`M`, function
 $`f`, arguments $`\vec{v}`, fuel $`k` and generator
@@ -123,4 +131,8 @@ $`o \in \mathrm{out}(R^M_k)`.
 same hypotheses, if $`\mathrm{path\_end}(\ell) = \mathsf{stuck}~s`,
 then $`R^M_k` is stuck. Both follow from scripted mode's theorems,
 since the values sampled mode chose fit the run.
+
+The theorem asks that $`f` reach no inline assembly, so that the run
+with memory is that of the interpreter restricted to ordinary
+instructions.
 :::

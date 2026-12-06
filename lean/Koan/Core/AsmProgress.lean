@@ -7,7 +7,10 @@ import Koan.Execution.MemoryTotal
 
 Every instruction admits a well-typed answer without memory actions. Choose
 zero bits or a pointer without provenance for defined operands and poison for
-poison operands. These witnesses apply to both ordered and keyed assembly.
+poison operands. These witnesses apply to both ordered and keyed assembly. So the op has an
+outcome from every memory and returns on defined operands, and on a poison
+operand every admissible answer has only poison results
+(`asm_memPropagates`).
 -/
 
 namespace Koan.Core
@@ -122,6 +125,21 @@ theorem asmMemoryStep_returns (b : AsmBlock) (ts rs : List Ty) (args : HVector t
   obtain ⟨final, tr, path⟩ := traceAsm_witness μ b rs args.toDVals (.init S)
   exact ⟨final.mem, final, ⟨AsmOracle.witness, tr, path⟩, rfl⟩
 
+theorem asm_memTotal (b : AsmBlock) (ts rs : List Ty) : MemTotal (d := CoreDialect) (.asmBlock b ts rs) := by
+  intro N _ lay ρ L args
+  refine ⟨fun _ S => ?_, fun h => nomatch h⟩
+  obtain ⟨after, path⟩ := asmMemoryStep_returns ρ b ts rs args S
+  exact ⟨_, path⟩
+
+theorem asm_memReturnsOnDefined (b : AsmBlock) (ts rs : List Ty) :
+    MemReturnsOnDefined (d := CoreDialect) (.asmBlock b ts rs) := by
+  intro N _ lay ρ L
+  let args := asmWitnesses false ts
+  let S : Memories N (unitsOf lay) := Memories.empty.enter
+  obtain ⟨after, path⟩ := asmMemoryStep_returns ρ b ts rs args S
+  exact ⟨args, fun hp => Bool.noConfusion ((asmWitnesses_clean ts).symm.trans ((asmAnyPoison_iff args).mpr hp)),
+    S, _, after, List.cons_ne_nil _ _, path⟩
+
 theorem asmPoisoned_all {ts : List Ty} (vs : HVector toType ts) :
     vs.toDVals.all asmPoisoned = true ↔ vs.All TyPoison.IsPoison := by
   induction vs with
@@ -146,5 +164,19 @@ theorem asmMemoryStep_ub_iff (b : AsmBlock) (ts rs : List Ty) (args : HVector to
     cases b.decl.effects.observable <;> simp only [Bool.false_eq_true, ↓reduceIte]
     · exact ⟨hub, rfl⟩
     · exact .inr ⟨r, hub, rfl⟩
+
+theorem asm_memPropagates (b : AsmBlock) (ts rs : List Ty) :
+    MemPropagatesPoison (d := CoreDialect) (.asmBlock b ts rs) where
+  poisonOut lay ρ L args hp S vs S' acted := by
+    change asmMemoryStep ρ b ts rs args S (.ok (vs, S')) at acted
+    obtain ⟨st, ⟨oracle, tr, path⟩, _⟩ := acted
+    have allowed : (if args.toDVals.any asmPoisoned then vs.toDVals.all asmPoisoned else
+        b.decl.effects.mayPoison || !vs.toDVals.any asmPoisoned) = true := traceAsm_values ρ path
+    rw [ite_eq_left ((asmAnyPoison_iff args).mpr hp)] at allowed
+    exact (asmPoisoned_all vs).mp allowed
+  ubByOwnRules lay ρ L args S r _ acted := by
+    change asmMemoryStep ρ b ts rs args S (.ub r) at acted
+    exact ⟨Unlawful.fillZero args, Unlawful.fillZero_fills args, r,
+      (asmMemoryStep_ub_iff ρ b ts rs _ S r).mpr ((asmMemoryStep_ub_iff ρ b ts rs args S r).mp acted)⟩
 
 end Koan.Core

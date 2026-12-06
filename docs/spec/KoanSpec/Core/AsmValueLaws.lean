@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Assembly faults and poison results" =>
 
-:::moduleDocs (fingerprint := "4704029106229510498")
+:::moduleDocs (fingerprint := "14782508088403140058")
 :::
 
 :::readable Koan.Core.traceAsm_ub_effect (fingerprint := "16506111730653303999")
@@ -20,4 +20,8 @@ Admission of a returning response checks the poison policy together with the res
 
 :::readable Koan.Core.asmPoisoned_iff Koan.Core.asmAnyPoison_iff (fingerprint := "7599261123646768900")
 The executable list check is equivalent to poison in the corresponding typed vector. An instruction with no poison effect therefore produces defined results on defined inputs.
+:::
+
+:::readable Koan.Core.asm_neverUB Koan.Core.asm_makesNoPoison (fingerprint := "17233646960251489735")
+Every genuine assembly fault comes from a permitted UB answer, so a block whose declared effects omit may-UB cannot fault in its memory semantics, and one that omits may-poison makes no poison on defined operands.
 :::

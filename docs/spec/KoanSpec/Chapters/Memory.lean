@@ -195,6 +195,8 @@ world outside a run.
 
 {includeReadable "." Koan.Core.FuncAddr "Function address rules" KoanSpec.Core.FuncAddr (level := 1)}
 
+{includeReadable "." Koan.Core.RuleMaps "The core's rules in another monad" KoanSpec.Core.RuleMaps (level := 1)}
+
 {includeReadable "." Koan.Core.MemRules "The core's rules with memory" KoanSpec.Core.MemRules (level := 1)}
 
 {includeReadable "." Koan.Core.IndirectCallMemory "Indirect calls with memory" KoanSpec.Core.IndirectCallMemory (level := 1)}

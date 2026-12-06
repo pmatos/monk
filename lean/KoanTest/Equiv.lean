@@ -112,6 +112,7 @@ attribute [local simp] addWith mulWith wrapValues addValues mulValues shlValues 
 
 /-- At `i32`, `shl %x, 1` refines `add %x, %x`. -/
 theorem add_shl_32 : funcRuns (pairs 32) (addSelf 32) ⊑ funcRuns (pairs 32) (shlOne 32) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (shlOne_runs _ _ _)).2 fun x => ?_
   cases x with
   | poison => trivial
@@ -121,6 +122,7 @@ theorem add_shl_32 : funcRuns (pairs 32) (addSelf 32) ⊑ funcRuns (pairs 32) (s
 
 /-- At `i32`, `add %x, %x` refines `shl %x, 1`. -/
 theorem shl_add_32 : funcRuns (pairs 32) (shlOne 32) ⊑ funcRuns (pairs 32) (addSelf 32) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (shlOne_runs _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x => ?_
   cases x with
   | poison => trivial
@@ -136,6 +138,7 @@ theorem add_self_eq_shl {w : Nat} (x : BitVec w) : x + x = x <<< 1 := by
 /-- At every width of two bits or more, `shl %x, 1` refines `add %x, %x`. -/
 theorem add_shl (w : Nat) (hw : 2 ≤ w) :
     funcRuns (pairs w) (addSelf w) ⊑ funcRuns (pairs w) (shlOne w) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (shlOne_runs _ _ _)).2 fun x => ?_
   cases x with
   | poison => trivial
@@ -146,6 +149,7 @@ theorem add_shl (w : Nat) (hw : 2 ≤ w) :
 /-- At every width, `add %x, %x` refines `shl %x, 1`: at `i1` the shift is
 by the width, so `shl` gives poison, which every value refines. -/
 theorem shl_add (w : Nat) : funcRuns (pairs w) (shlOne w) ⊑ funcRuns (pairs w) (addSelf w) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (shlOne_runs _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x => ?_
   cases x with
   | poison => trivial
@@ -161,6 +165,7 @@ theorem shl_add (w : Nat) : funcRuns (pairs w) (shlOne w) ⊑ funcRuns (pairs w)
 /-- At `i1`, `shl %x, 1` does not refine `add %x, %x`: on `false`, `add`
 gives `false` and `shl` gives poison, since it shifts by the width. -/
 theorem add_shl_fails_1 : ¬ funcRuns (pairs 1) (addSelf 1) ⊑ funcRuns (pairs 1) (shlOne 1) := by
+  simp only [addSelfWith_ordinary, shlOne_ordinary]
   intro h
   exact (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (shlOne_runs _ _ _)).1 h (.value 0)
 
@@ -172,6 +177,7 @@ theorem add_shl_fails_1 : ¬ funcRuns (pairs 1) (addSelf 1) ⊑ funcRuns (pairs 
 
 /-- At `i32`, `add %x, %x` refines `mul %x, 2`. -/
 theorem mul_add_32 : funcRuns (pairs 32) (mulTwo 32) ⊑ funcRuns (pairs 32) (addSelf 32) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (mulTwoWith_runs _ _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -182,6 +188,7 @@ theorem mul_add_32 : funcRuns (pairs 32) (mulTwo 32) ⊑ funcRuns (pairs 32) (ad
 
 /-- At `i32`, `mul %x, 2` refines `add %x, %x`. -/
 theorem add_mul_32 : funcRuns (pairs 32) (addSelf 32) ⊑ funcRuns (pairs 32) (mulTwo 32) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (mulTwoWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -192,6 +199,7 @@ theorem add_mul_32 : funcRuns (pairs 32) (addSelf 32) ⊑ funcRuns (pairs 32) (m
 
 /-- At every width, `add %x, %x` refines `mul %x, 2`. -/
 theorem mul_add (w : Nat) : funcRuns (pairs w) (mulTwo w) ⊑ funcRuns (pairs w) (addSelf w) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (mulTwoWith_runs _ _ _ _) (addSelfWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -200,6 +208,7 @@ theorem mul_add (w : Nat) : funcRuns (pairs w) (mulTwo w) ⊑ funcRuns (pairs w)
 
 /-- At every width, `mul %x, 2` refines `add %x, %x`. -/
 theorem add_mul (w : Nat) : funcRuns (pairs w) (addSelf w) ⊑ funcRuns (pairs w) (mulTwo w) := by
+  simp only [addSelfWith_ordinary, mulTwoWith_ordinary]
   refine (unary_isRefinedBy_iff _ _ _ (addSelfWith_runs _ _ _ _) (mulTwoWith_runs _ _ _ _)).2 fun x
       => ?_
   cases x with
@@ -222,10 +231,10 @@ theorem add_shl_32_mem {N : Type} [DecidableEq N] (lay : N → MemLayout)
       (shlOne 32).memRuns lay ρ L (pairs 32) ⊑ (addSelf 32).memRuns lay ρ L (pairs 32) :=
   ⟨unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => addSelfWith_runs lay ρ L _)
-      (fun lay ρ L => shlOne_runs lay ρ L) add_shl_32,
+      (fun lay ρ L => shlOne_runs lay ρ L) (by simpa only [shlOne_ordinary, addSelfWith_ordinary] using add_shl_32),
     unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => shlOne_runs lay ρ L)
-      (fun lay ρ L => addSelfWith_runs lay ρ L _) shl_add_32⟩
+      (fun lay ρ L => addSelfWith_runs lay ρ L _) (by simpa only [shlOne_ordinary, addSelfWith_ordinary] using shl_add_32)⟩
 
 /-- Pair 2 at `i32`, both ways, for the runs with memory at every layout
 and naming. -/
@@ -235,9 +244,9 @@ theorem mul_add_32_mem {N : Type} [DecidableEq N] (lay : N → MemLayout)
       (addSelf 32).memRuns lay ρ L (pairs 32) ⊑ (mulTwo 32).memRuns lay ρ L (pairs 32) :=
   ⟨unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => mulTwoWith_runs lay ρ L _)
-      (fun lay ρ L => addSelfWith_runs lay ρ L _) mul_add_32,
+      (fun lay ρ L => addSelfWith_runs lay ρ L _) (by simpa only [mulTwoWith_ordinary, addSelfWith_ordinary] using mul_add_32),
     unary_isRefinedBy_transfer lay ρ L
       (fun lay ρ L => addSelfWith_runs lay ρ L _)
-      (fun lay ρ L => mulTwoWith_runs lay ρ L _) add_mul_32⟩
+      (fun lay ρ L => mulTwoWith_runs lay ρ L _) (by simpa only [mulTwoWith_ordinary, addSelfWith_ordinary] using add_mul_32)⟩
 
 end KoanTest.Equiv

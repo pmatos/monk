@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "The read-set obligation for assembly" =>
 
-:::moduleDocs (fingerprint := "12486491074276371630")
+:::moduleDocs (fingerprint := "11206473046892003322")
 :::
 
 :::readable Koan.Core.asmResolveAction_congr Koan.Core.asmResolveValue_congr Koan.Core.AsmViewAgree.writable Koan.Core.asmEscapes_congr (fingerprint := "11726684136022961111")
@@ -20,4 +20,8 @@ A matching answer still resolves its pointer values. Its ordered or keyed memory
 
 :::readable Koan.Core.traceAsm_unread_return Koan.Core.traceAsm_unread_ub Koan.Core.asmMemoryStep_readsNot (fingerprint := "7629209899307649883")
 A return and a fault each have a corresponding path after modifying unread units. The correspondence fixes the same oracle, request and answer. Projecting it to the memory execution proves that the operation does not read the omitted memory.
+:::
+
+:::readable Koan.Core.asm_readsNot (fingerprint := "10211304219512343415")
+Projecting the read laws to the memory execution proves that assembly does not read the memories its declared effects omit.
 :::

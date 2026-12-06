@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core functions without calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5743738553479896677")
+:::moduleDocs (fingerprint := "11324809033183514923")
 :::
 
-:::readable Koan.Core.Op.isCall Koan.Core.CallFree (fingerprint := "5936457377678314810")
+:::readable Koan.Core.Op.isCall Koan.Core.CallFree (fingerprint := "5946062013842554940")
 A direct call names its callee. An indirect call obtains its callee from the first operand.
 A function is without calls precisely when none of the operations in its blocks has either form.
 Checking each operation decides this property.
@@ -49,7 +49,7 @@ no rule in the set monad, and are total with memory by their own rules
 {ref "The-koan-specification--Memory--Pointers-as-integers-obligations"}[pointers as integers obligations]).
 :::
 
-:::readable Koan.Core.Op.exit_goto (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Core.retExit) (pin := Koan.Core.unreachableExit) (fingerprint := "8948466265227140715")
+:::readable Koan.Core.Op.exit_goto (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Core.retExit) (pin := Koan.Core.unreachableExit) (fingerprint := "737409738116259407")
 *Theorem: a core terminator that jumps goes to a successor that it has,
 and gives no results.* For every core op $`o` that is a terminator, every
 operand vector $`v^*` and every $`i`: if $`\mathrm{exit}_o(v^*)`, run in
@@ -60,7 +60,7 @@ successors, and neither has results. $`\mathsf{ret}` returns, and
 $`\mathsf{unreachable}` is UB.
 :::
 
-:::readable Koan.Core.Op.exit_ret (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.unreachableExit) (fingerprint := "11922864457114984892")
+:::readable Koan.Core.Op.exit_ret (pin := Koan.Core.Op.exit?) (pin := Koan.Core.brExit) (pin := Koan.Core.condBrExit) (pin := Koan.Core.unreachableExit) (fingerprint := "11337153936410592387")
 *Theorem: the only core op whose exit returns is $`\mathsf{ret}`.* For
 every core op $`o` and operand vector $`v^*`: if $`\mathrm{exit}_o(v^*)`,
 run in the set monad, may end with $`\mathsf{ret}`, then $`o` is
@@ -69,13 +69,13 @@ $`\mathsf{cond\_br}` jumps, or hits UB on a poison condition, and
 $`\mathsf{unreachable}` always hits UB.
 :::
 
-:::readable Koan.Core.Op.callee_none (pin := Koan.Core.Op.callTarget?) (fingerprint := "4117122447001297575")
+:::readable Koan.Core.Op.callee_none (pin := Koan.Core.Op.callTarget?) (fingerprint := "5579697015889987191")
 *Theorem: a core op other than $`\mathsf{call}` calls no function.* For
 every core op $`o` that is not a call, $`\mathrm{callee}(o)` is none: in
 the core dialect, only $`\mathsf{call}` calls a function.
 :::
 
-:::readable Koan.Core.local_of_valid (pin := Koan.Func.Local) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (fingerprint := "14286674852297736498")
+:::readable Koan.Core.local_of_valid (pin := Koan.Func.Local) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (fingerprint := "187673874887162063")
 *Theorem: every valid core function without calls runs within itself.*
 Let $`f` be a core function that is
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in a

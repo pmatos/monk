@@ -72,7 +72,9 @@ theorem count_fromIsRefinedBy :
       (countFn.replaceBody gFn.name noBlocks).memRuns ubModule.layout.entry id
         L (ubModule.replaceBody gFn.name noBlocks) :=
   Core.replaceBody_isRefinedBy_of_from _ _ L ubModule_valid (by simp [ubModule, Module.funcs])
-    noBlocks (noBlocks_isRefinedBy _ _ L ubModule gFn) (by simp [ubModule, Module.funcs])
+    noBlocks (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ubModule, Module.funcs]) (by simp [ubModule, Module.funcs]))
+    (noBlocks_isRefinedBy _ _ L ubModule gFn) (by simp [ubModule, Module.funcs])
 
 /-- And `@count` is refined with memory by itself in the module where `@g`
 has no blocks, by the caller form. -/
@@ -80,7 +82,9 @@ theorem count_callerIsRefinedBy :
     countFn.memRuns ubModule.layout.entry id L ubModule ⊑
       countFn.memRuns ubModule.layout.entry id L (ubModule.replaceBody gFn.name noBlocks) :=
   Core.caller_isRefinedBy_of_from _ _ L ubModule_valid (by simp [ubModule, Module.funcs])
-    noBlocks (noBlocks_isRefinedBy _ _ L ubModule gFn) (by simp [ubModule, Module.funcs])
+    noBlocks (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ubModule, Module.funcs]) (by simp [ubModule, Module.funcs]))
+    (noBlocks_isRefinedBy _ _ L ubModule gFn) (by simp [ubModule, Module.funcs])
     (by decide)
 
 /-! # Axioms -/
