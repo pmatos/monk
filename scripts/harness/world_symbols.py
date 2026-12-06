@@ -10,7 +10,9 @@ import koantext
 from native_ends import Function
 from native_symbols import Executable, link_name, linked_name, symbols
 
-STUB = re.compile(r"__monk_world_call_((?:[0-9a-f]{2})*)")
+# A declaration's linked address: its stub, or a variadic declaration's
+# canonical address, which a `_v` stub's longer name never matches.
+STUB = re.compile(r"__monk_world_(?:call|addr)_((?:[0-9a-f]{2})*)")
 
 
 class WorldImage(Executable):

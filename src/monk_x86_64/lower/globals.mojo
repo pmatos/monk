@@ -18,8 +18,9 @@ defined function emits the relocation `.quad s+K`. Its addend wraps at
 symbol
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
 A scripted test build sends a declaration's direct calls to the
-observer's stubs, so it reports `funcaddr` of a declaration rather than
-give the C function's address (#178).
+observer's stubs, so `funcaddr` of a declaration gives the stub's address
+there, or a variadic declaration's canonical trap (`lower/scripted.mojo`,
+#178).
 Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
 result where it is defined unless the backend realises that memory, so
@@ -53,6 +54,7 @@ from monk_x86_64.asm import Asm, Reg
 from monk_x86_64.lower.call import declared_symbol
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import stub_address
 
 comptime LIMIT: UInt64 = 1 << 30
 """The most bytes that a module's globals take, their padding included."""
@@ -70,7 +72,8 @@ def lowering(name: String) -> Optional[Lower]:
 
 def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
     """The address of a global or a definition, relative to `%rip`, or of
-    an external declaration, from its GOT entry."""
+    an external declaration, from its GOT entry or, in a scripted build,
+    its stub."""
     if (
         len(op.attrs) != 1
         or op.attrs[0].kind() != SYM
@@ -92,15 +95,9 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
             )
         )
     if op.name == "funcaddr" and not target.value().index and cx.scripted:
-        raise Unlowered.why(
-            String(
-                "a scripted build does not take the address of external",
-                " declaration ",
-                print_symbol(name),
-                ": its calls go to the observer's stubs",
-            )
-        )
-    if op.name == "funcaddr" and not target.value().index:
+        var stub = stub_address(name, target.value().variadic)
+        cx.asm.ins("leaq", String(stub, "(%rip), %rax"))
+    elif op.name == "funcaddr" and not target.value().index:
         cx.asm.ins(
             "movq", String(declared_symbol(name), "@GOTPCREL(%rip), %rax")
         )
