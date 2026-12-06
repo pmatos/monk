@@ -214,6 +214,17 @@ every exported function for a private one. The 10 callback runs of seeds 0
 to 15, on seeds 0, 6, 7, 9 and 15, then failed, as the script calling a
 private function that never escaped, and nothing else did.
 
+On about half the seeds `@world.exchange` calls `@world.reply` through its
+address instead (#48, #177): `funcaddr @world.reply`, then a
+`call_indirect` whose `params` and `results` are the call's own types,
+which runs the external-call rule as the direct call does. That choice is
+drawn after the runs, so the scripts, the stated results and every other
+line of the module are those of the direct call. In a planted bug, monk's
+`funcaddr` again named only definitions, as before #177. The 10 world
+modules of seeds 0 to 15 that call through the address, on seeds 3, 4, 5,
+6, 8, 9, 10, 11, 12 and 14, then failed, as `monk verify` rejecting what
+`koan-ref validate` accepts, and nothing else did.
+
 The module has no run compared with native code, and the harness builds
 none of its code. The harness judges native code at a scripted world since
 #199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),

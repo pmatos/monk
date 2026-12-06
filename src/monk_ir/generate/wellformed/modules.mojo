@@ -33,9 +33,10 @@ read back:
 - addresses of globals, `globaladdr`, of the module's global or of a
   symbol that names none, with a pointer of any memory (`global_addr.mojo`,
   #49);
-- addresses of functions, `funcaddr`, of the module's function or of a
+- addresses of functions, `funcaddr`, of the module's function, of its
+  external declaration, then called through with `call_indirect`, or of a
   symbol that names none, with a pointer of any memory (`func_addr.mojo`,
-  #48);
+  #48, #182);
 - globals of any numbers, flags and initializers (ADR-2026-11-09-1546),
   spelled as ADR-2026-11-19-0124 says.
 
@@ -57,7 +58,10 @@ from monk_ir.generate.valid import module as valid_module
 from monk_ir.generate.wellformed import layout, locs
 from monk_ir.generate.wellformed.aggregate import aggregate
 from monk_ir.generate.wellformed.field_addr import add_field_addrs
-from monk_ir.generate.wellformed.func_addr import add_func_addrs
+from monk_ir.generate.wellformed.func_addr import (
+    add_extern_addr,
+    add_func_addrs,
+)
 from monk_ir.generate.wellformed.global_addr import add_global_addrs
 from monk_ir.generate.wellformed.globals import global_item
 from monk_ir.generate.wellformed.items import (
@@ -70,6 +74,7 @@ from monk_ir.generate.wellformed.reshape import reshape
 from monk_ir.generate.wellformed.shaper import TOY_OP, Shaper
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.body import Block
+from monk_ir.ir.extern_decl import Extern
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Func, Item, Module
 from monk_ir.registry.registry import CORE, Dialect
@@ -188,5 +193,20 @@ def module(mut rng: Rng, dialects: Dialects) -> Module:
         m.items.append(Item.module(idx))
     if rng.one_in(3):
         var at = Int(rng.below(UInt64(len(m.items) + 1)))
-        m.items.insert(at, extern_decl(rng))
+        var item = extern_decl(rng)
+        var decl: Optional[Extern] = None
+        match item:
+            case .extern_(e):
+                decl = e.copy()
+            case _:
+                pass
+        m.items.insert(at, item^)
+        add_extern_addr(
+            rng,
+            m,
+            decl.value(),
+            symbols,
+            keys,
+            dialects == Dialects.CORE_AND_TOY,
+        )
     return m^
