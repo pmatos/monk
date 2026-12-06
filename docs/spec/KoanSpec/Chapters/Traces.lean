@@ -53,6 +53,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TracePaths "Paths of the interpreter in the traced layer" KoanSpec.Execution.TracePaths (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceTailsAt "A traced tail call and its callee" KoanSpec.Execution.TraceTailsAt (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceStepWays "The ways a traced step goes on" KoanSpec.Execution.TraceStepWays (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceStepPaths "A traced run of ops, one step at a time" KoanSpec.Execution.TraceStepPaths (level := 1)}
@@ -75,6 +77,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceCut "Truncated paths and cuts" KoanSpec.Execution.TraceCut (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceTruncateTail "Truncating a traced tail call" KoanSpec.Execution.TraceTruncateTail (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceTruncate "Truncating a traced run" KoanSpec.Execution.TraceTruncate (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceFiniteRuns "Finitely many traces at one budget" KoanSpec.Execution.TraceFiniteRuns (level := 1)}
@@ -95,6 +99,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceGuardCall "Selecting the source call at callee entry" KoanSpec.Execution.TraceGuardCall (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceTailAllowed "A traced tail call, allowed" KoanSpec.Execution.TraceTailAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceCallsAllowed "Every return and UB of the target, allowed, call by call" KoanSpec.Execution.TraceCallsAllowed (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceRunsFrom "Traced runs from a given traced state" KoanSpec.Execution.TraceRunsFrom (level := 1)}
@@ -104,6 +110,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceReplace "Congruence in the callee over traced runs: returns and UB" KoanSpec.Execution.TraceReplace (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceMoveCases "How a run goes on by moves" KoanSpec.Execution.TraceMoveCases (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallsFinite "Finitely many calls, and tail calls" KoanSpec.Execution.TraceCallsFinite (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceMoveFinite "Finitely many moves" KoanSpec.Execution.TraceMoveFinite (level := 1)}
 
@@ -249,6 +257,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.CallbackInstructions "Paths through an instruction" KoanSpec.Execution.CallbackInstructions (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackControl "Matching one continuation" KoanSpec.Execution.CallbackControl (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackTails "A tail call in the caller’s place" KoanSpec.Execution.CallbackTails (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackSites "Selecting a call in the caller’s frame" KoanSpec.Execution.CallbackSites (level := 1)}
 

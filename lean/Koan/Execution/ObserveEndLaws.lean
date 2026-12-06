@@ -15,9 +15,9 @@ neither is an allocation the run made. And the pointer it is renamed to is
 in `m`'s returned values, or in the units of a live allocation of `m`
 that the second renaming renames, so the second renaming renames it too.
 
-When the source returns no pointer and nothing escaped, the end of its
+When the source has no exported global, returns no pointer and nothing escaped, the end of its
 return is refined by another exactly when its returned values are, and
-nothing escaped in the other.
+nothing escaped and no global is exported in the other.
 -/
 
 namespace Koan
@@ -152,7 +152,7 @@ theorem isRefinedBy_refl (s : End unit μ ar V) : s ⊑ s := by
     have := HasPtrs.map_le (Renaming.id.ptr μ s.mem) (fun _ p => some p) v
       fun n p _ => Renaming.ptr_id s.mem n p
     rwa [HasPtrs.map_some] at this
-  refine ⟨Renaming.id, Renaming.id_injective, rfl, fun i e he => ⟨e, he, rfl, rfl⟩,
+  refine ⟨Renaming.id, Renaming.id_injective, GlobalsMatch.refl _, rfl, fun i e he => ⟨e, he, rfl, rfl⟩,
     fun n p _ => Renaming.id_covers _ n p, hle s.vals, fun x a a' ha => ?_⟩
   cases ha
   refine ⟨?_, fun _ _ _ n p _ => Renaming.id_covers _ n p⟩
@@ -165,11 +165,11 @@ then the second shows `s` in `t`: refinement of the ends of returns is
 transitive when refinement of the returned values is. -/
 theorem isRefinedBy_trans (hV : ∀ {a b c : V}, a ⊑ b → b ⊑ c → a ⊑ c)
     {s m t : End unit μ ar V} (h₁ : s ⊑ m) (h₂ : m ⊑ t) : s ⊑ t := by
-  obtain ⟨R₁, hi₁, hl₁, he₁, hc₁, hv₁, hb₁⟩ := h₁
-  obtain ⟨R₂, hi₂, hl₂, he₂, hc₂, hv₂, hb₂⟩ := h₂
+  obtain ⟨R₁, hi₁, hg₁, hl₁, he₁, hc₁, hv₁, hb₁⟩ := h₁
+  obtain ⟨R₂, hi₂, hg₂, hl₂, he₂, hc₂, hv₂, hb₂⟩ := h₂
   have hf : ∀ x a a', R₁ x a = some a' → s.mem.freed x a = m.mem.freed x a' :=
     fun x a a' ha => (hb₁ x a a' ha).1.freed_eq
-  refine ⟨R₁.comp R₂, hi₁.comp hi₂, hl₁.trans hl₂, fun i e he => ?_,
+  refine ⟨R₁.comp R₂, hi₁.comp hi₂, hg₁.comp hg₂, hl₁.trans hl₂, fun i e he => ?_,
     fun n p hp => (hc₁ n p hp).comp hf fun q hq => hc₂ n q (HasPtrs.ptrs_le _ hv₁ hp hq),
     hV (HasPtrs.map_comp_le s.vals hc₁ hf) (hV (HasPtrs.map_mono _ hv₁) hv₂),
     fun x a a₂ ha => ?_⟩
@@ -194,22 +194,28 @@ theorem isRefinedBy_trans (hV : ∀ {a b c : V}, a ⊑ b → b ⊑ c → a ⊑ c
         hcv₂ b₁ hb₁' (hs.2.2.1 ▸ hl) n q (HasPtrs.ptrs_le _ (hs.2.2.2.2.2 hl) hp hq)
     exact ⟨hs₁.trans hs₂ fun b hb hl => HasPtrs.map_comp_le b.units (hcv₁ b hb hl) hf, hcov⟩
 
-/-- When the source returns no pointer and nothing escaped, the end of its
+/-- When the source has no exported global, returns no pointer and nothing escaped, the end of its
 return is refined by another exactly when its returned values are, and
-nothing escaped in the other. -/
+nothing escaped and no global is exported in the other. -/
 theorem isRefinedBy_iff_vals (hV : ∀ {a b c : V}, a ⊑ b → b ⊑ c → a ⊑ c)
-    {s t : End unit μ ar V} (hp : HasPtrs.ptrs s.vals = []) (he : s.escaped = []) :
-    s ⊑ t ↔ s.vals ⊑ t.vals ∧ t.escaped = [] := by
+    {s t : End unit μ ar V} (hp : HasPtrs.ptrs s.vals = []) (he : s.escaped = [])
+    (hg : s.globals = []) :
+    s ⊑ t ↔ s.vals ⊑ t.vals ∧ t.escaped = [] ∧ t.globals = [] := by
   have hle : ∀ f, s.vals ⊑ HasPtrs.map f s.vals ∧ HasPtrs.map f s.vals ⊑ s.vals := fun f => by
     have h₁ := HasPtrs.map_le (fun _ p => some p) f s.vals (by simp [hp])
     have h₂ := HasPtrs.map_le f (fun _ p => some p) s.vals (by simp [hp])
     rw [HasPtrs.map_some] at h₁ h₂
     exact ⟨h₁, h₂⟩
   constructor
-  · rintro ⟨R, -, hl, -, -, hv, -⟩
-    exact ⟨hV (hle _).1 hv, List.eq_nil_of_length_eq_zero (by rw [← hl, he]; rfl)⟩
-  · rintro ⟨hv, het⟩
-    refine ⟨fun _ _ => none, (by intro _ _ _ _ h; cases h), (by rw [he, het]), fun i e h => ?_,
+  · rintro ⟨R, -, hm, hl, -, -, hv, -⟩
+    refine ⟨hV (hle _).1 hv, List.eq_nil_of_length_eq_zero (by rw [← hl, he]; rfl), ?_⟩
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    rintro ⟨name, x, b⟩ hb
+    obtain ⟨a, ha, _⟩ := hm.backward name x b hb
+    simp [hg] at ha
+  · rintro ⟨hv, het, hgt⟩
+    refine ⟨fun _ _ => none, (by intro _ _ _ _ h; cases h),
+      (by rw [hg, hgt]; exact GlobalsMatch.nil _), (by rw [he, het]), fun i e h => ?_,
       (by simp [hp]), hV (hle _).2 hv, (by intro _ _ _ h; cases h)⟩
     rw [he] at h
     simp at h

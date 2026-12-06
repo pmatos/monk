@@ -131,12 +131,7 @@ address, a stored part of a pointer that nothing relates, and an id that
 unless native code refines another outcome of the set. Rejected: comparing the addresses
 themselves, which the spec need not give as native code does.
 
-The spec's end does not count `export` globals among an observer's roots
-yet: #49's stage 4 adds them, with the native report already in place.
-`koan-ref`'s report names no global, so a root that no pointer reaches is
-related to the native global of its name once that stage names it; until
-then the tests of `globals-programs.koan` that write an `export` global are
-judged on their values.
+The harness compares the exported globals of the module with the public data symbols in the linked image. See [exported roots](testing-and-harness-corpus.md#exported-roots).
 
 ### Poison arguments
 

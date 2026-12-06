@@ -2,7 +2,7 @@ import Koan
 
 /-!
 Tests of what an observer sees at a return (ADR-2026-11-09-1540, pmatos/funk#233): the
-returned values and the memory reachable from them and from what escaped,
+returned values and the memory reachable through them, exports and escaped allocations,
 compared up to a one-to-one renaming of allocations, with a dangling pointer
 poison wherever the source has it, and their addresses not compared (the
 human's ruling of 2026-11-20 on pmatos/funk#233); and the world's actions on escaped
@@ -41,8 +41,8 @@ def ren (l : List (Option AllocId)) : Renaming Unit := fun _ a => l[a]?.join
 
 /-- A return of nothing does not show memory: a store the target dropped to
 an allocation that never escaped is not seen. -/
-example : (⟨[], mems [byte 5], []⟩ : E) ⊑ (⟨[], mems [byte 7], []⟩ : E) := by
-  refine ⟨ren [], ?_, rfl, fun i e h => by simp at h, fun _ _ h => by simp [HasPtrs.ptrs] at h,
+example : (⟨[], mems [byte 5], [], []⟩ : E) ⊑ (⟨[], mems [byte 7], [], []⟩ : E) := by
+  refine ⟨ren [], ?_, .nil _, rfl, fun i e h => by simp at h, fun _ _ h => by simp [HasPtrs.ptrs] at h,
     trivial, fun _ a _ h => ?_⟩
   · intro _ a b c h
     simp [ren] at h
@@ -53,8 +53,8 @@ example : (⟨[], mems [byte 5], []⟩ : E) ⊑ (⟨[], mems [byte 7], []⟩ : E
 /-- The target dropped the source's first allocation, so its ids shift by
 one: renaming the source's allocation 1 to the target's 0 shows the
 returned pointer and the byte it points to. -/
-example : (⟨[ptr 1], mems [byte 9, byte 5], []⟩ : E) ⊑ (⟨[ptr 0], mems [byte 5], []⟩ : E) := by
-  refine ⟨ren [none, some 0], ?_, rfl, fun i e h => by simp at h, ?_, ?_, ?_⟩
+example : (⟨[ptr 1], mems [byte 9, byte 5], [], []⟩ : E) ⊑ (⟨[ptr 0], mems [byte 5], [], []⟩ : E) := by
+  refine ⟨ren [none, some 0], ?_, .nil _, rfl, fun i e h => by simp at h, ?_, ?_, ?_⟩
   · intro _ a b c ha hb
     match a, b, ha, hb with
     | 1, 1, _, _ => rfl
@@ -77,9 +77,9 @@ example : (⟨[ptr 1], mems [byte 9, byte 5], []⟩ : E) ⊑ (⟨[ptr 0], mems [
 
 /-- Merging two allocations is not a refinement: a renaming that shows both
 returned pointers in one allocation is not one-to-one. -/
-example : ¬ (⟨[ptr 0, ptr 1], mems [byte 5, byte 5], []⟩ : E) ⊑
-    (⟨[ptr 0, ptr 0], mems [byte 5], []⟩ : E) := by
-  rintro ⟨R, hi, -, -, hc, hv, -⟩
+example : ¬ (⟨[ptr 0, ptr 1], mems [byte 5, byte 5], [], []⟩ : E) ⊑
+    (⟨[ptr 0, ptr 0], mems [byte 5], [], []⟩ : E) := by
+  rintro ⟨R, hi, -, -, -, hc, hv, -⟩
   have hcov : ∀ a, a < 2 → ∃ c, R () a = some c := fun a ha =>
     Option.isSome_iff_exists.1 <| hc 0 ⟨some a, 0⟩ (by
       match a, ha with
@@ -101,8 +101,8 @@ def at5 (x : Option Nat) : Block 8 := ⟨.stack, 1, [.bits (BitVec.ofNat 8 5)], 
 /-- The spec does not compare addresses: an allocation the source exposed at
 64 is seen in one the target exposed elsewhere, or did not expose. -/
 example (y : Option Nat) :
-    (⟨[ptr 0], mems [at5 (some 64)], []⟩ : E) ⊑ (⟨[ptr 0], mems [at5 y], []⟩ : E) := by
-  refine ⟨ren [some 0], ?_, rfl, fun i e h => by simp at h, ?_, ⟨⟨rfl, rfl⟩, trivial⟩, ?_⟩
+    (⟨[ptr 0], mems [at5 (some 64)], [], []⟩ : E) ⊑ (⟨[ptr 0], mems [at5 y], [], []⟩ : E) := by
+  refine ⟨ren [some 0], ?_, .nil _, rfl, fun i e h => by simp at h, ?_, ⟨⟨rfl, rfl⟩, trivial⟩, ?_⟩
   · intro _ a b c ha hb
     match a, b, ha, hb with
     | 0, 0, _, _ => rfl
@@ -131,8 +131,8 @@ abbrev Ex := End w (fun _ => ()) AddrRule.exposed (List (DVal CoreDialect))
 /-- The rejected rule `same` would compare them: there, an allocation exposed
 at 64 is not seen in one exposed at 128. -/
 example :
-    ¬ (⟨[ptr 0], mems [at5 (some 64)], []⟩ : Es) ⊑ (⟨[ptr 0], mems [at5 (some 128)], []⟩ : Es) := by
-  rintro ⟨R, -, -, -, hc, hv, hb⟩
+    ¬ (⟨[ptr 0], mems [at5 (some 64)], [], []⟩ : Es) ⊑ (⟨[ptr 0], mems [at5 (some 128)], [], []⟩ : Es) := by
+  rintro ⟨R, -, -, -, -, hc, hv, hb⟩
   obtain ⟨c₀, h₀⟩ := Option.isSome_iff_exists.1 <| hc 0 ⟨some 0, 0⟩
     (by simp [HasPtrs.ptrs, TyPointers.ptrs, Core.Ty.ptrs, PoisonOr.ptrsOf, ptr]) 0 rfl rfl
   simp [HasPtrs.map, TyPointers.map, Core.Ty.mapPtrs, PoisonOr.mapPtr, Renaming.ptr, ptr,
@@ -145,8 +145,8 @@ example :
 /-- The rejected rule `exposed` would see an exposure dropped: there, an
 allocation exposed at 64 is not seen in one that was never exposed. -/
 example :
-    ¬ (⟨[ptr 0], mems [at5 (some 64)], []⟩ : Ex) ⊑ (⟨[ptr 0], mems [at5 none], []⟩ : Ex) := by
-  rintro ⟨R, -, -, -, hc, hv, hb⟩
+    ¬ (⟨[ptr 0], mems [at5 (some 64)], [], []⟩ : Ex) ⊑ (⟨[ptr 0], mems [at5 none], [], []⟩ : Ex) := by
+  rintro ⟨R, -, -, -, -, hc, hv, hb⟩
   obtain ⟨c₀, h₀⟩ := Option.isSome_iff_exists.1 <| hc 0 ⟨some 0, 0⟩
     (by simp [HasPtrs.ptrs, TyPointers.ptrs, Core.Ty.ptrs, PoisonOr.ptrsOf, ptr]) 0 rfl rfl
   simp [HasPtrs.map, TyPointers.map, Core.Ty.mapPtrs, PoisonOr.mapPtr, Renaming.ptr, ptr,
@@ -160,9 +160,9 @@ example :
 
 /-- A returned pointer into a freed allocation is poison in the comparison:
 the target may return poison in its place. -/
-example : (⟨[ptr 0], mems [(byte 5).kill], []⟩ : E) ⊑
-    (⟨[⟨.ptr 0, .poison⟩], mems [(byte 5).kill], []⟩ : E) :=
-  ⟨ren [], by intro _ a b c h; simp [ren] at h, rfl, fun i e h => by simp at h,
+example : (⟨[ptr 0], mems [(byte 5).kill], [], []⟩ : E) ⊑
+    (⟨[⟨.ptr 0, .poison⟩], mems [(byte 5).kill], [], []⟩ : E) :=
+  ⟨ren [], by intro _ a b c h; simp [ren] at h, .nil _, rfl, fun i e h => by simp at h,
     fun n p hp a ha hf => by
       simp [HasPtrs.ptrs, TyPointers.ptrs, Core.Ty.ptrs, PoisonOr.ptrsOf, ptr] at hp
       obtain ⟨rfl, rfl⟩ := hp
@@ -173,18 +173,13 @@ example : (⟨[ptr 0], mems [(byte 5).kill], []⟩ : E) ⊑
 
 /-! # Memory reached through memory -/
 
-/-- The returned pointer reaches a second allocation through the pointer
-stored in the first, so the byte stored there is seen: a target that
-stored another byte there does not refine the source. -/
-example : ¬ (⟨[ptr 0], mems [link 1, byte 5], []⟩ : E) ⊑
-    (⟨[ptr 0], mems [link 1, byte 7], []⟩ : E) := by
-  rintro ⟨R, -, -, -, hc, hv, hb⟩
-  obtain ⟨c₀, h₀⟩ := Option.isSome_iff_exists.1 <| hc 0 ⟨some 0, 0⟩
-    (by simp [HasPtrs.ptrs, TyPointers.ptrs, Core.Ty.ptrs, PoisonOr.ptrsOf, ptr]) 0 rfl rfl
-  simp [HasPtrs.map, TyPointers.map, Core.Ty.mapPtrs, PoisonOr.mapPtr, Renaming.ptr, ptr,
-    Memories.freed, mems, link, h₀, HRefinement.IsRefinedBy, List.IsRefinedBy,
-    TyRefinement.IsRefinedBy, Core.Ty.IsRefinedBy, PoisonOr.IsRefinedBy] at hv
-  subst hv
+/-- Once a renaming pairs the pointer-bearing allocations, a different
+byte behind the pointer makes the two ends distinguishable. -/
+private theorem linked_byte_differs {R : Renaming Unit} {s t : E}
+    (hs : s.mem = mems [link 1, byte 5]) (ht : t.mem = mems [link 1, byte 7])
+    (h : End.SeenUnder R s t) (h₀ : R () 0 = some 0) : False := by
+  obtain ⟨_, _, _, _, _, _, hb⟩ := h
+  rw [hs, ht] at hb
   obtain ⟨-, hc₀⟩ := hb () 0 0 h₀
   obtain ⟨c₁, h₁⟩ := Option.isSome_iff_exists.1 <| hc₀ (link 1) rfl rfl 0 ⟨some 1, 0⟩
     (by simp [HasPtrs.ptrs, MemUnit.ptrs, link]) 1 rfl rfl
@@ -197,12 +192,45 @@ example : ¬ (⟨[ptr 0], mems [link 1, byte 5], []⟩ : E) ⊑
   simp [Block.OptSeenIn, Block.SeenIn, mems, byte, HasPtrs.map, MemUnit.mapPtr,
     HRefinement.IsRefinedBy, List.IsRefinedBy, MemUnit.IsRefinedBy] at hs₁
 
+/-- The returned pointer reaches a second allocation through the pointer
+stored in the first, so the byte stored there is seen: a target that
+stored another byte there does not refine the source. -/
+example : ¬ (⟨[ptr 0], mems [link 1, byte 5], [], []⟩ : E) ⊑
+    (⟨[ptr 0], mems [link 1, byte 7], [], []⟩ : E) := by
+  rintro ⟨R, h⟩
+  have hc := h.2.2.2.2.1
+  have hv := h.2.2.2.2.2.1
+  obtain ⟨c₀, h₀⟩ := Option.isSome_iff_exists.1 <| hc 0 ⟨some 0, 0⟩
+    (by simp [HasPtrs.ptrs, TyPointers.ptrs, Core.Ty.ptrs, PoisonOr.ptrsOf, ptr]) 0 rfl rfl
+  simp [HasPtrs.map, TyPointers.map, Core.Ty.mapPtrs, PoisonOr.mapPtr, Renaming.ptr, ptr,
+    Memories.freed, mems, link, h₀, HRefinement.IsRefinedBy, List.IsRefinedBy,
+    TyRefinement.IsRefinedBy, Core.Ty.IsRefinedBy, PoisonOr.IsRefinedBy] at hv
+  subst hv
+  exact linked_byte_differs rfl rfl h h₀
+
+/-- A return of nothing still observes the private byte through the exported
+global's pointer. The export symbol fixes the root of the renaming. -/
+example : ¬ (⟨[], mems [link 1, byte 5], [], [("root", (), 0)]⟩ : E) ⊑
+    (⟨[], mems [link 1, byte 7], [], [("root", (), 0)]⟩ : E) := by
+  rintro ⟨R, h⟩
+  obtain ⟨b, hb, h₀⟩ := h.2.1.forward "root" () 0 (by decide)
+  have he : b = 0 := by simpa using hb
+  subst b
+  exact linked_byte_differs rfl rfl h h₀
+
+/-- Reordering two exports and moving their allocations preserves the named
+bindings when the same renaming swaps the allocation ids. -/
+example : End.GlobalsMatch (ren [some 1, some 0]) [("x", (), 0), ("y", (), 1)]
+    [("y", (), 0), ("x", (), 1)] := by
+  constructor <;> intro name x a h <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at h <;>
+    rcases h with h | h <;> cases h <;> first | exact ⟨0, by decide, rfl⟩ | exact ⟨1, by decide, rfl⟩
+
 /-! # What escaped -/
 
 /-- An escaped allocation is seen whether or not a returned pointer reaches
 it: a target whose escaped byte differs does not refine the source. -/
-example : ¬ (⟨[], mems [byte 5], [((), 0)]⟩ : E) ⊑ (⟨[], mems [byte 7], [((), 0)]⟩ : E) := by
-  rintro ⟨R, -, -, he, -, -, hb⟩
+example : ¬ (⟨[], mems [byte 5], [((), 0)], []⟩ : E) ⊑ (⟨[], mems [byte 7], [((), 0)], []⟩ : E) := by
+  rintro ⟨R, -, -, -, he, -, -, hb⟩
   obtain ⟨_, he', -, h₀⟩ := he 0 ((), 0) rfl
   cases he'
   have hs := (hb () 0 0 h₀).1

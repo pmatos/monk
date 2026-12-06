@@ -7,6 +7,7 @@ refines the source's when a one-to-one renaming of allocations, built from
 the source's side, shows the source's end in it, as `End.SeenUnder` does
 (docs/decisions/koan-ref-run-end.md#how-a-judge-compares-two-ends):
 
+- exported globals match by symbol under that same renaming;
 - the escaped lists have the same length and are matched place by place;
 - each pointer of the source, returned or stored, into an allocation that
   its `memory` lists is matched with the target's at the same place, at the
@@ -57,12 +58,14 @@ class Alloc:
 class End:
     """The trace of a path and, at a return, the allocations that escaped,
     each as `(memory, alloc)`, and the memory an observer reaches, or None
-    when koan-ref's walk of it ran out of steps."""
+    when koan-ref's walk of it ran out of steps. Each exported global
+    names its allocation by symbol, independently of escape handles."""
 
     # Acts are decoded JSON objects. Equality checks them when hash buckets coincide.
     trace: tuple = dataclass_field(default=(), hash=False)
     escaped: tuple[tuple[int, int], ...] = ()
     memory: tuple[Alloc, ...] | None = ()
+    globals: tuple[tuple[str, tuple[int, int]], ...] = ()
 
     def __eq__(self, other):
         if not isinstance(other, End):
@@ -70,6 +73,7 @@ class End:
         return (
             self.escaped == other.escaped
             and self.memory == other.memory
+            and self.globals == other.globals
             and report_json.equal(self.trace, other.trace)
         )
 
@@ -87,6 +91,8 @@ class Renaming:
     def __init__(self, source: End, target: End):
         self.source = {(a.memory, a.alloc): a for a in source.memory}
         self.target = {(a.memory, a.alloc): a for a in target.memory or ()}
+        self.source_globals = dict(source.globals)
+        self.target_globals = dict(target.globals)
         self.source_escaped = source.escaped
         self.target_escaped = target.escaped
         self.forward = {}
@@ -166,7 +172,7 @@ class Renaming:
         a, b = self.source.get(s), self.target.get(t)
         name = f"allocation {s[1]} of memory {s[0]}"
         if a is None:
-            return f"koan-ref lets {name} escape, and its memory does not list it"
+            return f"koan-ref reaches {name}, and its memory does not list it"
         if b is None:
             return f"the target reaches nothing where koan-ref reaches {name}"
         why = self.fields(a, b, t, name)
@@ -205,6 +211,16 @@ class Renaming:
     def refined(self, want, got, types) -> str | None:
         """Why the target's end, with the returned values `got`, does not
         refine the source's, with `want`: `refined` below."""
+        if self.source_globals.keys() != self.target_globals.keys():
+            missing = self.source_globals.keys() - self.target_globals.keys()
+            if missing:
+                return f"the target does not report exported global {min(missing)}"
+            extra = self.target_globals.keys() - self.source_globals.keys()
+            return f"the target has an extra exported global {min(extra)}"
+        for name, allocation in self.source_globals.items():
+            why = self.match(allocation, self.target_globals[name])
+            if why is not None:
+                return f"exported global {name}: {why}"
         if len(self.source_escaped) != len(self.target_escaped):
             return (
                 f"koan-ref's run lets {_count(self.source_escaped, 'allocation')}"

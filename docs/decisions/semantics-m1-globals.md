@@ -20,13 +20,14 @@ its address by symbol. A frontend writes initial data as units and relocations,
 as an assembler does. A global in a GPU memory names that memory
 (ADR-2026-11-09-1546).
 
-An `export` global is visible to code that monk did not compile, and an
-observer sees it. Weak, common and visibility linkage wait for the C frontend,
-M4 (ADR-2026-11-09-1546). An `internal` global is observable only once its
-address escapes (ADR-2026-11-09-1540): an external call, an observable inline
-assembly block, one that gets it as a pointer operand and may write escaped
-memory (ADR-2026-11-09-1541), a volatile store of the pointer or `ptr.expose`
-hands it out.
+An `export` global is visible to code that monk did not compile. At return,
+its symbol names its allocation in the function’s own table. An observer
+also sees an `internal` global reached through an export, a returned pointer
+or an escaped allocation (ADR-2026-11-09-1540). Its own address can escape
+through an external call, an observable inline assembly block, an assembly
+block that receives it and may write escaped memory (ADR-2026-11-09-1541),
+a volatile store of the pointer or `ptr.expose`. Weak, common and visibility
+linkage wait for the C frontend, M4 (ADR-2026-11-09-1546).
 
 The human ruled globals on 2026-11-09, on pmatos/funk#209. Rejected: typed globals that
 hold a koan value, which would tie globals to the shape of aggregates while a C
@@ -105,11 +106,15 @@ them: the runs with memory, the runs that see the end of each return, the
 traced runs and the modes that `koan-ref run` walks. A dialect says which of
 its memories a data layout numbers (`DialectEffects.numbered`): the core's
 memory `n` is memory `n`, and a sum's are its base's; a dialect that numbers
-none starts from empty memories. So the guarantees over runs with memory,
+none starts from empty memories. If two numbers name the same run memory,
+both contribute allocations there, in start order. Export roots, addresses of
+globals and functions, and pointer fragments in initializers use the resulting
+allocation ids. So the guarantees over runs with memory,
 the pmatos/funk#384 ones and their `CoreGpu` counterparts included, keep their
 statements: they hold for every record of the items. A function's address
-is another starting allocation, of the kind `function`, after the globals
-of memory 0 ([semantics-m1-functions.md](semantics-m1-functions.md)). This
+is another starting allocation, of the kind `function`, after every global
+in start order, definitions first and then external declarations
+([semantics-m1-functions.md](semantics-m1-functions.md)). This
 is the agent's design for #49, not a ruling. Rejected: a start given to
 each run as an argument, which would change the statements of the
 guarantees.

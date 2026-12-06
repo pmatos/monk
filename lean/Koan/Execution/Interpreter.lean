@@ -1,5 +1,4 @@
-import Koan.Execution.Callback
-import Koan.Validation.Scope
+import Koan.Execution.RunParts
 
 /-!
 # Running a function
@@ -25,6 +24,15 @@ runs the entry block op by op:
   jump to a successor, it binds the arguments of the block that the
   successor names to the values that the successor passes
   (ADR-2026-10-29-2010), and runs that block.
+* A terminator that calls a function, as its dialect says, is a proper
+  tail call (ADR-2026-11-09-1553). Its callee must be a function of the
+  module whose result types are the caller's. The callee runs in the
+  caller's place (`MonadFrame.tail`): the caller's frame is left, which
+  frees its stack allocations, before the callee runs in a frame of its
+  own. What the callee returns, the caller returns. A tail call whose callee is picked when it
+  runs first runs its rule that picks, as a call does, and picks only a
+  function of the module of the caller's result types
+  (`Module.tailCallable`).
 * The interpreter runs only regions of the core's kind: a function's body.
   An op that owns regions of a dialect's kinds runs by its dialect's
   semantics, like any other op, and the interpreter does not enter them.
@@ -58,7 +66,8 @@ runs the entry block op by op:
   no memory, such as the set monad, a frame changes nothing.
 
 Every op takes one step of fuel, the terminator and the call included, and
-an op whose callee is picked takes two: its rule's and the call's. A
+an op whose callee is picked takes two: its rule's and the call's, a tail
+call's included. A
 run with no fuel left before an op runs out of fuel. A callee runs on the
 steps that its caller has left, and gives back the steps it leaves, so the
 caller and all its callees share one budget (ADR-2026-10-29-2009). A run
@@ -131,93 +140,9 @@ call starts and where it returns.
 
 namespace Koan
 
-/-- The values of a vector, each with its type. -/
-def HVector.toDVals {Ty : Type} [TyDenote Ty] : {ts : List Ty} → HVector toType ts →
-    List ((t : Ty) × ⟦t⟧)
-  | [], .nil => []
-  | t :: _, .cons v vs => ⟨t, v⟩ :: HVector.toDVals vs
-
-variable {d : Dialect} [TyDenote d.Ty]
-
-/-- The values a run has defined, by name, the latest first. -/
-abbrev Env (d : Dialect) [TyDenote d.Ty] := List (Name × DVal d)
-
-/-- A path that is stuck, for a reason. -/
-def stuck (reason : String) : Except Stuck α := .error ⟨reason⟩
-
-/-- The value of the name `x`: its latest definition. -/
-def Env.value (env : Env d) (x : Name) : Except Stuck (DVal d) :=
-  match env.lookup x with
-  | some v => pure v
-  | none => stuck s!"%{x} is not defined"
-
-/-- Binds names to values, one each, or is stuck for `why`. -/
-def Env.bind (env : Env d) (names : List Name) (vs : List (DVal d)) (why : String) :
-    Except Stuck (Env d) :=
-  if names.length = vs.length then pure (names.zip vs ++ env) else stuck why
-
-variable [DecidableEq d.Ty]
-
-/-- The values of the names `xs`, one for each type of `ts`. -/
-def Env.operands (env : Env d) : (ts : List d.Ty) → List Name → Except Stuck (HVector toType ts)
-  | [], [] => pure .nil
-  | t :: ts, x :: xs => do
-    let ⟨t', v⟩ ← env.value x
-    if h : t' = t then pure (.cons (h ▸ v) (← env.operands ts xs))
-    else stuck s!"%{x} does not have the operand's type"
-  | _, _ => stuck "an op has a number of operands other than its op instance takes"
-
-/-- The block that control goes to on `goto i` from a terminator with
-successors `succs`, with its arguments bound to the values that the `i`th
-successor passes. -/
-def Func.jump (f : Func d) (env : Env d) (succs : List Succ) (i : Nat) :
-    Except Stuck (Block d × Env d) := do
-  let some s := succs[i]? | stuck s!"the terminator has no successor {i}"
-  let some b := f.block? s.label | stuck s!"^{s.label} is not a block of the function"
-  let vs ← s.args.mapM env.value
-  let env' ← env.bind (b.params.map (·.1)) vs
-    s!"^{s.label} takes a number of arguments other than its successor passes"
-  if vs.map (·.1) = b.params.map (·.2) then pure (b, env')
-  else stuck s!"^{s.label} takes arguments of types other than its successor passes"
-
-variable [DialectSignature d] [DialectCall d] {m : Type → Type} [Monad m] [MonadFrame m]
+variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+  [DialectSignature d] [DialectCall d] {m : Type → Type} [Monad m] [MonadFrame m]
   [DialectDenote d m] [DialectExtCall d m]
-
-/-- The function of the module `M` whose symbol is `s`. -/
-def Module.func? (M : Module d) (s : Name) : Option (Func d) :=
-  M.funcs.find? (·.name == s)
-
-omit [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] in
-/-- A symbol that names no function of the target module names none of the
-source either, when each symbol names the same function in both or
-functions in both. -/
-theorem Module.func?_none_of_calls {M M' : Module d} {P : Func d → Func d → Prop}
-    (h : ∀ s, M'.func? s = M.func? s ∨
-      ∃ g g', M.func? s = some g ∧ M'.func? s = some g' ∧ P g g')
-    {s : Name} (hg : M'.func? s = none) : M.func? s = none := by
-  rcases h s with h | ⟨_, _, _, h, _⟩
-  · exact h.symm.trans hg
-  · exact absurd (h.symm.trans hg) (by simp)
-
-/-- The module `M` can call the symbol `s` on arguments of the types `ts`
-for results of the types `rs`: `s` names a function of `M` that takes
-`ts` and gives `rs`, or, when it names no function of `M`, an external
-declaration that accepts the call. The rule of an op whose callee is picked
-is given this test (#48). -/
-def Module.callable (M : Module d) (ts rs : List d.Ty) (s : Name) : Bool :=
-  match M.func? s with
-  | some g => g.params.map (·.2) == ts && g.results == rs
-  | none => M.declares s ts rs
-
-/-- Where a run of the function `f` on the arguments `args` starts: the ops
-of its entry block, in an environment that binds each parameter to its
-argument. -/
-def Func.enter (f : Func d) (args : List (DVal d)) :
-    Except Stuck (List (Operation d) × Env d) := do
-  let some entry := f.blocks.head? | stuck "the function has no blocks"
-  if !entry.params.isEmpty then stuck s!"the entry block ^{entry.label} declares arguments"
-  if args.map (·.1) = f.params.map (·.2) then pure (entry.body, (f.params.map (·.1)).zip args)
-  else stuck s!"a call passes @{f.name} arguments of types other than its parameter types"
 
 /--
 Runs the ops `os` of a block of the function `f`, then the blocks that
@@ -241,13 +166,36 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
     let args ← liftExcept (env.operands (sig o.op) o.operands)
     if isTerminator o.op then
       if !os.isEmpty then liftExcept (stuck "an op follows the terminator of its block")
-      match ← ExceptT.lift (DialectDenote.exit o.op args) with
-      | .ret =>
-        if sig o.op = f.results then pure (.ret (args.toDVals, n))
-        else liftExcept (stuck "the function returns values of types other than its result types")
-      | .goto i =>
-        let (b, env') ← liftExcept (f.jump env o.succs i)
-        Func.runOps M (protocol := protocol) n f env' b.body
+      match callee? o.op with
+      | none =>
+        match ← ExceptT.lift (DialectDenote.exit o.op args) with
+        | .ret =>
+          if sig o.op = f.results then pure (.ret (args.toDVals, n))
+          else liftExcept (stuck "the function returns values of types other than its result types")
+        | .goto i =>
+          let (b, env') ← liftExcept (f.jump env o.succs i)
+          Func.runOps M (protocol := protocol) n f env' b.body
+      | some (.fixed s) =>
+        match M.func? s with
+        | some g =>
+          if g.results = f.results then
+            let (body, genv) ← liftExcept (g.enter args.toDVals)
+            inTail (Func.runOps M (protocol := protocol) n g genv body)
+          else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
+        | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
+      | some .picked => do
+        let s ← ExceptT.lift
+          (DialectDenote.pick o.op (M.tailCallable (sig o.op).tail f.results) args)
+        match n with
+        | 0 => pure .fuelExhausted
+        | n + 1 =>
+        match M.func? s with
+        | some g =>
+          if g.results = f.results then
+            let (body, genv) ← liftExcept (g.enter args.tail.toDVals)
+            inTail (Func.runOps M (protocol := protocol) n g genv body)
+          else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
+        | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
     else match callee? o.op with
       | none =>
         let rs ← ExceptT.lift (DialectDenote.denote o.op args)

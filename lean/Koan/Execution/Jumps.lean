@@ -182,7 +182,7 @@ theorem Func.local_noStuck (hv : f.Valid ctx) (hl : f.Local) (M : Module d) (n :
     · rw [hargs]; exact NoStuck.liftExcept_ok
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hl.noCall b hb _ ho]
       refine NoStuck.bind NoStuck.lift fun x hx => ?_
       have hex := exit_of_lift hx
       cases x with
@@ -236,7 +236,7 @@ theorem Func.local_hasPath (hv : f.Valid ctx) (hl : f.Local)
     · rw [hargs]; rfl
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hl.noCall b hb _ ho]
       refine HasPath.bind_lift (htot.2 hT) fun x hex => ?_
       cases x with
       | ret => rw [ite_eq_left (hl.returns b hb _ ho hT args hex)]; exact HasPath.pure'

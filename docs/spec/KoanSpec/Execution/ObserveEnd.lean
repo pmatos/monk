@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The end of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12398668025670656156")
+:::moduleDocs (fingerprint := "14159612463700041827")
 :::
 
 :::readable Koan.AddrRule Koan.AddrRule.ignore Koan.AddrRule.same Koan.AddrRule.exposed (fingerprint := "200577440686020321")
@@ -45,15 +45,20 @@ An allocation is seen in another when both are blocks, the first seen in the
 second, or neither is an allocation the run made.
 :::
 
-:::readable Koan.End Koan.End.SeenUnder (pin := Koan.End.instHRefinement) (fingerprint := "17914298070751782173")
-*Definition: the end of a return.* The end of a return is a triple
-$`\langle \vec{v}, S, E\rangle` of the returned values, the memories, and
-the list of the allocations that escaped.
+:::readable Koan.End Koan.End.GlobalsMatch Koan.End.GlobalsMatch.nil Koan.End.GlobalsMatch.refl Koan.End.GlobalsMatch.comp Koan.End.SeenUnder (pin := Koan.End.instHRefinement) (fingerprint := "15178755144087777273")
+*Definition: the end of a return.* The end of a return is
+$`\langle \vec{v}, S, E, G\rangle` consisting of the returned values, the memories,
+the ordered list of allocations that escaped, and the exported globals of the
+function’s own table with their symbols and allocations.
 
 *Definition: refinement of the ends of returns.* $`\langle \vec{v}, S,
-E\rangle \sqsubseteq \langle \vec{v}', S', E'\rangle` when some one-to-one
+E, G\rangle \sqsubseteq \langle \vec{v}', S', E', G'\rangle` when some one-to-one
 renaming $`R` shows the first in the second:
 
+* Each exported symbol in either end binds an allocation in the same memory
+  in both ends. The renaming takes the source binding to the target binding.
+  Their declaration order is immaterial. The identity satisfies this rule,
+  two matching renamings compose, and any renaming matches two empty lists.
 * $`|E| = |E'|`, and at each place $`k`, $`E_k = (x, a)` and $`E'_k = (x,
   a')` with $`R_x(a) = a'`;
 * $`R` covers each pointer of $`\vec{v}`, and $`R^{S}(\vec{v}) \sqsubseteq
@@ -73,10 +78,10 @@ compares the ends of returns by the address rule $`\mathsf{ignore}`, so
 the addresses of the allocations the renaming relates are never compared.
 :::
 
-:::readable Koan.End.Reachable Koan.End.SeenUnder.reachable (fingerprint := "17056602640468054910")
+:::readable Koan.End.Reachable Koan.End.SeenUnder.reachable (fingerprint := "1101408034304848377")
 *Definition: what an observer reaches.* An allocation is reachable from the
-end of a return when it escaped; when a returned pointer that is not
-dangling points into it; or when a pointer that is not dangling, held by a
+end of a return when an exported symbol names it, when it escaped, when a returned pointer that is not
+dangling points into it, or when a pointer that is not dangling, held by a
 unit of a live reachable allocation, points into it.
 
 *Theorem: a renaming renames what an observer reaches.* A renaming that

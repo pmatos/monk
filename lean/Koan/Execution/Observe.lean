@@ -4,7 +4,7 @@ import Koan.Memory.Refine
 # Pointers under a renaming
 
 At a return, an observer sees the returned values and the memory reachable
-from them and from what escaped (ADR-2026-11-09-1540). The source and the
+from their pointers, exported globals and escaped allocations (ADR-2026-11-09-1540). The source and the
 target of a pass number their allocations each in its own order, so two
 ends of a run are compared up to a one-to-one _renaming_ of allocations: it
 maps each allocation of the source that the observer sees to the target's

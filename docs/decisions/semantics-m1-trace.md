@@ -164,10 +164,10 @@ These are pmatos/funk#233's choices of form, within the rules above.
   ordered guard at the call (`KoanTest.CoreExtCallRule`,
   `KoanTest.CoreExtCallGuard`). Only a live allocation can
   escape: a dangling pointer is poison in the comparison, so it escapes
-  nothing. The world's heap allocations are aligned to a power of
-  two, as every allocation is (pmatos/funk#231).
-  The `export` globals (#49) and `ptr.expose` (pmatos/funk#232) join the roots when
-  they exist.
+  nothing. Every allocation, the world's included, is aligned to a
+  power of two (pmatos/funk#231).
+  Exported globals are named roots at return, fixed in the renaming
+  (#49). pmatos/funk#232 tracks `ptr.expose`.
 - **The renaming.** One-to-one, partial, and closed under the live
   pointers of the allocations it relates, driven from the source's side
   (`End.SeenUnder`): it renames each allocation that the observer reaches
@@ -339,8 +339,7 @@ reachable bytes and frees. A wrapper reports the live observed memory at return.
 For volatile tests, the human ruled on 2026-12-03 that the native test
 build instruments real accesses, supplies the same load answers as `koan-ref`,
 and checks their order, locations and values. Ordinary builds emit each move
-once. Native instrumentation is a later #50 stage. Its planted errors
-include omitting the actual move while retaining the surrounding test
-support, so the log alone cannot certify an access. Rejected: an external
+once. The witness's planted errors include omitting the actual move while retaining
+the surrounding test support, so the log alone cannot certify an access. Rejected: an external
 observer of ordinary binaries. Both paths use the
 [existing judgement](testing-and-harness.md#where-the-judgement-lives). [Ruling on #50](https://github.com/pmatos/monk/issues/50#issuecomment-7379258253).

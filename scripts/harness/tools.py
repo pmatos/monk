@@ -194,10 +194,14 @@ def read_end(obj: dict) -> ends.End | None:
     blocks = None if memory is None else [read_alloc(a) for a in memory]
     if None in refs or (blocks is not None and None in blocks):
         return None
+    globals_ = global_roots(obj.get("globals", []))
+    if globals_ is None:
+        return None
     return ends.End(
         tuple(obj["trace"]),
         tuple((a.memory, a.alloc) for a in refs),
         None if blocks is None else tuple(blocks),
+        globals_,
     )
 
 
@@ -209,6 +213,22 @@ def allocation(obj) -> ends.Alloc | None:
     if memory is None or alloc is None:
         return None
     return ends.Alloc(memory, alloc, None)
+
+
+def global_roots(items) -> tuple[tuple[str, tuple[int, int]], ...] | None:
+    """Exported symbols and their allocation keys in a reference return."""
+    if not isinstance(items, list):
+        return None
+    roots = {}
+    for item in items:
+        a = allocation(item)
+        if a is None:
+            return None
+        name = item.get("name")
+        if not isinstance(name, str) or name in roots:
+            return None
+        roots[name] = (a.memory, a.alloc)
+    return tuple(sorted(roots.items()))
 
 
 def read_alloc(obj) -> ends.Alloc | None:
@@ -322,6 +342,7 @@ def read_globals(items) -> tuple[native_ends.Global, ...] | None:
     if not isinstance(items, list):
         return None
     out = []
+    names = set()
     for g in items:
         if not isinstance(g, dict) or list(g) != [
             "global",
@@ -338,6 +359,9 @@ def read_globals(items) -> tuple[native_ends.Global, ...] | None:
             return None
         if not isinstance(address, str) or ends.DECIMAL.fullmatch(address) is None:
             return None
+        if name in names:
+            return None
+        names.add(name)
         out.append(native_ends.Global(name, memory, int(address), units))
     return tuple(out)
 

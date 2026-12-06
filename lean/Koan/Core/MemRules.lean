@@ -176,7 +176,7 @@ by its rule, under the policy and resolver that `L` gives;
 `fieldAddr` moves its pointer to the field of the layout that `L` gives;
 `globalAddr` gives the address of the global that `L` places;
 every other op's rule is its rule in `Op.denote?`. -/
-def Op.memDenote? (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
+def Op.memDenote? [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] :
     (op : Op) → Option (HVector toType (Koan.sig (d := CoreDialect) op) →
       m (HVector toType (Koan.returnTypes (d := CoreDialect) op)))
@@ -202,8 +202,8 @@ def Op.memDenote? (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
   | .ptrFromInt n w => some fun
     | .cons i .nil => ptrFromIntRule lay ρ L n w i
   | .fieldAddr s i _ w => some fun args => pure (fieldAddrResult (L.layout? s) i w args)
-  | .globalAddr s _ => some fun _ => pure (globalAddrResult (L.global? s))
-  | .funcAddr s _ => some fun _ => pure (funcAddrResult (L.func? s))
+  | .globalAddr s _ => some fun _ => pure (globalAddrResult (L.globalAt ρ s))
+  | .funcAddr s _ => some fun _ => pure (funcAddrResult (L.funcAt ρ s))
   | op => op.denote? (m := m)
 
 /-- The rule of each core terminator, with memory: its rule in `Op.exit?`,
@@ -215,10 +215,11 @@ def Op.memExit? (lay : N → MemLayout) (_ : Mem → N) [MonadMemory N (unitsOf 
 /-- The core's semantics in a monad with memory, where a run's memories have
 the entries `lay`, the run names the core's memories by `ρ` and gives each
 op the items `L`: each op's rule with memory, and `z p` for an op `p` that
-has none. -/
-@[reducible] def memDenoteIn (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
+has none. An indirect call looks its callee up by the placed ids that
+`funcaddr` gives (`RunItems.placeFunctions`). -/
+@[reducible] def memDenoteIn [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] (z : {α : Type} → Op → m α) : DialectDenote CoreDialect m :=
-  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z L
+  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z (L.placeFunctions ρ)
 
 /-- A morphism that keeps choice, UB, loads and stores maps the rule of a
 copy or a move in the one monad to the same rule in the other. -/
@@ -263,7 +264,7 @@ Lifting through the state layer keeps allocation, loads, stores, exposing
 and turning integers back into pointers (`MonadMorphism.state_alloc`,
 `MonadMorphism.state_load`, `MonadMorphism.state_store`,
 `MonadMorphism.state_expose`, `MonadMorphism.state_fromAddr`). -/
-theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ]
+theorem memDenoteIn_mapsDenote [DecidableEq N] {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ]
     [MonadChoice ν] [MonadUB μ] [MonadUB ν] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) μ] [MonadMemory N (unitsOf lay) ν] (φ : MonadMorphism μ ν)
     (hk : φ.KeepsChoiceUB)
@@ -337,7 +338,7 @@ theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [Mo
         exact @MonadMorphism.MapsDenote.denote μ ν _ _ φ CoreDialect _ _ (denoteIn @zm)
           (denoteIn @zn) h _ args)
     (@MonadMorphism.MapsDenote.exit μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
-    (pickIn_map φ hk L @zm @zn @hz)
+    (pickIn_map φ hk (L.placeFunctions ρ) @zm @zn @hz)
 
 /-- The core's semantics with memory: in the state layer over the set monad,
 each op runs by its rule with memory, and an op with no rule has no

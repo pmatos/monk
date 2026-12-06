@@ -8,8 +8,8 @@ Each path of a configuration's run that runs out of fuel at a budget of at
 least one goes on by a first move (`TCfg.exh_succ`):
 
 * an op that runs by its own rule, or a call of an external declaration,
-  with one of its outcomes, or a call that enters its callee whose path
-  runs out of fuel: a move of one step of fuel, or of two when the rule of
+  with one of its outcomes, or a call or tail call that enters its callee
+  whose path runs out of fuel: a move of one step of fuel, or of two when the rule of
   the call's op picks its callee (#48), after which the rest runs out of
   fuel at as many steps fewer;
 * or a call whose callee returns: the configuration's first op calls a
@@ -108,6 +108,13 @@ theorem TCfg.exh_succ {c : TCfg d Mem unit} {n : Nat} {mt : List (Step A)}
       fun {_ _ _ _ n' _ _} hc => ⟨n - n', by have := hc.le; omega, by have := hc.le; omega, by
         have := hc.at 0
         rwa [Nat.zero_add] at this⟩
+    have normT : ∀ {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty}
+        {cargs : HVector toType ts} {n' : Nat} {t₀ : List (Step A)} {s' : TraceState Mem unit},
+        Func.TTailsAt M f o args s n sym ts cargs n' t₀ s' →
+        ∃ δ, n = n' + δ ∧ δ ≤ 1 ∧ Func.TTailsAt M f o args s δ sym ts cargs 0 t₀ s' :=
+      fun {_ _ _ _ n' _ _} hc => ⟨n - n', by have := hc.le; omega, by have := hc.le; omega, by
+        have := hc.at 0
+        rwa [Nat.zero_add] at this⟩
     cases hpath with
     | exitUB => cases hE
     | ret => cases hE
@@ -116,9 +123,24 @@ theorem TCfg.exh_succ {c : TCfg d Mem unit} {n : Nat} {mt : List (Step A)}
     | extUB => cases hE
     | pickUB => cases hE
     | pickExh _ _ _ _ _ hn => exact .inr (.inr hn)
-    | goto hreg hargs hT hos hx hj hr =>
+    | tailPickUB => cases hE
+    | tailPickExh _ _ _ _ _ _ hn => exact .inr (.inr hn)
+    | tail hreg hargs hT hos hc hg hgr hen hx =>
+      obtain ⟨δ, hnδ, hδ, hc₀⟩ := normT hc
+      obtain ⟨mt₁, he, rfl⟩ := after hE
+      cases he
+      obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inTail _ _ _).1 hx
+      rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
+      · cases he₁
+      simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁
+      obtain ⟨rfl, rfl, -⟩ := he₁
+      refine .inl ⟨_, _, _, δ + 1, .tail hreg hargs hT hos hc₀ hg hgr hen, by omega, by omega, ?_,
+        rfl⟩
+      rw [show n + 1 - (δ + 1) = n - δ by omega, hnδ, Nat.add_sub_cancel]
+      exact ⟨s₂, h₁⟩
+    | goto hreg hargs hT hos hx hj hr hc =>
       obtain ⟨mt₁, rfl, rfl⟩ := after hE
-      exact .inl ⟨_, _, mt₁, 1, .goto hreg hargs hT hos hx hj, by omega, by omega,
+      exact .inl ⟨_, _, mt₁, 1, .goto hreg hargs hT hos hx hj hc, by omega, by omega,
         by rw [Nat.add_sub_cancel]; exact ⟨s₁, hr⟩, rfl⟩
     | denote hreg hargs hT hc hx hlen hr =>
       obtain ⟨mt₁, rfl, rfl⟩ := after hE

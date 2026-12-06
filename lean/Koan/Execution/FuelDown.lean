@@ -5,8 +5,8 @@ import Koan.Execution.RunPaths
 
 A run of ops that runs out of fuel with more fuel runs out of fuel with
 less: it takes the same path and runs out sooner, by the ways a step goes
-on (`Koan.Execution.RunPaths`). A call whose callee is picked (#48) and has
-no step left for the call runs out of fuel after its rule.
+on (`Koan.Execution.RunPaths`). A call or tail call whose callee is picked
+(#48) and has no step left for the call runs out of fuel after its rule.
 -/
 
 namespace Koan
@@ -35,8 +35,15 @@ theorem Func.runOps_exhausted_down (M : Module d) (n : Nat) :
       rw [Nat.add_right_comm] at h
       refine (Func.stepPath_iff hne).2 ?_
       cases (Func.stepPath_iff hne).1 h with
-      | goto hreg hargs hT hos hx hj h =>
-        exact .goto hreg hargs hT hos hx hj (ih k (Nat.lt_succ_self k) j _ _ _ h)
+      | goto hreg hargs hT hos hx hj h hc =>
+        exact .goto hreg hargs hT hos hx hj (ih k (Nat.lt_succ_self k) j _ _ _ h) hc
+      | tail hreg hargs hT hos ht hg hgr hen hx =>
+        rcases ht.down with ⟨n'', rfl, ht'⟩ | ⟨rfl, hpc, hs⟩
+        · exact .tail hreg hargs hT hos ht' hg hgr hen
+            (ih n'' (Nat.lt_succ_of_le ht'.le.1) j _ _ _ hx)
+        · exact .tailPickExh hreg hargs hT hos hpc hs rfl
+      | tailPickExh hreg hargs hT hos hc hs hn =>
+        exact .tailPickExh hreg hargs hT hos hc hs (by omega)
       | denote hreg hargs hT hc hx hlen h =>
         exact .denote hreg hargs hT hc hx hlen (ih k (Nat.lt_succ_self k) j _ _ _ h)
       | callExh hreg hargs hT hc hg hen hx =>

@@ -20,7 +20,11 @@ A call carries its callee's effects through a summary (ADR-2026-11-09-1541):
   terminator, so every call would claim to be one, and the summary would say
   nothing.
 - The effects of an op in place are those of its own rule and, for a call,
-  its callee's summary (`SymbolTable.opEffects`).
+  its callee's summary (`SymbolTable.opEffects`). A terminator that calls, a
+  proper tail call, carries its callee's summary as a call in place does
+  (`Operation.call?`, `Operation.picks`), and keeps its own control
+  (ADR-2026-11-09-1553). Rejected: a terminator calls nothing, which the
+  interpreter's rule for a tail call (#54) makes unsound.
 - A call of a symbol that names no function of its table has every effect but
   control. This covers a valid direct call to an external declaration, including
   one with no pointer arguments. Previous calls can have exposed allocations

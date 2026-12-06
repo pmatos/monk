@@ -41,7 +41,7 @@ fills, $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}` have none
 there.
 :::
 
-:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "331083791936378630")
+:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "6598877123732934593")
 *Definitions and theorem: $`\mathsf{alloca}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

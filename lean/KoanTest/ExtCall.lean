@@ -166,7 +166,7 @@ theorem xMain_ops (a : Nat) (s : TraceState Unit (unitsOf lay)) :
   have hp : Func.TStepPath (B := DialectTrace.Acts XDialect) xModule 0 xMain [] retOp [] s
       (.ok (.ok (.ret ((HVector.nil : HVector toType (sig (d := XDialect) XOp.ret)).toDVals, 0)),
         [], s)) :=
-    .ret rfl rfl rfl rfl rfl rfl
+    .ret rfl rfl rfl rfl rfl rfl rfl
   have hret : Func.traceOps (DialectTrace.Acts XDialect) xModule 1 xMain [] [retOp] s
       (.ok (.ok (.ret ([], 0)), [], s)) :=
     (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2 hp

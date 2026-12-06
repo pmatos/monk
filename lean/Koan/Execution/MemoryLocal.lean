@@ -1,4 +1,4 @@
-import Koan.Execution.MemoryProgress
+import Koan.Execution.MemoryHasPath
 
 /-!
 # Progress and no stuck path with memory, without calls
@@ -52,7 +52,7 @@ theorem Func.local_memNoStuck (hv : f.Valid ctx)
     rw [ite_eq_right (by simp [hreg]), hargs, liftExcept_ok_bind]
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hn b hb _ ho]
       refine NoStuck.fromState_bind (NoStuck.fromState_lift _ _) fun x S' hx => ?_
       have hex := fromState_lift_ok hx
       cases x with
@@ -105,7 +105,7 @@ theorem Func.local_memHasPath (hv : f.Valid ctx)
     rw [ite_eq_right (by simp [hreg]), hargs, liftExcept_ok_bind]
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hn b hb _ ho]
       refine HasPath.fromState_bind
         (HasPath.fromState_lift ((ht b hb _ ho args).2 hT S)) fun x S' hx => ?_
       have hex := fromState_lift_ok hx

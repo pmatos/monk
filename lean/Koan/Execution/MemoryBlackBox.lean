@@ -178,11 +178,12 @@ def FuncRuns.BoundedBy {A O : Type} (f : FuncRuns A O) (B : Nat) : Prop :=
 
 /-- A black box with memory: the function `g` of the source module `M`,
 whose calls the target module `M'` runs as calls of `g'`. Their parameters
-have the same types; on arguments that refine others, from memories that
+have the same types, and so do their results (ADR-2026-11-09-1553); on arguments that refine others, from memories that
 refine others, the behaviour of `g'` refines that of `g`, the memories they
 end with included. -/
 structure MemBlackBox (M M' : Module d) (g g' : Func d) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
+  results : g'.results = g.results
   refines : ∀ (a a' : HVector toType (g.params.map (·.2))) (S S' : Memories Mem unit),
     a.Forall₂ TyRefinement.IsRefinedBy a' → S ⊑ S' →
       observable (g.memRunsFrom M (a, S)) ⊑ observable (g'.memRunsFrom M' (a'.cast params.symm, S'))

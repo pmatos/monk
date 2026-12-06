@@ -95,6 +95,7 @@ def SymbolTable.ReachesNoMemory (t : SymbolTable d) (s : Name) : Prop :=
 
 variable {t : SymbolTable d} {s : Name} {f : Func d} {o : Operation d}
 
+omit [DialectSignature d] in
 /-- A function whose summary touches no memory reaches no memory. An op that
 picks its callee puts every memory in the summary, so where one is reached
 the dialect has no memory. -/
@@ -111,12 +112,14 @@ theorem SymbolTable.ReachesNoMemory.of_summary (h : (t.summary s).TouchesNoMemor
     (Effects.le_trans (t.all_le_opOwn hp) (hop g hg f hf o ho)) h
   exact ((hall x).1 trivial).elim
 
+omit [DialectSignature d] in
 /-- Each op of a function that reaches no memory declares no memory
 effect. -/
 theorem SymbolTable.ReachesNoMemory.own (h : t.ReachesNoMemory s) (hf : t.func? s = some f)
     (ho : o ∈ f.allOps) : (effects o.op).TouchesNoMemory :=
   h.1 s (SymbolTable.mem_reach (.inr ⟨List.mem_singleton_self _, by simp [hf]⟩)) f hf o ho
 
+omit [DialectSignature d] in
 /-- Each function that a function that reaches no memory calls reaches no
 memory: it reaches nothing that its caller does not. -/
 theorem SymbolTable.ReachesNoMemory.callee (h : t.ReachesNoMemory s) (hf : t.func? s = some f)
@@ -125,6 +128,7 @@ theorem SymbolTable.ReachesNoMemory.callee (h : t.ReachesNoMemory s) (hf : t.fun
   have hr := t.reach_of_callee hf (SymbolTable.mem_callees.2 ⟨hcs, o, ho, hc⟩)
   ⟨fun g hg => h.1 g (hr g hg), fun ⟨g, hg, hp⟩ => h.2 ⟨g, hr g hg, hp⟩⟩
 
+omit [DialectSignature d] in
 /-- Each function that an op of a function that reaches no memory may pick
 reaches no memory: the op is reached, so no function of the table declares
 a memory effect. -/

@@ -61,6 +61,10 @@ fi
 invalid=0
 python3 scripts/harness/check_invalid.py --monk "$monk" \
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" || invalid=$?
+moves=0
+python3 scripts/harness/check_volatile_moves.py --monk "$monk" \
+    --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" \
+    --world-builder "$tmp/koan_world_build" || moves=$?
 testfloat=0
 python3 scripts/harness/testfloat.py \
     --koan-ref "$repo_root/lean/.lake/build/bin/koan-ref" |
@@ -79,6 +83,9 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
 fi
 if [[ $status -eq 0 ]]; then
     status=$invalid
+fi
+if [[ $status -eq 0 ]]; then
+    status=$moves
 fi
 if [[ $status -eq 0 ]]; then
     status=$testfloat

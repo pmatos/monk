@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Calls as black boxes, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3863304359272859901")
+:::moduleDocs (fingerprint := "11106219541322424339")
 :::
 
 :::readable Koan.MemAllowed Koan.MemAllowed.of_someUB Koan.MemAllowed.of_not Koan.MemAllowed.of_step (pin := Koan.SomeUB) (pin := Koan.Ev.addLeft) (fingerprint := "2188656569241328849")
@@ -51,13 +51,13 @@ that picks its callee spends $`n - n' = 1` step for its call: with more fuel, th
 returns the same, with the same memories, and leaves more steps.
 :::
 
-:::readable Koan.FuncRuns.BoundedBy Koan.MemBlackBox Koan.MemCallsRefined Koan.MemCallsBounded (pin := Koan.Func.memRunsFrom) (fingerprint := "3325093647915775283")
+:::readable Koan.FuncRuns.BoundedBy Koan.MemBlackBox Koan.MemCallsRefined Koan.MemCallsBounded (pin := Koan.Func.memRunsFrom) (fingerprint := "987428923935503333")
 *Definitions: bounded runs, black boxes with memory, and modules whose
 calls refine.* Runs $`f` are _bounded_ by the budget $`B` when, on each
 input, they diverge, or none of them with $`B` steps or more runs out of
 fuel. A _black box with memory_ is a function $`g` of the source module $`M` and a
 function $`g'` of the target module $`M'` with the same parameter types,
-such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'` and from memories
+and the same result types, such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'` and from memories
 $`S \sqsubseteq S'`, the observable behaviour of $`g'` in $`M'` from
 $`S'` refines that of $`g` in $`M` from $`S`, the memories they end with
 included

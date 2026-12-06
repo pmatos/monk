@@ -70,7 +70,8 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
         | apply bind_congr; intro _
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, ops.denote, ops.exit, ops.pick, ih, ext]
+            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, φ.except_inTail frames,
+            ops.denote, ops.exit, ops.pick, ih, ext]
 
 theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Respond d m) (tx : Respond d n)
     (hr : ∀ mod g ts rs phase, φ.map (sx mod g ts rs phase) = tx mod g ts rs phase)
@@ -163,6 +164,6 @@ def observedRuns (μ : Nat → N) (mod : Module d) (f : Func d) :
     FuncTraceRuns (HVector toType (f.params.map (·.2))) (Acts d) (ObservedEnd (unitsOf lay) μ (List (DVal d))) :=
   fun args fuel e => ∃ out,
     runsFrom lay names ρ items surface access mod f args (TraceState.init (RunItems.start d lay ρ items)) fuel out ∧
-      e = out.map fun p => (p.2.2.endOf μ .ignore p.1,p.2.1)
+      e = out.map fun p => (p.2.2.endOf μ .ignore (items.globalRoots d ρ) p.1,p.2.1)
 
 end Koan.CallbackWorld
