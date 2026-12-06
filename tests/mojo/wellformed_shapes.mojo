@@ -309,16 +309,25 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         var of_funcs = False
         var of_externs = False
         var through_externs = False
-        var extern_addrs = List[String]()
-        for op in all:
-            var sym = first_sym(op)
-            if (
-                op.name == "funcaddr"
-                and Bool(sym)
-                and sym.value() in extern_names
-            ):
-                for d in op.results:
-                    extern_addrs.append(d.name)
+        # A declaration's address, of a symbol that names no function, and
+        # a call through it, matched within one function.
+        for f in fs:
+            var ops = all_ops(f)
+            var addrs = List[String]()
+            for op in ops:
+                var sym = first_sym(op)
+                if (
+                    op.name == "funcaddr"
+                    and Bool(sym)
+                    and sym.value() in extern_names
+                    and sym.value() not in symbols
+                ):
+                    of_externs = True
+                    for d in op.results:
+                        addrs.append(d.name)
+            for op in ops:
+                if op.name == "call_indirect" and op.operands[0] in addrs:
+                    through_externs = True
         for op in all:
             var sym = first_sym(op)
             if op.name == "fieldaddr":
@@ -335,13 +344,6 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
                 )
             elif op.name == "funcaddr":
                 of_funcs = of_funcs or (Bool(sym) and sym.value() in symbols)
-                of_externs = of_externs or (
-                    Bool(sym) and sym.value() in extern_names
-                )
-            elif op.name == "call_indirect":
-                through_externs = through_externs or (
-                    len(op.operands) > 0 and op.operands[0] in extern_addrs
-                )
         has(n, "field_addrs", field_addrs)
         has(n, "indexed_field_addrs", indexed)
         has(n, "field_addrs_of_layouts", of_layouts)

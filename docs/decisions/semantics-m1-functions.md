@@ -120,8 +120,8 @@ decodes, and validation rejects it.
 
 monk's IR registers the op (`src/monk_ir/dialects/core/func_addr.mojo`)
 with the same effects and checks, and its well-formed generator writes it,
-of a definition, of the module's external declaration with a
-`call_indirect` through it, or of a symbol that names none
+of a definition, of the module's external declaration, three times in
+four with a `call_indirect` through it, or of a symbol that names none
 (`generate/wellformed/func_addr.mojo`, #182).
 The native backend uses RIP-relative address materialization for a
 definition and loads a declaration's address from its GOT entry

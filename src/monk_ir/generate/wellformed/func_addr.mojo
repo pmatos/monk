@@ -74,13 +74,7 @@ def add_extern_addr(
     match m.items[with_blocks[pick(rng, len(with_blocks))]]:
         case .func(ref f):
             var s = Shaper(f, symbols, keys, toy)
-            for r in f.body.inner:
-                for b in r.blocks:
-                    for d in b.params:
-                        s.taken.append(d.name)
-                    for o in b.ops:
-                        for d in o.results:
-                            s.taken.append(d.name)
+            take_every_name(s, f)
             var addr = Op("funcaddr", s.loc(rng)).attr(Attr.sym(decl.name))
             var p = s.define_pointer(rng, 0)
             addr.results.append(p.copy())
@@ -91,12 +85,34 @@ def add_extern_addr(
             pass
 
 
+def take_every_name(mut s: Shaper, f: Func):
+    """Marks as taken every value name of `f` at any depth, defined or used,
+    so that a fresh name neither redefines a value nor defines one that the
+    function leaves undefined."""
+    var bs = f.body.blocks.copy()
+    for r in f.body.inner:
+        bs.extend(r.blocks.copy())
+    for b in bs:
+        for d in b.params:
+            s.taken.append(d.name)
+        for o in b.ops:
+            for d in o.results:
+                s.taken.append(d.name)
+            for v in o.operands:
+                s.taken.append(v)
+            for succ in o.succs:
+                for v in succ.args:
+                    s.taken.append(v)
+
+
 def call_through(mut s: Shaper, mut rng: Rng, decl: Extern, p: String) -> Op:
     """`call_indirect` through the pointer `p` with `decl`'s result types,
     on one value per parameter of `decl`: one of the parameter's type when
     the function defines one, else one of any core type it defines, else
-    `p`. Its `params` spell the values' types, as decoding requires, so
-    they are `decl`'s exactly when the function has values of them."""
+    `p`, and when `decl` is variadic, in one draw of two, one or two more
+    values of core types. Its `params` spell the values' types, as decoding
+    requires, so they are `decl`'s exactly when the function has values of
+    them."""
     var op = Op("call_indirect", s.loc(rng)).operand(p)
     var params = List[Attr]()
     for d in decl.params:
@@ -119,6 +135,20 @@ def call_through(mut s: Shaper, mut rng: Rng, decl: Extern, p: String) -> Op:
             name = s.values[k].name
         op.operands.append(name^)
         params.append(type_attr(ty))
+    if decl.variadic and rng.one_in(2):
+        var core = List[Int]()
+        for i in range(len(s.values)):
+            if core_type(s.values[i].ty):
+                core.append(i)
+        for _ in range(Int(1 + rng.below(2))):
+            var ty = ptr_type(0)
+            var name = p
+            if len(core) > 0:
+                var k = core[pick(rng, len(core))]
+                ty = s.values[k].ty.copy()
+                name = s.values[k].name
+            op.operands.append(name^)
+            params.append(type_attr(ty))
     var results = List[Attr]()
     for t in decl.results:
         results.append(type_attr(t))

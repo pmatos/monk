@@ -122,6 +122,8 @@ def test_each_run_states_what_its_script_gives() raises:
                 widths.append(w)
             var address = String("")
             for o in top_ops(f):
+                if o.name == "call_indirect":
+                    assert_true(address != "", String("seed ", seed))
                 if o.name == "funcaddr":
                     assert_equal(o.attrs[0].text(), FOREIGN)
                     address = o.results[0].name
@@ -131,8 +133,14 @@ def test_each_run_states_what_its_script_gives() raises:
                 if o.name == "call_indirect":
                     assert_equal(o.operands[0], address, String("seed ", seed))
                     var params = o.attrs[0].app_args("params").value().copy()
-                    var arity = 3 if "..." in head else 2
-                    assert_equal(len(params), arity, String("seed ", seed))
+                    var spelled: List[String] = ["ptr", "i8"]
+                    if "..." in head:
+                        spelled.append("i8")
+                    assert_equal(
+                        len(params), len(spelled), String("seed ", seed)
+                    )
+                    for i in range(len(spelled)):
+                        assert_equal(params[i].text(), spelled[i])
                     var results = o.attrs[1].app_args("results").value().copy()
                     assert_equal(len(results), 1)
                     assert_equal(results[0].text(), w)

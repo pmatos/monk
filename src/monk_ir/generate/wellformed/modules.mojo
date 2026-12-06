@@ -34,8 +34,8 @@ read back:
   symbol that names none, with a pointer of any memory (`global_addr.mojo`,
   #49);
 - addresses of functions, `funcaddr`, of the module's function, of its
-  external declaration, then called through with `call_indirect`, or of a
-  symbol that names none, with a pointer of any memory (`func_addr.mojo`,
+  external declaration, three times in four called through with
+  `call_indirect`, or of a symbol that names none, with a pointer of any memory (`func_addr.mojo`,
   #48, #182);
 - globals of any numbers, flags and initializers (ADR-2026-11-09-1546),
   spelled as ADR-2026-11-19-0124 says.
