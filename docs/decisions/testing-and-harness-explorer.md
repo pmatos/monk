@@ -1,5 +1,10 @@
 # Current decisions: the koan explorer
 
+This page continues [testing-and-harness.md](testing-and-harness.md). It says
+what holds today for the koan explorer. It is the record: when this page and
+an ADR disagree, the page wins, and the ADR is fixed or deleted
+(ADR-2026-11-09-1610).
+
 ## The koan explorer
 
 The human asked on 2026-11-08 for a local web app to write koan and see what it

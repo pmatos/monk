@@ -21,9 +21,9 @@ functions.
 symbol
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
 A scripted test build sends a declaration's direct calls to the
-observer's stubs, so it reports `funcaddr` of a declaration, and a global
-whose initializer names one, rather than give the C function's address
-(#178).
+observer's stubs, so `funcaddr` of a declaration, and an initializer's
+address of one, give the stub's address there, or a variadic
+declaration's canonical trap (`lower/scripted.mojo`, #178).
 Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
 result where it is defined unless the backend realises that memory, so
@@ -57,6 +57,7 @@ from monk_x86_64.asm import Asm, Reg
 from monk_x86_64.lower.call import declared_symbol, unnamed
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import stub_address
 
 comptime LIMIT: UInt64 = 1 << 30
 """The most bytes that a module's globals take, their padding included."""
@@ -74,7 +75,8 @@ def lowering(name: String) -> Optional[Lower]:
 
 def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
     """The address of a global or a definition, relative to `%rip`, or of
-    an external declaration, from its GOT entry."""
+    an external declaration, from its GOT entry or, in a scripted build,
+    its stub."""
     if (
         len(op.attrs) != 1
         or op.attrs[0].kind() != SYM
@@ -96,15 +98,9 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
             )
         )
     if op.name == "funcaddr" and not target.value().index and cx.scripted:
-        raise Unlowered.why(
-            String(
-                "a scripted build does not take the address of external",
-                " declaration ",
-                print_symbol(name),
-                ": its calls go to the observer's stubs",
-            )
-        )
-    if op.name == "funcaddr" and not target.value().index:
+        var stub = stub_address(name, target.value().variadic)
+        cx.asm.ins("leaq", String(stub, "(%rip), %rax"))
+    elif op.name == "funcaddr" and not target.value().index:
         cx.asm.ins(
             "movq", String(declared_symbol(name), "@GOTPCREL(%rip), %rax")
         )
@@ -136,9 +132,9 @@ def data(
                             elif a.sym not in table.funcs:
                                 if a.sym not in table.externs:
                                     continue
-                                var d = declaration_why(a.sym, scripted)
-                                if d and not why:
-                                    why = d
+                                if not scripted and not c_symbol(a.sym):
+                                    if not why:
+                                        why = unnamed(a.sym)
                             var e = memory_why(m, memory)
                             if e and not why:
                                 why = String(
@@ -182,7 +178,7 @@ def data(
                     )
                 else:
                     total = taken.value()
-                    global_(asm, g, table)
+                    global_(asm, g, table, scripted)
                     placed.append(g.copy())
             case _:
                 pass
@@ -291,33 +287,25 @@ def all_zero(g: Global) -> Bool:
     return True
 
 
-def declaration_why(name: String, scripted: Bool) -> Optional[String]:
-    """Why an initializer cannot hold the address of the external
-    declaration `name`, if it cannot."""
-    if scripted:
-        return String(
-            "a scripted build does not take the address of external",
-            " declaration ",
-            print_symbol(name),
-            ": its calls go to the observer's stubs",
-        )
-    if not c_symbol(name):
-        return unnamed(name)
-    return None
-
-
-def target_symbol(table: SymbolTable, name: String) -> String:
+def target_symbol(table: SymbolTable, name: String, scripted: Bool) -> String:
     """The symbol that an initializer's address of `name` refers to: a
-    global's or a defined function's own, or a declaration's C symbol."""
+    global's or a defined function's own, or a declaration's C symbol, or
+    in a scripted build the declaration's `stub_address`."""
     if name in table.globals or name in table.funcs:
         return symbol(name)
+    if scripted:
+        var variadic = False
+        var found = table.externs.get(name)
+        if found and len(found.value()) > 0:
+            variadic = found.value()[0].variadic
+        return stub_address(name, variadic)
     var c = c_symbol(name)
     if c:
         return c.value()
     return symbol(name)
 
 
-def global_(mut asm: Asm, g: Global, table: SymbolTable):
+def global_(mut asm: Asm, g: Global, table: SymbolTable, scripted: Bool):
     """The data of `g`, which the backend can place, as an item of
     `table`."""
     var sym = symbol(g.name)
@@ -339,14 +327,16 @@ def global_(mut asm: Asm, g: Global, table: SymbolTable):
     var placed: UInt64 = 0
     if not zero or g.constant:
         for piece in g.init:
-            placed += emit(asm, piece, table)
+            placed += emit(asm, piece, table, scripted)
     # `as` warns on a count of 0, and a build fails on any warning.
     if g.size > placed:
         asm.directive(String(".zero\t", g.size - placed))
     asm.directive(String(".size\t", sym, ", ", g.size))
 
 
-def emit(mut asm: Asm, piece: InitPiece, table: SymbolTable) -> UInt64:
+def emit(
+    mut asm: Asm, piece: InitPiece, table: SymbolTable, scripted: Bool
+) -> UInt64:
     """Writes `piece`, an initializer's piece of a global of `table`, and
     returns how many bytes it takes."""
     match piece:
@@ -367,6 +357,11 @@ def emit(mut asm: Asm, piece: InitPiece, table: SymbolTable) -> UInt64:
             return n
         case .addr(a):
             asm.directive(
-                String(".quad\t", target_symbol(table, a.sym), "+", a.offset)
+                String(
+                    ".quad\t",
+                    target_symbol(table, a.sym, scripted),
+                    "+",
+                    a.offset,
+                )
             )
             return 8

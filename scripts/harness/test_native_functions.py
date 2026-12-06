@@ -18,7 +18,7 @@ from sets import member
 @unittest.skipUnless(
     platform.system() == "Linux"
     and platform.machine() == "x86_64"
-    and all(shutil.which(tool) for tool in ("as", "ld", "nm", "readelf")),
+    and all(shutil.which(tool) for tool in ("as", "ld", "nm", "readelf", "objcopy")),
     "needs GNU binutils on x86-64 Linux",
 )
 class LinkedFunctions(unittest.TestCase):
@@ -209,18 +209,25 @@ __funk_sym_612062: .byte 7
         )
         observed = Executable(exe).functions
         self.assertIsInstance(observed, tuple, observed)
-        return {f.name: f.address for f in observed}
+        return {f.name: f.address for f in observed}, exe
 
     def test_imported_functions_with_a_canonical_plt_entry_have_its_base(self):
         # A read-only absolute reference, as monk build's entry object
         # holds, gives ext a canonical PLT entry. A function that is only
         # called has none.
-        functions = self.link_imports(anchor=True)
+        functions, exe = self.link_imports(anchor=True)
         self.assertEqual(set(functions), {"first", "ext"})
-        self.assertNotIn(functions["ext"], (0, functions["first"]))
+        rodata = self.root / "rodata"
+        subprocess.run(
+            ["objcopy", "-O", "binary", "--only-section=.rodata", exe, rodata],
+            check=True,
+            timeout=10,
+        )
+        anchor = int.from_bytes(rodata.read_bytes()[:8], "little")
+        self.assertEqual(functions["ext"], anchor)
         # A reference from writable data alone is resolved at load time, so
         # ext has no static base.
-        self.assertEqual(set(self.link_imports(anchor=False)), {"first"})
+        self.assertEqual(set(self.link_imports(anchor=False)[0]), {"first"})
 
     def test_missing_module_object_fails_the_test_and_names_the_artifact(self):
         exe = self.build()

@@ -72,6 +72,9 @@ def waitingOf (f : Func TailDialect) (x : BitVec 8) : List Nat :=
 -- The same recursion by `call` and `ret` has one more caller waiting at
 -- each level.
 #guard waitingOf deepf 100 == List.range 100
+-- Under one call that is not a tail call, the chain of tail calls keeps
+-- that one caller waiting, and no more, at each of its 100 choices.
+#guard waitingOf outer 100 == List.replicate 100 1
 
 /-- The frame depth of the memories, `Memories.frames`, that the machine's
 state `c` holds after a choice. -/
@@ -123,5 +126,17 @@ theorem countf_noCaller {x : BitVec 8} {body : List (Operation TailDialect)} {en
     q.2 = [] :=
   (Machine.reaches_noCaller tailOnly_tailCallsOnly
     (Machine.start_tailOnly tailOnly_tailCallsOnly (by simp [tailOnly, Module.funcs, List.filterMap, Item.func?]) hen fuel _) h).1
+
+/-- In `tailModule`, `@countf`'s tail call to itself runs the callee with
+the callers that wait as they were, whichever callers wait, `@outer`'s
+among them. -/
+theorem countf_tailKeeps {n : Nat} {cargs : HVector toType [int 8]} {body : List (Operation TailDialect)}
+    {genv : Bindings TailDialect} {S : Memories Unit fun _ => 0} {st : List (Machine.Frame TailDialect)}
+    (he : Bindings.enter countf cargs = .ok (body, genv)) :
+    Machine.pauseWith (ε := Empty) (fun _ => false) tailModule (fun vs _ _ => vs)
+        (.tail n countf "countf" cargs S) st =
+      Machine.pauseWith (fun _ => false) tailModule (fun vs _ _ => vs)
+        (.ops n countf genv body S.exit.enter) st :=
+  Machine.pauseWith_tail (by rfl) rfl he
 
 end KoanTest.Tail

@@ -126,8 +126,9 @@ own table, and `.quad c+K` against the C symbol `c` of an external
 declaration (the human's ruling of 2026-12-05 on #182), the address that
 `funcaddr` gives
 ([x86-64-backend-abi.md](x86-64-backend-abi.md#indirect-calls-to-external-declarations)).
-A scripted test build reports such a global, as it reports `funcaddr` of
-a declaration, until its stubs have addresses (#178). The addend wraps at
+A scripted test build emits the declaration's `stub_address` instead, the
+address `funcaddr` gives there
+([x86-64-backend-abi.md](x86-64-backend-abi.md#indirect-calls-to-external-declarations), #178). The addend wraps at
 64 bits as
 `ptradd`'s offset does, and the units past the initializer are zeros, as
 the human ruled on 2026-11-20 (#49 Q1). Each process runs one function,

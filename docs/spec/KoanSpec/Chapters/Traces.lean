@@ -294,3 +294,5 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.CallbackCompleted "Completed paths across replacement" KoanSpec.Execution.CallbackCompleted (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackObservedEnds "Observing completed callback runs" KoanSpec.Execution.CallbackObservedEnds (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackSelf "A module compared with itself across callbacks" KoanSpec.Execution.CallbackSelf (level := 1)}

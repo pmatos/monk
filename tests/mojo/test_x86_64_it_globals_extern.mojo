@@ -1,14 +1,15 @@
 """Addresses of external declarations in globals' initializers as native
 code (the human's ruling of 2026-12-05 on #182): an `addr` piece names the
 declaration's C symbol, so it holds the address that `funcaddr` gives,
-and a call through it reaches libc. A scripted test build reports such a
-global, as it reports `funcaddr` of a declaration (#178)."""
+and a call through it reaches libc. A scripted test build names the
+declaration's stub instead, as `funcaddr` does there (#178)."""
 
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from monk_ir.ir.module import Module
 from monk_ir.verify.diagnostic import Diagnostic
 from monk_x86_64.lower import module as lower
+from monk_x86_64.program import compile
 from common import parse_ok
 from x86_64_common import compiled, shown
 from x86_64_run import built, fresh_dir, run
@@ -78,24 +79,6 @@ locs {
 }
 """
 
-comptime HELD = """extern @abs(%x: i32) -> i32 {
-}
-
-global @held() size(8) align(8) addr(@abs) {
-}
-
-func @f() -> ptr {
-^e:
-  %t: ptr = globaladdr @held @0
-  %p: ptr = load nonatomic %t @0
-  ret %p @0
-}
-
-locs {
-  @0 = unknown
-}
-"""
-
 
 def lowering_errors(m: Module, scripted: Bool) raises -> List[Diagnostic]:
     """The diagnostics that lowering `m` raises, or fails the test if it
@@ -137,19 +120,29 @@ def test_a_call_through_an_initializer_s_address_reaches_libc() raises:
     assert_equal(printf.stdout, '1.5\n{"values":["4"]}\n')
 
 
-def test_a_scripted_build_reports_a_declaration_in_an_initializer() raises:
-    var m = parse_ok(HELD)
-    _ = compiled(m)
-    var ds = lowering_errors(m, True)
-    assert_equal(len(ds), 1, shown(ds))
-    assert_true(ds[0].func == String("held"), shown(ds))
-    assert_equal(
-        ds[0].message,
-        (
-            "a scripted build does not take the address of external"
-            " declaration @abs: its calls go to the observer's stubs"
-        ),
+def test_a_scripted_build_names_a_declaration_s_stub() raises:
+    var m = parse_ok(
+        'extern @abs(%x: i32) -> i32 {\n}\n\nextern @"a b"() {\n}\n\n'
+        "extern @vsum(%n: i32, ...) -> i64 {\n}\n\n"
+        'global @held() size(24) align(8) addr(@abs) addr(@"a b", 2)'
+        " addr(@vsum) {\n}\n\nlocs {\n  @0 = unknown\n}\n"
     )
+    var program = compile(m, scripted=True)
+    var quads: List[String] = [
+        "__monk_world_call_616273+0",
+        "__monk_world_call_612062+2",
+        "__monk_world_addr_7673756d+0",
+    ]
+    for q in quads:
+        assert_true(String("\t.quad\t", q, "\n") in program.module, q)
+    var anchors: List[String] = [
+        "__monk_world_call_616273",
+        "__monk_world_call_612062",
+        "__monk_world_addr_7673756d",
+    ]
+    for a in anchors:
+        assert_true(String("\t.quad\t", a, "\n") in program.entry, a)
+    assert_false("\t.quad\tabs" in program.module)
 
 
 def test_a_declaration_no_c_symbol_spells_is_reported_at_the_global() raises:

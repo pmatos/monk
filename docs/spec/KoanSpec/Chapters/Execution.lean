@@ -12,7 +12,8 @@ set_option pp.rawOnError true
 The chapter on execution of the koan specification, which `KoanSpec.lean`
 includes as its third chapter. It is a document of its own so that
 `KoanSpec.lean` keeps within the file-size budget (ADR-2026-10-28-0724).
-Each section renders one module of `lean/Koan`.
+Each section renders one module of `lean/Koan`, but for the section on the
+space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 -/
 
 #doc (Manual) "Execution" =>
@@ -174,6 +175,8 @@ Each section renders one module of `lean/Koan`.
 {includeReadable "." Koan.Execution.FuelDown "A run that runs out of fuel, with less fuel" KoanSpec.Execution.FuelDown (level := 1)}
 
 {includeReadable "." Koan.Execution.EnvRefine "Refined environments" KoanSpec.Execution.EnvRefine (level := 1)}
+
+{includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
 
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 

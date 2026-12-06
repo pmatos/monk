@@ -41,17 +41,69 @@ class Stubs(unittest.TestCase):
         )
         self.assertEqual(world_stubs.name_bytes('@""'), b"")
 
-    def test_shapes_the_scripted_build_cannot_observe_are_refused(self):
-        head = "extern @f(%x: i32) -> i32 {\n}\n\nfunc @g(%p: ptr) -> i32 {\n^e:\n"
+
+class Addresses(unittest.TestCase):
+    def test_a_taken_address_gets_its_stub_or_a_variadic_trap(self):
+        src = (
+            Path(__file__).resolve().parents[2]
+            / "tests/koan/canonical/indirect-extern.koan"
+        )
+        text = src.read_text()
+        found = world_stubs.calls(text)
+        self.assertEqual(
+            set(found),
+            {
+                "__monk_world_call_616273",
+                "__monk_world_addr_7673756d",
+                "__monk_world_call_7673756d_v693634",
+            },
+        )
+        self.assertEqual(found["__monk_world_call_616273"].operands, ("i32",))
+        site = found["__monk_world_call_7673756d_v693634"]
+        self.assertEqual((site.operands, site.extras), (("i32", "i64"), ("i64",)))
+        code = world_stubs.source(text)
+        self.assertIn("void __monk_world_addr_7673756d(void) {", code)
+        self.assertIn(
+            'monk_world_error("the canonical address of variadic declaration @vsum',
+            code,
+        )
+
+    def test_an_initializer_address_gets_its_stub_or_a_variadic_trap(self):
+        text = (
+            "extern @f(%x: i32) -> i32 {\n}\n\nextern @v(%n: i32, ...) -> i64 {\n}\n\n"
+            "global @t() size(16) align(8) addr(@f) addr(@v) {\n}\n\n"
+            "func @g() {\n^e:\n  ret @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+        )
+        found = world_stubs.calls(text)
+        self.assertEqual(set(found), {"__monk_world_call_66", "__monk_world_addr_76"})
+        self.assertEqual(found["__monk_world_call_66"].operands, ("i32",))
+
+    def test_a_trap_spells_its_name_in_ascii(self):
+        text = (
+            'extern @"a \\u{3bb}?"(%n: i32, ...) -> i64 {\n}\n\n'
+            'func @g() -> ptr {\n^e:\n  %p: ptr = funcaddr @"a \\u{3bb}?" @0\n'
+            "  ret %p @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+        )
+        code = world_stubs.source(text)
+        code.encode("ascii")
+        self.assertIn("declaration @a \\316\\273\\077 was called", code)
+
+    def test_a_variadic_site_needs_the_fixed_prefix_and_the_results(self):
+        head = "extern @v(%n: i32, ...) -> i64 {\n}\n\nfunc @g(%x: i64) -> i64 {\n"
+        body = "^e:\n  %p: ptr = funcaddr @v @0\n  %n: i32 = const 1 @0\n"
         tail = "  ret %r @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
-        direct = head + "  %x: i32 = const 1 @0\n  %r: i32 = call @f %x @0\n" + tail
-        self.assertIsNone(world_stubs.unsupported(direct))
-        address = head + "  %q: ptr = funcaddr @f @0\n  %r: i32 = const 1 @0\n" + tail
-        self.assertIn("#178", world_stubs.unsupported(address))
-        volatile = head + "  %r: i32 = load nonatomic volatile %p @0\n" + tail
-        self.assertIsNone(world_stubs.unsupported(volatile))
-        initialized = "global @g() size(8) align(8) addr(@f) {\n}\n\n" + direct
-        self.assertIn("#178", world_stubs.unsupported(initialized))
+        sites = [
+            "  %r: i64 = call_indirect params(i64) results(i64) %p, %x @0\n",
+            "  %r: i64 = call_indirect params(i32) results(i64) %p, %n @0\n",
+            (
+                "  %q: i32 = call_indirect params(i32) results(i32) %p, %n @0\n"
+                "  %r: i64 = const 0 @0\n"
+            ),
+        ]
+        labels = [set(world_stubs.calls(head + body + s + tail)) for s in sites]
+        self.assertEqual(labels[0], {"__monk_world_addr_76"})
+        self.assertEqual(labels[1], {"__monk_world_addr_76", "__monk_world_call_76_v"})
+        self.assertEqual(labels[2], {"__monk_world_addr_76"})
 
 
 class CallbackArguments(unittest.TestCase):

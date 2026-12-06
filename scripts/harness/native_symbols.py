@@ -141,16 +141,36 @@ class Executable:
         that the executable imports (`dynamic_imports`). The entry object of
         `monk build` holds an absolute `.quad` of each of them, which gives
         each one a canonical PLT entry
-        (docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations)."""
+        (docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations).
+        A C symbol that the executable defines itself is at that definition.
+        The private `__funk` and `__monk` symbols, the runtime's and the
+        scripted build's stubs, and the linker's `_GLOBAL_OFFSET_TABLE_` are
+        not declarations' C symbols."""
         undefined = {
             name
             for name, _, binding, _, section in self.module_symbols
-            if binding == "U" and section == "*UND*" and not name.startswith("__funk")
+            if binding == "U"
+            and section == "*UND*"
+            and not name.startswith(("__funk", "__monk"))
+            and name != "_GLOBAL_OFFSET_TABLE_"
         }
         if not undefined:
             return {}
-        imports = dynamic_imports(self.path)
-        return {name: imports[name] for name in undefined if name in imports}
+        found = {
+            name: address
+            for name, address in dynamic_imports(self.path).items()
+            if name in undefined
+        }
+        missing = undefined - found.keys()
+        if missing:
+            defined = {}
+            for name, address, _, _, section in symbols(self.path, WORD.fullmatch):
+                if name not in missing or section == "*UND*":
+                    continue
+                if defined.setdefault(name, address) != address:
+                    raise ValueError(f"{self.path} defines {name} twice")
+            found.update(defined)
+        return found
 
     @cached_property
     def functions(self) -> tuple[Function, ...] | str:

@@ -9,7 +9,9 @@ coverage matrix and the LLVM ports),
 programs and fuzzing) and
 [testing-and-harness-floats.md](testing-and-harness-floats.md) (floating
 point), with its references in
-[testing-and-harness-float-references.md](testing-and-harness-float-references.md).
+[testing-and-harness-float-references.md](testing-and-harness-float-references.md),
+and [testing-and-harness-explorer.md](testing-and-harness-explorer.md) (the
+koan explorer).
 
 In monk, the hooks that run `monk` beside `koan-ref`, `koan-round-trip`,
 `koan-harness` and `koan-random`, came back with
@@ -121,7 +123,9 @@ candidates once per build. GNU `nm` gives the bases of the module object's
 koan text functions in the fixed-address executable, not of runtime
 helpers, entry aliases or data. A declaration whose address the module
 takes is at its canonical PLT entry, its undefined dynamic symbol's value
-(GNU `readelf`), which `monk build`'s entry object makes `ld` give it (#182).
+(GNU `readelf`), which `monk build`'s entry object makes `ld` give it
+(#182). A scripted test build gives it its stub's address instead
+([native worlds](testing-and-harness-native-worlds.md)).
 Each function is live in memory 0 with zero readable units. A missing or
 ambiguous definition or a failed symbol lookup fails the test.
 No native address is compared with `koan-ref`'s (pmatos/funk#232). A pointer
