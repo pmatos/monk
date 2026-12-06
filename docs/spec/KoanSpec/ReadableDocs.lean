@@ -450,6 +450,7 @@ import KoanSpec.Execution.CallbackSites
 import KoanSpec.Execution.CallbackContracts
 import KoanSpec.Execution.CallbackCompleted
 import KoanSpec.Execution.CallbackObservedEnds
+import KoanSpec.Execution.CallbackSelf
 import KoanSpec.Core.AsmPrimitive
 import KoanSpec.Core.AsmValueLaws
 import KoanSpec.Core.AsmMemoryLaws
