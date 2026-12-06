@@ -327,6 +327,8 @@ access declares no memory effects. Its return from given memories carries
 those same memories. Item queries such as `fieldAddr`, `globalAddr` and
 `funcAddr` can still read the module's items. -/
 
+local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
+
 example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func? s = some f)
     (hno : ∀ g ∈ M.funcs, ∀ o ∈ g.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false)
     (args : HVector toType (f.params.map (·.2)))
@@ -338,7 +340,7 @@ example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func?
       S' = S ∧ (f.memRuns (fun _ : Unit => MemLayout.default) (fun _ => ()) RunItems.empty M args
           n).outcomes
         (.ret vs) :=
-  Func.memRunsFrom_ret_iff _ _ RunItems.empty (Core.opsIgnoreMemory _ _ _) hf
+  Func.memRunsFrom_ret_iff _ _ RunItems.empty (Core.ordinary_opsIgnoreMemory _ _ _) hf
       (Core.reachesNoMemory_of_all s hno)
     args S n
 

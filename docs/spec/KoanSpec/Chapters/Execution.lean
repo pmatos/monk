@@ -12,7 +12,8 @@ set_option pp.rawOnError true
 The chapter on execution of the koan specification, which `KoanSpec.lean`
 includes as its third chapter. It is a document of its own so that
 `KoanSpec.lean` keeps within the file-size budget (ADR-2026-10-28-0724).
-Each section renders one module of `lean/Koan`.
+Each section renders one module of `lean/Koan`, but for the section on the
+space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 -/
 
 #doc (Manual) "Execution" =>
@@ -175,6 +176,8 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Execution.EnvRefine "Refined environments" KoanSpec.Execution.EnvRefine (level := 1)}
 
+{includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
+
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineUp "Returns and UB, followed back" KoanSpec.Execution.RefineUp (level := 1)}
@@ -194,6 +197,8 @@ Each section renders one module of `lean/Koan`.
 {includeReadable "." Koan.Execution.Lawful "What the lawful class gives" KoanSpec.Execution.Lawful (level := 1)}
 
 {includeReadable "." Koan.Core.Lawful "The core dialect's poison obligations" KoanSpec.Core.Lawful (level := 1)}
+
+{includeReadable "." Koan.Core.ScalarEffectLaws "Scalar effect obligations" KoanSpec.Core.ScalarEffectLaws (level := 1)}
 
 {includeReadable "." Koan.Core.EffectLaws "The core dialect's effect obligations" KoanSpec.Core.EffectLaws (level := 1)}
 

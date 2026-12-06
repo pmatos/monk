@@ -14,6 +14,7 @@ import KoanSpec.Core.Ops
 import KoanSpec.Core.Signature
 import KoanSpec.Core.Poison
 import KoanSpec.Core.OpEffects
+import KoanSpec.Core.ScalarEffectLaws
 import KoanSpec.Core.EffectLaws
 import KoanSpec.Core.EffectUnlawful
 import KoanSpec.Core.AddressLaws
@@ -129,12 +130,14 @@ import KoanSpec.Core.BranchLaws
 import KoanSpec.Execution.Morphism
 import KoanSpec.Execution.ChoiceTree
 import KoanSpec.Execution.Modes
+import KoanSpec.Core.RuleMaps
 import KoanSpec.Core.MemRules
 import KoanSpec.Core.IndirectCallMemory
 import KoanSpec.Core.TreeRules
 import KoanSpec.Core.Modes
 import KoanSpec.Execution.CallsAt
 import KoanSpec.Execution.TailsAt
+import KoanSpec.KoanRef.MachineSpace
 import KoanSpec.Execution.StepPath
 import KoanSpec.Execution.RunPaths
 import KoanSpec.Execution.FuelDown
@@ -448,6 +451,7 @@ import KoanSpec.Execution.CallbackSites
 import KoanSpec.Execution.CallbackContracts
 import KoanSpec.Execution.CallbackCompleted
 import KoanSpec.Execution.CallbackObservedEnds
+import KoanSpec.Execution.CallbackSelf
 import KoanSpec.Core.AsmPrimitive
 import KoanSpec.Core.AsmValueLaws
 import KoanSpec.Core.AsmMemoryLaws
@@ -456,6 +460,8 @@ import KoanSpec.Core.AsmReadActions
 import KoanSpec.Core.AsmReadLaws
 import KoanSpec.Core.AsmProgress
 import KoanSpec.Core.AsmScript
+import KoanSpec.Core.AsmConsume
+import KoanSpec.Core.AsmScriptResults
 import KoanSpec.Core.AsmFinite
 import KoanSpec.Core.AsmAccess
 import KoanSpec.Core.AsmAccessRuns
@@ -466,6 +472,18 @@ import KoanSpec.Core.AsmCapabilities
 import KoanSpec.Core.AsmFinishRenaming
 import KoanSpec.Core.AsmAnswerRenaming
 import KoanSpec.Core.AsmMatchRuns
+import KoanSpec.Core.AsmRuns
+import KoanSpec.Gpu.Asm
+import KoanSpec.Gpu.AsmRuns
+import KoanSpec.Gpu.ScriptedAsm
+import KoanSpec.Gpu.ScriptedAsmWorld
+import KoanSpec.Gpu.ScriptedAsmSound
+import KoanSpec.Execution.ReachMorphism
+import KoanSpec.Execution.ReachOp
+import KoanSpec.Core.AsmQuietRuns
+import KoanSpec.Core.AsmOrdinaryRefine
+import KoanSpec.Core.AsmOrdinaryFinite
+import KoanSpec.Gpu.AsmQuietRuns
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

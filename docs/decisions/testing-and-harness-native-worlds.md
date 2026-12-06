@@ -7,9 +7,15 @@ test builder (`examples/koan_world_build.mojo`, see
 `--provenance`. It generates two C files for the module and its script:
 
 - `world_stubs.py` writes one typed stub for each declaration called
-  directly, and one for each list of extra types passed to a variadic
-  declaration. The stub receives the arguments that the compiled code
-  actually passes with the C ABI and hands them to the observer.
+  directly or whose address the module takes, and one for each list of
+  extra types passed to a variadic declaration, directly or, when the
+  module takes its address, by a `call_indirect` whose types it accepts.
+  The stub receives the arguments that the compiled code actually passes
+  with the C ABI and hands them to the observer. A declaration's address is its stub's, and a variadic
+  declaration's is a canonical trap that stops the run if C calls it: a
+  `call_indirect` that reaches it calls the stub for its own extra types.
+  The human ruled so on 2026-12-05 (#178); rejected: refusing a variadic
+  declaration's address.
 - `world_plan.py` compiles the script into a replay function: each
   response's values, memory actions and callback requests, in order.
 
@@ -100,10 +106,8 @@ to fail that one test.
 
 ## What a scripted native build does not judge yet
 
-- A module that takes the address of an external declaration is not built:
-  the address bypasses the observer's stub (#178). A global initializer
-  that names a declaration is refused too: validation rejects it until
-  #182 rules on it. A test without a world in such a module builds with
-  `monk build`, as before.
+- A global initializer that names an external declaration is refused:
+  validation rejects it until #182 lands. A test without a world in such a
+  module builds with `monk build`, as before.
 
 Such a test can still run on `koan-ref` alone with `expect`.

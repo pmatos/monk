@@ -190,7 +190,7 @@ def keepOut : String :=
 /-- What a script reads as, or the error that reading it gives. -/
 def read (t : String) : Option (List WorldAnswer) ⊕ String :=
   match readWorld t with
-  | .ok ws => .inl (some ws)
+  | .ok w => .inl (w.rows.mapM fun | .answer a => some a | .fault _ => none)
   | .error e => .inr e
 
 #guard read "" == .inl (some [])

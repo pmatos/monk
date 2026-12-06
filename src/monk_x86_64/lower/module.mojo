@@ -33,7 +33,7 @@ globals follow its code and helpers as data, and `globaladdr` takes a
 global's address relative to `%rip` (`globals.mojo`).
 """
 
-from std.collections import Dict
+from std.collections import Dict, Set
 from std.memory import ArcPointer
 
 from monk_ir.dialects.core.types import PTR_KIND, core_type
@@ -116,6 +116,9 @@ def module(
     var items: Optional[Items] = None
     if tracked:
         items = provenance_items(m)
+    var taken = Set[String]()
+    if scripted:
+        taken = address_taken(m)
     asm.directive(".text")
     for i in range(len(all)):
         var lowered = func(
@@ -128,6 +131,7 @@ def module(
             scripted,
             observe_memory or tracked,
             items,
+            taken,
         )
         if lowered:
             var l = lowered.take()
@@ -161,6 +165,7 @@ def func(
     scripted: Bool = False,
     observe_memory: Bool = False,
     items: Optional[Items] = None,
+    taken: Set[String] = Set[String](),
 ) -> Optional[FuncCode]:
     """The code of the `i`-th function, `f`, and the size of its frame, or
     `None` when it has a part that the backend cannot lower, which goes to
@@ -179,7 +184,7 @@ def func(
     stack.frame = frame.size()
     var calls: Optional[ScriptedCalls] = None
     if scripted:
-        calls = ScriptedCalls(f)
+        calls = ScriptedCalls(f, taken)
     var cx = Cx(
         i,
         frame^,

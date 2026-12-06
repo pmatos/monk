@@ -14,14 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "953069244636339697")
+:::moduleDocs (fingerprint := "9464927741525409370")
 :::
 
 :::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
 *Theorem.* The core satisfies the traced progress obligation at every layout and naming. The world can return poison at each result type with no actions from every state, and the reply reader admits only the requested types.
 :::
 
-:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "548931053918170167")
+:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "2431653046721660498")
 *Semantics.* A volatile access checks its address and presents a request. Each ordinary op computes its result, exit or callee from the
 memories of the traced state. A call to a declaration shows the symbol,
 arguments and reachable escaped memory to the world, then runs the world's
@@ -36,7 +36,7 @@ handle that a world action or reply may use. A volatile store compares the
 grants from its stored value. Its destination alone grants no handle.
 :::
 
-:::readable Koan.Core.opLiftsMem Koan.Core.opFollowsMem Koan.Core.traceOpMonotone Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "13388808716276444955")
+:::readable Koan.Core.opLiftsMem Koan.Core.opFollowsMem Koan.Core.traceOpMonotone Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "2588723042032585541")
 *Theorems.* Ordinary core ops lift their memory rules, including their
 monotonicity and finiteness. At a declaration the source matches a target
 outcome when the selected calls agree on their ordered escapes. Fixing the

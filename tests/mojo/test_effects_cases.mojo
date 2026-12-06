@@ -1,9 +1,9 @@
 """The effects of each op instance of the dialects in tree, the core and
 `gpu` (ADR-2026-11-09-1541), on the shared cases of
-`tests/dialects/effects.cases` and `effects-gpu.cases`, which
-`lean/KoanTest/EffectCases.lean`
-reads too, so the registry's sets are `Core.Op.effects` and those of
-`gpu`. Each case pins the first op of the entry block of `@f`, which takes
+`tests/dialects/effects.cases`, `effects-gpu.cases` and `effects-asm.cases`,
+which `lean/KoanTest/EffectCases.lean` reads too, so the registry's sets are
+`Core.Op.effects` and those of `gpu`. Each case pins the first op of the
+entry block of `@f`, which takes
 its operands from `@f`'s parameters. Each pinned op is control exactly
 when it is a terminator, as Lean's `notControl` asks. The port of funk's
 `crates/funk-ir/tests/effects.rs`."""
@@ -30,6 +30,8 @@ comptime CASES = "tests/dialects/effects.cases"
 """The shared cases of the core."""
 comptime GPU_CASES = "tests/dialects/effects-gpu.cases"
 """The shared cases of `gpu`, read after the core's."""
+comptime ASM_CASES = "tests/dialects/effects-asm.cases"
+"""The shared cases of `asm`, read after `gpu`'s."""
 
 
 @fieldwise_init
@@ -42,9 +44,10 @@ struct Case(Copyable, Movable):
 
 
 def cases() raises -> List[Case]:
-    """The shared cases, in order: the core's, then `gpu`'s."""
+    """The shared cases, in order: the core's, then `gpu`'s, then `asm`'s."""
     var out = read(CASES)
     out.extend(read(GPU_CASES))
+    out.extend(read(ASM_CASES))
     return out^
 
 
@@ -129,7 +132,7 @@ def effects_of(reg: Registry, c: Case) raises -> Effects:
 def test_each_op_has_the_effects_of_its_lean_declaration() raises:
     var reg = in_tree()
     var cs = cases()
-    assert_equal(len(cs), 121)
+    assert_equal(len(cs), 124)
     for c in cs:
         assert_equal(String(effects_of(reg, c)), c.effects, c.name)
 

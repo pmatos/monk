@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Core ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15768692733394814215")
+:::moduleDocs (fingerprint := "11774032827421859371")
 :::
 
-:::readable Koan.Core.Op (fingerprint := "15768692733394814215")
+:::readable Koan.Core.Op (fingerprint := "11774032827421859371")
 *Ops.* An op of the core dialect carries the width $`N` of the integers it
 works on, or the format $`\mathsf{float}\langle e,m \rangle` of the floats
 it works on, so the types of its operands and results follow from it.
@@ -459,6 +459,22 @@ callIndirect \mathsf{call\_indirect} : t^* \to r^*
 A direct call names the function. An indirect call takes a function
 pointer followed by the arguments and checks the selected signature.
 The call rules describe argument passing, results and UB.
+
+*Inline assembly* runs a block for its module's target
+(ADR-2026-11-09-1552).
+
+```grammar Koan.Core.Op
+\mathit{op}
+-        \dots
+asmBlock \mathsf{asm}~b : t^* \to r^*
+```
+
+* $`\mathsf{asm}~b : t^* \to r^*` (`asmBlock`) runs the block $`b`
+  (a target, template, constraints, clobbers and declared effects) on
+  operands of the types $`t^*`, giving results of the types $`r^*`. The
+  world answers it within the declared effects; without a world, each
+  answer that obeys them is possible. Validation asks that $`b`'s target
+  be its module's.
 
 *Validation.* The grammar allows ops that no program may hold: the
 {ref "The-koan-specification--Validation--Core-rules"}[core rules] of
