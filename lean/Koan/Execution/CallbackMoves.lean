@@ -46,6 +46,13 @@ theorem resume_up (j n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os :
   · simp only [resume, hty, ite_false]
     split <;> exact Up.stuck _ _ _
 
+/-- More fuel lets an entered function return with as many more steps left. -/
+theorem enter_up (j k : Nat) (g : Func d) (vs : List (DVal d)) :
+    Up j (enter respond M k g vs) (enter respond M (k + j) g vs) := by
+  apply Up.bind
+  rintro ⟨body, genv⟩
+  exact Up.frame (runOps_up j respond M k g genv body)
+
 /-- More fuel lets a configuration's program return with as many more steps
 left, after the same acts, and leaves its UB as it is. -/
 theorem CCfg.up (j : Nat) (c : CCfg d N w) (n : Nat) :
@@ -53,12 +60,8 @@ theorem CCfg.up (j : Nat) (c : CCfg d N w) (n : Nat) :
   cases c with
   | run f env os s => exact runOps_up j respond M n f env os
   | wait f env o os name ts phase s =>
-    have ent : ∀ k, k ≤ n → ∀ g vs, Up j (enter respond M k g vs) (enter respond M (k + j) g vs) :=
-      fun k _ g vs => by
-        apply Up.bind
-        rintro ⟨body, genv⟩
-        exact Up.frame (runOps_up j respond M k g genv body)
-    exact Up.bindResult (exchange_up j _ (enter respond M) n ent n (Nat.le_refl _) phase)
+    exact Up.bindResult (exchange_up j _ (enter respond M) n (fun k _ g vs => enter_up respond M j k g vs)
+      n (Nat.le_refl _) phase)
       (fun vs k => resume_up respond M j n f env o os name vs k) rfl
 
 omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DecidableEq N]
@@ -106,13 +109,6 @@ theorem exchange_left_le (r : CallBoundary d → TraceM (Step A) (TraceState N w
         · simp [TraceEnd.after] at he
         · simp [TraceEnd.after] at he
     · simp at he
-
-/-- More fuel lets an entered function return with as many more steps left. -/
-theorem enter_up (j k : Nat) (g : Func d) (vs : List (DVal d)) :
-    Up j (enter respond M k g vs) (enter respond M (k + j) g vs) := by
-  apply Up.bind
-  rintro ⟨body, genv⟩
-  exact Up.frame (runOps_up j respond M k g genv body)
 
 /-- A resumed caller runs the same at any fuel at least the steps its
 callee returned with. -/

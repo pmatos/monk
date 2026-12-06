@@ -32,7 +32,12 @@ Its paths at each budget are those of the program from that point
 A response takes no fuel of its own. The step of a request is shown by the
 response to the call's arguments (`CallbackWorld.markedResponse`), and a
 callback that returns has spent at least its terminator's step, so a
-waiting declaration's response to a returned callback shows none.
+waiting declaration's response to a returned callback shows none. So, unlike
+a move of `TCfg`, a move may show more steps than its fuel: `finish` and
+`callback` from a call's arguments show the request's step with none, and
+`request` takes that step of fuel without showing it. A move with no fuel is
+not a `TStep`, so the moves become steps of a run over a half-step index,
+at which a response takes half a step.
 -/
 
 namespace Koan.CallInteraction
