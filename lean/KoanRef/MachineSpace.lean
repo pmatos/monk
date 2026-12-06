@@ -240,7 +240,8 @@ theorem reaches_ordinary {M : Module d} {fin : List (DVal d) → Memories N unit
 
 omit [DialectCall d] [DecidableEq d.Ty] [DecidableEq N]
   [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))] in
-/-- A run starts with no caller waiting, at the ops of its entry block. -/
+/-- A state at ops with no caller waiting, such as the ops of the entry
+block that a run starts from, is ordinary with ordinary callers. -/
 theorem start_ordinary {f : Func d} {env : Bindings d} {body : List (Operation d)} (fuel : Nat)
     (S : Memories N unit) :
     (∀ fr ∈ ([] : List (Frame d)), fr.Ordinary) ∧

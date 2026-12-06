@@ -54,9 +54,8 @@ theorems follow the machine without a world, which does not go on past an
 external call or an operation that the world answers, and they count the
 machine's stack, not `Memories.frames`. The spec document renders them in
 the execution chapter's section "Frame depth and the space promise"
-(spec-site.md). Rejected: proving only the module whose calls are all tail
-calls, which says nothing of a tail loop under an ordinary call, the common
-case.
+(spec-site.md). These are per step and per waiting caller: the bound across
+a whole run under an ordinary call, the common case, is #222.
 
 What is built: the interpreter's rule, `koan-ref`'s machine and these
 proofs, run on a test dialect in `lean/KoanTest`. What is still design: the

@@ -169,7 +169,10 @@ in the `koan-spec` hook.
 The document also renders one module of `lean/KoanRef`,
 `KoanRef.MachineSpace`, the space promise of proper tail calls, which is a
 theorem about `koan-ref`'s machine (ADR-2026-11-09-1553;
-semantics-m1-tail-calls.md). Rejected: moving the machine into `lean/Koan`,
+semantics-m1-tail-calls.md). The section states its theorems over the
+machine's states and steps (`Cur`, `Frame`, `pauseWith`) from
+`KoanRef.Machine`, which the document does not render; the module doc says
+in words what they are. Rejected: moving the machine into `lean/Koan`,
 which would make `koan-ref`'s machine part of the definitions that the
 semantics depends on.
 
@@ -186,7 +189,7 @@ The gaps that got no check:
 - No check keeps the `KoanRef.MachineSpace` section: the module check lists
   only `lean/Koan`, so deleting its `{includeReadable}` line leaves the
   build green. Adding one is new checking machinery, which waits for the
-  human (ADR-2026-11-06-0744).
+  human (ADR-2026-11-06-0744; #226).
 
 Rejected: a check that a block's prose changed when its fingerprint did. It
 would invite token edits.

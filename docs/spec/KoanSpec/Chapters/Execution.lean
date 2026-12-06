@@ -168,8 +168,6 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 
 {includeReadable "." Koan.Execution.TailsAt "The callee of a tail call" KoanSpec.Execution.TailsAt (level := 1)}
 
-{includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
-
 {includeReadable "." Koan.Execution.StepPath "A run of ops, one step at a time" KoanSpec.Execution.StepPath (level := 1)}
 
 {includeReadable "." Koan.Execution.RunPaths "The ways a step goes on" KoanSpec.Execution.RunPaths (level := 1)}
@@ -177,6 +175,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 {includeReadable "." Koan.Execution.FuelDown "A run that runs out of fuel, with less fuel" KoanSpec.Execution.FuelDown (level := 1)}
 
 {includeReadable "." Koan.Execution.EnvRefine "Refined environments" KoanSpec.Execution.EnvRefine (level := 1)}
+
+{includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
 
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 

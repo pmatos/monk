@@ -75,6 +75,7 @@ $`\mathit{fr}~\mathit{ws}`, where $`\mathit{fr}` is the caller. A tail
 call to $`g`, whose result types are its caller's, runs $`g` from the
 memories with the caller's frame left and a fresh one entered, with the
 callers $`\mathit{ws}` as they were; a picked tail call does the same once
-it has picked $`g`. So a chain of tail calls adds no caller to the stack
-of the machine, under any call (ADR-2026-11-09-1553).
+it has picked $`g`. So no tail step adds a caller to the stack of the
+machine, under any call (ADR-2026-11-09-1553). A bound on the stack across
+a whole run, in every module, is #222.
 :::

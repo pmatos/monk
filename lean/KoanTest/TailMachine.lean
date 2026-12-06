@@ -127,8 +127,9 @@ theorem countf_noCaller {x : BitVec 8} {body : List (Operation TailDialect)} {en
   (Machine.reaches_noCaller tailOnly_tailCallsOnly
     (Machine.start_tailOnly tailOnly_tailCallsOnly (by simp [tailOnly, Module.funcs, List.filterMap, Item.func?]) hen fuel _) h).1
 
-/-- Under `@outer`'s call, `@countf`'s tail call to itself runs the callee
-with the callers that wait as they were, whichever callers wait. -/
+/-- In `tailModule`, `@countf`'s tail call to itself runs the callee with
+the callers that wait as they were, whichever callers wait, `@outer`'s
+among them. -/
 theorem countf_tailKeeps {n : Nat} {cargs : HVector toType [int 8]} {body : List (Operation TailDialect)}
     {genv : Bindings TailDialect} {S : Memories Unit fun _ => 0} {st : List (Machine.Frame TailDialect)}
     (he : Bindings.enter countf cargs = .ok (body, genv)) :
