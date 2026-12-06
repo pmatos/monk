@@ -19,8 +19,8 @@ the module exports `@world.bump` and its constant, and the values.
 the stated values. The harness can judge native code at a scripted world
 since #199, but these runs state their results and run in `koan-ref` only,
 so the module is written apart from the seed's native program; comparing
-it with native code is #47's next step. Volatile accesses join it once
-`koan-ref` reads them (#50).
+it with native code is #47's next step. Volatile accesses, which `koan-ref`
+now reads, join it with #47.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type

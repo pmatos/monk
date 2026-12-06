@@ -14,28 +14,20 @@ when the Lean changes under it.
 
 #doc (Manual) "Guards: the source path that a proof of refinement picks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6490681705504411531")
+:::moduleDocs (fingerprint := "10867084795142811281")
 :::
 
-:::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "12313725663274135856")
+:::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "5800159708361340911")
 *Definition: a step of a frame.* A configuration goes on, by a step that
 stays in its frame, to another, after the marked trace $`t` and with $`F`
 steps of fuel: an op by its own rule, with one of its outcomes; a call of
 an external declaration, with one of the external-call rule's outcomes; a
-terminator that jumps; or a call whose callee returns at the budget $`U`,
+terminator that jumps, and does not call; or a call whose callee returns at the budget $`U`,
 with $`U + \delta + 1` steps of fuel, where $`\delta` is the steps that the
 call takes before its callee's. These are the moves other than entering a
-callee.
+callee, in a frame or in its caller's place.
 
 *Theorem.* A step of a frame is a move.
-:::
-
-:::readable Koan.TCfg.Next.tAllowed (fingerprint := "17732810549182449283")
-*Theorem: the step, then the path.* When a step of a frame goes from
-$`c` to $`c_1` after acts that the target's $`t'` refine, each path of the
-target that $`c_1`'s run allows, after $`t'`, is allowed by $`c`'s run:
-the step, then the path, with the step's fuel added to the budget and, for
-a callee that returns, its steps left added to the return's.
 :::
 
 :::readable Koan.TCfg.Matched (fingerprint := "8458110514633125811")
@@ -44,9 +36,9 @@ with the target's when both run the same ops of the same function, from
 an environment and a traced state that the target's refine.
 :::
 
-:::readable Koan.TCfg.Guard Koan.TCfg.Guard.of_always Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "17520913635299706547")
+:::readable Koan.TCfg.Guard Koan.TCfg.Guard.of_always Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "5228586004365172642")
 *Definition: a guard.* A guard of the source module $`M` and the target
-module $`M'`, is a set $`G` of pairs of configurations with four requirements:
+module $`M'`, is a set $`G` of pairs of configurations with five requirements:
 
 * when a nonterminator runs its own rule in both configurations, its
   operands and states in the selected pair satisfy its operation-specific
@@ -62,6 +54,13 @@ module $`M'`, is a set $`G` of pairs of configurations with four requirements:
   source has such a call whose entry into the callee is paired with the
   target's in $`G`. At a different callee the selected source call meets
   the old callee's black-box entry condition;
+* when the target's proper tail call enters a callee that both modules
+  run, and the source tail-calls it in the same way, the source has such
+  a tail call whose entry into the callee, with the caller's frame left
+  and a fresh one entered, is paired with the target's in $`G`. At a
+  different callee the selected source call meets the old callee's
+  black-box entry condition, from the states with the caller's frame left
+  (ADR-2026-11-09-1553);
 * when the target calls an external declaration, and the source calls it
   in the same way, the source has such a call where the two agree.
 

@@ -204,9 +204,9 @@ says how to read it.
 | op | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` | `ptr` | `f16` | `bf16` | `f32` | `f64` | `f128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 83 | 1 |  |  |  |  |  |  |
-| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 14 | 7 | 48 | 5 | 2 | 21 | 19 | 4 |
-| `load` | 3 | 3 | 39 | 27 | 88 | 4 | 18 | 5 | 59 | 4 | 5 | 21 | 24 | 3 |
-| `store` | 2 | 2 | 23 | 14 | 68 | 3 | 13 | 2 | 56 | 7 | 3 | 30 | 22 | 5 |
+| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 14 | 8 | 48 | 5 | 2 | 21 | 19 | 4 |
+| `load` | 4 | 4 | 40 | 28 | 89 | 5 | 19 | 6 | 60 | 5 | 6 | 22 | 25 | 4 |
+| `store` | 3 | 3 | 24 | 15 | 69 | 4 | 14 | 3 | 57 | 8 | 4 | 31 | 23 | 6 |
 
 ## Passed and returned values
 
@@ -218,7 +218,7 @@ says how to read it.
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
 | `ret` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `ret` | returns one value |  | 2572 | 1583 | 853 | 844 | 1013 | 1609 | 846 | 1083 | 830 | 782 | 709 | 612 | 533 |
-| `ret` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 51 | 6 | 7 | 7 | 9 | 6 |
+| `ret` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 52 | 7 | 8 | 8 | 10 | 7 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 15 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives one result |  | 74 | 92 | 28 | 23 | 24 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
@@ -228,7 +228,7 @@ says how to read it.
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `func` | returns no value | 27 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `func` | returns one value |  | 2571 | 1583 | 854 | 844 | 1013 | 1609 | 846 | 1083 | 828 | 780 | 707 | 610 | 531 |
-| `func` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 49 | 6 | 7 | 7 | 9 | 6 |
+| `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 50 | 7 | 8 | 8 | 10 | 7 |
 
 ## Ops of the gpu dialect in a dimension
 

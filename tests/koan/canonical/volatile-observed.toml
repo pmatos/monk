@@ -1,0 +1,15 @@
+[[tests]]
+func = "@test"
+args = ["3"]
+world = """
+answer
+answer 7
+"""
+
+[[tests]]
+func = "@ordered"
+args = ["3", "9"]
+world = """
+answer
+answer
+"""

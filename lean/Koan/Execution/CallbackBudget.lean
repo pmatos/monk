@@ -1,5 +1,6 @@
 import Koan.Execution.Callback
 import Koan.Execution.TraceAhead
+import Koan.Execution.TraceTailsAt
 
 /-!
 # Replaying a callback at a larger budget
@@ -67,6 +68,11 @@ theorem frame {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up
   intro s e path done
   obtain ⟨er,hr,rfl⟩ := (TraceM.run_inFrame _ _ _).1 path
   exact (TraceM.run_inFrame _ _ _).2 ⟨_, h _ _ hr done.of_exit, TraceEnd.addLeft_exit _ _⟩
+
+theorem tail {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up j x y) : Up j (inTail x) (inTail y) := by
+  intro s e path done
+  obtain ⟨er,hr,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
+  exact (TraceM.run_inTail _ _ _).2 ⟨_, h _ _ hr done.of_exitEnter, TraceEnd.addLeft_exitEnter _ _⟩
 
 end Up
 
@@ -149,6 +155,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         | apply Up.stuck
         | apply Up.ret
         | apply Up.frame
+        | apply Up.tail
         | apply Up.bind; intro _
         | apply Up.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
         | apply ext <;> omega

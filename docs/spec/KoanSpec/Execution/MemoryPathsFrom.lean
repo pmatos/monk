@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Paths of a run with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9870487554715484828")
+:::moduleDocs (fingerprint := "3493434409243390069")
 :::
 
 :::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "7893375020648337382")
@@ -48,7 +48,16 @@ $`\mathrm{call}_M(n, g, E, o^*) \mathbin{@} S` is the same run in a call's
 frame: from $`\mathrm{enter}(S)`, and each return leaves the frame.
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "8603694388869276842")
+:::readable Koan.Func.memTail (pin := Koan.MonadFrame) (fingerprint := "15303015595367250638")
+*Definition: a tail call's callee, with memory.*
+$`\mathrm{tail}_M(n, g, E, o^*) \mathbin{@} S` is the run of a proper tail
+call's callee in its caller's place (ADR-2026-11-09-1553): from
+$`\mathrm{enter}(\mathrm{exit}(S))`, the caller's frame left and a fresh
+one entered, and each return leaves the callee's frame and enters an empty
+one, for the caller's caller to leave.
+:::
+
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "4541849380318577539")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

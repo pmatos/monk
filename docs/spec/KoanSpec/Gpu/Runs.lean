@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12198100493772052218")
+:::moduleDocs (fingerprint := "81061278554222817")
 :::
 
 :::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.coreGpu_lawfulMonotone Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "14408073380307166169")
@@ -108,7 +108,7 @@ $`g` or not, is refined with memory by itself in the module with $`g`'s new
 body.
 :::
 
-:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "15251369773138023827")
+:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "9762747290230331688")
 *Theorems: congruence for a callee that reaches no memory.* At every
 work-item, wherever a run names the sum's memories, let $`t` be a table of
 a valid module $`M` and $`g` a function of $`t` that reaches no memory in

@@ -120,7 +120,7 @@ theorem caller_moves (s : St) (i : Nat) :
     exact .enter (args := .nil) (o := mkOp (.call "h")) rfl rfl rfl (.fixed rfl) new_h rfl
   | succ i =>
     exact .goto (args := .nil) (i := 0) (env₁ := []) (b := ⟨"loop", [], [brLoop]⟩) rfl rfl rfl rfl
-      ((step_pure _ _ _).2 rfl) rfl
+      ((step_pure _ _ _).2 rfl) rfl rfl
 
 /-- `@caller` in the new module diverges silently after no act. -/
 theorem caller_diverges :

@@ -169,6 +169,15 @@ private theorem call_guard (a b : Args) (s u : S) (same : agree a.toDVals s b.to
     · rw [last] at hos'
       cases hos'
       cases hterm
+  · intro c d o os av bv n n' sym ts ca tr s₁ g g' body genv hG hos hos' ha hb _ hterm ct
+    rcases hG with ⟨rfl, rfl⟩ | last
+    · cases hos'
+      cases hterm
+    · rw [last] at hos'
+      cases hos'
+      cases ct with
+      | fixed h => cases h
+      | picked h _ => cases h
   · intro c d o os av bv n n' sym ts ca tr s₁ hG hos hos' ha hb _ hterm ct _ _ source
     rcases hG with ⟨rfl, rfl⟩ | last
     · cases hos'
@@ -221,7 +230,7 @@ example (a : Args) (s : S) :
       ⟨_, .inl ⟨Exit.ret, u.mem, rfl, rfl⟩, rfl⟩, rfl⟩)
   have hr : Func.traceOps (Step A) M 1 f (env a) [ret] u (.ok (.ok (.ret ([], 0)), [.tick], u)) :=
     (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-      (.ret (o := ret) (args := .nil) rfl rfl rfl rfl exit rfl)
+      (.ret (o := ret) (args := .nil) rfl rfl rfl rfl exit rfl rfl)
   exact (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
     (.ext (M := M) (o := ext) (os := [ret]) (e := .ok (.ok (.ret ([], 0)), [.tick], u)) (args := a) (vs := []) rfl (operands a) rfl (.fixed rfl) rfl rfl call rfl rfl hr)
 

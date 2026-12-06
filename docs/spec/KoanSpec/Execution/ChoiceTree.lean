@@ -147,7 +147,7 @@ above, $`\mathrm{set}`
 {ref "The-koan-specification--Execution--Monad-morphisms"}[keeps choice and UB].
 :::
 
-:::readable Koan.ChoiceTree.toSet_mapsFrame (pin := Koan.ChoiceTree.instMonadFrame) (fingerprint := "17332542858024255166")
+:::readable Koan.ChoiceTree.toSet_mapsFrame (pin := Koan.ChoiceTree.instMonadFrame) (fingerprint := "5177984305193365886")
 *Theorem: the set of a tree keeps frames.* A tree has no memory, so a
 frame of a tree is the tree itself, as a frame of the set monad is the
 computation itself; $`\mathrm{set}` therefore keeps frames, and the

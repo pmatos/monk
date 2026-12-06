@@ -137,8 +137,8 @@ theorem traceOpsMonotone (g : Func CoreGpu) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
   fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ => extCall_monotone lay ρ L g _ _,
-    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (opVolatile_of_picked o.op hc))
-      (memPickMonotone_all o.op hc lay ρ L), fun g => extCall_monotone lay ρ L g _ _⟩⟩
+    fun hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (opVolatile_of_picked o.op hc))
+      (memPickMonotone_all o.op hc lay ρ L), fun _ g => extCall_monotone lay ρ L g _ _⟩⟩
 
 /-- At fixed world answers every operation has finitely many outcomes. -/
 theorem opsTraceFinite :

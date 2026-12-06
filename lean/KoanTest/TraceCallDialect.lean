@@ -146,7 +146,7 @@ theorem traceOpsMonotone (g : Func CallDialect) :
   letI := sem
   fun _ _ o _ => ⟨fun _ => call_monotone o.op,
     fun _ _ _ => ExtTraceMonotone.of_ub (fun _ _ _ => rfl) _ _ _,
-    fun _ h => by revert h; cases o.op <;> intro h <;> cases h⟩
+    fun h => by revert h; cases o.op <;> intro h <;> cases h⟩
 
 /-- The call dialect's ops have finitely many outcomes, given the world's
 answers: the stream fixes the answer to `emit`. -/

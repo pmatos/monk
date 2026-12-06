@@ -223,16 +223,8 @@ def emit_stub(s: Stub) -> str:
 def unsupported(text: str) -> str | None:
     """Why the scripted native build cannot judge this module, if it cannot."""
     reader = koantext.Reader(text)
-    functions = reader.module()
-    for f in functions:
-        if f.scope:
-            continue
-        for op in f.ops:
-            if op.name in ("load", "store") and "volatile" in op.attrs:
-                return (
-                    f"{f.symbol} makes a volatile access, which the native "
-                    "comparison does not judge yet (#50)"
-                )
+    # Reading the module fills its globals and declarations.
+    reader.module()
     for symbol, attrs in reader.globals.items():
         for attr in attrs:
             tokens = koantext.tokens(attr)

@@ -7,15 +7,16 @@ open KoanSpecSite
 
 #doc (Manual) "Open callbacks during execution" =>
 
-:::moduleDocs (fingerprint := "1997469171764234734")
+:::moduleDocs (fingerprint := "5871211740348601768")
 :::
 
 :::readable Koan.CallbackTrace.RecordedM Koan.CallbackTrace.Post Koan.CallbackTrace.Tracks Koan.CallbackTrace.post_after (fingerprint := "11457565076204720273")
 An invariant follows the list of phases, recorded most recent first, from a given number of open callbacks. A normal result can constrain the new depth. A fault or stuck path retains the recorded prefix up to that point.
 :::
 
-:::readable Koan.CallbackTrace.Tracks.pure Koan.CallbackTrace.Tracks.liftExcept Koan.CallbackTrace.Tracks.bind Koan.CallbackTrace.Tracks.bindSame Koan.CallbackTrace.Tracks.frame (fingerprint := "9805028951720323964")
+:::readable Koan.CallbackTrace.Tracks.pure Koan.CallbackTrace.Tracks.liftExcept Koan.CallbackTrace.Tracks.bind Koan.CallbackTrace.Tracks.bindSame Koan.CallbackTrace.Tracks.frame Koan.CallbackTrace.Tracks.tail (fingerprint := "6374194450588260002")
 A pure result and a lifted syntax error leave the depth unchanged. Sequential evaluation starts with the first computation’s resulting depth and its recorded prefix. Entering and leaving local memory frames preserves the same phase history.
+So does a tail call's callee, run in its caller's place.
 :::
 
 :::readable Koan.CallbackTrace.returnedAt Koan.CallbackTrace.Tracks.bindResult (fingerprint := "12672387302464632689")

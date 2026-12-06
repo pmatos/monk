@@ -150,6 +150,15 @@ abbrev Func.memCall (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
     ExceptT Stuck SetM (Result ((List (DVal d) × Memories Mem unit) × Nat)) :=
   runFrom (inFrame (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g genv body)) S
 
+/-- The run with memory of a tail call's callee, from `S`, read in the set
+monad: its ops run from `S` with the caller's frame left and a fresh one
+entered, and each return leaves the callee's frame and enters an empty
+one, for the caller's caller to leave (ADR-2026-11-09-1553). -/
+abbrev Func.memTail (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
+    (body : List (Operation d)) (S : Memories Mem unit) :
+    ExceptT Stuck SetM (Result ((List (DVal d) × Memories Mem unit) × Nat)) :=
+  runFrom (inTail (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g genv body)) S
+
 /-- A run with memory with no fuel runs out of fuel, and only so. -/
 theorem Func.run_memOps_zero {M : Module d} {f : Func d} {env : Env d} {os : List (Operation d)}
     {S : Memories Mem unit} {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))} :

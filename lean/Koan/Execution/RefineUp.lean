@@ -182,29 +182,53 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
           | .ok (.ok .fuelExhausted), hx, h => exact (Func.stepPath_iff hx).2 (hcp N _ hx h)
           | .ok (.error st), hx, _ => exact absurd rfl (hx st)
       cases (Func.stepPath_iff hne).1 he' with
-      | exitUB hreg hargs' hT hos hx =>
+      | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
-      | ret hreg hargs' hT hos hx hs =>
+        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
+      | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
+        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok .ret, he₀, _ =>
           exact .inr ⟨1, _, 0, (Func.stepPath_iff (e := .ok (.ok (.ret (args.toDVals, 0))))
-            (fun _ h => nomatch h)).2 (.ret hreg hargs hT hos he₀ hs),
+            (fun _ h => nomatch h)).2 (.ret hreg hargs hT hos he₀ hs hc),
             HVector.toDVals_isRefinedBy hr⟩
-      | goto hreg hargs' hT hos hx hj he =>
+      | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
+        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (.goto _), he₀, rfl =>
           obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
-          exact step (fun N x _ h => .goto hreg hargs hT hos he₀ hj₁ h)
+          exact step (fun N x _ h => .goto hreg hargs hT hos he₀ hj₁ h hc)
             (ihn _ _ _ _ hf (hf.jump hj) henv₁ _ he)
+      | @tail _ _ _ _ n' _ _ _ _ hreg hargs' hT hos ht hg' hgr' hen' hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨cargs, ht₀, hcr⟩ | ⟨hpc, r, hpu⟩ := ht.source hr hcalls.tailCallable hmo.2
+        case inr =>
+          exact Allowed.of_someUB ⟨1, r, hub (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu)⟩ _
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr (p' := (_, _)) hen'
+          (fun hgm hbm env env' h e' he' =>
+            ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ hgm hbm h e' he') hx hne hexh
+        have hgr := (hcalls.results hg hg').symm.trans hgr'
+        exact Allowed.of_step (k := 0) (n - n') (fun N x hx _ h => by
+          rw [show n - n' + N + 1 = N + (n - n') + 1 by omega]
+          have hs := (Func.stepPath_iff hx).2 (.tail hreg hargs hT hos (ht₀.at N) hg hgr hen h)
+          match x, hx, hs with
+          | .ok (.ok (.ret _)), _, hs => exact hs
+          | .ub _, _, hs => exact hs
+          | .ok (.ok .fuelExhausted), _, hs => exact hs
+          | .ok (.error st), hx, _ => exact absurd rfl (hx st)) hm
+      | tailPickUB hreg hargs' hT hos hpc hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨e₀, he₀, hle⟩ := hmo.2 hpc _ _ (hcalls.tailCallable _ _) args _ hr _ hx
+        match e₀, he₀, hle with
+        | .ub r, he₀, _ =>
+          exact Allowed.of_someUB ⟨1, r, hub (.tailPickUB hreg hargs hT hos hpc he₀)⟩ _
+      | tailPickExh _ _ _ _ _ _ _ => exact absurd rfl hexh
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT _ hx

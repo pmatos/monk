@@ -20,7 +20,8 @@ The interpreter's building blocks keep finitely many outcomes:
 * a sequence goes on, from each of its first computation's finitely many
   outcomes, in finitely many ways, given the rest of the stream after the
   first's acts; so it has finitely many;
-* a run in a call's frame has its ops' outcomes, its frame left.
+* a run in a call's frame has its ops' outcomes, its frame left; and so
+  has a tail call's callee, in its caller's place.
 
 The proof that a run of ops has finitely many is by strong induction on the
 budget, following the interpreter's definition: a callee runs at a smaller
@@ -115,6 +116,20 @@ theorem ExceptStepFinite.inFrame {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (
   obtain ⟨rfl, rfl, rfl⟩ := he
   exact List.mem_map.2 ⟨_, hL _ _ _ he' hag, rfl⟩
 
+/-- A tail call's callee, in its caller's place, has its ops' outcomes, its
+frame left and an empty one entered. -/
+theorem ExceptStepFinite.inTail {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) α}
+    (h : ExceptStepFinite x) : ExceptStepFinite (inTail x) := fun s ans => by
+  obtain ⟨L, hL⟩ := h { s with mem := s.mem.exit.enter } ans
+  refine ⟨L.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter }),
+    fun a mt s' hx hag => ?_⟩
+  obtain ⟨e', he', he⟩ := (TraceM.run_inTail _ _ _).1 hx
+  rcases e' with ⟨_, _⟩ | ⟨y, t, s₁⟩
+  · cases he
+  simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl⟩ := he
+  exact List.mem_map.2 ⟨_, hL _ _ _ he' hag, rfl⟩
+
 /-! # Runs of ops at one budget -/
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
@@ -140,6 +155,7 @@ theorem Func.traceOps_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit)
         | exact ExceptStepFinite.liftExcept _
         | exact ih _ (by omega) _ _ _
         | exact ExceptStepFinite.inFrame (ih _ (by omega) _ _ _)
+        | exact ExceptStepFinite.inTail (ih _ (by omega) _ _ _)
         | (refine ExceptStepFinite.bind ?_ fun _ => ?_)
         | split)
       all_goals apply ExceptStepFinite.lift

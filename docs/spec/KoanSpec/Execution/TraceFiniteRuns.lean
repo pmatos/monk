@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Finitely many traces at one budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9066372923412679673")
+:::moduleDocs (fingerprint := "11467113607187696864")
 :::
 
-:::readable Koan.ExceptStepFinite Koan.ExceptStepFinite.pure Koan.ExceptStepFinite.liftExcept Koan.ExceptStepFinite.lift Koan.ExceptStepFinite.bind Koan.ExceptStepFinite.inFrame (fingerprint := "547016836578427082")
+:::readable Koan.ExceptStepFinite Koan.ExceptStepFinite.pure Koan.ExceptStepFinite.liftExcept Koan.ExceptStepFinite.lift Koan.ExceptStepFinite.bind Koan.ExceptStepFinite.inFrame Koan.ExceptStepFinite.inTail (fingerprint := "8387063006870153579")
 *Definition.* A computation of the interpreter in the traced layer of
 marked traces has finitely many outcomes when, from each state and for
 each answer stream, the values it may end with, with marked traces whose
@@ -28,6 +28,8 @@ many outcomes, run by the interpreter, has finitely many. A sequence of
 computations with finitely many has finitely many, the second given the
 rest of the stream after the first's acts. A run in a call's frame has its
 ops' outcomes, its frame left.
+So does a tail call's callee, in its caller's place, its frame left and an
+empty one entered.
 :::
 
 :::readable Koan.Func.traceOps_finite (fingerprint := "513245634074899900")

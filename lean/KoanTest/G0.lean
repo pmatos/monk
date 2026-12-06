@@ -249,9 +249,9 @@ theorem WeightedTree.toDist_bind (t : WeightedTree α) (f : α → WeightedTree 
 
 /-- Neither the weighted tree nor the distribution monad has memory, so a
 frame is the computation itself. -/
-instance : MonadFrame WeightedTree := ⟨fun t => t⟩
+instance : MonadFrame WeightedTree := ⟨fun t => t, fun t => t⟩
 
-instance : MonadFrame Dist := ⟨fun t => t⟩
+instance : MonadFrame Dist := ⟨fun t => t, fun t => t⟩
 
 /-- `toDist` is a monad morphism from the weighted tree to the distribution
 monad: the same shape as `ChoiceTree.toSetMorphism`, with a distribution in
@@ -273,7 +273,7 @@ theorem weightedRun (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSig
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     (WeightedTree.toDistMorphism.except Stuck).map (f.run M (m := WeightedTree) args fuel) =
       f.run M (m := Dist) args fuel :=
-  Func.run_map h hx (fun _ => rfl) M f args fuel
+  Func.run_map h hx ⟨fun _ => rfl, fun _ => rfl⟩ M f args fuel
 
 /-- The total weight of a distribution. -/
 def Dist.mass (d : Dist α) : Rat :=

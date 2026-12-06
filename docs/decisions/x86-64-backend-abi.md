@@ -27,7 +27,7 @@ An external declaration's symbol is its name, as it is, so that `@_exit` and
 call to a declaration whose name is not a word, or starts with `__funk`, which
 the runtime and the mapping above own. The scripted native test build is
 the exception: it hex-encodes every declaration's name into its observer
-symbol ([x86-64-backend.md](x86-64-backend.md#scripted-native-test-builds)).
+symbol ([x86-64-backend-scripted.md](x86-64-backend-scripted.md#scripted-native-test-builds)).
 Rejected: mapping a declaration's name as a definition's, which would turn
 every C name that starts with `_` into an undefined `__funk_sym_` symbol.
 
