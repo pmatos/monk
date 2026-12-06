@@ -49,8 +49,10 @@ which writes the memory $`\rho(N)` of its pointer, and those of
 $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}` their
 {ref "The-koan-specification--Memory--Rules-of-pointers-as-integers"}[rules],
 which expose a pointer of the memory $`\rho(N)` or turn an integer back
-into one; these are the core ops
-that touch memory, and none has a rule without memory. The rule with
+into one; these and $`\mathsf{asm}` are the core ops that touch memory.
+None of the others has a rule without memory, and $`\mathsf{asm}` has no
+rule here: the core's semantics with memory runs it by the projection of
+every world (below). The rule with
 memory of $`\mathsf{fieldaddr}~s~j` is its
 {ref "The-koan-specification--Memory--Field-address-rules"}[result] in the
 layout $`L.\mathrm{layout}(s)`, given at once, and that of
@@ -137,7 +139,8 @@ core's obligations with memory follow from each op's own tie
 ({ref "The-koan-specification--Memory--Core-functions-with-memory"}[core functions with memory]).
 $`\mathsf{alloca}`, the loads and stores of an integer, a pointer or a
 float, the copies and moves, the fills, $`\mathsf{ptr\_expose}` and
-$`\mathsf{ptr\_from\_int}`, the core ops that touch memory, are not tied: none has a rule in the set monad, and each meets each
+$`\mathsf{ptr\_from\_int}` and $`\mathsf{asm}`, the core ops that touch memory, are not tied: none has a rule in the set monad.
+$`\mathsf{asm}` runs by the projection of every world, and each of the others meets each
 obligation with memory by its own rule
 ({ref "The-koan-specification--Memory--Stack-allocation-obligations"}[stack allocation obligations],
 {ref "The-koan-specification--Memory--Load-obligations"}[load obligations],

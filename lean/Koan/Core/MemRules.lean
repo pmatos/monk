@@ -265,7 +265,7 @@ namespace Core
 
 /-- Each core op that touches no memory and reads no item of the run, every
 core op but `alloca`, the loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`,
-`memCopy`, `memSet`, `ptrExpose` and `ptrFromInt`, runs
+`memCopy`, `memSet`, `ptrExpose`, `ptrFromInt` and `asmBlock`, runs
 with memory by its rule in the set monad and keeps the memories, at every
 layout, naming and record of items. Lifting into the layer keeps choice and
 UB, and maps an op with no rule to one with no outcome. -/
