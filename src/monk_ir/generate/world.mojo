@@ -21,12 +21,20 @@ On about half the seeds the call goes through the declaration's address
 `params` and `results` are the call's types, which runs the external-call
 rule as the direct call does.
 
+Volatile accesses (#50, #168) are events that the world answers at the
+script's cursor. On about half the seeds the store of the argument is
+volatile, and the script opens with its empty `answer`. On about half,
+a volatile load of the byte comes before the plain one. Its `answer V`
+ends the script, V differs from the byte the plain load then finds, and
+the function returns V as its third result. On about half the seeds that
+export `@world.bump`, the callback's store is volatile, and its empty
+`answer` comes after the request's actions, before the reply.
+
 `koan-ref` runs it at its script, which must fit the run, and must return
 the stated values. The harness can judge native code at a scripted world
 since #199, but these runs state their results and run in `koan-ref` only,
 so the module is written apart from the seed's native program; comparing
-it with native code is #47's next step. Volatile accesses, which `koan-ref`
-now reads, join it with #47.
+it with native code is #47's next step.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type
@@ -51,9 +59,18 @@ comptime FOREIGN = "world.reply"
 comptime CALLBACK = "world.bump"
 
 
-def callback(k: Int128, loc: LocRef) -> Func:
+def access(var name: String, volatile: Bool, loc: LocRef) -> Op:
+    """A `load` or `store` named `name`: `nonatomic`, and `volatile` when
+    `volatile`."""
+    var op = Op(name^, loc).attr(Attr.word("nonatomic"))
+    if volatile:
+        op = op^.attr(Attr.word("volatile"))
+    return op^
+
+
+def callback(k: Int128, volatile: Bool, loc: LocRef) -> Func:
     """`@world.bump(%p: ptr) -> i8`, exported: adds `k` to the byte at `%p`
-    and returns the byte it read."""
+    and returns the byte it read. Its store is volatile when `volatile`."""
     var f = (
         Func(CALLBACK)
         .param("p", ptr_type(0))
@@ -73,12 +90,7 @@ def callback(k: Int128, loc: LocRef) -> Func:
                 .operand("k")
                 .result("s", int_type(8))
             )
-            .op(
-                Op("store", loc)
-                .attr(Attr.word("nonatomic"))
-                .operand("s")
-                .operand("p")
-            )
+            .op(access("store", volatile, loc).operand("s").operand("p"))
             .op(Op("ret", loc).operand("v"))
         )
     )
@@ -162,10 +174,11 @@ def world_program(mut rng: Rng) -> Program:
     var bump = Int128(0)
     if not nocallback and rng.one_in(2):
         bump = Int128(1 + rng.below(100))
-        module = module^.func(callback(bump, loc))
-    var runs = List[Run]()
-    var symbol = print_symbol(String(FUNCTION))
     var inputs = List[UInt64]()
+    var requests = List[String]()
+    var replies = List[String]()
+    var answers = List[String]()
+    var changes = List[Int128]()
     for _ in range(2):
         var input = rng.below(32)
         while input in inputs:
@@ -174,8 +187,7 @@ def world_program(mut rng: Rng) -> Program:
         var reply = Int64(rng.below(1 << 20)) - Int64(1 << 19)
         var shift = Int64(64 - Int(w))
         reply = (reply << shift) >> shift
-        var script: String
-        var changed: Int128
+        replies.append(String(reply))
         if bump != 0:
             var request = String(
                 "callback ", print_symbol(String(CALLBACK)), " ptr(0, 0)\n"
@@ -187,23 +199,49 @@ def world_program(mut rng: Rng) -> Program:
                 request += String(
                     "store 0 0 0x", hex_digits(UInt32(byte), 2), "\n"
                 )
-            changed = wrapped_i8(before + bump)
-            script = String(request, "answer ", reply, "\n")
+            changes.append(wrapped_i8(before + bump))
+            requests.append(request^)
+            answers.append(String("answer ", reply, "\n"))
         else:
             var byte = 32 + rng.below(32)
-            changed = Int128(byte)
-            script = String(
-                "answer ",
-                reply,
-                "\nstore 0 0 0x",
-                hex_digits(UInt32(byte), 2),
-                "\n",
+            changes.append(Int128(byte))
+            requests.append(String(""))
+            answers.append(
+                String(
+                    "answer ",
+                    reply,
+                    "\nstore 0 0 0x",
+                    hex_digits(UInt32(byte), 2),
+                    "\n",
+                )
             )
-        var expected: List[String] = [String(reply), String(changed)]
+    # Drawn after the runs, so the seed's other draws are those it had
+    # before the call could go through the declaration's address, and
+    # before the accesses could be volatile.
+    var indirect = rng.one_in(2)
+    var volatile_store = rng.one_in(2)
+    var volatile_load = rng.one_in(2)
+    var volatile_bump = bump != 0 and rng.one_in(2)
+
+    var runs = List[Run]()
+    var symbol = print_symbol(String(FUNCTION))
+    for i in range(2):
+        var script = String("answer\n") if volatile_store else String("")
+        script += requests[i]
+        if volatile_bump:
+            script += "answer\n"
+        script += answers[i]
+        var expected: List[String] = [replies[i], String(changes[i])]
+        if volatile_load:
+            var seen = Int128(rng.below(256)) - 128
+            while seen == changes[i]:
+                seen = Int128(rng.below(256)) - 128
+            script += String("answer ", seen, "\n")
+            expected.append(String(seen))
         runs.append(
             Run(
                 symbol,
-                [String(input)],
+                [String(inputs[i])],
                 SAFE_FUEL,
                 Expect.values(expected^),
                 False,
@@ -211,8 +249,9 @@ def world_program(mut rng: Rng) -> Program:
                 script^,
             )
         )
-    # Drawn after the runs, so the seed's other draws are those it had
-    # before the call could go through the declaration's address.
+
+    if bump != 0:
+        module = module^.func(callback(bump, volatile_bump, loc))
     var e = Block("entry")
     e.ops.append(
         Op("alloca", loc)
@@ -221,24 +260,26 @@ def world_program(mut rng: Rng) -> Program:
         .result("p", ptr_type(0))
     )
     e.ops.append(
-        Op("store", loc)
-        .attr(Attr.word("nonatomic"))
-        .operand("input")
-        .operand("p")
+        access("store", volatile_store, loc).operand("input").operand("p")
     )
-    e.ops.extend(call_site(rng.one_in(2), variadic, w, loc))
+    e.ops.extend(call_site(indirect, variadic, w, loc))
+    if volatile_load:
+        e.ops.append(
+            access("load", True, loc).operand("p").result("seen", int_type(8))
+        )
     e.ops.append(
-        Op("load", loc)
-        .attr(Attr.word("nonatomic"))
-        .operand("p")
-        .result("changed", int_type(8))
+        access("load", False, loc).operand("p").result("changed", int_type(8))
     )
-    e.ops.append(Op("ret", loc).operand("reply").operand("changed"))
-    module = module^.func(
+    var ret = Op("ret", loc).operand("reply").operand("changed")
+    var f = (
         Func(FUNCTION)
         .param("input", int_type(8))
         .result(int_type(w))
         .result(int_type(8))
-        .block(e^)
     )
+    if volatile_load:
+        ret = ret^.operand("seen")
+        f = f^.result(int_type(8))
+    e.ops.append(ret^)
+    module = module^.func(f^.block(e^))
     return Program(module^, runs^)
