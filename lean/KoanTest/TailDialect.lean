@@ -192,6 +192,11 @@ def ext : Extern TailDialect := { name := "ext", params := [("a", int 8)], resul
 name. -/
 def toext : Func TailDialect := fn "toext" [int 8] [mk [] (.tcall 8 "ext") ["x"]]
 
+/-- `@outer` calls `@countf` on `%x` by `call` and returns what it returns:
+a chain of tail calls under one call that is not a tail call. -/
+def outer : Func TailDialect :=
+  fn "outer" [int 8] [mk [("r", int 8)] (.call 8 "countf") ["x"], mk [] (.ret 8) ["r"]]
+
 /-- `@sel` tail-calls the entry of `[@count, @wide, @none, @ext]` that its
 parameter `%t` picks, on `%x`. -/
 def sel : Func TailDialect :=
@@ -201,7 +206,7 @@ def sel : Func TailDialect :=
 /-- The module of the functions and the declaration. -/
 def tailModule : Module TailDialect :=
   { items := [.func count, .func deep, .func countf, .func deepf, .func wide, .func towide,
-      .func tonone, .extern ext, .func toext, .func sel], locs := [(0, .unknown)] }
+      .func tonone, .extern ext, .func toext, .func outer, .func sel], locs := [(0, .unknown)] }
 
 /-! # Runs -/
 

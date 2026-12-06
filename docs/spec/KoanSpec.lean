@@ -64,7 +64,8 @@ The chapters follow the WebAssembly specification:
   poison. It then gives the interpreter, the execution rules of every
   core op with the proofs that they meet the poison obligations, the
   exhaustive, scripted and sampled modes that `koan-ref run` walks, and
-  the proofs about runs: fuel monotonicity, progress, no stuck path, and
+  the proofs about runs: fuel monotonicity, progress, no stuck path, the
+  space promise of proper tail calls on `koan-ref`'s machine, and
   refinement through calls.
 * _Memory_ gives koan's model of memory: allocations as logical blocks of
   abstract units, pointers with provenance, and the accesses that load,
