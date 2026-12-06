@@ -80,14 +80,24 @@ example : ∃ endState, traceObservable (observed tgt) (.ret [grant,returned 4] 
   apply Eq.trans (congrArg (retTrace (m := tgt)) (CallbackCalls.entry_eq tgt rights caller .nil 4 words).symm)
   cbv
 
--- The final external answer and the caller's own returned values are identical.
--- The two callback returns are defined, different, and do not refine.
+-- The two runs differ in the callback's return, 3 against 4, and each
+-- report ends with the same empty answer from the world. The returns are
+-- defined and neither refines the other. The examples above hide the end
+-- states, so they do not show that no source observation refines the target's.
 example : ¬ returned 3 ⊑ returned 4 := by
   rintro ⟨h,_⟩
   cases h with
   | inr h =>
     obtain ⟨types,vals⟩ := h.1.1
     have nums : (3 : BitVec 8) = 4 := vals
+    exact absurd nums (by decide)
+
+example : ¬ returned 4 ⊑ returned 3 := by
+  rintro ⟨h,_⟩
+  cases h with
+  | inr h =>
+    obtain ⟨types,vals⟩ := h.1.1
+    have nums : (4 : BitVec 8) = 3 := vals
     exact absurd nums (by decide)
 
 #guard (reported src).contains r##""returned":{"values":[{"type":"i8","value":"3"}],"seen":[]}}],"answer":{"values":[],"actions":[]}"##
