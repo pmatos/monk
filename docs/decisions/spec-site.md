@@ -166,6 +166,12 @@ Every module under `lean/Koan` is in the spec. `koanspec` fails when
 `docs/spec/KoanSpec.lean`, and the chapters it includes, at any depth, have no
 `{includeReadable}` or `{includeLiterate}` line for a module. These checks run
 in the `koan-spec` hook.
+The document also renders one module of `lean/KoanRef`,
+`KoanRef.MachineSpace`, the space promise of proper tail calls, which is a
+theorem about `koan-ref`'s machine (ADR-2026-11-09-1553;
+semantics-m1-tail-calls.md). Rejected: moving the machine into `lean/Koan`,
+which would make `koan-ref`'s machine part of the definitions that the
+semantics depends on.
 
 The gaps that got no check:
 

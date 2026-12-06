@@ -135,6 +135,7 @@ import KoanSpec.Core.TreeRules
 import KoanSpec.Core.Modes
 import KoanSpec.Execution.CallsAt
 import KoanSpec.Execution.TailsAt
+import KoanSpec.KoanRef.MachineSpace
 import KoanSpec.Execution.StepPath
 import KoanSpec.Execution.RunPaths
 import KoanSpec.Execution.FuelDown

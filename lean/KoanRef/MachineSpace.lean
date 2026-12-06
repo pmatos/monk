@@ -4,6 +4,13 @@ import Koan.Execution.EnvRefine
 /-!
 # The space promise of the machine
 
+`koan-ref` runs a function on a machine that takes one step at a time. A
+state of the machine is the point that it runs (`Cur`) and the stack of
+callers that wait for a call to return (`Frame`). It stops where a run
+makes a choice, calls an external declaration, or reaches an operation that
+it hands to the world. The length of the stack measures the space that
+the run takes, as frame depth does in the spec.
+
 A proper tail call replaces its caller's frame instead of adding one
 (ADR-2026-11-09-1553; frame depth is in `Koan.Memory.Frames`): the machine runs
 a tail call with the stack of callers of its caller (`Cur.tail`), and only
@@ -15,6 +22,14 @@ starts from (`Machine.start_tailOnly`) through each choice it stops at, and
 `Machine.pauseWith_keeps` says that each step on the way keeps the stack
 empty. The machine thus runs a chain of tail calls in the space of its
 first caller.
+
+The promise holds in every module, too, ordinary calls included: each
+caller that waits made a call that is not a tail call (`Frame.Ordinary`).
+`Machine.reaches_ordinary` follows the machine from the state that a run
+starts from (`Machine.start_ordinary`) through each choice it stops at, and
+`Machine.pauseWith_ordinary` says that each step on the way, and each stop
+for the world or for an operation, keeps it. So the waiting callers are the
+pending calls that are not tail calls, and a chain of tail calls adds none.
 -/
 
 namespace KoanRef.Machine
@@ -153,5 +168,76 @@ theorem start_tailOnly {M : Module d} (hM : Module.TailCallsOnly M) {f : Func d}
   obtain ⟨e, he, -, -, hp⟩ := Func.enter_eq_ok hen
   rw [(Prod.mk.inj hp).1]
   exact hM f hf e (List.mem_of_mem_head? he)
+
+/-! # Every waiting caller made an ordinary call -/
+
+/-- A caller that waits for a call that is not a tail call. -/
+def Frame.Ordinary (fr : Frame d) : Prop := isTerminator fr.o.op = false
+
+/-- A state about to make a call makes one that is not a tail call. -/
+def Cur.Ordinary : Cur d ε σ → Prop
+  | .pk _ _ _ o _ _ _ | .call _ _ _ o _ _ _ _ => isTerminator o.op = false
+  | _ => True
+
+/-- Where the machine pauses, each caller that waits made a call that is
+not a tail call, and so does the state each choice goes on to. -/
+def Pause.Ordinary {select : d.Op → Bool} : Pause d ε (Memories N unit) R select → Prop
+  | .stopped (.choose _ _ k) => ∀ b, (∀ fr ∈ (k b).2, fr.Ordinary) ∧ (k b).1.Ordinary
+  | .stopped (.leaf _) => True
+  | .external caller _ _ st => caller.Ordinary ∧ ∀ fr ∈ st, fr.Ordinary
+  | .operation _ _ _ _ _ _ _ st _ => ∀ fr ∈ st, fr.Ordinary
+
+/-- In every module, the machine's steps push a waiting caller only for a
+call that is not a tail call: a tail call runs its callee with the callers
+of its caller. -/
+theorem pauseWith_ordinary {M : Module d} (select : d.Op → Bool)
+    (fin : List (DVal d) → Nat → Memories N unit → R) (c : Cur d ε (Memories N unit))
+    (st : List (Frame d)) : (∀ fr ∈ st, fr.Ordinary) → c.Ordinary →
+      (pauseWith select M fin c st).Ordinary := by
+  fun_induction pauseWith select M fin c st
+  all_goals intro hst hc
+  all_goals first
+    | trivial
+    | exact hst
+    | exact ⟨hc, hst⟩
+    | exact fun _ => ⟨hst, hc⟩
+    | (rename_i ih; exact ih hst trivial)
+    | (rename_i ih; exact ih hst hc)
+    | (rename_i ih; exact ih hst (by simp_all [Cur.Ordinary]))
+    | (rename_i ih; exact ih (fun fr h => hst fr (List.mem_cons_of_mem _ h)) trivial)
+    | (rename_i ih; exact ih (by simpa [Frame.Ordinary, Cur.Ordinary] using And.intro hc hst) trivial)
+
+/-- The space promise of the machine, in every module: each caller that
+waits in a state that the machine reaches made a call that is not a tail
+call, whatever the fuel. So the callers that wait are the calls that are
+not tail calls and have not returned, and a chain of tail calls adds none. -/
+theorem reaches_ordinary {M : Module d} {fin : List (DVal d) → Memories N unit → R}
+    {p q : Cur d ε (Memories N unit) × List (Frame d)}
+    (hp : (∀ fr ∈ p.2, fr.Ordinary) ∧ p.1.Ordinary) (h : Reaches M fin p q) :
+    (∀ fr ∈ q.2, fr.Ordinary) ∧ q.1.Ordinary := by
+  induction h with
+  | refl => exact hp
+  | choose b _ hadv ih =>
+    have hk := pauseWith_ordinary (M := M) (fun _ => false) (fun vs _ S => fin vs S) _ _ ih.1 ih.2
+    unfold advance pause at hadv
+    revert hk hadv
+    generalize pauseWith (d := d) (ε := ε) (N := N) (unit := unit) (R := R) _ _ _ _ _ = p
+    intro hadv hk
+    match p, hk, hadv with
+    | .stopped (.choose _ _ _), hk, hadv =>
+      cases hadv
+      exact hk b
+    | .stopped (.leaf _), _, hadv => cases hadv
+    | .external .., _, hadv => cases hadv
+    | .operation _ _ _ _ _ _ _ _ hsel, _, _ => exact absurd hsel (by simp)
+
+omit [DialectCall d] [DecidableEq d.Ty] [DecidableEq N]
+  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))] in
+/-- A run starts with no caller waiting, at the ops of its entry block. -/
+theorem start_ordinary {f : Func d} {env : Bindings d} {body : List (Operation d)} (fuel : Nat)
+    (S : Memories N unit) :
+    (∀ fr ∈ ([] : List (Frame d)), fr.Ordinary) ∧
+      (Cur.ops fuel f env body S : Cur d ε (Memories N unit)).Ordinary :=
+  ⟨(fun _ h => nomatch h), trivial⟩
 
 end KoanRef.Machine

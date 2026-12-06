@@ -167,6 +167,8 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Execution.TailsAt "The callee of a tail call" KoanSpec.Execution.TailsAt (level := 1)}
 
+{includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
+
 {includeReadable "." Koan.Execution.StepPath "A run of ops, one step at a time" KoanSpec.Execution.StepPath (level := 1)}
 
 {includeReadable "." Koan.Execution.RunPaths "The ways a step goes on" KoanSpec.Execution.RunPaths (level := 1)}
