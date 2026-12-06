@@ -1,6 +1,17 @@
-"""Private external-call symbols in the harness's scripted native build."""
+"""Private external-call symbols in the harness's scripted native build.
 
-from std.collections import Dict
+A declaration's direct call goes to the observer's stub
+`__monk_world_call_<hex name>`, and a variadic declaration's to the stub
+for the types that the site passes after the fixed parameters,
+`__monk_world_call_<hex name>_v<hex types>`. A declaration's address,
+however the module takes it, is its stub's address. A variadic
+declaration has one stub per list of extra types, so its address is the
+canonical `__monk_world_addr_<hex name>`, which the observer defines as a
+trap: a `call_indirect` that the address reaches calls the `_v` stub for
+its own types instead (the human's ruling on #178, 2026-12-05).
+"""
+
+from std.collections import Dict, Set
 from std.memory import ArcPointer
 
 from monk_ir.ir.attr import Type
@@ -11,25 +22,43 @@ from monk_x86_64.lower.callee import Callee
 
 
 struct ScriptedCalls(Copyable, Movable):
-    """The actual SSA types needed to name a native stub."""
+    """The actual SSA types needed to name a native stub, and the
+    declarations whose address the module takes: the only ones that a
+    pointer in a scripted build can reach."""
 
     var types: Dict[String, Type]
+    var taken: Set[String]
 
-    def __init__(out self, f: Func):
+    def __init__(out self, f: Func, taken: Set[String]):
         self.types = value_types(f)
+        self.taken = taken.copy()
 
     def symbol(
-        self, name: String, signature: Callee, operands: List[String]
+        self,
+        name: String,
+        signature: Callee,
+        operands: List[String],
+        start: Int = 0,
     ) raises -> String:
-        """A variadic stub's suffix identifies the types actually passed
-        after the declaration's fixed parameters."""
+        """The stub that a call of `name` with the arguments `operands`
+        from `start` on goes to. A variadic stub's suffix identifies the
+        types actually passed after the declaration's fixed parameters."""
         var label = hex_symbol("__monk_world_call_", name)
         if signature.variadic:
             var extras = List[String]()
-            for i in range(len(signature.signature.params), len(operands)):
+            var first = start + len(signature.signature.params)
+            for i in range(first, len(operands)):
                 extras.append(String(self.types[operands[i]]))
             label += hex_symbol("_v", ",".join(extras))
         return label^
+
+
+def stub_address(name: String, variadic: Bool) -> String:
+    """The symbol whose address a scripted build gives for the declaration
+    `name`: its stub, or a variadic declaration's canonical trap."""
+    if variadic:
+        return hex_symbol("__monk_world_addr_", name)
+    return hex_symbol("__monk_world_call_", name)
 
 
 comptime Items = ArcPointer[Dict[String, Tuple[UInt32, UInt32]]]

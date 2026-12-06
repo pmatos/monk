@@ -1,0 +1,32 @@
+extern @count(%x: i8 sext) -> i64 {
+}
+
+extern @vsum(%n: i32, ...) -> i64 {
+}
+
+extern @twice(%x: i64) -> i64 {
+}
+
+extern @keep(%f: ptr, %g: ptr) -> i64 {
+}
+
+func @chain(%x: i64) -> i64 {
+^entry:
+  %c: ptr = funcaddr @count @0
+  %b: i8 = const -5 @0
+  %u: i64 = call_indirect params(i8) results(i64) %c, %b @0
+  %v: ptr = funcaddr @vsum @0
+  %n: i32 = const 2 @0
+  %w: i64 = call_indirect params(i32, i64) results(i64) %v, %n, %u @0
+  %s: i64 = call_indirect params(i32, i32) results(i64) %v, %n, %n @0
+  %t: ptr = funcaddr @twice @0
+  %r: i64 = call_indirect params(i64) results(i64) %t, %w @0
+  %k: i64 = call @keep %c, %v @0
+  %y: i64 = add %r, %s @0
+  %z: i64 = add %y, %k @0
+  ret %z @0
+}
+
+locs {
+  @0 = unknown
+}
