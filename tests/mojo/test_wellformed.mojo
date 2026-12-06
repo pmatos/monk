@@ -13,12 +13,15 @@ from monk_ir.dialects.core.dialect import core_registry
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.wellformed.modules import Dialects, module
 from monk_ir.generate.wellformed.shaper import TOY_OP, WELL_FORMED_MODULES
+from monk_ir.ir.attr import Attr
+from monk_ir.ir.body import Op
+from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Module
 from monk_ir.registry.registry import Registry
 from monk_ir.text.parse import parse
 from monk_ir.text.printer import print_module
 from generated import all_ops, funcs
-from wellformed_shapes import generated, registry, shapes, show
+from wellformed_shapes import attr_kinds, generated, registry, shapes, show
 
 
 def round_trips(seed: Int, m: Module, reg: Registry) raises:
@@ -94,6 +97,8 @@ def test_the_generator_covers_what_validation_rejects() raises:
             "nested_global_addrs",
             "func_addrs_of_funcs",
             "nested_func_addrs",
+            "func_addrs_of_externs",
+            "calls_through_externs",
             "externs",
         ]
         assert_true(n["modules_in_modules"] > 0, shown)
@@ -112,6 +117,28 @@ def test_the_generator_covers_what_validation_rejects() raises:
             else:
                 assert_true(n[k] == 0, String(k, "\n", shown))
         assert_true(n["rejected"] >= tenth * 9, shown)
+
+
+def test_only_a_call_indirect_signature_is_left_out_of_the_toy_counts() raises:
+    var i8: List[Attr] = [Attr.word("i8")]
+    var none = List[Attr]()
+    var signed = (
+        Op("call_indirect", LocRef(0))
+        .attr(Attr.app("params", i8))
+        .attr(Attr.app("results", none))
+    )
+    var k = attr_kinds(signed)
+    assert_true(not k[0] and not k[1] and not k[2])
+    var extra = signed.copy().attr(Attr.app("toy", i8))
+    assert_true(attr_kinds(extra)[1])
+    var swapped = (
+        Op("call_indirect", LocRef(0))
+        .attr(Attr.app("results", none))
+        .attr(Attr.app("params", i8))
+    )
+    assert_true(attr_kinds(swapped)[1] and attr_kinds(swapped)[2])
+    var other = Op("call", LocRef(0)).attr(Attr.app("params", i8))
+    assert_true(attr_kinds(other)[1])
 
 
 def main() raises:

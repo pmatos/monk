@@ -227,3 +227,15 @@ A tail call's guard gives the entry condition of the function it
 selects, at the states with the caller's frame left
 (`CallbackWorld.Conditions.tailSelect`), and its callee runs in the
 caller's place (ADR-2026-11-09-1553).
+
+The hypotheses of `completed_refines` can hold together in the
+degenerate case: with one module on both sides and no function renamed,
+equality guards every configuration, entry and phase
+(`CallbackWorld.completed_refines_self`). That instance still assumes
+reflexive refinement of values and acts, a monotone surface and
+`Ordinary` blocks, and its black boxes hold vacuously. It does not
+instantiate `replaceBody_completed`. A replaced body leaves the run items
+unchanged (`CallbackWorld.runItems_replaceBody`), so
+`replaceBody_completed` can take `items := M.runItems` for both modules.
+Export is kept only by hypothesis, because the permissions see the whole
+function.
