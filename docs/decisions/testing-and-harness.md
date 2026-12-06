@@ -117,11 +117,13 @@ liveness, meet the source's alignment and refine each of its units.
 A `world` test runs natively too: [native worlds](testing-and-harness-native-worlds.md).
 
 When the reference observes a function, the harness reads its native
-candidates once per build. GNU `nm` identifies the module object's local
-and exported koan text functions and their bases in the fixed-address
-executable, excluding runtime helpers, entry aliases and data. Each function
-is live in memory 0 with zero readable units. A missing or ambiguous
-definition or a failed symbol lookup fails the test.
+candidates once per build. GNU `nm` gives the bases of the module object's
+koan text functions in the fixed-address executable, not of runtime
+helpers, entry aliases or data. A declaration whose address the module
+takes is at its canonical PLT entry, its undefined dynamic symbol's value
+(GNU `readelf`), which `monk build`'s entry object makes `ld` give it (#182).
+Each function is live in memory 0 with zero readable units. A missing or
+ambiguous definition or a failed symbol lookup fails the test.
 No native address is compared with `koan-ref`'s (pmatos/funk#232). A pointer
 with no provenance, returned or stored, whose offset is `koan-ref`'s
 address, a stored part of a pointer that nothing relates, and an id that
@@ -288,27 +290,8 @@ the mismatch pmatos/funk#172 forbids.
 
 ## The koan explorer
 
-The human asked on 2026-11-08 for a local web app to write koan and see what it
-compiles to and means (pmatos/funk#216). The koan explorer is a local Python
-server over `monk` and `koan-ref`: the package `scripts/harness/explorer/`,
-started by `scripts/explorer.sh`. It imports the harness's modules, and the
-`koan-harness-test` hook runs its tests. It has no dependencies and no build
-step.
-
-It has no semantics of its own. It runs the tools and shows what they report. A
-verdict on a native run comes from `differential.evaluate`. A native run is
-reported as unavailable, with no alarm, in two cases. The backend cannot lower
-the module, or `koan-ref` cannot run the call.
-
-It binds to the loopback address, with no option to change that. Every request
-must name a loopback `Host`, which stops DNS rebinding. Every POST must carry
-the page's own `Origin` and be `application/json`. It serves one request at a
-time, because native runs use `preexec_fn`. Native runs keep the harness's data
-limit. Each tool and native program has 10 seconds by default, set by
-`--timeout`.
-
-Rejected: a Rust server, which would need a web dependency and a second copy of
-the harness's judgement.
+The koan explorer, a local web app over the tools, has its own page:
+[testing-and-harness-explorer.md](testing-and-harness-explorer.md#the-koan-explorer).
 
 ## Lean tests and the checks of koan-ref
 

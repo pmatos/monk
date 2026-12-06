@@ -5,9 +5,10 @@
 # gives, one of them 3 units past @abs. A call through an entry runs the
 # external-call rule at a scripted world, and a call through the moved
 # entry, which points at no function's start, is UB before any event.
-# The tests are interpreter-only, as those of funcaddr-extern are: a
-# pointer result is judged on koan-ref alone, and a scripted native build
-# cannot observe a declaration's address yet (#178).
+# The tests are interpreter-only: no C library defines @vsum, so the module
+# does not link, and a scripted native build cannot observe a declaration's
+# address yet (#178). globals-extern-native judges such addresses in native
+# code.
 tests = [
   { func = "@entry", args = ["0"], expect = ["ptr(5, 0)"] },
   { func = "@entry", args = ["1"], expect = ["ptr(6, 0)"] },

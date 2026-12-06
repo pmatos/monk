@@ -245,6 +245,18 @@ def test_validation_checks_the_initializer() raises:
             " function or external declaration of its table"
         ],
     )
+    assert_messages(
+        messages(
+            one_func(
+                "extern @ext() {\n}\n\nmodule @dev() {\n  global"
+                " @g() size(8) align(8) addr(@ext) {\n  }\n\n}\n"
+            )
+        ),
+        [
+            "the initializer's address of @ext names no global, defined"
+            " function or external declaration of its table"
+        ],
+    )
 
 
 def test_validation_checks_the_memory_alignment_and_symbols() raises:

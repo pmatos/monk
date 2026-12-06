@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 792 | 450 | 817 | 902 | 641 |
+| `const` |  | 519 | 792 | 450 | 817 | 904 | 641 |
 | `add` |  | 205 | 367 | 316 | 307 | 443 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
@@ -16,7 +16,7 @@ says how to read it.
 | `sub` | `nuw` | 8 | 29 | 29 | 29 | 29 | 35 |
 | `sub` | `nsw` | 8 | 33 | 29 | 41 | 29 | 35 |
 | `sub` | `nuw nsw` | 8 | 29 | 29 | 34 | 29 | 35 |
-| `mul` |  | 17 | 61 | 50 | 63 | 83 | 241 |
+| `mul` |  | 17 | 61 | 50 | 63 | 85 | 241 |
 | `mul` | `nuw` | 8 | 39 | 29 | 32 | 29 | 37 |
 | `mul` | `nsw` | 10 | 41 | 31 | 34 | 30 | 37 |
 | `mul` | `nuw nsw` | 8 | 29 | 29 | 29 | 29 | 37 |
@@ -178,9 +178,9 @@ says how to read it.
 
 | op | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `ptr` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 2 | 4 | 4 | 4 | 178 | 6 |  |  |  |
+| `ptradd` | 2 | 4 | 4 | 4 | 180 | 6 |  |  |  |
 | `alloca` | 2 | 19 | 7 | 61 | 187 | 5 | 14 | 20 | 17 |
-| `load` | 2 | 48 | 11 | 48 | 196 | 5 | 36 | 16 | 17 |
+| `load` | 2 | 48 | 11 | 48 | 196 | 5 | 39 | 16 | 17 |
 | `store` | 4 | 12 | 10 | 62 | 191 | 5 | 18 | 21 | 20 |
 
 ## Passed and returned values
@@ -215,13 +215,13 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 42 |
+| `globaladdr` | 46 |
 
 ## Addresses of functions
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 25 |
+| `funcaddr` | 26 |
 
 ## Copies, moves and fills, by the width of their length
 

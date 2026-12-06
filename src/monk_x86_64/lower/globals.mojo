@@ -13,17 +13,17 @@ defined function emits the relocation `.quad s+K`, and one for an
 external declaration names the declaration's C symbol instead (the
 human's ruling of 2026-12-05 on #182), as `funcaddr` does. Its addend
 wraps at 64 bits as `ptradd` does, and the units past the initializer
-are zeros (#49 Q1). A scripted test build sends a declaration's direct
-calls to the observer's stubs, so it reports a global whose initializer
-names a declaration, as it reports `funcaddr` of one (#178). A nested module's globals are left out with its functions.
+are zeros (#49 Q1). A nested module's globals are left out with its
+functions.
 
 `globaladdr @g` is `leaq g(%rip)`, as is `funcaddr @f` of a definition.
 `funcaddr @f` of an external declaration loads `f@GOTPCREL(%rip)` by its C
 symbol
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
 A scripted test build sends a declaration's direct calls to the
-observer's stubs, so it reports `funcaddr` of a declaration rather than
-give the C function's address (#178).
+observer's stubs, so it reports `funcaddr` of a declaration, and a global
+whose initializer names one, rather than give the C function's address
+(#178).
 Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
 result where it is defined unless the backend realises that memory, so

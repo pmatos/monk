@@ -66,6 +66,35 @@ def symbols(path: Path, include=KOAN_SYMBOL.fullmatch):
     return rows
 
 
+def dynamic_imports(path: Path) -> dict[str, int]:
+    """Each function that the executable imports from a shared library and
+    whose address it takes, at the canonical PLT entry that `ld` gave it: the
+    nonzero value of its undefined dynamic symbol. Every reference to the
+    function, a GOT load included, resolves to that entry. A function that is
+    only called keeps the value 0 and has no address here."""
+    output = subprocess.check_output(
+        ["readelf", "-W", "--dyn-syms", "--", str(path)],
+        env={**os.environ, "LC_ALL": "C"},
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="backslashreplace",
+        timeout=120,
+    )
+    found = {}
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) < 8 or not fields[0].endswith(":"):
+            continue
+        _, value, _, kind, _, _, section, name = fields[:8]
+        if kind != "FUNC" or section != "UND" or not int(value, 16):
+            continue
+        name = name.split("@")[0]
+        if found.get(name, int(value, 16)) != int(value, 16):
+            raise ValueError(f"{path} has multiple PLT entries for {name}")
+        found[name] = int(value, 16)
+    return found
+
+
 @dataclass
 class Executable:
     """One successful build. Every test of the module shares its symbol lookup."""
@@ -74,7 +103,9 @@ class Executable:
 
     @cached_property
     def module_symbols(self):
-        return symbols(Path(str(self.path) + ".o"))
+        """The module object's symbols that are words: its koan symbols and
+        the C symbols of its external declarations."""
+        return symbols(Path(str(self.path) + ".o"), WORD.fullmatch)
 
     @cached_property
     def linked_symbols(self):
@@ -86,7 +117,11 @@ class Executable:
 
     def linked(self, select, kind):
         """Actual linked addresses for symbols selected from the module object."""
-        names = {name for name, _, *fields in self.module_symbols if select(*fields)}
+        names = {
+            name
+            for name, _, *fields in self.module_symbols
+            if KOAN_SYMBOL.fullmatch(name) and select(*fields)
+        }
         found = {}
         if names:
             for name, address, *fields in self.linked_symbols:
@@ -100,9 +135,28 @@ class Executable:
                 raise ValueError(f"{self.path} has no definition for {name}")
         return found
 
+    def declarations(self) -> dict[str, int]:
+        """The external declarations whose address the module takes, at
+        their linked addresses: the module object's undefined C symbols
+        that the executable imports (`dynamic_imports`). The entry object of
+        `monk build` holds an absolute `.quad` of each of them, which gives
+        each one a canonical PLT entry
+        (docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations)."""
+        undefined = {
+            name
+            for name, _, binding, _, section in self.module_symbols
+            if binding == "U" and section == "*UND*" and not name.startswith("__funk")
+        }
+        if not undefined:
+            return {}
+        imports = dynamic_imports(self.path)
+        return {name: imports[name] for name in undefined if name in imports}
+
     @cached_property
     def functions(self) -> tuple[Function, ...] | str:
-        """Every module function at its linked base, or why it cannot be observed."""
+        """Every module function and every external declaration whose
+        address the module takes, at its linked base, or why they cannot be
+        observed."""
         try:
             linked = self.linked(
                 lambda b, k, s: b in ("t", "T") and k == "FUNC" and s == ".text",
@@ -110,6 +164,10 @@ class Executable:
             )
             if not linked:
                 raise ValueError("the module object defines no koan function")
+            for name, address in self.declarations().items():
+                if name in linked:
+                    raise ValueError(f"{self.path} defines and imports {name}")
+                linked[name] = address
             if len(set(linked.values())) != len(linked):
                 raise ValueError(f"{self.path} shares a base between module functions")
             return tuple(Function(name, address) for name, address in linked.items())

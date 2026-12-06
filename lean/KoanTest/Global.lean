@@ -115,6 +115,10 @@ def beside (kind : String) : String :=
 #guard checks (oneFunc ("global @a() size(1) align(1) {\n}\n\n" ++
     "module @dev() {\n  global @g() size(8) align(8) addr(@a) {\n  }\n\n}\n"))
   ["the initializer's address of @a names no global, defined function or external declaration of its table"]
+-- A nested global names no external declaration of its parent table.
+#guard checks (oneFunc ("extern @ext() {\n}\n\n" ++
+    "module @dev() {\n  global @g() size(8) align(8) addr(@ext) {\n  }\n\n}\n"))
+  ["the initializer's address of @ext names no global, defined function or external declaration of its table"]
 #guard checks (oneFunc "global @f() size(1) align(1) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
   ["the symbol @f names more than one item"]
 -- A memory of 16-bit units: a unit up to 65535, a pointer of memory 1 in

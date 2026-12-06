@@ -1,0 +1,16 @@
+# Differential tests of the addresses of external declarations in native
+# code (the human's ruling of 2026-12-05 on #182). @table is writable and
+# names @abs, which nothing else names; @fixed is const and names @labs;
+# @taken takes @llabs's address with funcaddr; @emit only calls @putchar,
+# which no test runs. @table, @fixed and the five definitions take ids 0 to
+# 6, and @abs, @labs and @llabs take 7, 8 and 9. In native code each
+# address is the canonical PLT entry that monk build's entry object gives
+# a declaration whose address the module takes, and @tables lets the
+# observer reach @table and compare its two pointers.
+tests = [
+  { func = "@entry", args = ["0"] },
+  { func = "@entry", args = ["1"] },
+  { func = "@fixed_entry" },
+  { func = "@taken" },
+  { func = "@tables" },
+]

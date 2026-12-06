@@ -18,7 +18,7 @@ from sets import member
 @unittest.skipUnless(
     platform.system() == "Linux"
     and platform.machine() == "x86_64"
-    and all(shutil.which(tool) for tool in ("as", "ld", "nm")),
+    and all(shutil.which(tool) for tool in ("as", "ld", "nm", "readelf")),
     "needs GNU binutils on x86-64 Linux",
 )
 class LinkedFunctions(unittest.TestCase):
@@ -144,6 +144,41 @@ _start:
         exe = self.build()
         self.assemble("module.o", ".text\n.type absent, @function\nabsent: ret\n")
         self.assertIn("no definition for absent", exe.functions)
+
+    def link_imports(self, anchor):
+        lib = self.root / "libext.so"
+        ext = self.assemble(
+            "ext.o",
+            ".text\n.globl ext, only\n.type ext, @function\next: ret\n"
+            ".type only, @function\nonly: ret\n",
+        )
+        subprocess.run(["ld", "-shared", "-o", lib, ext], check=True, timeout=10)
+        module = self.assemble(
+            "module.o",
+            ".text\n.type first, @function\nfirst: call only\n"
+            ".globl _start\n_start: ret\n.data\ntable: .quad ext, ext+3\n"
+            + (".section .rodata\n.quad ext\n" if anchor else ""),
+        )
+        exe = self.root / "module"
+        subprocess.run(
+            ["ld", "-o", exe, module, lib, "--dynamic-linker", "/lib64/ld.so"],
+            check=True,
+            timeout=10,
+        )
+        observed = Executable(exe).functions
+        self.assertIsInstance(observed, tuple, observed)
+        return {f.name: f.address for f in observed}
+
+    def test_imported_functions_with_a_canonical_plt_entry_have_its_base(self):
+        # A read-only absolute reference, as monk build's entry object
+        # holds, gives ext a canonical PLT entry. A function that is only
+        # called has none.
+        functions = self.link_imports(anchor=True)
+        self.assertEqual(set(functions), {"first", "ext"})
+        self.assertNotIn(functions["ext"], (0, functions["first"]))
+        # A reference from writable data alone is resolved at load time, so
+        # ext has no static base.
+        self.assertEqual(set(self.link_imports(anchor=False)), {"first"})
 
     def test_missing_module_object_fails_the_test_and_names_the_artifact(self):
         exe = self.build()
