@@ -452,6 +452,8 @@ import KoanSpec.Execution.CallbackContracts
 import KoanSpec.Execution.CallbackCompleted
 import KoanSpec.Execution.CallbackObservedEnds
 import KoanSpec.Execution.CallbackSelf
+import KoanSpec.Execution.CallbackCfg
+import KoanSpec.Execution.CallbackMoves
 import KoanSpec.Core.AsmPrimitive
 import KoanSpec.Core.AsmValueLaws
 import KoanSpec.Core.AsmMemoryLaws
