@@ -11,14 +11,12 @@ state layer over the tree of choices.
   the run does after the step through `afterExit`, `afterDenote`, `callAt`
   or `afterPick`, the spec's computation of the rest of the run after a
   terminator exits, after an op gives its results, at a call of a symbol on
-  some arguments, and after an op's rule picks its callee (#48); and
+  some arguments, and after an op's rule picks its callee (#48); a tail
+  call (ADR-2026-11-09-1553) through `tailAt` and `afterTailPick`; and
   `callAt` through `afterExt` and `afterCall`, after an external call gives
   its values and after a callee returns.
 * A run depends on its environment only through what the environment
-  gives each name: `runOps_congr` proves that two environments with the
-  same `List.lookup` (`Same`) give the same run. So `koan-ref` may keep an
-  environment in any form that gives each name what the spec's list gives
-  it (`KoanRef.Bindings`).
+  gives each name (`KoanRef.StepsCongr`).
 -/
 
 namespace KoanRef.Machine
@@ -178,6 +176,30 @@ def afterPick (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operation
   | 0 => pure .fuelExhausted
   | n + 1 => callAt M n f env o os s args.tail
 
+/-- The spec's computation of a tail call of `f` to `@s` on the arguments
+`cargs`, of the types `ts`, with `n` steps left for the callee
+(ADR-2026-11-09-1553): it enters the function `@s` names in its caller's
+place, its caller's frame left and a fresh one entered, or is stuck. -/
+def tailAt (M : Module d) (n : Nat) (f : Func d) (s : Name) {ts : List d.Ty}
+    (cargs : HVector toType ts) : ExceptT Stuck m (Result (List (DVal d) × Nat)) :=
+  match M.func? s with
+  | some g =>
+    if g.results = f.results then do
+      let (body, genv) ← liftExcept (g.enter cargs.toDVals)
+      inTail (Func.runOps M n g genv body)
+    else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
+  | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
+
+/-- The spec's computation of the rest of a run of `f` after the rule of its
+tail call picks the symbol `@s`, on the operands but the first `cargs`, with
+`n` steps left after the op's own: with no step left for the call, the run
+runs out of fuel; otherwise it tail-calls `@s`. -/
+def afterTailPick (M : Module d) (n : Nat) (f : Func d) {ts : List d.Ty}
+    (cargs : HVector toType ts) (s : Name) : ExceptT Stuck m (Result (List (DVal d) × Nat)) :=
+  match n with
+  | 0 => pure .fuelExhausted
+  | n + 1 => tailAt M n f s cargs
+
 omit [MonadFrame m] in
 /-- A check of the interpreter that fails ends the path stuck, whatever
 follows it. -/
@@ -226,11 +248,29 @@ theorem runOps_follows [LawfulMonad m] (h : o.ownsCoreRegion = false)
 
 theorem runOps_exit [LawfulMonad m] (h : o.ownsCoreRegion = false)
     (ha : env.operands (sig o.op) o.operands = .ok args) (hT : isTerminator o.op = true)
-    (hos : (!os.isEmpty) = false) :
+    (hos : (!os.isEmpty) = false) (hc : callee? o.op = none) :
     Func.runOps (m := m) M (n + 1) f env (o :: os) =
       ExceptT.lift (DialectDenote.exit o.op args) >>= afterExit M n f env o args := by
   rw [Func.runOps]
-  simp only [h, ha, hT, hos, Bool.false_eq_true, ↓reduceIte, liftExcept_ok_bind, stuck]
+  simp only [h, ha, hT, hos, hc, Bool.false_eq_true, ↓reduceIte, liftExcept_ok_bind, stuck]
+  rfl
+
+theorem runOps_tail [LawfulMonad m] (h : o.ownsCoreRegion = false)
+    (ha : env.operands (sig o.op) o.operands = .ok args) (hT : isTerminator o.op = true)
+    (hos : (!os.isEmpty) = false) {s : Name} (hc : callee? o.op = some (.fixed s)) :
+    Func.runOps (m := m) M (n + 1) f env (o :: os) = tailAt M n f s args := by
+  rw [Func.runOps]
+  simp only [h, ha, hT, hos, hc, Bool.false_eq_true, ↓reduceIte, liftExcept_ok_bind, stuck]
+  rfl
+
+theorem runOps_tailPick [LawfulMonad m] (h : o.ownsCoreRegion = false)
+    (ha : env.operands (sig o.op) o.operands = .ok args) (hT : isTerminator o.op = true)
+    (hos : (!os.isEmpty) = false) (hc : callee? o.op = some .picked) :
+    Func.runOps (m := m) M (n + 1) f env (o :: os) =
+      ExceptT.lift (DialectDenote.pick o.op (M.tailCallable (sig o.op).tail f.results) args) >>=
+        afterTailPick M n f args.tail := by
+  rw [Func.runOps]
+  simp only [h, ha, hT, hos, hc, Bool.false_eq_true, ↓reduceIte, liftExcept_ok_bind, stuck]
   rfl
 
 theorem runOps_denote [LawfulMonad m] (h : o.ownsCoreRegion = false)
@@ -285,167 +325,27 @@ theorem callAt_call [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
       inFrame (Func.runOps M n g genv body) >>= afterCall M n f env o os s := by
   simp only [callAt, hg, he, liftExcept_ok_bind]
 
+theorem tailAt_noFunc (hg : M.func? s = none) :
+    tailAt (m := m) M n f s cargs =
+      liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") := by
+  simp only [tailAt, hg]
+
+theorem tailAt_results {g : Func d} (hg : M.func? s = some g) (hr : ¬g.results = f.results) :
+    tailAt (m := m) M n f s cargs =
+      liftExcept (stuck s!"@{s} returns values of types other than its caller's result types") := by
+  simp only [tailAt, hg, hr, ↓reduceIte]
+
+theorem tailAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
+    (hr : g.results = f.results) {e : Stuck} (he : g.enter cargs.toDVals = .error e) :
+    tailAt (m := m) M n f s cargs = liftExcept (.error e) := by
+  simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_error_bind]
+
+theorem tailAt_tail [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
+    (hr : g.results = f.results) {body : List (Operation d)} {genv : Env d}
+    (he : g.enter cargs.toDVals = .ok (body, genv)) :
+    tailAt (m := m) M n f s cargs = inTail (Func.runOps M n g genv body) := by
+  simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_ok_bind]
+
 end Equations
-
-/-! # A run depends on its environment only through `List.lookup` -/
-
-section Congr
-
-variable (M : Module d)
-
-/-- Runs with `n` steps of fuel do not tell apart environments that give
-every name the same value. -/
-def RunsSame (n : Nat) : Prop :=
-  ∀ (f : Func d) (e₁ e₂ : Env d) (os : List (Operation d)), Same e₁ e₂ →
-    Func.runOps (m := m) M n f e₁ os = Func.runOps M n f e₂ os
-
-variable {M} [LawfulMonad m]
-
-theorem afterDenote_congr {n : Nat} (hrun : RunsSame (m := m) M n) (f : Func d) {e₁ e₂ : Env d}
-    (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d))
-    (rs : HVector toType (returnTypes o.op)) :
-    afterDenote (m := m) M n f e₁ o os rs = afterDenote M n f e₂ o os rs := by
-  unfold afterDenote
-  simp only [bind_eq]
-  split
-  · rw [liftExcept_ok_bind, liftExcept_ok_bind]
-    exact hrun f _ _ os (Same.append _ h)
-  · rfl
-
-theorem afterExit_congr {n : Nat} (hrun : RunsSame (m := m) M n) (f : Func d) {e₁ e₂ : Env d}
-    (h : Same e₁ e₂) (o : Operation d) (args : HVector toType (sig o.op)) (x : Exit) :
-    afterExit (m := m) M n f e₁ o args x = afterExit M n f e₂ o args x := by
-  cases x with
-  | ret => rfl
-  | goto i =>
-    dsimp only [afterExit]
-    have hj := jump_congr f h o.succs i
-    generalize f.jump e₁ o.succs i = r₁ at hj ⊢
-    generalize f.jump e₂ o.succs i = r₂ at hj ⊢
-    rcases r₁ with e₁' | ⟨b₁, e₁'⟩ <;> rcases r₂ with e₂' | ⟨b₂, e₂'⟩
-    · cases hj; rfl
-    · exact hj.elim
-    · exact hj.elim
-    · obtain ⟨rfl, hs⟩ := hj
-      rw [liftExcept_ok_bind, liftExcept_ok_bind]
-      exact hrun f e₁' e₂' b₁.body hs
-
-theorem afterExt_congr {n : Nat} (hrun : RunsSame (m := m) M n) (f : Func d) {e₁ e₂ : Env d}
-    (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d)) (s : Name)
-    (vs : List (DVal d)) :
-    afterExt (m := m) M n f e₁ o os s vs = afterExt M n f e₂ o os s vs := by
-  unfold afterExt
-  split
-  · simp only [bind_eq]
-    split
-    · rw [liftExcept_ok_bind, liftExcept_ok_bind]
-      exact hrun f _ _ os (Same.append _ h)
-    · rfl
-  · rfl
-
-theorem afterCall_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : Func d)
-    {e₁ e₂ : Env d} (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d)) (s : Name)
-    (r : Result (List (DVal d) × Nat)) :
-    afterCall (m := m) M n f e₁ o os s r = afterCall M n f e₂ o os s r := by
-  cases r with
-  | fuelExhausted => rfl
-  | ret p =>
-    obtain ⟨vs, k⟩ := p
-    dsimp only [afterCall]
-    split
-    · simp only [bind_eq]
-      split
-      · rw [liftExcept_ok_bind, liftExcept_ok_bind]
-        exact hrun _ (Nat.min_le_right k n) f _ _ os (Same.append _ h)
-      · rfl
-    · rfl
-
-theorem callAt_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : Func d)
-    {e₁ e₂ : Env d} (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d)) (s : Name)
-    {ts : List d.Ty} (cargs : HVector toType ts) :
-    callAt (m := m) M n f e₁ o os s cargs = callAt M n f e₂ o os s cargs := by
-  cases interaction with
-  | atomic call =>
-    letI : CallInteraction d m := .atomic call
-    unfold callAt; split
-    · congr 1; funext p; obtain ⟨body, genv⟩ := p
-      show _ >>= _ = _ >>= _
-      congr 1; funext r
-      exact afterCall_congr hrun f h o os s r
-    · split
-      · dsimp only; congr 1; funext vs; exact afterExt_congr (hrun n (Nat.le_refl n)) f h o os s vs
-      · rfl
-  | interact apply =>
-    letI : CallInteraction d m := .interact apply
-    unfold callAt; split
-    · congr 1; funext p; obtain ⟨body, genv⟩ := p
-      show _ >>= _ = _ >>= _
-      congr 1; funext r
-      exact afterCall_congr hrun f h o os s r
-    · split
-      · dsimp only
-        congr 1; funext r
-        cases r with
-        | fuelExhausted => rfl
-        | ret v => exact afterExt_congr (hrun _ (Nat.min_le_right _ n)) f h o os s v.1
-      · rfl
-
-theorem afterPick_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : Func d)
-    {e₁ e₂ : Env d} (h : Same e₁ e₂) (o : Operation d) (os : List (Operation d))
-    (args : HVector toType (sig o.op)) (s : Name) :
-    afterPick (m := m) M n f e₁ o os args s = afterPick M n f e₂ o os args s := by
-  match n with
-  | 0 => rfl
-  | n + 1 =>
-    exact callAt_congr (fun j hj => hrun j (Nat.le_succ_of_le hj)) f h o os s args.tail
-
-/-- Two environments that give every name the same value give the same
-run. -/
-theorem runOps_congr (n : Nat) : RunsSame (m := m) M n := by
-  induction n using Nat.strongRecOn with
-  | _ n ih =>
-    intro f e₁ e₂ os h
-    match n, os with
-    | 0, _ => rw [runOps_zero, runOps_zero]
-    | n + 1, [] => rw [runOps_nil, runOps_nil]
-    | n + 1, o :: os =>
-      have ihn : ∀ j ≤ n, RunsSame (m := m) M j := fun j hj => ih j (Nat.lt_succ_of_le hj)
-      by_cases hr : o.ownsCoreRegion = true
-      · rw [runOps_region hr, runOps_region hr]
-      have hr' := Bool.of_not_eq_true hr
-      have hops := operands_congr h (sig o.op) o.operands
-      cases ha : e₂.operands (sig o.op) o.operands with
-      | error e =>
-        rw [runOps_operands hr' (hops.trans ha), runOps_operands hr' ha]
-      | ok args =>
-        have ha₁ := hops.trans ha
-        cases hT : isTerminator o.op with
-        | true =>
-          cases hos : (!os.isEmpty) with
-          | true => rw [runOps_follows hr' ha₁ hT hos, runOps_follows hr' ha hT hos]
-          | false =>
-            rw [runOps_exit hr' ha₁ hT hos, runOps_exit hr' ha hT hos]
-            congr 1
-            funext x
-            exact afterExit_congr (ihn n (Nat.le_refl n)) f h o args x
-        | false =>
-          cases hc : callee? o.op with
-          | none =>
-            rw [runOps_denote hr' ha₁ hT hc, runOps_denote hr' ha hT hc]
-            congr 1
-            funext rs
-            exact afterDenote_congr (ihn n (Nat.le_refl n)) f h o os rs
-          | some c =>
-            cases c with
-            | fixed s =>
-              rw [runOps_fixed hr' ha₁ hT hc, runOps_fixed hr' ha hT hc]
-              exact callAt_congr ihn f h o os s args
-            | picked =>
-              rw [runOps_pick hr' ha₁ hT hc, runOps_pick hr' ha hT hc]
-              congr 1
-              funext s
-              exact afterPick_congr ihn f h o os args s
-
-end Congr
 
 end KoanRef.Machine

@@ -76,7 +76,7 @@ These are the pieces from which the interpreter builds a run of ops, so
 the bound can be followed through a run step by step.
 :::
 
-:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "6746739778422369080")
+:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "10342892642168881541")
 *Theorem: a run gives back at most the fuel it was given.* For every module
 $`M`, budget $`n`, function $`f`, environment $`E` and list of ops
 $`o^*`, the run $`\mathrm{run}_M(n, f, E, o^*)` leaves at most $`n` steps.
@@ -150,7 +150,7 @@ callee out of fuel ends its caller so, and a return that leaves $`j` more
 steps lets the caller go on with $`j` more.
 :::
 
-:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "4162417256915477698")
+:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "4695603421820672079")
 *Theorem: a run with $`j` more steps of fuel is ahead by $`j` steps.* For
 every module $`M`, budget $`n`, number $`j`, function $`f`, environment
 $`E` and list of ops $`o^*`, the run $`\mathrm{run}_M(n + j, f, E, o^*)`

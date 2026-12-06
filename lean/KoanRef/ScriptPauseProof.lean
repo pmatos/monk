@@ -65,41 +65,50 @@ theorem pauseAt_eq {select : d.Op → Bool}
     simp only [controlSem, runOps_operands (Bool.of_not_eq_true h) (args_error ha)]; rfl
   | case5 _ _ _ _ _ _ _ h args env' ha hT hos =>
     simp only [controlSem, runOps_follows (Bool.of_not_eq_true h) (args_ok ha).1 hT hos]; rfl
-  | case6 n f env o os S st h args env' ha hT hos ih =>
+  | case6 n f env o os S st h args env' ha hT hos hc ih =>
     rw [ih]
     simp only [controlSem, runOps_exit (Bool.of_not_eq_true h) (args_ok ha).1 hT
-      (Bool.of_not_eq_true hos), quiet.exit, scriptAt_bind, scriptAt_liftMem]
+      (Bool.of_not_eq_true hos) hc, quiet.exit, scriptAt_bind, scriptAt_liftMem]
     congr 1; funext x s
     rw [afterExit_congr (runOps_congr n) f (args_ok ha).2]
-  | case7 n f env o os S st h args env' ha hT hc hselected =>
+  | case7 n f env o os S st h args env' ha hT hos s hc ih =>
+    rw [ih]
+    simp only [controlSem, runOps_tail (Bool.of_not_eq_true h) (args_ok ha).1 hT
+      (Bool.of_not_eq_true hos) hc]
+  | case8 n f env o os S st h args env' ha hT hos hc ih =>
+    rw [ih]
+    simp only [controlSem, runOps_tailPick (Bool.of_not_eq_true h) (args_ok ha).1 hT
+      (Bool.of_not_eq_true hos) hc, quiet.pick, scriptAt_bind, scriptAt_liftMem]
+    rfl
+  | case9 n f env o os S st h args env' ha hT hc hselected =>
     simp only [pauseAt, controlSem, runOps_denote (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, scriptAt_bind]
     congr 1; funext x s
     rw [afterDenote_congr (runOps_congr n) f (args_ok ha).2]
-  | case8 n f env o os S st h args env' ha hT hc hquiet ih =>
+  | case10 n f env o os S st h args env' ha hT hc hquiet ih =>
     rw [ih]
     simp only [controlSem, runOps_denote (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, quiet.denote _ (Bool.of_not_eq_true hquiet), scriptAt_bind, scriptAt_liftMem]
     congr 1; funext x s
     rw [afterDenote_congr (runOps_congr n) f (args_ok ha).2]
-  | case9 n f env o os S st h args env' ha hT s hc ih =>
+  | case11 n f env o os S st h args env' ha hT s hc ih =>
     rw [ih]
     simp only [controlSem, runOps_fixed (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, callAt_congr (fun j _ => runOps_congr j) f (args_ok ha).2]
-  | case10 n f env o os S st h args env' ha hT hc ih =>
+  | case12 n f env o os S st h args env' ha hT hc ih =>
     rw [ih]
     simp only [controlSem, runOps_pick (Bool.of_not_eq_true h) (args_ok ha).1
       (Bool.of_not_eq_true hT) hc, quiet.pick, scriptAt_bind, scriptAt_liftMem]
     congr 1; funext x s
     rw [afterPick_congr (fun j _ => runOps_congr j) f (args_ok ha).2]
-  | case11 n f env o os s ts args S st hg hd => exact ext n f env o os s args S st hg hd
-  | case12 _ _ _ _ _ _ _ _ _ _ hg hd =>
+  | case13 n f env o os s ts args S st hg hd => exact ext n f env o os s args S st hg hd
+  | case14 _ _ _ _ _ _ _ _ _ _ hg hd =>
     simp only [controlSem, callAt_noFunc hg (Bool.of_not_eq_true hd)]; rfl
-  | case13 n f env o os s ts args S st g hg e he =>
+  | case15 n f env o os s ts args S st g hg e he =>
     have hf := enter_fits g args
     rw [he] at hf
     simp only [controlSem, callAt_enter hg hf.error]; rfl
-  | case14 n f env o os s ts args S st g hg body genv he ih =>
+  | case16 n f env o os s ts args S st g hg body genv he ih =>
     rw [ih]
     have hf := enter_fits g args
     rw [he] at hf
@@ -107,40 +116,57 @@ theorem pauseAt_eq {select : d.Op → Bool}
     simp only [controlSem, callAt_call hg hG, scriptAt_bind, scriptAt_frame,
       runOps_congr n g _ _ body (same_toEnv hag)]
     rfl
-  | case15 f env o os args st s S => exact (kont_fuel h M st (world.atMem S)).symm
-  | case16 _ _ _ _ _ _ _ _ _ ih => rw [ih]; rfl
-  | case32 => exact ret ..
-  | case17 | case18 | case19 | case22 | case23 | case24 | case29 | case30 | case31 => rfl
-  | case20 n f env o os st rs S env' hb ih =>
+  | case17 f env o os args st s S => exact (kont_fuel h M st (world.atMem S)).symm
+  | case18 _ _ _ _ _ _ _ _ _ ih => rw [ih]; rfl
+  | case34 => exact ret ..
+  | case19 | case20 | case21 | case24 | case25 | case26 | case31 | case32 | case33 => rfl
+  | case22 n f env o os st rs S env' hb ih =>
     rw [ih]
     obtain ⟨hE, hag⟩ := bindResults_ok (agrees_toEnv env) hb
     simp only [controlSem, quietAt, afterDenote, hE, liftExcept_ok_bind,
       runOps_congr n f _ _ os (same_toEnv hag)]
-  | case21 _ _ _ _ _ _ _ _ e hb =>
+  | case23 _ _ _ _ _ _ _ _ e hb =>
     simp only [controlSem, quietAt, afterDenote, bindResults_error hb, liftExcept_error_bind]; rfl
-  | case25 _ _ _ _ _ _ _ h ih =>
+  | case27 _ _ _ _ _ _ _ h ih =>
     rw [ih]; simp only [controlSem, quietAt, afterExit, ite_eq_left h]; rfl
-  | case26 _ _ _ _ _ _ _ h => simp only [controlSem, quietAt, afterExit, ite_eq_right h]; rfl
-  | case27 n f env o args st i S b env' hj ih =>
+  | case28 _ _ _ _ _ _ _ h => simp only [controlSem, quietAt, afterExit, ite_eq_right h]; rfl
+  | case29 n f env o args st i S b env' hj ih =>
     rw [ih]
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
     obtain ⟨E, hE, hag⟩ := hf.ok
     simp only [controlSem, quietAt, afterExit, hE, liftExcept_ok_bind,
       runOps_congr n f _ _ b.body (same_toEnv hag)]
-  | case28 n f env o args st i S e hj =>
+  | case30 n f env o args st i S e hj =>
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
     simp only [controlSem, quietAt, afterExit, hf.error, liftExcept_error_bind]; rfl
-  | case33 vs k S fr st h env' hb ih =>
+  | case35 vs k S fr st h env' hb ih =>
     rw [ih]
     obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
     simp only [controlSem, kont, afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
       runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
     rfl
-  | case34 vs k S fr st h e hb =>
+  | case36 vs k S fr st h e hb =>
     simp only [controlSem, kont, afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]; rfl
-  | case35 vs k S fr st h => simp only [controlSem, kont, afterCall, ite_eq_right h]; rfl
+  | case37 vs k S fr st h => simp only [controlSem, kont, afterCall, ite_eq_right h]; rfl
+  | case38 n f s ts cargs S st hg => simp only [controlSem, tailAt_noFunc hg]; rfl
+  | case39 n f s ts cargs S st g hg hr e he =>
+    have hf := enter_fits g cargs
+    rw [he] at hf
+    simp only [controlSem, tailAt_enter hg hr hf.error]; rfl
+  | case40 n f s ts cargs S st g hg hr body genv he ih =>
+    rw [ih]
+    have hf := enter_fits g cargs
+    rw [he] at hf
+    obtain ⟨G, hG, hag⟩ := hf.ok
+    simp only [controlSem, tailAt_tail hg hr hG, scriptAt_tail, kont_scriptTail,
+      runOps_congr n g _ _ body (same_toEnv hag)]
+    rfl
+  | case41 n f s ts cargs S st g hg hr => simp only [controlSem, tailAt_results hg hr]; rfl
+  | case42 f ts cargs st s S => exact (kont_fuel h M st (world.atMem S)).symm
+  | case43 _ _ _ _ _ _ _ ih => rw [ih]; rfl
+  | case44 | case45 | case46 => rfl
 
 end Callback
 

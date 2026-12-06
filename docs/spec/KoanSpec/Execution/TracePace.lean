@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The fuel of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8018391726407229021")
+:::moduleDocs (fingerprint := "2948795708862383279")
 :::
 
-:::readable Koan.TraceEnd.RetPaced Koan.TraceEnd.RetPaced.after_step (fingerprint := "5339194990630305685")
+:::readable Koan.TraceEnd.RetPaced Koan.TraceEnd.RetPaced.after_step (fingerprint := "1221789922457837067")
 *Definition: a paced return.* A return of a run of $`os` with $`n` steps of
 fuel, that leaves $`k` after a marked trace of $`m` steps, is paced by
 $`W` when $`k + m \le n`, $`0 < m`, and $`n + W \le k + W m + c + 1`,
@@ -27,7 +27,7 @@ where $`os` starts a chain of $`c` calls.
 return stays paced, one step of fuel later.
 :::
 
-:::readable Koan.Func.traceOps_retPaced (fingerprint := "11382777761590599951")
+:::readable Koan.Func.traceOps_retPaced (fingerprint := "14909545055945416811")
 *Theorem.* When every path of every op, of every external call and of
 every rule that picks a callee shows
 exactly one step, and $`W`

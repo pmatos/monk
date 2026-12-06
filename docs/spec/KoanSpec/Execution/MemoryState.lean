@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The state layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "399501423548005188")
+:::moduleDocs (fingerprint := "14265766574456022546")
 :::
 
-:::readable Koan.instMonadChoiceStateT Koan.instMonadUBStateT Koan.instMonadFrameStateT Koan.instMonadMemoryStateT Koan.MonadMorphism.state (fingerprint := "5832137401275863749")
+:::readable Koan.instMonadChoiceStateT Koan.instMonadUBStateT Koan.instMonadFrameStateT Koan.instMonadMemoryStateT Koan.MonadMorphism.state (fingerprint := "17862879172618667707")
 *Definition: the state layer.* Over a monad $`m`, a computation of the
 state layer takes the memories $`S` before it, and is a computation of
 $`m` whose results are pairs $`(a, S')` of a result and the memories

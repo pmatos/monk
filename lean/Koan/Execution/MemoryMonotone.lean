@@ -141,6 +141,18 @@ theorem runFrom_inFrame (x : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Re
   obtain ⟨r, S'⟩ := p
   cases r <;> rfl
 
+/-- A tail call's callee, from `S`, runs from `S` with the caller's frame
+left and a fresh one entered, and leaves its own frame and enters an empty
+one on each return. -/
+theorem runFrom_inTail (x : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (α × Nat)))
+    (S : Memories Mem unit) :
+    runFrom (inTail x) S = Result.mapVal (fun p : α × Memories Mem unit => (p.1, p.2.exit.enter)) <$>
+      runFrom x S.exit.enter := by
+  simp only [runFrom, fromState_inTail, Functor.map_map]
+  refine congrArg (· <$> fromState x S.exit.enter) (funext fun p => ?_)
+  obtain ⟨r, S'⟩ := p
+  cases r <;> rfl
+
 /-- A call, then what its caller does with the result, from the same
 memories: when the callee with more fuel is ahead of it from any memories,
 and so is what the caller does with a return that leaves `j` more steps,
@@ -185,7 +197,8 @@ theorem Func.runOps_memLeft_le (M : Module d) (n : Nat) :
         | (rw [runFrom_stuck]; exact LeavesAtMost.of_stuck)
         | (rw [runFrom_exhausted]; exact LeavesAtMost.exhausted)
         | (rw [runFrom_ret]; exact LeavesAtMost.ret (by omega))
-        | exact (ih _ (by omega) _ _ _ _).mono (by omega))
+        | exact (ih _ (by omega) _ _ _ _).mono (by omega)
+        | (rw [runFrom_inTail]; exact ((ih _ (by omega) _ _ _ _).mapVal _).mono (by omega)))
 
 /-- A run of ops with memory with `j` more steps of fuel is ahead of the
 run with fewer, from the same memories, calls included. -/
@@ -207,6 +220,7 @@ theorem Func.runOps_memAhead (M : Module d) (n : Nat) :
       simp only [Func.runOps]
       all_goals repeat' (first
         | exact ih _ (by omega) _ _ _ _ _
+        | (simp only [runFrom_inTail]; exact (ih _ (by omega) _ _ _ _ _).mapVal _)
         | (rw [Nat.min_eq_left hk, Nat.min_eq_left (Nat.add_le_add_right hk _)]
            exact ih _ (by omega) _ _ _ _ _)
         | (simp only [runFrom_stuck]; exact Ahead.of_stuck)

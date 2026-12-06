@@ -151,6 +151,7 @@ end Join
 
 variable {d : Dialect} [DialectSignature d] [DialectCall d] {t : SymbolTable d}
 
+omit [DialectSignature d] in
 /-- A callee of a function names a function of the table, and some op of
 the function calls it. -/
 theorem SymbolTable.mem_callees {f : Func d} {c : Name} :
@@ -158,6 +159,7 @@ theorem SymbolTable.mem_callees {f : Func d} {c : Name} :
   simp only [SymbolTable.callees, List.mem_filter, List.mem_filterMap]
   exact ⟨fun ⟨h, hs⟩ => ⟨hs, h⟩, fun ⟨hs, h⟩ => ⟨h, hs⟩⟩
 
+omit [DialectSignature d] in
 /-- The walk keeps what it has seen, and reaches every function of its
 work. -/
 theorem SymbolTable.mem_reach {s : Name} {work seen : List Name}
@@ -204,6 +206,7 @@ theorem SymbolTable.mem_reach {s : Name} {work seen : List Name}
         · rw [hf] at hs; cases hs
         · exact .inr ⟨h, hs⟩
 
+omit [DialectSignature d] in
 /-- What the walk reaches is closed under calls, when each function it has
 seen has its callees seen or in its work. -/
 theorem SymbolTable.reach_closed {work seen : List Name}
@@ -258,6 +261,7 @@ theorem SymbolTable.reach_closed {work seen : List Name}
           cases this
         · exact .inr h
 
+omit [DialectSignature d] in
 /-- The walk reaches nothing outside a set that is closed under calls and
 holds its work and what it has seen. -/
 theorem SymbolTable.reach_sub {C : Name → Prop}

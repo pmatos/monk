@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Runs with memory at every budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5087338926322563097")
+:::moduleDocs (fingerprint := "16345443536892144972")
 :::
 
 :::readable Koan.Result.mapVal Koan.SetM.run_map Koan.LeavesAtMost.mapVal Koan.Ahead.mapVal (fingerprint := "14788403965568741238")
@@ -27,7 +27,7 @@ steps a run leaves, and keeps one run
 of another.
 :::
 
-:::readable Koan.fromState_bind_result Koan.runFrom_inFrame Koan.Ahead.bindCall (fingerprint := "14679237106644975147")
+:::readable Koan.fromState_bind_result Koan.runFrom_inFrame Koan.Ahead.bindCall Koan.runFrom_inTail (fingerprint := "7072945577852488206")
 *Theorems: a call, from given memories.* A run of ops in a call's frame,
 from $`S`, runs from $`\mathrm{enter}(S)`, and each of its returns leaves
 the frame, $`\mathrm{exit}(S')`. A call followed by what its caller does
@@ -35,6 +35,8 @@ with the result is ahead with $`j` more steps of fuel, from the same
 memories, when its callee is ahead from any memories and so is what the
 caller does with a return that leaves $`j` more steps, from the memories
 that return ends with. A callee that runs out of fuel ends its caller so.
+A tail call's callee, from $`S`, runs from $`\mathrm{enter}(\mathrm{exit}(S))`,
+and leaves its own frame and enters an empty one on each return.
 :::
 
 :::readable Koan.Func.runOps_memLeft_le Koan.Func.runOps_memAhead (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "9003065974954062200")

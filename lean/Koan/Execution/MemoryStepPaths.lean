@@ -1,25 +1,11 @@
-import Koan.Execution.MemoryPathsFrom
+import Koan.Execution.MemoryStepWays
 
 /-!
 # A run of ops with memory, one step at a time
 
-The refinement proofs compare two runs path by path: they follow each path
-of one run, and find a path of the other that allows it (the section on a
-run of ops, one step at a time). This section says, once, every way in
-which a path of a run of ops with memory goes on from its first op, read
-from given memories (the section on how a run with memory ends):
-
-* A path that does not end stuck, with fuel left and an op to run, takes
-  one of the eleven ways of a run in the set monad, each from the memories
-  that the run starts from. A terminator's exit or an op's rule ends from
-  them, in UB or with the memories after it, from which the run goes on;
-  an external call is UB with memory too. A
-  call runs its callee in a frame: from them with a new frame entered, and
-  each return leaves the frame. When the callee returns, the caller goes
-  on, with the steps that the callee leaves, from the memories that the
-  callee's return ends with.
-* A run with no fuel runs out of fuel, and a block with no op left is
-  stuck.
+The ways in which a path of a run of ops with memory goes on from its first
+op (`Koan.Execution.MemoryStepWays`) are the paths of the run, when they do
+not end stuck: each path takes one, and each is a path.
 -/
 
 namespace Koan
@@ -28,106 +14,8 @@ open SetM Memory
 
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 
-/-! # The ways a step goes on -/
-
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)]
-
-/-- The op `o`, on the operands `args`, from the memories `S`, with `n`
-steps left after its own, calls the symbol `s` on the arguments `cargs`, of
-the types `ts`, with `n'` steps left for the call, from the memories `S₁`:
-a callee that `o` names, on its operands, from `S`, with the steps that `o`
-leaves; or one that its rule picks, on its operands but the first, from the
-memories that the rule ends with, after one more step, the call's
-(#48). -/
-inductive Func.MemCallsAt (M : Module d) (o : Operation d) (args : HVector toType (sig o.op))
-    (S : Memories Mem unit) :
-    Nat → Name → (ts : List d.Ty) → HVector toType ts → Nat → Memories Mem unit → Prop
-  | fixed {n : Nat} {s : Name} : callee? o.op = some (.fixed s) →
-      Func.MemCallsAt M o args S n s (sig o.op) args n S
-  | picked {n : Nat} {s : Name} {S₁ : Memories Mem unit} : callee? o.op = some .picked →
-      DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.callable (sig o.op).tail (returnTypes o.op)) args S (.ok (s, S₁)) →
-      Func.MemCallsAt M o args S (n + 1) s (sig o.op).tail args.tail n S₁
-
-/-- The ways a path of a run with memory of the ops `o :: os` of `f`, with
-`n + 1` steps, from the memories `S`, goes on, when it does not end
-stuck. -/
-inductive Func.MemStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operation d)
-    (os : List (Operation d)) (S : Memories Mem unit) :
-    Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat))) → Prop
-  | exitUB {args : HVector toType (sig o.op)} {r : String} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
-      DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args S (.ub r) →
-      Func.MemStepPath M n f env o os S (.ub r)
-  | ret {args : HVector toType (sig o.op)} {S' : Memories Mem unit} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
-      DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args S (.ok (.ret, S')) →
-      sig o.op = f.results → Func.MemStepPath M n f env o os S (.ok (.ok (.ret ((args.toDVals, S'), n))))
-  | goto {args : HVector toType (sig o.op)} {i : Nat} {S' : Memories Mem unit} {b : Block d}
-      {env₁ : Env d} {e} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = true → os = [] →
-      DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args S (.ok (.goto i, S')) →
-      f.jump env o.succs i = .ok (b, env₁) → (Func.memOps M n f env₁ b.body S').run e →
-      Func.MemStepPath M n f env o os S e
-  | denoteUB {args : HVector toType (sig o.op)} {r : String} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → callee? o.op = none →
-      DialectDenote.denote (m := StateT (Memories Mem unit) SetM) o.op args S (.ub r) →
-      Func.MemStepPath M n f env o os S (.ub r)
-  | denote {args : HVector toType (sig o.op)} {rs : HVector toType (returnTypes o.op)}
-      {S' : Memories Mem unit} {e} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → callee? o.op = none →
-      DialectDenote.denote (m := StateT (Memories Mem unit) SetM) o.op args S (.ok (rs, S')) →
-      (o.results.map (·.1)).length = rs.toDVals.length →
-      (Func.memOps M n f ((o.results.map (·.1)).zip rs.toDVals ++ env) os S').run e →
-      Func.MemStepPath M n f env o os S e
-  | callUB {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
-      {cargs : HVector toType ts} {n' : Nat} {S₁ : Memories Mem unit} {g : Func d} {body genv}
-      {r : String} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
-      M.func? s = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memCall M n' g genv body S₁).run (.ub r) → Func.MemStepPath M n f env o os S (.ub r)
-  | callExh {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
-      {cargs : HVector toType ts} {n' : Nat} {S₁ : Memories Mem unit} {g : Func d} {body genv} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
-      M.func? s = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memCall M n' g genv body S₁).run (.ok (.ok .fuelExhausted)) →
-      Func.MemStepPath M n f env o os S (.ok (.ok .fuelExhausted))
-  | callRet {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
-      {cargs : HVector toType ts} {n' : Nat} {S₁ : Memories Mem unit} {g : Func d} {body genv}
-      {vs : List (DVal d)} {S' : Memories Mem unit} {k : Nat} {e} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
-      M.func? s = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memCall M n' g genv body S₁).run (.ok (.ok (.ret ((vs, S'), k)))) →
-      vs.map (·.1) = returnTypes o.op → (o.results.map (·.1)).length = vs.length →
-      (Func.memOps M (min k n') f ((o.results.map (·.1)).zip vs ++ env) os S').run e →
-      Func.MemStepPath M n f env o os S e
-  | extUB {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
-      {cargs : HVector toType ts} {n' : Nat} {S₁ : Memories Mem unit} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
-      M.func? s = none → M.declares s ts (returnTypes o.op) = true →
-      Func.MemStepPath M n f env o os S (.ub extCallUB)
-  | pickUB {args : HVector toType (sig o.op)} {r : String} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → callee? o.op = some .picked →
-      DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.callable (sig o.op).tail (returnTypes o.op)) args S (.ub r) →
-      Func.MemStepPath M n f env o os S (.ub r)
-  | pickExh {args : HVector toType (sig o.op)} {s : Name} {S₁ : Memories Mem unit} :
-      o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
-      isTerminator o.op = false → callee? o.op = some .picked →
-      DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.callable (sig o.op).tail (returnTypes o.op)) args S (.ok (s, S₁)) → n = 0 →
-      Func.MemStepPath M n f env o os S (.ok (.ok .fuelExhausted))
 
 /-- A path of a run of ops with memory that is not stuck, from `S`, is a
 path that the first op goes on by, and every such path is a path of the
@@ -153,21 +41,50 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
         cases h
       rename_i hos
       have hos' : os = [] := by simpa using hos
-      rcases runFrom_lift_bind.1 h with ⟨x, S', hx, h⟩ | ⟨r, hr, rfl⟩
-      · cases x with
-        | ret =>
-          dsimp only at h
+      split at h
+      · rename_i hc
+        rcases runFrom_lift_bind.1 h with ⟨x, S', hx, h⟩ | ⟨r, hr, rfl⟩
+        · cases x with
+          | ret =>
+            dsimp only at h
+            split at h
+            · rw [runFrom_ret] at h
+              cases (run_pure _ _).1 h
+              exact .ret hreg' hargs hT hos' hx (by assumption) hc
+            · rw [runFrom_stuck] at h; exact absurd ((run_liftExcept _ _).1 h) (hne _)
+          | goto i =>
+            dsimp only at h
+            obtain ⟨⟨b, env₁⟩, hj, h⟩ := (runFrom_liftExcept_bind hne).1 h
+            exact .goto hreg' hargs hT hos' hx hj h hc
+        · exact .exitUB hreg' hargs hT hos' hr hc
+      · rename_i s hc
+        split at h
+        · rename_i g hg
           split at h
-          · rw [runFrom_ret] at h
+          · rename_i hgr
+            obtain ⟨⟨body, genv⟩, hen, h⟩ := (runFrom_liftExcept_bind hne).1 h
+            exact .tail hreg' hargs hT hos' (.fixed hc) hg hgr hen h
+          · rw [runFrom_stuck] at h; exact absurd ((run_liftExcept _ _).1 h) (hne _)
+        · rw [runFrom_stuck] at h; exact absurd ((run_liftExcept _ _).1 h) (hne _)
+      · rename_i hc
+        rcases runFrom_lift_bind.1 h with ⟨s, S₁, hs, h⟩ | ⟨r, hr, rfl⟩
+        · cases n with
+          | zero =>
+            dsimp only at h
+            rw [runFrom_exhausted] at h
             cases (run_pure _ _).1 h
-            exact .ret hreg' hargs hT hos' hx (by assumption)
-          · rw [runFrom_stuck] at h
-            exact absurd ((run_liftExcept _ _).1 h) (hne _)
-        | goto i =>
-          dsimp only at h
-          obtain ⟨⟨b, env₁⟩, hj, h⟩ := (runFrom_liftExcept_bind hne).1 h
-          exact .goto hreg' hargs hT hos' hx hj h
-      · exact .exitUB hreg' hargs hT hos' hr
+            exact .tailPickExh hreg' hargs hT hos' hc hs rfl
+          | succ n =>
+            dsimp only at h
+            split at h
+            · rename_i g hg
+              split at h
+              · rename_i hgr
+                obtain ⟨⟨body, genv⟩, hen, h⟩ := (runFrom_liftExcept_bind hne).1 h
+                exact .tail hreg' hargs hT hos' (.picked hc hs) hg hgr hen h
+              · rw [runFrom_stuck] at h; exact absurd ((run_liftExcept _ _).1 h) (hne _)
+            · rw [runFrom_stuck] at h; exact absurd ((run_liftExcept _ _).1 h) (hne _)
+        · exact .tailPickUB hreg' hargs hT hos' hc hr
     · rename_i hT
       have hT' : isTerminator o.op = false := by simpa using hT
       split at h
@@ -245,24 +162,57 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
   · intro h
     simp only [Func.memOps, Func.runOps]
     cases h with
-    | exitUB hreg hargs hT hos hx =>
+    | exitUB hreg hargs hT hos hx hc =>
       rw [ite_eq_right (by simp [hreg])]
       refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
       rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
       exact runFrom_lift_bind.2 (.inr ⟨_, hx, rfl⟩)
-    | ret hreg hargs hT hos hx hs =>
+    | ret hreg hargs hT hos hx hs hc =>
       rw [ite_eq_right (by simp [hreg])]
       refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
       rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
       refine runFrom_lift_bind.2 (.inl ⟨_, _, hx, ?_⟩)
       dsimp only
       rw [ite_eq_left hs, runFrom_ret]
       exact (run_pure _ _).2 rfl
-    | goto hreg hargs hT hos hx hj h =>
+    | goto hreg hargs hT hos hx hj h hc =>
       rw [ite_eq_right (by simp [hreg])]
       refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
       rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
       exact runFrom_lift_bind.2 (.inl ⟨_, _, hx, (runFrom_liftExcept_bind hne).2 ⟨_, hj, h⟩⟩)
+    | tail hreg hargs hT hos ht hg hgr hen h =>
+      rw [ite_eq_right (by simp [hreg])]
+      refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
+      rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      cases ht with
+      | fixed hc =>
+        simp only [hc, hg]
+        rw [ite_eq_left hgr]
+        exact (runFrom_liftExcept_bind hne).2 ⟨_, hen, h⟩
+      | picked hc hs =>
+        simp only [hc]
+        refine runFrom_lift_bind.2 (.inl ⟨_, _, hs, ?_⟩)
+        simp only [hg]
+        rw [ite_eq_left hgr]
+        exact (runFrom_liftExcept_bind hne).2 ⟨_, hen, h⟩
+    | tailPickUB hreg hargs hT hos hc hx =>
+      rw [ite_eq_right (by simp [hreg])]
+      refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
+      rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
+      exact runFrom_lift_bind.2 (.inr ⟨_, hx, rfl⟩)
+    | tailPickExh hreg hargs hT hos hc hs hn =>
+      subst hn
+      rw [ite_eq_right (by simp [hreg])]
+      refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
+      rw [ite_eq_left hT, ite_eq_right (by simp [hos])]
+      simp only [hc]
+      refine runFrom_lift_bind.2 (.inl ⟨_, _, hs, ?_⟩)
+      rw [runFrom_exhausted]
+      exact (run_pure _ _).2 rfl
     | denoteUB hreg hargs hT hc hx =>
       rw [ite_eq_right (by simp [hreg])]
       refine (runFrom_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩

@@ -1,10 +1,11 @@
 import Koan.Execution.CallbackControl
 import Koan.Execution.TraceCallSource
+import Koan.Execution.CallbackTails
 
 /-!
 # Selecting a call in the caller’s frame
 
-A guarded source call selects the target’s symbol, refining operands and a matching state. The proof then composes the selected callee and the remaining caller, retaining the prefix of any prior undefined behavior.
+A guarded source call selects the target’s symbol, refining operands and a matching state. The proof then composes the selected callee and the remaining caller, retaining the prefix of any prior undefined behavior. A guarded tail call likewise selects its callee and compares the two callees in the caller's place.
 -/
 
 namespace Koan.CallInteraction
@@ -111,9 +112,10 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
     (henv : env.IsRefinedBy env') (hS : s ⊑ s') (Gnext : Keeps respond src tgt G)
     (hGc : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,s'⟩)
     (hmo : isTerminator o.op = true ∨ callee? o.op = none → OpTraceMonotone (B := Step A) (σ := TraceState N w) o.op)
-    (hpick : isTerminator o.op = false → callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
+    (hpick : callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
     (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
-    (site : Site respond src tgt n env env' o s s')
+    (tailAdmit : ∀ ts rs x, src.tailCallable ts rs x = true → tgt.tailCallable ts rs x = true)
+    (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
       (program respond tgt m c'.f c'.env c'.os).run c'.s out →
@@ -131,33 +133,50 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
     fun edge fn block tail candidate => Gnext.advance respond src tgt G hGc edge candidate
       (fun c hm hg => follow c _ hm hg fn block n (Nat.le_refl _) _ tail)
   cases path with
-  | exitUB hreg hargs' hT hos hx =>
+  | exitUB hreg hargs' hT hos hc hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
-    · exact early (.exitUB hreg hargs hT hos he₀) hle
+    · exact early (.exitUB hreg hargs hT hos hc he₀) hle
     · exact hle.elim
-  | ret hreg hargs' hT hos hx hs =>
+  | ret hreg hargs' hT hos hc hx hs =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
-    · exact early (.exitUB hreg hargs hT hos he₀) hle
+    · exact early (.exitUB hreg hargs hT hos hc he₀) hle
     · obtain ⟨rfl, ht, hs₀⟩ := hle
       exact .inr ⟨1, _, 0, t₀, s₀, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2
-        (.ret hreg hargs hT hos he₀ hs), HVector.toDVals_isRefinedBy hr,
+        (.ret hreg hargs hT hos hc he₀ hs), HVector.toDVals_isRefinedBy hr,
         Step.actsOf_isRefinedBy ht, hs₀⟩
-  | goto hreg hargs' hT hos hx hj he =>
+  | goto hreg hargs' hT hos hc hx hj he =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
-    · refine early (.exitUB hreg hargs hT hos he₀) ?_
+    · refine early (.exitUB hreg hargs hT hos hc he₀) ?_
       rw [TraceEnd.trace_after]
       exact hle.append_right _
     · obtain ⟨rfl, ht, hs₀⟩ := hle
       obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
-      exact go (.goto hreg hargs' hT hos hx hj) rfl (.inr ⟨_,(by obtain ⟨_,_,_,hb,_⟩ := Func.jump_eq_ok hj; exact (Func.block?_some hb).1),rfl⟩) he
-        ⟨_, t₀, 1, .goto hreg hargs hT hos he₀ hj₁, ⟨rfl, rfl, henv₁, hs₀⟩,
+      exact go (.goto hreg hargs' hT hos hc hx hj) rfl (.inr ⟨_,(by obtain ⟨_,_,_,hb,_⟩ := Func.jump_eq_ok hj; exact (Func.block?_some hb).1),rfl⟩) he
+        ⟨_, t₀, 1, .goto hreg hargs hT hos hc he₀ hj₁, ⟨rfl, rfl, henv₁, hs₀⟩,
           Step.actsOf_isRefinedBy ht⟩
+  | tail hreg hargs' hT hos ht' hg' hgr' hen' hx =>
+    obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+    rcases ht'.source hr hS (tailAdmit _ _) hpick with candidate | ⟨picked, r, u, h, pre⟩
+    · obtain ⟨vs, u, before, g, ⟨sel, -, tr, -⟩, hg, hgr, allowed⟩ :=
+        tailSite args _ hargs hargs' hreg hT _ _ _ _ _ _ ht' _ hg' hgr' candidate
+      obtain ⟨e₀, h₀, rfl⟩ := (tail_iff_enter respond hen' hd.of_after.notStuck).1 hx
+      exact tail_allowed respond hreg hargs hT hos sel hg hgr (Step.actsOf_isRefinedBy tr) (allowed e₀ h₀)
+    · apply early (.tailFault hreg hargs hT hos picked h)
+      rw [TraceEnd.trace_after]
+      exact pre.append_right _
+  | tailFault hreg hargs' hT hos hc hx =>
+    obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+    obtain ⟨z, hz, rel⟩ := hpick hc _ _ (tailAdmit _ _) args _ hr s s' hS _ hx
+    rcases z with ⟨r, u⟩ | ⟨_, _, _⟩
+    · exact early (.tailFault hreg hargs hT hos hc hz) rel
+    · exact rel.elim
+  | tailExhausted => exact hd.elim
   | denoteUB hreg hargs' hT hc hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
@@ -181,13 +200,13 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
     obtain ⟨args,operands,refined⟩ := henv.operands operands'
     cases call with
     | fault picked failed =>
-      obtain ⟨z,hz,rel⟩ := hpick nonterm picked _ _ (admit _ _) args _ refined s s' hS _ failed
+      obtain ⟨z,hz,rel⟩ := hpick picked _ _ (admit _ _) args _ refined s s' hS _ failed
       rcases z with ⟨r,u⟩ | ⟨_,_,_⟩
       · exact early (.call region operands nonterm picked (.fault picked hz)) rel
       · exact rel.elim
     | exhausted _ _ _ => exact hd.elim
     | @invoke sym ts vals' k u' before' out select tail =>
-      rcases select.source refined hS admit (hpick nonterm) with candidate | ⟨picked,r,u,h,pre⟩
+      rcases select.source refined hS admit hpick with candidate | ⟨picked,r,u,h,pre⟩
       · obtain ⟨vals,u,before,⟨sel,_,tr,_⟩,localCall⟩ := site args _ operands operands' region nonterm k sym ts vals' u' before' select candidate
         exact matchCaller respond region nonterm operands operands' sel select (Step.actsOf_isRefinedBy tr) henv Gnext hGc localCall
           (fun c c' hm hg fn ops m le q hq => follow c c' hm hg fn (.inl ops) m (Nat.le_trans le select.le.1) q hq)

@@ -5,7 +5,9 @@ import Koan.Execution.TraceGuard
 
 A call of the same function in the two modules continues inside the caller's
 guard. At a replaced function the selected arguments and states must meet
-the entry condition of its black box.
+the entry condition of its black box. A step of a frame that the source
+takes goes on as the source's run of the ops after it
+(`TCfg.Next.tAllowed`).
 -/
 
 namespace Koan
@@ -21,6 +23,41 @@ variable {agree : TraceAgree d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
 
 variable {atCall : Func d → CallInputRel d (TraceState Mem unit)}
+
+/-- A path of the configuration that a step of a frame goes on to, allowing
+the target's path, gives one of the configuration, allowing the target's
+path after acts that refine the step's: the step, then the path. -/
+theorem TCfg.Next.tAllowed {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
+    (h : TCfg.Next A M c c₁ t F) (ht : Step.actsOf t ⊑ Step.actsOf t')
+    {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
+    (ha : TAllowed (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
+    TAllowed (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
+  cases h with
+  | denote hreg hargs hT hc hx hlen =>
+    refine TAllowed.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
+    rw [TraceEnd.addLeft_zero, Nat.zero_add]
+    exact (Func.tStepPath_iff hd.notStuck.after).2 (.denote hreg hargs hT hc hx hlen hx₁)
+  | goto hreg hargs hT hos hx hj hc =>
+    refine TAllowed.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
+    rw [TraceEnd.addLeft_zero, Nat.zero_add]
+    exact (Func.tStepPath_iff hd.notStuck.after).2 (.goto hreg hargs hT hos hx hj hx₁ hc)
+  | @ext _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ hreg hargs hT hc hg hd hx hty hlen =>
+    refine TAllowed.of_step (k := 0) (N₀ := δ) ht (fun N x hdn hx₁ => ?_) ha
+    rw [TraceEnd.addLeft_zero, ← TraceEnd.after_after, show δ + N + 1 = N + δ + 1 by omega]
+    have hc' := hc.at N
+    rw [Nat.sub_zero] at hc'
+    exact (Func.tStepPath_iff hdn.notStuck.after.after).2 (.ext hreg hargs hT hc' hg hd hx hty hlen hx₁)
+  | @ret _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ _ U k _ _ hreg hargs hT hc hg hen hx hty hlen =>
+    refine TAllowed.of_step (k := min k U) (N₀ := U + δ) ht (fun N x hdn hx₁ => ?_) ha
+    have hcall := Func.traceCall_up N U hx trivial
+    have hrest := Func.traceOps_up (min k U) N _ _ _ _ _ hx₁ hdn
+    have hmin : min (k + N) (U + N) = N + min k U := by
+      rw [Nat.add_min_add_right, Nat.add_comm]
+    have hc' := hc.at (U + N)
+    rw [Nat.sub_zero] at hc'
+    rw [← TraceEnd.after_after, show U + δ + N + 1 = U + N + δ + 1 by omega]
+    exact (Func.tStepPath_iff ((hdn.addLeft _).notStuck.after.after)).2
+      (.callRet hreg hargs hT hc' hg hen hcall hty hlen (hmin ▸ hrest))
 
 /-- Pick the source call once. Equal callees share the caller's guard at
 entry. Different callees meet the black box's entry condition instead. -/

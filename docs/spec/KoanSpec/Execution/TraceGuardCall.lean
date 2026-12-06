@@ -7,7 +7,15 @@ open KoanSpecSite
 
 #doc (Manual) "Selecting the source call at callee entry: readable blocks" =>
 
-:::moduleDocs (fingerprint := "878792755038757098")
+:::moduleDocs (fingerprint := "15276492033648002632")
+:::
+
+:::readable Koan.TCfg.Next.tAllowed (fingerprint := "6995135804595087017")
+*Theorem: the step, then the path.* When a step of a frame goes from
+$`c` to $`c_1` after acts that the target's $`t'` refine, each path of the
+target that $`c_1`'s run allows, after $`t'`, is allowed by $`c`'s run:
+the step, then the path, with the step's fuel added to the budget and, for
+a callee that returns, its steps left added to the return's.
 :::
 
 :::readable Koan.TCfg.Guard.call (fingerprint := "469651033635476687")

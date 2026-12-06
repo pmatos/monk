@@ -104,7 +104,7 @@ theorem quiet_moves (s : St) (i : Nat) :
     rw [show qs s i = q₁ s by simp [qs, h], show qs s (i + 1) = q₀ s by simp [qs, h'],
       show (if i % 2 = 0 then 2 else 1) = 1 by simp [h]]
     exact .goto (args := .nil) (i := 0) (env₁ := [])
-      (b := ⟨"loop", [], [mkOp (.call "g"), brLoop]⟩) rfl rfl rfl rfl ((step_pure _ _ _).2 rfl) rfl
+      (b := ⟨"loop", [], [mkOp (.call "g"), brLoop]⟩) rfl rfl rfl rfl ((step_pure _ _ _).2 rfl) rfl rfl
 
 /-- `@quiet` in the new module diverges silently after no act. -/
 theorem quiet_diverges :
@@ -162,7 +162,7 @@ theorem loud_moves (s : St) (i : Nat) :
       show lt i = [.tick] by simp [lt, h], show (if i % 3 = 0 then 2 else 1) = 1 by simp [h]]
     exact .goto (args := .nil) (i := 0) (env₁ := [])
       (b := ⟨"loop", [], [mkOp (.call "g"), mkOp .emit, brLoop]⟩) rfl rfl rfl rfl
-      ((step_pure _ _ _).2 rfl) rfl
+      ((step_pure _ _ _).2 rfl) rfl rfl
 
 /-- `@loud`'s moves show the act of `emit`, answered `0`, and nothing else. -/
 theorem lt_acts : ∀ j i a, a ∈ Step.actsOf (TBranch.pre lt i j) → a = act₀ := by

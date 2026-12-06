@@ -252,13 +252,14 @@ theorem Func.traceCall_tAllowed {M M' : Module d} {n : Nat} {g g' : Func d} {gen
 
 /-- A traced black box: the function `g` of the source module `M`, whose
 calls the target module `M'` runs as calls of `g'`. Their parameters have
-the same types; on arguments that refine others, from traced states that
+the same types, and so do their results (ADR-2026-11-09-1553); on arguments that refine others, from traced states that
 refine others and meet the old function's entry condition, the traced behaviour of `g'` refines that of `g`, the traced
 states they end in included. -/
 structure TraceBlackBox (M M' : Module d) (g g' : Func d)
     (atCall : Func d → CallInputRel d (TraceState Mem unit) :=
       fun _ => ExtAgree.always) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
+  results : g'.results = g.results
   refines : ∀ (a a' : HVector toType (g.params.map (·.2))) (s s' : TraceState Mem unit),
     a.Forall₂ TyRefinement.IsRefinedBy a' → s ⊑ s' → atCall g a.toDVals s a'.toDVals s' →
       traceObservable (g.traceFrom (A := A) M (a, s)) ⊑

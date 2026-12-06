@@ -32,7 +32,8 @@ it may have, and so gives each op in place its effects with its callee's
   has this summary even on an empty argument vector: escaped allocations
   remain reachable, and callbacks may access internal globals.
 * _The effects of an op in place_ are those of its own rule, and, when it
-  calls a function, the callee's summary.
+  calls a function, the callee's summary. So are those of a terminator
+  that calls, a proper tail call (ADR-2026-11-09-1553).
 
 Calls resolve in the symbol table that holds the caller, so the summary is
 a summary of a table's function: a module nested in another has a table of
@@ -104,18 +105,17 @@ end Join
 
 variable {d : Dialect} [DialectSignature d] [DialectCall d]
 
-/-- The symbol that an op in place calls: the callee it names, when it is
-not a terminator. The interpreter runs a terminator by its exit, whatever
-its callee. -/
+/-- The symbol that an op calls: the callee it names. A terminator with a
+callee calls it too, as a proper tail call (ADR-2026-11-09-1553). -/
 def Operation.call? (o : Operation d) : Option Name :=
-  if isTerminator o.op then none else match callee? o.op with
+  match callee? o.op with
     | some (.fixed s) => some s
     | _ => none
 
-/-- An op in place calls a function that its rule picks when it runs: it is
-not a terminator, and its callee is picked (#48). -/
+/-- An op calls a function that its rule picks when it runs: its callee is
+picked (#48), in place or as a tail call. -/
 def Operation.picks (o : Operation d) : Bool :=
-  !isTerminator o.op && callee? o.op == some .picked
+  callee? o.op == some .picked
 
 /-- The function of a symbol table that a symbol names: its first function
 with that symbol, as the interpreter finds a callee. -/

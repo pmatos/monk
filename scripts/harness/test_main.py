@@ -409,5 +409,15 @@ class Harness(unittest.TestCase):
             self.assertIn(line, report)
 
 
+class WorldMutations(unittest.TestCase):
+    def test_a_world_build_runs_the_mutations_unless_told_not_to(self):
+        argv = ["--monk", "m", "--koan-ref", "k", "--world-builder", "b"]
+        argv += ["--generated", "g", "c"]
+        self.assertTrue(main.arguments(argv).world_mutations)
+        off = main.arguments(["--no-world-mutations", *argv])
+        self.assertFalse(off.world_mutations)
+        self.assertEqual(off.world_builder, "b")
+
+
 if __name__ == "__main__":
     unittest.main()

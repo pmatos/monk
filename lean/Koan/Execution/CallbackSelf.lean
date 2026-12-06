@@ -40,6 +40,7 @@ omit [TyDenote d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [Di
 theorem Tables.self (M : Module d) : Tables access id M M where
   lookup _ := by simp
   params _ := rfl
+  results _ := rfl
   exported _ := rfl
   allocations _ := rfl
   promises _ _ _ := rfl
@@ -74,6 +75,14 @@ theorem Conditions.self (M : Module d) (atCall : ReplacedAt d N (unitsOf lay))
     split
     · exact ⟨fun _ => entry_self,fun changed => (changed rfl).elim⟩
     · exact ⟨rfl,rfl⟩
+  tailSelect := by
+    intro f env env' o os s t args args' n k sym ts g vs' u' before' paired ha ha' _ _ target _ _
+    cases paired
+    rw [ha] at ha'
+    cases ha'
+    exact ⟨vs',u',before',⟨target,HVector.forall₂_refl (fun v => values v) vs',
+      Step.list_isRefinedBy_refl acts u',TraceState.isRefinedBy_refl _⟩,
+      fun _ => entry_self,fun changed => (changed rfl).elim⟩
   agrees := by
     rintro _ _ _ p s _ _ ⟨rfl,rfl⟩
     refine ⟨?_,TraceState.isRefinedBy_refl _,rfl⟩
