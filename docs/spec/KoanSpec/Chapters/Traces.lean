@@ -240,6 +240,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.CallbackRuns "Whole-program runs with callbacks" KoanSpec.Execution.CallbackRuns (level := 1)}
 
+{includeReadable "." Koan.Execution.CallbackRunsWith "Callback runs over a chosen traced semantics" KoanSpec.Execution.CallbackRunsWith (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackRecording "Open callbacks during execution" KoanSpec.Execution.CallbackRecording (level := 1)}
@@ -261,6 +263,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Gpu.ScriptedAsmWorld "Assembly in a scripted core and GPU run" KoanSpec.Gpu.ScriptedAsmWorld (level := 1)}
 
 {includeReadable "." Koan.Gpu.ScriptedAsmSound "Scripted assembly paths in the observed semantics" KoanSpec.Gpu.ScriptedAsmSound (level := 1)}
+
+{includeReadable "." Koan.Gpu.AsmCallbackRuns "Callback runs with assembly in core and GPU modules" KoanSpec.Gpu.AsmCallbackRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.ReachMorphism "Transporting execution along reachable functions" KoanSpec.Execution.ReachMorphism (level := 1)}
 

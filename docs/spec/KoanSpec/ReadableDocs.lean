@@ -484,6 +484,8 @@ import KoanSpec.Core.AsmQuietRuns
 import KoanSpec.Core.AsmOrdinaryRefine
 import KoanSpec.Core.AsmOrdinaryFinite
 import KoanSpec.Gpu.AsmQuietRuns
+import KoanSpec.Execution.CallbackRunsWith
+import KoanSpec.Gpu.AsmCallbackRuns
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,
