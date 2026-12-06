@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effects and op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8885161874632441023")
+:::moduleDocs (fingerprint := "14855887389957861281")
 :::
 
 :::readable Koan.MonadChoice (fingerprint := "12027920047840264711")
@@ -60,7 +60,7 @@ ret    \mathsf{ret}
 The list may grow, for example for unwinding.
 :::
 
-:::readable Koan.DialectDenote (fingerprint := "2181441374137896156")
+:::readable Koan.DialectDenote (fingerprint := "16921947646627308218")
 *Definition: the semantics of a dialect's ops.* Each dialect gives each of
 its ops a meaning, in terms of the effects the dialect needs. Let the op
 $`o` have operand types $`t_1, \dots, t_n` and result types
@@ -86,6 +86,29 @@ $`r_1, \dots, r_k`, as its
   $`\mathit{ok}`: $`\mathit{ok}(s)` holds when the module has a function,
   or an external declaration, with the symbol $`s`, that takes the values
   $`v_2, \dots, v_n` and gives the results $`r_1, \dots, r_k`.
+
+The dialect also says what a call does at each place of its callee's
+signature, by the place's type and the attributes after it, such as an
+aggregate that passes by value (ADR-2026-11-09-1550). It says so place by
+place, so that a sum of dialects gives each place to the dialect of its
+type. Each does nothing unless the dialect says otherwise.
+
+* $`\mathrm{resultSlot}(\mathit{as}, r)` runs in the caller's frame, before
+  the callee's frame is entered, for a result of the type $`r` with the
+  attributes $`\mathit{as}`. It ends with the memory that the call fills
+  for that result, if any, a value of the type $`r`; by default, none.
+* $`\mathrm{enterArg}(\mathit{as}, t, v)` runs in the callee's frame before
+  its first op, for the argument $`v` of a parameter of the type $`t` with
+  the attributes $`\mathit{as}`. It ends with the value of the type $`t`
+  that the callee receives; by default, $`v`.
+* $`\mathrm{leaveResult}(\mathit{as}, r, \mathit{slot}, w)` runs in the
+  callee's frame before the frame is left, for the value $`w` that the
+  callee returns for a result of the type $`r` with the attributes
+  $`\mathit{as}`, and the slot that $`\mathrm{resultSlot}` made for it. It
+  ends with the call's result, of the type $`r`; by default, $`w`.
+
+Each keeps the type of its place, so the interpreter's checks of a call's
+types hold after it as before.
 
 The interpreter gives an op only values of its operand types. It checks
 each operand's type before it runs the op, and the path is

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A dialect's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15084125242088091651")
+:::moduleDocs (fingerprint := "9458853681464668825")
 :::
 
 :::readable Koan.DialectTrace Koan.DialectTrace.Acts (pin := Koan.instHRefinementEvent) (fingerprint := "1296627053479014848")
@@ -29,7 +29,7 @@ too, by which a call to a declaration runs, and the world answers it. Its acts a
 with their answers.
 :::
 
-:::readable Koan.TraceM.tick Koan.DialectTrace.stepAt (fingerprint := "13624527164848201775")
+:::readable Koan.TraceM.tick Koan.DialectTrace.stepAt (fingerprint := "8440803050183603669")
 *Definition: marking the steps.* A step shows $`[\mathsf{tick}]` and
 changes nothing else. In the traced layer of marked traces, each op that
 runs by the dialect's rule, a terminator among them, shows a step, then

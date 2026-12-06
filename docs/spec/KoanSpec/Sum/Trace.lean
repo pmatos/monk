@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The traced semantics of a sum: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10441223008432829219")
+:::moduleDocs (fingerprint := "5439090176334355639")
 :::
 
 :::readable Koan.Act.inl Koan.Act.inr Koan.TraceM.mapActs_liftMem (fingerprint := "10267637366491001881")
@@ -34,7 +34,7 @@ base's type seen in the sum; a value of a type of $`e` is none of the
 base's.
 :::
 
-:::readable Koan.Dialect.sum.instDialectTrace Koan.Dialect.sum.event_isRefinedBy_refl Koan.Dialect.sum.event_isRefinedBy_trans (fingerprint := "1530979184710495673")
+:::readable Koan.Dialect.sum.instDialectTrace Koan.Dialect.sum.event_isRefinedBy_refl Koan.Dialect.sum.event_isRefinedBy_trans (fingerprint := "2026350618705348917")
 *Definition: the sum's traced semantics.* The events of $`\mathit{base} \boxplus e`
 are $`\mathrm{Event}(\mathit{base}) \oplus \mathrm{Event}(e)`, and the
 world's answers $`\mathrm{Answer}(\mathit{base}) \oplus \mathrm{Answer}(e)`;

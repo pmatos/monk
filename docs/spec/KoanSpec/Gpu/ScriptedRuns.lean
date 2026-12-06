@@ -7,14 +7,14 @@ open KoanSpecSite
 
 #doc (Manual) "Running a script on the core and GPU" =>
 
-:::moduleDocs (fingerprint := "9317231681240122064")
+:::moduleDocs (fingerprint := "5919294093291767306")
 :::
 
 :::readable Koan.Gpu.consumeCall Koan.Gpu.scriptCall Koan.Gpu.scriptCall_sound (fingerprint := "3247175034271390560")
 A call consumes its next answer and records precisely the act admitted by the sum’s traced external-call rule. A short script, an unreadable typed value, an inaccessible handle or an invalid action yields a script diagnostic. Returned program pointers use the allocation behind the handle in the state after the actions.
 :::
 
-:::readable Koan.Gpu.scriptDenote Koan.Gpu.scriptRules (fingerprint := "16970029593356998512")
+:::readable Koan.Gpu.scriptDenote Koan.Gpu.scriptRules (fingerprint := "919694975274025842")
 Ordinary core and GPU operations run against the current memories, including the effects of earlier external calls and volatile stores. A volatile access runs the selected responder in the same frame and script cursor. Their operation, exit and choice rules, together with the scripted declaration rule, satisfy the hypotheses for simulating a whole function.
 :::
 

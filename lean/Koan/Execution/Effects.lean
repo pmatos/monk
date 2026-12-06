@@ -67,6 +67,26 @@ dialect needs.
 The interpreter gives an op only values of its operand types: it checks
 each operand's type before it calls `denote` or `exit`, and the path is
 stuck when one does not match, which validation rules out.
+
+The dialect also says what a call does at a place of its callee's
+signature that carries attributes, such as an aggregate that passes by
+value (ADR-2026-11-09-1550), place by place, so that a sum of dialects
+routes each place to the dialect of its type:
+
+* `resultSlot as t` runs in the caller's frame before the callee's frame
+  is entered, for a result of the type `t` with the attributes `as`, and
+  gives the memory the call fills for it, if any;
+* `enterArg as t x` runs in the callee's frame before its first op, for the
+  argument `x` of a parameter of the type `t` with the attributes `as`, and
+  gives the value the callee receives;
+* `leaveResult as t slot x` runs in the callee's frame before it is left,
+  for the value `x` that the callee returns for a result of the type `t`
+  with the attributes `as`, and gives the call's result.
+
+Each keeps the type of its place, so the interpreter's checks of a call's
+types hold after it as before. Each does nothing by default, so a dialect
+that leaves them out keeps its
+runs: no slot, and the argument and the result as they are.
 -/
 class DialectDenote (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
     (m : Type → Type) where
@@ -78,6 +98,19 @@ class DialectDenote (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
   declaration, with the symbol `s` that takes the values the call passes
   and gives the call's results (#48). -/
   pick : (op : d.Op) → (Name → Bool) → HVector toType (sig op) → m Name
+  /-- The memory that a call fills for a result of the type `t` with the
+  attributes `as`, made in the caller's frame: none by default. -/
+  resultSlot : (as : List Attr) → (t : d.Ty) → m (Option (toType t)) := by
+    exact fun _ _ => pure none
+  /-- What the callee receives for the argument `x` of a parameter of the
+  type `t` with the attributes `as`: `x` by default. -/
+  enterArg : (as : List Attr) → (t : d.Ty) → toType t → m (toType t) := by
+    exact fun _ _ x => pure x
+  /-- The call's result for the value `x` that the callee returns for a
+  result of the type `t` with the attributes `as`, given its slot: `x` by
+  default. -/
+  leaveResult : (as : List Attr) → (t : d.Ty) → Option (toType t) → toType t → m (toType t) := by
+    exact fun _ _ _ x => pure x
 
 /-!
 # The call effect

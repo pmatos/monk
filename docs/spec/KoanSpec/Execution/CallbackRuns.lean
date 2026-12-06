@@ -7,18 +7,18 @@ open KoanSpecSite
 
 #doc (Manual) "Whole-program runs with callbacks" =>
 
-:::moduleDocs (fingerprint := "2702029583101882798")
+:::moduleDocs (fingerprint := "18249382847412372337")
 :::
 
 :::readable Koan.CallInteraction.exchange_map Koan.CallInteraction.runOps_map Koan.CallInteraction.run_map (fingerprint := "15151562743908182635")
 A mapping between execution modes that respects every operation, function frame and world response also respects each suspended call. It carries an entered callback through its own body, maps each later response, and preserves the whole function run.
 :::
 
-:::readable Koan.CallbackWorld.Acts Koan.CallbackWorld.inject Koan.CallbackWorld.tracedOps (fingerprint := "5349673165757061671")
+:::readable Koan.CallbackWorld.Acts Koan.CallbackWorld.inject Koan.CallbackWorld.tracedOps (fingerprint := "2600689782307675963")
 Ordinary dialect events and answers retain their identity inside the callback trace. An instruction, terminator or indirect-call selector uses its usual trace rule, recording each genuine act as an ordinary phase.
 :::
 
-:::readable Koan.CallbackWorld.mark Koan.CallbackWorld.erase_mark Koan.CallbackWorld.markedOps Koan.CallbackWorld.markedResponse (fingerprint := "5202615188883748791")
+:::readable Koan.CallbackWorld.mark Koan.CallbackWorld.erase_mark Koan.CallbackWorld.markedOps Koan.CallbackWorld.markedResponse (fingerprint := "8298073665266026136")
 Each executed instruction contributes a timing mark. The initial transfer to an external declaration carries the mark for that call. Continuing the same invocation after a callback adds its next phase at that position. Erasing timing marks recovers the original actions.
 :::
 

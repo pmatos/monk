@@ -98,8 +98,9 @@ instance liftsSetM [DialectDenote (dep.over e) SetM] [LiftsSetM (dep.over e)] :
   lifts lay ρ L := by
     dsimp only [DialectMemDenote.denoteAt]
     rw [LiftsSetM.lifts (d := dep.over e)]
-    exact DialectDenote.ext (fun _ _ => ((MonadMorphism.liftState SetM _).map_map _ _).symm)
-      (fun _ _ => rfl) (fun _ _ _ => rfl)
+    refine DialectDenote.ext (fun _ _ => ((MonadMorphism.liftState SetM _).map_map _ _).symm)
+      (fun _ _ => rfl) (fun _ _ _ => rfl) (fun _ t => ?_) (fun _ t _ => ?_) (fun _ t _ _ => ?_)
+    all_goals cases t <;> first | rfl | exact ((MonadMorphism.liftState SetM _).map_pure _).symm
 
 end
 

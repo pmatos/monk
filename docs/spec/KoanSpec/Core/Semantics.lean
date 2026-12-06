@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4129516448725114411")
+:::moduleDocs (fingerprint := "6951745512328042914")
 :::
 
 :::readable Koan.Core.Op.denote? (fingerprint := "305537011940420204")
@@ -107,7 +107,7 @@ Each takes the terminator's operand values and says where control goes.
 Every op that is not a terminator has none here.
 :::
 
-:::readable Koan.Core.denoteWith Koan.Core.denoteIn (fingerprint := "12078617438016839615")
+:::readable Koan.Core.denoteWith Koan.Core.denoteIn (fingerprint := "8669992514906137318")
 *Definition: the core dialect's semantics in a monad.* Given two tables
 of rules in a monad $`m`, one for the ops that are not terminators and one
 for the terminators, and a computation $`z(p)` for each op $`p`, the core's

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A lift's effect obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7453260662903213717")
+:::moduleDocs (fingerprint := "16099837045300094475")
 :::
 
-:::readable Koan.Dialect.lift.instDialectMemDenote Koan.Dialect.lift.ownRuleHas_lift (fingerprint := "15386623011666677761")
+:::readable Koan.Dialect.lift.instDialectMemDenote Koan.Dialect.lift.ownRuleHas_lift (fingerprint := "1917234090369354222")
 *Definition: the lift's semantics with memory.* Where a run names the
 lift's memories by $`\rho`, an op of the lift runs by $`e`'s
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]
@@ -34,7 +34,7 @@ $`\rho \circ \hat\mu` and that mapping the results keeps.
 crossed up holds poison exactly when it did.
 :::
 
-:::readable Koan.Dialect.lift.neverUB_lift Koan.Dialect.lift.makesNoPoison_lift Koan.Dialect.lift.liftsSetM (fingerprint := "3110427086084901852")
+:::readable Koan.Dialect.lift.neverUB_lift Koan.Dialect.lift.makesNoPoison_lift Koan.Dialect.lift.liftsSetM (fingerprint := "11867416408737493969")
 *Lemmas: an op of $`e` keeps its effects in the lift.* An op of $`e` that
 {ref "The-koan-specification--Execution--Effect-obligations"}[never ends in UB]
 over $`d` never does in the lift, wherever a run names the lift's memories

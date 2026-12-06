@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Traced runs of a dialect with no event: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14049730224397443509")
+:::moduleDocs (fingerprint := "13376179869936955266")
 :::
 
-:::readable Koan.DialectTrace.ofMem Koan.DialectTrace.ofMem_liftsMem (fingerprint := "5715113972319746009")
+:::readable Koan.DialectTrace.ofMem Koan.DialectTrace.ofMem_liftsMem (fingerprint := "4543624947088790190")
 *Definition: the traced semantics of a dialect with no event.* A dialect
 whose ops show no event has, as its
 {ref "The-koan-specification--Traces--A-dialect___s-traced-runs"}[traced semantics],
