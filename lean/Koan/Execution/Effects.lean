@@ -68,10 +68,11 @@ The interpreter gives an op only values of its operand types: it checks
 each operand's type before it calls `denote` or `exit`, and the path is
 stuck when one does not match, which validation rules out.
 
-The dialect also says what a call does at a place of its callee's
-signature that carries attributes, such as an aggregate that passes by
-value (ADR-2026-11-09-1550), place by place, so that a sum of dialects
-routes each place to the dialect of its type:
+The dialect also says what a call does at each place of its callee's
+signature, by the place's type and its attributes, which may be none, such
+as an aggregate that passes by value (ADR-2026-11-09-1550). It says so
+place by place, so that a sum of dialects routes each place to the dialect
+of its type:
 
 * `resultSlot as t` runs in the caller's frame before the callee's frame
   is entered, for a result of the type `t` with the attributes `as`, and

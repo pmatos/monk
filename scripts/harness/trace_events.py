@@ -1,5 +1,8 @@
 """Refinement of the acts reported by a fixed world (Koan.Core.Event and Koan.Act).
 
+An observable `asm` block's event is answered with typed results and
+actions, or with a fault, `{"ub": REASON}` (#52).
+
 Pointers in acts already name world handles. A reply is fixed even when
 its event's arguments or observed units become more defined.
 """
@@ -124,6 +127,57 @@ def volatile(e, r):
     )
 
 
+ASM_FIELDS = {
+    "kind",
+    "target",
+    "template",
+    "constraints",
+    "clobbers",
+    "effects",
+    "results",
+    "args",
+    "reads",
+}
+
+
+def read(r) -> bool:
+    return (
+        isinstance(r, dict)
+        and set(r) == {"handle", "units"}
+        and natural(r["handle"])
+        and sequence(r["units"], unit)
+    )
+
+
+def asm_event(e) -> bool:
+    """An observable `asm` block's request (KoanRef.asmRequestJson)."""
+    return (
+        isinstance(e, dict)
+        and set(e) == ASM_FIELDS
+        and e["kind"] == "asm"
+        and all(
+            isinstance(e[k], str)
+            for k in ("target", "template", "constraints", "effects")
+        )
+        and sequence(e["clobbers"], lambda c: isinstance(c, str))
+        and sequence(e["results"], lambda t: isinstance(t, str))
+        and sequence(e["args"], typed)
+        and sequence(e["reads"], read)
+    )
+
+
+def fault(r) -> bool:
+    return isinstance(r, dict) and set(r) == {"ub"}
+
+
+def asm_answer(e, r) -> bool:
+    """A block's answer: its typed results and actions, or a fault of a
+    block that declares `may_ub`."""
+    if fault(r):
+        return isinstance(r["ub"], str) and "may_ub" in e["effects"]
+    return answer(r) and [v["type"] for v in r["values"]] == e["results"]
+
+
 def callback(c):
     if not isinstance(c, dict) or set(c) - {
         "callee",
@@ -173,7 +227,14 @@ def phases(trace, partial):
             raise TypeError("malformed trace event")
         e = data["event"]
         if "callbacks" not in data:
-            if set(data) != {"event", "answer"} or not answer(data["answer"]):
+            if set(data) != {"event", "answer"}:
+                raise ValueError("malformed trace answer")
+            if asm_event(e):
+                if not asm_answer(e, data["answer"]):
+                    raise ValueError("malformed trace answer")
+                yield e, ("answer", data["answer"])
+                continue
+            if not answer(data["answer"]):
                 raise ValueError("malformed trace answer")
             if not (call_event(e) or volatile(e, data["answer"])):
                 raise ValueError("unknown or malformed event")
@@ -208,18 +269,28 @@ def phases(trace, partial):
 
 
 def valid_trace(trace, *, partial=False) -> bool:
+    """A fault ends its path, so it can only be the last response of a
+    trace that does not return."""
     if not isinstance(trace, list):
         return False
     try:
-        for _ in phases(trace, partial):
+        responses = [r for _, r in phases(trace, partial)]
+    except (TypeError, ValueError):
+        return False
+    return not any(
+        fault(r[1]) and (not partial or i + 1 != len(responses))
+        for i, r in enumerate(responses)
+    )
+
+
+def act(a) -> bool:
+    """One act of a trace, well formed on its own: a fault is one too."""
+    try:
+        for _ in phases([a], False):
             pass
     except (TypeError, ValueError):
         return False
     return True
-
-
-def act(a) -> bool:
-    return valid_trace([a])
 
 
 def allows(source, target) -> bool:
@@ -249,6 +320,20 @@ def event_refines(source, target) -> bool:
             and list_refines(source["args"], target["args"], value_refines)
             and list_refines(
                 source["seen"], target["seen"], lambda x, y: list_refines(x, y, allows)
+            )
+        )
+    if source["kind"] == "asm":
+        same = ASM_FIELDS - {"args", "reads"}
+        return (
+            all(source[k] == target[k] for k in same)
+            and list_refines(source["args"], target["args"], value_refines)
+            and list_refines(
+                source["reads"],
+                target["reads"],
+                lambda x, y: (
+                    x["handle"] == y["handle"]
+                    and list_refines(x["units"], y["units"], allows)
+                ),
             )
         )
     if source["memory"] != target["memory"] or not allows(

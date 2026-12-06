@@ -102,7 +102,10 @@ operands moved down across $`\hat\iota`, and its results move up:
 $$`[\![q]\!](v^*) = \uparrow_{\hat\iota} [\![q]\!]_{d.\mathrm{over}(e)}(\downarrow_{\hat\iota} v^*)`
 
 A terminator's exit is $`e`'s on the operands moved down, and so is the
-rule of an op that picks its callee.
+rule of an op that picks its callee. What a call does at a place of a
+signature is $`e`'s at one of $`e`'s own types, and nothing at one of
+$`\mathit{big}`'s, which a sum gives to $`\mathit{big}`. This needs a monad,
+not only a functor, to return a value unchanged.
 :::
 
 :::readable Koan.Dialect.lift.decodeOp Koan.Dialect.lift.tyAttr Koan.Dialect.lift.decodeTy Koan.Dialect.lift.instDialectText (fingerprint := "1543635996061009813")

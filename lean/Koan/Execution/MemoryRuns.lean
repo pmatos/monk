@@ -132,8 +132,8 @@ theorem MonadMorphism.liftState_mapsExtCall (σ : Type) [DialectExtCall d m] :
 
 omit [Monad m] [LawfulMonad m] in
 /-- Two semantics of a dialect in one monad are the same when each op means
-the same in both, each terminator goes to the same places, and each op
-picks its callee alike. -/
+the same in both, each terminator goes to the same places, each op picks
+its callee alike, and a call does the same at each place of a signature. -/
 theorem DialectDenote.ext {a b : DialectDenote d m}
     (hd : ∀ op args, a.denote op args = b.denote op args)
     (he : ∀ op args, a.exit op args = b.exit op args)

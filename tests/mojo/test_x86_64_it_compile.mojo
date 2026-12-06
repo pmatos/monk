@@ -147,6 +147,22 @@ def test_a_declaration_that_no_c_symbol_spells_is_reported_at_the_call() raises:
     )
 
 
+def test_inline_assembly_reports_the_operation_and_source_location() raises:
+    var m = module(
+        'target "host"\nfunc @f() {\n^entry:\n  asm "host" "" "" clobbers()'
+        ' effects() @9\n  ret @9\n}\nlocs {\n  @9 = "target.c":3:5 to 3:9\n}\n'
+    )
+    var ds = compile_err(m)
+    assert_equal(len(ds), 1, shown(ds))
+    assert_equal(
+        ds[0].message, "the x86-64 backend cannot lower the op asm yet"
+    )
+    assert_true(ds[0].func == Optional[String]("f"), shown(ds))
+    assert_true(ds[0].block == Optional[String]("entry"), shown(ds))
+    assert_true(ds[0].op == Optional[Int](0), shown(ds))
+    assert_true(ds[0].loc == Optional[LocRef](LocRef(9)), shown(ds))
+
+
 def test_the_address_of_a_declaration_no_c_symbol_spells_is_reported() raises:
     var m = module(
         'extern @"a b"() {\n}\n\n'

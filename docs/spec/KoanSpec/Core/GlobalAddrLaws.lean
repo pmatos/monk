@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "14478541725478596416")
 :::
 
-:::readable Koan.Core.globalAddr_denote Koan.Core.globalAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.globalAddrResult) (fingerprint := "5253980433496388854")
+:::readable Koan.Core.globalAddr_denote Koan.Core.globalAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.globalAddrResult) (fingerprint := "11318317501242818525")
 *Theorems: $`\mathsf{globaladdr}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at every layout, naming and record $`L` of the items a run

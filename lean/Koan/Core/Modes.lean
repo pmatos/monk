@@ -20,7 +20,9 @@ modes of the core and `gpu`), and there also the walk that tries a few
 NaNs, to report a run. The values that
 sampled mode chose fit the run, so it inherits scripted mode's theorems.
 
-The theorems hold on every argument vector of the function's parameter types,
+The theorems hold for a function from which no inline assembly is
+reachable, whose run with memory is that of the ordinary rules the modes
+walk, on every argument vector of the function's parameter types,
 poison included, and `koan-ref run` takes `poison` as an argument of any `iN`. A
 run with memory on a poison argument is refined by the run with any value in
 its place, calls and recursion included, as the section on core functions with
@@ -85,30 +87,34 @@ themselves. -/
 
 /-- Exhaustive mode, within its choice budget, gives exactly the outcomes
 of the run with memory at the fuel budget it runs with. -/
-theorem exhaustive_memOutcomes (M : Module CoreDialect) (f : Func CoreDialect)
+theorem exhaustive_memOutcomes (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat)
     {ls : List (ChoiceTree.Leaf Op (Except Stuck (Result Obs)) × Nat)}
     (hx : exhaustive M f args fuel budget = some ls) (o : Outcome Obs) :
     Run.outcomes (f.memRuns M.layout.entry id M.runItems M args fuel) o ↔
       ∃ p ∈ ls, p.1.pathEnd = .outcome o := by
   -- Elaborated apart from the goal: checked against it, the run unfolds.
+  rw [← ordinary_memRuns_eq M.layout.entry id M.runItems M f quiet args fuel]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry id M.runItems
-    Func.memExplore_outcomes (d := CoreDialect) M.layout.entry id M.runItems (memMapsDenote M.layout.entry id
+    Func.memExplore_outcomes (d := CoreDialect) M.layout.entry id M.runItems (ordinary_memMapsDenote M.layout.entry id
         M.runItems) M f args fuel
       budget hx o)
   exact h
 
 /-- Exhaustive mode, within its choice budget, lists a stuck path exactly
 when the run with memory has one. -/
-theorem exhaustive_memStuck (M : Module CoreDialect) (f : Func CoreDialect)
+theorem exhaustive_memStuck (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat)
     {ls : List (ChoiceTree.Leaf Op (Except Stuck (Result Obs)) × Nat)}
     (hx : exhaustive M f args fuel budget = some ls) :
     Run.IsStuck (f.memRuns M.layout.entry id M.runItems M args fuel) ↔
       ∃ p ∈ ls, ∃ st, p.1.pathEnd = .stuck st := by
   -- Elaborated apart from the goal: checked against it, the run unfolds.
+  rw [← ordinary_memRuns_eq M.layout.entry id M.runItems M f quiet args fuel]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry id M.runItems
-    Func.memExplore_stuck (d := CoreDialect) M.layout.entry id M.runItems (memMapsDenote M.layout.entry id M.runItems)
+    Func.memExplore_stuck (d := CoreDialect) M.layout.entry id M.runItems (ordinary_memMapsDenote M.layout.entry id M.runItems)
         M f args fuel budget
       hx)
   exact h
@@ -116,14 +122,16 @@ theorem exhaustive_memStuck (M : Module CoreDialect) (f : Func CoreDialect)
 /-- Scripted mode, on a choice sequence that fits, gives an outcome of the
 run with memory at the fuel budget it runs with. -/
 theorem scripted_memOutcomes {σ : Type} (read : (w : Nat) → σ → Option (BitVec w))
-    (M : Module CoreDialect) (f : Func CoreDialect) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (cs : List σ) {l : ChoiceTree.Leaf Op (Except Stuck (Result Obs))} {c : Nat}
     (hs : scripted read M f args fuel cs = .ok (l, c)) {o : Outcome Obs}
     (ho : l.pathEnd = .outcome o) : Run.outcomes (f.memRuns M.layout.entry id M.runItems M args
         fuel) o := by
   -- Elaborated apart from the goal: checked against it, the run unfolds.
+  rw [← ordinary_memRuns_eq M.layout.entry id M.runItems M f quiet args fuel]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry id M.runItems
-    Func.memScript_outcomes (d := CoreDialect) M.layout.entry id M.runItems (memMapsDenote M.layout.entry id
+    Func.memScript_outcomes (d := CoreDialect) M.layout.entry id M.runItems (ordinary_memMapsDenote M.layout.entry id
         M.runItems) read M f args fuel
       cs hs ho)
   exact h
@@ -131,14 +139,16 @@ theorem scripted_memOutcomes {σ : Type} (read : (w : Nat) → σ → Option (Bi
 /-- Scripted mode, on a choice sequence that fits, reports a stuck path
 only when the run with memory has one. -/
 theorem scripted_memStuck {σ : Type} (read : (w : Nat) → σ → Option (BitVec w))
-    (M : Module CoreDialect) (f : Func CoreDialect) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (cs : List σ) {l : ChoiceTree.Leaf Op (Except Stuck (Result Obs))} {c : Nat}
     (hs : scripted read M f args fuel cs = .ok (l, c)) {st : Stuck}
     (hst : l.pathEnd = .stuck st) : Run.IsStuck (f.memRuns M.layout.entry id M.runItems M args
         fuel) := by
   -- Elaborated apart from the goal: checked against it, the run unfolds.
+  rw [← ordinary_memRuns_eq M.layout.entry id M.runItems M f quiet args fuel]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry id M.runItems
-    Func.memScript_stuck (d := CoreDialect) M.layout.entry id M.runItems (memMapsDenote M.layout.entry id M.runItems)
+    Func.memScript_stuck (d := CoreDialect) M.layout.entry id M.runItems (ordinary_memMapsDenote M.layout.entry id M.runItems)
         read M f args fuel cs
       hs hst)
   exact h
@@ -158,19 +168,19 @@ theorem sampled_fits {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) (M
 /-- Sampled mode gives an outcome of the run with memory at the fuel budget
 it runs with, whatever the generator. -/
 theorem sampled_memOutcomes {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ)
-    (M : Module CoreDialect) (f : Func CoreDialect) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (g : γ) {o : Outcome Obs}
     (ho : (sampled draw M f args fuel g).1.pathEnd = .outcome o) :
     Run.outcomes (f.memRuns M.layout.entry id M.runItems M args fuel) o :=
-  scripted_memOutcomes _ M f args fuel _ (sampled_fits draw M f args fuel g) ho
+  scripted_memOutcomes _ M f quiet args fuel _ (sampled_fits draw M f args fuel g) ho
 
 /-- Sampled mode reports a stuck path only when the run with memory has
 one. -/
 theorem sampled_memStuck {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ)
-    (M : Module CoreDialect) (f : Func CoreDialect) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (g : γ) {st : Stuck}
     (hst : (sampled draw M f args fuel g).1.pathEnd = .stuck st) :
     Run.IsStuck (f.memRuns M.layout.entry id M.runItems M args fuel) :=
-  scripted_memStuck _ M f args fuel _ (sampled_fits draw M f args fuel g) hst
+  scripted_memStuck _ M f quiet args fuel _ (sampled_fits draw M f args fuel g) hst
 
 end Koan.Core

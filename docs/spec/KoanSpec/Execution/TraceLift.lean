@@ -14,16 +14,17 @@ when the Lean changes under it.
 
 #doc (Manual) "Traced runs of a dialect with no event: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13376179869936955266")
+:::moduleDocs (fingerprint := "8620254691372121011")
 :::
 
-:::readable Koan.DialectTrace.ofMem Koan.DialectTrace.ofMem_liftsMem (fingerprint := "4543624947088790190")
+:::readable Koan.DialectTrace.ofMem Koan.DialectTrace.ofMem_liftsMem (fingerprint := "315397174459006895")
 *Definition: the traced semantics of a dialect with no event.* A dialect
 whose ops show no event has, as its
 {ref "The-koan-specification--Traces--A-dialect___s-traced-runs"}[traced semantics],
 no event, one answer, and each op's semantics with memory at $`\ell`,
 $`\rho` and $`L`, lifted onto the memories of the traced state: it shows
-nothing and keeps what escaped; so does its rule to pick a callee. Its
+nothing and keeps what escaped; so do its rule to pick a callee and what
+a call does at each place of a signature. Its
 external-call rule is its rule with memory, UB, lifted too.
 
 *Theorem: it lifts the semantics with memory.* So the lift onto the

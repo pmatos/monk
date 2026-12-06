@@ -102,6 +102,11 @@ results, which are written where those values are defined.
   round, and take a float of any format to an integer of any width:
   `%i: i32 = fptosi %f @1`.
 * `call` has one attribute, its callee's symbol: `%r: i32 = call @sum %n @1`.
+* `asmBlock` is written `asm`, with its target, template and constraints as
+  strings, `clobbers(...)` of strings and `effects(...)`, which is empty,
+  `all`, or lists `reads(...)`, `writes(...)` and `allocates(...)` of memory
+  numbers or `all`, then `may_ub`, `may_poison` and `observable`:
+  `%r: i32 = asm "host" "mov $1, $0" "=r,r" clobbers("cc") effects() %x @1`.
 * The conditional branch is written `cond_br`:
   `cond_br %c, ^then, ^else(%x) @1`.
 * `poison` has no attributes and no operands, so its name comes right
@@ -197,6 +202,7 @@ def Op.name : Op → String
   | .memSet .. => "memset" | .ptrExpose .. => "ptr_expose" | .ptrFromInt .. => "ptr_from_int"
   | .freeze _ => "freeze" | .poison _ => "poison" | .br => "br" | .condBr => "cond_br"
   | .ret _ => "ret" | .unreachable => "unreachable" | .call .. => "call"
+  | .asmBlock .. => "asm"
 
 /-- The flags of `add`, `sub` and `mul`, in their fixed order. -/
 def WrapFlags.attrs (f : WrapFlags) : List Attr :=
@@ -220,6 +226,7 @@ def Op.attrs : Op → List Attr
   | .add _ f | .sub _ f | .mul _ f => f.attrs
   | .sdiv _ e | .udiv _ e => if e then [.word "exact"] else []
   | .call f _ _ => [.sym f]
+  | .asmBlock b _ _ => b.attrs
   | .callIndirect ts rs => indirectCallAttrs ts rs
   | .fieldAddr s i _ _ => fieldAddrAttrs s i
   | .globalAddr s _ => globalAddrAttrs s
@@ -339,6 +346,7 @@ def Op.decode (n : String) (as : List Attr) (ts rs : List Ty) : Option Op :=
   | "uitofp" => decodeIntToFloat false as ts rs
   | "fpext" => decodeFpext as ts rs
   | "fptrunc" => decodeFptrunc as ts rs
+  | "asm" => (AsmBlock.read as).map fun b => .asmBlock b ts rs
   | "ptradd" => decodePtrAdd as ts rs
   | "fieldaddr" => decodeFieldAddr as ts rs
   | "globaladdr" => decodeGlobalAddr as ts rs

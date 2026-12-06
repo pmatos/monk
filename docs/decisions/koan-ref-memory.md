@@ -15,7 +15,8 @@ each memory of the sum by its core number (`Gpu.memName`), a question of
 `gpu.work_group_alloca` allocates a global block, which no frame frees,
 in the memory of its result (`Gpu.allocRule`, which `Gpu.treeDenote` runs
 in the tree), and
-`Gpu.memMapsDenote` ties the two layers op by op, from `Core.memMapsDenote`
+`Gpu.ordinary_memMapsDenote` ties the two layers op by op, from
+`Core.ordinary_memMapsDenote`
 and `Dialect.sum.mapsDenote`. `Gpu.exhaustive_memOutcomes`,
 `Gpu.scripted_memOutcomes` and `Gpu.sampled_memOutcomes`, with their
 `memStuck` siblings, prove them against the runs with memory of the sum at
@@ -53,7 +54,8 @@ the second equals such a lift for every op that touches no memory and
 reads no item of the run, every core op but the ops that
 `Core.Op.memCases` gives their own rules (listed in
 semantics-effects.md#soundness), is a theorem (`Core.Op.liftsSetM`).
-`Core.memMapsDenote` ties the two at every layout and naming, op by op:
+`Core.ordinary_memMapsDenote` ties the two at every layout and naming, op
+by op, for the ordinary projection, in which `asm` has no computation:
 `toSet` through the layer keeps choice, UB, allocation, loads and stores
 (`Core.memDenoteIn_mapsDenote`). `koan-ref`'s `@[csimp]`
 theorems hand the machine that same semantics at the module's layout, so

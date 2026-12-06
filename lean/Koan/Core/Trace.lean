@@ -1,4 +1,5 @@
 import Koan.Core.MemoryCallRefine
+import Koan.Core.AsmOrdinaryFinite
 import Koan.Core.VolatileDispatch
 import Koan.Execution.TraceMemPaths
 import Koan.Core.ExtCallRule
@@ -20,9 +21,16 @@ A guard selects a matching source path on which those lists agree in order
 and volatile stores agree on the grants from their stored values.
 Replacing a callee compares its old and new traced runs on identical
 arguments and identical traced states, including what escaped before entry.
+These traces use the core's ordinary projection, in which inline assembly
+has no computation; the matching-access law covers assembly sites.
 -/
 
 namespace Koan
+
+/-- Fixed-alphabet external traces use the ordinary projection. Assembly
+uses its own typed ordered answer (`Core.traceAsm`), and an entry that
+cannot reach it has this same projection. -/
+local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
 
 /-- The core lifts ordinary ops and runs its volatile accesses and external calls in the world. -/
 instance Core.instDialectTrace : DialectTrace CoreDialect where
@@ -36,6 +44,9 @@ instance Core.instDialectTrace : DialectTrace CoreDialect where
         | none => TraceM.liftMem (DialectDenote.denote op args)
       exit op args := TraceM.liftMem (DialectDenote.exit op args)
       pick op ok args := TraceM.liftMem (DialectDenote.pick op ok args)
+      resultSlot as t := TraceM.liftMem (DialectDenote.resultSlot as t)
+      enterArg as t x := TraceM.liftMem (DialectDenote.enterArg as t x)
+      leaveResult as t slot x := TraceM.liftMem (DialectDenote.leaveResult as t slot x)
       extCall := Core.traceExtCall ρ }
 
 /-- Two calls give allocations the same handles after reaching from the
@@ -81,7 +92,7 @@ theorem traceOpMonotone (op : Op) (hc : Koan.isTerminator (d := CoreDialect) op 
     OpTraceMonotone (B := DialectTrace.Acts CoreDialect) (σ := TraceState N (unitsOf lay))
       op (op.volatileAgree ρ) := by
   cases quiet : op.isVolatile
-  · have hm := OpTraceMonotone.ofLift lay ρ L (opLiftsMem lay ρ L op quiet) (Op.memMonotone_all op hc lay ρ L)
+  · have hm := OpTraceMonotone.ofLift lay ρ L (opLiftsMem lay ρ L op quiet) (op.ordinaryMonotone hc lay ρ L)
     intro xs ys h
     exact ⟨fun ht s t hs _ => (hm xs ys h).1 ht s t hs trivial, (hm xs ys h).2⟩
   · cases op <;> try cases quiet
@@ -112,7 +123,7 @@ theorem traceOpsMonotone (g : Func CoreDialect) :
   fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ _ _ ha _ _ hs hesc =>
     traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _,
     fun hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (Op.isVolatile_of_picked o.op hc))
-      (op_memPickMonotone o.op hc lay ρ L), fun _ g _ _ ha _ _ hs hesc =>
+      (o.op.ordinaryPickMonotone hc lay ρ L), fun _ g _ _ ha _ _ hs hesc =>
         traceExtCall_isRefinedBy ρ (HVector.toDVals_isRefinedBy ha) hs hesc g _⟩⟩
 
 /-- The core world always has an answer and every successful reply can
@@ -137,7 +148,7 @@ theorem opsTraceFinite :
   by
     letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
-    have hm := opsFinite lay ρ L
+    have hm := ordinary_opsFinite lay ρ L
     refine ⟨fun op hc args => ⟨fun hT => ?_, fun hT => ?_⟩, traceExtCall_finite ρ,
       fun op hop ok args => ?_⟩
     · cases quiet : op.isVolatile

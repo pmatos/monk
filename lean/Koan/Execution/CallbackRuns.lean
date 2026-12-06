@@ -105,7 +105,10 @@ def inject (a : DialectTrace.Acts d) : List (Acts d) := [⟨.inl a.event, .inl a
   let ops := DialectTrace.traceAt (d := d) lay ρ items
   { denote := fun o args => TraceM.mapActs inject (ops.denote o args)
     exit := fun o args => TraceM.mapActs inject (ops.exit o args)
-    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args) }
+    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args)
+    resultSlot := fun as t => TraceM.mapActs inject (ops.resultSlot as t)
+    enterArg := fun as t x => TraceM.mapActs inject (ops.enterArg as t x)
+    leaveResult := fun as t slot x => TraceM.mapActs inject (ops.leaveResult as t slot x) }
 
 /-- Mark the evaluator step spent by an instruction or an initial external
 call. Resuming the same suspended call adds its response phase without
@@ -127,7 +130,10 @@ theorem erase_mark {A σ α : Type} (tick : Bool) (x : TraceM A σ α) :
   let ops := tracedOps (d := d) lay ρ items
   { denote := fun o args => mark true (ops.denote o args)
     exit := fun o args => mark true (ops.exit o args)
-    pick := fun o good args => mark true (ops.pick o good args) }
+    pick := fun o good args => mark true (ops.pick o good args)
+    resultSlot := fun as t => mark false (ops.resultSlot as t)
+    enterArg := fun as t x => mark false (ops.enterArg as t x)
+    leaveResult := fun as t slot x => mark false (ops.leaveResult as t slot x) }
 
 variable (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
 

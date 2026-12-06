@@ -73,7 +73,10 @@ made by earlier calls. -/
         ExceptT.mk fun s => .pure (consumeVolatile lay names read o h args s)
       else Script.liftMem (mem.denote o args)
     exit := fun o args => Script.liftMem (mem.exit o args)
-    pick := fun o good args => Script.liftMem (mem.pick o good args) }
+    pick := fun o good args => Script.liftMem (mem.pick o good args)
+    resultSlot := fun as t => Script.liftMem (mem.resultSlot as t)
+    enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
+    leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
 /-- The real executable rules supply every hypothesis of the generic
 function simulation, including declarations and indirect calls. -/
@@ -86,8 +89,8 @@ theorem scriptRules (read : ReadAnswer W) :
   letI := scriptDenote lay names items read
   letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf lay)) := ⟨scriptCall lay names read⟩
   letI := memTreeDenote lay names items
-  letI := DialectMemDenote.denoteAt (d := CoreGpu) lay names items
-  have mapped := memMapsDenote lay names items
+  letI := ordinaryMemory.denoteAt lay names items
+  have mapped := ordinary_memMapsDenote lay names items
   refine ⟨?_, scriptCall_sound lay names items read⟩
   constructor
   · intro o args

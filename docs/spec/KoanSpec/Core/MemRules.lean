@@ -14,46 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's rules with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18304073612824709009")
+:::moduleDocs (fingerprint := "9308669000739305599")
 :::
 
-:::readable Koan.Core.freezeValue_map Koan.Core.ruleOfEv_map Koan.Core.exitOfEv_map (pin := Koan.MonadMorphism.KeepsChoiceUB) (pin := Koan.Core.freezeValue) (pin := Koan.Core.ruleOfEv) (pin := Koan.Core.exitOfEv) (fingerprint := "12522629805489152571")
-*Theorem: the rules of `freeze`, the divisions and the terminators mean the
-same in both monads.* For every monad morphism $`\varphi` that
-{ref "The-koan-specification--Execution--Monad-morphisms"}[keeps choice and UB],
-$`\varphi` maps $`\mathsf{freeze}`'s rule on $`a` in $`m` to its rule on
-$`a` in $`n`: $`a` itself, or bits chosen once when $`a` is poison. It maps
-a {ref "The-koan-specification--Execution--Division-rules"}[division rule]
-made from a function $`g` to a way to end, on every two operands of
-$`\mathsf{i}w`, to the same rule in $`n`, and a
-{ref "The-koan-specification--Execution--Branch-rules"}[terminator rule]
-made from a way to end, such as $`\mathsf{cond\_br}`'s or
-$`\mathsf{unreachable}`'s, to the same rule in $`n`: a result maps to the
-same result, and UB to UB for the same reason.
-:::
-
-:::readable Koan.Core.denoteIn_mapsDenote (pin := Koan.Core.denoteIn) (pin := Koan.MonadMorphism.MapsDenote) (fingerprint := "11337463156739851482")
-*Theorem: every core op means the same in both monads.* Let $`\varphi` be
-a monad morphism from $`m` to $`n` that keeps choice and UB, and let
-$`z_m` and $`z_n` say what an op with no rule does in $`m` and in $`n`, with
-$`\varphi(z_m(p)) = z_n(p)` for every op $`p`. Then $`\varphi`
-{ref "The-koan-specification--Execution--Monad-morphisms"}[maps] the core's
-semantics in $`m` with $`z_m` to its semantics in $`n` with $`z_n`: for
-every core op $`p` and operand vector $`\vec{v}`, it maps
-$`\mathrm{denote}_p(\vec{v})` and $`\mathrm{exit}_p(\vec{v})` in $`m` to
-those in $`n`, and the rule to pick a callee, $`z_m(p)`, to $`z_n(p)`, by
-the hypothesis.
-
-The proof goes op by op. An op whose rule gives its result at once maps by
-$`\varphi(\mathsf{pure}~r) = \mathsf{pure}~r`. $`\mathsf{freeze}`, the
-float arithmetic and the conversions map by the theorems on their rules,
-since $`\varphi` keeps a choice of bits; the divisions, $`\mathsf{cond\_br}`
-and $`\mathsf{unreachable}` map by the theorems above, since $`\varphi`
-keeps UB; and an op with no rule, as $`\mathsf{call}`, maps by the
-hypothesis on $`z_m` and $`z_n`.
-:::
-
-:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "5847230269707756259")
+:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "2593270961052892258")
 *Definition: the core's rules with memory.* Let $`m` be a monad with
 choice, UB and the
 {ref "The-koan-specification--Memory--The-memory-effect"}[memory effect] on
@@ -85,8 +49,10 @@ which writes the memory $`\rho(N)` of its pointer, and those of
 $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}` their
 {ref "The-koan-specification--Memory--Rules-of-pointers-as-integers"}[rules],
 which expose a pointer of the memory $`\rho(N)` or turn an integer back
-into one; these are the core ops
-that touch memory, and none has a rule without memory. The rule with
+into one; these and $`\mathsf{asm}` are the core ops that touch memory.
+None of the others has a rule without memory, and $`\mathsf{asm}` has no
+rule here: the core's semantics with memory runs it by the projection of
+every world (below). The rule with
 memory of $`\mathsf{fieldaddr}~s~j` is its
 {ref "The-koan-specification--Memory--Field-address-rules"}[result] in the
 layout $`L.\mathrm{layout}(s)`, given at once, and that of
@@ -142,7 +108,7 @@ keeps allocation, loads, stores, exposing and turning integers back into
 pointers.
 :::
 
-:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "15708166633700003193")
+:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "5785466727689047014")
 *Definition: the core's semantics with memory.* At the layout entries
 $`\ell`, the naming $`\rho` and the items $`L`, the core's
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]
@@ -152,14 +118,15 @@ the set monad; an op with no rule has no way to end, as in the set monad.
 It is given op by op, not by lifting the core's semantics in the set
 monad, so an op that touches memory joins it with its own rule, as
 $`\mathsf{alloca}`, the loads and stores, the copies and moves and the
-fills do.
+fills do. An $`\mathsf{asm}` block runs by the projection of every world
+(`asmMemoryStep`), as the assembly sections of the traces chapter define.
 :::
 
 :::readable Koan.Core.Op.liftsSetM (pin := Koan.OpLiftsSetM) (fingerprint := "17816522136770046878")
 *Theorem: every core op that touches no memory and reads no item is tied.*
 For every core op $`p` but $`\mathsf{alloca}`, the loads, the stores,
 $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the copies and moves, the
-fills, $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}`, at every
+fills, $`\mathsf{ptr\_expose}`, $`\mathsf{ptr\_from\_int}` and $`\mathsf{asm}`, at every
 layout $`\ell`,
 naming $`\rho` and record of items $`L`, on every operand vector, $`p`'s meaning with
 memory, its exit and its rule to pick a callee are those in the set monad,
@@ -172,7 +139,8 @@ core's obligations with memory follow from each op's own tie
 ({ref "The-koan-specification--Memory--Core-functions-with-memory"}[core functions with memory]).
 $`\mathsf{alloca}`, the loads and stores of an integer, a pointer or a
 float, the copies and moves, the fills, $`\mathsf{ptr\_expose}` and
-$`\mathsf{ptr\_from\_int}`, the core ops that touch memory, are not tied: none has a rule in the set monad, and each meets each
+$`\mathsf{ptr\_from\_int}` and $`\mathsf{asm}`, the core ops that touch memory, are not tied: none has a rule in the set monad.
+$`\mathsf{asm}` runs by the projection of every world, and each of the others meets each
 obligation with memory by its own rule
 ({ref "The-koan-specification--Memory--Stack-allocation-obligations"}[stack allocation obligations],
 {ref "The-koan-specification--Memory--Load-obligations"}[load obligations],

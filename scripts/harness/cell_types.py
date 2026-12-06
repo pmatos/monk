@@ -20,8 +20,8 @@ class Cell(NamedTuple):
     integer a `store` stores, `ptr` for a pointer that an `alloca`
     allocates, a `load` loads or a `store` stores, or empty where nothing
     is passed. A `fieldaddr`'s `width` is the type of its index, empty
-    with none. A `globaladdr`'s or a `funcaddr`'s `row` and `width` are
-    empty. A `gpu` op's `row` is its dimension and its `width` the
+    with none. A `globaladdr`'s, a `funcaddr`'s or an `asm`'s `row` and
+    `width` are empty. A `gpu` op's `row` is its dimension and its `width` the
     `i32` it gives; a copy's, a move's or a fill's `width` is the width of
     its length, and a `ptr_expose`'s or a `ptr_from_int`'s the width of
     its integer."""

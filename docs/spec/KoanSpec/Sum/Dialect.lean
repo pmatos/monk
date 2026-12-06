@@ -184,6 +184,11 @@ results are moved up to the sum's.
 
 $$`[\![\mathsf{inl}\ p]\!](v^*) = \uparrow [\![p]\!]_b(\downarrow v^*) \qquad [\![\mathsf{inr}\ q]\!](v^*) = [\![q]\!]_{b.\mathrm{over}(e)}(v^*)`
 
+What a call does at a place of a signature goes to the side of the place's
+type: at one of the base's types, the base's
+$`\mathrm{resultSlot}`, $`\mathrm{enterArg}` and $`\mathrm{leaveResult}`,
+and at any other type $`b.\mathrm{over}(e)`'s.
+
 A terminator's exit is its side's, in the same way, and so is the rule of
 an op that picks its callee.
 :::

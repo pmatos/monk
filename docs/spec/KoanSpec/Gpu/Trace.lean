@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The traced runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7925745048096220204")
+:::moduleDocs (fingerprint := "7360382502278501217")
 :::
 
 :::readable Koan.Gpu.coreGpu_instInhabitedAnswer Koan.Gpu.event_isRefinedBy_refl Koan.Gpu.event_isRefinedBy_trans (fingerprint := "6148549746686832779")
@@ -22,7 +22,7 @@ when the Lean changes under it.
 refine themselves, and successive refinements compose.
 :::
 
-:::readable Koan.Gpu.opVolatile Koan.Gpu.traceAgree Koan.Gpu.coreVal_ofSum Koan.Gpu.opLiftsMem Koan.Gpu.opExitPickLift Koan.Gpu.opFollowsMem Koan.Gpu.nonterminator_of_volatile Koan.Gpu.opVolatile_of_picked Koan.Gpu.traceOpMonotone Koan.Gpu.traceOpsMonotone Koan.Gpu.opsTraceFinite (fingerprint := "308566886618411165")
+:::readable Koan.Gpu.opVolatile Koan.Gpu.traceAgree Koan.Gpu.coreVal_ofSum Koan.Gpu.opLiftsMem Koan.Gpu.opExitPickLift Koan.Gpu.opFollowsMem Koan.Gpu.nonterminator_of_volatile Koan.Gpu.opVolatile_of_picked Koan.Gpu.traceOpMonotone Koan.Gpu.traceOpsMonotone Koan.Gpu.opsTraceFinite (fingerprint := "11592358034890385604")
 *Theorems.* Each ordinary op lifts the memory rule on its side of the
 dialect sum. A volatile operation injects its results and ordered acts from the core. Only the stored value contributes to its grant agreement. Every genuine world-free end has a silent counterpart. A volatile operation is never a terminator, and never picks its callee, so the core's indirect call lifts its memory rule for picking. Calls to declarations inherit the core's monotonicity on
 equal ordered escapes and its finite branching at fixed world answers.
