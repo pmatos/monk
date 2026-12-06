@@ -31,8 +31,8 @@ declaration's address comes from its GOT entry, through a weak alias so
 that a declaration that nothing links in compares unequal
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
 In a scripted build a declaration's address is its stub's
-(`lower/scripted.mojo`), and only the declarations whose address the
-module takes are targets. A variadic one's canonical address has no stub
+(`lower/scripted.mojo`), and the site compares only with declarations
+whose address the module takes. A variadic one's canonical address has no stub
 of its own types, so the site compares with it and calls the `_v` stub for
 its own argument types.
 The stack bound gets an edge to every definition among the targets, and

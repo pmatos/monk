@@ -63,8 +63,9 @@ declaration is among the site's targets. The stack bound counts each
 declaration target as a call into C, as a direct call to it counts: with
 the callback allowance unless it promises `nocallback` (#48). A scripted
 test build sends a declaration's direct calls to the observer's stubs, so
-a declaration's address there is its stub's, and only the declarations
-whose address the module takes are targets. A variadic declaration has a
+a declaration's address there is its stub's, and a site compares only
+with declarations whose address the module takes; the stack bound still
+counts every declaration the site accepts. A variadic declaration has a
 stub per list of extra types, so its address is a canonical stub: the site
 compares with it and calls the stub for its own extra types, and C that
 calls the canonical stub stops the run. The human ruled so on 2026-12-05

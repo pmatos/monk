@@ -59,7 +59,6 @@ class Trap:
     call: no stub of its own extra types stands behind it."""
 
     name: bytes
-    symbol: str
 
     @property
     def label(self):
@@ -117,7 +116,7 @@ def calls(text: str) -> dict[str, Stub | Trap]:
     addressed = [declarations[n] for n in sorted(taken(reader, functions))]
     for decl in addressed:
         if decl.variadic:
-            trap = Trap(name_bytes(decl.symbol), decl.symbol)
+            trap = Trap(name_bytes(decl.symbol))
             found[trap.label] = trap
         else:
             add(decl, tuple(t for _, t in decl.params))
@@ -237,13 +236,21 @@ def unsupported(text: str) -> str | None:
     return None
 
 
+def c_string(data: bytes) -> str:
+    """`data` as the body of an ASCII C string literal: an octal escape for
+    each byte that is not printable or could start an escape or trigraph."""
+    return "".join(
+        chr(b) if 0x20 <= b < 0x7F and chr(b) not in '"\\?' else f"\\{b:03o}"
+        for b in data
+    )
+
+
 def emit_trap(t: Trap) -> str:
     reason = (
-        f"C called the address of variadic declaration {t.symbol}, which "
-        "only a koan call_indirect can call with its types"
+        b"the canonical address of variadic declaration @" + t.name + b" was "
+        b"called, but only a call_indirect of types it accepts can call it"
     )
-    escaped = reason.replace("\\", "\\\\").replace('"', '\\"')
-    return f'void {t.label}(void) {{\n    monk_world_error("{escaped}");\n}}'
+    return f'void {t.label}(void) {{\n    monk_world_error("{c_string(reason)}");\n}}'
 
 
 def emit(stub: Stub | Trap) -> str:
