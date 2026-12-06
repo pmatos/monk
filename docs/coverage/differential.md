@@ -7,8 +7,8 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 794 | 450 | 817 | 902 | 641 |
-| `add` |  | 205 | 367 | 316 | 307 | 443 | 534 |
+| `const` |  | 519 | 795 | 450 | 818 | 902 | 641 |
+| `add` |  | 205 | 367 | 316 | 307 | 444 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
 | `add` | `nuw nsw` | 8 | 31 | 29 | 29 | 29 | 35 |
@@ -192,17 +192,17 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 871 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
 | `ret` | returns no value | 82 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1737 | 1654 | 2490 | 546 | 473 |
+| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1737 | 1655 | 2490 | 546 | 473 |
 | `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 542 | 14 | 15 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 48 |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 89 | 88 | 81 | 89 | 97 | 130 | 2 | 2 |
+| `call` | gives one result |  | 89 | 88 | 81 | 89 | 98 | 130 | 2 | 2 |
 | `call` | gives several results |  | 171 | 223 | 128 | 113 | 191 | 280 | 3 | 5 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
-| `call_indirect` | gives one result |  | 1 | 3 | 1 | 4 | 1 | 1 | 1 | 1 |
+| `call_indirect` | gives one result |  | 1 | 3 | 1 | 4 | 2 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | `func` | returns no value | 49 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1642 | 1281 | 1737 | 1654 | 2490 | 544 | 471 |
+| `func` | returns one value |  | 2953 | 1642 | 1281 | 1737 | 1655 | 2490 | 544 | 471 |
 | `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 506 | 14 | 15 |
 
 ## Field addresses, with no index or by an index
@@ -221,7 +221,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 26 |
+| `funcaddr` | 27 |
 
 ## Copies, moves and fills, by the width of their length
 

@@ -30,6 +30,11 @@ reads only the low bits, but a C callee may rely on the extension. A
 declaration's address comes from its GOT entry, through a weak alias so
 that a declaration that nothing links in compares unequal
 (`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
+In a scripted build a declaration's address is its stub's
+(`lower/scripted.mojo`), and the site compares only with declarations
+whose address the module takes. A variadic one's canonical address has no stub
+of its own types, so the site compares with it and calls the `_v` stub for
+its own argument types.
 The stack bound gets an edge to every definition among the targets, and
 each declaration among them counts as a call into C, as a direct call to
 it does, with no callback allowance when it promises `nocallback`. A
@@ -49,6 +54,7 @@ from monk_x86_64.asm import Mem
 from monk_x86_64.lower import provenance
 from monk_x86_64.lower.callee import callee
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
+from monk_x86_64.lower.scripted import stub_address
 from monk_x86_64.width import Class, MarkedInt
 
 
@@ -169,13 +175,30 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         if not c.accepts(op):
             continue
         variadic = variadic or c.variadic
+        var scripted = not c.index and Bool(cx.scripted)
+        if scripted:
+            # Only the module hands out a declaration's stub address.
+            if name not in cx.scripted.value().taken or not (
+                c.variadic or c.marked()
+            ):
+                continue
         # A declaration that no C symbol spells has no address to compare.
-        if not c.marked() or (not c.index and not abi.c_symbol(name)):
+        elif not c.marked() or (not c.index and not abi.c_symbol(name)):
             continue
         if not done:
             done = cx.local_label()
         var next = cx.local_label()
-        if c.index:
+        var target = String()
+        var through: Optional[Mem] = slot
+        if scripted:
+            var stub = stub_address(name, c.variadic)
+            cx.asm.ins("leaq", String(stub, "(%rip), %rax"))
+            try:
+                target = cx.scripted.value().symbol(name, c, op.operands, 1)
+            except e:
+                raise why(e)
+            through = None
+        elif c.index:
             cx.asm.ins("leaq", String(abi.symbol(name), "(%rip), %rax"))
         else:
             # A weak alias lets the site compare with a declaration that
@@ -188,7 +211,8 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         cx.asm.ins("cmpq", String(slot, ", %rax"))
         cx.asm.ins("jne", next)
         most = max(
-            most, emit_call(cx, op, 1, "", slot, c.extensions, c.variadic)
+            most,
+            emit_call(cx, op, 1, target, through, c.extensions, c.variadic),
         )
         cx.asm.ins("jmp", done)
         cx.asm.label(next)

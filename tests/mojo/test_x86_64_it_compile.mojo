@@ -8,7 +8,6 @@ from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Module
 from monk_ir.verify.diagnostic import Diagnostic
 from monk_x86_64.files import write_file
-from monk_x86_64.lower import module as lower
 from monk_x86_64.program import compile
 from common import parse_ok
 from x86_64_common import compiled, shown
@@ -183,31 +182,46 @@ def test_the_address_of_a_declaration_no_c_symbol_spells_is_reported() raises:
     )
 
 
-def test_a_scripted_build_reports_the_address_of_a_declaration() raises:
+def test_a_scripted_build_gives_a_declaration_its_stub_address() raises:
     var m = module(
-        "extern @abs(%x: i32) -> i32 {\n}\n\n"
-        "func @f() -> ptr {\n^e:\n  %p: ptr = funcaddr @abs @0\n"
-        "  ret %p @0\n}\n\n"
+        'extern @abs(%x: i32) -> i32 {\n}\n\nextern @"a b"() {\n}\n\n'
+        "func @f() -> ptr, ptr {\n^e:\n  %p: ptr = funcaddr @abs @0\n"
+        '  %q: ptr = funcaddr @"a b" @0\n  ret %p, %q @0\n}\n\n'
         "locs {\n  @0 = unknown\n}\n"
     )
-    _ = compiled(m)
-    var ds = List[Diagnostic]()
-    var lowered = False
-    try:
-        _ = lower.module(m, scripted=True)
-        lowered = True
-    except e:
-        ds = e^
-    assert_false(lowered, "a scripted build lowered funcaddr of @abs")
-    assert_equal(len(ds), 1, shown(ds))
-    assert_true(ds[0].func == String("f"), shown(ds))
-    assert_equal(
-        ds[0].message,
-        (
-            "a scripted build does not take the address of external"
-            " declaration @abs: its calls go to the observer's stubs"
-        ),
+    var program = compile(m, scripted=True)
+    var stubs: List[String] = [
+        "__monk_world_call_616273",
+        "__monk_world_call_612062",
+    ]
+    for stub in stubs:
+        assert_true(
+            String("\tleaq\t", stub, "(%rip), %rax\n") in program.module
+        )
+        assert_true(String("\t.quad\t", stub, "\n") in program.entry, stub)
+    assert_false("GOTPCREL" in program.module)
+    assert_false("\t.quad\tabs\n" in program.entry)
+
+
+def test_a_scripted_variadic_address_dispatches_on_the_site_types() raises:
+    var m = module(
+        "extern @vsum(%n: i32, ...) -> i64 {\n}\n\n"
+        "func @f(%x: i64) -> i64 {\n^e:\n  %p: ptr = funcaddr @vsum @0\n"
+        "  %n: i32 = const 1 @0\n"
+        "  %r: i64 = call_indirect params(i32, i64) results(i64) %p, %n, %x"
+        " @0\n  ret %r @0\n}\n\n"
+        "locs {\n  @0 = unknown\n}\n"
     )
+    var program = compile(m, scripted=True)
+    var canonical = "__monk_world_addr_7673756d"
+    assert_true(
+        String("\tleaq\t", canonical, "(%rip), %rax\n") in program.module
+    )
+    assert_true(String("\t.quad\t", canonical, "\n") in program.entry)
+    assert_true(
+        "\tcall\t__monk_world_call_7673756d_v693634\n" in program.module
+    )
+    assert_false("vsum@GOTPCREL" in program.module)
 
 
 def main() raises:

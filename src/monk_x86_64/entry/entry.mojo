@@ -38,6 +38,7 @@ from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
 from monk_x86_64.lower.callee import address_taken, param_extensions
 from monk_x86_64.lower.cx import at
 from monk_x86_64.lower.module import funcs
+from monk_x86_64.lower.scripted import stub_address
 from monk_x86_64.lower.stack import Need, saturating_add, unsigned_abs
 from monk_x86_64.width import PAIR, Class, Ext, check, class_of, extend
 
@@ -73,6 +74,7 @@ def generate(
     mut bindings: String,
     observer_end: Bool = False,
     provenance: Bool = False,
+    scripted: Bool = False,
 ) raises List[Diagnostic] -> String:
     """The entry point's assembly for `m`, with the complete stack needs
     that lowering computed for its functions, in the same order. A function
@@ -149,14 +151,18 @@ def generate(
             start += 16
     # An absolute relocation in the executable makes the linker give each
     # declaration whose address the module takes its canonical PLT address,
-    # so that the module's GOT load and C code see the same pointer.
+    # so that the module's GOT load and C code see the same pointer. In a
+    # scripted build that address is the observer's stub.
     var taken = address_taken(m)
     asm.directive(".p2align\t3")
     for item in m.items:
         match item:
             case .extern_(e):
                 var c = abi.c_symbol(e.name)
-                if e.name in taken and c:
+                if e.name in taken and scripted:
+                    var stub = stub_address(e.name, e.variadic)
+                    asm.directive(String(".quad\t", stub))
+                elif e.name in taken and c:
                     asm.directive(String(".quad\t", c.value()))
             case _:
                 pass
