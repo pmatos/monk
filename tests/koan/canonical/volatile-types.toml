@@ -1,0 +1,34 @@
+[[tests]]
+func = "@check"
+expect = ["true", "-17", "-103", "-1234", "65539", "-2147483651", "-4294967299", "1208925819614629174706181", "0.5", "-1.5", "2.0", "-3.5", "4.5", "ptr(1, 0)"]
+world = """
+answer true
+answer
+answer -17
+answer
+answer -103
+answer
+answer -1234
+answer
+answer 65539
+answer
+answer -2147483651
+answer
+answer -4294967299
+answer
+answer 1208925819614629174706181
+answer
+answer 0.5
+answer
+answer -1.5
+answer
+answer 2.0
+answer
+answer -3.5
+answer
+answer 4.5
+answer
+answer
+answer ptr(0, 0)
+answer
+"""
