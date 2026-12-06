@@ -17,9 +17,16 @@ name = "koanSources"
 path = "../../lean/Koan"
 text = true
 
+# The one module of `lean/KoanRef` that the document renders, which the
+# execution chapter includes for the space promise (docs/decisions/spec-site.md).
+[[input_file]]
+name = "machineSpaceSource"
+path = "../../lean/KoanRef/MachineSpace.lean"
+text = true
+
 [[lean_lib]]
 name = "KoanSpec"
-needs = ["koanSources"]
+needs = ["koanSources", "machineSpaceSource"]
 
 # The cases of ADR citations, which KoanSpecSite's tests read with include_str and
 # the adr-citations hook's tests also read (ADR-2026-11-05-1709).
