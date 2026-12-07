@@ -185,7 +185,7 @@ def Global.startId? (gs : List Global) (s : Name) : Option (Nat × Memory.AllocI
 /-- The units that a piece of an initializer gives in the memory `n`, of
 `u`-bit units, of a module whose data layout is `l`, as an item of a table
 whose symbol addresses are given by `addrOf`: the units it gives, each cut to `u` bits; its
-zeros; or the address of a global or function plus its offset, as a store of that
+zeros; or the address of a global, function or declaration plus its offset, as a store of that
 pointer writes it (`encodePtr`), in as many units as `InitPiece.unitCount`
 counts. An unresolved address gives none, so the
 units stay those that validation counts. -/

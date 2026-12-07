@@ -1,0 +1,47 @@
+extern @abs(%x: i32) -> i32 {
+}
+
+extern @vsum(%n: i32, ...) -> i64 {
+}
+
+global @table() size(24) align(8) const addr(@abs) addr(@vsum) addr(@abs, 3) {
+}
+
+func @entry(%i: i64) -> ptr {
+^entry:
+  %t: ptr = globaladdr @table @0
+  %k: i64 = const 8 @0
+  %o: i64 = mul %i, %k @0
+  %s: ptr = ptradd %t, %o @0
+  %p: ptr = load nonatomic %s @0
+  ret %p @0
+}
+
+func @via_abs(%x: i32) -> i32 {
+^entry:
+  %i: i64 = const 0 @0
+  %p: ptr = call @entry %i @0
+  %r: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %r @0
+}
+
+func @via_vsum(%x: i64) -> i64 {
+^entry:
+  %i: i64 = const 1 @0
+  %p: ptr = call @entry %i @0
+  %n: i32 = const 1 @0
+  %r: i64 = call_indirect params(i32, i64) results(i64) %p, %n, %x @0
+  ret %r @0
+}
+
+func @moved(%x: i32) -> i32 {
+^entry:
+  %i: i64 = const 2 @0
+  %p: ptr = call @entry %i @0
+  %r: i32 = call_indirect params(i32) results(i32) %p, %x @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}

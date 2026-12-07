@@ -6,8 +6,9 @@ The check of a global names each rule of a valid global that it breaks
 (ADR-2026-11-09-1546): a number above the limit, a memory that the data
 layout does not declare, an alignment that is not valid, the first unit of
 each `units(…)` piece that does not fit its memory's unit, each address of
-a symbol outside the globals and defined functions of its table, and an initializer that takes
-more units than the global's size. Whether a unit fits is checked by a
+a symbol outside the globals, defined functions and external declarations
+of its table, and an initializer that takes more units than the global's
+size. Whether a unit fits is checked by a
 shift, so a memory of wide units costs no power of two.
 -/
 
@@ -34,7 +35,7 @@ def Global.problem (g : Global) (message : String) : Problem := { message, func 
 /-- The problems of a piece of the initializer of the global `g`, an item
 of a table with target memories `memOf`, in a module whose data layout is `l`:
 the first unit that does not fit, or an address of a symbol that names no
-global or defined function of the table. -/
+global, defined function or external declaration of the table. -/
 def InitPiece.problems (l : DataLayout) (memOf : Name → Option Nat) (g : Global) : InitPiece → List Problem
   | .units us =>
     match us.find? (fun u => u >>> (l.entry g.mem).unit != 0) with
@@ -43,7 +44,7 @@ def InitPiece.problems (l : DataLayout) (memOf : Name → Option Nat) (g : Globa
     | none => []
   | .zeros _ => []
   | .addr s _ => need ((memOf s).isSome) (g.problem ("the initializer's address of @" ++
-      s ++ " names no global or defined function of its table"))
+      s ++ " names no global, defined function or external declaration of its table"))
 
 theorem InitPiece.problems_eq_nil (l : DataLayout) (memOf : Name → Option Nat) (g : Global) (p : InitPiece) :
     p.problems l memOf g = [] ↔ p.Fits l memOf g.mem := by
@@ -94,10 +95,11 @@ instance Global.decidableValid (l : DataLayout) (memOf : Name → Option Nat) (g
 /-- The problems of the globals of a symbol table, each in its own table. -/
 def SymbolTable.globalProblems {d : Dialect} (l : DataLayout) (t : SymbolTable d) : List Problem :=
   let gs := t.globals
-  gs.flatMap (Global.problems l (Global.targetMem? gs t.funcs))
+  gs.flatMap (Global.problems l (Global.targetMem? gs t.funcs t.externs))
 
 theorem SymbolTable.globalProblems_eq_nil {d : Dialect} (l : DataLayout) (t : SymbolTable d) :
-    t.globalProblems l = [] ↔ ∀ g ∈ t.globals, g.Valid l (Global.targetMem? t.globals t.funcs) := by
+    t.globalProblems l = [] ↔
+      ∀ g ∈ t.globals, g.Valid l (Global.targetMem? t.globals t.funcs t.externs) := by
   simp [SymbolTable.globalProblems, List.flatMap_eq_nil_iff, Global.problems_eq_nil]
 
 end Koan

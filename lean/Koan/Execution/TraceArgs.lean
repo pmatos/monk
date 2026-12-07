@@ -92,7 +92,7 @@ theorem Func.traceRun_iff {M : Module d} {f : Func d} {a : HVector toType (f.par
       ∃ body env, f.enter a.toDVals = .ok (body, env) ∧
         ∃ e₀, Func.traceCall B M n f env body s e₀ ∧ e = Result.finishEnd e₀ := by
   simp only [Func.run]
-  rw [TraceM.run_liftExcept_bind hne]
+  rw [Func.callWith_bind_traceRun hne]
   constructor
   · rintro ⟨⟨body, env⟩, hen, h⟩
     refine ⟨body, env, hen, ?_⟩

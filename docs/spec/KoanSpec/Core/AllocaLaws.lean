@@ -42,7 +42,7 @@ fills, $`\mathsf{ptr\_expose}`, $`\mathsf{ptr\_from\_int}` and the
 indirect calls, in place or as tail calls, have none there.
 :::
 
-:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "14461767342593614680")
+:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "3822796929568006557")
 *Definitions and theorem: $`\mathsf{alloca}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

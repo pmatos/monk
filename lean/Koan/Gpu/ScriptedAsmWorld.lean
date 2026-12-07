@@ -110,7 +110,10 @@ runs by its rule with memory on the path's memories. -/
         ExceptT.mk fun s => .pure (consumeAssembly (fun n => names (.inl n)) assemblyAct readAsm oracle o h args s)
       else Script.liftMem (mem.denote o args)
     exit := fun o args => Script.liftMem (mem.exit o args)
-    pick := fun o good args => Script.liftMem (mem.pick o good args) }
+    pick := fun o good args => Script.liftMem (mem.pick o good args)
+    resultSlot := fun as t => Script.liftMem (mem.resultSlot as t)
+    enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
+    leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
 /-- The traced semantics of a run at a world: `Gpu.asmRunAt` at the
 world's oracle, with the world's external calls. -/

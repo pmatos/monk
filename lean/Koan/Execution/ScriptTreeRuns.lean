@@ -53,6 +53,17 @@ structure OpRules (fits : W → A → Prop) : Prop where
   pick : ∀ op good args, Sound fits (DialectDenote.pick (d := d) (m := M A (TraceState N w) W ε) op good args)
     (DialectDenote.pick (m := TraceM A (TraceState N w)) op good args)
 
+omit [DialectSignature d] [DialectCall d] sd td sx tx in
+/-- A call preserves scripted paths when its callee's bodies do. -/
+theorem callWith {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (M A (TraceState N w) W ε) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM A (TraceState N w)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, ExceptPath fits (run g env os) (run' g env os)) :
+    ExceptPath fits (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  exact bindExcept (check _) fun ⟨_, _⟩ => Sound.frame (h _ _ _)
+
 /-- Atomic declaration semantics and ordinary operation semantics for one world. -/
 structure Rules (fits : W → A → Prop) : Prop extends OpRules (d := d) (ε := ε) (w := w) fits where
   external : ∀ g args rs, Sound fits (DialectExtCall.extCall (d := d) (m := M A (TraceState N w) W ε) g args rs)
@@ -74,7 +85,7 @@ theorem runOps (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w 
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply Sound.frame
+        | (apply Sound.callWith; intro _ _ _)
         | apply Sound.tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
@@ -91,9 +102,7 @@ theorem run (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w := 
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     ExceptPath fits (f.run (m := M A (TraceState N w) W ε) mod args fuel) (f.run (m := TraceM A (TraceState N w)) mod args fuel) := by
   simp only [Func.run]
-  apply bindExcept (check _)
-  rintro ⟨body, env⟩
-  apply bindExcept (Sound.frame (runOps rules mod fuel f env body))
+  apply bindExcept (Sound.callWith fun g env body => runOps rules mod fuel g env body)
   rintro (⟨vs, k⟩ | _) <;> exact pureExcept _
 
 end Koan.Script.Sound

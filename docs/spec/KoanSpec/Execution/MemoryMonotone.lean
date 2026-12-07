@@ -14,20 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Runs with memory at every budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16345443536892144972")
+:::moduleDocs (fingerprint := "10687463700444691334")
 :::
 
-:::readable Koan.Result.mapVal Koan.SetM.run_map Koan.LeavesAtMost.mapVal Koan.Ahead.mapVal (fingerprint := "14788403965568741238")
-*Definition and theorems: mapping what a run returns.* $`\mathrm{mapVal}_F`
-maps the value that a return carries by $`F` and keeps the steps it leaves,
-and keeps $`\mathsf{fuel\_exhausted}` as it is. A path of $`f \mathbin{<\$>} s` ends with $`f(a)` for a result $`a` of
-$`s`, or where $`s` ends with an error or UB. Mapping keeps a bound on the
-steps a run leaves, and keeps one run
-{ref "The-koan-specification--Execution--The-runs-of-a-function___-and-fuel-monotonicity"}[ahead]
-of another.
-:::
-
-:::readable Koan.fromState_bind_result Koan.runFrom_inFrame Koan.Ahead.bindCall Koan.runFrom_inTail (fingerprint := "7072945577852488206")
+:::readable Koan.fromState_bind_result Koan.runFrom_inFrame Koan.Ahead.bindCall Koan.Ahead.bindCallWith Koan.runFrom_inTail (fingerprint := "6620554693941842525")
 *Theorems: a call, from given memories.* A run of ops in a call's frame,
 from $`S`, runs from $`\mathrm{enter}(S)`, and each of its returns leaves
 the frame, $`\mathrm{exit}(S')`. A call followed by what its caller does
@@ -35,6 +25,9 @@ with the result is ahead with $`j` more steps of fuel, from the same
 memories, when its callee is ahead from any memories and so is what the
 caller does with a return that leaves $`j` more steps, from the memories
 that return ends with. A callee that runs out of fuel ends its caller so.
+The same holds of a {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call],
+whether or not its callee can be entered: a call that cannot is stuck, and
+is ahead of itself.
 A tail call's callee, from $`S`, runs from $`\mathrm{enter}(\mathrm{exit}(S))`,
 and leaves its own frame and enters an empty one on each return.
 :::

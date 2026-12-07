@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "9282238487260749629")
 :::
 
-:::readable Koan.Core.storePtrAccess Koan.Core.storePtr_denote Koan.Core.storePtr_ownRuleHas (pin := Koan.Core.storePtrRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "17797270971359992361")
+:::readable Koan.Core.storePtrAccess Koan.Core.storePtr_denote Koan.Core.storePtr_ownRuleHas (pin := Koan.Core.storePtrRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "16321218090285915448")
 *Definitions and theorems: the store of a pointer with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

@@ -52,6 +52,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 
 {includeReadable "." Koan.Execution.RunParts "The parts of a run" KoanSpec.Execution.RunParts (level := 1)}
 
+{includeReadable "." Koan.Execution.CallPlaces "Where a call starts its callee" KoanSpec.Execution.CallPlaces (level := 1)}
+
 {includeReadable "." Koan.Execution.Interpreter "The interpreter" KoanSpec.Execution.Interpreter (level := 1)}
 
 {includeReadable "." Koan.Core.Arith "Arithmetic rules" KoanSpec.Core.Arith (level := 1)}
@@ -143,6 +145,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 {includeReadable "." Koan.Execution.SetRuns "Reading a run path by path" KoanSpec.Execution.SetRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.Monotone "The runs of a function, and fuel monotonicity" KoanSpec.Execution.Monotone (level := 1)}
+
+{includeReadable "." Koan.Execution.ResultMap "Mapping what a run returns" KoanSpec.Execution.ResultMap (level := 1)}
 
 {includeReadable "." Koan.Execution.Environment "The environment of a run" KoanSpec.Execution.Environment (level := 1)}
 

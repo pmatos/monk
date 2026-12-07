@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "5093544140895733033")
 :::
 
-:::readable Koan.Func.stepPath_iff (pin := Koan.Func.runOps) (pin := Koan.Func.StepPath) (pin := Koan.Ev.NotStuck) (fingerprint := "4839319075932395819")
+:::readable Koan.Func.stepPath_iff (pin := Koan.Func.runOps) (pin := Koan.Func.StepPath) (pin := Koan.Ev.NotStuck) (fingerprint := "12380319817348483981")
 *Theorem: a step goes on in one of the fourteen ways.* Write
 $`\mathrm{run}_M(n, f, E, o^*)` for the
 {ref "The-koan-specification--Execution--The-interpreter"}[run of the ops]
@@ -33,7 +33,7 @@ one step at a time. This says once every case of a step, so that they need
 not unfold the interpreter.
 :::
 
-:::readable Koan.Func.run_runOps_zero Koan.Func.run_runOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "13306659887340987188")
+:::readable Koan.Func.run_runOps_zero Koan.Func.run_runOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "18352708953342630434")
 *Theorems: a run with no fuel, and a block with no op left.* For every
 module $`M`, function $`f`, environment $`E`, ops $`o^*` and budget $`n`:
 

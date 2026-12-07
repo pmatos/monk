@@ -17,7 +17,7 @@ fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "17770959489216581832")
 :::
 
-:::readable Koan.Core.Unlawful.sdivNoUB Koan.Core.Unlawful.sdivNoUB_unlawful (pin := Koan.Core.Op.effects) (pin := Koan.NeverUB) (pin := Koan.Core.memDenoteAt) (fingerprint := "3821006996554408355")
+:::readable Koan.Core.Unlawful.sdivNoUB Koan.Core.Unlawful.sdivNoUB_unlawful (pin := Koan.Core.Op.effects) (pin := Koan.NeverUB) (pin := Koan.Core.memDenoteAt) (fingerprint := "12386066709061562558")
 *Definition and theorem: the obligations reject a wrong declaration.* The
 declaration $`\mathrm{eff}'` gives each core op its set but
 $`\mathsf{sdiv}`, which it declares without $`\mathsf{mayUB}`, keeping

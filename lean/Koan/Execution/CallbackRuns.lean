@@ -54,24 +54,22 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
     | _+1, [] => simp only [Func.runOps, φ.except_liftExcept]
     | n+1, o :: os =>
       have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
-          (φ.except Stuck).map (exchange (sx mod g ts rs) budget (fun k _ target vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses sx) mod k target env body)) budget (Nat.le_refl _) phase) =
-          exchange (tx mod g ts rs) budget (fun k _ target vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses tx) mod k target env body)) budget (Nat.le_refl _) phase := by
+          (φ.except Stuck).map (exchange (sx mod g ts rs) budget (fun k _ target vs =>
+            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses sx) mod k g env os)
+              target vs) budget (Nat.le_refl _) phase) =
+          exchange (tx mod g ts rs) budget (fun k _ target vs =>
+            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses tx) mod k g env os)
+              target vs) budget (Nat.le_refl _) phase := by
         apply exchange_map φ _ _ (hr _ _ _ _)
         intro k hk target vs
-        rw [(φ.except Stuck).map_bind, φ.except_liftExcept]
-        apply bind_congr; rintro ⟨body,env⟩
-        exact (φ.except_inFrame frames _).trans (congrArg inFrame (ih k (by omega) target env body))
+        simp only [φ.except_callWith frames, ih k (by omega)]
       simp only [Func.runOps, ofResponses]
       all_goals repeat' first
         | apply bind_congr; intro _
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, φ.except_inTail frames,
-            ops.denote, ops.exit, ops.pick, ih, ext]
+            φ.except_liftExcept, φ.except_lift, φ.except_inTail frames,
+            φ.except_callWith frames, ops.denote, ops.exit, ops.pick, ih, ext]
 
 theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Respond d m) (tx : Respond d n)
     (hr : ∀ mod g ts rs phase, φ.map (sx mod g ts rs phase) = tx mod g ts rs phase)
@@ -82,8 +80,8 @@ theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Res
   all_goals repeat' first
     | apply bind_congr; intro _
     | split
-    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_liftExcept,
-        φ.except_inFrame frames, runOps_map φ ops frames sx tx hr]
+    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
+        φ.except_callWith frames, runOps_map φ ops frames sx tx hr]
 
 end Koan.CallInteraction
 
@@ -105,7 +103,10 @@ def inject (a : DialectTrace.Acts d) : List (Acts d) := [⟨.inl a.event, .inl a
   let ops := DialectTrace.traceAt (d := d) lay ρ items
   { denote := fun o args => TraceM.mapActs inject (ops.denote o args)
     exit := fun o args => TraceM.mapActs inject (ops.exit o args)
-    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args) }
+    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args)
+    resultSlot := fun as t => TraceM.mapActs inject (ops.resultSlot as t)
+    enterArg := fun as t x => TraceM.mapActs inject (ops.enterArg as t x)
+    leaveResult := fun as t slot x => TraceM.mapActs inject (ops.leaveResult as t slot x) }
 
 /-- Mark the evaluator step spent by an instruction or an initial external
 call. Resuming the same suspended call adds its response phase without
@@ -127,7 +128,10 @@ theorem erase_mark {A σ α : Type} (tick : Bool) (x : TraceM A σ α) :
   let ops := tracedOps (d := d) lay ρ items
   { denote := fun o args => mark true (ops.denote o args)
     exit := fun o args => mark true (ops.exit o args)
-    pick := fun o good args => mark true (ops.pick o good args) }
+    pick := fun o good args => mark true (ops.pick o good args)
+    resultSlot := fun as t => mark false (ops.resultSlot as t)
+    enterArg := fun as t x => mark false (ops.enterArg as t x)
+    leaveResult := fun as t slot x => mark false (ops.leaveResult as t slot x) }
 
 variable (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
 

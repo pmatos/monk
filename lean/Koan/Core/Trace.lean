@@ -44,6 +44,9 @@ instance Core.instDialectTrace : DialectTrace CoreDialect where
         | none => TraceM.liftMem (DialectDenote.denote op args)
       exit op args := TraceM.liftMem (DialectDenote.exit op args)
       pick op ok args := TraceM.liftMem (DialectDenote.pick op ok args)
+      resultSlot as t := TraceM.liftMem (DialectDenote.resultSlot as t)
+      enterArg as t x := TraceM.liftMem (DialectDenote.enterArg as t x)
+      leaveResult as t slot x := TraceM.liftMem (DialectDenote.leaveResult as t slot x)
       extCall := Core.traceExtCall ρ }
 
 /-- Two calls give allocations the same handles after reaching from the

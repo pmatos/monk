@@ -14,14 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2792782491953066328")
+:::moduleDocs (fingerprint := "13464784623976266841")
 :::
 
 :::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
 *Theorem.* The core satisfies the traced progress obligation at every layout and naming. The world can return poison at each result type with no actions from every state, and the reply reader admits only the requested types.
 :::
 
-:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "2431653046721660498")
+:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "11196266260389919371")
 *Semantics.* A volatile access checks its address and presents a request. Each ordinary op computes its result, exit or callee from the
 memories of the traced state. A call to a declaration shows the symbol,
 arguments and reachable escaped memory to the world, then runs the world's

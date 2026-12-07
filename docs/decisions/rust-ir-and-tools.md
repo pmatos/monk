@@ -309,5 +309,5 @@ rules give (#1).
 
 ## Other tools
 
-[testing-and-harness.md](testing-and-harness.md#the-koan-explorer) describes
+[testing-and-harness-explorer.md](testing-and-harness-explorer.md#the-koan-explorer) describes
 the koan explorer. Its native runs keep the harness's data limit.

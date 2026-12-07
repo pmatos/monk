@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15748502644782678928")
+:::moduleDocs (fingerprint := "5717157140549634474")
 :::
 
 :::readable Koan.MonadMorphism.liftState (fingerprint := "12108480238650828783")
@@ -36,13 +36,14 @@ $`\mathsf{ub}~r \mathbin{>\!\!>\!\!=} f = \{\mathsf{ub}~r\}`: UB has no
 result for $`f` to go on from.
 :::
 
-:::readable Koan.DialectDenote.liftState Koan.DialectDenote.liftState_mapsDenote (fingerprint := "9036344887826869685")
+:::readable Koan.DialectDenote.liftState Koan.DialectDenote.liftState_mapsDenote (fingerprint := "11842030405791568920")
 *Definition: a semantics with no memory, in the layer.* A dialect whose
 ops have their semantics in $`m` has one in the state layer over $`m`:
 each op runs by its rule in $`m` and keeps the memories,
 $`\mathrm{denote}_o(\vec{v}) = \mathrm{lift}(\mathrm{denote}^m_o(\vec{v}))`
-and the same for $`\mathrm{exit}_o` and $`\mathrm{pick}_o`. Lifting keeps this semantics, by its
-definition.
+and the same for $`\mathrm{exit}_o`, $`\mathrm{pick}_o` and what a call does
+at each place of a signature ($`\mathrm{resultSlot}`, $`\mathrm{enterArg}`,
+$`\mathrm{leaveResult}`). Lifting keeps this semantics, by its definition.
 :::
 
 :::readable Koan.MonadMorphism.liftState_mapsExtCall (fingerprint := "8007118174416757765")
@@ -50,10 +51,11 @@ definition.
 rule in the layer is the rule below it, lifted.
 :::
 
-:::readable Koan.DialectDenote.ext Koan.LiftsSetM (pin := Koan.DialectMemDenote) (fingerprint := "16269814646136942745")
+:::readable Koan.DialectDenote.ext Koan.LiftsSetM (pin := Koan.DialectMemDenote) (fingerprint := "12126847982395169727")
 *Theorem: semantics are equal op by op.* Two semantics of a dialect in one
 monad are equal when each op means the same in both, each terminator
-goes to the same places, and each op picks the same callees.
+goes to the same places, each op picks the same callees, and a call does
+the same at each place of a signature.
 
 *Definition: a dialect that lifts the set monad.* A dialect's
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]
@@ -61,7 +63,8 @@ _lifts_ its semantics in the set monad when, at every naming $`\rho` of its
 memories and all layout entries $`\ell` of the run's memories, it is that
 semantics lifted into the layer:
 $`\mathrm{denote}^{\ell,\rho}_o = \mathrm{lift} \circ \mathrm{denote}_o` and the same
-for $`\mathrm{exit}_o` and $`\mathrm{pick}_o`. This ties the two semantics of a dialect whose ops
+for $`\mathrm{exit}_o`, $`\mathrm{pick}_o` and what a call does at each place
+of a signature. This ties the two semantics of a dialect whose ops
 all have their rules in the set monad, such as the toy, bit and probe
 dialects of the tests and their sums and lifts. A dialect with an op that
 touches memory, or that reads an item of the run, has no such tie, since
@@ -70,7 +73,7 @@ has a sum with it, and the core ties only its ops that touch no memory and
 read no item of the run.
 :::
 
-:::readable Koan.OpLiftsSetM Koan.LiftsSetM.opLifts Koan.LiftsSetM.ofOpLifts (fingerprint := "12117428202182320926")
+:::readable Koan.OpLiftsSetM Koan.HooksLiftSetM Koan.LiftsSetM.opLifts Koan.LiftsSetM.hooksLift Koan.LiftsSetM.ofOpLifts (fingerprint := "1093451425629678409")
 *Definition: an op that touches no memory.* An op $`o` of a dialect is
 _tied_ when, at every naming $`\rho` of the dialect's memories and all
 layout entries $`\ell` of the run's memories, on every operand vector
@@ -82,9 +85,18 @@ the set monad and keeps the memories. This is the tie of one op, so a
 dialect can tie each op on its own, and an op that touches memory can sit
 beside tied ones with a proof of its own.
 
-*Theorem: a dialect lifts the set monad exactly when every op is tied.* In
-a dialect that lifts the set monad every op is tied, and a dialect whose
-every op is tied lifts the set monad, since semantics are equal op by op.
+*Definition: calls that touch no memory at a signature's places.* A
+dialect's calls are tied at the places of a signature when, at every
+naming $`\rho` and all entries $`\ell`, $`\mathrm{resultSlot}`,
+$`\mathrm{enterArg}` and $`\mathrm{leaveResult}` with memory are each their
+computation in the set monad, lifted.
+
+*Theorem: a dialect lifts the set monad exactly when every op is tied and
+its calls are tied at a signature's places.* In a dialect that lifts the
+set monad every op is tied and its calls are tied at a signature's
+places, and a dialect whose every op is tied, and
+whose calls are tied at a signature's places, lifts the set monad, since
+semantics are equal op by op and place by place.
 :::
 
 :::readable Koan.OpExitLiftsSetM Koan.OpLiftsSetM.exit (fingerprint := "4780831034865239177")
@@ -98,7 +110,7 @@ tail call that reads the run's items to pick its callee meets it too
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.memOps_agrees (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "3219954396125221761")
+:::readable Koan.Func.memOps_agrees Koan.Agrees.callWith (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "820393377758049319")
 *Theorem: with no memory touched, a run of ops keeps the memories.* For a
 dialect whose semantics in the layer is its semantics in the set monad,
 lifted, the run with memory of the ops of every function
@@ -106,7 +118,9 @@ lifted, the run with memory of the ops of every function
 with their run in the set monad from settled memories: from each, it ends
 as the run in the set monad does, and keeps the memories. The proof is by
 strong induction on the budget, through each op, each call's frame and
-each tail call.
+each tail call. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] agrees
+with the call in the set monad when its callee's bodies agree from settled
+memories.
 :::
 
 :::readable Koan.Func.memRun_eq (fingerprint := "12488564964125148524")

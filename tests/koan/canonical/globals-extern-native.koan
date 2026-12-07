@@ -1,0 +1,56 @@
+extern @abs(%x: i32) -> i32 {
+}
+
+extern @labs(%x: i64) -> i64 {
+}
+
+extern @llabs(%x: i64) -> i64 {
+}
+
+extern @putchar(%c: i32) -> i32 {
+}
+
+global @table() size(16) align(8) addr(@abs) addr(@abs, 3) {
+}
+
+global @fixed() size(8) align(8) const addr(@labs) {
+}
+
+func @entry(%i: i64) -> ptr {
+^entry:
+  %t: ptr = globaladdr @table @0
+  %k: i64 = const 8 @0
+  %o: i64 = mul %i, %k @0
+  %s: ptr = ptradd %t, %o @0
+  %p: ptr = load nonatomic %s @0
+  ret %p @0
+}
+
+func @fixed_entry() -> ptr {
+^entry:
+  %t: ptr = globaladdr @fixed @0
+  %p: ptr = load nonatomic %t @0
+  ret %p @0
+}
+
+func @taken() -> ptr {
+^entry:
+  %f: ptr = funcaddr @llabs @0
+  ret %f @0
+}
+
+func @tables() -> ptr {
+^entry:
+  %t: ptr = globaladdr @table @0
+  ret %t @0
+}
+
+func @emit(%c: i32) -> i32 {
+^entry:
+  %r: i32 = call @putchar %c @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}

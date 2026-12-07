@@ -102,7 +102,7 @@ $`\mathrm{ret}(o)` is the result types of the op instance of $`o`, as its
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[signature] says.
 :::
 
-:::readable Koan.Func.op_ready (pin := Koan.Func.runOps) (fingerprint := "15826204217593267190")
+:::readable Koan.Func.op_ready (pin := Koan.Func.runOps) (fingerprint := "3505857727306795616")
 *Theorem: what a run needs of an op of the entry block.* Let $`f` be valid
 in a module context, $`e` its entry block, which declares no arguments,
 and $`o` the op at index $`i` of $`e`, for $`i` less than the number of

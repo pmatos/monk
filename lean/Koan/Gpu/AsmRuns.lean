@@ -31,6 +31,10 @@ variable [WorkItem] {N : Type} [DecidableEq N] (lay : N → MemLayout)
       | none => TraceM.liftMem (DialectDenote.denote (d := CoreGpu) op args)
     exit op args := TraceM.liftMem (DialectDenote.exit (d := CoreGpu) op args)
     pick op found args := TraceM.liftMem (DialectDenote.pick (d := CoreGpu) op found args)
+    resultSlot as t := TraceM.liftMem (DialectDenote.resultSlot (d := CoreGpu) as t)
+    enterArg as t x := TraceM.liftMem (DialectDenote.enterArg (d := CoreGpu) as t x)
+    leaveResult as t slot x :=
+      TraceM.liftMem (DialectDenote.leaveResult (d := CoreGpu) as t slot x)
     extCall := external }
 
 /-- At a given memory naming, retain every final memory and the cumulative

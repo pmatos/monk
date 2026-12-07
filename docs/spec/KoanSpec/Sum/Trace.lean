@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The traced semantics of a sum: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10441223008432829219")
+:::moduleDocs (fingerprint := "17593941836047292625")
 :::
 
 :::readable Koan.Act.inl Koan.Act.inr Koan.TraceM.mapActs_liftMem (fingerprint := "10267637366491001881")
@@ -34,7 +34,7 @@ base's type seen in the sum; a value of a type of $`e` is none of the
 base's.
 :::
 
-:::readable Koan.Dialect.sum.instDialectTrace Koan.Dialect.sum.event_isRefinedBy_refl Koan.Dialect.sum.event_isRefinedBy_trans (fingerprint := "1530979184710495673")
+:::readable Koan.Dialect.sum.instDialectTrace Koan.Dialect.sum.event_isRefinedBy_refl Koan.Dialect.sum.event_isRefinedBy_trans (fingerprint := "16874692409267766043")
 *Definition: the sum's traced semantics.* The events of $`\mathit{base} \boxplus e`
 are $`\mathrm{Event}(\mathit{base}) \oplus \mathrm{Event}(e)`, and the
 world's answers $`\mathrm{Answer}(\mathit{base}) \oplus \mathrm{Answer}(e)`;
@@ -44,7 +44,9 @@ and an op of the base by the base's, where the run names each memory of the base
 results seen at the sum's types; each act of a side is the sum's act on
 that side. An external call whose arguments and result types are all of
 the base runs by the base's external-call rule, its results seen at the
-sum's types; any other runs by $`e`'s, which sees the sum's types.
+sum's types; any other runs by $`e`'s, which sees the sum's types. What a
+call does at a place of a signature runs by the traced rule of the side of
+the place's type, each act of that side the sum's act on it.
 Refinement of the sum's events is reflexive, and transitive,
 when each side's is.
 :::

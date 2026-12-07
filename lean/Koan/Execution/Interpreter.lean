@@ -1,4 +1,4 @@
-import Koan.Execution.RunParts
+import Koan.Execution.CallPlaces
 
 /-!
 # Running a function
@@ -206,8 +206,8 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
       | some (.fixed s) =>
         match M.func? s with
         | some g =>
-          let (body, genv) ← liftExcept (g.enter args.toDVals)
-          match ← inFrame (Func.runOps M (protocol := protocol) n g genv body) with
+          match ← Func.callWith (fun g env os => Func.runOps M (protocol := protocol) n g env os)
+              g args.toDVals with
           | .fuelExhausted => pure .fuelExhausted
           | .ret (vs, k) =>
             if vs.map (·.1) = returnTypes o.op then
@@ -226,9 +226,9 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
                 Func.runOps M (protocol := protocol) n f env' os
               else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
             | .interact apply =>
-              let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) => do
-                let (body, initial) ← liftExcept (target.enter vs)
-                inFrame (Func.runOps M (protocol := protocol) k target initial body)
+              let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) =>
+                Func.callWith (fun g env os => Func.runOps M (protocol := protocol) k g env os)
+                  target vs
               match ← apply M s (sig o.op) args.toDVals (returnTypes o.op) n enter with
               | .fuelExhausted => pure .fuelExhausted
               | .ret (vs, k) =>
@@ -246,8 +246,8 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
         | n + 1 =>
         match M.func? s with
         | some g =>
-          let (body, genv) ← liftExcept (g.enter args.tail.toDVals)
-          match ← inFrame (Func.runOps M (protocol := protocol) n g genv body) with
+          match ← Func.callWith (fun g env os => Func.runOps M (protocol := protocol) n g env os)
+              g args.tail.toDVals with
           | .fuelExhausted => pure .fuelExhausted
           | .ret (vs, k) =>
             if vs.map (·.1) = returnTypes o.op then
@@ -266,9 +266,9 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
                 Func.runOps M (protocol := protocol) n f env' os
               else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
             | .interact apply =>
-              let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) => do
-                let (body, initial) ← liftExcept (target.enter vs)
-                inFrame (Func.runOps M (protocol := protocol) k target initial body)
+              let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) =>
+                Func.callWith (fun g env os => Func.runOps M (protocol := protocol) k g env os)
+                  target vs
               match ← apply M s (sig o.op).tail args.tail.toDVals (returnTypes o.op) n enter with
               | .fuelExhausted => pure .fuelExhausted
               | .ret (vs, k) =>
@@ -293,8 +293,7 @@ that `f` returns; the steps it leaves matter only to a caller.
 -/
 def Func.run (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) [interaction : CallInteraction d m] : ExceptT Stuck m (Result (List (DVal d))) := do
-  let (body, env) ← liftExcept (f.enter args.toDVals)
-  match ← inFrame (Func.runOps M fuel f env body) with
+  match ← Func.callWith (fun g env os => Func.runOps M fuel g env os) f args.toDVals with
   | .ret (vs, _) => pure (.ret vs)
   | .fuelExhausted => pure .fuelExhausted
 

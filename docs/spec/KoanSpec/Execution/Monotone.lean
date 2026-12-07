@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The runs of a function, and fuel monotonicity: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14815755426062388843")
+:::moduleDocs (fingerprint := "3248158761458411104")
 :::
 
-:::readable Koan.Func.runs (pin := Koan.Func.run) (fingerprint := "157156273631069871")
+:::readable Koan.Func.runs (pin := Koan.Func.run) (fingerprint := "33322689603929627")
 *Definition: the runs of a function.* Let $`f` be a function and $`M` a
 module, of a dialect that the interpreter can run in the set monad: its
 types have values and a test of equality, and its ops have a
@@ -57,7 +57,7 @@ with the smaller of those and its own; this bound shows that the callee
 never gives back more than it got.
 :::
 
-:::readable Koan.LeavesAtMost.bind Koan.LeavesAtMost.of_stuck Koan.LeavesAtMost.exhausted Koan.LeavesAtMost.ret Koan.LeavesAtMost.mono (fingerprint := "6757926505868352810")
+:::readable Koan.LeavesAtMost.bind Koan.LeavesAtMost.of_stuck Koan.LeavesAtMost.exhausted Koan.LeavesAtMost.ret Koan.LeavesAtMost.mono Koan.LeavesAtMost.callWith (fingerprint := "5026616222291579521")
 *Theorem: leaving at most $`n` steps, piece by piece.* For every budget
 $`n`:
 
@@ -71,12 +71,14 @@ $`n`:
   $`k \le n`.
 * A computation that leaves at most $`n` steps leaves at most $`n'` steps,
   for every $`n' \ge n`.
+* A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] leaves at most
+  $`n` steps when its callee's bodies do.
 
 These are the pieces from which the interpreter builds a run of ops, so
 the bound can be followed through a run step by step.
 :::
 
-:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "10342892642168881541")
+:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "13068178869086204667")
 *Theorem: a run gives back at most the fuel it was given.* For every module
 $`M`, budget $`n`, function $`f`, environment $`E` and list of ops
 $`o^*`, the run $`\mathrm{run}_M(n, f, E, o^*)` leaves at most $`n` steps.
@@ -124,7 +126,7 @@ through a call: a callee with $`j` more steps gives back $`j` more, and its
 caller goes on with $`j` more. Stuck paths play no part.
 :::
 
-:::readable Koan.Ahead.bind Koan.Ahead.bindRun Koan.Ahead.of_stuck Koan.Ahead.exhausted Koan.Ahead.ret (fingerprint := "17428128076978318891")
+:::readable Koan.Ahead.bind Koan.Ahead.bindRun Koan.Ahead.of_stuck Koan.Ahead.exhausted Koan.Ahead.ret Koan.Ahead.of_error Koan.Ahead.callWith (fingerprint := "16059520489905320343")
 *Theorem: being ahead by $`j` steps, piece by piece.* For every $`j`:
 
 * $`x \mathbin{>\!\!>\!\!=} h` is ahead of $`x \mathbin{>\!\!>\!\!=} g` by $`j`
@@ -143,6 +145,9 @@ caller goes on with $`j` more. Stuck paths play no part.
   by $`j` steps.
 * $`\{\mathsf{ok}~(\mathsf{ret}~(a, k + j))\}` is ahead of
   $`\{\mathsf{ok}~(\mathsf{ret}~(a, k))\}` by $`j` steps.
+* A path that is stuck, for any reason, is ahead of itself by $`j` steps.
+* A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] whose callee's
+  bodies with more fuel are ahead by $`j` steps is ahead by $`j` steps.
 
 In the second, $`x` and $`y` are a callee's runs with fewer and with more
 fuel, and $`g` and $`h` what the caller does with the callee's result: a
@@ -150,7 +155,7 @@ callee out of fuel ends its caller so, and a return that leaves $`j` more
 steps lets the caller go on with $`j` more.
 :::
 
-:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "4695603421820672079")
+:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "711447653224947249")
 *Theorem: a run with $`j` more steps of fuel is ahead by $`j` steps.* For
 every module $`M`, budget $`n`, number $`j`, function $`f`, environment
 $`E` and list of ops $`o^*`, the run $`\mathrm{run}_M(n + j, f, E, o^*)`

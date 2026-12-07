@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monad morphisms: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10406547902544890533")
+:::moduleDocs (fingerprint := "13132059281719188335")
 :::
 
 :::readable Koan.MonadMorphism (fingerprint := "16971032302022782573")
@@ -83,7 +83,7 @@ any monad with these effects then means in $`n` what $`\varphi` makes of
 it in $`m`.
 :::
 
-:::readable Koan.MonadMorphism.MapsFrame Koan.MonadMorphism.except_inFrame Koan.MonadMorphism.except_inTail (pin := Koan.MonadFrame) (pin := Koan.inFrame) (fingerprint := "16255218807216269468")
+:::readable Koan.MonadMorphism.MapsFrame Koan.MonadMorphism.except_inFrame Koan.MonadMorphism.except_inTail Koan.MonadMorphism.except_callWith (pin := Koan.MonadFrame) (pin := Koan.inFrame) (fingerprint := "5947436180938729554")
 *Definition: a translation that keeps frames.* Both monads run a call in
 a frame of their own, by their
 {ref "The-koan-specification--Execution--The-frame-effect"}[frame effect].
@@ -95,10 +95,12 @@ $$`\varphi(\mathrm{frame}^m(x)) = \mathrm{frame}^n(\varphi(x))`
 Then the translation that keeps errors keeps frames too: a computation
 whose paths may also end with an error, run in a frame, translates to its
 translation, run in a frame.
-It maps a tail call's callee in $`\mathrm{ExceptT}~\varepsilon~m` too.
+It maps a tail call's callee in $`\mathrm{ExceptT}~\varepsilon~m` too,
+and maps a {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] to the
+call whose callee's body is translated.
 :::
 
-:::readable Koan.MonadMorphism.MapsDenote (pin := Koan.DialectDenote) (fingerprint := "2651092445453262680")
+:::readable Koan.MonadMorphism.MapsDenote (pin := Koan.DialectDenote) (fingerprint := "1718300615280534846")
 *Definition: a translation that keeps each op's semantics.* Let a dialect,
 with the values of its types and its signatures, give its ops a {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics]
 in both $`m` and $`n`. A monad morphism $`\varphi` from $`m` to $`n`

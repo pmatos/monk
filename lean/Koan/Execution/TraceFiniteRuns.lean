@@ -130,6 +130,17 @@ theorem ExceptStepFinite.inTail {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (T
   obtain ⟨rfl, rfl, rfl⟩ := he
   exact List.mem_map.2 ⟨_, hL _ _ _ he' hag, rfl⟩
 
+/-- A call has its callee's outcomes when its callee's bodies have
+finitely many. -/
+theorem ExceptStepFinite.callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, ExceptStepFinite (run g env os)) :
+    ExceptStepFinite (Func.callWith run g args) := by
+  rw [Func.callWith]
+  exact ExceptStepFinite.bind (ExceptStepFinite.liftExcept _) fun ⟨_, _⟩ =>
+    ExceptStepFinite.inFrame (h _ _ _)
+
 /-! # Runs of ops at one budget -/
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
@@ -154,7 +165,7 @@ theorem Func.traceOps_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit)
         | exact ExceptStepFinite.pure _
         | exact ExceptStepFinite.liftExcept _
         | exact ih _ (by omega) _ _ _
-        | exact ExceptStepFinite.inFrame (ih _ (by omega) _ _ _)
+        | exact ExceptStepFinite.callWith fun _ _ _ => ih _ (by omega) _ _ _
         | exact ExceptStepFinite.inTail (ih _ (by omega) _ _ _)
         | (refine ExceptStepFinite.bind ?_ fun _ => ?_)
         | split)

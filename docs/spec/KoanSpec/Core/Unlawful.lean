@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Semantics the obligations reject: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3958295643163512300")
+:::moduleDocs (fingerprint := "4690669079575568775")
 :::
 
 :::readable Koan.Core.Unlawful.add_typesValid Koan.Core.Unlawful.sdiv_typesValid (pin := Koan.TypesValid) (fingerprint := "11271099739074194714")
@@ -30,7 +30,7 @@ is shown at one of these two, which validation accepts and which calls no
 function.
 :::
 
-:::readable Koan.Core.Unlawful.noOutcome Koan.Core.Unlawful.noOutcome_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.OpTotal) (fingerprint := "4720615346529211431")
+:::readable Koan.Core.Unlawful.noOutcome Koan.Core.Unlawful.noOutcome_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.OpTotal) (fingerprint := "8503491926743655997")
 *Definition: a semantics in which no op has any outcome.* Every op, on
 every operand vector, has the empty set of ways to end, and so does every
 terminator's exit.
@@ -42,7 +42,7 @@ like this would drop every path of every run, and an empty behaviour
 refines every source, so without totality it would pass for correct.
 :::
 
-:::readable Koan.Core.Unlawful.poisonIsUB Koan.Core.Unlawful.poisonIsUB_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.Any) (fingerprint := "17349722732540055525")
+:::readable Koan.Core.Unlawful.poisonIsUB Koan.Core.Unlawful.poisonIsUB_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.Any) (fingerprint := "10553132942351059094")
 *Definition: a semantics in which poison is UB.* Every op is immediate UB
 on an operand vector some element of which is poison, and returns some
 result on every other operand vector. Every terminator's exit is UB.
@@ -55,7 +55,7 @@ turns every poison operand into UB, which would undo the deferral that
 poison exists for.
 :::
 
-:::readable Koan.Core.Unlawful.sdivOld Koan.Core.Unlawful.oldSDiv Koan.Core.Unlawful.oldSDiv_not_monotone Koan.Core.Unlawful.oldSDiv_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.OpMonotone) (pin := Koan.Ev.IsRefinedBy) (pin := Koan.Core.Ty.IsRefinedBy) (fingerprint := "372161140972248964")
+:::readable Koan.Core.Unlawful.sdivOld Koan.Core.Unlawful.oldSDiv Koan.Core.Unlawful.oldSDiv_not_monotone Koan.Core.Unlawful.oldSDiv_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.OpMonotone) (pin := Koan.Ev.IsRefinedBy) (pin := Koan.Core.Ty.IsRefinedBy) (fingerprint := "2058103031406979764")
 *Definition: the rejected rule for $`\mathsf{sdiv}`.* Under it, a poison
 dividend by $`-1` gives poison. For $`a, b \in \llbracket \mathsf{i}N \rrbracket`:
 
@@ -92,7 +92,7 @@ agrees with $`\vec{v}` wherever $`\vec{v}` is not poison: it
 $`\vec{v}`.
 :::
 
-:::readable Koan.Core.Unlawful.alwaysUB Koan.Core.Unlawful.alwaysUB_propagatesPoison Koan.Core.Unlawful.alwaysUB_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (fingerprint := "14980600405905219473")
+:::readable Koan.Core.Unlawful.alwaysUB Koan.Core.Unlawful.alwaysUB_propagatesPoison Koan.Core.Unlawful.alwaysUB_unlawful (pin := Koan.LawfulDialectPoison) (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (fingerprint := "903838276598924951")
 *Definition: a semantics in which every op is always UB.* Every op, on
 every operand vector, and every terminator's exit, is immediate UB.
 
