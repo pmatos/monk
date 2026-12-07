@@ -446,3 +446,5 @@ import Koan.Gpu.ScriptedAsmSound
 import Koan.Execution.CallbackObservedEnds
 import Koan.Execution.CallbackSelf
 import Koan.Execution.CallbackMoves
+import Koan.Execution.CallbackCut
+import Koan.Execution.CallbackPace

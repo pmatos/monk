@@ -300,3 +300,7 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.CallbackCfg "Configurations and moves of a run with callbacks" KoanSpec.Execution.CallbackCfg (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackMoves "Moves of a run with callbacks go on and hit UB" KoanSpec.Execution.CallbackMoves (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackCut "Cutting a callback run to a smaller budget" KoanSpec.Execution.CallbackCut (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackPace "The pace of a callback run" KoanSpec.Execution.CallbackPace (level := 1)}
