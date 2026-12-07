@@ -447,3 +447,6 @@ import Koan.Execution.CallbackObservedEnds
 import Koan.Execution.CallbackSelf
 import Koan.Execution.CallbackRunsWith
 import Koan.Gpu.AsmCallbackRuns
+import Koan.Execution.ScriptTreeMono
+import Koan.Gpu.AsmCallbackRun
+import Koan.Gpu.AsmCallbackRules
