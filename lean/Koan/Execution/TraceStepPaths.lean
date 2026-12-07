@@ -131,7 +131,7 @@ theorem Func.tStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
         refine fx ?_
         split at h
         · rename_i g hg
-          obtain ⟨⟨body, genv⟩, hen, h⟩ := (TraceM.run_liftExcept_bind hne).1 h
+          obtain ⟨⟨body, genv⟩, hen, h⟩ := (Func.callWith_bind_traceRun hne).1 h
           rcases (TraceM.run_except_bind _ _ _ _).1 h with
             ⟨x, t, s', e', hx, h, he⟩ | ⟨st, t, s', _, he⟩ | ⟨r, t, hr, he⟩ <;> rw [he]
           · have hne' := TraceEnd.NotStuck.of_after (he ▸ hne)
@@ -183,7 +183,7 @@ theorem Func.tStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
             dsimp only at h
             split at h
             · rename_i g hg
-              obtain ⟨⟨body, genv⟩, hen, h⟩ := (TraceM.run_liftExcept_bind hne₀).1 h
+              obtain ⟨⟨body, genv⟩, hen, h⟩ := (Func.callWith_bind_traceRun hne₀).1 h
               rcases (TraceM.run_except_bind _ _ _ _).1 h with
                 ⟨x, t, s', e', hx, h, he⟩ | ⟨st, t, s', _, he⟩ | ⟨r, t, hr, he⟩ <;> rw [he]
               · have hne' := TraceEnd.NotStuck.of_after (he ▸ hne₀)
@@ -296,13 +296,13 @@ theorem Func.tStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        exact (TraceM.run_liftExcept_bind hne).2 ⟨_, hen,
+        exact (Func.callWith_bind_traceRun hne).2 ⟨_, hen,
           (TraceM.run_except_bind _ _ _ _).2 (.inr (.inr ⟨_, _, hx, rfl⟩))⟩
       | picked hc hs =>
         simp only [hc]
         refine (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hs, ?_, rfl⟩)
         simp only [hg]
-        exact (TraceM.run_liftExcept_bind (TraceEnd.notStuck_error _ _)).2 ⟨_, hen,
+        exact (Func.callWith_bind_traceRun (TraceEnd.notStuck_error _ _)).2 ⟨_, hen,
           (TraceM.run_except_bind _ _ _ _).2 (.inr (.inr ⟨_, _, hx, rfl⟩))⟩
     | callExh hreg hargs hT hc hg hen hx =>
       rw [ite_eq_right (by simp [hreg])]
@@ -311,13 +311,13 @@ theorem Func.tStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        exact (TraceM.run_liftExcept_bind hne).2 ⟨_, hen, (TraceM.run_except_bind _ _ _ _).2
+        exact (Func.callWith_bind_traceRun hne).2 ⟨_, hen, (TraceM.run_except_bind _ _ _ _).2
           (.inl ⟨_, _, _, _, hx, rfl, by simp [TraceEnd.after]⟩)⟩
       | picked hc hs =>
         simp only [hc]
         refine (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hs, ?_, rfl⟩)
         simp only [hg]
-        exact (TraceM.run_liftExcept_bind (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, hen,
+        exact (Func.callWith_bind_traceRun (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, hen,
           (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hx, rfl, by simp [TraceEnd.after]⟩)⟩
     | callRet hreg hargs hT hc hg hen hx hty hlen h =>
       rw [ite_eq_right (by simp [hreg])]
@@ -327,7 +327,7 @@ theorem Func.tStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       | fixed hc =>
         simp only [TraceEnd.after_nil] at hne ⊢
         simp only [hc, hg]
-        refine (TraceM.run_liftExcept_bind hne).2 ⟨_, hen,
+        refine (Func.callWith_bind_traceRun hne).2 ⟨_, hen,
           (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hx, ?_, rfl⟩)⟩
         dsimp only
         rw [ite_eq_left hty]
@@ -338,7 +338,7 @@ theorem Func.tStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
         refine (TraceM.run_lift_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hs, ?_, rfl⟩)
         simp only [hg]
         have hne₀ := TraceEnd.NotStuck.of_after hne
-        refine (TraceM.run_liftExcept_bind hne₀).2 ⟨_, hen,
+        refine (Func.callWith_bind_traceRun hne₀).2 ⟨_, hen,
           (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨_, _, _, _, hx, ?_, rfl⟩)⟩
         dsimp only
         rw [ite_eq_left hty]

@@ -7,15 +7,15 @@ open KoanSpecSite
 
 #doc (Manual) "Replaying a callback at a larger budget" =>
 
-:::moduleDocs (fingerprint := "16652312574863371867")
+:::moduleDocs (fingerprint := "1292152829401317518")
 :::
 
 :::readable Koan.CallInteraction.Budget Koan.CallInteraction.Up Koan.CallInteraction.Up.ret Koan.CallInteraction.Up.exhausted Koan.CallInteraction.Up.stuck (fingerprint := "10445919010251502502")
 A larger budget can replay a completed path. The path produces the same acts and the same result or fault. A return leaves exactly the extra fuel unused. Exhaustion and a stuck result supply no completed observation to replay.
 :::
 
-:::readable Koan.CallInteraction.Up.bind Koan.CallInteraction.Up.bindResult Koan.CallInteraction.Up.frame Koan.CallInteraction.Up.tail (fingerprint := "305855549733921951")
-Sequencing preserves replay when a prior result supplies the same values. Opening and leaving a program frame preserves the final visible state and the increase in residual fuel, and so does running a tail call’s callee in its caller’s place.
+:::readable Koan.CallInteraction.Up.bind Koan.CallInteraction.Up.bindResult Koan.CallInteraction.Up.frame Koan.CallInteraction.Up.tail Koan.CallInteraction.Up.callWith (fingerprint := "13032423416246735270")
+Sequencing preserves replay when a prior result supplies the same values. Opening and leaving a program frame preserves the final visible state and the increase in residual fuel, and so does running a tail call’s callee in its caller’s place. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] replays when its callee's bodies do.
 :::
 
 :::readable Koan.CallInteraction.exchange_up Koan.CallInteraction.runOps_up (fingerprint := "17202383648716317950")

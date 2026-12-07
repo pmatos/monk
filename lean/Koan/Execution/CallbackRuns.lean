@@ -54,24 +54,22 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
     | _+1, [] => simp only [Func.runOps, φ.except_liftExcept]
     | n+1, o :: os =>
       have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
-          (φ.except Stuck).map (exchange (sx mod g ts rs) budget (fun k _ target vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses sx) mod k target env body)) budget (Nat.le_refl _) phase) =
-          exchange (tx mod g ts rs) budget (fun k _ target vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses tx) mod k target env body)) budget (Nat.le_refl _) phase := by
+          (φ.except Stuck).map (exchange (sx mod g ts rs) budget (fun k _ target vs =>
+            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses sx) mod k g env os)
+              target vs) budget (Nat.le_refl _) phase) =
+          exchange (tx mod g ts rs) budget (fun k _ target vs =>
+            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses tx) mod k g env os)
+              target vs) budget (Nat.le_refl _) phase := by
         apply exchange_map φ _ _ (hr _ _ _ _)
         intro k hk target vs
-        rw [(φ.except Stuck).map_bind, φ.except_liftExcept]
-        apply bind_congr; rintro ⟨body,env⟩
-        exact (φ.except_inFrame frames _).trans (congrArg inFrame (ih k (by omega) target env body))
+        simp only [φ.except_callWith frames, ih k (by omega)]
       simp only [Func.runOps, ofResponses]
       all_goals repeat' first
         | apply bind_congr; intro _
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, φ.except_inTail frames,
-            ops.denote, ops.exit, ops.pick, ih, ext]
+            φ.except_liftExcept, φ.except_lift, φ.except_inTail frames,
+            φ.except_callWith frames, ops.denote, ops.exit, ops.pick, ih, ext]
 
 theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Respond d m) (tx : Respond d n)
     (hr : ∀ mod g ts rs phase, φ.map (sx mod g ts rs phase) = tx mod g ts rs phase)
@@ -82,8 +80,8 @@ theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Res
   all_goals repeat' first
     | apply bind_congr; intro _
     | split
-    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_liftExcept,
-        φ.except_inFrame frames, runOps_map φ ops frames sx tx hr]
+    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
+        φ.except_callWith frames, runOps_map φ ops frames sx tx hr]
 
 end Koan.CallInteraction
 

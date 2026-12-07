@@ -61,7 +61,7 @@ theorem runOpsRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fit
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply Sound.frame
+        | (apply Sound.callWith; intro _ _ _)
         | apply Sound.tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
@@ -82,9 +82,7 @@ theorem runRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fits)
       (f.run (interaction := .ofResponses sx) mod args fuel)
       (f.run (interaction := .ofResponses tx) mod args fuel) := by
   simp only [Func.run]
-  apply bindExcept (check _)
-  rintro ⟨body, env⟩
-  apply bindExcept (Sound.frame (runOpsRespond rules sx tx response mod fuel f env body))
+  apply bindExcept (Sound.callWith fun g env body => runOpsRespond rules sx tx response mod fuel g env body)
   rintro (⟨vs,k⟩ | _) <;> exact pureExcept _
 
 end Koan.Script.Sound

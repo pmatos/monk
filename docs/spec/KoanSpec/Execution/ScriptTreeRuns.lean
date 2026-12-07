@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Scripted function paths" =>
 
-:::moduleDocs (fingerprint := "18101409212520730518")
+:::moduleDocs (fingerprint := "14722265527445195301")
 :::
 
-:::readable Koan.Script.Sound.ExceptPath Koan.Script.Sound.pureExcept Koan.Script.Sound.check Koan.Script.Sound.liftExceptT Koan.Script.Sound.bindExcept (fingerprint := "16065898120031342213")
-An evaluator error passes through the same simulation as a value. A failed check ends the current computation. A passed check continues with the remaining script at that point. These rules lift sequencing through the evaluator’s error layer.
+:::readable Koan.Script.Sound.ExceptPath Koan.Script.Sound.pureExcept Koan.Script.Sound.check Koan.Script.Sound.liftExceptT Koan.Script.Sound.bindExcept Koan.Script.Sound.callWith (fingerprint := "1182549521481367326")
+An evaluator error passes through the same simulation as a value. A failed check ends the current computation. A passed check continues with the remaining script at that point. These rules lift sequencing through the evaluator’s error layer. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] is simulated when its callee's bodies are.
 :::
 
 :::readable Koan.Script.Sound.OpRules Koan.Script.Sound.Rules Koan.Script.Sound.runOps Koan.Script.Sound.run (fingerprint := "6875995235548692260")

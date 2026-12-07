@@ -133,6 +133,21 @@ def MonadMorphism.MapsExtCall : Prop :=
 
 variable {φ}
 
+omit [DialectSignature d] [DialectCall d] [DialectDenote d m] [DialectDenote d n]
+  [DialectExtCall d m] [DialectExtCall d n] in
+/-- A call maps to the call in the other monad, whose callee's body runs
+by the image of the way it runs, when the morphism maps frames to
+frames. -/
+theorem MonadMorphism.except_callWith (hf : φ.MapsFrame)
+    (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
+    (g : Func d) (args : List (DVal d)) :
+    (φ.except Stuck).map (Func.callWith run g args) =
+      Func.callWith (fun g env os => (φ.except Stuck).map (run g env os)) g args := by
+  simp only [Func.callWith, (φ.except Stuck).map_bind, φ.except_liftExcept]
+  apply bind_congr
+  intro _
+  simp only [φ.except_inFrame hf]
+
 /-- Running ops maps to running them in the other monad, calls included,
 when the morphism maps frames to frames. -/
 theorem Func.runOps_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := d))
@@ -155,8 +170,8 @@ theorem Func.runOps_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := 
         | (apply bind_congr; intro _)
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame hf,
-            φ.except_inTail hf, h.denote, h.exit, h.pick, hx',
+            φ.except_liftExcept, φ.except_lift,
+            φ.except_inTail hf, φ.except_callWith hf, h.denote, h.exit, h.pick, hx',
             ih])
 
 /-- The interpreter cannot tell monads apart: a morphism that maps each
@@ -171,7 +186,7 @@ theorem Func.run_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := d))
   all_goals repeat' (first
     | (apply bind_congr; intro _)
     | split
-    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_liftExcept,
-        φ.except_inFrame hf, Func.runOps_map h hx hf])
+    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
+        φ.except_callWith hf, Func.runOps_map h hx hf])
 
 end Koan

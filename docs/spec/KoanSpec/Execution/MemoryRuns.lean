@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8151633218115665990")
+:::moduleDocs (fingerprint := "531805972235872924")
 :::
 
 :::readable Koan.MonadMorphism.liftState (fingerprint := "12108480238650828783")
@@ -99,7 +99,7 @@ whose calls are tied at a signature's places, lifts the set monad, since
 semantics are equal op by op and place by place.
 :::
 
-:::readable Koan.Func.memOps_agrees (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "3219954396125221761")
+:::readable Koan.Func.memOps_agrees Koan.Agrees.callWith (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "820393377758049319")
 *Theorem: with no memory touched, a run of ops keeps the memories.* For a
 dialect whose semantics in the layer is its semantics in the set monad,
 lifted, the run with memory of the ops of every function
@@ -107,7 +107,9 @@ lifted, the run with memory of the ops of every function
 with their run in the set monad from settled memories: from each, it ends
 as the run in the set monad does, and keeps the memories. The proof is by
 strong induction on the budget, through each op, each call's frame and
-each tail call.
+each tail call. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] agrees
+with the call in the set monad when its callee's bodies agree from settled
+memories.
 :::
 
 :::readable Koan.Func.memRun_eq (fingerprint := "12488564964125148524")

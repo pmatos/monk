@@ -125,8 +125,7 @@ theorem emitMain_run (a : Nat) :
   refine ⟨.ok (.ok (.ret []), [.tick, .act (⟨0, a⟩ : Act Nat Nat), .tick], (TraceState.init Memories.empty)), ?_,
     rfl⟩
   unfold Func.run
-  refine run_bind (a := (emitOps, [])) (t := []) (s' := (TraceState.init Memories.empty))
-    (run_liftExcept _ _) ?_ (TraceEnd.after_nil _).symm
+  rw [Func.callWith_ok (body := emitOps) (genv := []) rfl]
   refine run_bind (a := Result.ret ([], 0))
     (t := [Step.tick, Step.act (⟨0, a⟩ : Act Nat Nat), Step.tick])
     (s' := (TraceState.init Memories.empty))

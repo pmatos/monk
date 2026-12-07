@@ -100,11 +100,13 @@ theorem entry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
   letI := CallInteraction.ofResponses respond
   rw [scriptAt_pack]
   unfold Func.run entry
-  rw [scriptAt_bind]
   cases he : f.enter args.toDVals with
-  | error e => rfl
+  | error e =>
+    rw [Func.callWith_error he, scriptAt_bind]
+    rfl
   | ok p =>
     obtain ⟨body,env⟩ := p
+    rw [Func.callWith_ok he]
     dsimp only
     rw [drive_eq ops hop quiet M respond handler hr, meaning, controlSem,
       runOps_congr fuel f _ env body (same_toEnv (agrees_ofEnv env))]

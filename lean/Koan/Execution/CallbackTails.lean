@@ -48,10 +48,10 @@ theorem tail_iff_enter {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)
       · exact TraceEnd.notStuck_error _ _
       · exact (h _ _ _ rfl).elim
       · exact TraceEnd.notStuck_ok _ _ _
-    refine ⟨_, (TraceM.run_liftExcept_bind ne).2 ⟨_, entered, (TraceM.run_inFrame _ _ _).2 ⟨e₁, h₁, rfl⟩⟩, ?_⟩
+    refine ⟨_, (Func.callWith_traceRun ne).2 ⟨_, entered, (TraceM.run_inFrame _ _ _).2 ⟨e₁, h₁, rfl⟩⟩, ?_⟩
     rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
   · rintro ⟨e₀, h₀, rfl⟩
-    obtain ⟨⟨body', genv'⟩, hen, h₀⟩ := (TraceM.run_liftExcept_bind (enterEnd_notStuck h)).1 h₀
+    obtain ⟨⟨body', genv'⟩, hen, h₀⟩ := (Func.callWith_traceRun (enterEnd_notStuck h)).1 h₀
     rw [entered] at hen
     cases hen
     obtain ⟨e₁, h₁, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h₀
@@ -62,7 +62,7 @@ theorem tail_iff_enter {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)
 theorem enter_ok {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
     {e : CompletedEnd d (Step A) (TraceState N w)} (h : e.NotStuck) (path : (enter respond M k g vs).run s e) :
     ∃ body genv, g.enter vs = .ok (body, genv) := by
-  obtain ⟨⟨body, genv⟩, hen, -⟩ := (TraceM.run_liftExcept_bind h).1 path
+  obtain ⟨⟨body, genv⟩, hen, -⟩ := (Func.callWith_traceRun h).1 path
   exact ⟨body, genv, hen⟩
 
 variable [HRefinement A A] [TyRefinement d.Ty]

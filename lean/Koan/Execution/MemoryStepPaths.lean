@@ -100,7 +100,7 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       · rename_i s hc
         split at h
         · rename_i g hg
-          obtain ⟨⟨body, genv⟩, hen, h⟩ := (runFrom_liftExcept_bind hne).1 h
+          obtain ⟨⟨body, genv⟩, hen, h⟩ := (Func.callWith_bind_runFrom hne).1 h
           rcases (runFrom_bindRun (by rfl) hne).1 h with ⟨vs, S', k, hr, h⟩ | ⟨hr, rfl⟩ | ⟨u, hu, rfl⟩
           · dsimp only at h
             split at h
@@ -135,7 +135,7 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
             dsimp only at h
             split at h
             · rename_i g hg
-              obtain ⟨⟨body, genv⟩, hen, h⟩ := (runFrom_liftExcept_bind hne).1 h
+              obtain ⟨⟨body, genv⟩, hen, h⟩ := (Func.callWith_bind_runFrom hne).1 h
               rcases (runFrom_bindRun (by rfl) hne).1 h with ⟨vs, S', k, hr, h⟩ | ⟨hr, rfl⟩ | ⟨u, hu, rfl⟩
               · dsimp only at h
                 split at h
@@ -233,13 +233,13 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        exact (runFrom_liftExcept_bind hne).2 ⟨_, hen,
+        exact (Func.callWith_bind_runFrom hne).2 ⟨_, hen,
           (runFrom_bindRun (by rfl) hne).2 (.inr (.inr ⟨_, hx, rfl⟩))⟩
       | picked hc hs =>
         simp only [hc]
         refine runFrom_lift_bind.2 (.inl ⟨_, _, hs, ?_⟩)
         simp only [hg]
-        exact (runFrom_liftExcept_bind hne).2 ⟨_, hen,
+        exact (Func.callWith_bind_runFrom hne).2 ⟨_, hen,
           (runFrom_bindRun (by rfl) hne).2 (.inr (.inr ⟨_, hx, rfl⟩))⟩
     | callExh hreg hargs hT hc hg hen hx =>
       rw [ite_eq_right (by simp [hreg])]
@@ -248,13 +248,13 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        exact (runFrom_liftExcept_bind hne).2 ⟨_, hen,
+        exact (Func.callWith_bind_runFrom hne).2 ⟨_, hen,
           (runFrom_bindRun (by rfl) hne).2 (.inr (.inl ⟨hx, rfl⟩))⟩
       | picked hc hs =>
         simp only [hc]
         refine runFrom_lift_bind.2 (.inl ⟨_, _, hs, ?_⟩)
         simp only [hg]
-        exact (runFrom_liftExcept_bind hne).2 ⟨_, hen,
+        exact (Func.callWith_bind_runFrom hne).2 ⟨_, hen,
           (runFrom_bindRun (by rfl) hne).2 (.inr (.inl ⟨hx, rfl⟩))⟩
     | callRet hreg hargs hT hc hg hen hx hty hlen h =>
       rw [ite_eq_right (by simp [hreg])]
@@ -263,7 +263,7 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        refine (runFrom_liftExcept_bind hne).2 ⟨_, hen,
+        refine (Func.callWith_bind_runFrom hne).2 ⟨_, hen,
           (runFrom_bindRun (by rfl) hne).2 (.inl ⟨_, _, _, hx, ?_⟩)⟩
         dsimp only
         rw [ite_eq_left hty]
@@ -272,7 +272,7 @@ theorem Func.memStepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d}
         simp only [hc]
         refine runFrom_lift_bind.2 (.inl ⟨_, _, hs, ?_⟩)
         simp only [hg]
-        refine (runFrom_liftExcept_bind hne).2 ⟨_, hen,
+        refine (Func.callWith_bind_runFrom hne).2 ⟨_, hen,
           (runFrom_bindRun (by rfl) hne).2 (.inl ⟨_, _, _, hx, ?_⟩)⟩
         dsimp only
         rw [ite_eq_left hty]
