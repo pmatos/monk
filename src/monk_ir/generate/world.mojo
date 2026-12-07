@@ -33,10 +33,9 @@ export `@world.bump`, the callback's store is volatile, and its empty
 `answer` comes after the request's actions, before the reply.
 
 `koan-ref` runs it at its script, which must fit the run, and must return
-the stated values. The harness can judge native code at a scripted world
-since #199, but these runs state their results and run in `koan-ref` only,
-so the module is written apart from the seed's native program; comparing
-it with native code is #47's next step.
+the stated values. The harness also judges the module's scripted native
+build at each run's script against `koan-ref` (#199), so the module is
+written apart from the seed's native program, which `monk build` builds.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type

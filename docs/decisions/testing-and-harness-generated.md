@@ -240,11 +240,16 @@ to 15 with a volatile store, on seeds 0, 3, 4, 7, 10, 12 and 13, then
 failed, as `monk verify` rejecting what `koan-ref validate` accepts, and
 nothing else did.
 
-The module has no run compared with native code, and the harness builds
-none of its code. The harness judges native code at a scripted world since
-#199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),
-with stubs that replay the script and make its callbacks; running this
-module there is #47's next step.
+Each run is also judged against native code (#47), as a corpus test at a
+scripted world is
+([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)):
+the harness builds the module for the run's script and compares the trace
+and end with `koan-ref`'s, in a second report line, `native ...`. Without
+the test builder the runs stay on `koan-ref` alone, and the counts say so.
+In a planted bug, monk's scripted build called a declaration's address
+through the canonical stub, as before #223. The 10 runs of seeds 0 to 15
+that call a variadic declaration through its address, on seeds 3, 8, 9, 11
+and 12, then failed natively, and nothing else did.
 
 ### Fresh seeds
 

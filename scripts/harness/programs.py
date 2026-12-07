@@ -9,7 +9,9 @@ Usage: programs.py --koan-ref KOAN_REF [--monk MONK] [--programs DIR]
 `program-SEED-world.koan`, which calls the world, with its runs. Both tools
 must accept and reprint each program, and `monk build` must build each one
 that has a run without `expect`. A run with `expect` must end that way on
-`koan-ref`, at its scripted world if it has one. Any other run is judged as a
+`koan-ref`, at its scripted world if it has one. A run at a scripted world is
+also judged as a differential test against its scripted native build (#47),
+when the harness has the world builder. Any other run is judged as a
 differential test, unless it is interpreter-only: `koan-ref`'s report on it
 holds UB or a run out of fuel, or it chooses past the budget.
 
@@ -24,7 +26,7 @@ import argparse
 import re
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import corpus
@@ -78,6 +80,8 @@ class Tally:
     defined: int = 0
     planted: int = 0
     scripted: int = 0
+    world_compared: int = 0
+    world_unjudged: dict[str, int] = field(default_factory=dict)
     interpreter_only: dict[str, int] = field(default_factory=dict)
     failed_seeds: set[str] = field(default_factory=set)
 
@@ -103,7 +107,19 @@ class Tally:
             f"{self.compared} of {self.differential_runs()} runs compared with native"
             f" code ({self.defined} built to stay defined), {self.planted} planted"
             f" runs ended as planted, {self.scripted} runs at a scripted world"
-            " ended as stated" + (f"; interpreter-only {reasons}" if reasons else "")
+            " ended as stated"
+            + (f"; interpreter-only {reasons}" if reasons else "")
+            + self.show_world()
+        )
+
+    def show_world(self) -> str:
+        unjudged = ", ".join(
+            f"{n}: {why}" for why, n in sorted(self.world_unjudged.items())
+        )
+        return (
+            f"; {self.world_compared} of {self.scripted} runs at a scripted world"
+            " compared with native code"
+            + (f" (not built: {unjudged})" if unjudged else "")
         )
 
     def too_few_compared(self) -> str | None:
@@ -165,6 +181,28 @@ def run_generated(
     return result
 
 
+def unjudged_world(h: Harness) -> str | None:
+    """Why runs at a scripted world are not judged against native code, or
+    None when they are."""
+    return None if h.world_builder else "the harness has no world builder"
+
+
+def judge_world(
+    h: Harness, path: Path, t: corpus.Test, signatures, images, unbuilt, tally
+):
+    """Judges a run with `expect` at a scripted world as a differential test
+    of its scripted native build too, or counts why it is not built."""
+    if unbuilt is not None:
+        tally.world_unjudged[unbuilt] = tally.world_unjudged.get(unbuilt, 0) + 1
+        return
+    types, params = signatures
+    test = replace(t, expect=None)
+    runs = ProcessRuns(h.koan_ref, path, test, images[t.world])
+    result = differential.evaluate(test, types.get(t.func), params.get(t.func), runs)
+    h.report.add(result.judgement.status, f"native {test.show()}", result.detail)
+    tally.world_compared += result.judgement.status == PASSED
+
+
 def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
     """Runs every test of the program `koan`."""
     name = koan.name
@@ -180,14 +218,23 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
             )
         text = koan.read_text(encoding="utf-8")
         types, params = corpus.result_types(text), corpus.param_types(text)
-        images = h.images(corpus.Module(name, koan, [t for t, _ in runs]), text)
+        unbuilt = unjudged_world(h)
+        native = [
+            replace(t, expect=None)
+            for t, _ in runs
+            if t.world and t.expect is not None and unbuilt is None
+        ]
+        images = h.images(
+            corpus.Module(name, koan, [t for t, _ in runs] + native), text
+        )
         for t, defined in runs:
             if t.expect is not None:
-                if h.interpreter_only(koan, t) == PASSED:
-                    if t.world:
-                        tally.scripted += 1
-                    else:
-                        tally.planted += 1
+                stated = h.interpreter_only(koan, t) == PASSED
+                if stated and not t.world:
+                    tally.planted += 1
+                if t.world:
+                    tally.scripted += stated
+                    judge_world(h, koan, t, (types, params), images, unbuilt, tally)
                 continue
             r = run_generated(
                 h, koan, t, types, params.get(t.func), images[t.world], defined
