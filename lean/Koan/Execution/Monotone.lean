@@ -219,13 +219,6 @@ theorem callWith {run run' : Func d → Env d → List (Operation d) →
   rw [Func.callWith, Func.callWith]
   exact bind fun _ _ => by simp only [inFrame_setM]; exact h _ _ _
 
-/-- A stuck path is the same with more fuel. -/
-theorem of_stuck {r : String} : Ahead j (liftExcept (stuck r) : ExceptT Stuck SetM (Result (α × Nat))) (liftExcept (stuck r)) where
-  up_ret _ _ hs := nomatch (run_liftExcept _ _).1 hs
-  up_ub _ hs := nomatch (run_liftExcept _ _).1 hs
-  down_ret _ _ ht := nomatch (run_liftExcept _ _).1 ht
-  down_ub _ ht := nomatch (run_liftExcept _ _).1 ht
-
 /-- A path stuck with any reason is the same with more fuel. -/
 theorem of_error {st : Stuck} :
     Ahead j (liftExcept (.error st) : ExceptT Stuck SetM (Result (α × Nat))) (liftExcept (.error st)) where
@@ -233,6 +226,11 @@ theorem of_error {st : Stuck} :
   up_ub _ hs := nomatch (run_liftExcept _ _).1 hs
   down_ret _ _ ht := nomatch (run_liftExcept _ _).1 ht
   down_ub _ ht := nomatch (run_liftExcept _ _).1 ht
+
+/-- A stuck path is the same with more fuel. -/
+theorem of_stuck {r : String} :
+    Ahead j (liftExcept (stuck r) : ExceptT Stuck SetM (Result (α × Nat))) (liftExcept (stuck r)) :=
+  of_error
 
 /-- A run that runs out of fuel has more fuel ahead of it, whatever the
 larger run does. -/
@@ -271,12 +269,6 @@ theorem Func.runOps_ahead (M : Module d) (n : Nat) :
       simp only [Func.runOps]
       all_goals repeat' (first
         | (apply Ahead.bind; intro _ _)
-        | (refine Ahead.bindRun (ih _ (by omega) _ _ _ _)
-            (Func.runOps_left_le _ _ _ _ _) ?_ ?_ ?_
-           · rfl
-           · rfl
-           intro _ _ hk
-           dsimp only)
         | (refine Ahead.bindRun (Ahead.callWith fun _ _ _ => ih _ (by omega) _ _ _ _)
             (LeavesAtMost.callWith fun _ _ _ => Func.runOps_left_le _ _ _ _ _) ?_ ?_ ?_
            · rfl

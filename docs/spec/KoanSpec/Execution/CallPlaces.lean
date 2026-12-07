@@ -14,7 +14,7 @@ the build fails when the Lean changes under it.
 
 #doc (Manual) "Where a call starts its callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10066555344880446805")
+:::moduleDocs (fingerprint := "10731320737445798751")
 :::
 
 :::readable Koan.Func.callWith (pin := Koan.Func.enter) (pin := Koan.inFrame) (fingerprint := "17656113129084028232")
@@ -33,12 +33,13 @@ tail call: a call of a fixed or a picked symbol, a callback that an
 interactive external call makes, and the run of a function.
 :::
 
-:::readable Koan.Func.callWith_ok Koan.Func.callWith_error Koan.liftExcept_error_bind Koan.Func.callWith_run Koan.Func.callWith_bind_run Koan.Func.callWith_setM_ok (pin := Koan.Func.callWith) (fingerprint := "6356512125497698921")
+:::readable Koan.Func.callWith_ok Koan.Func.callWith_error Koan.liftExcept_error_bind Koan.Func.callWith_bind Koan.Func.callWith_run Koan.Func.callWith_bind_run Koan.Func.callWith_setM_ok (pin := Koan.Func.callWith) (fingerprint := "17407045006564888403")
 *Theorems: the two ways a call goes.* In every lawful way of computing, a
 call whose callee $`g` enters with $`w^*` into the ops $`o^*` and the
 environment $`E` is the run of $`o^*` from $`E`, in a frame of its own; a
 call whose callee does not enter, for a reason $`s`, is stuck with $`s`,
-since an error followed by anything is that error.
+since an error followed by anything is that error. So a call followed by
+$`k` is the callee's entry, then its body in a frame of its own, then $`k`.
 
 In the
 {ref "The-koan-specification--Execution--Outcomes-and-behaviours"}[set monad],

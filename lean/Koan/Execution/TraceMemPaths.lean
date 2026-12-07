@@ -179,7 +179,6 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply frame
         | (apply FollowsMem.callWith; intro _ _ _)
         | apply tail
         | apply bindExcept; rotate_left; intro _

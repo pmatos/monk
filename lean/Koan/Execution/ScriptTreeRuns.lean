@@ -85,7 +85,6 @@ theorem runOps (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w 
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply Sound.frame
         | (apply Sound.callWith; intro _ _ _)
         | apply Sound.tail
         | apply bindExcept; rotate_left; intro _

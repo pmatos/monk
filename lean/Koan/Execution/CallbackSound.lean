@@ -61,7 +61,6 @@ theorem runOpsRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fit
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply Sound.frame
         | (apply Sound.callWith; intro _ _ _)
         | apply Sound.tail
         | apply bindExcept; rotate_left; intro _

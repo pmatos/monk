@@ -160,7 +160,6 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         | apply Up.exhausted
         | apply Up.stuck
         | apply Up.ret
-        | apply Up.frame
         | (apply Up.callWith; intro _ _ _)
         | apply Up.tail
         | apply Up.bind; intro _

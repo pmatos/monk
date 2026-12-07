@@ -222,7 +222,6 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         | apply Tracks.bindSame (rules.pick _ _ _ _ (by assumption)); intro _
         | apply Tracks.bindSame (rules.denote _ _ _ (by simpa using ‹¬isTerminator o.op = true›) (by assumption)); intro _
         | apply Tracks.bindResult; rotate_left; intro _; rotate_left; intro _; exact Tracks.pure _ trivial; rotate_left
-        | apply Tracks.frame
         | (apply Tracks.callWith; intro _ _ _)
         | apply Tracks.tail
         | exact ext _ (by omega) _ _ _ (.invoke _)

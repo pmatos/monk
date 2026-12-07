@@ -56,6 +56,20 @@ theorem Func.callWith_error [LawfulMonad m] {run : Func d → Env d → List (Op
   rw [Func.callWith, hen]
   exact liftExcept_error_bind _ _
 
+/-- A call, then `k`: the callee's entry, then its body in a frame of its
+own, then `k`. -/
+theorem Func.callWith_bind [LawfulMonad m] {β : Type} {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck m (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    {k : Result (List (DVal d) × Nat) → ExceptT Stuck m β} :
+    Func.callWith run g args >>= k =
+      liftExcept (g.enter args) >>= fun p => inFrame (run g p.2 p.1) >>= k := by
+  cases hen : g.enter args with
+  | ok p =>
+    obtain ⟨body, genv⟩ := p
+    rw [Func.callWith_ok hen]
+    simp [liftExcept]
+  | error st => rw [Func.callWith_error hen, liftExcept_error_bind, liftExcept_error_bind]
+
 /-! # Calls in the set monad -/
 
 section SetM
@@ -96,29 +110,8 @@ theorem Func.callWith_bind_run {β : Type} {run : Func d → Env d → List (Ope
     (hne : Ev.NotStuck e) :
     (Func.callWith run g args >>= k).run e ↔
       ∃ p, g.enter args = .ok p ∧ (run g p.2 p.1 >>= k).run e := by
-  cases hen : g.enter args with
-  | error st =>
-    rw [run_bind]
-    constructor
-    · rintro (⟨_, h, _⟩ | ⟨er, h, rfl⟩ | ⟨_, h, _⟩) <;>
-        rcases (Func.callWith_run _ _ _ _).1 h with ⟨_, hp, _⟩ | ⟨_, _, he⟩
-      all_goals first
-        | exact absurd rfl (hne er)
-        | (rw [hen] at hp; cases hp)
-        | cases he
-    · rintro ⟨_, hp, _⟩
-      cases hp
-  | ok p =>
-    have hc : ∀ e', (Func.callWith run g args).run e' ↔ (run g p.2 p.1).run e' := fun e' => by
-      rw [Func.callWith_run, hen]
-      constructor
-      · rintro (⟨_, h, hr⟩ | ⟨_, h, _⟩) <;> cases h
-        exact hr
-      · intro hr
-        exact .inl ⟨_, rfl, hr⟩
-    simp only [Except.ok.injEq, exists_eq_left']
-    rw [run_bind, run_bind]
-    simp only [hc]
+  rw [Func.callWith_bind, run_liftExcept_bind hne]
+  rfl
 
 /-- In the set monad, a call whose callee can be entered is the run of
 its body. -/
@@ -126,13 +119,7 @@ theorem Func.callWith_setM_ok {run : Func d → Env d → List (Operation d) →
       ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
     {body : List (Operation d)} {genv : Env d} (hen : g.enter args = .ok (body, genv)) :
     Func.callWith run g args = run g genv body :=
-  ExceptT.ext (funext fun e => propext (by
-    rw [Func.callWith_run, hen]
-    constructor
-    · rintro (⟨_, h, hr⟩ | ⟨_, h, _⟩) <;> cases h
-      exact hr
-    · intro hr
-      exact .inl ⟨_, rfl, hr⟩))
+  (Func.callWith_ok hen).trans (inFrame_setM _)
 
 end SetM
 

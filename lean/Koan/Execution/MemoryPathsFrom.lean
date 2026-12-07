@@ -44,14 +44,7 @@ theorem Func.callWith_bind_runFrom {d : Dialect} [TyDenote d.Ty] [DecidableEq d.
     {S : σ} {e : Ev (Except Stuck (Result ((α × σ) × Nat)))} (hne : Ev.NotStuck e) :
     (runFrom (Func.callWith run g args >>= k) S).run e ↔
       ∃ p, g.enter args = .ok p ∧ (runFrom (inFrame (run g p.2 p.1) >>= k) S).run e := by
-  cases hen : g.enter args with
-  | ok p =>
-    obtain ⟨body, genv⟩ := p
-    rw [Func.callWith_ok hen]
-    exact ⟨fun h => ⟨_, rfl, h⟩, fun ⟨_, h, hr⟩ => by cases h; exact hr⟩
-  | error st =>
-    rw [Func.callWith_error hen, runFrom_liftExcept_bind hne]
-    simp
+  rw [Func.callWith_bind, runFrom_liftExcept_bind hne]
 
 /-- A path of a computation of the layer, then `g`, goes on from one of its
 results with the memories it ends with, or ends where it hits UB. -/

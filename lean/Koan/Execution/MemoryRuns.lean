@@ -265,7 +265,6 @@ theorem Func.memOps_agrees [DialectDenote d SetM] (M : Module d) (n : Nat) :
         | exact Agrees.ofExcept _
         | exact Agrees.lift _
         | exact ih _ (by omega) _ _ _
-        | (apply Agrees.inFrame; exact ih _ (by omega) _ _ _)
         | (apply Agrees.callWith; exact fun _ _ _ => ih _ (by omega) _ _ _)
         | (apply Agrees.inTail; exact ih _ (by omega) _ _ _)
         | refine Agrees.bind ?_ fun _ => ?_
@@ -284,7 +283,6 @@ theorem Func.memRun_eq [DialectDenote d SetM] (M : Module d) (f : Func d)
     all_goals repeat' (first
       | exact Agrees.pure _
       | exact Agrees.ofExcept _
-      | (apply Agrees.inFrame; exact Func.memOps_agrees unit M fuel _ _ _)
       | (apply Agrees.callWith; exact fun _ _ _ => Func.memOps_agrees unit M fuel _ _ _)
       | refine Agrees.bind ?_ fun _ => ?_
       | split)

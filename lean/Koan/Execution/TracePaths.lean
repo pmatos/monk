@@ -172,29 +172,6 @@ theorem run_stuck {st : Stuck} {s : σ} {e : TraceEnd B σ (Except Stuck α)} (h
 
 end TraceM
 
-/-- A path of a call in the traced layer that is not stuck goes through the
-callee's entry, and runs its body in a frame. -/
-theorem Func.callWith_traceRun {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
-    [MonadFrame (TraceM B σ)]
-    {run : Func d → Env d → List (Operation d) →
-      ExceptT Stuck (TraceM B σ) (Result (List (DVal d) × Nat))} {g : Func d}
-    {args : List (DVal d)} {s : σ} {e : TraceEnd B σ (Except Stuck (Result (List (DVal d) × Nat)))}
-    (hne : TraceEnd.NotStuck e) :
-    (Func.callWith run g args).run s e ↔
-      ∃ p, g.enter args = .ok p ∧ (inFrame (run g p.2 p.1)).run s e := by
-  cases hen : g.enter args with
-  | ok p =>
-    obtain ⟨body, genv⟩ := p
-    rw [Func.callWith_ok hen]
-    exact ⟨fun h => ⟨_, rfl, h⟩, fun ⟨_, h, hr⟩ => by cases h; exact hr⟩
-  | error st =>
-    rw [Func.callWith_error hen, TraceM.run_liftExcept]
-    constructor
-    · rintro rfl
-      exact absurd rfl (hne st [] s)
-    · rintro ⟨_, h, _⟩
-      cases h
-
 /-- A path of a call, then `k`, in the traced layer, that is not stuck goes
 through the callee's entry, and runs its body in a frame. -/
 theorem Func.callWith_bind_traceRun {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
@@ -205,13 +182,19 @@ theorem Func.callWith_bind_traceRun {d : Dialect} [TyDenote d.Ty] [DecidableEq d
     {s : σ} {e : TraceEnd B σ (Except Stuck β)} (hne : TraceEnd.NotStuck e) :
     (Func.callWith run g args >>= k).run s e ↔
       ∃ p, g.enter args = .ok p ∧ (inFrame (run g p.2 p.1) >>= k).run s e := by
-  cases hen : g.enter args with
-  | ok p =>
-    obtain ⟨body, genv⟩ := p
-    rw [Func.callWith_ok hen]
-    exact ⟨fun h => ⟨_, rfl, h⟩, fun ⟨_, h, hr⟩ => by cases h; exact hr⟩
-  | error st =>
-    rw [Func.callWith_error hen, TraceM.run_liftExcept_bind hne]
-    simp
+  rw [Func.callWith_bind, TraceM.run_liftExcept_bind hne]
+
+/-- A path of a call in the traced layer that is not stuck goes through the
+callee's entry, and runs its body in a frame. -/
+theorem Func.callWith_traceRun {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [MonadFrame (TraceM B σ)]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM B σ) (Result (List (DVal d) × Nat))} {g : Func d}
+    {args : List (DVal d)} {s : σ} {e : TraceEnd B σ (Except Stuck (Result (List (DVal d) × Nat)))}
+    (hne : TraceEnd.NotStuck e) :
+    (Func.callWith run g args).run s e ↔
+      ∃ p, g.enter args = .ok p ∧ (inFrame (run g p.2 p.1)).run s e := by
+  rw [← bind_pure (Func.callWith run g args), Func.callWith_bind_traceRun hne]
+  simp only [bind_pure]
 
 end Koan

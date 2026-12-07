@@ -66,7 +66,6 @@ theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite res
       all_goals repeat' first
         | apply ExceptStepFinite.pure
         | apply ExceptStepFinite.liftExcept
-        | apply ExceptStepFinite.inFrame
         | (apply ExceptStepFinite.callWith; intro _ _ _)
         | apply ExceptStepFinite.inTail
         | apply ExceptStepFinite.bind; rotate_left; intro _

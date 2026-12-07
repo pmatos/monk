@@ -262,7 +262,8 @@ function that is not tail-called through one definition, `Func.callWith`
 (`lean/Koan/Execution/CallPlaces.lean`): a fixed or picked call, a callback
 that a world makes, and the run's first function. Lean makes it irreducible,
 so each layer's run theorems reason about a call through a lemma of their
-layer, and the hooks change that one definition and those lemmas.
+layer. The hooks change that one definition, those lemmas, and the proofs
+that follow a call's path into its callee's body.
 
 ## Stuck paths
 

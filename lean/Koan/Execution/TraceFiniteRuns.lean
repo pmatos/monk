@@ -165,7 +165,6 @@ theorem Func.traceOps_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit)
         | exact ExceptStepFinite.pure _
         | exact ExceptStepFinite.liftExcept _
         | exact ih _ (by omega) _ _ _
-        | exact ExceptStepFinite.inFrame (ih _ (by omega) _ _ _)
         | exact ExceptStepFinite.callWith fun _ _ _ => ih _ (by omega) _ _ _
         | exact ExceptStepFinite.inTail (ih _ (by omega) _ _ _)
         | (refine ExceptStepFinite.bind ?_ fun _ => ?_)
