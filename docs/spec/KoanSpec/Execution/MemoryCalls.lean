@@ -24,7 +24,7 @@ return, and shows none when it runs out of fuel. A path of a run of ops,
 finished, is a path of the run without the steps it leaves.
 :::
 
-:::readable Koan.Func.memRunsFrom Koan.Func.memRunsFrom_enter Koan.Func.memRunsFrom_run (pin := Koan.Func.run) (fingerprint := "4735426226280157718")
+:::readable Koan.Func.memRunsFrom Koan.Func.memRunsFrom_enter Koan.Func.memRunsFrom_run (pin := Koan.Func.run) (fingerprint := "8572754312442757002")
 *Definition and theorems: the runs of a function from given memories.* The
 runs of $`f` of $`M` from given memories are its runs with memory, on each
 argument vector $`\vec{v}` and from each memories $`S`, at each budget, each

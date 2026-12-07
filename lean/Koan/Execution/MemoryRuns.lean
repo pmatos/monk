@@ -231,6 +231,19 @@ end
 
 variable [DecidableEq d.Ty] [DialectCall d] {N : Type} [DecidableEq N] (unit : N → Nat)
 
+omit [DialectSignature d] [DialectCall d] in
+/-- A call with memory agrees with the call in the set monad when the
+callee's bodies agree from settled memories. -/
+theorem Agrees.callWith {P : Memories N unit → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)}
+    (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
+    Agrees P (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  exact Agrees.bind (Agrees.ofExcept _) fun ⟨_, _⟩ => Agrees.inFrame (h _ _ _)
+
 /-- The run with memory of ops of a dialect whose ops touch no memory
 agrees with their run in the set monad, from settled memories: inside a
 call, with no allocation in the innermost frame. -/
@@ -253,6 +266,7 @@ theorem Func.memOps_agrees [DialectDenote d SetM] (M : Module d) (n : Nat) :
         | exact Agrees.lift _
         | exact ih _ (by omega) _ _ _
         | (apply Agrees.inFrame; exact ih _ (by omega) _ _ _)
+        | (apply Agrees.callWith; exact fun _ _ _ => ih _ (by omega) _ _ _)
         | (apply Agrees.inTail; exact ih _ (by omega) _ _ _)
         | refine Agrees.bind ?_ fun _ => ?_
         | contradiction
@@ -271,6 +285,7 @@ theorem Func.memRun_eq [DialectDenote d SetM] (M : Module d) (f : Func d)
       | exact Agrees.pure _
       | exact Agrees.ofExcept _
       | (apply Agrees.inFrame; exact Func.memOps_agrees unit M fuel _ _ _)
+      | (apply Agrees.callWith; exact fun _ _ _ => Func.memOps_agrees unit M fuel _ _ _)
       | refine Agrees.bind ?_ fun _ => ?_
       | split)
   exact h S trivial

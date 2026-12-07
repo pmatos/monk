@@ -257,7 +257,12 @@ human ruled on 2026-12-05, on #53:
 with their routing and lifting. Stage 3c makes the interpreter call them at
 every place where a function starts, except a tail call. Stage 3b, which
 follows #54's tail-call ops, lets a tail call's callee leave its frame to
-the outer call. The core's copies come in stage 4.
+the outer call. The core's copies come in stage 4. Stage 3c starts every
+function that is not tail-called through one definition, `Func.callWith`
+(`lean/Koan/Execution/CallPlaces.lean`): a fixed or picked call, a callback
+that a world makes, and the run's first function. Lean makes it irreducible,
+so each layer's run theorems reason about a call through a lemma of their
+layer, and the hooks change that one definition and those lemmas.
 
 ## Stuck paths
 

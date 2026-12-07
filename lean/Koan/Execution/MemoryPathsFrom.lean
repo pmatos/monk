@@ -33,6 +33,26 @@ theorem runFrom_liftExcept_bind {x : Except Stuck β}
   · rintro ⟨b, rfl, h⟩
     exact ⟨(b, S), rfl, h⟩
 
+/-- A path of a call, then `k`, that is not stuck goes through the
+callee's entry, and runs its body in a frame, from the same memories. -/
+theorem Func.callWith_bind_runFrom {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [MonadFrame (StateT σ SetM)]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT σ SetM) (Result (List (DVal d) × Nat))} {g : Func d}
+    {args : List (DVal d)}
+    {k : Result (List (DVal d) × Nat) → ExceptT Stuck (StateT σ SetM) (Result (α × Nat))}
+    {S : σ} {e : Ev (Except Stuck (Result ((α × σ) × Nat)))} (hne : Ev.NotStuck e) :
+    (runFrom (Func.callWith run g args >>= k) S).run e ↔
+      ∃ p, g.enter args = .ok p ∧ (runFrom (inFrame (run g p.2 p.1) >>= k) S).run e := by
+  cases hen : g.enter args with
+  | ok p =>
+    obtain ⟨body, genv⟩ := p
+    rw [Func.callWith_ok hen]
+    exact ⟨fun h => ⟨_, rfl, h⟩, fun ⟨_, h, hr⟩ => by cases h; exact hr⟩
+  | error st =>
+    rw [Func.callWith_error hen, runFrom_liftExcept_bind hne]
+    simp
+
 /-- A path of a computation of the layer, then `g`, goes on from one of its
 results with the memories it ends with, or ends where it hits UB. -/
 theorem runFrom_lift_bind {c : StateT σ SetM β}

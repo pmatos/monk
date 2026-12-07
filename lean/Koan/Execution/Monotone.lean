@@ -75,6 +75,14 @@ theorem mono {n n' : Nat} {s : ExceptT Stuck SetM (Result (α × Nat))} (h : n �
     LeavesAtMost n' s :=
   fun a k hk => Nat.le_trans (hs a k hk) h
 
+omit [DialectSignature d] [DialectCall d] [DialectDenote d SetM] in
+/-- A call leaves at most `n` steps when its callee's body does. -/
+theorem callWith {n : Nat} {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    (h : ∀ g env os, LeavesAtMost n (run g env os)) : LeavesAtMost n (Func.callWith run g args) := by
+  rw [Func.callWith]
+  exact bind fun _ _ => by simp only [inFrame_setM]; exact h _ _ _
+
 end LeavesAtMost
 
 /-- A run of ops gives back at most the steps of fuel it was given. -/
@@ -202,8 +210,25 @@ theorem bindRun {n : Nat} {x y : ExceptT Stuck SetM (Result (β × Nat))} {g h :
       · exact .inl ((run_bind x g _).2 (.inr (.inr ⟨r', hxu, he⟩)))
       · exact .inr ((run_bind x g _).2 (.inl ⟨_, hxe, by rw [hg]; rfl⟩))
 
+omit [DialectSignature d] [DialectCall d] [DialectDenote d SetM] in
+/-- A call whose callee's body with more fuel is ahead is ahead. -/
+theorem callWith {run run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    (h : ∀ g env os, Ahead j (run g env os) (run' g env os)) :
+    Ahead j (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  exact bind fun _ _ => by simp only [inFrame_setM]; exact h _ _ _
+
 /-- A stuck path is the same with more fuel. -/
 theorem of_stuck {r : String} : Ahead j (liftExcept (stuck r) : ExceptT Stuck SetM (Result (α × Nat))) (liftExcept (stuck r)) where
+  up_ret _ _ hs := nomatch (run_liftExcept _ _).1 hs
+  up_ub _ hs := nomatch (run_liftExcept _ _).1 hs
+  down_ret _ _ ht := nomatch (run_liftExcept _ _).1 ht
+  down_ub _ ht := nomatch (run_liftExcept _ _).1 ht
+
+/-- A path stuck with any reason is the same with more fuel. -/
+theorem of_error {st : Stuck} :
+    Ahead j (liftExcept (.error st) : ExceptT Stuck SetM (Result (α × Nat))) (liftExcept (.error st)) where
   up_ret _ _ hs := nomatch (run_liftExcept _ _).1 hs
   up_ub _ hs := nomatch (run_liftExcept _ _).1 hs
   down_ret _ _ ht := nomatch (run_liftExcept _ _).1 ht
@@ -252,6 +277,12 @@ theorem Func.runOps_ahead (M : Module d) (n : Nat) :
            · rfl
            intro _ _ hk
            dsimp only)
+        | (refine Ahead.bindRun (Ahead.callWith fun _ _ _ => ih _ (by omega) _ _ _ _)
+            (LeavesAtMost.callWith fun _ _ _ => Func.runOps_left_le _ _ _ _ _) ?_ ?_ ?_
+           · rfl
+           · rfl
+           intro _ _ hk
+           dsimp only)
         | exact Ahead.exhausted
         | simp only [Nat.add_right_comm _ 1 j]
         | split
@@ -281,40 +312,30 @@ theorem Func.run_run (M : Module d) (f : Func d) (args : HVector toType (f.param
       (∃ st, f.enter args.toDVals = .error st ∧ e = .ok (.error st)) := by
   simp only [Func.run]
   rw [run_bind]
-  cases hen : f.enter args.toDVals with
-  | error st =>
-    simp only [run_liftExcept]
-    constructor
-    · rintro (⟨_, h, _⟩ | ⟨st', h, rfl⟩ | ⟨_, h, _⟩)
-      · cases h
-      · cases h; exact .inr ⟨_, rfl, rfl⟩
-      · cases h
-    · rintro (⟨_, h, _⟩ | ⟨_, h, rfl⟩)
-      · cases h
-      · cases h; exact .inr (.inl ⟨_, rfl, rfl⟩)
-  | ok p =>
-    simp only [run_liftExcept]
-    constructor
-    · rintro (⟨p', h, hr⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩)
-      · cases h
-        refine .inl ⟨_, rfl, ?_⟩
-        rcases (run_bind _ _ _).1 hr with ⟨r, hr, he⟩ | ⟨st, hst, rfl⟩ | ⟨u, hu, rfl⟩
-        · match r, hr, he with
-          | .ret (vs, k), hr, he => exact ⟨_, hr, (run_pure _ _).1 he⟩
-          | .fuelExhausted, hr, he => exact ⟨_, hr, (run_pure _ _).1 he⟩
-        · exact ⟨_, hst, rfl⟩
-        · exact ⟨_, hu, rfl⟩
-      · cases h
-      · cases h
-    · rintro (⟨p', h, e', he', rfl⟩ | ⟨_, h, _⟩)
-      · cases h
-        refine .inl ⟨_, rfl, (run_bind _ _ _).2 ?_⟩
-        match e', he' with
-        | .ok (.ok (.ret (vs, k))), he' => exact .inl ⟨_, he', rfl⟩
-        | .ok (.ok .fuelExhausted), he' => exact .inl ⟨_, he', rfl⟩
-        | .ok (.error st), he' => exact .inr (.inl ⟨st, he', rfl⟩)
-        | .ub r, he' => exact .inr (.inr ⟨r, he', rfl⟩)
-      · cases h
+  constructor
+  · rintro (⟨r, hx, hg⟩ | ⟨st, hx, rfl⟩ | ⟨u, hx, rfl⟩)
+    · rcases (Func.callWith_run _ _ _ _).1 hx with ⟨p, hp, hr⟩ | ⟨_, _, he⟩
+      · refine .inl ⟨p, hp, _, hr, ?_⟩
+        match r, hg with
+        | .ret (vs, k), hg => exact (run_pure _ _).1 hg
+        | .fuelExhausted, hg => exact (run_pure _ _).1 hg
+      · cases he
+    · rcases (Func.callWith_run _ _ _ _).1 hx with ⟨p, hp, hr⟩ | ⟨st', hst, he⟩
+      · exact .inl ⟨p, hp, _, hr, rfl⟩
+      · cases he; exact .inr ⟨_, hst, rfl⟩
+    · rcases (Func.callWith_run _ _ _ _).1 hx with ⟨p, hp, hr⟩ | ⟨_, _, he⟩
+      · exact .inl ⟨p, hp, _, hr, rfl⟩
+      · cases he
+  · rintro (⟨p, hp, e', he', rfl⟩ | ⟨st, hst, rfl⟩)
+    · have hc := fun e' (he' : (Func.runOps (m := SetM) M n f p.2 p.1).run e') =>
+        (Func.callWith_run (fun g env os => Func.runOps M n g env os) f args.toDVals e').2
+          (.inl ⟨p, hp, he'⟩)
+      match e', he' with
+      | .ok (.ok (.ret (vs, k))), he' => exact .inl ⟨_, hc _ he', rfl⟩
+      | .ok (.ok .fuelExhausted), he' => exact .inl ⟨_, hc _ he', rfl⟩
+      | .ok (.error st), he' => exact .inr (.inl ⟨st, hc _ he', rfl⟩)
+      | .ub r, he' => exact .inr (.inr ⟨r, hc _ he', rfl⟩)
+    · exact .inr (.inl ⟨st, (Func.callWith_run _ _ _ _).2 (.inr ⟨st, hst, rfl⟩), rfl⟩)
 
 /-- A run of a function with `j` more steps of fuel: each return or UB of
 the smaller run is one of the larger. -/

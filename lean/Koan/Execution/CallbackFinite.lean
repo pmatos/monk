@@ -67,6 +67,7 @@ theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite res
         | apply ExceptStepFinite.pure
         | apply ExceptStepFinite.liftExcept
         | apply ExceptStepFinite.inFrame
+        | (apply ExceptStepFinite.callWith; intro _ _ _)
         | apply ExceptStepFinite.inTail
         | apply ExceptStepFinite.bind; rotate_left; intro _
         | apply ExceptStepFinite.lift
@@ -164,9 +165,8 @@ theorem run_finite (respond : Respond d (Marked E A N w)) (finite : Finite respo
     (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     ExceptStepFinite (f.run (interaction := .ofResponses respond) mod args fuel) := by
   simp only [Func.run]
-  apply ExceptStepFinite.bind (ExceptStepFinite.liftExcept _)
-  rintro ⟨body,env⟩
-  apply ExceptStepFinite.bind (ExceptStepFinite.inFrame (runOps_finite respond finite mod fuel f env body))
+  apply ExceptStepFinite.bind
+    (ExceptStepFinite.callWith fun g env body => runOps_finite respond finite mod fuel g env body)
   rintro (⟨vs,k⟩|_) <;> exact ExceptStepFinite.pure _
 
 end Koan.CallInteraction

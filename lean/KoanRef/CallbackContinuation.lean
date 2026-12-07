@@ -9,9 +9,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [sd : DialectDenote d (ScriptMonad A N W ε unit)] [interaction : CallInteraction d (ScriptMonad A N W ε unit)]
 
 /-- A body requested by the world enters and leaves a normal frame. -/
-def body (M : Module d) (n : Nat) (target : Func d) (vs : List (DVal d)) : BodyResult d (ScriptMonad A N W ε unit) := do
-  let (ops, initial) ← liftExcept (target.enter vs)
-  inFrame (Func.runOps M n target initial ops)
+def body (M : Module d) (n : Nat) (target : Func d) (vs : List (DVal d)) : BodyResult d (ScriptMonad A N W ε unit) :=
+  Func.callWith (fun g env os => Func.runOps M n g env os) target vs
 
 /-- After the final world reply the external op binds its results and
 resumes its own caller using only the fuel that the exchange left. -/

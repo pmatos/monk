@@ -95,7 +95,7 @@ theorem Func.stepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o
       · rename_i s hc
         split at h
         · rename_i g hg
-          obtain ⟨⟨body, genv⟩, hen, h⟩ := (run_liftExcept_bind hne).1 h
+          obtain ⟨⟨body, genv⟩, hen, h⟩ := (Func.callWith_bind_run hne).1 h
           rcases (run_bind _ _ _).1 h with ⟨r, hr, h⟩ | ⟨st, hst, rfl⟩ | ⟨u, hu, rfl⟩
           · match r, hr, h with
             | .fuelExhausted, hr, h =>
@@ -132,7 +132,7 @@ theorem Func.stepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o
             dsimp only at h
             split at h
             · rename_i g hg
-              obtain ⟨⟨body, genv⟩, hen, h⟩ := (run_liftExcept_bind hne).1 h
+              obtain ⟨⟨body, genv⟩, hen, h⟩ := (Func.callWith_bind_run hne).1 h
               rcases (run_bind _ _ _).1 h with ⟨r, hr, h⟩ | ⟨st, hst, rfl⟩ | ⟨u, hu, rfl⟩
               · match r, hr, h with
                 | .fuelExhausted, hr, h =>
@@ -240,12 +240,12 @@ theorem Func.stepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        exact (run_liftExcept_bind hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inr (.inr ⟨_, hx, rfl⟩))⟩
+        exact (Func.callWith_bind_run hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inr (.inr ⟨_, hx, rfl⟩))⟩
       | picked hc hs =>
         simp only [hc]
         refine run_lift_bind.2 (.inl ⟨_, hs, ?_⟩)
         simp only [hg]
-        exact (run_liftExcept_bind hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inr (.inr ⟨_, hx, rfl⟩))⟩
+        exact (Func.callWith_bind_run hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inr (.inr ⟨_, hx, rfl⟩))⟩
     | callExh hreg hargs hT hc hg hen hx =>
       rw [ite_eq_right (by simp [hreg])]
       refine (run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
@@ -253,12 +253,12 @@ theorem Func.stepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        exact (run_liftExcept_bind hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, rfl⟩)⟩
+        exact (Func.callWith_bind_run hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, rfl⟩)⟩
       | picked hc hs =>
         simp only [hc]
         refine run_lift_bind.2 (.inl ⟨_, hs, ?_⟩)
         simp only [hg]
-        exact (run_liftExcept_bind hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, rfl⟩)⟩
+        exact (Func.callWith_bind_run hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, rfl⟩)⟩
     | callRet hreg hargs hT hc hg hen hx hty hlen h =>
       rw [ite_eq_right (by simp [hreg])]
       refine (run_liftExcept_bind hne).2 ⟨_, hargs, ?_⟩
@@ -266,7 +266,7 @@ theorem Func.stepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o
       cases hc with
       | fixed hc =>
         simp only [hc, hg]
-        refine (run_liftExcept_bind hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, ?_⟩)⟩
+        refine (Func.callWith_bind_run hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, ?_⟩)⟩
         dsimp only
         rw [ite_eq_left hty]
         exact (run_liftExcept_bind hne).2 ⟨_, Env.bind_ok _ _ hlen, h⟩
@@ -274,7 +274,7 @@ theorem Func.stepPath_iff {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o
         simp only [hc]
         refine run_lift_bind.2 (.inl ⟨_, hs, ?_⟩)
         simp only [hg]
-        refine (run_liftExcept_bind hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, ?_⟩)⟩
+        refine (Func.callWith_bind_run hne).2 ⟨_, hen, (run_bind _ _ _).2 (.inl ⟨_, hx, ?_⟩)⟩
         dsimp only
         rw [ite_eq_left hty]
         exact (run_liftExcept_bind hne).2 ⟨_, Env.bind_ok _ _ hlen, h⟩

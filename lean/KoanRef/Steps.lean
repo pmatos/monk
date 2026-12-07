@@ -148,17 +148,16 @@ def callAt (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operation d)
     (os : List (Operation d)) (s : Name) {ts : List d.Ty} (cargs : HVector toType ts) :
     ExceptT Stuck m (Result (List (DVal d) × Nat)) :=
   match M.func? s with
-  | some g => do
-    let (body, genv) ← liftExcept (g.enter cargs.toDVals)
-    inFrame (Func.runOps M n g genv body) >>= afterCall M n f env o os s
+  | some g =>
+    Func.callWith (fun g env os => Func.runOps M n g env os) g cargs.toDVals >>=
+      afterCall M n f env o os s
   | none =>
     if M.declares s ts (returnTypes o.op) then
       match interaction with
       | .atomic call => ExceptT.lift (call s cargs.toDVals (returnTypes o.op)) >>= afterExt M n f env o os s
       | .interact apply => do
-        let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) => do
-          let (body, initial) ← liftExcept (target.enter vs)
-          inFrame (Func.runOps M k target initial body)
+        let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) =>
+          Func.callWith (fun g env os => Func.runOps M k g env os) target vs
         match ← apply M s ts cargs.toDVals (returnTypes o.op) n enter with
         | .fuelExhausted => pure .fuelExhausted
         | .ret (vs,k) => afterExt M (min k n) f env o os s vs
@@ -199,15 +198,6 @@ def afterTailPick (M : Module d) (n : Nat) (f : Func d) {ts : List d.Ty}
   match n with
   | 0 => pure .fuelExhausted
   | n + 1 => tailAt M n f s cargs
-
-omit [MonadFrame m] in
-/-- A check of the interpreter that fails ends the path stuck, whatever
-follows it. -/
-theorem liftExcept_error_bind [LawfulMonad m] {α β : Type} (e : Stuck)
-    (g : α → ExceptT Stuck m β) :
-    (liftExcept (.error e) >>= g) = (liftExcept (.error e) : ExceptT Stuck m β) := by
-  apply ExceptT.ext
-  simp [liftExcept]
 
 /-! # One equation for each case of `Func.runOps` -/
 
@@ -317,13 +307,13 @@ theorem callAt_ext [DialectExtCall d m] (hg : M.func? s = none) (hd : M.declares
 theorem callAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g) {e : Stuck}
     (he : g.enter cargs.toDVals = .error e) :
     callAt (m := m) M n f env o os s cargs = liftExcept (.error e) := by
-  simp only [callAt, hg, he, liftExcept_error_bind]
+  simp only [callAt, hg, Func.callWith_error he, liftExcept_error_bind]
 
 theorem callAt_call [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
     {body : List (Operation d)} {genv : Env d} (he : g.enter cargs.toDVals = .ok (body, genv)) :
     callAt (m := m) M n f env o os s cargs =
       inFrame (Func.runOps M n g genv body) >>= afterCall M n f env o os s := by
-  simp only [callAt, hg, he, liftExcept_ok_bind]
+  simp only [callAt, hg, Func.callWith_ok he]
 
 theorem tailAt_noFunc (hg : M.func? s = none) :
     tailAt (m := m) M n f s cargs =

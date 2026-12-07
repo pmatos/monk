@@ -162,7 +162,7 @@ theorem Module.calls_memNoStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hem : e ∈ g.blocks := List.mem_of_mem_head? he
           have hty : args.toDVals.map (·.1) = g.params.map (·.2) :=
             (HVector.toDVals_types args).trans hgp.symm
-          simp only [Func.enter_ok he hep hty, liftExcept_ok_bind]
+          simp only [Func.callWith_ok (Func.enter_ok he hep hty)]
           have hns := fun S => ih n (by omega) g hgm e hem 0 _
             (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty) S
           simp only [List.drop_zero] at hns
@@ -206,7 +206,7 @@ theorem Module.calls_memNoStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hem : e ∈ g.blocks := List.mem_of_mem_head? he
           have hty : args.tail.toDVals.map (·.1) = g.params.map (·.2) := by
             rw [HVector.toDVals_types]; exact hgp.symm
-          simp only [Func.enter_ok he hep hty, liftExcept_ok_bind]
+          simp only [Func.callWith_ok (Func.enter_ok he hep hty)]
           have hns := fun S => ih n (by omega) g hgm e hem 0 _
             (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty) S
           simp only [List.drop_zero] at hns

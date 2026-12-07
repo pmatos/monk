@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Paths of a run with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3493434409243390069")
+:::moduleDocs (fingerprint := "18096235221510635880")
 :::
 
-:::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "7893375020648337382")
+:::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun Koan.Func.callWith_bind_runFrom (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "2691092149288051119")
 *Theorems: paths of a sequence, from given memories.* Read
 {ref "The-koan-specification--Memory--How-a-run-with-memory-ends"}[from the memories S],
 a path of a run of ops that starts with a check of the interpreter, and is
@@ -27,7 +27,9 @@ $`a` of $`c(S)` with the memories $`T` it ends with, or ends in UB where
 $`c(S)` does. One that starts with a run of ops $`x`, and goes on by $`K`,
 which runs out of fuel when $`x` does, goes on by $`K` from a return of
 $`x` with the memories $`T` it ends with, or ends where $`x` runs out of
-fuel or hits UB.
+fuel or hits UB. One that starts with a
+{ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] enters the callee, and goes
+on as the callee's body, run in a frame of its own, then $`K`, from $`S`.
 :::
 
 :::readable Koan.runFrom_ret_iff Koan.runFrom_exh_iff Koan.runFrom_ub_iff (pin := Koan.Result.withState) (fingerprint := "11022296117084982313")
@@ -57,7 +59,7 @@ one entered, and each return leaves the callee's frame and enters an empty
 one, for the caller's caller to leave.
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "4541849380318577539")
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "5895170062315578421")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

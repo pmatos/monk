@@ -72,6 +72,15 @@ theorem tail {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x)
   obtain ⟨z,hz,ok⟩ := hx rev history _ _ h
   rcases out with _ | ⟨(_|_),_,_⟩ <;> exact ⟨z,hz,ok⟩
 
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] {n : Nat}
+    {p : Result (List (DVal d) × Nat) → Nat → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      RecordedM E A R T (TraceState N units) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, Tracks n p (run g env os)) :
+    Tracks n p (Func.callWith run g args) := by
+  rw [Func.callWith]
+  exact bindSame (Tracks.liftExcept _) fun ⟨_, _⟩ => frame (h _ _ _)
+
 end Tracks
 
 def returnedAt (n : Nat) : Result α → Nat → Prop
@@ -198,14 +207,12 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
     | n+1,o::os =>
       have ext (m : Nat) (hm : m ≤ n) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
           Tracks (base+phase.depth) (returnedAt base)
-            (exchange (resp mod g ts rs) m (fun k _ target vs => do
-              let (body,env) ← liftExcept (target.enter vs)
-              inFrame (Func.runOps (protocol := .ofResponses resp) mod k target env body)) m (Nat.le_refl _) phase) := by
+            (exchange (resp mod g ts rs) m (fun k _ target vs =>
+              Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses resp) mod k g env os)
+                target vs) m (Nat.le_refl _) phase) := by
         apply exchange_tracks _ base (rules.respond base mod g ts rs)
         intro k hk g vs
-        apply Tracks.bindSame (Tracks.liftExcept _)
-        rintro ⟨body,env⟩
-        exact Tracks.frame (ih k (by omega) _ _ _ _)
+        exact Tracks.callWith fun _ _ _ => ih k (by omega) _ _ _ _
       simp only [Func.runOps,ofResponses]
       all_goals repeat' first
         | apply Tracks.pure; first | rfl | trivial
@@ -216,6 +223,7 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         | apply Tracks.bindSame (rules.denote _ _ _ (by simpa using ‹¬isTerminator o.op = true›) (by assumption)); intro _
         | apply Tracks.bindResult; rotate_left; intro _; rotate_left; intro _; exact Tracks.pure _ trivial; rotate_left
         | apply Tracks.frame
+        | (apply Tracks.callWith; intro _ _ _)
         | apply Tracks.tail
         | exact ext _ (by omega) _ _ _ (.invoke _)
         | exact ih _ (by omega) _ _ _ _
