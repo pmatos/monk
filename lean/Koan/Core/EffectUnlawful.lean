@@ -29,7 +29,7 @@ theorem sdivNoUB_unlawful :
       (@DialectMemDenote.mk CoreDialect _ _ sdivNoUB fun lay ρ L => Core.memDenoteAt lay ρ L) := by
   intro h
   have hnever := @LawfulDialectEffects.neverUB CoreDialect _ _ _ sdivNoUB _ _ _ h
-    (.sdiv 8 false) sdiv_typesValid (.inr rfl) rfl
+    (.sdiv 8 false) sdiv_typesValid rfl rfl
   have hl := (Core.Op.liftsSetM (.sdiv 8 false) rfl rfl (fun _ : Unit => MemLayout.default)
     (fun _ => ())
     RunItems.empty (.cons (.value 1) (.cons (.value 0) .nil))).1

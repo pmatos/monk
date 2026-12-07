@@ -132,7 +132,16 @@ theorem opAttrs_bare (o : Op) : Attr.dialectsAll (opAttrs (d := CoreDialect) o) 
         simp only [tyAttr] at hx
         simp [Attr.dialectsAll, hx, ih]
     simp [opAttrs, Op.attrs, indirectCallAttrs, Attr.dialectsAll, Attr.dialects, wordDialect, bare]
-  | call => simp [opAttrs, Op.attrs, Attr.dialectsAll, Attr.dialects]
+  | call | tailCall => simp [opAttrs, Op.attrs, Attr.dialectsAll, Attr.dialects]
+  | tailCallIndirect ts =>
+    have bare (xs : List Ty) : Attr.dialectsAll (xs.map Ty.attr) = [] := by
+      induction xs with
+      | nil => rfl
+      | cons x xs ih =>
+        have hx := tyAttr_bare x
+        simp only [tyAttr] at hx
+        simp [Attr.dialectsAll, hx, ih]
+    simp [opAttrs, Op.attrs, tailCallAttrs, Attr.dialectsAll, Attr.dialects, wordDialect, bare]
   | asmBlock b _ _ =>
     simp [opAttrs, Op.attrs, AsmBlock.attrs, Attr.dialectsAll, Attr.dialects, wordDialect,
       attrsMap_bare Attr.str (fun _ => rfl), asmEffects_bare]

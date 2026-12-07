@@ -53,6 +53,7 @@ import KoanTest.PickDialect
 import KoanTest.PickMachine
 import KoanTest.TailDialect
 import KoanTest.TailMachine
+import KoanTest.TailCalls
 import KoanTest.UseOnce
 import KoanTest.RegionKinds
 import KoanTest.RegionKindCases

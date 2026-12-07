@@ -46,6 +46,8 @@ choice, and UB, which ends a path in the set monad whatever follows it, so
 it maps a rule written once for any monad with those effects to the same
 rule in the layer: the core dialect ties those ops so. A dialect that lifts
 the set monad lifts the rule of each op whose callee is picked (#48) too.
+The exit of one op can be tied alone: a tail call that reads the run's
+items to pick its callee is not tied, but its exit is (#54).
 -/
 
 namespace Koan
@@ -188,6 +190,21 @@ def OpLiftsSetM (op : d.Op) : Prop :=
           StateT.lift (DialectDenote.exit (m := SetM) op args) ∧
         ∀ ok, DialectDenote.pick (m := StateT (Memories N (unitsOf lay)) SetM) op ok args =
           StateT.lift (DialectDenote.pick (m := SetM) op ok args)
+
+/-- The exit of the op is tied: wherever a run names the dialect's
+memories, it goes where it goes in the set monad and keeps the memories. A
+tied op's exit is tied; so is a tail call's whose rule that picks its
+callee reads the run's items. -/
+def OpExitLiftsSetM (op : d.Op) : Prop :=
+  ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems),
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    ∀ args : HVector toType (sig op),
+      DialectDenote.exit (m := StateT (Memories N (unitsOf lay)) SetM) op args =
+        StateT.lift (DialectDenote.exit (m := SetM) op args)
+
+/-- A tied op's exit is tied. -/
+theorem OpLiftsSetM.exit {op : d.Op} (h : OpLiftsSetM op) : OpExitLiftsSetM op :=
+  fun lay ρ L args => (h lay ρ L args).2.1
 
 variable (d) in
 /-- What a call does at the places of a signature touches no memory:

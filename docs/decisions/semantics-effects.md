@@ -174,9 +174,9 @@ stack allocation declare a write. Rejected: no read as "the same outcomes on
 states that agree off `x`", which allows an op that copies units within `x`, so
 dead-store elimination across it would be wrong.
 
-Every obligation but control's covers valid op instances that are
-terminators or have no callee, as the poison obligations do
-(ADR-2026-10-29-2006).
+Every obligation but control's covers valid op instances with no callee,
+the ops that run by their own rule (ADR-2026-10-29-2006). A tail call runs
+its callee, never its exit (#54).
 
 A dialect whose ops touch no memory ties its two semantics: `LiftsSetM`, in
 `lean/Koan/Execution/MemoryRuns.lean`, says that its semantics with memory is its

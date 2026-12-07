@@ -3,8 +3,8 @@ import Koan.Execution.MemoryObligationLaws
 /-!
 # Totality with memory
 
-Progress asks each op that runs by its own rule, a terminator or an op with
-no callee, to have a way to go on (the section on progress with calls). An
+Progress asks each op that runs by its own rule, an op with no callee, to have a
+way to go on (the section on progress with calls). An
 op that touches memory has no semantics in the set monad, so this
 obligation speaks of the op's semantics with memory, as the effect
 obligations do (`docs/decisions/semantics-interpreter.md#memory-and-progress-with-memory`;
@@ -115,11 +115,11 @@ def MemPickTotal (op : d.Op) : Prop :=
       HasOutcome (DialectDenote.pick (m := StateT (Memories N (unitsOf lay)) SetM) op ok args)
 
 /-- A dialect lawful in its totality: every valid instance that runs by its
-own rule, a terminator or an op with no callee, is total with memory, and so
+own rule, an op with no callee, is total with memory, and so
 is the rule of every valid instance whose callee is picked. -/
 class LawfulDialectTotal (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectEffects d]
     [DialectCall d] [DialectValidation d] [DialectMemDenote d] : Prop where
-  total : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none → MemTotal op
+  total : ∀ op : d.Op, TypesValid op → callee? op = none → MemTotal op
   pickTotal : ∀ op : d.Op, TypesValid op → callee? op = some .picked → MemPickTotal op
 
 end

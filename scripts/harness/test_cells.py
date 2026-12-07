@@ -90,7 +90,7 @@ def decoded_attrs(text: str, floats: str) -> dict[str, tuple[str, ...]]:
     template, constraints, clobbers and effects that `AsmBlock.read` reads
     for `asm`: it is one cell. Nor is the signature that `decodeIndirectCall`
     reads: an indirect call's cells are its results, as a direct call's
-    are. Nor is the ordering that `decodeMemCopy` and
+    are; a tail call is one cell. Nor is the ordering that `decodeMemCopy` and
     `decodeMemSet` read: a copy's, a move's and a fill's cell is the width
     of its length. `decodePtrExpose` and `decodePtrFromInt` read no
     attributes. Any other arm is not known."""
@@ -131,7 +131,7 @@ def decoded_attrs(text: str, floats: str) -> dict[str, tuple[str, ...]]:
     }
     found = {}
     for name, arm in arms.items():
-        if name in ("const", "call", "call_indirect"):
+        if name in ("const", "call", "call_indirect", *cells.TAIL_OPS):
             found[name] = ("",)
             continue
         if ctor := re.search(r'(decodeFBin|decodeFUnary) "(\w+)"', arm):
@@ -222,6 +222,7 @@ class Tests(unittest.TestCase):
                 "funcAddrAttrs s",
                 "b.attrs",
                 "indirectCallAttrs ts rs",
+                "tailCallAttrs ts",
                 "[]",
             },
         )
@@ -238,7 +239,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(flagged["[.word p.name]"], {"icmp"})
         self.assertEqual(flagged["f.attrs"], {"add", "sub", "mul"})
         self.assertEqual(flagged['if e then [.word "exact"] else []'], {"sdiv", "udiv"})
-        self.assertEqual(flagged["[.sym f]"], {"call"})
+        self.assertEqual(flagged["[.sym f]"], {"call", "tailCall"})
         self.assertEqual(flagged["allocaAttrs k t c a"], {"alloca"})
         self.assertEqual(
             flagged["loadAttrs o a"],

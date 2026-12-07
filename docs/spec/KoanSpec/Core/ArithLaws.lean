@@ -25,7 +25,7 @@ bits $`v` on its one operand vector, the empty one, as the integer
 $`\mathsf{const}` below does, so it meets both obligations.
 :::
 
-:::readable Koan.Core.const_returnsOnDefined Koan.Core.const_total (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.Core.constValue) (pin := Koan.Core.Op.denote?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "15811729374638920272")
+:::readable Koan.Core.const_returnsOnDefined Koan.Core.const_total (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.Core.constValue) (pin := Koan.Core.Op.denote?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "18083005336662534998")
 *Theorem: $`\mathsf{const}` returns a result on defined operands, and is
 total.* For every width $`w` and every vector $`c` of $`w` bits, under
 koan's execution rules, $`\mathsf{const}_w~c`
@@ -48,7 +48,7 @@ proves the other two obligations of $`\mathsf{const}` for any semantics;
 these two depend on its rule, so they are proved here.
 :::
 
-:::readable Koan.Core.poison_returnsOnDefined Koan.Core.poison_total Koan.Core.poison_denote (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.Core.poisonValue) (pin := Koan.Core.Op.denote?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "1089777492600312305")
+:::readable Koan.Core.poison_returnsOnDefined Koan.Core.poison_total Koan.Core.poison_denote (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.Core.poisonValue) (pin := Koan.Core.Op.denote?) (pin := Koan.instDialectDenoteCoreDialectSetM) (fingerprint := "17661951872464632983")
 *Theorem: $`\mathsf{poison}` returns a result on defined operands, and is
 total.* For every width $`w`, under koan's execution rules,
 $`\mathsf{poison}_w` returns a result on defined operands and is total

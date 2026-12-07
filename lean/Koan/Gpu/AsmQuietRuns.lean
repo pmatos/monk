@@ -86,7 +86,7 @@ theorem ordinary_lawfulMonotone : letI := ordinaryMemory; LawfulDialectMonotone 
 
 /-- Every op of the sum that runs by its own rule is monotone with memory, at
 every width, valid or not. -/
-theorem ordinary_memMonotone (op : CoreGpu.Op) (own : isTerminator op = true ∨ callee? op = none) :
+theorem ordinary_memMonotone (op : CoreGpu.Op) (own : callee? op = none) :
     letI := ordinaryMemory; MemMonotone op := by
   letI := Core.ordinaryMemory
   intro N _ lay ρ items

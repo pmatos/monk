@@ -91,7 +91,7 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
   | @denote _ _ o os' s' s'₁ args' rs' t' hreg hargs' hT hcn hx' hlen' =>
     subst hf hos
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    have hmo := (hops o List.mem_cons_self).1 (.inr hcn)
+    have hmo := (hops o List.mem_cons_self).1 hcn
     obtain ⟨e, he, hle⟩ := ((hmo args args' hr).1 hT) s s' hs
       (hG.operation hGc rfl rfl hargs hargs' hreg hT hcn) _ hx'
     rcases e with ⟨r, t₀⟩ | ⟨rs, t, s₁⟩
@@ -135,7 +135,7 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
   | @goto _ _ env'₁ o os' s' s'₁ args' i t' b hreg hargs' hT hos' hx' hj' hcn =>
     subst hf hos
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    have hmo := (hops o List.mem_cons_self).1 (.inl hT)
+    have hmo := (hops o List.mem_cons_self).1 hcn
     obtain ⟨e, he, hle⟩ := ((hmo args args' hr).2 hT) s s' hs _ hx'
     rcases e with ⟨r, t₀⟩ | ⟨x, t, s₁⟩
     · exact .inl (ubActs (mk (N := 0) rfl (.exitUB hreg hargs hT hos' he hcn)

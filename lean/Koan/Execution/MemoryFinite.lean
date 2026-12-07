@@ -120,13 +120,13 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)]
 
-/-- Every op of `d` that runs by its own rule, a terminator or an op with no
-callee, has finitely many outcomes with memory, from each operands, as an op
+/-- Every op of `d` that runs by its own rule, an op with no callee, has
+finitely many outcomes with memory, from each operands, as an op
 that is not a terminator and as a terminator; and so has the rule of every
 op whose callee is picked, whatever the run says it can call. -/
 def OpsFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectCall d] (Mem : Type)
     (unit : Mem → Nat) [DialectDenote d (StateT (Memories Mem unit) SetM)] : Prop :=
-  (∀ op : d.Op, isTerminator op = true ∨ callee? op = none → ∀ args : HVector toType (sig op),
+  (∀ op : d.Op, callee? op = none → ∀ args : HVector toType (sig op),
     (isTerminator op = false →
       FinitelyMany (DialectDenote.denote (m := StateT (Memories Mem unit) SetM) op args)) ∧
     (isTerminator op = true →

@@ -25,8 +25,8 @@ variable {agree : TraceAgree d (TraceState N (unitsOf lay))}
 /-- A path of a function's traced run in the target that is done is allowed
 at some budget by its traced run in the source, from arguments and a traced
 state that the target's refine, when every call names the same function in
-both modules or a traced black box, and every terminator and every op with
-no callee of the function and of the source module's functions is monotone
+both modules or a traced black box, and every op with no callee of the function
+and of the source module's functions is monotone
 in the traced layer under the agreement supplied by the guard. -/
 theorem Func.traceRunsFrom_tAllowed
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -127,7 +127,7 @@ from a traced state that refines another, the traced runs of a function in the
 target refine its traced runs in the source on those others, the traced state
 each return ends in included, divergence, silent and with acts forever,
 included. The entry guard supplies agreement at declarations and the entry
-condition at changed callees. It asks that every terminator and every op with no callee of the
+condition at changed callees. It asks that every op with no callee of the
 function and of the source module's functions be monotone in the traced layer,
 and that every op have finitely many outcomes given the world's answers. -/
 theorem Func.traceRunsFrom_isRefinedBy_of_calls

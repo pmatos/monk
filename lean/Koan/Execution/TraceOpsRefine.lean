@@ -3,8 +3,8 @@ import Koan.Execution.TraceCallSource
 /-!
 # A traced run of ops on environments and states that refine others
 
-Let every op that runs by its own rule, a terminator or an op with no
-callee, be monotone in the traced layer, and the external-call rule for
+Let every op that runs by its own rule, an op with no callee, be monotone in the
+traced layer, and the external-call rule for
 each op that calls, among the ops of the module's functions and of the
 function that runs. Then, at every budget, every path
 of a traced run of ops that is not stuck, from an environment and a traced
@@ -56,7 +56,7 @@ variable [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
 /-- At every budget, every path of the target's traced run of ops that is not
 stuck is allowed, in step, by a path of the source's run of the same ops at
 the same budget, from environments and traced states of which the target's
-refine the source's, when every terminator and every op with no callee is
+refine the source's, when every op with no callee is
 monotone in the traced layer, among the ops of the module's functions, of
 the function `f` that runs, and of the ops `os` it runs. -/
 theorem Func.traceOps_allowed {M : Module d}
@@ -118,13 +118,13 @@ theorem Func.traceOps_allowed {M : Module d}
       cases (Func.tStepPath_iff hne).1 he' with
       | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀ hc), hle⟩
         · exact hle.elim
       | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
         · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀ hc), hle⟩
         · obtain ⟨rfl, ht, hs₀⟩ := hle
@@ -132,7 +132,7 @@ theorem Func.traceOps_allowed {M : Module d}
             ⟨HVector.toDVals_isRefinedBy hr, rfl⟩, ht, hs₀⟩
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
         · exact ⟨_, ub (.exitUB hreg hargs hT hos he₀ hc), TraceEnd.Allows.ub_prefix hle _⟩
         · obtain ⟨rfl, ht, hs₀⟩ := hle
@@ -171,13 +171,13 @@ theorem Func.traceOps_allowed {M : Module d}
             trivial, ht, hs₀⟩
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).1 hT s s' hS trivial _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact ⟨_, ub (.denoteUB hreg hargs hT hc he₀), hle⟩
         · exact hle.elim
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).1 hT s s' hS trivial _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨rs, t₀, s₀⟩
         · exact ⟨_, ub (.denoteUB hreg hargs hT hc he₀), TraceEnd.Allows.ub_prefix hle _⟩
         · obtain ⟨hrs, ht, hs₀⟩ := hle

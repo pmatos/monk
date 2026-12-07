@@ -1,0 +1,57 @@
+func @sum(%n: i64, %acc: i64) -> i64 {
+^entry:
+  %zero: i64 = const 0 @0
+  %done: i1 = icmp eq %n, %zero @0
+  cond_br %done, ^out, ^more @0
+^out:
+  ret %acc @0
+^more:
+  %one: i64 = const 1 @0
+  %next: i64 = sub %n, %one @0
+  %total: i64 = add %acc, %n @0
+  tail_call @sum %next, %total @0
+}
+
+func @wide(%n: i64) -> i64 {
+^entry:
+  ret %n @0
+}
+
+func @start(%n: i64) -> i64 {
+^entry:
+  %zero: i64 = const 0 @0
+  tail_call @sum %n, %zero @0
+}
+
+func @tick() {
+^entry:
+  ret @0
+}
+
+func @unit() {
+^entry:
+  tail_call @tick @0
+}
+
+func @pick(%n: i64) -> i64 {
+^entry:
+  %p: ptr = funcaddr @sum @0
+  %zero: i64 = const 0 @0
+  tail_call_indirect params(i64, i64) %p, %n, %zero @0
+}
+
+func @mismatch(%n: i64) -> i64 {
+^entry:
+  %p: ptr = funcaddr @wide @0
+  %zero: i64 = const 0 @0
+  tail_call_indirect params(i64, i64) %p, %n, %zero @0
+}
+
+func @through(%p: ptr, %n: i64) -> i64 {
+^entry:
+  tail_call_indirect params(i64) %p, %n @0
+}
+
+locs {
+  @0 = unknown
+}

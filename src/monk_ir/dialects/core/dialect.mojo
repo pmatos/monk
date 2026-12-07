@@ -24,7 +24,8 @@ floats. pmatos/funk#236 adds the field address `fieldaddr`, #49 the address of a
 global `globaladdr`, and #48 the address of a function `funcaddr`. pmatos/funk#234
 adds the copy `memcpy`, the move `memmove` and the fill `memset`, and pmatos/funk#232
 `ptr_expose` and `ptr_from_int`, which turn pointers into integers and
-back. A later family adds a file and a line here.
+back. #54 adds the proper tail calls `tail_call` and `tail_call_indirect`.
+A later family adds a file and a line here.
 """
 
 
@@ -53,6 +54,7 @@ from monk_ir.dialects.core import (
     pointer,
     ptr_int,
     store,
+    tail_call,
     width,
 )
 from monk_ir.dialects.core.types import core_types
@@ -97,6 +99,8 @@ def dialect() -> Dialect:
         .op(call.call())
         .op(inline_asm.asm_op())
         .op(call.indirect())
+        .op(tail_call.tail_call())
+        .op(tail_call.indirect())
         .op(bitcast.bitcast())
         .op(int_to_float.sitofp())
         .op(int_to_float.uitofp())
