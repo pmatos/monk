@@ -1,7 +1,8 @@
 """Checks of the generated module that calls the world (#47): each seed's
 `@world.exchange` is valid and calls `@world.reply` once, directly or
 through its `funcaddr`, and the stated results of each run are those that
-a reading of its script and of the callback's constant gives."""
+a reading of its script, of the callback's constant and of which accesses
+are volatile gives."""
 
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -14,6 +15,7 @@ from monk_ir.generate.world import (
     FUNCTION,
     world_program,
 )
+from monk_ir.ir.body import Op
 from monk_ir.ir.module import Module
 from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_module
@@ -35,32 +37,110 @@ def stored(line: StringSpan) raises -> Int:
     return atol(line[byte=12:], 16)
 
 
-def scripted(script: String, input: Int, bump: Int) raises -> List[String]:
+@fieldwise_init
+struct Volatiles(Copyable, Movable):
+    """Which of a world module's accesses are volatile."""
+
+    var store: Bool
+    """The store of the argument."""
+    var load: Bool
+    """The load before the plain one, whose value the function returns."""
+    var bump: Bool
+    """The store of `@world.bump`."""
+
+
+def is_volatile(o: Op) -> Bool:
+    """Whether `o` is a volatile load or store."""
+    for a in o.attrs:
+        if a.is_word("volatile"):
+            return True
+    return False
+
+
+def volatiles(m: Module) raises -> Volatiles:
+    """Which of `m`'s accesses are volatile, read from its ops. A volatile
+    load comes before the plain one, and the function returns its value
+    third."""
+    var v = Volatiles(False, False, False)
+    for f in funcs(m):
+        var seen = String("")
+        var seen_at = -1
+        var plain_at = -1
+        var at = 0
+        for o in top_ops(f):
+            at += 1
+            if f.name == CALLBACK:
+                if is_volatile(o):
+                    assert_equal(o.name, "store")
+                    v.bump = True
+                continue
+            if o.name == "load" and is_volatile(o):
+                v.load = True
+                seen = o.results[0].name
+                seen_at = at
+            elif o.name == "load":
+                plain_at = at
+            elif o.name == "store" and is_volatile(o):
+                v.store = True
+            elif o.name == "ret":
+                assert_equal(len(o.operands), 3 if v.load else 2)
+                assert_equal(len(f.results), len(o.operands))
+                if v.load:
+                    assert_true(seen_at < plain_at)
+                    assert_equal(o.operands[2], seen)
+    return v^
+
+
+def scripted(
+    script: String, input: Int, bump: Int, v: Volatiles
+) raises -> List[String]:
     """The values that a run on `input` at `script` returns: the reply,
     then the byte that the store action writes or, when the world calls
-    `@world.bump` back, the byte it finds plus the callback's constant.
-    A callback script is what a module that exports `@world.bump` takes,
-    and only that."""
+    `@world.bump` back, the byte it finds plus the callback's constant,
+    then the answer to the volatile load when there is one. A callback
+    script is what a module that exports `@world.bump` takes, and only
+    that, and each volatile access takes an answer at its place."""
     var lines = script.split("\n")
     assert_equal(lines[len(lines) - 1], "")
-    if lines[0].startswith("callback "):
+    var at = 0
+    if v.store:
+        assert_equal(lines[at], "answer")
+        at += 1
+    var answer: String
+    var changed: Int
+    if lines[at].startswith("callback "):
         assert_true(bump != 0)
         assert_equal(
-            lines[0],
+            lines[at],
             String("callback ", print_symbol(String(CALLBACK)), " ptr(0, 0)"),
         )
+        at += 1
         var before = input
-        if len(lines) == 4:
-            before = stored(lines[1])
-        else:
-            assert_equal(len(lines), 3)
-        var answer = lines[len(lines) - 2]
-        assert_true(answer.startswith("answer "))
-        return [String(answer[byte=7:]), String(wrap_i8(before + bump))]
-    assert_equal(bump, 0)
-    assert_equal(len(lines), 3)
-    assert_true(lines[0].startswith("answer "))
-    return [String(lines[0][byte=7:]), String(stored(lines[1]))]
+        if lines[at].startswith("store "):
+            before = stored(lines[at])
+            at += 1
+        if v.bump:
+            assert_equal(lines[at], "answer")
+            at += 1
+        answer = String(lines[at])
+        changed = wrap_i8(before + bump)
+        at += 1
+    else:
+        assert_equal(bump, 0)
+        assert_true(not v.bump)
+        answer = String(lines[at])
+        changed = stored(lines[at + 1])
+        at += 2
+    assert_true(answer.startswith("answer "))
+    var values: List[String] = [String(answer[byte=7:]), String(changed)]
+    if v.load:
+        assert_true(lines[at].startswith("answer "))
+        var seen = atol(lines[at][byte=7:])
+        assert_true(seen >= -128 and seen <= 127 and seen != changed)
+        values.append(String(seen))
+        at += 1
+    assert_equal(at, len(lines) - 1)
+    return values^
 
 
 def test_world_modules_are_valid_and_deterministic() raises:
@@ -94,6 +174,10 @@ def test_each_run_states_what_its_script_gives() raises:
     var callbacks = 0
     var primed = 0
     var wrapped = 0
+    var volatile_stores = 0
+    var volatile_loads = 0
+    var volatile_bumps = 0
+    var volatile_stores_read = 0
     var widths = List[String]()
     for seed in range(SEEDS):
         var rng = Rng(UInt64(seed))
@@ -108,6 +192,10 @@ def test_each_run_states_what_its_script_gives() raises:
             markers += 1
         var calls = 0
         var bump = 0
+        var vol = volatiles(p.module)
+        volatile_stores += Int(vol.store)
+        volatile_loads += Int(vol.load)
+        volatile_bumps += Int(vol.bump)
         for f in funcs(p.module):
             if f.name == CALLBACK:
                 callbacks += 1
@@ -155,21 +243,38 @@ def test_each_run_states_what_its_script_gives() raises:
             match r.expect.value():
                 case .values(v):
                     assert_true(
-                        v == scripted(r.world, atol(r.args[0]), bump),
+                        v == scripted(r.world, atol(r.args[0]), bump, vol),
                         String("seed ", seed),
                     )
-                    if r.world.startswith("callback "):
+                    if "callback " in r.world:
                         if "store " in r.world:
                             primed += 1
+                        elif vol.store:
+                            volatile_stores_read += 1
                         if v[1].startswith("-"):
                             wrapped += 1
                 case _:
                     raise Error("a world run must return")
-    for n in [variadic, nocallback, markers, indirect, callbacks]:
+    for n in [
+        variadic,
+        nocallback,
+        markers,
+        indirect,
+        callbacks,
+        volatile_stores,
+        volatile_loads,
+    ]:
         assert_true(n >= SEEDS // 8 and n <= SEEDS - SEEDS // 8, String(n))
     assert_equal(len(widths), 4)
     assert_true(primed >= SEEDS // 16, String(primed))
     assert_true(wrapped >= SEEDS // 16, String(wrapped))
+    assert_true(
+        volatile_bumps >= SEEDS // 16 and volatile_bumps < callbacks,
+        String(volatile_bumps),
+    )
+    assert_true(
+        volatile_stores_read >= SEEDS // 16, String(volatile_stores_read)
+    )
 
 
 def test_the_sidecar_spells_a_world_script() raises:
