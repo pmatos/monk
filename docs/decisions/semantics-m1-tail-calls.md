@@ -54,14 +54,30 @@ theorems follow the machine without a world, which does not go on past an
 external call or an operation that the world answers, and they count the
 machine's stack, not `Memories.frames`. The spec document renders them in
 the execution chapter's section "Frame depth and the space promise"
-(spec-site.md). These are per step and per waiting caller: the bound across
-a whole run under an ordinary call, the common case, is #222.
+(spec-site.md). These are per step and per waiting caller. The bound across
+a whole run under one call that is not a tail call is proved for a chain of
+tail calls: `Machine.ChainReaches` follows the machine's actual steps from a
+chain state and stops before the first pause that returns, the return being
+the independently defined event `Machine.Pause.PopIn` (a `.ret` state with a
+caller waiting, the returned values' types, and bound results, reached by the
+pause's recursion). The stack is not a premise of the relation:
+`Machine.chainReaches_stack` derives from `pauseWith_keepsChain` that every
+state the relation reaches has the stack the run started with. Without the
+cut the statement is false, not merely unproved: a pause from a chain state
+can return and stop in its caller's code with that caller's stack. The
+world-driven machine keeps the same bound through a selected operation
+(`ScriptChain`, `scriptChain_stack`); it does not follow a declaration's
+answer, because a chain makes no call that is not a tail call before its
+return. The callback machine's flattened space of running callers and
+suspended invocations is `ws` followed by the parked frames,
+`callbackChain_stack` deriving the program's stack and
+`callbackChain_space` the flat space (`CallbackChain`: #222).
 
 What is built: the interpreter's rule, `koan-ref`'s machine and these
 proofs, run on a test dialect in `lean/KoanTest`. What is still design: the
 core's `tail_call` ops, the verifier's rules, the backends' lowering and the
-corpus's native check (#54), and a bound on the machine's waiting callers
-across a whole run in every module, and in runs with a world (#222).
+corpus's native check (#54). A bound on the waiting callers of an arbitrary
+run, past the chain's return into its callers' code, is not proved (#222).
 
 The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed it on
