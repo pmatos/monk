@@ -103,6 +103,36 @@ dialect discharges it: `Core.memHooksDefault`, `Gpu.memHooksDefault`,
 `Gpu.gpu_traceHooksDefault` and `Dialect.sum.traceHooksDefault`, so the
 theorems about the core and gpu keep their statements.
 
+### Removed or replaced outright
+
+The base is `main` at `324cf45`; a file and line are the base's. This
+stage (3c-2) removes the entries below; a `_default` rename carries a
+`HooksDefault` hypothesis that 3d-1 removes.
+
+- `Ahead.bindCall` (`MemoryMonotone.lean:89`): its frame-only statement is
+  the case `run := fun _ _ _ => x` of `Ahead.bindCallWith`
+  (`MemoryCallAhead.lean:137`), which now states the call through
+  `Func.callWith`.
+- `Func.callWith_setM_ok` (`CallPlaces.lean:118`): the set monad states the
+  call with `Func.callBody_setM`, and the default one with
+  `Func.callBody_setM_default`.
+- `Env.scoped_entry` (`CallSteps.lean:162`): the entry environment is
+  `Func.bindParams`, which the parameter hooks can change; `Func.holds_params`
+  and `Env.scoped_params` are stated over it.
+- `Func.memCall_eq`, `Func.memCall_ret`, `Func.memCall_ub`
+  (`MemoryFrameRuns.lean:26,90,77`): the default statements are now
+  `Func.memCall_eq_default`, `Func.memCall_ret_default` and
+  `Func.memCall_ub_default`, under `HooksDefault d (StateT (Memories Mem
+  unit) SetM)`; 3d-1 removes that hypothesis.
+- `Func.memCall_exhausted_iff`, `Func.memCall_ub_of_memOps`
+  (`MemoryFinite.lean:199,214`): both were consequences of `memCall_eq`,
+  which says a call is the callee's ops in a frame. A call now has its own
+  ways, `Func.MemCallPath` and `Func.memCall_iff`, with the `.exhausted` and
+  `.ub` ones.
+- `Func.memTail_ub_of_call` (`MemoryFiniteTail.lean:120`): the direction back
+  through `memCall` has no user once `Func.memTail_eq` unfolds to the callee's
+  ops; `Func.memTail_ub` states the direction that is used.
+
 ### Restated for good
 
 - `Func.callWith_ok`, `Func.callWith_run`, `Func.callWith_bind_run`,
@@ -127,6 +157,64 @@ theorems about the core and gpu keep their statements.
   `Func.memCall_ahead`, `Func.memRunsFrom_enter`, `Func.memRunsFrom_run`,
   `Func.memCall_finitelyManyRets`: over the call's path, with its hooks.
   `Func.memCall_eq`, `_ret` and `_ub` become `_default`.
+
+- `Func.callWith_bind` (`CallPlaces.lean:129-134`): the right side is
+  `liftExcept (g.enter args) >>= fun p => Func.callBody run g args p.1 >>=
+  k`, where it was `inFrame (run g p.2 p.1)`.
+  `MonadMorphism.except_callWith_entered` (`ReachMorphism.lean:49`) gains
+  `MapsHooks` and maps `run` over every `env`.
+- The call steps name the call's arguments, `Func.callOps M n g args body`: in
+  `BlackBox.lean`, `BlackBox.allowed`, `Func.call_cont`, `Func.run_inv`,
+  `Func.runs_exh_inv`, `Func.runs_of_runOps`, `Func.runs_ret_inv` and
+  `Func.runs_ub_inv`; in `MemoryBlackBox.lean`, `Func.memCall_cont`,
+  `Func.memRunsFrom_run_cast`, `MemBlackBox.allowed` and
+  `MemBlackBox.target_run`; in `MemoryMonotone.lean`, `Func.run_fromState`
+  and `Func.run_of_enter`; in `TraceAhead.lean`, `Func.traceCall_up`; in
+  `TraceArgs.lean`, `Func.traceRun_iff`; in `TraceBlackBox.lean`,
+  `Func.traceFrom_ret_iff`, `Func.traceFrom_exhausted_iff`,
+  `Func.traceFrom_ub_iff` and `TraceBlackBox.allowed`; in
+  `TraceMoveCases.lean`, `TCfg.Calls.enter`; in `TraceMoveFinite.lean`,
+  `TCfg.calls_finite`; and the test `old_returns`
+  (`KoanTest/CoreExtCallReturn.lean:119`). `BlackBox.allowedBelow`
+  (`RefineBudget.lean:80`) and `MemBlackBox.allowedBelow`
+  (`MemoryRefineDown.lean:159`) follow them.
+- `Func.memTail_exhausted_iff` (`MemoryFiniteTail.lean:32-35`): the right
+  side is `Func.memOps` from `S.exit.enter`, where it was `Func.memCall … S.exit`;
+  a call is no longer ops in a frame.
+- The data that names a call's path carries the call's arguments: the
+  constructors of `Func.StepPath` (`StepPath.lean:109`),
+  `Func.MemStepPath` (`MemoryStepWays.lean`), `Func.TStepPath`
+  (`TraceStepWays.lean`), `TCfg.Move` (`TraceMoves.lean:131`) and
+  `TCfg.Next` (`TraceGuard.lean:106`) say `Func.callOps … args body` or
+  `Func.traceCall … args body`. The structures that carry a layer's hook
+  relation gain its field: `CallbackFinite.Finite`
+  (`hooks : HooksStepFinite`), `CallbackRecording.Recording` (`HooksKeep`),
+  `ScriptTreeRuns.OpRules` (`HooksRelated`) and
+  `ReachMorphism.MapsReachable` (`MapsHooks`); the lawfulness classes gain
+  their hook field: `LawfulDialectTotal` and `LawfulDialectMonotone`
+  (`MemHooksTotal`, `MemHooksMonotone`), `LawfulDialectPoison`
+  (`HooksTotal`, `HooksMonotone`).
+- `Ahead.bindCallWith` (`MemoryCallAhead.lean:137`): the same theorem moved
+  from `MemoryMonotone.lean:105`, where it already took `{g} {args}`, and
+  now stated for `Func.callWith run g args`. This is a relocation, not a new
+  statement; it covers the frame-only `Ahead.bindCall`
+  (`MemoryMonotone.lean:89`), which it replaces.
+- These gain the hook obligation of their layer, not an interim default:
+  `HooksStateMonotone` on `Func.memCall_allowed` (`MemoryCallRefine.lean:38`),
+  `Func.memCall_allowedBelow` (`MemoryRefineDown.lean:104`),
+  `MemCallsRefined.callee_allowed` (`MemoryRefineUp.lean:87`),
+  `MemCallsRefined.callee_allowedBelow` (`MemoryRefineDown.lean:232`),
+  `Module.replaceBody_memCallsRefined` (`MemoryReplace.lean:65`) and
+  `Func.memRunsFrom_args_isRefinedBy` (`MemoryRefineRuns.lean:150`);
+  `HooksStateMonotone` and `HooksFinite` on
+  `Func.memCall_notExhausted_of_finite` (`MemoryFiniteCall.lean:123`, moved
+  from `MemoryFiniteTail.lean:38`); `HooksMonotone` on
+  `CallsRefined.callee_allowedBelow` (`RefineBudget.lean:234`);
+  `HooksHaveOutcome` on `Module.calls_memHasPath` (`MemoryHasPath.lean:74`);
+  `MapsHooks` on `Func.run_map_of_no_reachable_op` (`ReachOp.lean:109`); and
+  `HooksFollowMem` on `Func.runOps_followsMem` (`TraceMemPaths.lean:187`),
+  `Func.run_followsMem` (`:218`) and
+  `Func.traceObservable_of_internalMemEnd` (`:235`).
 
 ### Removed by 3b: a tail call does not run the hooks yet
 
@@ -170,6 +258,12 @@ touch memory. 3d-1 lets `DialectEffects` state that.
   `Func.memRuns_replaceBody_isRefinedBy_of_memRuns`,
   `Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns`.
 
+- The memory tests that read a run's shape keep the default hooks:
+  `memRuns_of_ret` (`KoanTest/EquivSteps.lean:101`) and the G0
+  `memRuns_replaceBody_isRefinedBy` (`KoanTest/G0/MemoryRefine.lean:69`)
+  gain `MemHooksDefault d`; the G0 `memRunsFrom_args_isRefinedBy` (`:41`)
+  gains `HooksStateMonotone d`, with the generic theorem above.
+
 ### Removed by 3d-2: the traced theorems pair two runs at a callee's entry
 
 The traced proofs follow a call by pairing the callee's run at its entry
@@ -212,6 +306,10 @@ pairing. 3d-2 pairs them through `Func.callBody`.
 - With 3b as well: `Func.traceTail_iff_call`, `TAllowed.tailOfCall`,
   `Func.traceOps_tAllowed_tail`, `Func.traceOps_cut_tail`,
   `CallInteraction.tail_iff_enter`, `CallInteraction.tail_allowed`.
+
+- `traceRuns_replaceBody_isRefinedBy_of_traceFinite`
+  (`KoanTest/G0/TraceCalleeDiverge.lean:91`) gains `TraceHooksDefault d`;
+  the other G0 traced restatements follow the generic names above.
 
 ### Removed by 3d-3: the reference machine does not run the hooks yet
 
