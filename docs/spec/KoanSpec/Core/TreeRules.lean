@@ -17,6 +17,9 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "18139031883370380699")
 :::
 
-:::readable Koan.Core.memTreeDenote Koan.Core.ordinary_memMapsDenote Koan.Core.memTree_toSet_of_no_reachable_assembly (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "3315225831421457570")
+:::readable Koan.Core.memTreeDenote Koan.Core.ordinary_memMapsDenote Koan.Core.memTree_toSet_of_no_reachable_assembly Koan.Core.memTreeHooks (pin := Koan.Core.memDenoteIn) (pin := Koan.MemMapsDenote) (fingerprint := "7320318350340411558")
 The choice tree enumerates the ordinary memory rule for each core instruction. Taking its set of leaves gives exactly the ordinary interpreter. When no assembly is reachable from the selected entry, this is also the full interpreter at each fuel budget.
+
+The tree does the default at the places of a signature: no slot, and each
+argument and result as it is.
 :::

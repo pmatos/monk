@@ -18,8 +18,11 @@ Core and GPU calls expose typed Koan values and observed memory units. Genuine d
 Every combined value type has its core representation, which converts back to the original typed value. A volatile access in a callback world reads a plain answer at its own result types. A word that names a callback target does not answer it. The answered access is one ordinary phase at its own position, inside the enclosing external call when it runs in a callback. The world's callback reader accepts that phase for the word.
 :::
 
-:::readable Koan.Gpu.Callback.tracedDenote Koan.Gpu.Callback.scriptDenote Koan.Gpu.Callback.opRules (fingerprint := "12560801713332404774")
+:::readable Koan.Gpu.Callback.tracedDenote Koan.Gpu.Callback.scriptDenote Koan.Gpu.Callback.scriptHooks Koan.Gpu.Callback.opRules (fingerprint := "3045836075279255056")
 Ordinary Core and GPU operations, and what a call does at each place of a signature, use their memory semantics in the executable script. Lifting them into the traced state preserves choices, values and updates to program memory. A volatile access reads its answer from the script at the same cursor as the calls around it. Every event can then be recorded within the active external invocation.
+
+The executable script does the default at the places of a signature, as
+the rules with memory in the tree do.
 :::
 
 :::readable Koan.Gpu.Callback.run_sound Koan.Gpu.Callback.worldTree (fingerprint := "14142472630959215040")

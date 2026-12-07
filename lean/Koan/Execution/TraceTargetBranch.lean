@@ -130,7 +130,8 @@ structure TBranchT (M : Module d) (c : Nat → TCfg d Mem unit) (t : Nat → Lis
 
 /-- A configuration whose run shows a stream at unboundedly many budgets
 starts a branch of the target. -/
-theorem TGood.branch (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
+theorem TGood.branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit)) {c₀ : TCfg d Mem unit}
     {T₀ : Nat → Option (Act E Ans)} {K₀ : Nat → Nat} (h : TGood (c₀.exh (Act E Ans) M) T₀ K₀) :
     ∃ c t F T K, c 0 = c₀ ∧ T 0 = T₀ ∧ K 0 = K₀ ∧ TBranchT M c t F T K := by
@@ -182,7 +183,8 @@ theorem cons_pre (hb : TBranchT M c t F T K) :
 
 /-- The moves of the branch show all of the stream: each act of a
 configuration's stream is shown by some moves from it. -/
-theorem exhaustive (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
+theorem exhaustive [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hb : TBranchT M c t F T K) (i : Nat) {p : Nat} (hp : Stream.Avail (T i) (p + 1)) :
     ∃ j, p < (Step.actsOf (TBranch.pre t i j)).length := by
   refine Classical.byContradiction fun hno => ?_
@@ -272,7 +274,8 @@ theorem exhaustive (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
 
 /-- The acts of the moves of the branch from a configuration, its stream
 closed, are its stream. -/
-theorem acts_eq (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
+theorem acts_eq [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hb : TBranchT M c t F T K) (i : Nat) (hcl : Stream.Closed (T i)) : TBranch.acts t i = T i := by
   funext p
   cases hp : T i p with
@@ -291,7 +294,8 @@ theorem acts_eq (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
 
 /-- Each configuration of the branch, its stream closed, shows its stream at
 every budget, with the deadlines of the moves from it. -/
-theorem tShows (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
+theorem tShows [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hb : TBranchT M c t F T K) (i : Nat) (hcl : Stream.Closed (T i)) :
     TShows ((c i).exh (Act E Ans) M) (T i) (TBranch.deadline t F i) := by
   have h := TBranch.tShows (fun i => (hb.move i).tStep hone) i

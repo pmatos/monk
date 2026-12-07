@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "12106935588159516671")
 :::
 
-:::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "4519760141000561866")
+:::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "17691119591475228672")
 *Theorem: every return and UB of the target from given memories, allowed.*
 Let the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions and of $`f` that runs by its own
@@ -29,7 +29,7 @@ the target's refine. It is the theorem on returns and UB with memory, for
 the entry block's ops in a frame. No black box needs a budget.
 :::
 
-:::readable Koan.Func.memRunsFrom_isRefinedBy_of_calls (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "6690810883661028759")
+:::readable Koan.Func.memRunsFrom_isRefinedBy_of_calls (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "16315665180340663962")
 *Theorem: two modules with memory, compared call by call.* Let the target
 module $`M'` run each call with memory as the source $`M` does, with its
 calls bounded by $`\mathit{bound}`, and every
@@ -48,7 +48,7 @@ allows below that ratio at $`N`: the source runs out of fuel there, so it
 diverges.
 :::
 
-:::readable Koan.Func.memRunsFrom_args_isRefinedBy (fingerprint := "6294003101039414023")
+:::readable Koan.Func.memRunsFrom_args_isRefinedBy (fingerprint := "16362393023230330715")
 *Theorem: refined arguments and memories.* In every module, when every op
 of its functions and of $`f` that runs by its own rule is monotone with
 memory, let $`\vec{v} \sqsubseteq \vec{v}'` and $`S \sqsubseteq S'`: a

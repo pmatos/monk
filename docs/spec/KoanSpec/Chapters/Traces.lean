@@ -43,6 +43,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceDialect "A dialect's traced runs" KoanSpec.Execution.TraceDialect (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceHooks "The default hooks in the traced layer" KoanSpec.Execution.TraceHooks (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceLift "Traced runs of a dialect with no event" KoanSpec.Execution.TraceLift (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceRefine "Refinement over the traced runs of a dialect with no event" KoanSpec.Execution.TraceRefine (level := 1)}
@@ -56,6 +58,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceTailsAt "A traced tail call and its callee" KoanSpec.Execution.TraceTailsAt (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceStepWays "The ways a traced step goes on" KoanSpec.Execution.TraceStepWays (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallPath "A traced call, one place at a time" KoanSpec.Execution.TraceCallPath (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceStepPaths "A traced run of ops, one step at a time" KoanSpec.Execution.TraceStepPaths (level := 1)}
 
@@ -239,6 +243,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.CallbackRefine "World choices at refining callback boundaries" KoanSpec.Execution.CallbackRefine (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackRuns "Whole-program runs with callbacks" KoanSpec.Execution.CallbackRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackHooks "The default hooks in a run with callbacks" KoanSpec.Execution.CallbackHooks (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}
 

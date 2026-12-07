@@ -32,7 +32,7 @@ from $`f`, $`\mathrm{tailCallable}_M(\ldots, \mathrm{res}(f))`
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "4945059838846367757")
+:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "14414727689468016565")
 *Definition: the ways a step with memory goes on.* A path of
 $`\mathrm{ops}_M(n + 1, f, E, o~o^*) \mathbin{@} S` goes on by its first
 op $`o` in one of these ways. In each, $`o` owns no region of the core's
@@ -58,8 +58,8 @@ kind and its operands $`\vec{v}` are found in $`E`. Then:
   $`S'`, which bind, and the path goes on from $`S'` with $`n` steps;
 * $`o` calls a symbol on arguments $`\vec{a}` with $`n'` steps, from the
   memories $`S_1`. Then the symbol names the function $`g` of $`M`, which
-  the call enters on $`\vec{a}`, and
-  $`\mathrm{call}_M(n', g, E_g, b^*) \mathbin{@} S_1` hits UB or runs out
+  the call enters on $`\vec{a}` at the ops $`b^*`, and
+  $`\mathrm{call}_M(n', g, \vec{a}, b^*) \mathbin{@} S_1` hits UB or runs out
   of fuel, which the path does; or returns $`((\vec{w}, T), k)`, of the
   call's result types, which bind, and the path goes on from $`T` with
   $`\min(k, n')` steps; or the symbol names no function of $`M`, $`M`

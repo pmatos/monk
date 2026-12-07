@@ -27,7 +27,7 @@ where $`os` starts a chain of $`c` calls.
 return stays paced, one step of fuel later.
 :::
 
-:::readable Koan.Func.traceOps_retPaced (fingerprint := "14909545055945416811")
+:::readable Koan.Func.traceOps_retPaced (fingerprint := "5303641314270449163")
 *Theorem.* When every path of every op, of every external call and of
 every rule that picks a callee shows
 exactly one step, and $`W`

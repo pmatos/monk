@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "9622578375615925422")
 :::
 
-:::readable Koan.Func.traceOps_cut (fingerprint := "9622578375615925422")
+:::readable Koan.Func.traceOps_cut (fingerprint := "6336104566255664022")
 *Theorem: truncation.* When every path of every op,
 of every external call and of every rule that picks a callee shows exactly
 one step, and $`W > 0` exceeds the length of every chain of calls of the

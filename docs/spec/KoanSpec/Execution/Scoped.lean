@@ -162,7 +162,7 @@ type that $`f` gives it. So an op's operands are found where the
 invariant holds.
 :::
 
-:::readable Koan.Env.scoped_params (fingerprint := "12994626598743142351")
+:::readable Koan.Env.scoped_params (fingerprint := "9883323047727292654")
 *Theorem: a run starts holding every value in scope at its first op.* Let
 $`f` be valid in a module context, $`e` its entry block, which declares
 no arguments, and $`v_1, \dots, v_n` values of the types

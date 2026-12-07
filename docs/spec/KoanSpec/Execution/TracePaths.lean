@@ -36,7 +36,7 @@ once with what they hold, showing nothing. A computation of the traced
 layer that the interpreter runs ends as it does, and is never stuck.
 :::
 
-:::readable Koan.TraceM.run_lift_bind Koan.TraceM.run_liftExcept_bind Koan.TraceM.run_stuck Koan.Func.callWith_traceRun Koan.Func.callWith_bind_traceRun (fingerprint := "2862238694244816865")
+:::readable Koan.TraceM.run_lift_bind Koan.TraceM.run_liftExcept_bind Koan.TraceM.run_stuck Koan.Func.callWith_traceRun Koan.Func.callWith_bind_traceRun (fingerprint := "7420806570097064539")
 *Theorems: what follows a lifted computation or a check.* A path of a
 lifted computation, then $`g`, goes on by $`g` from one of its results
 after its acts, or ends where it hits UB. A path of a check, then $`g`,

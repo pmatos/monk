@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "10867084795142811281")
 :::
 
-:::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "5800159708361340911")
+:::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "8318925094604284321")
 *Definition: a step of a frame.* A configuration goes on, by a step that
 stays in its frame, to another, after the marked trace $`t` and with $`F`
 steps of fuel: an op by its own rule, with one of its outcomes; a call of

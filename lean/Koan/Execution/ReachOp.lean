@@ -118,13 +118,14 @@ theorem Func.run_map_of_no_reachable_op (φ : MonadMorphism m n) (M : Module d)
     (pick : ∀ op : d.Op, test op = false → ∀ good args,
       φ.map (DialectDenote.pick (d := d) (m := m) op good args) =
         DialectDenote.pick (d := d) (m := n) op good args)
-    (external : φ.MapsExtCall (d := d)) (frames : φ.MapsFrame)
+    (hooks : φ.MapsHooks (d := d)) (external : φ.MapsExtCall (d := d)) (frames : φ.MapsFrame)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     (φ.except Stuck).map (f.run M (m := m) args fuel) = f.run M (m := n) args fuel :=
   Func.run_map_reachable φ (active := StaticReach M f)
     ⟨fun {_} active {_} member => ordinary _ (StaticReach.quiet test quiet active member),
      fun {_} active {_} member => exit _ (StaticReach.quiet test quiet active member),
      fun {_} active {_} member => pick _ (StaticReach.quiet test quiet active member),
+     hooks,
      fun {_} active {_} member {_ _} found call => StaticReach.callee active member found call⟩
     external frames f (.inl rfl) args fuel
 

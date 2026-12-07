@@ -140,7 +140,7 @@ jump. Once that is fixed, the target and the source go to the same block
 together.
 :::
 
-:::readable Koan.Func.enter_eq_ok Koan.Func.enter_isRefinedBy (pin := Koan.Func.enter) (fingerprint := "14358224004974947890")
+:::readable Koan.Func.enter_eq_ok Koan.Func.enter_isRefinedBy Koan.Env.isRefinedBy_bindParams (pin := Koan.Func.enter) (fingerprint := "9507673971762843740")
 *Theorems: a function entered on refined arguments starts where it starts
 on the others.* Let $`u^* \sqsubseteq u'^*` be lists of typed values, in
 a dialect whose types can be compared for equality. If
@@ -158,4 +158,7 @@ to $`u^*`.
 A call of the same function in the source and the target, on arguments of
 which the target's refine the source's, starts both callees at the same
 op, so that the proof can follow them together.
+
+Binding a function's parameters to values that refine others gives an
+environment that refines the one that binding them to the others gives.
 :::

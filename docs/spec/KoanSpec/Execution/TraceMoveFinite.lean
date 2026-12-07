@@ -22,7 +22,7 @@ when the Lean changes under it.
 of a list, one element is related to infinitely many of them.
 :::
 
-:::readable Koan.TCfg.moves_finite Koan.TCfg.calls_finite (fingerprint := "7628798407331340989")
+:::readable Koan.TCfg.moves_finite Koan.TCfg.calls_finite (fingerprint := "15263493462331560114")
 *Theorems: finitely many moves.* When every op that runs by its own
 rule, every external call and every rule that picks a callee has finitely
 many outcomes, given the world's answers, a configuration has finitely many moves of at most two steps of fuel whose

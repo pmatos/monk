@@ -46,11 +46,12 @@ entry block or the block that a label names. This keeps the invariant of
 the proof below along a run, through jumps and loops.
 :::
 
-:::readable Koan.Allowed.of_someUB Koan.Allowed.of_not Koan.Allowed.of_step (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.Ev.addLeft) (fingerprint := "9697548526458847471")
-*Theorems: three ways to show that a source allows a path.* Let $`S` and
-$`C` be sources, each a run of ops at every budget.
+:::readable Koan.Allowed.of_not Koan.Allowed.of_step (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.Ev.addLeft) (fingerprint := "17347532190699835843")
+*Theorems: two more ways to show that a source allows a path.* Let $`S`
+and $`C` be sources, each a run of ops at every budget. Besides UB at some
+budget, which allows every end
+({ref "The-koan-specification--Execution--A-call-with-hooks___-refined"}[a call with hooks, refined]):
 
-* If $`S` hits UB at some budget, $`S` allows every end.
 * $`S` allows every end that is stuck or $`\mathsf{fuel\_exhausted}`.
 * Let $`N_0` and $`k` be numbers. If, for every budget $`N`, every end
   $`x` of $`C_N` that is neither stuck nor $`\mathsf{fuel\_exhausted}`
@@ -68,7 +69,7 @@ one step longer, or longer by a callee's budget too, which leaves $`k`
 more steps.
 :::
 
-:::readable Koan.CallsRefined.callee_allowed (pin := Koan.CallsRefined) (fingerprint := "561853620855114331")
+:::readable Koan.CallsRefined.callee_allowed Koan.CallsRefined.tailCallee_allowed (pin := Koan.CallsRefined) (fingerprint := "9656700858459390787")
 *Theorem: the source's callee allows what the target's callee does.* Let
 the target module $`M'` run each call as the source $`M` does, with the
 bound $`\beta`: each symbol names the same function in both, or a
@@ -95,9 +96,14 @@ $`a'`, in an environment refined by the target's, which the induction
 covers. When $`s` names a black box, the
 {ref "The-koan-specification--Execution--Calls-as-black-boxes"}[black box's source allows]
 what its target does.
+
+The same holds of a tail call's callee. A tail call does not run the
+dialect's places of a signature yet, while a black box speaks of whole
+runs, which do: so the places do the default here, unless no symbol names a
+black box.
 :::
 
-:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "7542969884483703389")
+:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "2255738619788742306")
 *Theorem: every return and every UB of the target is allowed by the
 source.* Let the target module $`M'` run each call as the source $`M`
 does, with some bound $`\beta`: each symbol names the same function in

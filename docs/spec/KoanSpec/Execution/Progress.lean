@@ -102,7 +102,7 @@ $`\mathrm{ret}(o)` is the result types of the op instance of $`o`, as its
 {ref "The-koan-specification--Abstract-syntax--Dialects"}[signature] says.
 :::
 
-:::readable Koan.Func.op_ready (pin := Koan.Func.runOps) (fingerprint := "3505857727306795616")
+:::readable Koan.Func.op_ready (pin := Koan.Func.runOps) (fingerprint := "15418291690684101426")
 *Theorem: what a run needs of an op of the entry block.* Let $`f` be valid
 in a module context, $`e` its entry block, which declares no arguments,
 and $`o` the op at index $`i` of $`e`, for $`i` less than the number of
@@ -175,7 +175,7 @@ op: each op is ready, its results bind and the next op holds what was
 defined before it, and the terminator returns.
 :::
 
-:::readable Koan.Func.enter_entry (pin := Koan.Func.enter) (fingerprint := "13367360618114573957")
+:::readable Koan.Func.enter_entry (pin := Koan.Func.enter) (fingerprint := "8342330713638646942")
 *Theorem: a run starts at the entry block.* Let $`e` be the first block
 of the function $`f`, which declares no arguments, and let
 $`v_1, \dots, v_n` be values of the types $`t_1, \dots, t_n` of the
@@ -193,7 +193,7 @@ there is none, when it declares arguments or when the values do not have
 the parameter types, and otherwise starts there.
 :::
 
-:::readable Koan.Func.holds_params (pin := Koan.Env.Holds) (fingerprint := "4966302664556407973")
+:::readable Koan.Func.holds_params (pin := Koan.Env.Holds) (fingerprint := "4095715563376917222")
 *Theorem: before the first op, a run holds the parameters.* Let $`f` be
 valid in a module context, and $`v_1, \dots, v_n` values of the types
 $`t_1, \dots, t_n` of its parameters $`p_1, \dots, p_n`. For every block
@@ -204,7 +204,7 @@ a value of the type that $`f` gives it. With the previous theorem, this
 is where the induction of the next one starts.
 :::
 
-:::readable Koan.Func.neverStuck Koan.Func.progress (pin := Koan.NeverStuck) (pin := Koan.Progress) (fingerprint := "14708654482023966666")
+:::readable Koan.Func.neverStuck Koan.Func.progress (pin := Koan.NeverStuck) (pin := Koan.Progress) (fingerprint := "18088664435923221995")
 *Theorem: a valid function that runs straight has no stuck path, and has
 progress when its ops are total.* Let $`f` be valid in a module context
 and run straight. For every module $`M` and every vector $`v^*` of values

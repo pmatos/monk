@@ -32,7 +32,7 @@ there is none. A jump looks up the values that its successor passes this
 way.
 :::
 
-:::readable Koan.Func.op_ready_of_scoped (pin := Koan.Func.runOps) (fingerprint := "8740023994871563505")
+:::readable Koan.Func.op_ready_of_scoped (pin := Koan.Func.runOps) (fingerprint := "12535073540133710963")
 *Theorem: what a run needs of an op, from the values in scope.* Let $`f`
 be {ref "The-koan-specification--Validation--The-general-rules"}[valid] in
 a module context, $`b` a block of $`\mathrm{blocks}(f)`, and $`o` the op
@@ -164,7 +164,7 @@ return returns values of the right types; and a jump lands at the first
 op of its target with the invariant, with one step less.
 :::
 
-:::readable Koan.Func.neverStuck_of_local Koan.Func.progress_of_local (pin := Koan.NeverStuck) (pin := Koan.Progress) (fingerprint := "3260179607077796658")
+:::readable Koan.Func.neverStuck_of_local Koan.Func.progress_of_local (pin := Koan.NeverStuck) (pin := Koan.Progress) (fingerprint := "17562435624761578675")
 *Theorem: a valid function that runs within itself has no stuck path, and
 has progress when its ops are total, jumps and loops included.* Let $`f`
 be valid in a module context and run within itself. For every module

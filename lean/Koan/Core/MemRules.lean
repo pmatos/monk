@@ -239,6 +239,9 @@ theorem memDenoteIn_mapsDenote [DecidableEq N] {μ ν : Type → Type} [Monad μ
           (denoteIn @zn) h _ args)
     (@MonadMorphism.MapsDenote.exit μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
     (pickIn_map φ hk (L.placeFunctions ρ) @zm @zn @hz)
+    (@MonadMorphism.MapsDenote.resultSlot μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
+    (@MonadMorphism.MapsDenote.enterArg μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
+    (@MonadMorphism.MapsDenote.leaveResult μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
 
 /-- The core's semantics with memory: in the state layer over the set monad,
 each op runs by its rule with memory, assembly by the projection of every

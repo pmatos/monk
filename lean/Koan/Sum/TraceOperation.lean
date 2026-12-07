@@ -85,4 +85,30 @@ theorem TraceFinitelyMany.injectLeft {x : TraceM (Act E Ans) σ α} (f : α → 
   have hh := ha i act.inl (by simp [List.getElem?_map, hi])
   simp [hh, Act.inl]
 
+/-- A sum's calls do the default at the places of a signature in the traced
+layer when each side's do. -/
+instance Dialect.sum.traceHooksDefault {base e : Dialect} [TyDenote base.Ty] [TyDenote e.Ty]
+    [DialectSignature base] [DialectSignature (base.over e)] [DialectEffects base]
+    [DialectEffects (base.over e)] [DialectMemOver base e] [DialectTrace base]
+    [DialectTrace (base.over e)] [h₁ : TraceHooksDefault base] [h₂ : TraceHooksDefault (base.over e)] :
+    TraceHooksDefault (base ⊞ e) where
+  traceAt lay ρ L :=
+    have hb := h₁.traceAt lay (ρ ∘ DialectMemOver.ofBase) L
+    have he := h₂.traceAt lay ρ L
+    letI := DialectTrace.traceAt (d := base ⊞ e) lay ρ L
+    { resultSlot := fun
+        | as, .inl t => (congrArg (TraceM.mapActs _) (hb.resultSlot as t)).trans (TraceM.mapActs_pure _ _)
+        | as, .inr t =>
+          (congrArg (TraceM.mapActs _) (he.resultSlot as (.inr t))).trans (TraceM.mapActs_pure _ _)
+      enterArg := fun
+        | as, .inl t, x => (congrArg (TraceM.mapActs _) (hb.enterArg as t x)).trans (TraceM.mapActs_pure _ _)
+        | as, .inr t, x =>
+          (congrArg (TraceM.mapActs _) (he.enterArg as (.inr t) x)).trans (TraceM.mapActs_pure _ _)
+      leaveResult := fun
+        | as, .inl t, slot, x =>
+          (congrArg (TraceM.mapActs _) (hb.leaveResult as t slot x)).trans (TraceM.mapActs_pure _ _)
+        | as, .inr t, slot, x =>
+          (congrArg (TraceM.mapActs _) (he.leaveResult as (.inr t) slot x)).trans
+            (TraceM.mapActs_pure _ _) }
+
 end Koan

@@ -10,9 +10,12 @@ open KoanSpecSite
 :::moduleDocs (fingerprint := "1309272415676667611")
 :::
 
-:::readable Koan.Gpu.gpu_instDialectTrace Koan.Gpu.gpu_liftsMem Koan.Gpu.coreGpu_instDialectTrace (fingerprint := "71397719532737675")
+:::readable Koan.Gpu.gpu_instDialectTrace Koan.Gpu.gpu_liftsMem Koan.Gpu.coreGpu_instDialectTrace Koan.Gpu.gpu_traceHooksDefault (fingerprint := "6261105842348063354")
 *Semantics.* GPU ops lift the memory semantics at each work-item. The sum
 uses each side's traced rules. Its external calls show the core's events.
+
+A call of `gpu` does the default at the places of a signature in the traced
+layer.
 :::
 
 :::readable Koan.Gpu.coreTy Koan.Gpu.coreVal Koan.Gpu.ExternalCall.coreTypes Koan.Gpu.ExternalCall.coreValues Koan.Gpu.extCall_iff (fingerprint := "779222034066210345")

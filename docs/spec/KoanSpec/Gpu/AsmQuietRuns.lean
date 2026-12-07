@@ -14,8 +14,11 @@ open KoanSpecSite
 At each fixed work-item, ordinary GPU instructions keep their existing behavior. For an entry which cannot reach core assembly, the complete mixed interpreter has the same runs as its ordinary restriction.
 :::
 
-:::readable Koan.Gpu.ordinary_lawfulMonotone Koan.Gpu.ordinary_memMonotone Koan.Gpu.ordinary_memPickMonotone (fingerprint := "368839346181333760")
+:::readable Koan.Gpu.ordinary_lawfulMonotone Koan.Gpu.ordinary_memMonotone Koan.Gpu.ordinary_memPickMonotone Koan.Gpu.ordinary_memHooksDefault Koan.Gpu.coreGpu_memHooksDefault (fingerprint := "12123842313178853971")
 The restriction to ordinary instructions is lawful in its monotonicity. Each ordinary instruction of the sum preserves memory refinement at every work-item when its own semantics runs. An indirect call in the core dialect resolves in the current module table. Its selection remains monotone after lifting it into the sum.
+
+The restriction's calls do the default at the places of a signature, as the
+full interpreter's do, and so do the sum's rules with memory.
 :::
 
 :::readable Koan.Gpu.AssemblyFreeReplacement Koan.Gpu.quiet_memRuns Koan.Gpu.quiet_memRunsFrom (fingerprint := "12047195134899551035")

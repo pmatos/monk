@@ -29,7 +29,7 @@ blocks, and a jump goes to the ops of one of its blocks, so they are
 monotone with memory too.
 :::
 
-:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "7870931172624136439")
+:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "17347414079002879460")
 *Theorem: a callee's return or UB, allowed.* In modules whose calls
 refine, a return or UB of a call's callee in the target, in its frame,
 entered on arguments and from memories that refine the source's, is
@@ -42,7 +42,7 @@ the caller's frame left, an empty frame entered on each return, which
 keeps refinement.
 :::
 
-:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "16928503423719078403")
+:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "1909430849812220923")
 *Theorem: every return and UB of the target with memory, allowed.* Let
 the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions, of $`f` and of $`o^*` that runs by

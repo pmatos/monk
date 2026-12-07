@@ -17,10 +17,11 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "10112592706279148549")
 :::
 
-:::readable Koan.Func.memTail_eq_call (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "13798969160451307560")
-*Theorem: a tail call's callee is a call's callee, moved.* A proper tail
-call's callee from the memories $`S` is the callee's run in a call's frame
-from $`\mathrm{exit}(S)`, the caller's frame left, each return
+:::readable Koan.Func.memTail_eq_call (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "17639522956307477260")
+*Theorem: a tail call's callee is a call's callee, moved.* When the
+dialect's places do the default, a proper tail call's callee from the
+memories $`S`, entered on $`w^*`, is the call of it on $`w^*` from
+$`\mathrm{exit}(S)`, the caller's frame left, each return
 $`((\vec{w}, T), k)` mapped to $`((\vec{w}, \mathrm{enter}(T)), k)`, an
 empty frame entered for the caller's frame to leave
 (ADR-2026-11-09-1553).

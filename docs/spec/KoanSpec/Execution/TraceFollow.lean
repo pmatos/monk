@@ -38,7 +38,7 @@ of $`l' \cdot T`, for every $`T`. No acts, then $`T`, is $`T`. A run shows a
 stream when another with the same paths does.
 :::
 
-:::readable Koan.TCfg.Allows.lift Koan.TCfg.exh_iff_traceFrom (fingerprint := "17356027080649716712")
+:::readable Koan.TCfg.Allows.lift Koan.TCfg.exh_iff_traceFrom (fingerprint := "1241994196196469678")
 *Theorems.* When every path of every op and
 of every external call shows exactly one step, a source that
 allows $`T_1` after a move of the marked trace $`t` allows

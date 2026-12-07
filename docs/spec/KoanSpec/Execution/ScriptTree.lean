@@ -22,8 +22,10 @@ An empty sequence of acts consumes no answers. Each subsequent act consumes the 
 For a successful scripted computation, the traced rules admit the value, state and recorded acts. For undefined behaviour they admit the same reason and prefix. Returning a value creates no act. Chaining computations joins the two histories and passes the exact remaining answers to the continuation.
 :::
 
-:::readable Koan.Script.memoryTree Koan.Script.memoryTree_path Koan.Script.liftMem Koan.Script.Sound.liftMem (fingerprint := "1320465965013807947")
+:::readable Koan.Script.memoryTree Koan.Script.memoryTree_path Koan.Script.liftMem Koan.Script.Sound.liftMem Koan.Script.liftMem_pure (fingerprint := "15074618142402174607")
 An ordinary memory operation runs on the memories of the current path. A returned value installs its resulting memories while preserving the escaped allocations. An access fault preserves the preceding acts. Every program path in this lifted tree comes from a path in the ordinary operation.
+
+A tree that returns at once lifts to a scripted step that returns at once.
 :::
 
 :::readable Koan.Script.scriptFrame Koan.Script.Sound.frame Koan.Script.Sound.tail (fingerprint := "10139650728523512061")

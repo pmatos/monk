@@ -14,7 +14,7 @@ open KoanSpecSite
 A response that enters a callback identifies a function in the current table. Its marked trace carries exactly one world phase. Starting a declaration can add an instruction mark, while a response after a callback uses the existing call. Removing marks preserves the recorded phase and answer.
 :::
 
-:::readable Koan.CallbackWorld.enterBody Koan.CallbackWorld.enterBody_up Koan.CallbackWorld.boundaryGuard (fingerprint := "8236240134214277687")
+:::readable Koan.CallbackWorld.enterBody Koan.CallbackWorld.enterBody_up Koan.CallbackWorld.boundaryGuard (fingerprint := "3894863613278957684")
 The callback enters a real function frame at the available budget. Source and target compare returned or incoming values, memory refinement, and the escaped-handle order after those values become visible. More fuel replays the same completed callback.
 :::
 

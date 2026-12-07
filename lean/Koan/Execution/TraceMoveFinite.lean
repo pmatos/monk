@@ -54,7 +54,8 @@ fuel whose acts agree with an answer stream: the outcomes of its first op,
 each with the configuration it goes on to; the outcomes of its external
 call; the callee it may enter, by a call or a tail call; and the returns of
 a callee with one step of fuel. -/
-theorem TCfg.moves_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
+theorem TCfg.moves_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
     (c : TCfg d Mem unit) (ans : Nat → Option Ans) :
     ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))), ∀ c₁ t F,
       TCfg.Move (Act E Ans) M c c₁ t F → F ≤ 2 → Act.Agrees ans (Step.actsOf t) → (c₁, t) ∈ L := by
@@ -131,14 +132,14 @@ theorem TCfg.moves_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
             (vs : List (DVal d)) k t s₂,
             Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ → M.func? sym = some g →
             g.enter cargs.toDVals = .ok (body, genv) →
-            Func.traceCall (Step (Act E Ans)) M 1 g genv body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) →
+            Func.traceCall (Step (Act E Ans)) M 1 g cargs.toDVals body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) →
             Act.Agrees ans (Step.actsOf (t₀ ++ t)) →
             (⟨f, (o.results.map (·.1)).zip vs ++ env, os, s₂⟩, t₀ ++ t) ∈ L := by
         obtain ⟨C, hC⟩ := List.exists_cover (L := Lk) (P := fun κ p =>
             ∃ (g : Func d) (body : List (Operation d)) (genv : Env d) (vs : List (DVal d)) (k : Nat)
               (t : List (Step (Act E Ans))) (s₂ : TraceState Mem unit),
             M.func? κ.2.2.2.1 = some g ∧ g.enter κ.2.2.2.2 = .ok (body, genv) ∧
-            Func.traceCall (Step (Act E Ans)) M 1 g genv body κ.2.2.1
+            Func.traceCall (Step (Act E Ans)) M 1 g κ.2.2.2.2 body κ.2.2.1
               (.ok (.ok (.ret (vs, k)), t, s₂)) ∧
             Act.Agrees (fun i => ans ((Step.actsOf κ.2.1).length + i)) (Step.actsOf t) ∧
             p = ((⟨f, (o.results.map (·.1)).zip vs ++ env, os, s₂⟩ : TCfg d Mem unit), κ.2.1 ++ t))
@@ -157,6 +158,7 @@ theorem TCfg.moves_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
             cases hg'
             rw [hen] at hen'
             cases hen'
+            rw [Func.traceCall, Func.callOps, Func.callBody_defaults inferInstance hen] at hx
             exact hp ▸ List.mem_filterMap.2 ⟨_, hL₁ _ _ _ hx hag, rfl⟩
         refine ⟨C, fun δ sym ts cargs t₀ s₁ g body genv vs k t s₂ hc hg hen hx hag => ?_⟩
         obtain ⟨h₀, h₁⟩ := Act.agrees_actsOf_append hag
@@ -212,7 +214,7 @@ theorem TCfg.moves_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
         cases hargs'
         cases U with
         | zero =>
-          obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inFrame _ _ _).1 hx
+          obtain ⟨e₁, h₁, he₁⟩ := (Func.traceCall_iff_default hen).1 hx
           cases Func.traceOps_zero.1 h₁
           cases he₁
         | succ U =>
@@ -228,17 +230,17 @@ an answer stream, from finitely many traced states. -/
 theorem TCfg.calls_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
     (c : TCfg d Mem unit) (ans : Nat → Option Ans) :
     ∃ L : List (Nat × List (Step (Act E Ans)) × TraceState Mem unit × Func d ×
-        List (Operation d) × Env d),
-      ∀ δ t₀ s₁ g body genv, c.Calls M δ t₀ s₁ g body genv → Act.Agrees ans (Step.actsOf t₀) →
-        (δ, t₀, s₁, g, body, genv) ∈ L := by
+        List (DVal d) × List (Operation d) × Env d),
+      ∀ δ t₀ s₁ g vs body genv, c.Calls M δ t₀ s₁ g vs body genv → Act.Agrees ans (Step.actsOf t₀) →
+        (δ, t₀, s₁, g, vs, body, genv) ∈ L := by
   classical
   rcases c with ⟨f, env, os, s⟩
   cases os with
-  | nil => exact ⟨[], fun _ _ _ _ _ _ ⟨_, _, h, _⟩ => by cases h⟩
+  | nil => exact ⟨[], fun _ _ _ _ _ _ _ ⟨_, _, h, _⟩ => by cases h⟩
   | cons o os =>
     cases hargs : env.operands (sig o.op) o.operands with
     | error _ =>
-      refine ⟨[], fun _ _ _ _ _ _ ⟨o', os', hos, _, _, _, _, _, _, hargs', _⟩ => ?_⟩
+      refine ⟨[], fun _ _ _ _ _ _ _ ⟨o', os', hos, _, _, _, _, _, _, hargs', _⟩ => ?_⟩
       dsimp only at hos hargs'
       cases hos
       simp_all
@@ -246,10 +248,11 @@ theorem TCfg.calls_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
       obtain ⟨Lk, hLk⟩ := Func.TCallsAt.finite (M := M) hfin o args s ans
       refine ⟨Lk.filterMap fun κ => match M.func? κ.2.2.2.1 with
           | some g => match g.enter κ.2.2.2.2 with
-            | .ok (body, genv) => some (κ.1, κ.2.1, κ.2.2.1, g, body, genv)
+            | .ok (body, genv) => some (κ.1, κ.2.1, κ.2.2.1, g, κ.2.2.2.2, body, genv)
             | .error _ => none
           | none => none,
-        fun δ t₀ s₁ g body genv ⟨o', os', hos, _, _, args', sym, ts, cargs, hargs', hc, hg, hen⟩ hag => ?_⟩
+        fun δ t₀ s₁ g vs body genv ⟨o', os', hos, _, _, args', sym, ts, cargs, hargs', hc, hg, hvs, hen⟩ hag => ?_⟩
+      subst hvs
       dsimp only at hos hargs' hc
       cases hos
       rw [hargs] at hargs'

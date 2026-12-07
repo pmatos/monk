@@ -25,7 +25,7 @@ a path of the run. When $`F` keeps refinement, a source that allows the
 path of the run below, mapped by $`F`, allows the mapped one.
 :::
 
-:::readable Koan.MemCallsRefined.tail_callee_allowedBelow (pin := Koan.MemCallsRefined) (pin := Koan.MemAllowedBelow) (fingerprint := "4171832540195314730")
+:::readable Koan.MemCallsRefined.tail_callee_allowedBelow (pin := Koan.MemCallsRefined) (pin := Koan.MemAllowedBelow) (fingerprint := "8784399870192582568")
 *Theorem: a tail call's callee, followed down a budget.* A path of a tail
 call's callee in the target that runs out of fuel or returns, at a large
 enough budget, is allowed by the source's callee at $`N_0`, from memories
@@ -34,7 +34,7 @@ the caller's frame left, which keeps refinement, each return mapped by
 entering an empty frame, which keeps it too.
 :::
 
-:::readable Koan.Func.memOps_allowedBelow (pin := Koan.MemAllowedBelow) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "11099947150487952014")
+:::readable Koan.Func.memOps_allowedBelow (pin := Koan.MemAllowedBelow) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "12014248307321578665")
 *Theorem: every path of the target with memory that runs out of fuel or
 returns, allowed below a budget.* Let the target module $`M'` run each
 call with memory as the source $`M` does, with its calls bounded by

@@ -79,7 +79,7 @@ same from every memories. In a dialect that lifts the set monad, every op
 is tied, and the converses hold too.
 :::
 
-:::readable Koan.LawfulDialectMemPoison.ofLawful Koan.LawfulDialectPoison.ofMem Koan.LawfulDialectPoison.iff_mem (pin := Koan.LawfulDialectPoison) (fingerprint := "11271229860492239462")
+:::readable Koan.LawfulDialectMemPoison.ofLawful Koan.LawfulDialectPoison.ofMem Koan.LawfulDialectPoison.iff_mem (pin := Koan.LawfulDialectPoison) (fingerprint := "4268106467713951577")
 *Theorems: lawful with memory, for a dialect that lifts the set monad.* A
 lawful dialect that lifts the set monad is lawful in its poison with
 memory. The other way, a dialect that lifts the set monad and is lawful in

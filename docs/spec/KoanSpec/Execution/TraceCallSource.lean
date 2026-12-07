@@ -45,7 +45,7 @@ $`t` that are a refined prefix of $`t'` allows every way that the target
 ends after $`t'`.
 :::
 
-:::readable Koan.Func.traceCall_allowed Koan.Func.traceTail_allowed (pin := Koan.Result.InStep) (fingerprint := "7886958639064019666")
+:::readable Koan.Func.traceCall_allowed Koan.Func.traceTail_allowed (pin := Koan.Result.InStep) (fingerprint := "13086883102939847584")
 *Theorems: a callee's end, allowed.* The way a call's callee ends, in its
 frame, in the target is allowed by a way it ends in the source, when the
 callee's run of ops from a traced state with a frame entered is. The way a

@@ -159,7 +159,7 @@ $`\mathsf{exact}` changes only that result, poison in place of a quotient,
 so the theorems hold with it and without it.
 :::
 
-:::readable Koan.Core.div_zero_width (pin := Koan.ReturnsOnDefined) (pin := Koan.LawfulDialectPoison) (pin := Koan.Core.Ty.Valid) (fingerprint := "17616121874283787007")
+:::readable Koan.Core.div_zero_width (pin := Koan.ReturnsOnDefined) (pin := Koan.LawfulDialectPoison) (pin := Koan.Core.Ty.Valid) (fingerprint := "2670562617046355500")
 *Theorem: at width zero, no division returns a result on defined
 operands.* With or without $`\mathsf{exact}`, none of
 $`\mathsf{sdiv}_0`, $`\mathsf{udiv}_0`, $`\mathsf{srem}_0` and

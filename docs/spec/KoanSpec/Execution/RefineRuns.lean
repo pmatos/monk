@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "7233018522839523011")
 :::
 
-:::readable Koan.Func.runs_isRefinedBy_of_calls (pin := Koan.CallsRefined) (pin := Koan.Func.OpsMonotone) (pin := Koan.Behaviour.IsRefinedBy) (pin := Koan.Outcome.IsRefinedBy) (pin := Koan.observable) (fingerprint := "13149719199825168583")
+:::readable Koan.Func.runs_isRefinedBy_of_calls (pin := Koan.CallsRefined) (pin := Koan.Func.OpsMonotone) (pin := Koan.Behaviour.IsRefinedBy) (pin := Koan.Outcome.IsRefinedBy) (pin := Koan.observable) (fingerprint := "15871999895801863760")
 *Theorem: on refined arguments, a function refines itself in a module
 that runs each call as the source does.* In every dialect, let the target
 module $`M'`
@@ -63,7 +63,7 @@ path and an outcome at every budget, so that neither behaviour is empty
 or misses a path.
 :::
 
-:::readable Koan.Func.runs_args_isRefinedBy (fingerprint := "5763420878752129171")
+:::readable Koan.Func.runs_args_isRefinedBy (fingerprint := "8070711434985143845")
 *Theorem: refined arguments.* In every dialect, let every function of the module $`M`
 have monotone ops, and let $`f` be a function with monotone ops. Then for
 all argument vectors $`a` and $`a'` of the parameter types of $`f` with

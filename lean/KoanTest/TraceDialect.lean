@@ -55,6 +55,12 @@ instance : DialectTrace EmitDialect where
       pick := fun _ _ _ => MonadUB.ub "no emit op picks a callee"
       extCall := fun _ _ _ => MonadUB.ub extCallUB }
 
+/-- The emit dialect names no hook, so its calls do the default. -/
+instance : TraceHooksDefault EmitDialect where
+  traceAt lay ρ L := by
+    letI := DialectTrace.traceAt (d := EmitDialect) lay ρ L
+    exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- The ops of a block that emits, then returns. -/
 def emitOps : List (Operation EmitDialect) :=
   [{ results := [], op := .emit, operands := [], succs := [], regions := [], loc := 0 },
@@ -125,7 +131,8 @@ theorem emitMain_run (a : Nat) :
   refine ⟨.ok (.ok (.ret []), [.tick, .act (⟨0, a⟩ : Act Nat Nat), .tick], (TraceState.init Memories.empty)), ?_,
     rfl⟩
   unfold Func.run
-  rw [Func.callWith_ok (body := emitOps) (genv := []) rfl]
+  rw [Func.callWith_ok (body := emitOps) (genv := []) rfl,
+    Func.callBody_defaults inferInstance rfl]
   refine run_bind (a := Result.ret ([], 0))
     (t := [Step.tick, Step.act (⟨0, a⟩ : Act Nat Nat), Step.tick])
     (s' := (TraceState.init Memories.empty))

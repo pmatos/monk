@@ -10,7 +10,7 @@ open KoanSpecSite
 :::moduleDocs (fingerprint := "3545288358027640786")
 :::
 
-:::readable Koan.CallInteraction.Marked Koan.CallInteraction.Finite Koan.CallInteraction.exchange_finite (fingerprint := "10364893449110216931")
+:::readable Koan.CallInteraction.Marked Koan.CallInteraction.Finite Koan.CallInteraction.exchange_finite (fingerprint := "15725940560819114035")
 Fix a sequence of world answers. An operation, terminator, function-pointer selection or declaration response has finitely many matching outcomes. At a fixed budget an exchange can enter only finitely many successive callback bodies on each branch. Each returning callback spent fuel on its terminator.
 :::
 
@@ -18,7 +18,7 @@ Fix a sequence of world answers. An operation, terminator, function-pointer sele
 Following a block combines finite sets of possible next instructions, function entries and declaration responses. The whole function therefore has finitely many possible results at this budget, including the remaining fuel and traced state.
 :::
 
-:::readable Koan.CallbackWorld.finite_inject Koan.CallbackWorld.finite_mark Koan.CallbackWorld.finite_rules (fingerprint := "7585573020399063363")
+:::readable Koan.CallbackWorld.finite_inject Koan.CallbackWorld.finite_mark Koan.CallbackWorld.finite_rules (fingerprint := "12751285749136401827")
 Injecting ordinary acts into callback phases or adding timing marks leaves fixed-answer choices finite. The declaration response rule supplies its own finiteness from the injectivity of final answers and the exact callback request.
 :::
 

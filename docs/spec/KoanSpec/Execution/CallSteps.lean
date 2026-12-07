@@ -62,7 +62,7 @@ the functions of $`M`, and $`\mathrm{type}(g)` the types of the parameters
 and results of $`g`.
 :::
 
-:::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret Koan.ReturnsTypes.of_eq (fingerprint := "15599183655802533627")
+:::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret Koan.ReturnsTypes.of_eq Koan.ReturnsTypes.callBody (fingerprint := "12971711429763570")
 *Definition: returning values of given types.* A computation $`s` of a run
 _returns values of the types_ $`t^*` when every path of $`s` that ends
 with a return returns values whose types are $`t^*`. Paths that are stuck,
@@ -80,7 +80,11 @@ Four facts follow, one for each way the interpreter builds a computation:
 * A return of the values $`v^*` meets it when the types of $`v^*` are
   $`t^*`.
 A computation that returns values of the types $`ts` returns values of
-types equal to them.
+types equal to them. And what a
+{ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call]
+does once its callee is entered returns values of the types that its
+callee's body returns, on any environment: the results it gives have the
+types of the values the body returns.
 :::
 
 :::readable Koan.Func.runOps_returns (fingerprint := "4874594205743220416")
@@ -93,7 +97,7 @@ checks the types of the values before it returns them, so this holds
 whatever the ops do, in every dialect.
 :::
 
-:::readable Koan.Func.enter_ok (pin := Koan.Func.enter) (fingerprint := "2642504873432888547")
+:::readable Koan.Func.enter_ok (pin := Koan.Func.enter) (fingerprint := "14234412156039307520")
 *Theorem: the callee starts.* Let the entry block $`e` of a function $`f`
 declare no arguments, and let the values $`v_1, \dots, v_n` have the types
 of the parameters $`p_1, \dots, p_n` of $`f`. Then entering $`f` with them
@@ -101,19 +105,6 @@ succeeds: the run starts at the first op of $`e`, with each parameter bound
 to its value.
 
 $$`\mathrm{enter}_f(v_1, \dots, v_n) = \mathsf{ok}\bigl(\mathrm{body}(e),\ [p_1 \mapsto v_1, \dots, p_n \mapsto v_n]\bigr)`
-:::
-
-:::readable Koan.Env.scoped_entry (pin := Koan.Env.Scoped) (fingerprint := "11074623241163009848")
-*Theorem: at the start of a function, binding its parameters holds every
-value in scope.* An environment
-{ref "The-koan-specification--Execution--Scope-along-a-run"}[holds every value in scope]
-at an op when it binds each value
-{ref "The-koan-specification--Validation--Dominance"}[in scope] there to a
-value of the type the function gives it. Let $`f` be a
-{ref "The-koan-specification--Validation--The-general-rules"}[valid function]
-whose entry block $`e` declares no arguments. Binding the parameters of
-$`f` to values of their types gives an environment that holds every value
-in scope at the first op of $`e`.
 :::
 
 :::readable Koan.Func.scoped_results (pin := Koan.Env.Scoped) (fingerprint := "5300677546735277838")

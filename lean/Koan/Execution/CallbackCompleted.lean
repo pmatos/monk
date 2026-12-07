@@ -1,3 +1,4 @@
+import Koan.Execution.CallbackHooks
 import Koan.Execution.CallbackContracts
 import Koan.Execution.TraceArgs
 import Koan.Execution.TraceShowsObs
@@ -36,7 +37,8 @@ def BlackBoxes (src tgt : Module d) (rename : Func d → Func d) (atCall : Repla
 including recursive direct calls, selected calls, and arbitrary reentry
 from a suspended declaration. Changed functions supply an observable
 body contract only at the entries selected by the caller or world. -/
-theorem program_allowed (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
+theorem program_allowed [TraceHooksDefault d]
+    (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
@@ -142,7 +144,8 @@ def fromEntry (M : Module d) (f : Func d) (vals : List (DVal d)) (s : TraceState
 /-- Every returned state/value and every UB of a guarded caller is matched
 by the source at the full callback protocol, even when the changed
 function is entered only indirectly through the world. -/
-theorem completed_refines (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
+theorem completed_refines [TraceHooksDefault d]
+    (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)

@@ -37,7 +37,8 @@ target shows after it at every budget, or follows with a move whose acts the
 target's refine, when every call names the same function in both modules or a
 traced black box, and the ops of the source module's functions that run by
 their own rule are monotone. -/
-theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
+theorem TCfg.Follows.step [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    (hone : OpsOneStep d A (TraceState Mem unit))
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) {c c' c'₁ : TCfg d Mem unit}
     {t' : List (Step A)} {F' : Nat} (hc : c.Follows A c' agree G) (hmv : TCfg.Move A M' c' c'₁ t' F')
@@ -209,7 +210,7 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
     match to, hto, hle with
     | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
       obtain ⟨body, genv, hen, h⟩ := Func.traceFrom_ub_iff.1 hN
-      rw [hcast] at hen
+      rw [hcast] at hen h
       refine .inl ⟨_, r, t₀ ++ mt, mk rfl (.callUB hreg hargs hT (hc₀.at N) hg hen h)
         (TraceEnd.notStuck_error _ _), ?_⟩
       rw [Step.actsOf_append]
@@ -279,9 +280,9 @@ theorem TCfg.Follows.step (hone : OpsOneStep d A (TraceState Mem unit))
     match to, hto, hle with
     | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
       obtain ⟨body, genv, hen, h⟩ := Func.traceFrom_ub_iff.1 hN
-      rw [hcast] at hen
+      rw [hcast] at hen h
       refine .inl ⟨_, r, t₀ ++ mt, mk rfl (.tail hreg hargs hT hos' (hc₀.at N) hg hgr hen
-        (Func.traceTail_iff_call.2 ⟨_, h, rfl⟩)) (TraceEnd.notStuck_error _ _), ?_⟩
+        ((Func.traceTail_iff_call hen).2 ⟨_, h, rfl⟩)) (TraceEnd.notStuck_error _ _), ?_⟩
       rw [Step.actsOf_append]
       refine Stream.ShowsRefined.cat (Step.actsOf_isRefinedBy ht₀) fun i a ha => ?_
       obtain ⟨b, hb, hab⟩ := hle i a (htr ▸ ha)

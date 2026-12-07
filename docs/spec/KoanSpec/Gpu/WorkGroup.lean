@@ -51,10 +51,13 @@ terminator. So the
 dialect's declaration of its effects is proved.
 :::
 
-:::readable Koan.Gpu.lawfulTotal Koan.Gpu.Op.memMonotone Koan.Gpu.lawfulMonotone Koan.Gpu.lawfulMemPoison (fingerprint := "887790830278801049")
+:::readable Koan.Gpu.lawfulTotal Koan.Gpu.Op.memMonotone Koan.Gpu.lawfulMonotone Koan.Gpu.lawfulMemPoison Koan.Gpu.memHooksDefault (fingerprint := "4084240549715982336")
 *Theorems: `gpu` is lawful with memory.* At every work-item, `gpu` is lawful
 in its totality, its monotonicity and its poison with memory: a question by
 its tie and what it meets in the set monad, and an allocation by its own
 rule. Each op is monotone with memory at every width, valid or not, and a
 poison value of a core type is refined by every value of its type.
+
+A call of `gpu` does the default at the places of a signature, wherever a
+run names its memories, so its places are total and monotone with memory.
 :::

@@ -17,7 +17,7 @@ changes under it.
 :::moduleDocs (fingerprint := "281109869313575390")
 :::
 
-:::readable Koan.TCfg.Follows.step (fingerprint := "281109869313575390")
+:::readable Koan.TCfg.Follows.step (fingerprint := "16083812649975505506")
 *Theorem: the source follows a move.* Let every path of every op and
 of every external call show exactly
 one step, the target $`M'` run each call as the source $`M` does, by the same

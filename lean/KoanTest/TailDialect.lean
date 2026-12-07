@@ -122,6 +122,10 @@ instance {m : Type → Type} [Monad m] [MonadUB m] [MonadChoice m] : DialectDeno
   exit := Op.exit
   pick := Op.pick
 
+/-- The dialect names no hook, so its calls do the default. -/
+instance {m : Type → Type} [Monad m] [MonadUB m] [MonadChoice m] : HooksDefault TailDialect m :=
+  ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- In the tree of choices, which has no world, an external call is UB. -/
 instance : DialectExtCall TailDialect (ChoiceTree Empty) := ⟨fun _ _ _ => MonadUB.ub extCallUB⟩
 

@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "8601833489889395077")
 :::
 
-:::readable Koan.Func.traceOps_cut_pickExh Koan.Func.traceOps_cut_tail (pin := Koan.Func.TTailsAt) (fingerprint := "1266134879386972775")
+:::readable Koan.Func.traceOps_cut_pickExh Koan.Func.traceOps_cut_tail (pin := Koan.Func.TTailsAt) (fingerprint := "15906057048137878108")
 *Theorems: cutting a tail call.* With no step left for the call, the rule
 that picks the callee runs out of fuel: the path of the run with one step
 of fuel that ends there cuts each longer path that goes on after the

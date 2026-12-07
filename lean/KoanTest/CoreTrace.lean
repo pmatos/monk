@@ -86,7 +86,8 @@ example (a : HVector toType (factFn.params.map (·.2))) {n e}
     rw [Core.ordinary_run_eq _ _ _ _ _ quiet a n]
   rw [← runs] at h
   letI := Core.ordinaryMemory
-  exact Func.traceObservable_of_internalMemEnd _ _ _ (Core.opFollowsMem _ _ _) _ _ _ _ _
+  exact Func.traceObservable_of_internalMemEnd _ _ _ (Core.opFollowsMem _ _ _)
+    (HooksFollowMem.of_default _ _ _ Core.ordinary_memHooksDefault) _ _ _ _ _
     (by intro h; cases h) (by intro _ _ h; cases h) h
 
 /-- An ordinary GPU UB is covered at its own budget, even in a module that

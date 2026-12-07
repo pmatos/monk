@@ -86,7 +86,7 @@ source on those others: by UB after acts that it first shows, refined, or
 by a return after acts that its own refine one by one, whose end of a
 return its own refines, when every call names the same function in both
 modules or a traced black box, and refinement of values is transitive. -/
-theorem Func.traceRuns_calls_ret_allowed
+theorem Func.traceRuns_calls_ret_allowed [TraceHooksDefault d]
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -119,7 +119,7 @@ refine others, a poison by any value, is allowed by UB of its traced runs in
 the source on those others, after acts that it first shows, refined, when
 every call names the same function in both modules or a traced black
 box. -/
-theorem Func.traceRuns_calls_ub_allowed
+theorem Func.traceRuns_calls_ub_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -152,7 +152,7 @@ box. It asks that every terminator and every op with no callee of the old
 module's functions be monotone in the traced layer, that every op have
 finitely many outcomes given the world's answers, and that the refinement
 of values and of events be transitive. -/
-theorem Module.replaceBody_traceCallsRefined
+theorem Module.replaceBody_traceCallsRefined [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

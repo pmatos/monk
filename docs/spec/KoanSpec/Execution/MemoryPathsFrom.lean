@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "18096235221510635880")
 :::
 
-:::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun Koan.Func.callWith_bind_runFrom (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "2691092149288051119")
+:::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun Koan.Func.callWith_bind_runFrom (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "18428263457201386262")
 *Theorems: paths of a sequence, from given memories.* Read
 {ref "The-koan-specification--Memory--How-a-run-with-memory-ends"}[from the memories S],
 a path of a run of ops that starts with a check of the interpreter, and is
@@ -40,14 +40,20 @@ $`(a, k)` and the memories $`T`; it runs out of fuel exactly when it ends
 so with some memories; and it hits UB exactly when it does.
 :::
 
-:::readable Koan.Func.memOps Koan.Func.memCall (fingerprint := "15109370232021919897")
-*Definitions: a run of ops with memory, and a callee's run in its frame.*
+:::readable Koan.Func.memOps Koan.Func.memCall (fingerprint := "15520145715546498897")
+*Definitions: a run of ops with memory, and a call's run once its callee
+is entered.*
 $`\mathrm{ops}_M(n, f, E, o^*) \mathbin{@} S` is the interpreter's run of
 the ops $`o^*` of $`f` in the state layer, with $`n` steps, in the
 environment $`E`, read from the memories $`S`: each return carries the
 values, the memories it ends with, and the steps it leaves.
-$`\mathrm{call}_M(n, g, E, o^*) \mathbin{@} S` is the same run in a call's
-frame: from $`\mathrm{enter}(S)`, and each return leaves the frame.
+$`\mathrm{call}_M(n, g, w^*, o^*) \mathbin{@} S` is what a call of $`g` on
+the values $`w^*` does once $`g` is entered at the ops $`o^*` of its entry
+block, read from $`S`: the slots of its results, made from $`S`; then, in a
+new frame, the arguments that $`g` receives for $`w^*`, the run of $`o^*`
+on them, and on each return the results that the call gives, each return
+leaving the frame
+({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
 :::readable Koan.Func.memTail (pin := Koan.MonadFrame) (fingerprint := "15303015595367250638")
@@ -59,7 +65,7 @@ one entered, and each return leaves the callee's frame and enters an empty
 one, for the caller's caller to leave.
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "5895170062315578421")
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "15744278578700328175")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

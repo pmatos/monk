@@ -18,7 +18,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "3400321992838264977")
 :::
 
-:::readable Koan.Func.runOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "5862208465010443325")
+:::readable Koan.Func.runOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "0")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -118,9 +118,16 @@ budget shrinks at every step, so that every run ends, however deep its
 calls go. When the callee is stuck or ends with UB, so does the caller;
 when the external-call rule ends with UB, so does the caller; when the
 rule that picks a callee ends with UB, so does the run.
+
+What a call of $`g` on $`w^*` does once $`g` is entered at the ops $`o^*`
+of its entry block, with its body run as
+$`\mathrm{run}_M(n, g, \cdot, o^*)`, is written
+$`\mathrm{callOps}_M(n, g, w^*, o^*)`: the places of its signature around
+that run
+({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "4324044503586438316")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "1624975077592033203")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
 fuel, the run {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[calls]

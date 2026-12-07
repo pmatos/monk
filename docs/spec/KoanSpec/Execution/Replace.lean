@@ -44,7 +44,7 @@ bound may not serve them all: a caller whose arguments grow without limit
 can make the new callee run longer and longer before it returns.
 :::
 
-:::readable Koan.Func.runs_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.Func.OpsMonotone) (pin := Koan.BlackBox) (fingerprint := "7868907218704168845")
+:::readable Koan.Func.runs_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.Func.OpsMonotone) (pin := Koan.BlackBox) (fingerprint := "2383861010995238759")
 *Theorem: congruence in the callee.* In every dialect, let $`M` be a
 module, and suppose that:
 

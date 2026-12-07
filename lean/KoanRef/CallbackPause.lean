@@ -25,7 +25,7 @@ def pauseSem {select : d.Op → Bool} (M : Module d) (bottom : Bottom d A N W ε
 set_option maxHeartbeats 1200000 in
 /-- Advancing through ordinary Koan instructions to the next choice,
 declaration or return preserves the whole scripted computation. -/
-theorem pause_eq {select : d.Op → Bool}
+theorem pause_eq [HooksDefault d (ScriptMonad A N W ε unit)] {select : d.Op → Bool}
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) select)
     (M : Module d) (bottom : Bottom d A N W ε unit) (h : bottom.exhausts)
     (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :

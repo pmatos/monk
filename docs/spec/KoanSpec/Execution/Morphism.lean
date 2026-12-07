@@ -83,7 +83,7 @@ any monad with these effects then means in $`n` what $`\varphi` makes of
 it in $`m`.
 :::
 
-:::readable Koan.MonadMorphism.MapsFrame Koan.MonadMorphism.except_inFrame Koan.MonadMorphism.except_inTail Koan.MonadMorphism.except_callWith (pin := Koan.MonadFrame) (pin := Koan.inFrame) (fingerprint := "5947436180938729554")
+:::readable Koan.MonadMorphism.MapsFrame Koan.MonadMorphism.except_inFrame Koan.MonadMorphism.except_inTail Koan.MonadMorphism.except_callWith Koan.MonadMorphism.except_callBody (pin := Koan.MonadFrame) (pin := Koan.inFrame) (fingerprint := "10206133872445986862")
 *Definition: a translation that keeps frames.* Both monads run a call in
 a frame of their own, by their
 {ref "The-koan-specification--Execution--The-frame-effect"}[frame effect].
@@ -98,9 +98,13 @@ translation, run in a frame.
 It maps a tail call's callee in $`\mathrm{ExceptT}~\varepsilon~m` too,
 and maps a {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] to the
 call whose callee's body is translated.
+
+So it maps what a call does once its callee is entered, when it keeps the
+places of a signature, to the same in the other monad, whose callee's body
+is translated.
 :::
 
-:::readable Koan.MonadMorphism.MapsDenote (pin := Koan.DialectDenote) (fingerprint := "1718300615280534846")
+:::readable Koan.MonadMorphism.MapsDenote Koan.MonadMorphism.MapsHooks Koan.MonadMorphism.MapsDenote.hooks Koan.MonadMorphism.MapsHooks.resultSlots Koan.MonadMorphism.MapsHooks.enterArgs Koan.MonadMorphism.MapsHooks.leaveResults (pin := Koan.DialectDenote) (fingerprint := "13553633933890695551")
 *Definition: a translation that keeps each op's semantics.* Let a dialect,
 with the values of its types and its signatures, give its ops a {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics]
 in both $`m` and $`n`. A monad morphism $`\varphi` from $`m` to $`n`
@@ -117,6 +121,13 @@ for every test $`\mathit{ok}` of the symbols a run can call, where the
 superscript names the monad in which the semantics is read. What an op
 that is not a terminator gives, where a terminator goes, and which callee
 an op picks are kept.
+
+It keeps the places of a signature too: $`\varphi` maps
+$`\mathrm{resultSlot}`, $`\mathrm{enterArg}` and $`\mathrm{leaveResult}` in
+$`m` to the same in $`n`, on the same inputs. A morphism that keeps these
+_keeps the places_; one that keeps the semantics keeps them. Then it maps
+the slots that a call makes, the arguments that its callee receives and the
+results that it gives in $`m` to the same in $`n`.
 :::
 
 :::readable Koan.MonadMorphism.MapsExtCall (pin := Koan.DialectExtCall) (fingerprint := "14652313317178326923")

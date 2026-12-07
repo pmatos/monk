@@ -14,6 +14,6 @@ open KoanSpecSite
 An entry can reach an operation when it contains that operation itself or a transitive callee contains it. A named call adds its callee. An indirect call may select any function of the table, so once the entry or a named callee contains one, every function of the table contributes its sites. Otherwise a disconnected definition in the same symbol table contributes no sites to the entry.
 :::
 
-:::readable Koan.StaticReach Koan.StaticReach.quiet Koan.StaticReach.reachesPick Koan.StaticReach.callee Koan.Func.run_map_of_no_reachable_op (fingerprint := "11165509659568190669")
+:::readable Koan.StaticReach Koan.StaticReach.quiet Koan.StaticReach.reachesPick Koan.StaticReach.callee Koan.Func.run_map_of_no_reachable_op (fingerprint := "8512194073282655815")
 Each call from a reachable function, in place or as a tail call, stays within the computed set: a named call reaches its callee, and an indirect call puts every function of the table in the set. Interpreters that agree on ordinary instructions consequently agree on an entry whose reachable functions contain no exceptional site.
 :::
