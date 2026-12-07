@@ -15,10 +15,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The interpreter: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7268848720643035011")
+:::moduleDocs (fingerprint := "3400321992838264977")
 :::
 
-:::readable Koan.Func.runOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "14001393914046843050")
+:::readable Koan.Func.runOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "5862208465010443325")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -67,9 +67,9 @@ check that fails makes the path stuck:
    values it gives (their counts must agree), and run $`o'^*` with $`n`
    steps.
 6. When $`o` is not a terminator, $`\mathrm{callee}(o)` is
-   $`\mathsf{fixed}~s` and $`g = \mathrm{lookup}_M(s)` is a function, enter
-   $`g` with $`v^*`, and run its entry block with $`n` steps, in a frame of
-   its own:
+   $`\mathsf{fixed}~s` and $`g = \mathrm{lookup}_M(s)` is a function,
+   {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] $`g` with $`v^*`, running
+   its entry block with $`n` steps:
    * when the callee runs out of fuel, so does the caller;
    * when it returns typed values with $`k` steps left, check that their
      types are the result types of $`o`, bind the names of the results of
@@ -120,11 +120,12 @@ when the external-call rule ends with UB, so does the caller; when the
 rule that picks a callee ends with UB, so does the run.
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.enter) (pin := Koan.Func.runOps) (fingerprint := "15946108726525556775")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "4324044503586438316")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
-fuel, the run enters $`f` with $`v^*`, and runs its entry block with
-$`\mathit{fuel}` steps, in a frame of its own, as a callee runs. A return gives the values returned, each with its
+fuel, the run {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[calls]
+$`f` with $`v^*`, running its entry block with $`\mathit{fuel}` steps, as a
+callee runs. A return gives the values returned, each with its
 type, and drops the steps left, which matter only to a caller. The installed
 interaction applies to declarations in this function and in its callees. Running
 out of fuel stays so, and a path that is stuck or ends with UB stays so.

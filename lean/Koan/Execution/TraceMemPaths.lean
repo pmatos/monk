@@ -100,6 +100,16 @@ theorem tail [DecidableEq N] {x : ExceptT ε (MemoryMonad N w) α} {y : ExceptT 
     · cases he
       exact ⟨_, h.ub { s with mem := s.mem.exit.enter } r hr hx, rfl⟩
 
+theorem callWith [DecidableEq N] {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (MemoryMonad N w) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TracedMonad A N w) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, ExceptPath (run g env os) (run' g env os)) :
+    ExceptPath (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  exact bindExcept (check _) fun ⟨_, _⟩ => frame (h _ _ _)
+
 theorem external {d : Dialect} [TyDenote d.Ty] (g : Name) (args : List (DVal d))
     (rs : List d.Ty) (y : TracedMonad A N w (List (DVal d))) :
     FollowsMem (DialectExtCall.extCall (m := MemoryMonad N w) g args rs) y := by
@@ -169,7 +179,7 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply frame
+        | (apply FollowsMem.callWith; intro _ _ _)
         | apply tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
@@ -189,9 +199,7 @@ theorem Func.run_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   letI := DialectTrace.traceAt (d := d) lay ρ L
   simp only [Func.run]
-  apply bindExcept (check _)
-  rintro ⟨body, env⟩
-  apply bindExcept (frame (Func.runOps_followsMem lay ρ L ops M fuel f env body))
+  apply bindExcept (FollowsMem.callWith fun g env body => Func.runOps_followsMem lay ρ L ops M fuel g env body)
   rintro (⟨vs, k⟩ | _) <;> exact pureExcept _
 
 /-- A return or non-stand-in UB of the memory interpreter has an empty-act

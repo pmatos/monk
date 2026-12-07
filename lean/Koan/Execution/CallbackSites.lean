@@ -243,11 +243,11 @@ theorem enter_iff {mod : Module d} {n : Nat} {g : Func d} {vs : List (DVal d)} {
       out = e.map (fun r => (r.1,r.2.1,{r.2.2 with mem := r.2.2.mem.exit})) := by
   constructor
   · intro path
-    obtain ⟨⟨ops,env⟩,hen,body⟩ := (TraceM.run_liftExcept_bind h).1 path
+    obtain ⟨⟨ops,env⟩,hen,body⟩ := (Func.callWith_traceRun h).1 path
     obtain ⟨e,he,rfl⟩ := (TraceM.run_inFrame _ _ _).1 body
     exact ⟨ops,env,e,hen,he,rfl⟩
   · rintro ⟨ops,env,e,hen,he,rfl⟩
-    exact (TraceM.run_liftExcept_bind h).2 ⟨_,hen,(TraceM.run_inFrame _ _ _).2 ⟨_,he,rfl⟩⟩
+    exact (Func.callWith_traceRun h).2 ⟨_,hen,(TraceM.run_inFrame _ _ _).2 ⟨_,he,rfl⟩⟩
 
 theorem entry_allowed {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
     (values : vs ⊑ vs') (states : s ⊑ t) (guarded : Entry G g vs s vs' t) {n : Nat}

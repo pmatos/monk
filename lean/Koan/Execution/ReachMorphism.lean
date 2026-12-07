@@ -41,6 +41,22 @@ theorem MonadMorphism.afterCheck {ε α β : Type} (check : Except ε α)
     simp only [liftExcept, ExceptT.bind_throw]
     exact φ.except_liftExcept (ε := ε) (α := β) (.error e)
 
+omit [DialectSignature d] [DialectCall d] [DialectDenote d m] [DialectDenote d n] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- A call maps to the call in the other monad when the callee's body, at
+each entry it can make, maps to the body there. -/
+theorem MonadMorphism.except_callWith_entered (frame : φ.MapsFrame)
+    {run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck n (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)}
+    (mapped : ∀ body genv, g.enter args = .ok (body, genv) →
+      (φ.except Stuck).map (run g genv body) = run' g genv body) :
+    (φ.except Stuck).map (Func.callWith run g args) = Func.callWith run' g args := by
+  rw [Func.callWith, Func.callWith]
+  apply φ.afterCheck
+  rintro ⟨body, genv⟩ entered
+  exact (φ.except_inFrame frame _).trans (congrArg inFrame (mapped body genv entered))
+
 theorem Func.runOps_map_reachable {M : Module d} {active : Func d → Prop}
     (h : φ.MapsReachable M active) (hx : φ.MapsExtCall (d := d)) (frame : φ.MapsFrame)
     (fuel : Nat) : ∀ (f : Func d), active f → ∀ env os, (∀ o ∈ os, o ∈ f.allOps) →
@@ -85,11 +101,16 @@ theorem Func.runOps_map_reachable {M : Module d} {active : Func d → Prop}
         | (rw [jumpRun (by assumption)])
         | (erw [callRun _ (by omega) (by assumption)
               (by first | exact .inl (by assumption) | exact .inr (by assumption)) (by assumption)])
+        | (rw [(φ.except Stuck).map_bind]
+           refine (congrArg (· >>= _) (φ.except_callWith_entered frame fun _ _ entered =>
+             callRun _ (by omega) (by assumption)
+               (by first | exact .inl (by assumption) | exact .inr (by assumption)) entered)).trans
+             (bind_congr fun _ => ?_))
         | apply φ.afterCheck; intro _ _
         | (apply bind_congr; intro _)
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frame, φ.except_inTail frame,
+            φ.except_liftExcept, φ.except_lift, φ.except_inTail frame,
             h.denote member here, h.exit member here, h.pick member here, hx', afterTail]
 
 /-- Frame entry and a return preserve the same reachable-operation correspondence. -/
@@ -98,16 +119,14 @@ theorem Func.run_map_reachable {M : Module d} {active : Func d → Prop}
     (f : Func d) (member : active f) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     (φ.except Stuck).map (f.run M (m := m) args fuel) = f.run M (m := n) args fuel := by
   unfold Func.run
-  apply φ.afterCheck
-  rintro ⟨body, env⟩ entered
-  have ops : ∀ o ∈ body, o ∈ f.allOps := by
-    intro o ho
-    obtain ⟨b, hb, ho'⟩ := (Func.enter_ops entered).1 o ho
-    exact Func.mem_allOps hb ho'
-  simp only [(φ.except Stuck).map_bind, φ.except_inFrame frame,
-    Func.runOps_map_reachable φ h hx frame fuel f member env body ops]
-  apply bind_congr
-  intro result
-  cases result <;> exact (φ.except Stuck).map_pure _
+  rw [(φ.except Stuck).map_bind]
+  refine (congrArg (· >>= _) (φ.except_callWith_entered frame fun body env entered => ?_)).trans
+    (bind_congr fun result => ?_)
+  · have ops : ∀ o ∈ body, o ∈ f.allOps := by
+      intro o ho
+      obtain ⟨b, hb, ho'⟩ := (Func.enter_ops entered).1 o ho
+      exact Func.mem_allOps hb ho'
+    exact Func.runOps_map_reachable φ h hx frame fuel f member env body ops
+  · cases result <;> exact (φ.except Stuck).map_pure _
 
 end Koan

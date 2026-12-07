@@ -75,12 +75,13 @@ open Memory
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   {m : Type → Type} [Monad m] [LawfulMonad m] [MonadFrame m] [DialectDenote d m]
 
+omit [LawfulMonad m] in
 /-- At top level the interpreter enters the same body as a callback.
 Only the residual budget is discarded on its return. -/
 theorem run_enter (respond : Respond d m) (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     f.run (interaction := .ofResponses respond) M args fuel =
       (enter respond M fuel f args.toDVals >>= fun | .ret (vs,_) => pure (.ret vs) | .fuelExhausted => pure .fuelExhausted) := by
-  simp only [Func.run,enter,bind_assoc]
+  simp only [Func.run,enter]
   congr 1
 
 end Koan.CallInteraction

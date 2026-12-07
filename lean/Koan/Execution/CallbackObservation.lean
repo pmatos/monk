@@ -42,9 +42,8 @@ theorem projects_run (mod : Module d) (f : Func d) (args : HVector toType (f.par
   let r := respond (w := unitsOf lay) surface access names
   have h : Tracks 0 (returnedAt 0) (f.run (interaction := .ofResponses r) mod args fuel) := by
     rw [Func.run]
-    apply Tracks.bindSame (Tracks.liftExcept _)
-    rintro ⟨body,env⟩
-    apply Tracks.bindResult (Tracks.frame (runOps_tracks r (rules_record lay names ρ items surface access) mod fuel 0 f env body))
+    apply Tracks.bindResult (Tracks.callWith fun g env body =>
+      runOps_tracks r (rules_record lay names ρ items surface access) mod fuel 0 g env body)
     · rintro ⟨vs,k⟩
       exact Tracks.pure _ rfl
     · intro z; exact Tracks.pure _ trivial

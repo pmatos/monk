@@ -98,9 +98,7 @@ theorem callAt_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : 
   | atomic call =>
     letI : CallInteraction d m := .atomic call
     unfold callAt; split
-    · congr 1; funext p; obtain ⟨body, genv⟩ := p
-      show _ >>= _ = _ >>= _
-      congr 1; funext r
+    · congr 1; funext r
       exact afterCall_congr hrun f h o os s r
     · split
       · dsimp only; congr 1; funext vs; exact afterExt_congr (hrun n (Nat.le_refl n)) f h o os s vs
@@ -108,9 +106,7 @@ theorem callAt_congr {n : Nat} (hrun : ∀ j ≤ n, RunsSame (m := m) M j) (f : 
   | interact apply =>
     letI : CallInteraction d m := .interact apply
     unfold callAt; split
-    · congr 1; funext p; obtain ⟨body, genv⟩ := p
-      show _ >>= _ = _ >>= _
-      congr 1; funext r
+    · congr 1; funext r
       exact afterCall_congr hrun f h o os s r
     · split
       · dsimp only
