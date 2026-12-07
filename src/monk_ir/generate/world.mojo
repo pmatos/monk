@@ -11,10 +11,12 @@ seeds whose declaration is not `nocallback`, the module also exports
 it answers, on about half of the runs with a `store` action on the request
 that writes the byte first. The callback adds the seed's constant to the
 byte and returns the byte it read, which the world discards. The function
-returns the reply and the byte it loads after the call. The seed chooses
-the reply's width, its extension marker, whether the declaration is
-variadic and takes one more argument, whether it is `nocallback`, whether
-the module exports `@world.bump` and its constant, and the values.
+returns the reply and the byte it loads after the call, and the value of
+its volatile load when it has one. The seed chooses the reply's width, its
+extension marker, whether the declaration is variadic and takes one more
+argument, whether it is `nocallback`, whether the module exports
+`@world.bump` and its constant, whether the call goes through the
+declaration's address, which accesses are volatile, and the values.
 
 On about half the seeds the call goes through the declaration's address
 (#48, #177): `funcaddr @world.reply`, then a `call_indirect` whose
@@ -78,10 +80,7 @@ def callback(k: Int128, volatile: Bool, loc: LocRef) -> Func:
         .block(
             Block("entry")
             .op(
-                Op("load", loc)
-                .attr(Attr.word("nonatomic"))
-                .operand("p")
-                .result("v", int_type(8))
+                access("load", False, loc).operand("p").result("v", int_type(8))
             )
             .op(Op("const", loc).attr(Attr.int(k)).result("k", int_type(8)))
             .op(
@@ -215,9 +214,10 @@ def world_program(mut rng: Rng) -> Program:
                     "\n",
                 )
             )
-    # Drawn after the runs, so the seed's other draws are those it had
-    # before the call could go through the declaration's address, and
-    # before the accesses could be volatile.
+    # Drawn after the runs' values, so the seed's other draws are those it
+    # had before the call could go through the declaration's address, and
+    # before the accesses could be volatile. The volatile load's answers
+    # are drawn last, as the runs are built.
     var indirect = rng.one_in(2)
     var volatile_store = rng.one_in(2)
     var volatile_load = rng.one_in(2)

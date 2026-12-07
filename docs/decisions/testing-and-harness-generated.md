@@ -206,8 +206,8 @@ stream, apart from its program's and its text's. In a planted bug,
 `koan-ref` dropped the actions of each answer and callback request it read.
 The 22 runs of seeds 0 to 15 whose answer writes through a `store` action
 and the 3 whose callback request does then failed, and nothing else did. On
-seed 1, `koan-ref` returned `[16293, 19]`, the argument still in the byte,
-where the generator stated `[16293, 36]`; on seed 0, it returned
+seed 1, `koan-ref` returned `[16293, 19, 65]`, the argument still in the
+byte, where the generator stated `[16293, 36, 65]`; on seed 0, it returned
 `[-61, 42]`, the argument 28 plus the constant 14, where the generator
 stated `[-61, 119]`, the stored 105 plus 14. In another, `koan-ref` took
 every exported function for a private one. The 10 callback runs of seeds 0

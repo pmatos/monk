@@ -58,20 +58,36 @@ def is_volatile(o: Op) -> Bool:
 
 
 def volatiles(m: Module) raises -> Volatiles:
-    """Which of `m`'s accesses are volatile, read from its ops."""
+    """Which of `m`'s accesses are volatile, read from its ops. A volatile
+    load comes before the plain one, and the function returns its value
+    third."""
     var v = Volatiles(False, False, False)
     for f in funcs(m):
+        var seen = String("")
+        var seen_at = -1
+        var plain_at = -1
+        var at = 0
         for o in top_ops(f):
-            if not is_volatile(o):
-                continue
+            at += 1
             if f.name == CALLBACK:
-                assert_equal(o.name, "store")
-                v.bump = True
-            elif o.name == "store":
-                v.store = True
-            else:
-                assert_equal(o.name, "load")
+                if is_volatile(o):
+                    assert_equal(o.name, "store")
+                    v.bump = True
+                continue
+            if o.name == "load" and is_volatile(o):
                 v.load = True
+                seen = o.results[0].name
+                seen_at = at
+            elif o.name == "load":
+                plain_at = at
+            elif o.name == "store" and is_volatile(o):
+                v.store = True
+            elif o.name == "ret":
+                assert_equal(len(o.operands), 3 if v.load else 2)
+                assert_equal(len(f.results), len(o.operands))
+                if v.load:
+                    assert_true(seen_at < plain_at)
+                    assert_equal(o.operands[2], seen)
     return v^
 
 
@@ -161,6 +177,7 @@ def test_each_run_states_what_its_script_gives() raises:
     var volatile_stores = 0
     var volatile_loads = 0
     var volatile_bumps = 0
+    var volatile_stores_read = 0
     var widths = List[String]()
     for seed in range(SEEDS):
         var rng = Rng(UInt64(seed))
@@ -232,6 +249,8 @@ def test_each_run_states_what_its_script_gives() raises:
                     if "callback " in r.world:
                         if "store " in r.world:
                             primed += 1
+                        elif vol.store:
+                            volatile_stores_read += 1
                         if v[1].startswith("-"):
                             wrapped += 1
                 case _:
@@ -252,6 +271,9 @@ def test_each_run_states_what_its_script_gives() raises:
     assert_true(
         volatile_bumps >= SEEDS // 16 and volatile_bumps < callbacks,
         String(volatile_bumps),
+    )
+    assert_true(
+        volatile_stores_read >= SEEDS // 16, String(volatile_stores_read)
     )
 
 
