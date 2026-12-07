@@ -87,6 +87,10 @@ act of its traces an act of the marked trace. -/
       TraceM.mapActs (fun a => [.act a]) (DialectDenote.exit op args)
     pick op ok args := TraceM.tick >>= fun _ =>
       TraceM.mapActs (fun a => [.act a]) (DialectDenote.pick op ok args)
+    resultSlot as t := TraceM.mapActs (fun a => [.act a]) (DialectDenote.resultSlot as t)
+    enterArg as t x := TraceM.mapActs (fun a => [.act a]) (DialectDenote.enterArg as t x)
+    leaveResult as t slot x :=
+      TraceM.mapActs (fun a => [.act a]) (DialectDenote.leaveResult as t slot x)
     extCall g args rs := TraceM.tick >>= fun _ =>
       TraceM.mapActs (fun a => [.act a]) (DialectExtCall.extCall g args rs) }
 

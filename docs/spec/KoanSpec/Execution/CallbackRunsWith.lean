@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Callback runs over a chosen traced semantics" =>
 
-:::moduleDocs (fingerprint := "16092999446796204731")
+:::moduleDocs (fingerprint := "14543749325355722149")
 :::
 
-:::readable Koan.CallbackRunsWith.inject Koan.CallbackRunsWith.tracedOps Koan.CallbackRunsWith.markedOps Koan.CallbackRunsWith.markedResponse (fingerprint := "11159241371588539997")
-The callback runs take a traced rule for the ops, with any events and answers. Each act of an op's rule becomes an ordinary phase of the callback trace. Each op shows a step before it runs. A world response shows a step when it starts an external call and none when it resumes the same call after a callback.
+:::readable Koan.CallbackRunsWith.inject Koan.CallbackRunsWith.tracedOps Koan.CallbackRunsWith.markedOps Koan.CallbackRunsWith.markedResponse (fingerprint := "5591511554511408515")
+The callback runs take a traced rule for the ops, with any events and answers. Each act of an op's rule, or of what a call does at a place of a signature, becomes an ordinary phase of the callback trace. Each op shows a step before it runs; what a call does at a place of a signature shows none. A world response shows a step when it starts an external call and none when it resumes the same call after a callback.
 :::
 
 :::readable Koan.CallbackRunsWith.erase Koan.CallbackRunsWith.runsFrom Koan.CallbackRunsWith.observedRuns (fingerprint := "7473322293292702558")

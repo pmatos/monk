@@ -27,7 +27,7 @@ call's results, each a typed value. The interpreter checks that the
 results have the types $`r_1, \dots, r_k`.
 :::
 
-:::readable Koan.DialectRun (pin := Koan.DialectDenote) (fingerprint := "4595498908284044517")
+:::readable Koan.DialectRun (pin := Koan.DialectDenote) (fingerprint := "2307168330825757531")
 *Definition: a dialect's semantics with its external-call rule.* The
 semantics of a dialect's ops in $`m` together with its external-call rule
 in $`m`. It is what the traced layer takes of a dialect, since there the

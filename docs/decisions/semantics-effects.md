@@ -184,7 +184,9 @@ semantics in the set monad, lifted, at every naming. `DialectMemDenote.ofSetM`
 meets it, and so do sums and lifts whose sides do. The tie also holds of one op:
 `OpLiftsSetM op` says that the op runs with memory by its rule in the set monad
 and keeps the memories, and a dialect lifts the set monad exactly when every op
-is tied (`LiftsSetM.opLifts`, `LiftsSetM.ofOpLifts`). Each transfer of an
+is tied and what its calls do at a signature's places touches no memory
+(`HooksLiftSetM`; `LiftsSetM.opLifts`, `LiftsSetM.hooksLift`,
+`LiftsSetM.ofOpLifts`). Each transfer of an
 obligation from the set monad to the semantics with memory (`MemTotal.ofLifts`,
 `MemMonotone.ofLifts`, `MemPropagatesPoison.ofLifts`,
 `MemReturnsOnDefined.ofLifts`, `NeverUB.ofLifts`, `MakesNoPoison.ofLifts`,

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's rules with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7370158277937126271")
+:::moduleDocs (fingerprint := "9308669000739305599")
 :::
 
-:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "13320305300340594847")
+:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "2593270961052892258")
 *Definition: the core's rules with memory.* Let $`m` be a monad with
 choice, UB and the
 {ref "The-koan-specification--Memory--The-memory-effect"}[memory effect] on
@@ -108,7 +108,7 @@ keeps allocation, loads, stores, exposing and turning integers back into
 pointers.
 :::
 
-:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "12559668869045694182")
+:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "5785466727689047014")
 *Definition: the core's semantics with memory.* At the layout entries
 $`\ell`, the naming $`\rho` and the items $`L`, the core's
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]

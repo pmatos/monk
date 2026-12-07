@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A lift's poison obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10681140325905339301")
+:::moduleDocs (fingerprint := "11830923291821582925")
 :::
 
 :::readable Koan.HVector.forall₂_up Koan.HVector.forall₂_down Koan.HVector.map_up (fingerprint := "15975942542214874286")
@@ -39,7 +39,7 @@ vector of the lift
 of another exactly when it does, moved down to $`e`'s types.
 :::
 
-:::readable Koan.Dialect.lift.typesValid_lift Koan.Dialect.lift.propagates_lift (fingerprint := "14231196049689880118")
+:::readable Koan.Dialect.lift.typesValid_lift Koan.Dialect.lift.propagates_lift (fingerprint := "12531847355785121540")
 *Lemmas: valid instances and propagation.* An op whose instance the lift
 accepts is one that $`e` accepts over $`d`, when $`e` accepts each type
 $`t` of $`d` whose inclusion $`\iota(t)` $`B` accepts. An op of $`e` that
@@ -47,7 +47,7 @@ propagates poison over $`d` propagates it in the lift, across a lawful
 inclusion.
 :::
 
-:::readable Koan.Dialect.lift.lawfulPoison Koan.Dialect.lift.sum_lawfulPoison (fingerprint := "12674248161908173820")
+:::readable Koan.Dialect.lift.lawfulPoison Koan.Dialect.lift.sum_lawfulPoison (fingerprint := "13226730923302362426")
 *Theorem: the lift of a lawful extension is lawful.* Let $`B` and $`e`
 over $`d` meet the
 {ref "The-koan-specification--Execution--Poison-classes"}[poison obligations],

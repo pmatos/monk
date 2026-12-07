@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "A world shared across core calls" =>
 
-:::moduleDocs (fingerprint := "4927687699823325973")
+:::moduleDocs (fingerprint := "1844288298063656669")
 :::
 
-:::readable Koan.Core.AsmMachine Koan.Core.denoteAsm Koan.Core.asmRunAt Koan.Core.asmWithWorld (fingerprint := "10306991464879495599")
-A whole function runs with one assembly oracle. Ordinary instructions use their memory rules, while an assembly instruction executes its typed request. An external declaration uses the chosen call handler and can share the same ordered trace.
+:::readable Koan.Core.AsmMachine Koan.Core.denoteAsm Koan.Core.asmRunAt Koan.Core.asmWithWorld (fingerprint := "11454987519293608935")
+A whole function runs with one assembly oracle. Ordinary instructions, and what a call does at each place of a signature, use their memory rules, while an assembly instruction executes its typed request. An external declaration uses the chosen call handler and can share the same ordered trace.
 :::
 
 :::readable Koan.Core.asmMemoryRuns Koan.Core.hasAssembly Koan.Core.asmModuleRuns (fingerprint := "5119339263177937300")

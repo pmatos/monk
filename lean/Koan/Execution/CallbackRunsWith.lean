@@ -31,14 +31,20 @@ def inject (a : Act E A) : List (Phases d E A) := [⟨.inl a.event, .inl a.answe
 @[instance_reducible] def tracedOps : DialectDenote d (TraceM (Phases d E A) (TraceState N (unitsOf lay))) :=
   { denote := fun o args => TraceM.mapActs inject (ops.denote o args)
     exit := fun o args => TraceM.mapActs inject (ops.exit o args)
-    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args) }
+    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args)
+    resultSlot := fun as t => TraceM.mapActs inject (ops.resultSlot as t)
+    enterArg := fun as t x => TraceM.mapActs inject (ops.enterArg as t x)
+    leaveResult := fun as t slot x => TraceM.mapActs inject (ops.leaveResult as t slot x) }
 
 /-- Each op shows a step before it runs by its chosen traced rule. -/
 @[instance_reducible] def markedOps : DialectDenote d (TraceM (Step (Phases d E A)) (TraceState N (unitsOf lay))) :=
   let traced := tracedOps lay ops
   { denote := fun o args => mark true (traced.denote o args)
     exit := fun o args => mark true (traced.exit o args)
-    pick := fun o good args => mark true (traced.pick o good args) }
+    pick := fun o good args => mark true (traced.pick o good args)
+    resultSlot := fun as t => mark false (traced.resultSlot as t)
+    enterArg := fun as t x => mark false (traced.enterArg as t x)
+    leaveResult := fun as t slot x => mark false (traced.leaveResult as t slot x) }
 
 variable (surface : Surface d E A) (access : Permissions d)
 

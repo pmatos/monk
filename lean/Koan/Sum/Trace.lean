@@ -11,7 +11,9 @@ runs by its side's traced rule, as it runs by its side's rule with memory
 (the section on the sum's memory): an op of the base takes its operands at
 the base's types, where the run names each memory of the base as the sum
 does, and its results become values of the sum's types. Each act that an
-op of a side shows is the act of the sum on that side. An external call
+op of a side shows is the act of the sum on that side. What a call does at
+a place of a signature runs by the traced rule of the side of the place's
+type, with its acts mapped the same way. An external call
 goes to the base's external-call rule when its arguments and results are
 all of the base's types, and to `e`'s otherwise.
 
@@ -100,6 +102,21 @@ instance instDialectTrace : DialectTrace (base ⊞ e) where
             (DialectDenote.pick o ok (HVector.ofSum args))
         | .inr o, ok, args => TraceM.mapActs (fun a => [Act.inr a])
             (DialectDenote.pick (d := base.over e) o ok args)
+      resultSlot
+        | as, .inl t => TraceM.mapActs (fun a => [Act.inl a])
+            (DialectDenote.resultSlot (d := base) as t)
+        | as, .inr t => TraceM.mapActs (fun a => [Act.inr a])
+            (DialectDenote.resultSlot (d := base.over e) as (.inr t))
+      enterArg
+        | as, .inl t, x => TraceM.mapActs (fun a => [Act.inl a])
+            (DialectDenote.enterArg (d := base) as t x)
+        | as, .inr t, x => TraceM.mapActs (fun a => [Act.inr a])
+            (DialectDenote.enterArg (d := base.over e) as (.inr t) x)
+      leaveResult
+        | as, .inl t, slot, x => TraceM.mapActs (fun a => [Act.inl a])
+            (DialectDenote.leaveResult (d := base) as t slot x)
+        | as, .inr t, slot, x => TraceM.mapActs (fun a => [Act.inr a])
+            (DialectDenote.leaveResult (d := base.over e) as (.inr t) slot x)
       extCall g args rs := match args.mapM DVal.ofSum?, rs.mapM Sum.getLeft? with
         | some args₀, some rs₀ => TraceM.mapActs (fun a => [Act.inl a])
             (List.map (DVal.toSum (e := e)) <$> DialectExtCall.extCall (d := base) g args₀ rs₀)

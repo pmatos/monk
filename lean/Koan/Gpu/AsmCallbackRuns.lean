@@ -12,11 +12,12 @@ and so shared by every callback body at every depth. Inline assembly runs
 by its traced assembly rule at that oracle. Every other op, a volatile
 access among them, runs by the traced rule of the sum, its act's answer
 returned: a volatile access asks the world, not its world-free stand-in.
-The acts are those of `Core.AsmMachine`, whose answers have a slot for the
-fault an assembly block declares. A call to a declaration shows the core's
-call event, and the world's final answer returns. The observed callback
-runs with assembly are the callback runs over this rule
-(`Koan.Execution.CallbackRunsWith`).
+What a call does at a place of a signature also runs by the traced rule of
+the sum, its acts' answers returned. The acts are those of
+`Core.AsmMachine`, whose answers have a slot for the fault an assembly
+block declares. A call to a declaration shows the core's call event, and
+the world's final answer returns. The observed callback runs with assembly
+are the callback runs over this rule (`Koan.Execution.CallbackRunsWith`).
 -/
 
 namespace Koan.Gpu.AsmCallback
@@ -57,7 +58,10 @@ each other op by the sum's traced rule with its acts' answers returned. -/
         tracedAssembly (fun n => ρ (.inl n)) assemblyAct oracle o h args
       else TraceM.mapActs callAct (traced.denote o args)
     exit := fun o args => TraceM.mapActs callAct (traced.exit o args)
-    pick := fun o good args => TraceM.mapActs callAct (traced.pick o good args) }
+    pick := fun o good args => TraceM.mapActs callAct (traced.pick o good args)
+    resultSlot := fun as t => TraceM.mapActs callAct (traced.resultSlot as t)
+    enterArg := fun as t x => TraceM.mapActs callAct (traced.enterArg as t x)
+    leaveResult := fun as t slot x => TraceM.mapActs callAct (traced.leaveResult as t slot x) }
 
 omit [DecidableEq N] in
 /-- An act of the core, as an act of the sum, returns its answer. -/

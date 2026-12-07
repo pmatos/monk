@@ -30,7 +30,9 @@ has:
   `e`'s own, `e`'s region kinds with their rules, and `e`'s kinds of item
   with its rule for them, through the same view;
 * `e`'s poison classes, effects, calls and semantics. An op of `e` takes its
-  operands moved down to `dep`'s types and its results move up to `big`'s;
+  operands moved down to `dep`'s types and its results move up to `big`'s,
+  and what a call does at a place of a signature is `e`'s at `e`'s own
+  types and nothing at `big`'s;
 * the memories of `big` and `e`'s own. A name of `e` for a memory of `dep`
   becomes that memory's name in `big`, by `μ`, and a name of one of `e`'s
   own stays as it is. So an op of `e` names each memory of `dep` as `big`
@@ -231,13 +233,24 @@ instance instDialectCall [DialectCall (dep.over e)] : DialectCall (big.over (e.l
   ⟨fun o => callee? (d := dep.over e) o⟩
 
 /-- An op of the lift runs by `e`'s rule: it takes its operands moved down
-to `dep`'s types, and its results move up to `big`'s. -/
-instance instDialectDenote [DialectSignature (dep.over e)] {m : Type → Type} [Functor m]
+to `dep`'s types, and its results move up to `big`'s. A place of a
+callee's signature of one of `e`'s own types goes to `e`'s rule, and one of
+`big`'s types, which a sum gives `big`, does nothing here. -/
+instance instDialectDenote [DialectSignature (dep.over e)] {m : Type → Type} [Monad m]
     [DialectDenote (dep.over e) m] : DialectDenote (big.over (e.lift dep ι μ)) m where
   denote o args := HVector.up (incl e ι μ) <$>
     DialectDenote.denote (d := dep.over e) o (HVector.down (incl e ι μ) args)
   exit o args := DialectDenote.exit (d := dep.over e) o (HVector.down (incl e ι μ) args)
   pick o ok args := DialectDenote.pick (d := dep.over e) o ok (HVector.down (incl e ι μ) args)
+  resultSlot
+    | _, .inl _ => pure none
+    | as, .inr t => DialectDenote.resultSlot (d := dep.over e) as (.inr t)
+  enterArg
+    | _, .inl _, x => pure x
+    | as, .inr t, x => DialectDenote.enterArg (d := dep.over e) as (.inr t) x
+  leaveResult
+    | _, .inl _, _, x => pure x
+    | as, .inr t, slot, x => DialectDenote.leaveResult (d := dep.over e) as (.inr t) slot x
 
 /-! # Text -/
 
