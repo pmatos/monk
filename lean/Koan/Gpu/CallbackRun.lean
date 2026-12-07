@@ -79,7 +79,10 @@ theorem volatileRead_fits (reader : CallbackWorld.Reader CoreGpu W) :
   let ops := DialectTrace.traceAt (d := CoreGpu) lay names items
   { denote := fun o args => TraceM.mapActs ordinary (ops.denote o args)
     exit := fun o args => TraceM.mapActs ordinary (ops.exit o args)
-    pick := fun o good args => TraceM.mapActs ordinary (ops.pick o good args) }
+    pick := fun o good args => TraceM.mapActs ordinary (ops.pick o good args)
+    resultSlot := fun as t => TraceM.mapActs ordinary (ops.resultSlot as t)
+    enterArg := fun as t x => TraceM.mapActs ordinary (ops.enterArg as t x)
+    leaveResult := fun as t slot x => TraceM.mapActs ordinary (ops.leaveResult as t slot x) }
 
 /-- Ordinary operations follow their memory rules. A volatile access reads
 its answer from the script at the same cursor as the calls around it. -/
@@ -90,7 +93,10 @@ its answer from the script at the same cursor as the calls around it. -/
         ExceptT.mk fun s => .pure (consumeVolatileAs lay names (volatileRead reader) volatileAct o h args s)
       else Script.liftMem (mem.denote o args)
     exit := fun o args => Script.liftMem (mem.exit o args)
-    pick := fun o good args => Script.liftMem (mem.pick o good args) }
+    pick := fun o good args => Script.liftMem (mem.pick o good args)
+    resultSlot := fun as t => Script.liftMem (mem.resultSlot as t)
+    enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
+    leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
 theorem opRules (reader : CallbackWorld.Reader CoreGpu W) :
     letI := tracedDenote lay names items

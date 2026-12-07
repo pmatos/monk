@@ -84,6 +84,15 @@ def ofSumFast {ts : List base.Ty} (xs : HVector (toType (Ty := (base ⊞ e).Ty))
   pick
     | .inl o, ok, args => DialectDenote.pick o ok (HVector.ofSum args)
     | .inr o, ok, args => DialectDenote.pick (d := base.over e) o ok args
+  resultSlot
+    | as, .inl t => DialectDenote.resultSlot (d := base) as t
+    | as, .inr t => DialectDenote.resultSlot (d := base.over e) as (.inr t)
+  enterArg
+    | as, .inl t, x => DialectDenote.enterArg (d := base) as t x
+    | as, .inr t, x => DialectDenote.enterArg (d := base.over e) as (.inr t) x
+  leaveResult
+    | as, .inl t, slot, x => DialectDenote.leaveResult (d := base) as t slot x
+    | as, .inr t, slot, x => DialectDenote.leaveResult (d := base.over e) as (.inr t) slot x
 
 theorem sumDenote_eq [DialectSignature base] [DialectSignature (base.over e)]
     {m : Type → Type} [Functor m] [DialectDenote base m] [DialectDenote (base.over e) m] :

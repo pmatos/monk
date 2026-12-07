@@ -95,6 +95,9 @@ items it gives each op; an external call is UB, as with memory. -/
     { denote op args := TraceM.liftMem (DialectDenote.denote op args)
       exit op args := TraceM.liftMem (DialectDenote.exit op args)
       pick op ok args := TraceM.liftMem (DialectDenote.pick op ok args)
+      resultSlot as t := TraceM.liftMem (DialectDenote.resultSlot as t)
+      enterArg as t x := TraceM.liftMem (DialectDenote.enterArg as t x)
+      leaveResult as t slot x := TraceM.liftMem (DialectDenote.leaveResult as t slot x)
       extCall g args rs :=
         TraceM.liftMem
           (DialectExtCall.extCall (m := StateT (Memories _ (unitsOf lay)) SetM) g args rs) }

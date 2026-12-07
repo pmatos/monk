@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11986862725357028899")
+:::moduleDocs (fingerprint := "10230243731621827352")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -94,7 +94,7 @@ with its memories renamed by $`\hat\mu`. Its numbered memories are
 $`B`'s.
 :::
 
-:::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "12489910436406451659")
+:::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "3463027592036960172")
 *Definition: how an op of the lift runs.* An op of the lift calls what it
 calls in $`e`. It runs by $`e`'s rule on its
 operands moved down across $`\hat\iota`, and its results move up:
@@ -102,7 +102,10 @@ operands moved down across $`\hat\iota`, and its results move up:
 $$`[\![q]\!](v^*) = \uparrow_{\hat\iota} [\![q]\!]_{d.\mathrm{over}(e)}(\downarrow_{\hat\iota} v^*)`
 
 A terminator's exit is $`e`'s on the operands moved down, and so is the
-rule of an op that picks its callee.
+rule of an op that picks its callee. What a call does at a place of a
+signature is $`e`'s at one of $`e`'s own types, and nothing at one of
+$`\mathit{big}`'s, which a sum gives to $`\mathit{big}`. This needs a monad,
+not only a functor, to return a value unchanged.
 :::
 
 :::readable Koan.Dialect.lift.decodeOp Koan.Dialect.lift.tyAttr Koan.Dialect.lift.decodeTy Koan.Dialect.lift.instDialectText (fingerprint := "1543635996061009813")

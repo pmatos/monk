@@ -73,7 +73,10 @@ made by earlier calls. -/
         ExceptT.mk fun s => .pure (consumeVolatile lay names read o h args s)
       else Script.liftMem (mem.denote o args)
     exit := fun o args => Script.liftMem (mem.exit o args)
-    pick := fun o good args => Script.liftMem (mem.pick o good args) }
+    pick := fun o good args => Script.liftMem (mem.pick o good args)
+    resultSlot := fun as t => Script.liftMem (mem.resultSlot as t)
+    enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
+    leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
 /-- The real executable rules supply every hypothesis of the generic
 function simulation, including declarations and indirect calls. -/
