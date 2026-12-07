@@ -80,7 +80,7 @@
     },
     {
       "file": "2026-11-08-1806-the-fir-explorer-is-a-local-python-server-over-the-tools.md",
-      "now": "docs/decisions/testing-and-harness.md#the-koan-explorer",
+      "now": "docs/decisions/testing-and-harness-explorer.md#the-koan-explorer",
       "commit": "c09a05f4f8fb",
       "repo": "pmatos/funk"
     },

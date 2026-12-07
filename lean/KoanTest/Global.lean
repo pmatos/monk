@@ -100,13 +100,25 @@ def beside (kind : String) : String :=
 #guard checks (glob "size(1) align(16777216)")
   ["the global is aligned to 16777216 units: an alignment is a power of two no larger than 16777215"]
 #guard checks (glob "size(8) align(8) addr(@h)")
-  ["the initializer's address of @h names no global or defined function of its table"]
+  ["the initializer's address of @h names no global, defined function or external declaration of its table"]
 -- A function in the same table has an allocation in memory 0.
 #guard valid (oneFunc "global @g() size(8) align(8) addr(@f) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
+-- So does an external declaration, variadic or not (the human's ruling of
+-- 2026-12-05 on #182).
+#guard valid (oneFunc ("global @g() size(16) align(8) addr(@abs) addr(@printf, 8) {\n}\n\n" ++
+    "extern @abs(%x: i32) -> i32 {\n}\n\nextern @printf(%f: ptr, ...) -> i32 {\n}\n"))
+-- A declaration's address takes a pointer of memory 0 in a 16-bit memory.
+#guard checks ("layout " ++ mem16g ++ "\n\n" ++
+    oneFunc "global @g() memory(1) size(1) align(1) addr(@ext) {\n}\n\nextern @ext() {\n}\n")
+  ["the initializer takes 4 units, more than the global's size, 1"]
 -- An initializer resolves addresses in its own symbol table.
 #guard checks (oneFunc ("global @a() size(1) align(1) {\n}\n\n" ++
     "module @dev() {\n  global @g() size(8) align(8) addr(@a) {\n  }\n\n}\n"))
-  ["the initializer's address of @a names no global or defined function of its table"]
+  ["the initializer's address of @a names no global, defined function or external declaration of its table"]
+-- A nested global names no external declaration of its parent table.
+#guard checks (oneFunc ("extern @ext() {\n}\n\n" ++
+    "module @dev() {\n  global @g() size(8) align(8) addr(@ext) {\n  }\n\n}\n"))
+  ["the initializer's address of @ext names no global, defined function or external declaration of its table"]
 #guard checks (oneFunc "global @f() size(1) align(1) {\n}\n\nfunc @f() {\n^e:\n  ret @0\n}\n")
   ["the symbol @f names more than one item"]
 -- A memory of 16-bit units: a unit up to 65535, a pointer of memory 1 in
