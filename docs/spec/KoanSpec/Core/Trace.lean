@@ -23,7 +23,8 @@ when the Lean changes under it.
 
 :::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "11196266260389919371")
 *Semantics.* A volatile access checks its address and presents a request. Each ordinary op computes its result, exit or callee from the
-memories of the traced state. A call to a declaration shows the symbol,
+memories of the traced state, and so does what a call does at each place
+of a signature. A call to a declaration shows the symbol,
 arguments and reachable escaped memory to the world, then runs the world's
 memory actions and reads its reply. The default answer is empty.
 :::
