@@ -155,12 +155,12 @@ def MemPickMonotone (op : d.Op) : Prop :=
     OpMemPickMonotone (σ := Memories N (unitsOf lay)) op
 
 /-- A dialect lawful in its monotonicity: every valid instance that runs by
-its own rule, a terminator or an op with no callee, is monotone with
+its own rule, an op with no callee, is monotone with
 memory, and so is the rule of every valid instance whose callee is
 picked. -/
 class LawfulDialectMonotone (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [TyRefinement d.Ty]
     [DialectEffects d] [DialectCall d] [DialectValidation d] [DialectMemDenote d] : Prop where
-  monotone : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  monotone : ∀ op : d.Op, TypesValid op → callee? op = none →
     MemMonotone op
   pickMonotone : ∀ op : d.Op, TypesValid op → callee? op = some .picked → MemPickMonotone op
 

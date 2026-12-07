@@ -212,11 +212,10 @@ theorem probe0_not_monotone : ¬ OpMonotone (d := CoreProbe) (.inr (.id 0)) := b
   exact hr.1
 
 /-- So `CoreProbe` does not meet the hypothesis that the engine asked
-before: monotonicity of every terminator and every op with no callee, at
-every op instance. -/
+before: monotonicity of every op with no callee, at every op instance. -/
 theorem coreProbe_not_monotone :
-    ¬ ∀ op : CoreProbe.Op, isTerminator op = true ∨ callee? op = none → OpMonotone op :=
-  fun h => probe0_not_monotone (h (.inr (.id 0)) (.inr rfl))
+    ¬ ∀ op : CoreProbe.Op, callee? op = none → OpMonotone op :=
+  fun h => probe0_not_monotone (h (.inr (.id 0)) rfl)
 
 /-- Refined arguments, with memory, for every function of a module of
 `CoreProbe` whose functions are all valid, wherever a run names the sum's

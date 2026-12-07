@@ -14,12 +14,11 @@ when the Lean changes under it.
 
 #doc (Manual) "Core functions with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16633965224526658310")
+:::moduleDocs (fingerprint := "10262761255543011572")
 :::
 
 :::readable Koan.Core.lawfulDialectTotal (fingerprint := "1404480222598160849")
-*Theorem: the core dialect is lawful in its totality.* Each core
-terminator and each core op with no callee is
+*Theorem: the core dialect is lawful in its totality.* Each core op with no callee is
 {ref "The-koan-specification--Memory--Totality-with-memory"}[total with memory],
 at every layout and naming: it is total in the set monad, and it is
 {ref "The-koan-specification--Memory--The-core___s-rules-with-memory"}[tied],
@@ -54,16 +53,22 @@ type.
 A core function starts in the memory initialized by its own symbol table. At a given fuel budget, an entry that can reach assembly ranges over all admissible worlds, choosing a consistent keyed oracle for the complete run. An entry that cannot reach assembly has exactly its ordinary memory runs. To observe divergence, the complete-world semantics chooses the world before considering all budgets.
 :::
 
-:::readable Koan.Core.Op.liftsSetM_of_terminator Koan.Core.Op.memMonotone_of_noAssembly (pin := Koan.Core.Op.liftsSetM) (pin := Koan.Core.Op.monotone_all) (fingerprint := "2569790330627063722")
-Core terminators lift their set rules into the memory interpreter. Each ordinary terminator or operation without a callee is monotone in its operands and memory. A reachable assembly instruction additionally compares its typed request, readable allocations and write capabilities.
+:::readable Koan.Core.Op.liftsSetM_of_terminator Koan.Core.Op.memMonotone_of_noAssembly (pin := Koan.Core.Op.liftsSetM) (pin := Koan.Core.Op.monotone_all) (fingerprint := "5954938367454074982")
+Core terminators that run by their own rule, those with no callee, lift
+their set rules into the memory interpreter. Each ordinary
+operation without a callee is monotone in its operands and memory. A reachable
+assembly instruction additionally compares its typed request, readable
+allocations and write capabilities.
 :::
 
-:::readable Koan.Core.inModuleAt_of_inModule Koan.Core.inModuleAt_of_valid (pin := Koan.Core.inModule_of_valid) (pin := Koan.Func.InModule.inModuleAt_of_tied) (fingerprint := "17864147374914868706")
+:::readable Koan.Core.inModuleAt_of_inModule Koan.Core.inModuleAt_of_valid (pin := Koan.Core.inModule_of_valid) (pin := Koan.Func.InModule.inModuleAt_of_tied) (fingerprint := "6991374568916351934")
 *Theorems: a core function that runs within a module runs within it with
 memory.* For every core module $`M`, every core function $`f` that
 {ref "The-koan-specification--Execution--Core-functions-with-calls"}[runs within M],
 and every layout and naming of the core's memories, $`f` runs within $`M`
-with memory, since each of its terminators is tied. So does every core
+with memory, since the exit of every core op is tied, and a tail call that
+picks its callee picks, with memory, only a function that the module can
+call in its place. So does every core
 function {ref "The-koan-specification--Validation--The-general-rules"}[valid]
 in the context of $`M`.
 :::

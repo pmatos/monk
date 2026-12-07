@@ -327,15 +327,15 @@ theorem ExtTraceMonotone.of_ub [DialectExtCall d (TraceM B σ)] {r : String}
 variable [DialectCall d] [DialectDenote d (TraceM B σ)] [DialectExtCall d (TraceM B σ)]
 
 variable (B σ) in
-/-- Every op of `os` that runs by its own rule, a terminator or an op with no
-callee, is monotone in the traced layer. A nonterminator uses its operation
+/-- Every op of `os` that runs by its own rule, an op with no callee, is
+monotone in the traced layer. A nonterminator uses its operation
 agreement. The external-call rule uses its external agreement for each op of `os` that calls a callee
 it names; and for each op of `os` whose callee is picked, the rule that
 picks it, a tail call's included, and, for an op in place, the
 external-call rule for each symbol, on its operands but the first. -/
 def TraceMonotoneOps (os : List (Operation d))
     (agree : TraceAgree d σ := {}) : Prop :=
-  ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none →
+  ∀ o ∈ os, (callee? o.op = none →
       OpTraceMonotone (B := B) (σ := σ) o.op (agree.operation o.op)) ∧
     (isTerminator o.op = false → ∀ g, callee? o.op = some (.fixed g) →
       ExtTraceMonotone (B := B) (σ := σ) g (sig o.op) (returnTypes o.op) agree.external) ∧

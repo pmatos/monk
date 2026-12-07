@@ -398,6 +398,7 @@ import Koan.Sum.Pointers
 import Koan.Validation.Nest
 import Koan.Gpu.Semantics
 import Koan.Gpu.WorkGroup
+import Koan.Gpu.InModule
 import Koan.Gpu.Runs
 import Koan.Gpu.AddressLaws
 import Koan.Gpu.Modes

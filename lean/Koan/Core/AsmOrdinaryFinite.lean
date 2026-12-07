@@ -72,10 +72,11 @@ theorem ordinary_opsIgnoreMemory :
     OpsIgnoreMemory CoreDialect N (unitsOf lay) := by
   refine ⟨fun op own h => ?_, fun op hc _ ok args => ?_⟩
   case refine_2 =>
-    obtain ⟨ts, rs, rfl⟩ := (Op.picked_iff op).1 hc
-    cases args with
+    rcases (Op.picked_iff op).1 hc with ⟨ts, rs, rfl⟩ | ⟨ts, rfl⟩ <;> cases args with
     | cons p xs =>
-      erw [indirect_pick_lift lay ρ L ts rs ok p xs]
+      first
+        | erw [indirect_pick_lift lay ρ L ts rs ok p xs]
+        | erw [tail_pick_lift lay ρ L ts ok p xs]
       exact IgnoresMemory.lift _
   by_cases plain : op.isAssembly = false
   · have step := op.ordinary_liftsSetM
@@ -107,10 +108,11 @@ theorem ordinary_opsFinite :
     OpsFinite CoreDialect N (unitsOf lay) := by
   refine ⟨fun op own args => ?_, fun op hc ok args => ?_⟩
   case refine_2 =>
-    obtain ⟨ts, rs, rfl⟩ := (Op.picked_iff op).1 hc
-    cases args with
+    rcases (Op.picked_iff op).1 hc with ⟨ts, rs, rfl⟩ | ⟨ts, rfl⟩ <;> cases args with
     | cons p xs =>
-      erw [indirect_pick_lift lay ρ L ts rs ok p xs]
+      first
+        | erw [indirect_pick_lift lay ρ L ts rs ok p xs]
+        | erw [tail_pick_lift lay ρ L ts ok p xs]
       exact FinitelyMany.lift (indirectSet_finite (L.placeFunctions ρ) ok p)
   cases hmem : op.touchesMemory with
   | true =>

@@ -136,7 +136,7 @@ def show(paths: List[List[String]]) -> String:
 def test_each_summary_is_the_one_lean_gives() raises:
     var reg = core_registry()
     var cs = cases()
-    assert_equal(len(cs), 13)
+    assert_equal(len(cs), 15)
     for c in cs:
         var m: Module
         try:
@@ -232,6 +232,29 @@ def test_a_long_chain_of_calls_has_its_last_callees_effects() raises:
     assert_true(Bool(first) and String(first.value()) == "may-ub")
     var mid = s.summary(String("f", n // 2))
     assert_true(Bool(mid) and String(mid.value()) == "may-ub")
+
+
+def test_a_tail_call_in_place_keeps_its_own_control() raises:
+    """A tail call in place has its own control and its callee's summary;
+    one that picks its callee has every effect, control included
+    (`SymbolTable.opEffects`)."""
+    var reg = core_registry()
+    var m: Optional[Module] = None
+    for c in cases():
+        if c.name == "indirect-tail-call":
+            m = parse(c.text, reg)
+    assert_true(Bool(m), "the case exists")
+    var s = Summaries(m.value().items, reg)
+    var dispatch = find_func(m.value(), "dispatch")
+    var picked = s.in_func(dispatch).op_effects(
+        s, reg, dispatch.body.blocks[0].ops[0]
+    )
+    assert_true(picked == Effects.all(), String(picked))
+    var forward = find_func(m.value(), "forward")
+    var direct = s.in_func(forward).op_effects(
+        s, reg, forward.body.blocks[0].ops[0]
+    )
+    assert_true(direct == Effects.all(), String(direct))
 
 
 def main() raises:

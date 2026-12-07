@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6692312137719130651")
+:::moduleDocs (fingerprint := "13464784623976266841")
 :::
 
 :::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
@@ -37,7 +37,7 @@ handle that a world action or reply may use. A volatile store compares the
 grants from its stored value. Its destination alone grants no handle.
 :::
 
-:::readable Koan.Core.opLiftsMem Koan.Core.opFollowsMem Koan.Core.traceOpMonotone Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "2588723042032585541")
+:::readable Koan.Core.opLiftsMem Koan.Core.opFollowsMem Koan.Core.traceOpMonotone Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "8584336891743110967")
 *Theorems.* Ordinary core ops lift their memory rules, including their
 monotonicity and finiteness. At a declaration the source matches a target
 outcome when the selected calls agree on their ordered escapes. Fixing the

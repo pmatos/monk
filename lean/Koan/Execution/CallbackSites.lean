@@ -111,7 +111,7 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
     {s s' : TraceState N w} {e' : CompletedEnd d (Step A) (TraceState N w)}
     (henv : env.IsRefinedBy env') (hS : s ⊑ s') (Gnext : Keeps respond src tgt G)
     (hGc : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,s'⟩)
-    (hmo : isTerminator o.op = true ∨ callee? o.op = none → OpTraceMonotone (B := Step A) (σ := TraceState N w) o.op)
+    (hmo : callee? o.op = none → OpTraceMonotone (B := Step A) (σ := TraceState N w) o.op)
     (hpick : callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
     (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
     (tailAdmit : ∀ ts rs x, src.tailCallable ts rs x = true → tgt.tailCallable ts rs x = true)
@@ -135,13 +135,13 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
   cases path with
   | exitUB hreg hargs' hT hos hc hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
     · exact early (.exitUB hreg hargs hT hos hc he₀) hle
     · exact hle.elim
   | ret hreg hargs' hT hos hc hx hs =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
     · exact early (.exitUB hreg hargs hT hos hc he₀) hle
     · obtain ⟨rfl, ht, hs₀⟩ := hle
@@ -150,7 +150,7 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
         Step.actsOf_isRefinedBy ht, hs₀⟩
   | goto hreg hargs' hT hos hc hx hj he =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
     · refine early (.exitUB hreg hargs hT hos hc he₀) ?_
       rw [TraceEnd.trace_after]
@@ -179,13 +179,13 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
   | tailExhausted => exact hd.elim
   | denoteUB hreg hargs' hT hc hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).1 hT s s' hS trivial _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
     · exact early (.denoteUB hreg hargs hT hc he₀) hle
     · exact hle.elim
   | denote hreg hargs' hT hc hx hlen' he =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS trivial _ hx
+    obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).1 hT s s' hS trivial _ hx
     rcases e₀ with ⟨r₀, t₀⟩ | ⟨rs, t₀, s₀⟩
     · refine early (.denoteUB hreg hargs hT hc he₀) ?_
       rw [TraceEnd.trace_after]

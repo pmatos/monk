@@ -165,8 +165,15 @@ The address of a function `funcaddr` has a table of one cell too
 (`coverage.Side.func_addrs`) until the backend lowers it (stage 4 of
 #48): `funcaddr.koan` fills it.
 
-A test exercises each op of the function it runs and of every function it calls,
-directly or through others. A function of a nested module, such as a kernel
+The tail calls `tail_call` and `tail_call_indirect` have a table of one
+cell each (`tail_cells.py`, #54), on the interpreter-only side only
+(`coverage.Side.tail_calls`) until the backend lowers them, in the last PR
+for #54: `tail-call.koan` fills them. Rejected: leaving them out of the
+catalog until then, which the check that every op of the core dialect has
+its cells fails.
+
+A test exercises each op of the function it runs and of every function it
+calls, by `call` or `tail_call`, directly or through others. A function of a nested module, such as a kernel
 `@dev::@k`, counts too, and its calls go to its own module's functions (pmatos/funk#406).
 It also exercises the `func` cell of its results. The count is static, so a
 block that the arguments skip still counts. No check reads the outcome. So whoever fills a cell writes a test whose

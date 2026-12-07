@@ -90,7 +90,7 @@ theorem Module.replaceBody_memCallsRefined {M : Module d}
 unique, replacing the body of its function `@g` with one under which `@g`,
 run in the new module from given memories, refines `@g` in the old, refines
 every function of the module from given memories, calls and recursion
-included. It asks that every terminator and every op with no callee of the
+included. It asks that every op with no callee of the
 old module's functions be monotone with memory, that the refinement of
 values be reflexive and transitive, and for one budget past which no run
 of the new `@g` runs out of fuel unless it diverges. -/
@@ -128,11 +128,11 @@ theorem Func.memRunsFrom_replaceBody_isRefinedBy {M : Module d}
 variable [DialectValidation d]
 
 omit [DecidableEq d.Ty] in
-/-- Every terminator and every op with no callee of a valid function is
+/-- Every op with no callee of a valid function is
 monotone with memory, and so is the rule of each of its ops whose callee is
 picked, when every such op is at every valid op instance. -/
 theorem Func.Valid.memOpsMonotone
-    (hmono : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+    (hmono : ∀ op : d.Op, TypesValid op → callee? op = none →
       OpMemMonotone (σ := Memories Mem unit) op)
     (hpick : ∀ op : d.Op, TypesValid op → callee? op = some .picked →
       OpMemPickMonotone (σ := Memories Mem unit) op)

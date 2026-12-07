@@ -191,12 +191,12 @@ theorem Module.memOps_ignoresMemory
   cases (Func.memStepPath_iff hne).1 h with
   | exitUB hreg hargs hT hos' hx hc =>
     exact ⟨rfl, (Func.memStepPath_iff hneT).2
-      (.exitUB hreg hargs hT hos' (((hfree.1 o.op (.inl hT) hown _).2 hT).1 S _ hx T) hc)⟩
+      (.exitUB hreg hargs hT hos' (((hfree.1 o.op hc hown _).2 hT).1 S _ hx T) hc)⟩
   | ret hreg hargs hT hos' hx hres hc =>
-    obtain ⟨rfl, hx'⟩ := ((hfree.1 o.op (.inl hT) hown _).2 hT).2 S _ _ hx
+    obtain ⟨rfl, hx'⟩ := ((hfree.1 o.op hc hown _).2 hT).2 S _ _ hx
     exact ⟨rfl, (Func.memStepPath_iff hneT).2 (.ret hreg hargs hT hos' (hx' T) hres hc)⟩
   | goto hreg hargs hT hos' hx hj hrun hc =>
-    obtain ⟨rfl, hx'⟩ := ((hfree.1 o.op (.inl hT) hown _).2 hT).2 S _ _ hx
+    obtain ⟨rfl, hx'⟩ := ((hfree.1 o.op hc hown _).2 hT).2 S _ _ hx
     obtain ⟨_, _, _, hblk, -⟩ := Func.jump_eq_ok hj
     obtain ⟨h1, h2⟩ := ih n (Nat.lt_succ_self n) s f _ _ _ T e hf hs
       (fun o' h' => ⟨_, (Func.block?_some hblk).1, h'⟩) hSs hTs hne hrun
@@ -221,9 +221,9 @@ theorem Module.memOps_ignoresMemory
     exact ⟨rfl, (Func.memStepPath_iff hneT).2 (.tailPickExh hreg hargs hT hos' hc (hs'' T) hn)⟩
   | denoteUB hreg hargs hT hc hx =>
     exact ⟨rfl, (Func.memStepPath_iff hneT).2
-      (.denoteUB hreg hargs hT hc (((hfree.1 o.op (.inr hc) hown _).1 hT).1 S _ hx T))⟩
+      (.denoteUB hreg hargs hT hc (((hfree.1 o.op hc hown _).1 hT).1 S _ hx T))⟩
   | denote hreg hargs hT hc hx hlen hrun =>
-    obtain ⟨rfl, hx'⟩ := ((hfree.1 o.op (.inr hc) hown _).1 hT).2 S _ _ hx
+    obtain ⟨rfl, hx'⟩ := ((hfree.1 o.op hc hown _).1 hT).2 S _ _ hx
     obtain ⟨h1, h2⟩ := ih n (Nat.lt_succ_self n) s f _ os _ T e hf hs htail hSs hTs hne hrun
     exact ⟨h1, (Func.memStepPath_iff hneT).2 (.denote hreg hargs hT hc (hx' T) hlen h2)⟩
   | callUB hreg hargs hT hc hg hen hx =>
