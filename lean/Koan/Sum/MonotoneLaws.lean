@@ -68,6 +68,14 @@ theorem lawfulMonotone [h₁ : LawfulDialectMonotone base]
   pickMonotone
     | .inl o, hv, hc => memPickMonotone_inl (h₁.pickMonotone o (typesValid_inl hv) hc)
     | .inr o, hv, hc => h₂.pickMonotone o (typesValid_inr hty hv) hc
+  hooksMonotone lay ρ L :=
+    have hb := h₁.hooksMonotone lay (ρ ∘ DialectMemOver.ofBase) L
+    have he := h₂.hooksMonotone lay ρ L
+    ⟨fun | as, .inl t => hb.1 as t | as, .inr t => he.1 as (.inr t),
+      fun | as, .inl t, x, x', hx => hb.2.1 as t x x' hx
+          | as, .inr t, x, x', hx => he.2.1 as (.inr t) x x' hx,
+      fun | as, .inl t, s, x, x', hx => hb.2.2 as t s x x' hx
+          | as, .inr t, s, x, x', hx => he.2.2 as (.inr t) s x x' hx⟩
 
 end Dialect.sum
 
@@ -109,6 +117,13 @@ theorem lawfulMonotone [h : LawfulDialectMonotone (dep.over e)] (hι : ι.Lawful
     LawfulDialectMonotone (big.over (e.lift dep ι μ)) where
   monotone o hv hc := memMonotone_lift hι (h.monotone o (typesValid_lift hty hv) hc)
   pickMonotone o hv hc := memPickMonotone_lift hι (h.pickMonotone o (typesValid_lift hty hv) hc)
+  hooksMonotone lay ρ L :=
+    have he := h.hooksMonotone lay (ρ ∘ liftMem μ) L
+    ⟨fun | _, .inl _ => StateRefinedBy.pure rfl | as, .inr t => he.1 as (.inr t),
+      fun | _, .inl _, _, _, hx => StateRefinedBy.pure hx
+          | as, .inr t, x, x', hx => he.2.1 as (.inr t) x x' hx,
+      fun | _, .inl _, _, _, _, hx => StateRefinedBy.pure hx
+          | as, .inr t, s, x, x', hx => he.2.2 as (.inr t) s x x' hx⟩
 
 variable [DialectSignature big] [DialectCall big] [DialectMemDenote big]
 

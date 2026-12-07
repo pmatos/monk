@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in the callee with ops of finitely many outcomes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17195877643651595560")
+:::moduleDocs (fingerprint := "11251648823148601400")
 :::
 
-:::readable Koan.Func.memRunsFrom_isRefinedBy_of_opsFinite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "2876655658260575243")
+:::readable Koan.Func.memRunsFrom_isRefinedBy_of_opsFinite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "1922994515628272139")
 *Theorem: two modules with memory, compared call by call, with no budget.*
 Let the target module $`M'` run each call with memory as the source $`M`
 does, the ops of the dialect have finitely many outcomes, and every op of
@@ -36,7 +36,7 @@ would not either, by
 {ref "The-koan-specification--Memory--Divergence-with-ops-of-finitely-many-outcomes"}[divergence with ops of finitely many outcomes].
 :::
 
-:::readable Koan.Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.OpsFinite) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "2146116922277358893")
+:::readable Koan.Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.OpsFinite) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "18325055081114926011")
 *Theorem: congruence in the callee, with memory, with no budget.* In a
 module $`M` whose symbols are unique, let every op of its functions that
 runs by its own rule be monotone with memory, the ops of the dialect have
@@ -55,7 +55,7 @@ it does to the memories. This is the form that König's lemma over the
 tree of choices gives (`docs/decisions/semantics-refinement.md#congruence-in-the-callee`).
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (pin := Koan.LawfulDialectMonotone) (fingerprint := "14441050430719771224")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (pin := Koan.LawfulDialectMonotone) (fingerprint := "5623845614085481668")
 *Theorem: congruence in the callee, with memory, with no budget, for a
 lawful dialect.* For a dialect lawful in its monotonicity, in a valid
 module, at a layout and naming of the dialect's memories at which its ops

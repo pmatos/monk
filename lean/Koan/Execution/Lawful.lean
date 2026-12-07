@@ -94,7 +94,7 @@ theorem Func.progress_of_lawful (hv : ∀ g ∈ M.funcs, g.Valid ctx)
   Func.progress_of_inModule hv hm
     (fun g hg _ hb o ho hc => LawfulDialectPoison.total o.op ((hv g hg).typesValid hb ho) hc)
     (fun g hg _ hb o ho hc => LawfulDialectPoison.pickTotal o.op ((hv g hg).typesValid hb ho) hc)
-    hf args
+    LawfulDialectPoison.hooksTotal hf args
 
 open SetM in
 /-- Refined arguments, by the lawful class alone: a function's behaviour
@@ -106,20 +106,22 @@ theorem Func.runs_args_isRefinedBy_of_lawful (hv : ∀ g ∈ M.funcs, g.Valid ct
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') :
     observable (f.runs M a) ⊑ observable (f.runs M a') :=
   Func.runs_args_isRefinedBy M (fun g hg => (hv g hg).opsMonotone LawfulDialectPoison.monotone
-      LawfulDialectPoison.pickMonotone) f
+      LawfulDialectPoison.pickMonotone) LawfulDialectPoison.hooksMonotone f
     ((hv f hf).opsMonotone LawfulDialectPoison.monotone
       LawfulDialectPoison.pickMonotone) ha
 
-/-- Congruence in the callee, by the lawful class alone: in a valid
+/-- Congruence in the callee, by the lawful class: in a valid
 module, replacing the body of its function `@g` with one under which
 `@g`, run in the new module, refines `@g` in the old, refines every
 function of the module, calls and recursion included, whatever the new
 body. It asks that the refinement of values be reflexive and transitive,
-and that `@g` have finitely many argument vectors. -/
+that `@g` have finitely many argument vectors, and, until tail calls run
+the hooks, that the dialect's call hooks be the defaults. -/
 theorem Func.runs_replaceBody_isRefinedBy_of_lawful
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
+    (hd : HooksDefault d SetM)
     (hM : M.Valid) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
     (hfin : ∃ L : List (HVector toType (g.params.map (·.2))), ∀ a, a ∈ L)
     (h : g.runs M ⊑ (g.replaceBody g.name b).runs (M.replaceBody g.name b))
@@ -127,7 +129,7 @@ theorem Func.runs_replaceBody_isRefinedBy_of_lawful
     f.runs M ⊑ (f.replaceBody g.name b).runs (M.replaceBody g.name b) :=
   Func.runs_replaceBody_isRefinedBy
     (fun g hg => (hM.funcs g hg).opsMonotone LawfulDialectPoison.monotone
-      LawfulDialectPoison.pickMonotone) hrefl htrans
+      LawfulDialectPoison.pickMonotone) LawfulDialectPoison.hooksMonotone hd hrefl htrans
     hM.symbolsUnique hg b hfin h hf
 
 end Koan

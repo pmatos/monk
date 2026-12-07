@@ -1,4 +1,5 @@
 import Koan.Execution.TraceOpsRefine
+import Koan.Execution.TraceHooks
 import Koan.Execution.TraceObligationLaws
 
 /-!
@@ -90,7 +91,7 @@ theorem Func.traceRun_iff {M : Module d} {f : Func d} {a : HVector toType (f.par
     (hne : TraceEnd.NotStuck e) :
     (f.run M (m := TraceM B (TraceState Mem unit)) a n).run s e ↔
       ∃ body env, f.enter a.toDVals = .ok (body, env) ∧
-        ∃ e₀, Func.traceCall B M n f env body s e₀ ∧ e = Result.finishEnd e₀ := by
+        ∃ e₀, Func.traceCall B M n f a.toDVals body s e₀ ∧ e = Result.finishEnd e₀ := by
   simp only [Func.run]
   rw [Func.callWith_bind_traceRun hne]
   constructor
@@ -124,7 +125,7 @@ is allowed by a path of its traced run on those others, from that other
 state, at the same budget, when every terminator and every op with no
 callee of the function and of the module's functions is monotone in the
 traced layer. -/
-theorem Func.traceRun_allowed {M : Module d}
+theorem Func.traceRun_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone B (TraceState Mem unit)) {f : Func d}
     (hf : f.TraceOpsMonotone B (TraceState Mem unit)) {a a' : HVector toType (f.params.map (·.2))}
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') {s s' : TraceState Mem unit} (hS : s ⊑ s') (n : Nat)
@@ -138,7 +139,7 @@ theorem Func.traceRun_allowed {M : Module d}
   have hne₀ : TraceEnd.NotStuck e₀' := by
     rintro st t s₁ rfl
     exact hne st t s₁ rfl
-  obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed (fun e₁' he₁' hne₁ =>
+  obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed hen hen' (fun e₁' he₁' hne₁ =>
     Func.traceOps_allowed hmono n f env env' body _ _ hf (hf.enter hen') henv
       (TraceState.IsRefinedBy.enter hS) e₁' he₁' hne₁) h₀' hne₀
   have hfin := hle.finishEnd
@@ -187,7 +188,7 @@ layer of marked traces that is allowed by a path of its run on those
 others, which its traced runs on those others come from, when every
 terminator and every op with no callee of the function and of the module's
 functions is monotone in the traced layer. -/
-theorem Func.traceRuns_path_allowed
+theorem Func.traceRuns_path_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -221,7 +222,7 @@ refine others that runs out of fuel is allowed by a path of its traced runs
 on those others at the same budget: one that runs out of fuel after acts
 that its own refine one by one, or UB after acts that it first shows,
 refined. -/
-theorem Func.traceRuns_exhausted_allowed
+theorem Func.traceRuns_exhausted_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -251,7 +252,7 @@ variable [TyPointers d.Ty]
 /-- Each UB of a function's traced runs on arguments that refine others is
 allowed by UB of its traced runs on those others, after acts that it first
 shows, refined. -/
-theorem Func.traceRuns_ub_allowed
+theorem Func.traceRuns_ub_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -278,7 +279,7 @@ a poison by any value, is allowed by its traced runs on those others: by UB
 after acts that it first shows, refined, or by a return after acts that its
 own refine one by one, whose end of a return its own refines, when the
 refinement of values is transitive. -/
-theorem Func.traceRuns_ret_allowed
+theorem Func.traceRuns_ret_allowed [TraceHooksDefault d]
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

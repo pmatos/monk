@@ -54,6 +54,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 
 {includeReadable "." Koan.Execution.CallPlaces "Where a call starts its callee" KoanSpec.Execution.CallPlaces (level := 1)}
 
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
+
 {includeReadable "." Koan.Execution.Interpreter "The interpreter" KoanSpec.Execution.Interpreter (level := 1)}
 
 {includeReadable "." Koan.Core.Arith "Arithmetic rules" KoanSpec.Core.Arith (level := 1)}
@@ -144,6 +146,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 
 {includeReadable "." Koan.Execution.SetRuns "Reading a run path by path" KoanSpec.Execution.SetRuns (level := 1)}
 
+{includeReadable "." Koan.Execution.LeavesAtMost "A run leaves at most its budget" KoanSpec.Execution.LeavesAtMost (level := 1)}
+
 {includeReadable "." Koan.Execution.Monotone "The runs of a function, and fuel monotonicity" KoanSpec.Execution.Monotone (level := 1)}
 
 {includeReadable "." Koan.Execution.ResultMap "Mapping what a run returns" KoanSpec.Execution.ResultMap (level := 1)}
@@ -185,6 +189,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineUp "Returns and UB, followed back" KoanSpec.Execution.RefineUp (level := 1)}
+
+{includeReadable "." Koan.Execution.CallRefine "A call with hooks, refined" KoanSpec.Execution.CallRefine (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineBudget "Budgets of a run that the source allows" KoanSpec.Execution.RefineBudget (level := 1)}
 

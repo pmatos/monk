@@ -41,10 +41,19 @@ theorem Op.ordinary_liftsSetM (op : Op) (mem : op.touchesMemory = false) (items 
   intro N _ lay ρ lookup args
   cases op <;> first | exact Op.liftsSetM _ mem items lay ρ lookup args | cases mem
 
+/-- The restriction does the default at the places of a signature, as the
+full interpreter does. -/
+theorem ordinary_memHooksDefault : letI := ordinaryMemory; MemHooksDefault CoreDialect := by
+  letI := ordinaryMemory
+  intro N _ lay ρ L
+  letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 theorem ordinary_lawfulMonotone :
     letI := ordinaryMemory; LawfulDialectMonotone CoreDialect :=
   letI := ordinaryMemory
-  ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => op.ordinaryPickMonotone picked⟩
+  ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => op.ordinaryPickMonotone picked,
+    MemHooksMonotone.of_default ordinary_memHooksDefault⟩
 
 theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : Mem → N) (items : RunItems) (M : Module CoreDialect) (f : Func CoreDialect)
@@ -58,7 +67,8 @@ theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
       fun hc => o.op.ordinaryPickMonotone hc lay ρ items⟩
   exact @Func.memRuns_isRefinedBy_of_from CoreDialect _ _ _ _ _ ordinaryMemory _ N _ lay ρ items
     M M f f a a' (Func.memRunsFrom_args_isRefinedBy M
-    (fun g _ => monotone g) f (monotone f) h (Memories.isRefinedBy_refl _))
+    (fun g _ => monotone g) (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ items))
+    f (monotone f) h (Memories.isRefinedBy_refl _))
 
 /-- From any argument refinement, the full runs of an entry are refined
 when no accessible call site reaches assembly. -/

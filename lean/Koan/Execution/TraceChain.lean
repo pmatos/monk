@@ -1,4 +1,5 @@
 import Koan.Execution.TraceStepPaths
+import Koan.Execution.TraceCallPath
 import Koan.Execution.TraceSteps
 
 /-!
@@ -162,7 +163,8 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] {B : Type}
 
 /-- A path that is not stuck of a traced run of ops that start no chain, an
 endless one, runs out of fuel and shows nothing. -/
-theorem Func.traceOps_silent (n : Nat) :
+theorem Func.traceOps_silent [HooksDefault d (TraceM B (TraceState Mem unit))]
+    (n : Nat) :
     ∀ (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState Mem unit),
       (∀ c, ¬ M.CallChain os c) →
       ∀ e, Func.traceOps B M n f env os s e → TraceEnd.NotStuck e →
@@ -177,12 +179,12 @@ theorem Func.traceOps_silent (n : Nat) :
       have callee : ∀ {sym g genv body e₁},
           callee? o.op = some (.fixed sym) →
           M.func? sym = some g → ∀ {args : HVector toType (sig o.op)},
-          g.enter args.toDVals = .ok (body, genv) → Func.traceCall B M n g genv body s e₁ →
+          g.enter args.toDVals = .ok (body, genv) → Func.traceCall B M n g args.toDVals body s e₁ →
           TraceEnd.NotStuck e₁ → ∃ s', e₁ = .ok (.ok .fuelExhausted, [], s') := by
         intro sym g genv body e₁ hc hg args hen h₁ hne₁
         have hno' : ∀ c, ¬ M.CallChain body c := fun c hch =>
           hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)
-        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h₁
+        obtain ⟨e₂, h₂, rfl⟩ := (Func.traceCall_iff_default hen).1 h₁
         have hne₂ : TraceEnd.NotStuck e₂ := by
           rintro st t s₂ rfl
           exact hne₁ st t _ rfl

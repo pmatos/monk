@@ -119,6 +119,24 @@ theorem ret {vs : List (DVal d)} {k : Nat} (h : vs.map (·.1) = ts) :
     ReturnsTypes ts (pure (.ret (vs, k)) : ExceptT Stuck SetM (Result (List (DVal d) × Nat))) :=
   fun _ _ hk => by cases (run_pure _ _).1 hk; exact h
 
+variable [DecidableEq d.Ty] [DialectSignature d] [DialectDenote d SetM] in
+/-- What a call does once its callee is entered returns values of the types
+that its callee's body returns. -/
+theorem callBody {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} (h : ∀ env, ReturnsTypes ts (run g env body)) :
+    ReturnsTypes ts (Func.callBody run g args body) := by
+  rw [Func.callBody_setM]
+  refine bind fun _ _ => bind fun _ _ => bind fun r hr => ?_
+  match r, hr with
+  | .fuelExhausted, _ => exact exhausted
+  | .ret (vs, _), hr =>
+    refine bind fun ws hws => ret ?_
+    rcases (run_lift _ _).1 hws with ⟨_, hw, he⟩ | ⟨_, _, he⟩
+    · cases he
+      exact (leaveResults_types _ _ _ hw).trans (h _ vs _ hr)
+    · cases he
+
 end ReturnsTypes
 
 variable [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectDenote d SetM]
@@ -155,17 +173,6 @@ theorem Func.enter_ok {f : Func d} {e : Block d} (he : f.blocks.head? = some e)
   rfl
 
 variable [DialectValidation d] {ctx : ModuleContext d} {f : Func d} {b : Block d}
-
-omit [DecidableEq d.Ty] [DialectCall d] [DialectDenote d SetM] in
-/-- The parameters of a valid function, bound to values of their types,
-are all that is in scope at its entry block's first op. -/
-theorem Env.scoped_entry (hv : f.Valid ctx) {e : Block d} (he : f.blocks.head? = some e)
-    (hep : e.params = []) {dvs : List (DVal d)} (h : dvs.map (·.1) = f.params.map (·.2)) :
-    Env.Scoped ((f.params.map (·.1)).zip dvs) f e.label 0 := by
-  have hs := Env.scoped_bind (env := []) (f := f) (l := e.label) (i := 0) (ps := f.params) h
-    (fun p hp => Func.typeOf_of_mem hv.namesUnique (List.mem_append_left _ hp))
-    (fun x hx hnot => absurd (Func.mem_params_of_inScope hv he hep hx) hnot)
-  simpa using hs
 
 omit [DecidableEq d.Ty] [DialectCall d] [DialectDenote d SetM] in
 /-- After the op at index `i` of a block binds its results to values of

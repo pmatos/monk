@@ -14,19 +14,22 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6692312137719130651")
+:::moduleDocs (fingerprint := "15213832794277018708")
 :::
 
 :::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
 *Theorem.* The core satisfies the traced progress obligation at every layout and naming. The world can return poison at each result type with no actions from every state, and the reply reader admits only the requested types.
 :::
 
-:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "11196266260389919371")
+:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer Koan.Core.traceHooksDefault (pin := Koan.Core.traceExtCall) (fingerprint := "17601019419070297120")
 *Semantics.* A volatile access checks its address and presents a request. Each ordinary op computes its result, exit or callee from the
 memories of the traced state, and so does what a call does at each place
 of a signature. A call to a declaration shows the symbol,
 arguments and reachable escaped memory to the world, then runs the world's
 memory actions and reads its reply. The default answer is empty.
+
+A call of the core does the default at the places of a signature in the
+traced layer: no slot, and each argument and result as it is.
 :::
 
 :::readable Koan.ExtAgree.escaped Koan.Core.traceAgree (fingerprint := "6245947457338353000")

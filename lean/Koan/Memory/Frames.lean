@@ -103,9 +103,12 @@ def set (S : Memories Mem unit) (x : Mem) (m : Memory (unit x)) : Memories Mem u
 
 /-- Records the stack allocation `a` of the memory `x` in the innermost
 frame. Outside every call there is no frame, and nothing is recorded, so
-such an allocation would never be freed. A run never allocates outside a
-call: the interpreter runs the function that a run starts with in a frame
-of its own, as it runs every callee. -/
+such an allocation is never freed. An op never allocates outside a call:
+the interpreter runs the function that a run starts with in a frame of its
+own, as it runs every callee. Only a result's slot does, when the call that
+makes it is the run's first: the slot is made in the caller's frame, before
+the callee's, and the run's first function has no caller, so the slot
+lives for the whole run (#53). -/
 def record (S : Memories Mem unit) (x : Mem) (a : AllocId) : Memories Mem unit :=
   match S.frames with
   | [] => S

@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Running out of fuel with memory, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14254942114407416019")
+:::moduleDocs (fingerprint := "13706180674153024749")
 :::
 
 :::readable Koan.MemAllowedBelow Koan.MemAllowedBelow.of_someUB Koan.MemAllowedBelow.of_exhausted Koan.MemAllowedBelow.of_not Koan.MemAllowedBelow.of_step (pin := Koan.SomeUB) (fingerprint := "2599791834181681298")
@@ -29,7 +29,7 @@ UB at some budget and running out of fuel at $`N` allow every path, and
 what the rest of a run allows, the whole allows.
 :::
 
-:::readable Koan.Func.memCall_allowedBelow (pin := Koan.Func.memCall) (fingerprint := "18095810476940611232")
+:::readable Koan.Func.memCall_allowedBelow (pin := Koan.Func.memCall) (fingerprint := "1812260609899963242")
 *Theorem: leaving a frame keeps what is allowed below a budget.* When each
 path of the target callee's ops from $`\mathrm{enter}(S')` that runs out of
 fuel or returns is allowed at $`N_0` by the source's from
@@ -38,7 +38,7 @@ frame from $`S'` by the source's in its frame from $`S`: leaving a frame
 keeps refinement of memories.
 :::
 
-:::readable Koan.MemBlackBox.allowedBelow Koan.MemCallsRefined.callee_allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (fingerprint := "9424137494991459837")
+:::readable Koan.MemBlackBox.allowedBelow Koan.MemCallsRefined.callee_allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (fingerprint := "16169723277952722561")
 *Theorems: a callee's path that runs out of fuel or returns, allowed below a
 budget.* A path of a black box's target in its frame, whose runs are
 bounded by $`\mathit{bound}`, that runs out of fuel

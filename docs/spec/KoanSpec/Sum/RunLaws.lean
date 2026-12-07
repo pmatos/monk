@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of a sum, op by op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4837889794908890601")
+:::moduleDocs (fingerprint := "4106440515215853736")
 :::
 
-:::readable Koan.Dialect.sum.mapsDenote (fingerprint := "4704658857767233498")
+:::readable Koan.Dialect.sum.mapsDenote Koan.Dialect.sum.hooksDefault Koan.Dialect.sum.memHooksDefault (fingerprint := "14613470082729815479")
 *Theorem: a morphism maps a sum's semantics.* Let $`\varphi` be a monad
 morphism from $`m` to $`n`. If $`\varphi` maps the base's semantics in
 $`m` to its semantics in $`n`, op by op, and maps the extension's so too,
@@ -25,6 +25,10 @@ then it maps the sum's: a base op's results are mapped to the sum's types,
 and a morphism keeps mapping. So the tree of a run of the sum, which the
 modes walk, has the sum's run with memory as its set when each side's tree
 has its side's.
+
+A sum's calls do the default at the places of a signature, in a monad and
+wherever a run names its memories, when each side's do: a place of a base
+type is the base's, and one of an extension type the extension's.
 :::
 
 :::readable Koan.Dialect.sum.opLiftsSetM_inl (fingerprint := "14058556821695190382")

@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Observing completed callback runs" =>
 
-:::moduleDocs (fingerprint := "9786453647036180277")
+:::moduleDocs (fingerprint := "763635071523656874")
 :::
 
 :::readable Koan.CallbackWorld.globals_replaceBody Koan.CallbackWorld.callableNames_replaceBody Koan.CallbackWorld.runItems_replaceBody Koan.CallbackWorld.funcId_replaceBody Koan.CallbackWorld.Tables.replaceBody (fingerprint := "2511010765025608477")
@@ -22,6 +22,6 @@ The public function entry and the callback entry execute the same framed body. T
 A completed public return presents its values, escaped handles, the module's exported globals and reachable allocation data. Taking this view commutes with the observation of a run, including UB, silent divergence and an infinite sequence of world events.
 :::
 
-:::readable Koan.CallInteraction.outcomeView_refines Koan.CallbackWorld.snapshot_refines Koan.CallbackWorld.replaceBody_completed (fingerprint := "13251545544673718217")
+:::readable Koan.CallInteraction.outcomeView_refines Koan.CallbackWorld.snapshot_refines Koan.CallbackWorld.replaceBody_completed (fingerprint := "11688434222543891646")
 Refinement of the returned values and traced state carries through the public memory view. For guarded callers this establishes refinement of their completed observations after the replacement, including a call to the changed body from a suspended declaration.
 :::

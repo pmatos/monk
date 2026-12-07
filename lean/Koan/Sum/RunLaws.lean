@@ -1,3 +1,4 @@
+import Koan.Execution.MemoryTotal
 import Koan.Sum.EffectLaws
 import Koan.Execution.MemoryFinite
 import Koan.Execution.MemoryFree
@@ -49,6 +50,30 @@ theorem mapsDenote {m n : Type → Type} [Monad m] [Monad n] (φ : MonadMorphism
   pick
     | .inl o, ok, _ => h₁.pick o ok _
     | .inr o, ok, args => h₂.pick o ok args
+  resultSlot
+    | as, .inl t => h₁.resultSlot as t
+    | as, .inr t => h₂.resultSlot as (.inr t)
+  enterArg
+    | as, .inl t, x => h₁.enterArg as t x
+    | as, .inr t, x => h₂.enterArg as (.inr t) x
+  leaveResult
+    | as, .inl t, slot, x => h₁.leaveResult as t slot x
+    | as, .inr t, slot, x => h₂.leaveResult as (.inr t) slot x
+
+/-- A sum's calls do the default at the places of a signature when each
+side's do. -/
+theorem hooksDefault {m : Type → Type} [Monad m] [DialectDenote base m]
+    [DialectDenote (base.over e) m] (h₁ : HooksDefault base m) (h₂ : HooksDefault (base.over e) m) :
+    HooksDefault (base ⊞ e) m where
+  resultSlot
+    | as, .inl t => h₁.resultSlot as t
+    | as, .inr t => h₂.resultSlot as (.inr t)
+  enterArg
+    | as, .inl t, x => h₁.enterArg as t x
+    | as, .inr t, x => h₂.enterArg as (.inr t) x
+  leaveResult
+    | as, .inl t, slot, x => h₁.leaveResult as t slot x
+    | as, .inr t, slot, x => h₂.leaveResult as (.inr t) slot x
 
 variable [DialectEffects base] [DialectEffects (base.over e)] [DialectMemOver base e]
   [DialectMemDenote base] [DialectMemDenote (base.over e)]
@@ -60,6 +85,14 @@ theorem opLiftsSetM_inl [DialectDenote base SetM] [DialectDenote (base.over e) S
     ⟨(congrArg (HVector.toSum <$> ·) (h lay (ρ ∘ DialectMemOver.ofBase) L _).1).trans
         ((MonadMorphism.liftState SetM _).map_map _ _).symm,
       (h lay (ρ ∘ DialectMemOver.ofBase) L _).2.1, (h lay (ρ ∘ DialectMemOver.ofBase) L _).2.2⟩
+
+/-- A sum's calls do the default at the places of a signature, wherever a
+run names its memories, when each side's do. -/
+theorem memHooksDefault (h₁ : MemHooksDefault base) (h₂ : MemHooksDefault (base.over e)) :
+    MemHooksDefault (base ⊞ e) := fun lay ρ L =>
+  letI := DialectMemDenote.denoteAt (d := base) lay (ρ ∘ DialectMemOver.ofBase) L
+  letI := DialectMemDenote.denoteAt (d := base.over e) lay ρ L
+  hooksDefault (h₁ lay (ρ ∘ DialectMemOver.ofBase) L) (h₂ lay ρ L)
 
 /-- Mapping the results of a computation keeps finitely many outcomes. -/
 theorem _root_.Koan.FinitelyMany.map {σ α β : Type} (f : α → β) {c : StateT σ SetM α}
@@ -90,8 +123,13 @@ theorem opsFinite
         (h₁.1 o hc (HVector.ofSum args)).2⟩
     | .inr o, hc, args => h₂.1 o hc args,
    fun
-    | .inl o, hc, ok, args => h₁.2 o hc ok (HVector.ofSum args)
-    | .inr o, hc, ok, args => h₂.2 o hc ok args⟩
+    | .inl o, hc, ok, args => h₁.2.1 o hc ok (HVector.ofSum args)
+    | .inr o, hc, ok, args => h₂.2.1 o hc ok args,
+   fun | as, .inl t => h₁.2.2.1 as t | as, .inr t => h₂.2.2.1 as (.inr t),
+   fun | as, .inl t, x => h₁.2.2.2.1 as t x | as, .inr t, x => h₂.2.2.2.1 as (.inr t) x,
+   fun
+    | as, .inl t, slot, x => h₁.2.2.2.2 as t slot x
+    | as, .inr t, slot, x => h₂.2.2.2.2 as (.inr t) slot x⟩
 
 /-- The sum's ops ignore the memories where they touch none when the base's
 do, where the run names each memory of the base as the sum does, and `e`'s

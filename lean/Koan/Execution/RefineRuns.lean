@@ -53,29 +53,35 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 others, refines its behaviour in the source module on those others, when
 every call names the same function in both modules or a black box, and
 every terminator and every op with no callee of the function and of the
-source module's functions is monotone. -/
+source module's functions is monotone. The hooks are monotone; until a
+tail call runs them (#53), they are the defaults, unless no call is a black
+box. -/
 theorem Func.runs_isRefinedBy_of_calls {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) {bound : Nat} (hcalls : CallsRefined M M' bound)
+    (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) (hk : HooksMonotone d)
+    (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {bound : Nat}
+    (hcalls : CallsRefined M M' bound)
     (f : Func d) (hf : f.OpsMonotone) {a a' : HVector toType (f.params.map (·.2))}
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') :
     observable (f.runs M a) ⊑ observable (f.runs M' a') := by
+  have har := HVector.toDVals_isRefinedBy ha
   have start : ∀ {p' : List (Operation d) × Env d}, f.enter a'.toDVals = .ok p' →
       ∃ genv, f.enter a.toDVals = .ok (p'.1, genv) ∧ genv.IsRefinedBy p'.2 :=
-    fun hen' => Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy ha) hen'
+    fun hen' => Func.enter_isRefinedBy har hen'
   intro t ht
   match t, ht with
   | .ret vs', ⟨n, hn⟩ =>
     obtain ⟨p', hen', k', hx⟩ := Func.runs_ret_inv hn
-    obtain ⟨genv, hen, henv⟩ := start hen'
-    rcases Func.runOps_allowed hmono hcalls n f genv p'.2 p'.1 hf (hf.enter hen') henv _ hx with
+    obtain ⟨genv, hen, -⟩ := start hen'
+    rcases Allowed.callOps hk har (fun env env' h e' he' =>
+        Func.runOps_allowed hmono hk hd hcalls n f env env' p'.1 hf (hf.enter hen') h e' he') hx with
       ⟨N, r, h⟩ | ⟨N, vs, k, h, hvs⟩
     · exact ⟨.ub r, ⟨N, Func.runs_of_runOps hen h⟩, trivial⟩
     · exact ⟨.ret vs, ⟨N, Func.runs_of_runOps hen h⟩, hvs⟩
   | .ub r', ⟨n, hn⟩ =>
     obtain ⟨p', hen', hx⟩ := Func.runs_ub_inv hn
-    obtain ⟨genv, hen, henv⟩ := start hen'
-    obtain ⟨N, r, h⟩ := Func.runOps_allowed hmono hcalls n f genv p'.2 p'.1 hf (hf.enter hen')
-      henv _ hx
+    obtain ⟨genv, hen, -⟩ := start hen'
+    obtain ⟨N, r, h⟩ := Allowed.callOps hk har (fun env env' h e' he' =>
+      Func.runOps_allowed hmono hk hd hcalls n f env env' p'.1 hf (hf.enter hen') h e' he') hx
     exact ⟨.ub r, ⟨N, Func.runs_of_runOps hen h⟩, trivial⟩
   | .fuelExhausted, ht =>
     by_cases hU : ∃ N r, (f.runs M a N).outcomes (.ub r)
@@ -83,9 +89,10 @@ theorem Func.runs_isRefinedBy_of_calls {M M' : Module d}
       exact ⟨.ub r, ⟨N, h⟩, trivial⟩
     refine ⟨.fuelExhausted, fun N => ?_, trivial⟩
     obtain ⟨p', hen', hx⟩ := Func.runs_exh_inv (ht ((bound + 1) * (N + 1)))
-    obtain ⟨genv, hen, henv⟩ := start hen'
-    rcases Func.runOps_allowedBelow hmono hcalls _ f genv p'.2 p'.1 N hf (hf.enter hen') henv
-      (Nat.le_refl _) _ hx with h | ⟨N', r, h⟩
+    obtain ⟨genv, hen, -⟩ := start hen'
+    rcases AllowedBelow.callOps hk har (fun env env' h e' he' =>
+        Func.runOps_allowedBelow hmono hk hd hcalls _ f env env' p'.1 N hf (hf.enter hen') h
+          (Nat.le_refl _) e' he') hx with h | ⟨N', r, h⟩
     · exact Func.runs_of_runOps hen h
     · exact absurd ⟨N', r, Func.runs_of_runOps hen h⟩ hU
 
@@ -93,12 +100,12 @@ theorem Func.runs_isRefinedBy_of_calls {M M' : Module d}
 others, a poison by any value, refines its behaviour on those others, in
 every module, calls and recursion included, when every terminator and
 every op with no callee of the function and of the module's functions is
-monotone. -/
+monotone, and so are the hooks. -/
 theorem Func.runs_args_isRefinedBy (M : Module d) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
-    (f : Func d) (hf : f.OpsMonotone) {a a' : HVector toType (f.params.map (·.2))}
+    (hk : HooksMonotone d) (f : Func d) (hf : f.OpsMonotone) {a a' : HVector toType (f.params.map (·.2))}
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') :
     observable (f.runs M a) ⊑ observable (f.runs M a') :=
-  Func.runs_isRefinedBy_of_calls hmono (bound := 0)
+  Func.runs_isRefinedBy_of_calls hmono hk (.inr fun _ => rfl) (bound := 0)
     ⟨fun _ => .inl rfl, fun _ _ _ h => h, fun _ _ _ h => h⟩ f hf ha
 
 end Koan

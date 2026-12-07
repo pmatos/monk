@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs: returns and UB: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13698259594140887076")
+:::moduleDocs (fingerprint := "16657481935629703912")
 :::
 
 :::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "2798863746177018955")
@@ -24,7 +24,7 @@ memories that hold $`L`'s starting allocations, with nothing escaped, its values
 the traced state it ends in, and the global roots named by $`L`. UB keeps the same marked trace.
 :::
 
-:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "3721437602746674572")
+:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "9976827117304526013")
 *Theorems: returns and UB of the traced runs.* Suppose calls in the target
 refine those in the source, with black boxes accepting every refining input
 pair. The operations of the caller and all source functions are monotone in
@@ -38,7 +38,7 @@ escaped, give ends that refine each other. Each $`\mathsf{ub}~t'~r'` is
 allowed by UB after a refined prefix of $`t'`.
 :::
 
-:::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "8358977244546408951")
+:::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "16584486600471361462")
 *Theorem: replacing a callee's body gives calls refined.* Let the symbols
 of $`M` be unique, every terminator and every op with no callee of its
 functions be monotone in the traced layer, and external calls be monotone

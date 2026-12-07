@@ -1,6 +1,7 @@
 import Koan.Execution.Callback
 import Koan.Execution.TraceFiniteRuns
 import Koan.Execution.CallbackRuns
+import Koan.Execution.CallbackHooks
 import Koan.Execution.TraceKonig
 import Koan.Execution.CallbackRefine
 
@@ -51,6 +52,7 @@ structure Finite (respond : Respond d (Marked E A N u)) : Prop where
   denote : ∀ o args, isTerminator o = false → callee? o = none → StepFinitelyMany (den.denote o args)
   exit : ∀ o args, isTerminator o = true → StepFinitelyMany (den.exit o args)
   pick : ∀ o good args, callee? o = some .picked → StepFinitelyMany (den.pick o good args)
+  hooks : HooksStepFinite d E A (TraceState N u)
   response : ∀ mod g ts rs phase, StepFinitelyMany (respond mod g ts rs phase)
 
 theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite respond) (mod : Module d) (fuel : Nat) :
@@ -66,7 +68,7 @@ theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite res
       all_goals repeat' first
         | apply ExceptStepFinite.pure
         | apply ExceptStepFinite.liftExcept
-        | (apply ExceptStepFinite.callWith; intro _ _ _)
+        | (apply ExceptStepFinite.callWith rules.hooks; intro _ _ _)
         | apply ExceptStepFinite.inTail
         | apply ExceptStepFinite.bind; rotate_left; intro _
         | apply ExceptStepFinite.lift
@@ -134,7 +136,7 @@ variable [DecidableEq N] [DecidableEq d.Ty] [DialectCall d] [DialectValidation d
   (lay : N → MemLayout) (names : Nat → N) (ρ : DialectEffects.Mem d → N) (items : RunItems)
   (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
 
-theorem finite_rules (encode : ∀ a b, surface.answer a = surface.answer b → a=b)
+theorem finite_rules [TraceHooksDefault d] (encode : ∀ a b, surface.answer a = surface.answer b → a=b)
     (hops : letI := DialectTrace.traceAt (d := d) lay ρ items
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay))) :
     letI := markedOps (d := d) lay ρ items
@@ -148,6 +150,7 @@ theorem finite_rules (encode : ∀ a b, surface.answer a = surface.answer b → 
     exact finite_mark true (finite_inject ((hops.1 o (.inl ht) args).2 ht))
   · intro o good args hp
     exact finite_mark true (finite_inject (hops.2.2 o hp good args))
+  · exact .of_default ExceptStepFinite.bindRelation inferInstance inferInstance
   · intro mod name ts rs phase
     exact finite_mark _ (respond_finite surface access names encode mod name ts rs phase)
 
@@ -165,7 +168,7 @@ theorem run_finite (respond : Respond d (Marked E A N w)) (finite : Finite respo
     ExceptStepFinite (f.run (interaction := .ofResponses respond) mod args fuel) := by
   simp only [Func.run]
   apply ExceptStepFinite.bind
-    (ExceptStepFinite.callWith fun g env body => runOps_finite respond finite mod fuel g env body)
+    (ExceptStepFinite.callWith finite.hooks fun g env body => runOps_finite respond finite mod fuel g env body)
   rintro (⟨vs,k⟩|_) <;> exact ExceptStepFinite.pure _
 
 end Koan.CallInteraction

@@ -284,7 +284,7 @@ theorem OpsTraceFinite.ofOpLift [DialectMemDenote d] [DialectTrace d]
     exact FinitelyMany.liftMem ((h.1 op hop args).2 hT)
   · exact hlx g args rs
   · rw [← (hl op args).2.2 ok]
-    exact FinitelyMany.liftMem (h.2 op hop ok args)
+    exact FinitelyMany.liftMem (h.2.1 op hop ok args)
 
 /-- In a dialect's traced semantics where each op lifts its rule with
 memory, ops of finitely many outcomes with memory have finitely many in the

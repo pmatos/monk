@@ -180,12 +180,19 @@ instance lawfulDialectEffects : LawfulDialectEffects GpuDialect where
       exact OwnRuleHas.ofLifts (query_liftsSetM q d w) lay ρ L fun c => allocatesNot_lift x c
     | alloc t c a n => exact Op.alloc_allocatesNot t c a n lay ρ L x hx
 
+/-- A call of `gpu` does the default at the places of a signature, wherever
+a run names its memories: no slot, and each argument and result as it
+is. -/
+theorem memHooksDefault : MemHooksDefault GpuDialect := fun lay ρ L => by
+  letI := DialectMemDenote.denoteAt (d := GpuDialect) lay ρ L
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- `gpu` is lawful in its totality: a question is total and tied, and an
 allocation has an outcome from any memories. -/
 instance lawfulTotal : LawfulDialectTotal GpuDialect :=
   ⟨fun op _ _ => Op.memCases (P := fun op => MemTotal (d := GpuDialect) op) op
     (fun q d w => MemTotal.ofLifts (query_liftsSetM q d w) (query_total q d w)) Op.alloc_memTotal,
-   fun _ _ hc => nomatch hc⟩
+   (fun _ _ hc => nomatch hc), MemHooksTotal.of_default memHooksDefault⟩
 
 /-- Every op of `gpu` is monotone with memory, at every width, valid or
 not. -/
@@ -196,7 +203,8 @@ theorem Op.memMonotone (op : Op) : MemMonotone (d := GpuDialect) op :=
 
 /-- `gpu` is lawful in its monotonicity. -/
 instance lawfulMonotone : LawfulDialectMonotone GpuDialect :=
-  ⟨fun op _ _ => Op.memMonotone op, fun _ _ hc => nomatch hc⟩
+  ⟨fun op _ _ => Op.memMonotone op, (fun _ _ hc => nomatch hc),
+    MemHooksMonotone.of_default memHooksDefault⟩
 
 /-- `gpu` is lawful in its poison with memory: a poison value of a core
 type is refined by every value of its type, and each op propagates poison

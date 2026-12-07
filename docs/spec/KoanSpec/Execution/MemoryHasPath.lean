@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory have a path: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8140674240562072318")
+:::moduleDocs (fingerprint := "10448882772402217775")
 :::
 
-:::readable Koan.Module.memTail_hasPath Koan.Module.calls_memHasPath (pin := Koan.HasOutcome) (pin := Koan.Module.tailCallable) (fingerprint := "1382936011613509811")
+:::readable Koan.Module.memTail_hasPath Koan.Module.calls_memHasPath (pin := Koan.HasOutcome) (pin := Koan.Module.tailCallable) (fingerprint := "14489519547857193514")
 *Theorem: in a module whose functions are all valid and run within it with
 memory, the run from any op of any of its functions, from any memories,
 has a path when every op that runs by its own rule has an outcome.* Let

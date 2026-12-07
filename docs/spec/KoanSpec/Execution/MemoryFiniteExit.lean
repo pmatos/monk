@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "6763912367827541038")
 :::
 
-:::readable Koan.Func.memOps_notExhausted_exit (pin := Koan.OpsFinite) (fingerprint := "4043339744204406029")
+:::readable Koan.Func.memOps_notExhausted_exit (pin := Koan.OpsFinite) (fingerprint := "1132822286257162046")
 *Theorem: a terminator's exits, with a budget.* Let the ops of the dialect
 have finitely many outcomes, and let the terminator that starts
 $`o~o^*` be monotone with memory. Let $`E \sqsubseteq E'` and
