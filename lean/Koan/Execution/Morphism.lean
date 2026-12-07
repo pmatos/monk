@@ -115,6 +115,17 @@ theorem MonadMorphism.except_inTail (hf : φ.MapsFrame) {ε α : Type} (x : Exce
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d m] [DialectDenote d n] [DialectExtCall d m] [DialectExtCall d n]
 
+/-- The morphism maps the hooks of a call's marked places in `m` to the
+hooks in `n`. -/
+structure MonadMorphism.MapsHooks : Prop where
+  resultSlot : ∀ (as : List Attr) (t : d.Ty),
+    φ.map (DialectDenote.resultSlot (m := m) as t) = DialectDenote.resultSlot (m := n) as t
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x : toType t),
+    φ.map (DialectDenote.enterArg (m := m) as t x) = DialectDenote.enterArg (m := n) as t x
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x : toType t),
+    φ.map (DialectDenote.leaveResult (m := m) as t slot x) =
+      DialectDenote.leaveResult (m := n) as t slot x
+
 /-- The morphism maps each op's semantics in `m` to its semantics in `n`:
 both what an op that is not a terminator gives and where a terminator
 goes. -/
@@ -125,6 +136,13 @@ structure MonadMorphism.MapsDenote : Prop where
     φ.map (DialectDenote.exit (m := m) op args) = DialectDenote.exit (m := n) op args
   pick : ∀ (op : d.Op) (ok : Name → Bool) (args : HVector toType (sig op)),
     φ.map (DialectDenote.pick (m := m) op ok args) = DialectDenote.pick (m := n) op ok args
+  resultSlot : ∀ (as : List Attr) (t : d.Ty),
+    φ.map (DialectDenote.resultSlot (m := m) as t) = DialectDenote.resultSlot (m := n) as t
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x : toType t),
+    φ.map (DialectDenote.enterArg (m := m) as t x) = DialectDenote.enterArg (m := n) as t x
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x : toType t),
+    φ.map (DialectDenote.leaveResult (m := m) as t slot x) =
+      DialectDenote.leaveResult (m := n) as t slot x
 
 /-- The morphism maps the external-call rule in `m` to the rule in `n`. -/
 def MonadMorphism.MapsExtCall : Prop :=
@@ -133,20 +151,84 @@ def MonadMorphism.MapsExtCall : Prop :=
 
 variable {φ}
 
-omit [DialectSignature d] [DialectCall d] [DialectDenote d m] [DialectDenote d n]
-  [DialectExtCall d m] [DialectExtCall d n] in
+omit [MonadFrame m] [MonadFrame n] [DecidableEq d.Ty] [DialectCall d] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- A morphism that maps each op's semantics maps the hooks. -/
+theorem MonadMorphism.MapsDenote.hooks (h : φ.MapsDenote (d := d)) : φ.MapsHooks (d := d) :=
+  ⟨h.resultSlot, h.enterArg, h.leaveResult⟩
+
+omit [MonadFrame m] [MonadFrame n] [DecidableEq d.Ty] [DialectCall d] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- The result slots a call makes map to the slots it makes in the other
+monad. -/
+theorem MonadMorphism.MapsHooks.resultSlots (h : φ.MapsHooks (d := d)) :
+    ∀ (ass : List (List Attr)) (ts : List d.Ty),
+      φ.map (resultSlots (m := m) ass ts) = resultSlots (m := n) ass ts
+  | as :: ass, t :: ts => by
+    simp only [Koan.resultSlots, φ.map_bind, φ.map_pure, h.resultSlot, h.resultSlots ass ts]
+  | [], _ => by simp only [Koan.resultSlots, φ.map_pure]
+  | _ :: _, [] => by simp only [Koan.resultSlots, φ.map_pure]
+
+omit [MonadFrame m] [MonadFrame n] [DecidableEq d.Ty] [DialectCall d] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- The arguments a callee starts with map to the ones it starts with in
+the other monad. -/
+theorem MonadMorphism.MapsHooks.enterArgs (h : φ.MapsHooks (d := d)) :
+    ∀ (ass : List (List Attr)) (vs : List (DVal d)),
+      φ.map (enterArgs (m := m) ass vs) = enterArgs (m := n) ass vs
+  | as :: ass, ⟨t, x⟩ :: vs => by
+    simp only [Koan.enterArgs, φ.map_bind, φ.map_pure, h.enterArg, h.enterArgs ass vs]
+  | [], _ => by simp only [Koan.enterArgs, φ.map_pure]
+  | _ :: _, [] => by simp only [Koan.enterArgs, φ.map_pure]
+
+omit [MonadFrame m] [MonadFrame n] [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- The results a callee leaves with map to the ones it leaves with in the
+other monad. -/
+theorem MonadMorphism.MapsHooks.leaveResults (h : φ.MapsHooks (d := d)) :
+    ∀ (ass : List (List Attr)) (slots : List (Option (DVal d))) (vs : List (DVal d)),
+      φ.map (leaveResults (m := m) ass slots vs) = leaveResults (m := n) ass slots vs
+  | as :: ass, slots, ⟨t, x⟩ :: vs => by
+    simp only [Koan.leaveResults, φ.map_bind, φ.map_pure, h.leaveResult, h.leaveResults ass]
+  | [], _, _ => by simp only [Koan.leaveResults, φ.map_pure]
+  | _ :: _, _, [] => by simp only [Koan.leaveResults, φ.map_pure]
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- What a call does once its callee is entered maps to what it does in the
+other monad, whose callee's body runs by the image of the way it runs. -/
+theorem MonadMorphism.except_callBody (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
+    (g : Func d) (args : List (DVal d)) (body : List (Operation d)) :
+    (φ.except Stuck).map (Func.callBody run g args body) =
+      Func.callBody (fun g env os => (φ.except Stuck).map (run g env os)) g args body := by
+  rw [Func.callBody, Func.callBody]
+  simp only [(φ.except Stuck).map_bind, φ.except_lift, h.resultSlots]
+  apply bind_congr
+  intro _
+  simp only [φ.except_inFrame hf, (φ.except Stuck).map_bind, φ.except_lift, h.enterArgs]
+  congr 1
+  apply bind_congr
+  intro _
+  apply bind_congr
+  intro r
+  split
+  · simp only [(φ.except Stuck).map_pure]
+  · simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_lift,
+      h.leaveResults]
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
 /-- A call maps to the call in the other monad, whose callee's body runs
-by the image of the way it runs, when the morphism maps frames to
-frames. -/
-theorem MonadMorphism.except_callWith (hf : φ.MapsFrame)
+by the image of the way it runs, when the morphism maps each op's
+semantics, the hooks included, and frames to frames. -/
+theorem MonadMorphism.except_callWith (h : φ.MapsDenote (d := d)) (hf : φ.MapsFrame)
     (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
     (g : Func d) (args : List (DVal d)) :
     (φ.except Stuck).map (Func.callWith run g args) =
       Func.callWith (fun g env os => (φ.except Stuck).map (run g env os)) g args := by
-  simp only [Func.callWith, (φ.except Stuck).map_bind, φ.except_liftExcept]
+  rw [Func.callWith, Func.callWith]
+  simp only [(φ.except Stuck).map_bind, φ.except_liftExcept]
   apply bind_congr
   intro _
-  simp only [φ.except_inFrame hf]
+  exact φ.except_callBody h.hooks hf _ _ _ _
 
 /-- Running ops maps to running them in the other monad, calls included,
 when the morphism maps frames to frames. -/
@@ -171,7 +253,7 @@ theorem Func.runOps_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := 
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
             φ.except_liftExcept, φ.except_lift,
-            φ.except_inTail hf, φ.except_callWith hf, h.denote, h.exit, h.pick, hx',
+            φ.except_inTail hf, φ.except_callWith h hf, h.denote, h.exit, h.pick, hx',
             ih])
 
 /-- The interpreter cannot tell monads apart: a morphism that maps each
@@ -187,6 +269,6 @@ theorem Func.run_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := d))
     | (apply bind_congr; intro _)
     | split
     | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-        φ.except_callWith hf, Func.runOps_map h hx hf])
+        φ.except_callWith h hf, Func.runOps_map h hx hf])
 
 end Koan

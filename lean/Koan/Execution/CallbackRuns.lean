@@ -62,14 +62,14 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
               target vs) budget (Nat.le_refl _) phase := by
         apply exchange_map φ _ _ (hr _ _ _ _)
         intro k hk target vs
-        simp only [φ.except_callWith frames, ih k (by omega)]
+        simp only [φ.except_callWith ops frames, ih k (by omega)]
       simp only [Func.runOps, ofResponses]
       all_goals repeat' first
         | apply bind_congr; intro _
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
             φ.except_liftExcept, φ.except_lift, φ.except_inTail frames,
-            φ.except_callWith frames, ops.denote, ops.exit, ops.pick, ih, ext]
+            φ.except_callWith ops frames, ops.denote, ops.exit, ops.pick, ih, ext]
 
 theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Respond d m) (tx : Respond d n)
     (hr : ∀ mod g ts rs phase, φ.map (sx mod g ts rs phase) = tx mod g ts rs phase)
@@ -81,7 +81,7 @@ theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Res
     | apply bind_congr; intro _
     | split
     | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-        φ.except_callWith frames, runOps_map φ ops frames sx tx hr]
+        φ.except_callWith ops frames, runOps_map φ ops frames sx tx hr]
 
 end Koan.CallInteraction
 
@@ -151,7 +151,9 @@ theorem erase (mod : Module d) (f : Func d) (args : HVector toType (f.params.map
   letI := markedOps (d := d) lay ρ items
   let φ := MonadMorphism.mapActs (TraceState N (unitsOf lay)) (@Step.acts (Acts d))
   have hm : φ.MapsDenote (d := d) :=
-    ⟨fun _ _ => erase_mark true _, fun _ _ => erase_mark true _, fun _ _ _ => erase_mark true _⟩
+    ⟨fun _ _ => erase_mark true _, fun _ _ => erase_mark true _, fun _ _ _ => erase_mark true _,
+      fun _ _ => erase_mark false _, fun _ _ _ => erase_mark false _,
+      fun _ _ _ _ => erase_mark false _⟩
   apply CallInteraction.run_map φ hm (MonadMorphism.mapActs_mapsFrame _) _ _ _ mod f args fuel
   intro M g ts rs phase
   exact erase_mark _ _

@@ -41,10 +41,16 @@ theorem Op.ordinary_liftsSetM (op : Op) (mem : op.touchesMemory = false) (items 
   intro N _ lay ρ lookup args
   cases op <;> first | exact Op.liftsSetM _ mem items lay ρ lookup args | cases mem
 
+/-- The restriction does the default at the places of a signature, as the
+full interpreter does. -/
+theorem ordinary_memHooksDefault : letI := ordinaryMemory; MemHooksDefault CoreDialect :=
+  fun _ _ _ => ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 theorem ordinary_lawfulMonotone :
     letI := ordinaryMemory; LawfulDialectMonotone CoreDialect :=
   letI := ordinaryMemory
-  ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => op.ordinaryPickMonotone picked⟩
+  ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => op.ordinaryPickMonotone picked,
+    MemHooksMonotone.of_default ordinary_memHooksDefault⟩
 
 theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : Mem → N) (items : RunItems) (M : Module CoreDialect) (f : Func CoreDialect)

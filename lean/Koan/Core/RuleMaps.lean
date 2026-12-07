@@ -108,7 +108,10 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .fptoui .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
       | .funcAddr .., _ | .asmBlock .., _ => hz _
-    pick := pickIn_map φ hk .empty @zm @zn @hz }
+    pick := pickIn_map φ hk .empty @zm @zn @hz
+    resultSlot := fun _ _ => φ.map_pure _
+    enterArg := fun _ _ _ => φ.map_pure _
+    leaveResult := fun _ _ _ _ => φ.map_pure _ }
 
 end
 

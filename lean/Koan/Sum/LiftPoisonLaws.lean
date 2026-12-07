@@ -210,6 +210,23 @@ theorem lawfulPoison {μ : DialectEffects.Mem dep → DialectEffects.Mem big}
   pickMonotone o hv hc ok ok' hok args args' hargs :=
     h₂.pickMonotone o (typesValid_lift hty hv) hc ok ok' hok _ _
       ((HVector.forall₂_down (incl_lawful e μ hι).isRefinedBy_up args args').2 hargs)
+  hooksTotal :=
+    { resultSlot
+        | _, .inl _ => ⟨_, rfl⟩
+        | as, .inr t => h₂.hooksTotal.resultSlot as (.inr t)
+      enterArg
+        | _, .inl _, _ => ⟨_, rfl⟩
+        | as, .inr t, x => h₂.hooksTotal.enterArg as (.inr t) x
+      leaveResult
+        | _, .inl _, _, _ => ⟨_, rfl⟩
+        | as, .inr t, slot, x => h₂.hooksTotal.leaveResult as (.inr t) slot x }
+  hooksMonotone :=
+    { enterArg
+        | _, .inl _, _, _, h => fun _ he => by cases he; exact ⟨_, rfl, h⟩
+        | as, .inr t, x, x', h => h₂.hooksMonotone.enterArg as (.inr t) x x' h
+      leaveResult
+        | _, .inl _, _, _, _, h => fun _ he => by cases he; exact ⟨_, rfl, h⟩
+        | as, .inr t, slot, x, x', h => h₂.hooksMonotone.leaveResult as (.inr t) slot x x' h }
 
 /-- The sum of a lawful `big` and the lift of a lawful extension into it is
 lawful, when the inclusion is lawful and `e` accepts each type of `dep`

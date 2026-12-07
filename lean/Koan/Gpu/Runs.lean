@@ -249,7 +249,7 @@ theorem opsFinite_gpu (ρ : DialectEffects.Mem GpuDialect → N) (L : RunItems) 
       fun h => by cases h⟩
     | .alloc t c a n, _, args => ⟨fun _ => Op.alloc_finitelyMany t c a n lay ρ L args, fun h => by
         cases h⟩,
-   fun _ hc => nomatch hc⟩
+   fun _ hc => nomatch hc, HooksFinite.of_default (memHooksDefault lay ρ L)⟩
 
 /-- Every op of the sum that runs by its own rule has finitely many outcomes
 with memory, at every layout and naming. -/

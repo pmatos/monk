@@ -34,13 +34,14 @@ theorem ordinary_run_eq (M : Module CoreGpu) (f : Func CoreGpu)
   let small := ordinaryMemory.denoteAt lay ρ items
   let full := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ items
   apply @Func.run_map_of_no_reachable_op CoreGpu _ _ _ _ m m _ _ _ _ _ _ small full _ _
-    (MonadMorphism.identity m) M f opAssembly quiet _ _ _ _ _ args fuel
+    (MonadMorphism.identity m) M f opAssembly quiet _ _ _ _ _ _ args fuel
   · intro op h
     cases op with
     | inl op => cases op <;> first | exact fun _ => rfl | cases h
     | inr op => exact fun _ => rfl
   · exact fun _ _ _ => rfl
   · exact fun _ _ _ _ => rfl
+  · exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   · exact fun _ _ _ => rfl
   · exact ⟨fun _ => rfl, fun _ => rfl⟩
 

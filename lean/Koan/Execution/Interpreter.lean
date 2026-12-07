@@ -284,6 +284,14 @@ decreasing_by
     | exact Nat.lt_succ_of_le (Nat.min_le_right _ _)
     | omega
 
+/-- What a call of `g` on the values `args` does once its callee is entered
+at its entry block's ops `body`, with the body run as `Func.runOps` runs it
+with `n` steps of fuel. -/
+abbrev Func.callOps (M : Module d) [CallInteraction d m] (n : Nat) (g : Func d)
+    (args : List (DVal d)) (body : List (Operation d)) :
+    ExceptT Stuck m (Result (List (DVal d) × Nat)) :=
+  Func.callBody (fun g env os => Func.runOps M n g env os) g args body
+
 /--
 The run of the function `f` of the module `M` on arguments of its parameter
 types, with `fuel` steps of fuel: the entry block's ops, in an environment

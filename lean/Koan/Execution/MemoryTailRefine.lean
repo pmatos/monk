@@ -6,12 +6,14 @@ import Koan.Execution.MemoryBlackBox
 A tail call runs its callee in its caller's place (ADR-2026-11-09-1553):
 from the memories with the caller's frame left and a fresh one entered,
 and each return leaves the callee's frame and enters an empty one. That is
-the callee's run in a call's frame from the memories with the caller's
-frame left, with an empty frame entered on each return
-(`Func.memTail_eq_call`). So a tail call's callee in the target is allowed
-by the source's as a call's callee is (the section on the black box with
-memory), from the memories with the caller's frame left, which keeps
-refinement, as entering a frame does:
+the run of the callee's ops from the memories with the caller's frame left
+and a fresh one entered (`Func.memTail_eq`). So a tail call's callee in the
+target is allowed by the source's as the callee's ops are, from the
+memories with the caller's frame left, which keeps refinement, as entering
+a frame does. A tail call does not run the hooks yet (#53): with the
+default hooks, its callee is a call's callee from those memories
+(`Func.memTail_eq_call`), which is how a tail call of a black box is
+allowed. Besides:
 
 * a tail call of the target, on operands that refine the source's, from
   memories that refine the source's, is a tail call of the source to the
@@ -30,15 +32,17 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] [TyRefinement d.Ty]
 
 omit [TyRefinement d.Ty] in
-/-- A tail call's callee is its run in a call's frame from the memories
-with the caller's frame left, with an empty frame entered on each
-return. -/
-theorem Func.memTail_eq_call (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
-    (body : List (Operation d)) (S : Memories Mem unit) :
+/-- With the default hooks, a tail call's callee is its run in a call's
+frame from the memories with the caller's frame left, with an empty frame
+entered on each return. A tail call does not run the hooks yet (#53). -/
+theorem Func.memTail_eq_call (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (M : Module d) (n : Nat) {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
     Func.memTail M n g genv body S =
       Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.enter)) <$>
-        Func.memCall M n g genv body S.exit := by
-  rw [Func.memTail_eq, Func.memCall_eq, Functor.map_map]
+        Func.memCall M n g args body S.exit := by
+  show _ = _ <$> runFrom (Func.callBody _ g args body) S.exit
+  rw [Func.memTail_eq, Func.callBody_defaults hd hen, runFrom_inFrame, Functor.map_map]
   refine congrArg (· <$> _) (funext fun r => ?_)
   cases r <;> rfl
 
