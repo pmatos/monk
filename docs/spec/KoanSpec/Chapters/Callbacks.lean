@@ -84,4 +84,8 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackHalf "Half steps of a callback run" KoanSpec.Execution.CallbackHalf (level := 1)}
 
+{includeReadable "." Koan.Execution.CallbackFirst "The first move of a callback run's path" KoanSpec.Execution.CallbackFirst (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackSilent "Moves of a callback run that show no step" KoanSpec.Execution.CallbackSilent (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackSteps "The moves of a callback run are steps" KoanSpec.Execution.CallbackSteps (level := 1)}
