@@ -49,9 +49,10 @@ theorem resume_up (j n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os :
 /-- More fuel lets an entered function return with as many more steps left. -/
 theorem enter_up (j k : Nat) (g : Func d) (vs : List (DVal d)) :
     Up j (enter respond M k g vs) (enter respond M (k + j) g vs) := by
-  apply Up.bind
-  rintro ⟨body, genv⟩
-  exact Up.frame (runOps_up j respond M k g genv body)
+  intro s e path done
+  obtain ⟨body, genv, e₁, hen, hp, rfl⟩ := (enter_iff respond done.notStuck).1 path
+  exact (enter_iff respond (done.addLeft j).notStuck).2 ⟨body, genv, _, hen,
+    runOps_up j respond M k g genv body _ _ hp done.of_exit, TraceEnd.addLeft_exit _ _⟩
 
 /-- More fuel lets a configuration's program return with as many more steps
 left, after the same acts, and leaves its UB as it is. -/
