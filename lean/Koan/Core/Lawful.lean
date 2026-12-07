@@ -32,8 +32,8 @@ constant obligations to the branch obligations:
 * _Poison is refined by every value._ A poison of a core type is refined
   by every value of that type: of `iN` at every width, of every float
   format, and of every pointer type, whose values are pointers.
-* _Totality and monotonicity._ Every core terminator and every core op
-  with no callee is total and monotone, at every width: every core op but
+* _Totality and monotonicity._ Every core op with no callee is total and
+  monotone, at every width: every core op but
   `call`, which the obligations leave out, since its meaning is its
   callee's run (ADR-2026-10-29-2006), and `alloca`, the loads and
   stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,

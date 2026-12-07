@@ -68,9 +68,11 @@ def value_types(f: Func) -> Dict[String, Type]:
 
 
 def op_info(reg: Registry, types: Dict[String, Type], op: Op) -> OpInfo:
-    """What `op` says of itself, its operands typed by `types`. An op
-    that the registry cannot decode has every effect: nothing narrower is
-    known of it."""
+    """What `op` says of itself, its operands typed by `types`
+    (`Operation.call?` and `Operation.picks`): a tail call calls its callee
+    as `call` does, and an op that picks its callee has every effect but
+    control beside its own. An op that the registry cannot decode has
+    every effect: nothing narrower is known of it."""
     var spec = reg.op(op.name)
     if not spec:
         return OpInfo(Effects.all(), None)
@@ -90,12 +92,10 @@ def op_info(reg: Registry, types: Dict[String, Type], op: Op) -> OpInfo:
         shape = s.decode(s.name, ty)
     except:
         return OpInfo(Effects.all(), None)
-    var callee: Optional[String] = None
+    var own = s.effects(s.name, ty)
     if shape.picks_callee:
-        return OpInfo(Effects.all().caller_view(), None)
-    if not shape.terminator:
-        callee = s.callee(s.name, ty)
-    return OpInfo(s.effects(s.name, ty), callee^)
+        return OpInfo(own.join(Effects.all().caller_view()), None)
+    return OpInfo(own^, s.callee(s.name, ty))
 
 
 def all_ops(f: Func) -> List[Op]:

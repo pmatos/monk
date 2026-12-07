@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18326861611557723692")
+:::moduleDocs (fingerprint := "3221970123966982112")
 :::
 
 :::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "195552342925287075")
@@ -23,17 +23,6 @@ At every work-item, the sum is lawful in its effects, totality and poison propag
 
 :::readable Koan.Gpu.isRefinedBy_refl Koan.Gpu.isRefinedBy_trans Koan.Gpu.ordinary_memOpsMonotone (fingerprint := "8194465732514098366")
 Value refinement for the sum is reflexive and transitive. The ordinary rules of each core or GPU instruction are monotone.
-:::
-
-:::readable Koan.Gpu.inModule_of_valid  Koan.Gpu.inModuleAt_of_valid (fingerprint := "8325728237136166787")
-*Theorems: a valid function of the sum runs within its module.* A core op
-of the sum is valid when the core can write the function's result types
-and the op obeys the core's rule over the symbols whose types are all the
-core's. So a valid `call` resolves to a definition or declaration of its table accepting its operand and result types, `ret` returns the function's result types, and the core's jumps
-keep to their successors. An op of `gpu` is no terminator and calls no
-function. So a valid function of the sum runs within its module, and,
-since each of its terminators is the core's and is tied, it runs within it
-with memory, wherever a run names the sum's memories.
 :::
 
 :::readable Koan.Gpu.fuelMonotone Koan.Gpu.progress Koan.Gpu.neverStuck (fingerprint := "6493496520403515112")

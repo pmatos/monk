@@ -1,0 +1,214 @@
+# Must-reject texts of the proper tail calls `tail_call` and
+# `tail_call_indirect` (#54, ADR-2026-11-09-1553). Each ends its block and
+# defines no value, since its callee returns to its caller's caller. A
+# direct tail call names a function of the module, never an external
+# declaration (the human's ruling Q3 A of 2026-12-05), whose parameter
+# types are its operand types and whose result types are its caller's
+# (Op.symbolRefs and Op.Valid in lean/Koan/Core/Validation.lean). An
+# indirect one states its parameters as call_indirect does, and states no
+# results. The rules on stack allocations and the calling convention come
+# with the last PRs for #54.
+
+[[reject]]
+verdict = "validation-error"
+rule = "a tail call's callee is a function of the module: @g is not one, so no signature matches the tail call either"
+text = '''
+func @f(%a: i32) -> i32 {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a direct tail call's callee is a function of the module, not an external declaration (Q3 A of #54)"
+text = '''
+extern @g(%a: i32) -> i32 {
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a tail call passes one operand for each of its callee's parameters: one for two"
+text = '''
+func @g(%a: i32, %b: i32) -> i32 {
+^entry:
+  ret %a @0
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a tail call passes its callee's parameter types: i64 for i32"
+text = '''
+func @g(%a: i32) -> i32 {
+^entry:
+  ret %a @0
+}
+
+func @f(%a: i64) -> i32 {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a tail call's callee returns its caller's result types: i64 for i32"
+text = '''
+func @g(%a: i32) -> i64 {
+^entry:
+  %r: i64 = zext %a @0
+  ret %r @0
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a tail call's callee returns its caller's result types: none for i32"
+text = '''
+func @g(%a: i32) {
+^entry:
+  ret @0
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "a tail call defines no value: its callee's results are its caller's"
+text = '''
+func @g(%a: i32) -> i32 {
+^entry:
+  ret %a @0
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  %r: i32 = tail_call @g %a @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a tail call ends its block"
+text = '''
+func @g(%a: i32) -> i32 {
+^entry:
+  ret %a @0
+}
+
+func @f(%a: i32) -> i32 {
+^entry:
+  tail_call @g %a @0
+  ret %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an indirect tail call states the parameters"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  tail_call_indirect %p, %x @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an indirect tail call's stated parameters match the operand types after its pointer"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  tail_call_indirect params(i64) %p, %x @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an indirect tail call states no results: its callee's results are its caller's"
+text = '''
+func @f(%p: ptr, %x: i32) -> i32 {
+^entry:
+  tail_call_indirect params(i32) results(i32) %p, %x @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "parse-error"
+rule = "an indirect tail call's first operand is a pointer"
+text = '''
+func @f(%p: i64, %x: i32) -> i32 {
+^entry:
+  tail_call_indirect params(i32) %p, %x @0
+}
+
+locs {
+  @0 = unknown
+}
+'''

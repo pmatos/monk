@@ -14,15 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "Returns and UB, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6040761633049115291")
+:::moduleDocs (fingerprint := "10255791687033344255")
 :::
 
-:::readable Koan.MonotoneOps Koan.Func.OpsMonotone (pin := Koan.OpMonotone) (fingerprint := "6106922214395008030")
+:::readable Koan.MonotoneOps Koan.Func.OpsMonotone (pin := Koan.OpMonotone) (fingerprint := "8015263327791650786")
 *Definition: ops whose own rules are monotone.* A list of ops $`o^*` has
 _monotone ops_ when every op of it whose callee is picked has a
 {ref "The-koan-specification--Execution--Poison-classes"}[monotone rule to pick it],
-and every op of it that runs by its own rule, a terminator or an op with
-no callee, is
+and every op of it that runs by its own rule, an op with no callee, is
 {ref "The-koan-specification--Execution--Poison-classes"}[monotone]: on
 operands that refine others position by position, every way its semantics
 may end, or every place its exit may go, is allowed by a way it may end,
@@ -97,7 +96,7 @@ covers. When $`s` names a black box, the
 what its target does.
 :::
 
-:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "7542969884483703389")
+:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "15182830234297492449")
 *Theorem: every return and every UB of the target is allowed by the
 source.* Let the target module $`M'` run each call as the source $`M`
 does, with some bound $`\beta`: each symbol names the same function in

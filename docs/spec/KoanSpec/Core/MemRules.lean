@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's rules with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7370158277937126271")
+:::moduleDocs (fingerprint := "6555393966459597648")
 :::
 
-:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "13320305300340594847")
+:::readable Koan.Core.Op.memDenote? Koan.Core.Op.memExit? Koan.Core.memDenoteIn (pin := Koan.Core.denoteWith) (pin := Koan.MonadMemory) (pin := Koan.Core.allocaRule) (fingerprint := "10787910201291709483")
 *Definition: the core's rules with memory.* Let $`m` be a monad with
 choice, UB and the
 {ref "The-koan-specification--Memory--The-memory-effect"}[memory effect] on
@@ -108,7 +108,7 @@ keeps allocation, loads, stores, exposing and turning integers back into
 pointers.
 :::
 
-:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "12559668869045694182")
+:::readable Koan.Core.memDenoteAt Koan.Core.instDialectMemDenote (pin := Koan.DialectMemDenote) (fingerprint := "1292436752646745896")
 *Definition: the core's semantics with memory.* At the layout entries
 $`\ell`, the naming $`\rho` and the items $`L`, the core's
 {ref "The-koan-specification--Memory--Memory-obligations"}[semantics with memory]
@@ -126,7 +126,8 @@ fills do. An $`\mathsf{asm}` block runs by the projection of every world
 *Theorem: every core op that touches no memory and reads no item is tied.*
 For every core op $`p` but $`\mathsf{alloca}`, the loads, the stores,
 $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the copies and moves, the
-fills, $`\mathsf{ptr\_expose}`, $`\mathsf{ptr\_from\_int}` and $`\mathsf{asm}`, at every
+fills, $`\mathsf{ptr\_expose}`, $`\mathsf{ptr\_from\_int}`, $`\mathsf{asm}` and the
+indirect calls, tail or not, at every
 layout $`\ell`,
 naming $`\rho` and record of items $`L`, on every operand vector, $`p`'s meaning with
 memory, its exit and its rule to pick a callee are those in the set monad,
@@ -154,4 +155,11 @@ they have no rule in the set monad, and they meet each obligation with
 memory by their own rules
 ({ref "The-koan-specification--Memory--Field-address-obligations"}[field address obligations],
 {ref "The-koan-specification--Memory--Global-address-obligations"}[global address obligations]).
+:::
+
+:::readable Koan.Core.Op.exitLiftsSetM (pin := Koan.OpExitLiftsSetM) (fingerprint := "584018919264486467")
+*Theorem: the exit of every core op is tied.* The core's terminators exit
+by their rules in the set monad, and every other core op, the tail calls
+among them, has no exit, so each exit goes where it goes in the set monad
+and keeps the memories, whatever the op's own rule does to them.
 :::

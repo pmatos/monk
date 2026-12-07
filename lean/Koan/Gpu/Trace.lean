@@ -107,7 +107,7 @@ theorem nonterminator_of_volatile (op : CoreGpu.Op) (h : opVolatile op = true) :
 
 /-- Refinement of a volatile core operation carries over to the sum under
 the same grant agreement, with injected values and acts. -/
-theorem traceOpMonotone (op : CoreGpu.Op) (hc : isTerminator op = true ∨ callee? op = none) :
+theorem traceOpMonotone (op : CoreGpu.Op) (hc : callee? op = none) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     OpTraceMonotone (B := DialectTrace.Acts CoreGpu) (σ := TraceState N (unitsOf lay))
       op ((traceAgree lay ρ).operation op) := by

@@ -83,8 +83,7 @@ theorem opFollowsMem (op : Op) : OpFollowsMem (d := CoreDialect) lay ρ L op := 
 
 /-- The two access rules and ordinary operations are monotone under the
 agreement for their own operands. -/
-theorem traceOpMonotone (op : Op) (hc : Koan.isTerminator (d := CoreDialect) op = true ∨
-    callee? (d := CoreDialect) op = none) :
+theorem traceOpMonotone (op : Op) (hc : callee? (d := CoreDialect) op = none) :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     OpTraceMonotone (B := DialectTrace.Acts CoreDialect) (σ := TraceState N (unitsOf lay))
       op (op.volatileAgree ρ) := by

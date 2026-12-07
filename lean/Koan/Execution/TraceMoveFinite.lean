@@ -74,24 +74,24 @@ theorem TCfg.moves_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
               (.ok (rs, t, s₁)) → Act.Agrees ans (Step.actsOf t) →
             (⟨f, (o.results.map (·.1)).zip rs.toDVals ++ env, os, s₁⟩, t) ∈ L := by
         by_cases hk : isTerminator o.op = false ∧ callee? o.op = none
-        · obtain ⟨L₀, hL₀⟩ := ((hfin.1 o.op (.inr hk.2) args).1 hk.1) s ans
+        · obtain ⟨L₀, hL₀⟩ := ((hfin.1 o.op hk.2 args).1 hk.1) s ans
           exact ⟨L₀.map fun p => (⟨f, (o.results.map (·.1)).zip p.1.toDVals ++ env, os, p.2.2⟩, p.2.1),
             fun _ _ rs t s₁ hx hag => List.mem_map.2 ⟨_, hL₀ _ _ _ hx hag, rfl⟩⟩
         · exact ⟨[], fun hT hc => absurd ⟨hT, hc⟩ hk⟩
       have Le : ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))),
-          isTerminator o.op = true → ∀ i t s₁ (b : Block d) env₁,
+          isTerminator o.op = true → callee? o.op = none → ∀ i t s₁ (b : Block d) env₁,
             DialectDenote.exit (m := TraceM (Step (Act E Ans)) (TraceState Mem unit)) o.op args s
               (.ok (.goto i, t, s₁)) → f.jump env o.succs i = .ok (b, env₁) →
             Act.Agrees ans (Step.actsOf t) → (⟨f, env₁, b.body, s₁⟩, t) ∈ L := by
-        by_cases hT : isTerminator o.op = true
-        · obtain ⟨L₀, hL₀⟩ := ((hfin.1 o.op (.inl hT) args).2 hT) s ans
+        by_cases hT : isTerminator o.op = true ∧ callee? o.op = none
+        · obtain ⟨L₀, hL₀⟩ := ((hfin.1 o.op hT.2 args).2 hT.1) s ans
           refine ⟨L₀.filterMap fun p => match p.1 with
             | .goto i => match f.jump env o.succs i with
               | .ok (b, env₁) => some (⟨f, env₁, b.body, p.2.2⟩, p.2.1)
               | .error _ => none
-            | .ret => none, fun _ i t s₁ b env₁ hx hj hag => ?_⟩
+            | .ret => none, fun _ _ i t s₁ b env₁ hx hj hag => ?_⟩
           exact List.mem_filterMap.2 ⟨_, hL₀ _ _ _ hx hag, by simp [hj]⟩
-        · exact ⟨[], fun h => absurd h hT⟩
+        · exact ⟨[], fun h hc => absurd ⟨h, hc⟩ hT⟩
       obtain ⟨Lk, hLk⟩ := Func.TCallsAt.finite (M := M) hfin o args s ans
       have Lx : ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))),
           ∀ δ sym ts (cargs : HVector toType ts) t₀ s₁ (vs : List (DVal d)) t s₂,
@@ -197,11 +197,11 @@ theorem TCfg.moves_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
         cases hargs'
         simp only [List.mem_append]
         exact .inl (.inl (hLt _ _ _ _ _ _ _ _ _ hc hg hen hag))
-      | goto _ hargs' hT _ hx hj _ =>
+      | goto _ hargs' hT _ hx hj hc =>
         rw [hargs] at hargs'
         cases hargs'
         simp only [List.mem_append]
-        exact .inr (.inl (.inl (.inr (hLe hT _ _ _ _ _ hx hj hag))))
+        exact .inr (.inl (.inl (.inr (hLe hT hc _ _ _ _ _ hx hj hag))))
       | enter _ hargs' _ hc hg hen =>
         rw [hargs] at hargs'
         cases hargs'

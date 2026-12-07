@@ -34,13 +34,11 @@ open Memory
 
 variable (k : AllocKind) (t : Ty) (c : Nat) (a : Option Nat) (n : Nat)
 
-/-- Terminators and operations with their own rule never pick a callee. -/
+/-- Operations with their own rule never pick a callee. -/
 theorem Op.notPicked_of_own {op : Op}
-    (h : Koan.isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) :
+    (h : callee? (d := CoreDialect) op = none) :
     callee? (d := CoreDialect) op ≠ some .picked := by
-  intro hp
-  obtain ⟨_, _, rfl⟩ := (Op.picked_iff op).1 hp
-  rcases h with h | h <;> cases h
+  rw [h]; intro hp; cases hp
 
 /-- A property holds of every core op without a picked callee when it holds of each op that
 touches no memory and reads no item of the run, of `alloca`, of `load`, of
@@ -84,14 +82,14 @@ theorem Op.touchesMemory_false_of_denote {op : Op}
   | _ => rfl
 
 /-- A core op with an outcome in the set monad reads no item of the run:
-`fieldAddr`, `globalAddr` and `funcAddr` have none there. -/
+`fieldAddr`, `globalAddr`, `funcAddr` and the indirect calls have none there. -/
 theorem Op.readsItems_false_of_denote {op : Op}
     {args : HVector toType (Koan.sig (d := CoreDialect) op)}
     {e : Ev (HVector toType (Koan.returnTypes (d := CoreDialect) op))}
     (h : DialectDenote.denote (m := SetM) (d := CoreDialect) op args e) :
     op.readsItems = false := by
   cases op with
-  | fieldAddr | globalAddr | funcAddr | callIndirect => exact h.elim
+  | fieldAddr | globalAddr | funcAddr | callIndirect | tailCallIndirect => exact h.elim
   | _ => rfl
 
 /-- The result vector of `alloca`, from the pointer it allocates. -/

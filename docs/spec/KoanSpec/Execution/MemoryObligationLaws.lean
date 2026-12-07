@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Meeting the memory obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11665746297583506221")
+:::moduleDocs (fingerprint := "15780633902133143583")
 :::
 
 :::readable Koan.MemSet.map_map Koan.prefix_refl (fingerprint := "14434500156946886191")
@@ -48,7 +48,7 @@ then so does $`f \mathbin{<\$>} c`, for every $`f`: mapping changes the
 results and not the memories.
 :::
 
-:::readable Koan.DialectMemDenote.ofSetM Koan.DialectMemDenote.ofSetM_writesNot Koan.DialectMemDenote.ofSetM_readsNot Koan.DialectMemDenote.ofSetM_allocatesNot (fingerprint := "14350252813686485218")
+:::readable Koan.DialectMemDenote.ofSetM Koan.DialectMemDenote.ofSetM_writesNot Koan.DialectMemDenote.ofSetM_readsNot Koan.DialectMemDenote.ofSetM_allocatesNot (fingerprint := "3802483288995776120")
 *Definition: the semantics with memory of a dialect whose ops touch no
 memory.* At every naming $`\rho`, each op runs, exits and picks its
 callee by its rules in the set monad, lifted into the state layer, and

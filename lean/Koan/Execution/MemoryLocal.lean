@@ -177,7 +177,7 @@ theorem Func.memProgress_of_local [LawfulDialectTotal d] (hv : f.Valid ctx)
   obtain ⟨e, he, hep⟩ := hv.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
   have hhp := Func.local_memHasPath hv hn hm
-    (fun _ hb o ho => LawfulDialectTotal.total o.op (hv.typesValid hb ho) (.inr (hn _ hb o ho))
+    (fun _ hb o ho => LawfulDialectTotal.total o.op (hv.typesValid hb ho) (hn _ hb o ho)
       lay ρ L)
     n e hmem 0 _ (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem))
     (Env.scoped_params hv he hep args) (RunItems.start d lay ρ L).enter

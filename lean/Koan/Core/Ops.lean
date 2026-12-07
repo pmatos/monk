@@ -391,6 +391,8 @@ inductive Op where
   | asmBlock (block : AsmBlock) (params results : List Ty)
   | call (f : String) (ts rs : List Ty)
   | callIndirect (ts rs : List Ty)
+  | tailCall (f : String) (ts : List Ty)
+  | tailCallIndirect (ts : List Ty)
   deriving Repr, DecidableEq
 
 end Koan.Core

@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Replacing a callee, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7452731436856235831")
+:::moduleDocs (fingerprint := "9930192271506944208")
 :::
 
 :::readable Koan.Module.replaceBody_memCallsRefined (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (fingerprint := "13392800083242137057")
@@ -56,15 +56,15 @@ as for the core. This theorem asks no finitely many outcomes, so it stays
 for a dialect whose ops may have infinitely many.
 :::
 
-:::readable Koan.Func.Valid.memOpsMonotone (fingerprint := "2302637483477474904")
+:::readable Koan.Func.Valid.memOpsMonotone (fingerprint := "2963827421956571503")
 *Theorem: a valid function's ops are monotone with memory.* When every
-valid op instance that is a terminator or calls no function is monotone
+valid op instance that calls no function is monotone
 in a semantics in the state layer, and every valid op instance whose callee
 is picked has a monotone rule to pick it there, so does every such op of a
 valid function, since each of its ops is a valid op instance.
 :::
 
-:::readable Koan.Func.memRunsFrom_args_isRefinedBy_of_lawful Koan.Func.memRuns_args_isRefinedBy_of_lawful (pin := Koan.LawfulDialectMonotone) (fingerprint := "5033158593519386786")
+:::readable Koan.Func.memRunsFrom_args_isRefinedBy_of_lawful Koan.Func.memRuns_args_isRefinedBy_of_lawful (pin := Koan.LawfulDialectMonotone) (fingerprint := "7113594611057812602")
 *Theorems: refined arguments, with memory, by the class alone.* For a
 dialect lawful in its monotonicity, in a module whose functions are all
 valid, at every naming of the dialect's memories: the behaviour of a

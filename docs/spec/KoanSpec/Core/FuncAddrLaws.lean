@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "9666819397759801515")
 :::
 
-:::readable Koan.Core.funcAddr_denote Koan.Core.funcAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.funcAddrResult) (fingerprint := "9710921679291737232")
+:::readable Koan.Core.funcAddr_denote Koan.Core.funcAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.funcAddrResult) (fingerprint := "3738828912823097934")
 *Theorems: $`\mathsf{funcaddr}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at every layout, naming and record $`L` of the items a run

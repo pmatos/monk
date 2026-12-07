@@ -14,7 +14,8 @@ module names its callee. It rests on these facts:
   after each return of the callee.
 * _The callee is found._ When the module's symbol table gives a symbol a
   type, the module has a function of that symbol and that type, which the
-  run finds by the same search, and it is a function of the module.
+  run finds by the same search, and it is a function of the module. A tail
+  call of that type can reach it too.
 * _A function returns values of its result types._ The interpreter checks
   the types of the values that a function returns before it returns them,
   so every return of a run of a function's ops returns values of the
@@ -74,6 +75,13 @@ theorem Module.callable_iff_valid [DecidableEq d.Ty] (M : Module d) (s : Name)
     constructor <;> rintro ⟨i, hi, he⟩ <;> refine ⟨i, hi, ?_⟩ <;>
       cases hx : i.extern? <;> simp_all
   | some g => simp [Func.type]
+
+/-- A symbol that the table gives a function's type is a function of the
+module that a tail call of that type can reach. -/
+theorem Module.tailCallable_of_symbols [DecidableEq d.Ty] {M : Module d} {s : Name}
+    {ts rs : List d.Ty} (h : M.symbols s = some ⟨ts, rs⟩) : M.tailCallable ts rs s = true := by
+  obtain ⟨g, hg, -, hp, hr⟩ := Module.func?_of_symbols h
+  simp [Module.tailCallable, hg, hp, hr]
 
 variable [TyDenote d.Ty]
 

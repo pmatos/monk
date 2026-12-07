@@ -14,16 +14,16 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory have a path: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8140674240562072318")
+:::moduleDocs (fingerprint := "7693365631292225619")
 :::
 
-:::readable Koan.Module.memTail_hasPath Koan.Module.calls_memHasPath (pin := Koan.HasOutcome) (pin := Koan.Module.tailCallable) (fingerprint := "1382936011613509811")
+:::readable Koan.Module.memTail_hasPath Koan.Module.calls_memHasPath (pin := Koan.HasOutcome) (pin := Koan.Module.tailCallable) (fingerprint := "10784547581824699694")
 *Theorem: in a module whose functions are all valid and run within it with
 memory, the run from any op of any of its functions, from any memories,
 has a path when every op that runs by its own rule has an outcome.* Let
 every function of the module $`M` be valid and run within $`M` with
-memory, and let every op of every block of every function of $`M` that is
-a terminator or calls no function have an outcome from any memories, on
+memory, and let every op of every block of every function of $`M` that calls no
+function have an outcome from any memories, on
 every operand vector, and so the rule of every op that picks its callee.
 Then the run of the ops of any block of any function of $`M`, from any of
 its ops on, in an environment that holds the values in scope there, from

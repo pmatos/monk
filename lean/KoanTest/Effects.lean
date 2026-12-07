@@ -22,11 +22,11 @@ open Koan Core
 
 /-- The instance gives `udiv` at `i8` a defined result on defined operands. -/
 theorem udiv8_makesNoPoison : MakesNoPoison (d := CoreDialect) (.udiv 8 false) :=
-  LawfulDialectEffects.makesNoPoison _ (by unfold TypesValid; decide) (.inr rfl) rfl
+  LawfulDialectEffects.makesNoPoison _ (by unfold TypesValid; decide) rfl rfl
 
 /-- The instance gives `add` without flags no UB. -/
 theorem add8_neverUB : NeverUB (d := CoreDialect) (.add 8 {}) :=
-  LawfulDialectEffects.neverUB _ (by unfold TypesValid; decide) (.inr rfl) rfl
+  LawfulDialectEffects.neverUB _ (by unfold TypesValid; decide) rfl rfl
 
 /-- `freeze` is not a terminator. -/
 theorem freeze_notControl : Koan.isTerminator (d := CoreDialect) (.freeze 8) = false :=

@@ -36,7 +36,7 @@ arguments that refine others and from memories that refine others, refines
 its behaviour from those others in the source module, the memories they end
 with included, when every call names the same function in both modules or a
 black box with memory, every op that runs by its own rule has finitely many
-outcomes, and every terminator and every op with no callee of the function
+outcomes, and every op with no callee of the function
 and of the source module's functions is monotone with memory. No black box
 needs a budget. -/
 theorem Func.memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module d}
@@ -86,8 +86,8 @@ outcomes: in a module whose symbols are unique, replacing the body of its
 function `@g` with one under which `@g`, run in the new module from given
 memories, refines `@g` in the old, refines every function of the module
 from given memories, calls and recursion included. It asks that every op
-that runs by its own rule have finitely many outcomes, that every terminator
-and every op with no callee of the old module's functions be monotone with
+that runs by its own rule have finitely many outcomes, that every op with no
+callee of the old module's functions be monotone with
 memory, and that the refinement of values be reflexive and transitive. It
 asks for no budget, whatever the parameter types of `@g` and whatever its
 new body does to the memories. -/

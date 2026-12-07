@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "3317374497995872253")
 :::
 
-:::readable Koan.Core.fieldAddr_denote Koan.Core.fieldAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.fieldAddrResult) (fingerprint := "7469773021860326944")
+:::readable Koan.Core.fieldAddr_denote Koan.Core.fieldAddr_ownRuleHas (pin := Koan.Core.memDenoteAt) (pin := Koan.Core.fieldAddrResult) (fingerprint := "5195962906643837574")
 *Theorems: $`\mathsf{fieldaddr}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at every layout, naming and record $`L` of the items a run

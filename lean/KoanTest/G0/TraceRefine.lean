@@ -138,8 +138,8 @@ theorem traceRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d
 /-! # A dialect with events -/
 
 /-- Refined arguments over traced runs, for each return, for every function
-of a module of every dialect, events included, whose terminators and ops
-with no callee are monotone in the traced layer, wherever a run names its
+of a module of every dialect, events included, whose ops with no callee are
+monotone in the traced layer, wherever a run names its
 memories. -/
 theorem traceRuns_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
@@ -161,8 +161,8 @@ theorem traceRuns_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
   Func.traceRuns_ret_allowed lay ρ L μ ar htrans hmono hf ha h
 
 /-- Refined arguments over traced runs, for each UB, for every function of a
-module of every dialect, events included, whose terminators and ops with no
-callee are monotone in the traced layer, wherever a run names its
+module of every dialect, events included, whose ops with no callee are monotone
+in the traced layer, wherever a run names its
 memories. -/
 theorem traceRuns_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
@@ -183,7 +183,7 @@ theorem traceRuns_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
 
 /-- Refined arguments over traced runs, at each budget, for each path that
 runs out of fuel, for every function of a module of every dialect, events
-included, whose terminators and ops with no callee are monotone in the
+included, whose ops with no callee are monotone in the
 traced layer. -/
 theorem traceRuns_exhausted_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
@@ -261,8 +261,8 @@ theorem exists_callBound (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [Diale
   ⟨W, hp, fun os c hc => Nat.le_of_succ_le (h os c hc)⟩
 
 /-- Refined arguments over traced runs, divergence included, for every
-function of a module of every dialect, events included, whose terminators
-and ops with no callee are monotone in the traced layer and whose ops have
+function of a module of every dialect, events included, whose ops with no callee
+are monotone in the traced layer and whose ops have
 finitely many outcomes given the world's answers, wherever a run names its
 memories. -/
 theorem traceRuns_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]

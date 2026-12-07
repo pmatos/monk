@@ -124,7 +124,8 @@ The interpreter's own steps never drop a path. Each step goes on, ends the
 path with a result, or ends it stuck; only an op's semantics can branch.
 A path is lost only where an op or the external-call rule has no outcome.
 The totality obligation rules that out for every op that the interpreter
-runs by its own rule: a terminator, or an op that calls no function. The core's external rule has a traced outcome from every state.
+runs by its own rule: an op that calls no function. The core's external rule has
+a traced outcome from every state.
 A call runs its callee or the external-call rule.
 
 Effects belong to the dialect, so the interpreter does not change when a

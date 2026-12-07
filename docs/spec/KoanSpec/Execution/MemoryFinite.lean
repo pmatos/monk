@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Ops of finitely many outcomes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6819145561016063382")
+:::moduleDocs (fingerprint := "14663508091691456756")
 :::
 
 :::readable Koan.SetM.FinitelyMany Koan.FinitelyMany Koan.FinitelyMany.lift (fingerprint := "14908260270007337086")
@@ -48,11 +48,11 @@ _returns finitely many things_ when some list holds every $`b` it may
 return. Mapping its returns keeps that.
 :::
 
-:::readable Koan.OpsFinite (fingerprint := "18105792672774389104")
+:::readable Koan.OpsFinite (fingerprint := "8625119416816330578")
 *Definition: ops of finitely many outcomes.* The ops of a dialect have
 finitely many outcomes, in a semantics in the state layer over the
-memories, when each op that runs by its own rule, a terminator or an op
-with no callee, on each operands, has finitely many outcomes: its results
+memories, when each op that runs by its own rule, an op with no callee, on each
+operands, has finitely many outcomes: its results
 with the memories, as an op that is not a terminator, and where control
 goes with the memories, as a terminator; and the rule of each op whose
 callee is picked has finitely many outcomes, on each operands and whatever

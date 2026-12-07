@@ -408,6 +408,7 @@ import KoanSpec.Gpu.Effects
 import KoanSpec.Gpu.TextLaws
 import KoanSpec.Gpu.Semantics
 import KoanSpec.Gpu.WorkGroup
+import KoanSpec.Gpu.InModule
 import KoanSpec.Gpu.Runs
 import KoanSpec.Gpu.AddressLaws
 import KoanSpec.Gpu.Modes
