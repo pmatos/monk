@@ -150,7 +150,7 @@ budget together from its callee's budget and that of the rest of the
 caller's ops after the call.
 :::
 
-:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "17821920230541151873")
+:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "5429044977546150181")
 *Theorems: the run of a function is the run of its entry block.* For a
 function $`g` run in a module $`M`, an argument vector $`a` of its parameter
 types and a budget $`N`, the

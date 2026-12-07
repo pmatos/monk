@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds monk and koan-ref and starts the koan explorer on this machine
-# (docs/decisions/testing-and-harness.md#the-koan-explorer).
+# (docs/decisions/testing-and-harness-explorer.md#the-koan-explorer).
 # Usage: scripts/explorer.sh [--no-build] [--port N]
 # [--timeout SECONDS]. --no-build uses the tools already built: target/monk
 # and lean/.lake/build/bin/koan-ref. scripts/build-monk.sh builds monk with

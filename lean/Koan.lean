@@ -48,6 +48,7 @@ import Koan.Core.Poison
 import Koan.Core.Unlawful
 import Koan.Execution.Frame
 import Koan.Execution.RunParts
+import Koan.Execution.CallPlaces
 import Koan.Execution.Interpreter
 import Koan.Core.Arith
 import Koan.Core.Wrap
@@ -107,6 +108,7 @@ import Koan.Execution.MemoryState
 import Koan.Execution.Modes
 import Koan.Execution.SetRuns
 import Koan.Execution.Monotone
+import Koan.Execution.ResultMap
 import Koan.Execution.Environment
 import Koan.Execution.Progress
 import Koan.Execution.Scoped

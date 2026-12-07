@@ -67,10 +67,10 @@ theorem ask_at (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε un
     dsimp only [afterResponse]
     unfold body
     cases he : target.enter vs with
-    | error e => rw [liftExcept_error_bind]; rfl
+    | error e => rw [Func.callWith_error he]; rfl
     | ok p =>
       obtain ⟨ops,env⟩ := p
-      rw [liftExcept_ok_bind, scriptAt_frame]
+      rw [Func.callWith_ok he, scriptAt_frame]
       simp only [controlSem]
       rw [runOps_congr fuel target _ env ops (same_toEnv (agrees_ofEnv env))]
       cases fuel with

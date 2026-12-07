@@ -37,6 +37,7 @@ import KoanSpec.Execution.Refinement
 import KoanSpec.Execution.Values
 import KoanSpec.Execution.SetRuns
 import KoanSpec.Execution.Monotone
+import KoanSpec.Execution.ResultMap
 import KoanSpec.Execution.Environment
 import KoanSpec.Execution.Progress
 import KoanSpec.Execution.Scoped
@@ -86,6 +87,7 @@ import KoanSpec.Text.DecodeModule
 import KoanSpec.Text.PrintParse
 import KoanSpec.Execution.ExtCall
 import KoanSpec.Execution.RunParts
+import KoanSpec.Execution.CallPlaces
 import KoanSpec.Execution.Interpreter
 import KoanSpec.Core.Arith
 import KoanSpec.Core.Wrap

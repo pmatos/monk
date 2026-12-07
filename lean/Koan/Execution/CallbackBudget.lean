@@ -74,6 +74,14 @@ theorem tail {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up 
   obtain ⟨er,hr,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
   exact (TraceM.run_inTail _ _ _).2 ⟨_, h _ _ hr done.of_exitEnter, TraceEnd.addLeft_exitEnter _ _⟩
 
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    {run run' : Func d → Env d → List (Operation d) →
+      Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, Up j (run g env os) (run' g env os)) :
+    Up j (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  exact bind fun ⟨_, _⟩ => frame (h _ _ _)
+
 end Up
 
 variable {d : Dialect} [TyDenote d.Ty]
@@ -135,17 +143,15 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         subst b
         exact ih a (by omega) _ _ _
       have ext (m m' : Nat) (hm : m ≤ n) (equal : m' = m+j) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
-          let enter := fun k (target : Func d) vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses respond) mod k target env body)
+          let enter := fun k (target : Func d) vs =>
+            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses respond) mod k g env os)
+              target vs
           Up j (exchange (respond mod g ts rs) m (fun k _ => enter k) m (Nat.le_refl _) phase)
             (exchange (respond mod g ts rs) m' (fun k _ => enter k) m' (Nat.le_refl _) phase) := by
         dsimp only
         rw [equal]
         apply exchange_up j _ _ m (fun k hk target vs => ?_) m (by omega)
-        apply Up.bind
-        rintro ⟨body,env⟩
-        exact Up.frame (ih k (by omega) _ _ _)
+        exact Up.callWith fun _ _ _ => ih k (by omega) _ _ _
       rw [show n + 1 + j = (n+j)+1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
@@ -154,7 +160,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         | apply Up.exhausted
         | apply Up.stuck
         | apply Up.ret
-        | apply Up.frame
+        | (apply Up.callWith; intro _ _ _)
         | apply Up.tail
         | apply Up.bind; intro _
         | apply Up.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left

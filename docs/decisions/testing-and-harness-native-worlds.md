@@ -11,7 +11,9 @@ test builder (`examples/koan_world_build.mojo`, see
   extra types passed to a variadic declaration, directly or, when the
   module takes its address, by a `call_indirect` whose types it accepts.
   The stub receives the arguments that the compiled code actually passes
-  with the C ABI and hands them to the observer. A declaration's address is its stub's, and a variadic
+  with the C ABI and hands them to the observer. A declaration's address,
+  taken by `funcaddr` or held in a global's initializer (#182), is its
+  stub's, and a variadic
   declaration's is a canonical trap that stops the run if C calls it: a
   `call_indirect` that reaches it calls the stub for its own extra types.
   The human ruled so on 2026-12-05 (#178); rejected: refusing a variadic
@@ -103,11 +105,3 @@ built with `gcc`, with the run's usual limits and timeout.
 `check_volatile_moves.py`, which `scripts/check-harness.sh` runs, plants
 each error in `volatile-observed.koan`'s assembly and requires the harness
 to fail that one test.
-
-## What a scripted native build does not judge yet
-
-- A global initializer that names an external declaration is refused:
-  validation rejects it until #182 lands. A test without a world in such a
-  module builds with `monk build`, as before.
-
-Such a test can still run on `koan-ref` alone with `expect`.

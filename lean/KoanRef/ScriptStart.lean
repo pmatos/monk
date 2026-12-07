@@ -61,11 +61,13 @@ theorem scriptEntry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := �
       (f.run (m := ScriptMonad A N W ε unit) M args fuel).run.run s := by
   rw [scriptAt_pack]
   unfold Func.run scriptEntry
-  rw [scriptAt_bind]
   cases he : f.enter args.toDVals with
-  | error e => rfl
+  | error e =>
+    rw [Func.callWith_error he, scriptAt_bind]
+    rfl
   | ok p =>
     obtain ⟨b, env⟩ := p
+    rw [Func.callWith_ok he]
     dsimp only
     rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem, Callback.controlSem,
       runOps_congr fuel f _ env b (same_toEnv (agrees_ofEnv env))]

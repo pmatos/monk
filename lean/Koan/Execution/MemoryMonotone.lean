@@ -1,5 +1,6 @@
 import Koan.Execution.StatePaths
 import Koan.Execution.MemoryRuns
+import Koan.Execution.ResultMap
 
 /-!
 # Runs with memory at every budget
@@ -33,79 +34,6 @@ namespace Koan
 open SetM Memory
 
 variable {σ α β γ : Type}
-
-/-! # Mapping what a run returns -/
-
-/-- The run's return with its value mapped by `F`, and the same steps
-left. -/
-def Result.mapVal (F : α → β) : Result (α × Nat) → Result (β × Nat)
-  | .ret (a, k) => .ret (F a, k)
-  | .fuelExhausted => .fuelExhausted
-
-/-- A path of `f <$> s` ends with `f` of a result of `s`, or where `s` ends
-with an error or with UB. -/
-theorem SetM.run_map {ε : Type} (f : α → β) (s : ExceptT ε SetM α) (e : Ev (Except ε β)) :
-    (f <$> s).run e ↔ (∃ a, s.run (.ok (.ok a)) ∧ e = .ok (.ok (f a))) ∨
-      (∃ er, s.run (.ok (.error er)) ∧ e = .ok (.error er)) ∨ (∃ r, s.run (.ub r) ∧ e = .ub r) := by
-  rw [map_eq_pure_bind, run_bind]
-  constructor
-  · rintro (⟨a, ha, he⟩ | h | h)
-    · exact .inl ⟨a, ha, (run_pure _ _).1 he⟩
-    · exact .inr (.inl h)
-    · exact .inr (.inr h)
-  · rintro (⟨a, ha, rfl⟩ | h | h)
-    · exact .inl ⟨a, ha, rfl⟩
-    · exact .inr (.inl h)
-    · exact .inr (.inr h)
-
-/-- Mapping what a run returns keeps the steps it leaves. -/
-theorem LeavesAtMost.mapVal {n : Nat} (F : α → β) {s : ExceptT Stuck SetM (Result (α × Nat))}
-    (h : LeavesAtMost n s) : LeavesAtMost n (Result.mapVal F <$> s) := by
-  intro a k hk
-  rcases (SetM.run_map _ s _).1 hk with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-  · match r, hr, he with
-    | .ret (a', k'), hr, he => cases he; exact h a' k hr
-    | .fuelExhausted, _, he => cases he
-  · cases he
-  · cases he
-
-/-- Mapping what two runs return keeps one ahead of the other. -/
-theorem Ahead.mapVal {j : Nat} (F : α → β) {s t : ExceptT Stuck SetM (Result (α × Nat))}
-    (h : Ahead j s t) : Ahead j (Result.mapVal F <$> s) (Result.mapVal F <$> t) where
-  up_ret a k hs := by
-    rcases (SetM.run_map _ s _).1 hs with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-    · match r, hr, he with
-      | .ret (a', k'), hr, he =>
-        cases he
-        exact (SetM.run_map _ t _).2 (.inl ⟨_, h.up_ret a' k hr, rfl⟩)
-      | .fuelExhausted, _, he => cases he
-    · cases he
-    · cases he
-  up_ub r hs := by
-    rcases (SetM.run_map _ s _).1 hs with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨r', hr, he⟩
-    · cases he
-    · cases he
-    · cases he
-      exact (SetM.run_map _ t _).2 (.inr (.inr ⟨_, h.up_ub _ hr, rfl⟩))
-  down_ret a k ht := by
-    rcases (SetM.run_map _ t _).1 ht with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-    · match r, hr, he with
-      | .ret (a', k'), hr, he =>
-        cases he
-        rcases h.down_ret a' k hr with ⟨hj, hs⟩ | hs
-        · exact .inl ⟨hj, (SetM.run_map _ s _).2 (.inl ⟨_, hs, rfl⟩)⟩
-        · exact .inr ((SetM.run_map _ s _).2 (.inl ⟨_, hs, rfl⟩))
-      | .fuelExhausted, _, he => cases he
-    · cases he
-    · cases he
-  down_ub r ht := by
-    rcases (SetM.run_map _ t _).1 ht with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨r', hr, he⟩
-    · cases he
-    · cases he
-    · cases he
-      rcases h.down_ub _ hr with hs | hs
-      · exact .inl ((SetM.run_map _ s _).2 (.inr (.inr ⟨_, hs, rfl⟩)))
-      · exact .inr ((SetM.run_map _ s _).2 (.inl ⟨_, hs, rfl⟩))
 
 /-! # A call, from given memories -/
 
@@ -172,6 +100,30 @@ theorem Ahead.bindCall {j n : Nat}
   intro ⟨b, S'⟩ k hk
   exact hKL b k S' hk
 
+/-- A call, then what its caller does with the result: as `bindCall`,
+whether or not the callee can be entered. -/
+theorem Ahead.bindCallWith {j n : Nat} {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    {run run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)}
+    {K L : Result (List (DVal d) × Nat) × Memories Mem unit → ExceptT Stuck SetM (Result (γ × Nat))}
+    (hxy : ∀ g env os S, Ahead j (runFrom (run g env os) S) (runFrom (run' g env os) S))
+    (hx : ∀ g env os S, LeavesAtMost n (runFrom (run g env os) S))
+    (hK : ∀ S', K (.fuelExhausted, S') = pure .fuelExhausted)
+    (hL : ∀ S', L (.fuelExhausted, S') = pure .fuelExhausted)
+    (hKL : ∀ b k S', k ≤ n → Ahead j (K (.ret (b, k), S')) (L (.ret (b, k + j), S')))
+    (S : Memories Mem unit) :
+    Ahead j (fromState (Func.callWith run g args) S >>= K)
+      (fromState (Func.callWith run' g args) S >>= L) := by
+  cases hen : g.enter args with
+  | ok p =>
+    rw [Func.callWith_ok hen, Func.callWith_ok hen]
+    exact Ahead.bindCall (fun S => hxy _ _ _ S) (fun S => hx _ _ _ S) hK hL hKL S
+  | error st =>
+    rw [Func.callWith_error hen, Func.callWith_error hen, fromState_liftExcept]
+    simp only [Functor.map, Except.map, liftExcept_error_bind]
+    exact Ahead.of_error
+
 /-! # Runs of ops with memory -/
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
@@ -219,6 +171,12 @@ theorem Func.runOps_memAhead (M : Module d) (n : Nat) :
       rw [Nat.add_right_comm]
       simp only [Func.runOps]
       all_goals repeat' (first
+        | (refine Ahead.bindCallWith (fun _ _ _ S => ih _ (by omega) _ _ _ _ S)
+            (fun _ _ _ S => Func.runOps_memLeft_le _ _ _ _ _ S) ?_ ?_ ?_ _
+           · intro _; exact runFrom_exhausted _
+           · intro _; exact runFrom_exhausted _
+           intro _ _ _ hk
+           dsimp only)
         | exact ih _ (by omega) _ _ _ _ _
         | (simp only [runFrom_inTail]; exact (ih _ (by omega) _ _ _ _ _).mapVal _)
         | (rw [Nat.min_eq_left hk, Nat.min_eq_left (Nat.add_le_add_right hk _)]
@@ -227,12 +185,6 @@ theorem Func.runOps_memAhead (M : Module d) (n : Nat) :
         | (simp only [runFrom_ret]; exact Ahead.ret)
         | (simp only [runFrom_exhausted]; exact Ahead.exhausted)
         | simp only [Nat.add_right_comm _ 1 j]
-        | (refine Ahead.bindCall (fun S => ih _ (by omega) _ _ _ _ S)
-            (fun S => Func.runOps_memLeft_le _ _ _ _ _ S) ?_ ?_ ?_ _
-           · intro _; exact runFrom_exhausted _
-           · intro _; exact runFrom_exhausted _
-           intro _ _ _ hk
-           dsimp only)
         | simp only [runFrom_bind]
         | split
         | (apply Ahead.bind; intro _ _))
@@ -305,8 +257,8 @@ theorem Func.run_of_enter (M : Module d) (f : Func d)
       inFrame (Func.runOps M n f env body) >>= fun r => match r with
         | .ret (vs, _) => pure (.ret vs)
         | .fuelExhausted => pure .fuelExhausted := by
-  simp only [Func.run, hen]
-  exact pure_bind _ _
+  rw [Func.run, Func.callWith_ok hen]
+  rfl
 
 /-- A function that cannot start is stuck there, on every path of its run
 from `S`. -/
@@ -316,7 +268,7 @@ theorem Func.fromState_run_stuck (M : Module d) (f : Func d)
     {e : Ev (Except Stuck (Result (List (DVal d)) × Memories Mem unit))}
     (h : (fromState (f.run M (m := StateT (Memories Mem unit) SetM) args n) S).run e) :
     e = .ok (.error st) := by
-  simp only [Func.run, fromState_bind, hen, fromState_liftExcept] at h
+  simp only [Func.run, Func.callWith_error hen, fromState_bind, fromState_liftExcept] at h
   rcases (run_bind _ _ _).1 h with ⟨_, h, -⟩ | ⟨er, h, he⟩ | ⟨_, h, -⟩
   · cases (run_liftExcept _ _).1 h
   · cases (run_liftExcept _ _).1 h

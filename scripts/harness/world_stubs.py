@@ -219,23 +219,6 @@ def emit_stub(s: Stub) -> str:
     return "\n".join(lines)
 
 
-def unsupported(text: str) -> str | None:
-    """Why the scripted native build cannot judge this module, if it cannot."""
-    reader = koantext.Reader(text)
-    # Reading the module fills its globals and declarations.
-    reader.module()
-    for symbol, attrs in reader.globals.items():
-        for attr in attrs:
-            tokens = koantext.tokens(attr)
-            if tokens[0].text == "addr" and tokens[2].text in reader.declarations:
-                return (
-                    f"{symbol} is initialized with the address of external "
-                    f"declaration {tokens[2].text}, which validation rejects "
-                    "until #182 rules on it"
-                )
-    return None
-
-
 def c_string(data: bytes) -> str:
     """`data` as the body of an ASCII C string literal: an octal escape for
     each byte that is not printable or could start an escape or trigraph."""

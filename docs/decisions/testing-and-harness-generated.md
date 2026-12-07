@@ -206,8 +206,8 @@ stream, apart from its program's and its text's. In a planted bug,
 `koan-ref` dropped the actions of each answer and callback request it read.
 The 22 runs of seeds 0 to 15 whose answer writes through a `store` action
 and the 3 whose callback request does then failed, and nothing else did. On
-seed 1, `koan-ref` returned `[16293, 19]`, the argument still in the byte,
-where the generator stated `[16293, 36]`; on seed 0, it returned
+seed 1, `koan-ref` returned `[16293, 19, 65]`, the argument still in the
+byte, where the generator stated `[16293, 36, 65]`; on seed 0, it returned
 `[-61, 42]`, the argument 28 plus the constant 14, where the generator
 stated `[-61, 119]`, the stored 105 plus 14. In another, `koan-ref` took
 every exported function for a private one. The 10 callback runs of seeds 0
@@ -225,12 +225,26 @@ modules of seeds 0 to 15 that call through the address, on seeds 3, 4, 5,
 6, 8, 9, 10, 11, 12 and 14, then failed, as `monk verify` rejecting what
 `koan-ref validate` accepts, and nothing else did.
 
+Volatile accesses are world events (#50, #168), each answered at the
+script's cursor. On about half the seeds the store of the argument is
+volatile, and the script opens with its empty `answer`. On about half, a
+volatile load of the byte comes before the plain one, the function returns
+its value third, and the script ends with `answer V`, where V is not the
+byte the plain load then finds, which the volatile load leaves in place. On
+about half the seeds that export `@world.bump`, the callback's store is
+volatile, and its empty `answer` follows the request's actions. These
+choices are drawn after the others, so a seed without a volatile access
+writes the module and runs it had before. In a planted bug, monk's
+validation refused `volatile` on a store. The 7 world modules of seeds 0
+to 15 with a volatile store, on seeds 0, 3, 4, 7, 10, 12 and 13, then
+failed, as `monk verify` rejecting what `koan-ref validate` accepts, and
+nothing else did.
+
 The module has no run compared with native code, and the harness builds
 none of its code. The harness judges native code at a scripted world since
 #199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),
 with stubs that replay the script and make its callbacks; running this
-module there is #47's next step. Volatile accesses, which `koan-ref` now
-reads, join the module with #47.
+module there is #47's next step.
 
 ### Fresh seeds
 

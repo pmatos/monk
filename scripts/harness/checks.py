@@ -119,11 +119,11 @@ class Harness:
     @staticmethod
     def stubbed(text: str) -> bool:
         """Whether a test without a world still builds with the observer's
-        stubs: the module calls out or takes a declaration's address (#178),
-        and the scripted build can observe it. Otherwise it builds with
-        `monk build`, as before the scripted build."""
+        stubs: the module calls out or takes a declaration's address (#178,
+        #182). Otherwise it builds with `monk build`, as before the scripted
+        build."""
         try:
-            return bool(world_stubs.calls(text)) and not world_stubs.unsupported(text)
+            return bool(world_stubs.calls(text))
         except koantext.TextError:
             return False
 
