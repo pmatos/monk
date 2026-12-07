@@ -239,3 +239,12 @@ unchanged (`CallbackWorld.runItems_replaceBody`), so
 `replaceBody_completed` can take `items := M.runItems` for both modules.
 Export is kept only by hypothesis, because the permissions see the whole
 function.
+
+Divergence through callbacks (#51) follows a callback run move by move. A
+configuration is a frame that runs its ops, or a declaration that waits for
+the world's response with its caller's frame and call
+(`CallInteraction.CCfg`). A response is a move of its own and takes no fuel.
+A callback that returns at the budget `U` is one move of `U + 1` steps
+(`CCfg.Move`). Rejected: one move from the caller for the whole exchange, as
+`TCfg.Move.ext` is for an atomic external call, which leaves no move into a
+callback that never returns.
