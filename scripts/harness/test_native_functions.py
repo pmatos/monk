@@ -14,11 +14,19 @@ from native_symbols import Executable
 from refine import FAILED, PASSED, RETURN, Outcome, Returned, refines
 from sets import member
 
+NEEDS_IMPORTS = unittest.skipUnless(
+    all(shutil.which(tool) for tool in ("readelf", "objcopy")),
+    "needs GNU readelf and objcopy",
+)
+LIBC = [
+    Path(d, "libc.so") for d in ("/usr/lib", "/usr/lib64", "/usr/lib/x86_64-linux-gnu")
+]
+
 
 @unittest.skipUnless(
     platform.system() == "Linux"
     and platform.machine() == "x86_64"
-    and all(shutil.which(tool) for tool in ("as", "ld", "nm", "readelf", "objcopy")),
+    and all(shutil.which(tool) for tool in ("as", "ld", "nm")),
     "needs GNU binutils on x86-64 Linux",
 )
 class LinkedFunctions(unittest.TestCase):
@@ -187,7 +195,29 @@ __funk_sym_612062: .byte 7
         self.assemble("module.o", ".text\n.type absent, @function\nabsent: ret\n")
         self.assertIn("no definition for absent", exe.functions)
 
-    def link_imports(self, anchor):
+    def link_imports(self, text, *others):
+        """The function bases of the module `text` linked with `others`, and
+        the first address in its `.rodata`, if it has one."""
+        exe, rodata = self.root / "module", self.root / "rodata"
+        module = self.assemble("module.o", text)
+        subprocess.run(
+            ["ld", "--dynamic-linker", "/lib64/ld-linux-x86-64.so.2", "-o", exe]
+            + [module, *others],
+            check=True,
+            timeout=10,
+        )
+        subprocess.run(
+            ["objcopy", "-O", "binary", "--only-section=.rodata", exe, rodata],
+            check=True,
+            timeout=10,
+        )
+        observed = Executable(exe).functions
+        self.assertIsInstance(observed, tuple, observed)
+        anchor = int.from_bytes(rodata.read_bytes()[:8], "little")
+        return {f.name: f.address for f in observed}, anchor
+
+    @NEEDS_IMPORTS
+    def test_imported_functions_with_a_canonical_plt_entry_have_its_base(self):
         lib = self.root / "libext.so"
         ext = self.assemble(
             "ext.o",
@@ -195,39 +225,51 @@ __funk_sym_612062: .byte 7
             ".type only, @function\nonly: ret\n",
         )
         subprocess.run(["ld", "-shared", "-o", lib, ext], check=True, timeout=10)
-        module = self.assemble(
-            "module.o",
+        module = (
             ".text\n.type first, @function\nfirst: call only\n"
             ".globl _start\n_start: ret\n.data\ntable: .quad ext, ext+3\n"
-            + (".section .rodata\n.quad ext\n" if anchor else ""),
         )
-        exe = self.root / "module"
-        subprocess.run(
-            ["ld", "-o", exe, module, lib, "--dynamic-linker", "/lib64/ld.so"],
-            check=True,
-            timeout=10,
-        )
-        observed = Executable(exe).functions
-        self.assertIsInstance(observed, tuple, observed)
-        return {f.name: f.address for f in observed}, exe
-
-    def test_imported_functions_with_a_canonical_plt_entry_have_its_base(self):
         # A read-only absolute reference, as monk build's entry object
         # holds, gives ext a canonical PLT entry. A function that is only
         # called has none.
-        functions, exe = self.link_imports(anchor=True)
-        self.assertEqual(set(functions), {"first", "ext"})
-        rodata = self.root / "rodata"
-        subprocess.run(
-            ["objcopy", "-O", "binary", "--only-section=.rodata", exe, rodata],
-            check=True,
-            timeout=10,
+        functions, anchor = self.link_imports(
+            module + ".section .rodata\n.quad ext\n", lib
         )
-        anchor = int.from_bytes(rodata.read_bytes()[:8], "little")
+        self.assertEqual(set(functions), {"first", "ext"})
         self.assertEqual(functions["ext"], anchor)
         # A reference from writable data alone is resolved at load time, so
         # ext has no static base.
-        self.assertEqual(set(self.link_imports(anchor=False)[0]), {"first"})
+        functions, _ = self.link_imports(module + ".section .rodata\n.quad 0\n", lib)
+        self.assertEqual(set(functions), {"first"})
+
+    @NEEDS_IMPORTS
+    @unittest.skipUnless(any(p.exists() for p in LIBC), "needs libc.so")
+    def test_a_libc_function_has_its_versioned_symbol_s_base(self):
+        # The references monk build's objects hold: a GOT load, an
+        # initializer in writable data and the entry object's anchor.
+        functions, anchor = self.link_imports(
+            ".text\n.type first, @function\nfirst: movq abs@GOTPCREL(%rip), %rax\n"
+            ".globl _start\n_start: ret\n.data\n.quad abs+3\n"
+            ".section .rodata\n.quad abs\n",
+            "-lc",
+        )
+        self.assertEqual(set(functions), {"first", "abs"})
+        self.assertEqual(functions["abs"], anchor)
+
+    @NEEDS_IMPORTS
+    def test_a_declaration_the_executable_defines_is_at_its_definition(self):
+        helper = self.assemble(
+            "helper.o",
+            ".text\n.globl helper\n.type helper, @function\nhelper: ret\n"
+            ".data\n.globl object\n.type object, @object\nobject: .quad 0\n",
+        )
+        functions, anchor = self.link_imports(
+            ".text\n.type first, @function\nfirst: ret\n.globl _start\n_start: ret\n"
+            ".section .rodata\n.quad helper, object\n",
+            helper,
+        )
+        self.assertEqual(set(functions), {"first", "helper"})
+        self.assertEqual(functions["helper"], anchor)
 
     def test_missing_module_object_fails_the_test_and_names_the_artifact(self):
         exe = self.build()

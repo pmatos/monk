@@ -136,15 +136,15 @@ class Executable:
         return found
 
     def declarations(self) -> dict[str, int]:
-        """The external declarations whose address the module takes, at
-        their linked addresses: the module object's undefined C symbols
-        that the executable imports (`dynamic_imports`). The entry object of
+        """The module's external declarations that have a linked address:
+        the module object's undefined C symbols that the executable imports
+        and takes the address of (`dynamic_imports`). The entry object of
         `monk build` holds an absolute `.quad` of each of them, which gives
         each one a canonical PLT entry
         (docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations).
-        A C symbol that the executable defines itself is at that definition.
-        The private `__funk` and `__monk` symbols, the runtime's and the
-        scripted build's stubs, and the linker's `_GLOBAL_OFFSET_TABLE_` are
+        A function that the executable defines itself, even one that the
+        module only calls, is at that definition. The private `__funk` and
+        `__monk` symbols, the runtime's and the scripted build's stubs, are
         not declarations' C symbols."""
         undefined = {
             name
@@ -152,7 +152,6 @@ class Executable:
             if binding == "U"
             and section == "*UND*"
             and not name.startswith(("__funk", "__monk"))
-            and name != "_GLOBAL_OFFSET_TABLE_"
         }
         if not undefined:
             return {}
@@ -164,8 +163,8 @@ class Executable:
         missing = undefined - found.keys()
         if missing:
             defined = {}
-            for name, address, _, _, section in symbols(self.path, WORD.fullmatch):
-                if name not in missing or section == "*UND*":
+            for name, address, _, kind, section in symbols(self.path, WORD.fullmatch):
+                if name not in missing or (kind, section) != ("FUNC", ".text"):
                     continue
                 if defined.setdefault(name, address) != address:
                     raise ValueError(f"{self.path} defines {name} twice")
@@ -174,9 +173,8 @@ class Executable:
 
     @cached_property
     def functions(self) -> tuple[Function, ...] | str:
-        """Every module function and every external declaration whose
-        address the module takes, at its linked base, or why they cannot be
-        observed."""
+        """Every module function and every external declaration that has a
+        linked address (`declarations`), or why they cannot be observed."""
         try:
             linked = self.linked(
                 lambda b, k, s: b in ("t", "T") and k == "FUNC" and s == ".text",

@@ -8,8 +8,7 @@
 # The tests with expect pin those ids on koan-ref. The others are
 # differential: no C library defines @vsum, so the module builds only as a
 # scripted test build, where each entry holds the declaration's stub, or
-# @vsum's canonical trap (#178). globals-extern-native judges the C
-# functions' addresses in native code.
+# @vsum's canonical trap (#178).
 tests = [
   { func = "@entry", args = ["0"] },
   { func = "@entry", args = ["1"] },

@@ -95,7 +95,11 @@ def lowering_errors(m: Module, scripted: Bool) raises -> List[Diagnostic]:
 
 
 def test_an_initializer_names_a_declaration_by_its_c_symbol() raises:
-    var asm = compiled(parse_ok(TABLE)).module
+    var program = compiled(parse_ok(TABLE))
+    var asm = program.module
+    # The entry object's anchors give the declarations canonical addresses.
+    assert_true("\t.quad\tabs\n" in program.entry, program.entry)
+    assert_true("\t.quad\tprintf\n" in program.entry, program.entry)
     assert_true("\t.quad\tabs+0\n" in asm, asm)
     assert_true("\t.quad\tprintf+0\n" in asm, asm)
     assert_true("\t.quad\tabs+3\n" in asm, asm)

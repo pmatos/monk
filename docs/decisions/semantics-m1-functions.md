@@ -127,7 +127,9 @@ The native backend uses RIP-relative address materialization for a
 definition and loads a declaration's address from its GOT entry
 ([the ABI](x86-64-backend-abi.md#indirect-calls-to-external-declarations)).
 The differential harness checks addresses against the linked bases of the
-module's own functions.
+module's own functions and of its declarations: a canonical PLT entry, or
+the stub in a scripted test build
+([the harness](testing-and-harness.md#native-runs-report-memory)).
 
 ## Calling through a pointer
 
