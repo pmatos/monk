@@ -239,11 +239,15 @@ def declared_symbol(name: String) raises Unlowered -> String:
     cannot name it."""
     var c = abi.c_symbol(name)
     if not c:
-        raise Unlowered.why(
-            String(
-                "the backend cannot name the C symbol of external declaration ",
-                print_symbol(name),
-                ": it is not a word, or it starts with __funk",
-            )
-        )
+        raise Unlowered.why(unnamed(name))
     return c.value()
+
+
+def unnamed(name: String) -> String:
+    """Why the backend cannot name the C symbol of the external declaration
+    `name`."""
+    return String(
+        "the backend cannot name the C symbol of external declaration ",
+        print_symbol(name),
+        ": it is not a word, or it starts with __funk",
+    )

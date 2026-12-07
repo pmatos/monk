@@ -76,12 +76,6 @@ def build(builder: str | None, source: Path, script: str, out: Path):
     """Build once per module/world pair in its own scratch directory."""
     if not builder:
         return "is not built: a scripted case requires the native world builder"
-    try:
-        why = world_stubs.unsupported(source.read_text(encoding="utf-8"))
-    except (OSError, koantext.TextError) as exc:
-        return f"is not built: {exc}"
-    if why is not None:
-        return f"is not built: {why}"
     out.mkdir(parents=True, exist_ok=True)
     stubs, plan, report = out / "stubs.c", out / "plan.c", out / "world.log"
     try:
