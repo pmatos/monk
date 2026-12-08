@@ -510,6 +510,7 @@ import KoanSpec.Execution.CallbackBranchAnswer
 import KoanSpec.Execution.CallbackPath
 import KoanSpec.Execution.CallbackBranchFinish
 import KoanSpec.Execution.CallbackCompletedFinite
+import KoanSpec.Execution.CallbackBranchAttach
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

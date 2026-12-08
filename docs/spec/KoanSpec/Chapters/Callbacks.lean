@@ -119,3 +119,5 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackBranchFinish "Finishing a call at any phase of its exchange" KoanSpec.Execution.CallbackBranchFinish (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackCompletedFinite "Finitely many completed steps of a waiting declaration" KoanSpec.Execution.CallbackCompletedFinite (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackBranchAttach "Attaching a call's answer to its exchange path" KoanSpec.Execution.CallbackBranchAttach (level := 1)}
