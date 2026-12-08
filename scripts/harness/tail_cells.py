@@ -3,9 +3,10 @@
 
 Each is one cell, whatever its callee and operands, as a call's callee is
 not part of its cell: what a tail call passes is what its callee takes,
-whose `func` row counts it, and it gives no result of its own. Only the
-interpreter-only side has them until the backend lowers them; the last PR
-for #54 adds them to the differential side with its tests.
+whose `func` row counts it, and it gives no result of its own. Both sides
+have them since the x86-64 backend lowers them: the defined runs of
+`tail-call.koan` fill the differential cells, and its UB runs and the
+fixed form's empty result fill the interpreter-only ones.
 """
 
 from cell_types import Cell, CellError, Row, Table

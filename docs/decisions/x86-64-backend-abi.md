@@ -260,6 +260,13 @@ koan types carry no sign, so a monk caller would have to guess one, and a monk
 callee ignores the extension anyway. Also rejected: extending every argument to
 64 bits by sign, from which a monk callee gains nothing either.
 
+## Proper tail calls
+
+A proper tail call reuses the caller's frame and returns to the caller's
+caller. How its arguments are placed, how the result area's address is
+forwarded, and the condition on its stack arguments are on
+[x86-64-backend-tail-calls.md](x86-64-backend-tail-calls.md).
+
 ## One emitter for monk calls
 
 `abi.call` is the one emitter of outgoing monk calls. It emits a complete call
@@ -267,7 +274,9 @@ from a koan function name and argument slots in parameter order. It owns
 register selection, reverse pushes, padding, symbol spelling and cleanup, and
 applies the signature's integer extensions. Koan call lowering and the entry
 wrapper both use it, and both restore outgoing space right after the call.
-Cleanup leaves the result in `%rax` and restores alignment.
+Cleanup leaves the result in `%rax` and restores alignment. A proper tail call
+reads the same layout and extensions from `abi.placed` and writes its stack
+arguments with `abi.forward` instead of pushing them.
 
 The emitter returns its peak outgoing argument bytes, padding included and the
 return address excluded. Lowering records them for its stack calculation;
