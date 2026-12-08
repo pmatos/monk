@@ -290,3 +290,10 @@ derivations travel with the pair (`CCfg.Origin`), and `finish` reads them
 there (`CCfg.Branch`, `CCfg.Branch.back`, `CCfg.Origin.returned`). Rejected:
 carrying the origin in the configuration, which changes stage 1a, and adding
 it to `CCfg.Guard`, which widens the guard beyond the conditions.
+
+The branch requests a declaration by `CCfg.Branch.stepRequest`: a followed
+pair of frames whose target requests a declaration becomes a waiting pair
+with the call's origin, the source's call and the gate being what the
+caller derives from the conditions' selection. The origin travels with the
+waiting pair, as above. The remaining moves (`callback`, `back`, `finish`,
+`enter`, `tail`, `ret`) and the branch's assembly are not yet written.
