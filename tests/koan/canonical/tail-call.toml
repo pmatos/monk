@@ -1,11 +1,12 @@
-# Interpreter-only until the backend lowers the tail calls (the last PR
-# for #54). A tail call runs its callee in its caller's place, so @sum's
-# 100,000 calls return the caller's result through no frame of their own.
+# The backend lowers the tail calls, so the defined runs are differential:
+# @sum's 100,000 calls return the caller's result through no frame of
+# their own. The UB runs stay interpreter-only, and so does @unit, whose
+# empty result the fixed form gives.
 tests = [
-  { func = "@sum", args = ["10", "0"], expect = ["55"] },
-  { func = "@start", args = ["100000"], fuel = 2000000, expect = ["5000050000"] },
+  { func = "@sum", args = ["10", "0"] },
+  { func = "@start", args = ["100000"], fuel = 2000000 },
   { func = "@unit", expect = [] },
-  { func = "@pick", args = ["10"], expect = ["55"] },
+  { func = "@pick", args = ["10"] },
   { func = "@mismatch", args = ["3"], expect = "ub" },
   { func = "@through", args = ["poison", "7"], expect = "ub" },
 ]

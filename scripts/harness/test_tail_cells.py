@@ -45,9 +45,9 @@ class Tests(unittest.TestCase):
         with self.assertRaises(CellError):
             of_op(Op("tail_call", ("@f",), (), ("i64",), ()))
 
-    def test_only_the_interpreter_side_covers_tail_calls(self):
+    def test_both_sides_cover_tail_calls(self):
         sides = {side.name: side for side in coverage.SIDES}
-        self.assertFalse(sides["differential"].tail_calls)
+        self.assertTrue(sides["differential"].tail_calls)
         self.assertTrue(sides["interpreter"].tail_calls)
         found = cells.cells((8,), offsets=(8,), tail_calls=True)
         self.assertEqual(

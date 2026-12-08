@@ -112,6 +112,60 @@ def call_symbol(
     This owns placement and accounting for both koan calls and executable
     entry code
     (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-monk-calls`)."""
+    var out = placed(args)
+    var hole = 0
+    for j in range(len(out.stack) - 1, -1, -1):
+        if not out.stack[j]:
+            hole += 8
+            continue
+        if hole > 0:
+            asm.ins("subq", String("$", hole, ", %rsp"))
+            hole = 0
+        var arg = out.stack[j].value()
+        if arg[1]:
+            asm.ins("movq", String(arg[0], ", %rax"))
+            arg[1].value().emit(asm, Reg.Rax)
+            asm.ins("pushq", "%rax")
+        else:
+            asm.ins("pushq", String(arg[0]))
+    var bytes = out.bytes
+    var sse = out.sse
+    asm.raw(out.regs)
+    if variadic:
+        asm.ins("movl", String("$", sse, ", %eax"))
+    if indirect:
+        asm.ins("movq", String(indirect.value(), ", %r11"))
+        asm.ins("call", "*%r11")
+    else:
+        asm.ins("call", target)
+    if bytes > 0:
+        asm.ins("addq", String("$", bytes, ", %rsp"))
+    return UInt64(bytes)
+
+
+@fieldwise_init
+struct Placed(Movable):
+    """A call's arguments laid out for the one emitter: the register loads
+    as assembly, the stack eightbytes by their offset, the SSE registers
+    used, and the padded bytes of stack arguments."""
+
+    var bytes: Int32
+    """The padded stack arguments, which `subq` can encode."""
+    var stack: List[Optional[Tuple[Mem, Optional[MarkedInt]]]]
+    """Each stack eightbyte's slot and extension, by offset in eights."""
+    var regs: String
+    """The register loads, to go after the stack arguments."""
+    var sse: UInt8
+    """The SSE registers used, which a variadic call gives in `%al`."""
+
+
+def placed(args: List[Arg]) raises -> Placed:
+    """Lays out the arguments of a call where System V passes them, with
+    the extensions the signature selects: the register loads, and the slot
+    and extension of each stack eightbyte. A call pushes the stack
+    eightbytes; a proper tail call leaves its caller's frame and writes
+    them above `%rbp` instead (`forward`). A size error appends no
+    assembly."""
     var classes = List[Class](capacity=len(args))
     for a in args:
         classes.append(a.class_)
@@ -121,12 +175,11 @@ def call_symbol(
         raise Error(
             "the call passes more arguments on the stack than 2 GiB holds"
         )
-    var bytes = counted.value()
     var stack = List[Optional[Tuple[Mem, Optional[MarkedInt]]]](
         length=l.stack // 8, fill=None
     )
     var regs = Asm()
-    var xmm_count: UInt8 = 0
+    var sse: UInt8 = 0
     for i in range(len(args)):
         ref locs = l.args[i]
         var slots = [args[i].slot, args[i].slot.high()]
@@ -141,33 +194,37 @@ def call_symbol(
                         args[i].extension.value().emit(regs, r)
                 case .xmm(n):
                     regs.ins("movq", String(slot, ", %xmm", n))
-                    xmm_count = n + 1
-    var hole = 0
-    for j in range(len(stack) - 1, -1, -1):
-        if not stack[j]:
-            hole += 8
+                    sse = n + 1
+    return Placed(counted.value(), stack^, regs^.finish(), sse)
+
+
+def forward(mut asm: Asm, args: List[Arg]) raises -> UInt64:
+    """Places the arguments of a proper tail call for a callee that reuses
+    the caller's frame: the registers are loaded, and each stack argument
+    is written into the caller's incoming stack-argument area above
+    `%rbp`, where the callee's prologue reads it after the caller's frame
+    is gone. Nothing is pushed, and `%rsp` does not change, so the caller
+    can drop its frame and jump to the callee
+    (`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`). The
+    returned byte count is the padded stack arguments, which the caller
+    has already reserved (its own caller passed them to it). A size error
+    appends no assembly."""
+    var out = placed(args)
+    var store = Asm()
+    for j in range(len(out.stack)):
+        if not out.stack[j]:
             continue
-        if hole > 0:
-            asm.ins("subq", String("$", hole, ", %rsp"))
-            hole = 0
-        var arg = stack[j].value()
+        var off = stack_arg_offset(UInt(8 * j))
+        if not off:
+            raise Error("the tail call passes an argument out of %rbp's reach")
+        var arg = out.stack[j].value()
+        store.ins("movq", String(arg[0], ", %rax"))
         if arg[1]:
-            asm.ins("movq", String(arg[0], ", %rax"))
-            arg[1].value().emit(asm, Reg.Rax)
-            asm.ins("pushq", "%rax")
-        else:
-            asm.ins("pushq", String(arg[0]))
-    asm.raw(regs^.finish())
-    if variadic:
-        asm.ins("movl", String("$", xmm_count, ", %eax"))
-    if indirect:
-        asm.ins("movq", String(indirect.value(), ", %r11"))
-        asm.ins("call", "*%r11")
-    else:
-        asm.ins("call", target)
-    if bytes > 0:
-        asm.ins("addq", String("$", bytes, ", %rsp"))
-    return UInt64(bytes)
+            arg[1].value().emit(store, Reg.Rax)
+        store.ins("movq", String("%rax, ", Mem(off.value())))
+    asm.raw(store^.finish())
+    asm.raw(out.regs)
+    return UInt64(out.bytes)
 
 
 def passed(hidden: Int, args: List[Class]) -> List[Class]:
@@ -185,6 +242,15 @@ def passed(hidden: Int, args: List[Class]) -> List[Class]:
     for c in args:
         out.append(c)
     return out^
+
+
+def incoming_stack(params: List[Class], hidden: Bool) -> Int:
+    """The padded bytes of stack arguments that a call to a function of
+    `params` passes, its result-area address first when `hidden`. A proper
+    tail call within the function compares its own arguments' bytes with
+    this: the callee reads them from the area that the caller's caller
+    reserved (`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`)."""
+    return layout(passed(1 if hidden else 0, params)).stack
 
 
 def outgoing_bytes(bytes: UInt) -> Optional[Int32]:

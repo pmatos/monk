@@ -51,6 +51,9 @@ struct Function(Copyable, Movable):
     var calls: List[Tuple[Int, UInt64]]
     """One emitted call each: its callee's index and peak outgoing argument
     bytes."""
+    var tails: List[Int]
+    """One emitted proper tail call each: its callee's index, whose frame
+    replaces this one's rather than summing with it."""
     var helper_stack: UInt64
     """The stack that a call of a runtime helper uses."""
     var foreign_stack: UInt64
@@ -69,6 +72,7 @@ struct Function(Copyable, Movable):
         """The facts of a function with no frame and nothing emitted."""
         self.frame = 0
         self.calls = List[Tuple[Int, UInt64]]()
+        self.tails = List[Int]()
         self.helper_stack = 0
         self.foreign_stack = 0
         self.callback_stack = 0
@@ -102,9 +106,11 @@ def needs(functions: List[Function]) -> List[Need]:
     for f in functions:
         callback_site = callback_site or f.callback_stack > 0
         callback_target = callback_target or f.callback_target
-        var e = List[Int](capacity=len(f.calls))
+        var e = List[Int](capacity=len(f.calls) + len(f.tails))
         for c in f.calls:
             e.append(c[0])
+        for t in f.tails:
+            e.append(t)
         edges.append(e^)
     # Each component comes after every component that it calls, whose
     # needs are known by then; a call within the component does not count.
@@ -147,6 +153,9 @@ def count_needs(
         for f in members:
             component[f] = c + 1
         var cycle = cyclic(members, edges)
+        # A cycle grows the stack only when one of its edges pushes a
+        # waiting frame; a cycle of tail calls keeps one frame.
+        var grows = cycle and pushes(members, functions, component, c + 1)
         # All members can reach the same opaque calls, including a site
         # on another member of a local recursion cycle.
         var calls_world = False
@@ -165,26 +174,68 @@ def count_needs(
                 foreign = max(
                     foreign, saturating_add(facts.callback_stack, callback)
                 )
-            var need = Need(
-                max(facts.helper_stack, foreign),
-                cycle or facts.unbounded or foreign > 0,
-            )
+            var above = max(facts.helper_stack, foreign)
+            var unbounded = grows or facts.unbounded or foreign > 0
             for call in functions[f].calls:
                 var g = call[0]
                 if component[g] == c + 1:
                     continue
                 var below = out[g]
-                need.bytes = max(
-                    need.bytes, saturating_add(call[1], below.bytes)
-                )
-                need.unbounded = need.unbounded or below.unbounded
+                above = max(above, saturating_add(call[1], below.bytes))
+                unbounded = unbounded or below.unbounded
             var own = saturating_add(
                 saturating_add(unsigned_abs(functions[f].frame), 16),
                 functions[f].allocas,
             )
-            need.bytes = saturating_add(need.bytes, own)
+            var need = Need(saturating_add(above, own), unbounded)
+            # A tail call drops this frame before its callee's runs, so the
+            # two are never live together: the callee's need replaces it.
+            for g in functions[f].tails:
+                if component[g] == c + 1:
+                    continue
+                var below = out[g]
+                need.bytes = max(need.bytes, below.bytes)
+                need.unbounded = need.unbounded or below.unbounded
             out[f] = need
+        # Within the component, a tail edge replaces the frame too, so each
+        # member needs the most along the component's tail edges.
+        tail_closure(members, functions, component, c + 1, out)
     return out^
+
+
+def pushes(
+    members: List[Int],
+    functions: List[Function],
+    component: List[Int],
+    mark: Int,
+) -> Bool:
+    """Whether the component holds an ordinary call between two of its
+    members. Such a call lies on a cycle and grows the stack; a cycle of
+    proper tail calls replaces one frame instead."""
+    for f in members:
+        for call in functions[f].calls:
+            if component[call[0]] == mark:
+                return True
+    return False
+
+
+def tail_closure(
+    members: List[Int],
+    functions: List[Function],
+    component: List[Int],
+    mark: Int,
+    mut out: List[Need],
+) -> None:
+    """Folds a component's internal tail edges into `out`: a member that
+    tail-calls another of the component needs the most of their frames. A
+    pass per member follows every path of the component."""
+    for _ in range(len(members)):
+        for f in members:
+            for g in functions[f].tails:
+                if component[g] != mark:
+                    continue
+                out[f].bytes = max(out[f].bytes, out[g].bytes)
+                out[f].unbounded = out[f].unbounded or out[g].unbounded
 
 
 def cyclic(members: List[Int], edges: List[List[Int]]) -> Bool:

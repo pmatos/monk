@@ -214,3 +214,30 @@ every module, or inline at each division; Hacker's Delight's estimate for a
 large `b`, which is faster but easy to get subtly wrong in hand-written
 assembly; and a convention of its own, where System V is the one the backend's
 other calls follow.
+
+## Proper tail calls
+
+`lower/tail_call.mojo` lowers `tail_call @f` and `tail_call_indirect
+params(...) %p` as a frame teardown and a jump: the arguments are placed in
+the registers and in the caller's incoming stack-argument area above
+`%rbp`, the caller's result-area address is forwarded when its results go
+in memory, then `leave` and `jmp`. The indirect form loads its target into
+`%r11` before the frame goes. The ABI page states the placement
+([x86-64-backend-abi.md](x86-64-backend-abi.md#proper-tail-calls)).
+
+Before it writes any code, the lowering checks that the callee's stack
+arguments, padded to 16 bytes, fit the area that the function's own caller
+reserved for its arguments; a tail call that needs more is a diagnostic,
+since writing past the area would corrupt the caller's caller's frame. A
+direct tail call to an external declaration is a diagnostic too, which the
+verifier reports first for a valid module. Each tail edge goes to the
+stack figure, which treats it as replacing the frame
+([x86-64-backend-executable.md](x86-64-backend-executable.md#the-figure)).
+Provenance tracking does not cross a tail call: the callee never returns
+to the caller whose packet it would close, so a scripted build that tracks
+provenance reports the op as not lowered instead.
+
+Rejected: placing the arguments with the call emitter's pushes, which would
+grow the stack below the old frame and leave `%rsp` to be restored after a
+return that never comes; and a second copy of the placement layout for
+tail calls, since `abi.placed` is what both read.

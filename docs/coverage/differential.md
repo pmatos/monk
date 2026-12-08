@@ -7,12 +7,12 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 795 | 450 | 819 | 909 | 641 |
-| `add` |  | 205 | 367 | 316 | 307 | 444 | 534 |
+| `const` |  | 519 | 795 | 450 | 819 | 912 | 641 |
+| `add` |  | 205 | 367 | 316 | 307 | 446 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
 | `add` | `nuw nsw` | 8 | 31 | 29 | 29 | 29 | 35 |
-| `sub` |  | 46 | 405 | 178 | 201 | 223 | 148 |
+| `sub` |  | 46 | 405 | 178 | 201 | 225 | 148 |
 | `sub` | `nuw` | 8 | 29 | 29 | 29 | 29 | 35 |
 | `sub` | `nsw` | 8 | 33 | 29 | 41 | 29 | 35 |
 | `sub` | `nuw nsw` | 8 | 29 | 29 | 34 | 29 | 35 |
@@ -32,7 +32,7 @@ says how to read it.
 | `shl` |  | 10 | 55 | 46 | 64 | 74 | 161 |
 | `lshr` |  | 10 | 49 | 46 | 55 | 66 | 158 |
 | `ashr` |  | 10 | 49 | 46 | 62 | 58 | 144 |
-| `icmp` | `eq` | 33 | 353 | 115 | 133 | 126 | 51 |
+| `icmp` | `eq` | 33 | 353 | 115 | 133 | 128 | 51 |
 | `icmp` | `ne` | 10 | 29 | 29 | 40 | 30 | 37 |
 | `icmp` | `slt` | 8 | 38 | 29 | 45 | 39 | 41 |
 | `icmp` | `sle` | 8 | 29 | 29 | 29 | 61 | 37 |
@@ -189,10 +189,10 @@ says how to read it.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `br` | passes nothing | 23 |  |  |  |  |  |  |  |  |
 | `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
-| `cond_br` | a successor passes nothing | 871 |  |  |  |  |  |  |  |  |
+| `cond_br` | a successor passes nothing | 873 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
 | `ret` | returns no value | 82 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1656 | 2490 | 546 | 473 |
+| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1658 | 2490 | 546 | 473 |
 | `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 542 | 14 | 15 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 48 |  |  |  |  |  |  |  |  |
@@ -202,7 +202,7 @@ says how to read it.
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 3 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | `func` | returns no value | 49 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1642 | 1281 | 1738 | 1656 | 2490 | 544 | 471 |
+| `func` | returns one value |  | 2953 | 1642 | 1281 | 1738 | 1659 | 2490 | 544 | 471 |
 | `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 506 | 14 | 15 |
 
 ## Field addresses, with no index or by an index
@@ -221,7 +221,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 28 |
+| `funcaddr` | 29 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -237,3 +237,10 @@ says how to read it.
 | --- | --- |
 | `ptr_expose` | 22 |
 | `ptr_from_int` | 11 |
+
+## Tail calls
+
+| op | tests |
+| --- | --- |
+| `tail_call` | 2 |
+| `tail_call_indirect` | 1 |

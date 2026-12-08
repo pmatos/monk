@@ -7,15 +7,14 @@ passes its parameter types and returns the caller's result types. Each
 module that validation rejects has an accepted neighbour. The indirect
 form's attribute spells the types of its operands after a pointer of
 memory zero, or its text does not decode. Both end their block and print
-as they parse. The x86-64 backend reports each tail call as an op it
-cannot lower yet."""
+as they parse. The x86-64 backend lowers both forms, which test_x86_64_tail_call.mojo checks in detail."""
 
 from std.testing import TestSuite, assert_equal, assert_true
 
 from monk_ir.text.printer import print_module
 from common import diagnostics, parse_err, parse_ok, rejects
-from diag_checks import assert_no_diagnostics, shown
-from monk_x86_64.program import compile
+from diag_checks import assert_no_diagnostics
+from x86_64_common import compiled
 
 
 def tail_to(term: String, result: String = "i64") -> String:
@@ -115,7 +114,7 @@ def test_tail_calls_print_as_they_parse() raises:
         assert_equal(print_module(parse_ok(t)), t)
 
 
-def test_the_backend_cannot_lower_a_tail_call_yet() raises:
+def test_the_backend_lowers_a_tail_call() raises:
     var texts: List[String] = [
         tail_to("tail_call @sum %n, %z"),
         tail_to(
@@ -123,24 +122,10 @@ def test_the_backend_cannot_lower_a_tail_call_yet() raises:
             " i64) %p, %n, %z"
         ),
     ]
-    var names: List[String] = ["tail_call", "tail_call_indirect"]
-    for i in range(len(texts)):
-        var m = parse_ok(texts[i])
-        try:
-            _ = compile(m)
-        except ds:
-            assert_equal(len(ds), 1, shown(ds))
-            assert_equal(
-                ds[0].message,
-                String(
-                    "the x86-64 backend cannot lower the op ",
-                    names[i],
-                    " yet",
-                ),
-            )
-            assert_true(ds[0].func == Optional[String]("f"), shown(ds))
-            continue
-        raise Error(String("compile lowered a tail call:\n", texts[i]))
+    for t in texts:
+        var p = compiled(parse_ok(t))
+        assert_true("\tleave\n" in p.module, t)
+        assert_true("\tjmp\t" in p.module, t)
 
 
 def main() raises:

@@ -291,10 +291,11 @@ that the layout does not declare, a symbol named twice, and a call to a
 declaration, which waits for #51's third stage.
 
 The texts of #54 test the proper tail calls `tail_call` and
-`tail_call_indirect`, on `koan-ref` alone until the backend lowers them.
-`tail-call` sums 100,000 numbers by tail recursion, tail calls a function
-with no results, picks its callee through `funcaddr`, and has UB where the
-pick is a function of other types or a poison pointer.
+`tail_call_indirect`, natively and on `koan-ref` since the backend lowers
+them. `tail-call` sums 100,000 numbers by tail recursion, tail calls a
+function with no results, picks its callee through `funcaddr`, and has UB
+where the pick is a function of other types or a poison pointer; its UB
+runs and its empty result stay interpreter-only.
 `reject/tail-call.toml` holds a callee that names no function or an
 external declaration, operands or results that do not match the callee's,
 a tail call that defines a value or does not end its block, and indirect
