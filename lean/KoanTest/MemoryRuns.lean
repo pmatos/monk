@@ -154,7 +154,7 @@ allocates in it, and `ret` that it is a terminator. -/
 instance : DialectEffects AllocDialect :=
   ⟨Unit, fun _ => .exception, fun
     | .alloc => { allocates := .these [()] }
-    | .ret => { control := true }, fun _ => none⟩
+    | .ret => { control := true }, fun _ => none, fun _ _ => {}⟩
 
 /-- Wherever a run names the memory `()` as `ρ ()`, `alloc` allocates one
 unit on its stack, and `ret` returns. -/
@@ -347,7 +347,8 @@ example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func?
       S' = S ∧ (f.memRuns (fun _ : Unit => MemLayout.default) (fun _ => ()) RunItems.empty M args
           n).outcomes
         (.ret vs) :=
-  Func.memRunsFrom_ret_iff _ _ RunItems.empty Core.ordinary_memHooksDefault
+  Func.memRunsFrom_ret_iff _ _ RunItems.empty
+    (PlacesIgnoreMemory.of_memHooksDefault Core.ordinary_memHooksDefault _ _ _)
       (Core.ordinary_opsIgnoreMemory _ _ _) hf
       (Core.reachesNoMemory_of_all s hno)
     args S n

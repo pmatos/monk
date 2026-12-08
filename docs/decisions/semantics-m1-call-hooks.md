@@ -87,6 +87,52 @@ next to the obligations on ops. Each holds of the defaults (`.of_default`).
   its instances `HooksFollowMem`, `HooksStepFinite`, `HooksKeep`,
   `OpRules.hooks` and `Finite.hooks`.
 
+## A dialect states the effects at a signature's places (stage 3d-1)
+
+The summaries and the theorems on functions that touch no memory read a
+callee's ops alone, but a marked place's hook may be UB, give poison or
+touch memory. So a dialect now states the effects of each place of a
+signature as well (#53, stage 3d-1):
+
+- `DialectEffects.placeEffects : List Attr → d.Ty → Effects Mem`, `{}` by
+  default, in `OpEffects.lean`: the effects of making a result's slot,
+  giving a parameter and leaving a result at that place. The default is
+  what a dialect that states nothing declares, so every existing dialect
+  keeps its summaries. The Mojo core declares `{}` at every place too
+  (`src/monk_ir/summary.mojo`, `effects.mojo` unchanged).
+- `signatureEffectsOf` and `Func.signatureEffects` in `Summary.lean`: the
+  join of the places' effects over the parameter and result types, as
+  `Func.signatureEffects_control` shows it cannot affect the summary's
+  control answer. `SymbolTable.funcOwn` joins a function's signature
+  effects with its ops' effects, so a function whose places may be UB,
+  give poison or touch memory is not mistaken for a pure one.
+- `LawfulDialectPlaces d Mem unit`, ambient like `OpsIgnoreMemory`: the
+  hooks at a place that declares no effect are never UB (`neverUB`) and
+  never give poison (`noPoison`). `.of_hooksDefault` proves it when the
+  hooks do nothing, and `.of_memHooksDefault` at every naming of the
+  memories when the call hooks are the defaults.
+- `PlacesIgnoreMemory d Mem unit`: the hooks at a place that declares no
+  memory effect keep the memories. `.of_memHooksDefault` proves it from
+  the default call hooks, since a hook that does nothing does.
+
+`PlaceRuns.lean` carries the obligations from one place to a whole
+signature: `Func.signatureEffects_{result,param}_{mayUB,mayPoison,noMemory}`,
+`SlotsClean`, and the `_noUB`/`_clean` lemmas of `resultSlots`,
+`enterArgs` and `leaveResults`. `PlaceCalls.lean` carries them to a call,
+in `Func.memCall_{ignoresMemory,ub_body,ret_places}`, over the place
+decomposition of `Func.MemCallPath`.
+
+The ledger's stage 3d-1 entries now read: the six summary theorems and the
+nine theorems on runs that touch no memory take the place obligations
+instead of `HooksDefault`/`MemHooksDefault`; the three
+`Func.memRuns_replaceBody_isRefinedBy_*` theorems that also need stage 3b
+keep their default-hooks hypothesis next to the new one, since they still
+follow the tail call's frame through the default hooks. Every shipped
+dialect discharges the new obligations from its existing
+`MemHooksDefault`: `Core.memHooksDefault`, `Gpu.memHooksDefault`,
+`Dialect.sum.memHooksDefault`, `Gpu.coreGpu_memHooksDefault` and the
+`ordinary_memHooksDefault` of the core and of gpu.
+
 ## A marked external call at the world
 
 The frame of an external call with a marked place, how the interpreter

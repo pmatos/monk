@@ -105,7 +105,7 @@ instance : DialectCall OutDialect := ⟨fun _ => none⟩
 instance : DialectEffects OutDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .out => {}
-    | .ret => { control := true }, fun _ => none⟩
+    | .ret => { control := true }, fun _ => none, fun _ _ => {}⟩
 
 /-- An `i8` value of the core. -/
 abbrev I8 : Type := ⟦(Core.Ty.int 8 : Core.Ty)⟧

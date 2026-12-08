@@ -132,7 +132,7 @@ instance : DecidableDialectValidation PickDialect where
 memory of their own: their memories are the core's. -/
 instance : DialectEffects PickDialect :=
   ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .exception, fun _ => { mayUB := true },
-    fun _ => none⟩
+    fun _ => none, fun _ _ => {}⟩
 
 /-! # Runs -/
 

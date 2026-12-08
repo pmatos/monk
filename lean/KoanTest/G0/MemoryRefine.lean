@@ -130,7 +130,8 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (d : Dialect) [TyDe
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L hd hrefl htrans hfree hfin hM hg b
+  Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L hd
+    (PlacesIgnoreMemory.of_memHooksDefault hd lay ρ L) hrefl htrans hfree hfin hM hg b
     hold hmem h hf
 
 /-- Refinement from given memories with black boxes that need no budget, for

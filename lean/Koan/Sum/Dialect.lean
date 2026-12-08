@@ -362,6 +362,9 @@ instance instDialectEffects [DialectEffects base] [h₂ : DialectEffects (base.o
     | .inl o => (effects o).map DialectMemOver.ofBase
     | .inr o => effects (d := base.over e) o
   numbered n := (DialectEffects.numbered (d := base) n).map DialectMemOver.ofBase
+  placeEffects
+    | as, .inl t => (placeEffects (d := base) as t).map DialectMemOver.ofBase
+    | as, .inr t => placeEffects (d := base.over e) as (.inr t)
 
 /-- An op of the sum calls the function that it calls on its side. -/
 instance instDialectCall [DialectCall base] [DialectCall (base.over e)] :

@@ -189,7 +189,8 @@ theorem summary_neverUB (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [TyPois
     (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d} (hf : M.func? s = some f)
     (hs : (M.table.summary s).mayUB = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (r : String) : ¬ f.memRuns lay ρ L M args fuel (.ub r) :=
-  Module.summary_neverUB lay ρ L hd hv hf hs args fuel r
+  Module.summary_neverUB lay ρ L
+    (LawfulDialectPlaces.of_memHooksDefault hd lay ρ L) hv hf hs args fuel r
 
 /-- In every dialect lawful in its effects, a function of a module of valid
 functions whose summary leaves out may produce poison returns no poison on
@@ -204,7 +205,8 @@ theorem summary_noPoison (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [TyPoi
     (hs : (M.table.summary s).mayPoison = false) (args : HVector toType (f.params.map (·.2)))
     (hargs : ¬ args.Any TyPoison.IsPoison) (fuel : Nat) (vs : List (DVal d)) :
     f.memRuns lay ρ L M args fuel (.ok (.ok (.ret vs))) → DVals.Clean vs :=
-  Module.summary_noPoison lay ρ L hd hv hf hs args hargs fuel vs
+  Module.summary_noPoison lay ρ L
+    (LawfulDialectPlaces.of_memHooksDefault hd lay ρ L) hv hf hs args hargs fuel vs
 
 /-!
 The core dialect declares a class and a set of effects for each of its ops,

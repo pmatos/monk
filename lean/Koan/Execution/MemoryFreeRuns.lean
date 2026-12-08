@@ -1,4 +1,5 @@
 import Koan.Execution.MemoryFree
+import Koan.Execution.PlaceCalls
 import Koan.Execution.SummarySound
 import Koan.Execution.MemoryReplace
 import Koan.Execution.Replace
@@ -64,34 +65,6 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] [TyDenote d.Ty] [De
   [DialectDenote d (StateT (Memories Mem unit) SetM)] {M : Module d}
 
 omit [DialectEffects d] in
-/-- A run in a call's frame ignores the memories when the run of its ops
-does: entering the frame and leaving it gives back the memories it started
-with. -/
-theorem Func.memCall_ignoresMemory (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    {n : Nat} {g : Func d} {args : List (DVal d)} {genv : Env d} {body : List (Operation d)}
-    (hen : g.enter args = .ok (body, genv)) {S T : Memories Mem unit}
-    (hops : ∀ e, Ev.NotStuck e → (Func.memOps M n g genv body S.enter).run e →
-      e.mapRet (atMemSteps S.enter) = e ∧
-        (Func.memOps M n g genv body T.enter).run (e.mapRet (atMemSteps T.enter)))
-    {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (hne : Ev.NotStuck e) (h : (Func.memCall M n g args body S).run e) :
-    e.mapRet (atMemSteps S) = e ∧ (Func.memCall M n g args body T).run (e.mapRet (atMemSteps T)) := by
-  rw [Func.memCall_eq_default hd M n hen] at h ⊢
-  rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, rfl⟩ | ⟨st, -, rfl⟩ | ⟨r, hr, rfl⟩
-  · match a, ha with
-    | .ret ((vs, U), k), ha =>
-      obtain ⟨h1, h2⟩ := hops _ (Ev.notStuck_ok _) ha
-      simp only [Ev.mapRet, atMemSteps, Ev.ok.injEq, Except.ok.injEq, Result.ret.injEq,
-        Prod.mk.injEq, true_and, and_true] at h1
-      subst h1
-      exact ⟨rfl, (SetM.run_map _ _ _).2 (.inl ⟨_, h2, rfl⟩)⟩
-    | .fuelExhausted, ha =>
-      exact ⟨rfl, (SetM.run_map _ _ _).2 (.inl ⟨_, (hops _ (Ev.notStuck_ok _) ha).2, rfl⟩)⟩
-  · exact absurd rfl (hne st)
-  · exact ⟨rfl, (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, (hops _ (Ev.notStuck_ub _) hr).2,
-      rfl⟩))⟩
-
-omit [DialectEffects d] in
 /-- A tail call's callee ignores the memories, from settled ones, when the
 run of its ops does: leaving the caller's frame and entering a fresh one
 gives back settled memories. -/
@@ -130,7 +103,7 @@ memories it returns, which are `S`, when both are settled, as they are
 in a frame a call enters. It asks that each op that runs by its own rule
 and declares no memory effect ignore the memories. -/
 theorem Module.memOps_ignoresMemory
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hp : PlacesIgnoreMemory d Mem unit)
     (hfree : OpsIgnoreMemory d Mem unit)
     (n : Nat) :
     ∀ (s : Name) (f : Func d) (env : Env d) (os : List (Operation d)) (S T : Memories Mem unit)
@@ -179,7 +152,7 @@ theorem Module.memOps_ignoresMemory
       Ev.NotStuck e' → (Func.memCall M n' g cargs.toDVals body S₁).run e' →
       e'.mapRet (atMemSteps S₁) = e' ∧
         (Func.memCall M n' g cargs.toDVals body T).run (e'.mapRet (atMemSteps T)) :=
-    fun {c _ _ _ _ _ g _ _ _} hc hT hg hen hne' hx => by
+    fun {c ts cargs args n' S₁ g genv body e'} hc hT hg hen hne' hx => by
       have hg' : M.table.func? c = some g := hg
       have hcs : M.table.ReachesNoMemory c := by
         cases hc with
@@ -187,8 +160,10 @@ theorem Module.memOps_ignoresMemory
           exact hs.callee hf (Func.mem_allOps hb ho) (Operation.call?_of hc) (by simp [hg'])
         | picked hc _ =>
           exact hs.picked hf (Func.mem_allOps hb ho) (by simp [Operation.picks, hc]) c
-      exact Func.memCall_ignoresMemory hd hen (fun e'' hne'' h'' =>
-        ih _ (Nat.lt_succ_of_le hc.le.1) c g _ _ _ _ e'' hg hcs (Func.enter_ops hen).1
+      exact Func.memCall_ignoresMemory (S := S₁) hp (hcs.places hg') hen
+        (fun args' vs k S'' hr => Func.memOps_returns M n' g (g.bindParams args') body hr)
+        (fun args' e'' hne'' h'' => ih _ (Nat.lt_succ_of_le hc.le.1) c g (g.bindParams args') body
+          S₁.enter T.enter e'' hg hcs (Func.enter_ops hen).1
           (Memories.settled_enter _) (Memories.settled_enter _) hne'' h'') hne' hx
   cases (Func.memStepPath_iff hne).1 h with
   | exitUB hreg hargs hT hos' hx hc =>
@@ -259,39 +234,42 @@ theorem Module.memOps_ignoresMemory
 memory ignores the memories: each way it ends from `S`, it ends from `T`
 too, with `T` in place of the memories it returns, which are `S`. -/
 theorem Func.memRunsFrom_ignoresMemory
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hp : PlacesIgnoreMemory d Mem unit)
     (hfree : OpsIgnoreMemory d Mem unit)
     {s : Name} {f : Func d} (hf : M.func? s = some f) (hs : M.table.ReachesNoMemory s)
     (a : HVector toType (f.params.map (·.2))) (S T : Memories Mem unit) (n : Nat)
     {x : Ev (Except Stuck (Result (List (DVal d) × Memories Mem unit)))} (hne : Ev.NotStuck x)
     (h : f.memRunsFrom M (a, S) n x) :
     x.mapRet (atMem S) = x ∧ f.memRunsFrom M (a, T) n (x.mapRet (atMem T)) := by
-  obtain ⟨p, hp, e, he, rfl⟩ := (Func.memRunsFrom_run hne).1 h
+  obtain ⟨p, hpEnter, e, he, rfl⟩ := (Func.memRunsFrom_run hne).1 h
   have hne' : Ev.NotStuck e := fun st hst => by subst hst; exact hne st rfl
-  obtain ⟨h1, h2⟩ := Func.memCall_ignoresMemory hd hp (fun e' hne'' h' =>
-    Module.memOps_ignoresMemory hd hfree n s f p.2 p.1 S.enter T.enter e' hf hs (Func.enter_ops hp).1
-      (Memories.settled_enter _) (Memories.settled_enter _) hne'' h') hne' he
+  obtain ⟨h1, h2⟩ := Func.memCall_ignoresMemory hp (hs.places hf) hpEnter
+    (fun args' vs k S'' hr => Func.memOps_returns M n f (f.bindParams args') p.1 hr)
+    (fun args' e' hne'' h' =>
+      Module.memOps_ignoresMemory hp hfree n s f (f.bindParams args') p.1 S.enter T.enter e'
+        hf hs (Func.enter_ops hpEnter).1 (Memories.settled_enter _)
+        (Memories.settled_enter _) hne'' h') hne' he
   refine ⟨by rw [← Ev.dropLeft_mapRet, h1], (Func.memRunsFrom_run hne.mapRet).2
-    ⟨p, hp, _, h2, (Ev.dropLeft_mapRet T e).symm⟩⟩
+    ⟨p, hpEnter, _, h2, (Ev.dropLeft_mapRet T e).symm⟩⟩
 
 /-- A function of `M` that reaches no memory runs out of fuel from
 some memories exactly when it does from any others, at the same budget. -/
 theorem Func.memRunsFrom_exhausted_iff
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hp : PlacesIgnoreMemory d Mem unit)
     (hfree : OpsIgnoreMemory d Mem unit)
     {s : Name} {f : Func d} (hf : M.func? s = some f) (hs : M.table.ReachesNoMemory s)
     (a : HVector toType (f.params.map (·.2))) (S T : Memories Mem unit) (n : Nat) :
     (f.memRunsFrom M (a, S) n).outcomes .fuelExhausted ↔
       (f.memRunsFrom M (a, T) n).outcomes .fuelExhausted :=
-  ⟨fun h => (Func.memRunsFrom_ignoresMemory hd hfree hf hs a S T n (Ev.notStuck_ok _) h).2,
-    fun h => (Func.memRunsFrom_ignoresMemory hd hfree hf hs a T S n (Ev.notStuck_ok _) h).2⟩
+  ⟨fun h => (Func.memRunsFrom_ignoresMemory hp hfree hf hs a S T n (Ev.notStuck_ok _) h).2,
+    fun h => (Func.memRunsFrom_ignoresMemory hp hfree hf hs a T S n (Ev.notStuck_ok _) h).2⟩
 
 /-- A function of `M` that reaches no memory and whose parameter
 types have finitely many argument vectors has its runs from given memories
 bounded by one budget: each argument vector has its own, and the memories
 do not change it. -/
 theorem Func.memRunsFrom_boundedBy_of_finite
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hp : PlacesIgnoreMemory d Mem unit)
     (hfree : OpsIgnoreMemory d Mem unit)
     {s : Name} {f : Func d} (hf : M.func? s = some f) (hs : M.table.ReachesNoMemory s)
     (hfin : ∃ L : List (HVector toType (f.params.map (·.2))), ∀ a, a ∈ L) :
@@ -302,7 +280,7 @@ theorem Func.memRunsFrom_boundedBy_of_finite
       .fuelExhausted)
     (fun _ _ _ hle hq => Func.memRunsFrom_exhausted_down hle hq)
   refine ⟨B, fun ⟨a, S⟩ => ?_⟩
-  have hiff := Func.memRunsFrom_exhausted_iff hd hfree hf hs a S Memories.empty
+  have hiff := Func.memRunsFrom_exhausted_iff hp hfree hf hs a S Memories.empty
   rcases hB a with h | h
   · exact .inl fun m => (hiff m).2 (h m)
   · exact .inr fun m hm hq => h m hm ((hiff m).1 hq)

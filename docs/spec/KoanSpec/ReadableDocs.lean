@@ -32,6 +32,7 @@ import KoanSpec.Execution.Summary
 import KoanSpec.Execution.SummaryLaws
 import KoanSpec.Execution.SummaryFixpoint
 import KoanSpec.Execution.SummaryClean
+import KoanSpec.Execution.SummarySoundOps
 import KoanSpec.Execution.SummarySound
 import KoanSpec.Execution.Refinement
 import KoanSpec.Execution.Values
@@ -324,6 +325,9 @@ import KoanSpec.Execution.MemoryFiniteTail
 import KoanSpec.Execution.MemoryFiniteDown
 import KoanSpec.Execution.MemoryFiniteReplace
 import KoanSpec.Execution.MemoryFree
+import KoanSpec.Execution.PlaceEffects
+import KoanSpec.Execution.PlaceRuns
+import KoanSpec.Execution.PlaceCalls
 import KoanSpec.Execution.MemoryFreeRuns
 import KoanSpec.Execution.MemoryFreeReplace
 import KoanSpec.Execution.Trace
