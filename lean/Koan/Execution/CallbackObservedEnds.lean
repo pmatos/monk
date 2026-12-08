@@ -253,6 +253,7 @@ outcomes of its callers when the world can reach the changed function
 through a callback. Earlier UB preserves its observed prefix. -/
 theorem replaceBody_completed [TraceHooksDefault d]
     (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
+    (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay names ρ items surface access G atCall gate M (M.replaceBody symbol body) (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
@@ -273,7 +274,7 @@ theorem replaceBody_completed [TraceHooksDefault d]
   have done : ¬target.Diverges := by cases target <;> exact complete
   obtain ⟨before,source,refines⟩ := completed_refines lay names ρ items surface access guards
     (Tables.replaceBody access M symbol body link) (fun x ts rs => (Module.declares_replaceBody M symbol body x ts rs).symm)
-    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) mono refl boxes ordinary
+    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) hU hU' mono refl boxes ordinary
     (refl _) (TraceState.isRefinedBy_refl _) entry done reached
   exact ⟨outcomeView _ before,(observable_view _ _ _).2 ⟨before,source,rfl⟩,
     outcomeView_refines _ (snapshot_refines lay ρ items μ trans) refines⟩

@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Callback
 import Koan.Execution.Morphism
 import Koan.Execution.TraceDialect
@@ -53,16 +54,26 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
     | 0, _ => simp only [Func.runOps, (φ.except Stuck).map_pure]
     | _+1, [] => simp only [Func.runOps, φ.except_liftExcept]
     | n+1, o :: os =>
-      have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
-          (φ.except Stuck).map (exchange (sx mod g ts rs) budget (fun k _ target vs =>
-            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses sx) mod k g env os)
-              target vs) budget (Nat.le_refl _) phase) =
-          exchange (tx mod g ts rs) budget (fun k _ target vs =>
-            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses tx) mod k g env os)
-              target vs) budget (Nat.le_refl _) phase := by
-        apply exchange_map φ _ _ (hr _ _ _ _)
-        intro k hk target vs
-        simp only [φ.except_callWith ops frames, ih k (by omega)]
+      have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (args : List (DVal d)) :
+          (φ.except Stuck).map
+            (CallInteraction.interactCall
+              (fun mod name params args results fuel enter =>
+                exchange (sx mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
+              mod g ts args rs budget (fun k _ target vs =>
+                Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses sx) mod k g env os)
+                  target vs)) =
+          CallInteraction.interactCall
+              (fun mod name params args results fuel enter =>
+                exchange (tx mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
+              mod g ts args rs budget (fun k _ target vs =>
+                Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses tx) mod k g env os)
+                  target vs) := by
+        apply φ.except_interactCall (h := ops.hooks) frames
+        · intro mod name params args results fuel enter enter₂ henter
+          exact exchange_map φ _ _ (hr _ _ _ _) fuel enter enter₂ henter fuel (Nat.le_refl _)
+            (.invoke args)
+        · intro k hk target vs
+          simp only [φ.except_callWith ops frames, ih k (by omega)]
       simp only [Func.runOps, ofResponses]
       all_goals repeat' first
         | apply bind_congr; intro _

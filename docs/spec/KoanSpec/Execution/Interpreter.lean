@@ -15,10 +15,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The interpreter: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3537944322103677805")
+:::moduleDocs (fingerprint := "7644326888218773688")
 :::
 
-:::readable Koan.Func.runOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "2448580073715111767")
+:::readable Koan.Func.runOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "9407777307486263434")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -127,7 +127,7 @@ that run
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "1624975077592033203")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "4448143561907562750")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
 fuel, the run {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[calls]

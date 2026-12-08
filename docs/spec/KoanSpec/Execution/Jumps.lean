@@ -32,7 +32,7 @@ there is none. A jump looks up the values that its successor passes this
 way.
 :::
 
-:::readable Koan.Func.op_ready_of_scoped (pin := Koan.Func.runOps) (fingerprint := "12535073540133710963")
+:::readable Koan.Func.op_ready_of_scoped (pin := Koan.Func.runOps) (fingerprint := "3360177687034769086")
 *Theorem: what a run needs of an op, from the values in scope.* Let $`f`
 be {ref "The-koan-specification--Validation--The-general-rules"}[valid] in
 a module context, $`b` a block of $`\mathrm{blocks}(f)`, and $`o` the op

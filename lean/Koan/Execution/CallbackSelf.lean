@@ -104,7 +104,7 @@ Besides reflexive refinement of values and acts and a monotone surface, it
 needs every block of the entry and of the module's functions to be
 `Ordinary`, as `completed_refines` does. No function changes, so the
 contract at a replaced call is never consulted. -/
-theorem completed_refines_self [TraceHooksDefault d] (M : Module d)
+theorem completed_refines_self [TraceHooksDefault d] (M : Module d) (hU : M.Unmarked)
     (values : ∀ {ty : d.Ty} (v : ⟦ty⟧), TyRefinement.IsRefinedBy v v)
     (acts : ∀ a : Acts d, a ⊑ a) (mono : surface.Monotone)
     {f : Func d} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
@@ -114,7 +114,7 @@ theorem completed_refines_self [TraceHooksDefault d] (M : Module d)
     ∃ before, traceObservable (fromEntry lay names ρ items surface access M f vals s) before ∧ before ⊑ out :=
   completed_refines lay names ρ items surface access
     (Conditions.self lay names ρ items surface access M (fun _ => ExtAgree.always) values acts)
-    (Tables.self access M) (fun _ _ _ => rfl) (fun _ _ _ h => h) mono (dvals_refl values)
+    (Tables.self access M) (fun _ _ _ => rfl) (fun _ _ _ h => h) hU hU mono (dvals_refl values)
     (BlackBoxes.self lay names ρ items surface access M (fun _ => ExtAgree.always)) ordinary
     (dvals_refl values vals) (TraceState.isRefinedBy_refl s)
     entry_self complete path

@@ -55,6 +55,10 @@ space promise, which render `KoanRef.MachineSpace`, `KoanRef.MachineChain`,
 {includeReadable "." Koan.Execution.RunParts "The parts of a run" KoanSpec.Execution.RunParts (level := 1)}
 
 {includeReadable "." Koan.Execution.CallPlaces "Where a call starts its callee" KoanSpec.Execution.CallPlaces (level := 1)}
+{includeReadable "." Koan.Execution.ExternalCallPlaces "The frame of a marked external call" KoanSpec.Execution.ExternalCallPlaces (level := 1)}
+
+
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
 
 {includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
 

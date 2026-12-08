@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Callback
 import Koan.Execution.TraceFiniteRuns
 import Koan.Execution.CallbackRuns
@@ -55,7 +56,8 @@ structure Finite (respond : Respond d (Marked E A N u)) : Prop where
   hooks : HooksStepFinite d E A (TraceState N u)
   response : ∀ mod g ts rs phase, StepFinitelyMany (respond mod g ts rs phase)
 
-theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite respond) (mod : Module d) (fuel : Nat) :
+theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite respond) (mod : Module d)
+    (hU : mod.Unmarked) (fuel : Nat) :
     ∀ f env os, ExceptStepFinite (Func.runOps (protocol := .ofResponses respond) mod fuel f env os) := by
   induction fuel using Nat.strongRecOn with
   | ind fuel ih =>
@@ -64,7 +66,8 @@ theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite res
     | 0, _ => simp only [Func.runOps]; exact ExceptStepFinite.pure _
     | _ + 1, [] => simp only [Func.runOps]; exact ExceptStepFinite.liftExcept _
     | n + 1, o :: os =>
-      simp only [Func.runOps, ofResponses]
+      simp only [Func.runOps, ofResponses,
+        CallInteraction.interactCall_unmarked (m := Marked E A N u) hU]
       all_goals repeat' first
         | apply ExceptStepFinite.pure
         | apply ExceptStepFinite.liftExcept
@@ -164,11 +167,12 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {E A N : Type} {w : N → Nat} [DecidableEq N] [DialectDenote d (Marked E A N w)]
 
 theorem run_finite (respond : Respond d (Marked E A N w)) (finite : Finite respond)
-    (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
+    (mod : Module d) (hU : mod.Unmarked) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     ExceptStepFinite (f.run (interaction := .ofResponses respond) mod args fuel) := by
   simp only [Func.run]
   apply ExceptStepFinite.bind
-    (ExceptStepFinite.callWith finite.hooks fun g env body => runOps_finite respond finite mod fuel g env body)
+    (ExceptStepFinite.callWith finite.hooks fun g env body =>
+      runOps_finite respond finite mod hU fuel g env body)
   rintro (⟨vs,k⟩|_) <;> exact ExceptStepFinite.pure _
 
 end Koan.CallInteraction
@@ -185,13 +189,14 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 /-- Finitely many exhausted marked traces are possible at any one budget
 under the world's fixed answers, including its requests for callbacks. -/
-theorem observedRuns_finite (μ : Nat → N) (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2)))
+theorem observedRuns_finite (μ : Nat → N) (mod : Module d) (hU : mod.Unmarked) (f : Func d)
+    (args : HVector toType (f.params.map (·.2)))
     (finite : letI := markedOps (d := d) lay ρ items
       CallInteraction.Finite (markedResponse (d := d) lay names surface access)) :
     TRun.FinitelyMany (observedRuns lay names ρ items surface access μ mod f args) := by
   letI := markedOps (d := d) lay ρ items
   intro n answers
-  obtain ⟨C, cover⟩ := CallInteraction.run_finite _ finite mod f args n
+  obtain ⟨C, cover⟩ := CallInteraction.run_finite _ finite mod hU f args n
     (TraceState.init (RunItems.start d lay ρ items)) answers
   refine ⟨C.map (·.2.1), ?_⟩
   rintro mt ⟨out,h,he⟩ agrees

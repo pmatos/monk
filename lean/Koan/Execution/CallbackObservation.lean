@@ -35,7 +35,8 @@ theorem rules_record : letI := tracedOps (d := d) lay ρ items
 /-- At every budget, every relational path has a valid nested public trace.
 A return has no suspended invocations left. UB, exhaustion and stuck paths
 keep the innermost open callback and its entire event prefix. -/
-theorem projects_run (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
+theorem projects_run (mod : Module d) (hU : mod.Unmarked) (f : Func d)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
     (s : TraceState N (unitsOf lay)) {out} :
     letI := tracedOps (d := d) lay ρ items
     (f.run (interaction := .ofResponses (respond (w := unitsOf lay) surface access names)) mod args fuel).run s out →
@@ -46,7 +47,7 @@ theorem projects_run (mod : Module d) (f : Func d) (args : HVector toType (f.par
     rw [Func.run]
     have rules := rules_record lay names ρ items surface access
     apply Tracks.bindResult (Tracks.callWith rules.hooks fun g env body =>
-      runOps_tracks r rules mod fuel 0 g env body)
+      runOps_tracks r rules mod hU fuel 0 g env body)
     · rintro ⟨vs,k⟩
       exact Tracks.pure _ rfl
     · intro z; exact Tracks.pure _ trivial
@@ -57,7 +58,8 @@ theorem projects_run (mod : Module d) (f : Func d) (args : HVector toType (f.par
 /-- The order on the internal response phases loses no public observation:
 erasing the evaluator's ticks and projecting a completed or partial run
 produces the same ordered phases when expanded. -/
-theorem projects_marked (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
+theorem projects_marked (mod : Module d) (hU : mod.Unmarked) (f : Func d)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
     (s : TraceState N (unitsOf lay)) {out} (path : runsFrom lay names ρ items surface access mod f args s fuel out) :
     ∃ obs, CallbackTrace.project (Step.actsOf out.trace) = some obs ∧
       obs.flatMap Observation.phases = Step.actsOf out.trace := by
@@ -68,7 +70,7 @@ theorem projects_marked (mod : Module d) (f : Func d) (args : HVector toType (f.
   have mapped : run.run s (out.mapActs Step.acts) := by
     rw [show run = f.run (interaction := .ofResponses (respond (w := unitsOf lay) surface access names)) mod args fuel from rfl, ← eraseEq]
     exact ⟨out,path,rfl⟩
-  have proj := projects_run lay names ρ items surface access mod f args fuel s mapped
+  have proj := projects_run lay names ρ items surface access mod hU f args fuel s mapped
   rw [TraceEnd.trace_mapActs] at proj
   exact proj
 
@@ -137,12 +139,13 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   (lay : N → MemLayout) (names : Nat → N) (ρ : DialectEffects.Mem d → N) (items : RunItems)
   (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
 
-theorem observed_projects (μ : Nat → N) (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2)))
+theorem observed_projects (μ : Nat → N) (mod : Module d) (hU : mod.Unmarked) (f : Func d)
+    (args : HVector toType (f.params.map (·.2)))
     {outcome} (actual : traceObservable (observedRuns lay names ρ items surface access μ mod f args) outcome) (k : Nat) :
     ∃ obs, project (outcome.before k) = some obs ∧ obs.flatMap Observation.phases = outcome.before k := by
   have valid : ∀ n out, observedRuns lay names ρ items surface access μ mod f args n out → Projects (rendered out) := by
     rintro n out ⟨raw,path,rfl⟩
-    obtain ⟨rep,ok,_⟩ := projects_marked lay names ρ items surface access mod f args n _ path
+    obtain ⟨rep,ok,_⟩ := projects_marked lay names ρ items surface access mod hU f args n _ path
     rcases raw with ⟨why,mt⟩ | ⟨value,mt,after⟩ <;> exact ⟨rep,ok⟩
   obtain ⟨obs,h⟩ := projects_before valid actual k
   exact ⟨obs,h,project_phases _ _ h⟩
