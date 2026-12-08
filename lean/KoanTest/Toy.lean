@@ -262,6 +262,12 @@ instance lawfulPoison : LawfulDialectPoison ToyDialect where
   monotone | .mask w k, _, _ => mask_monotone w k
   pickTotal _ _ h := nomatch h
   pickMonotone _ _ h := nomatch h
+  hooksTotal := HooksTotal.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
+  hooksMonotone := HooksMonotone.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
 
 /-- The toy dialect is lawful in its totality: it is lawful, and it lifts
 the set monad, so `toy.mask` has an outcome from any memories. -/

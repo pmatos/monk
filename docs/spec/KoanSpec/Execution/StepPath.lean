@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A run of ops, one step at a time: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4733035919203455770")
+:::moduleDocs (fingerprint := "4867515351117769095")
 :::
 
-:::readable Koan.Func.StepPath (pin := Koan.Func.runOps) (pin := Koan.Func.TailsAt) (pin := Koan.Func.CallsAt) (fingerprint := "8229806886119772652")
+:::readable Koan.Func.StepPath (pin := Koan.Func.runOps) (pin := Koan.Func.TailsAt) (pin := Koan.Func.CallsAt) (fingerprint := "16496767619404414250")
 *Definition: the fourteen ways a step goes on.* Write
 $`\mathrm{run}_M(n, f, E, o^*)` for the
 {ref "The-koan-specification--Execution--The-interpreter"}[run of the ops]

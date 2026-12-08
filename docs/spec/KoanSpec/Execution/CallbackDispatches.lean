@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Following a direct or selected dispatch" =>
 
-:::moduleDocs (fingerprint := "5390404792632631509")
+:::moduleDocs (fingerprint := "3283522779293041766")
 :::
 
-:::readable Koan.CallInteraction.program Koan.CallInteraction.enter Koan.CallInteraction.dispatch Koan.CallInteraction.resume (fingerprint := "17335784071644670074")
+:::readable Koan.CallInteraction.program Koan.CallInteraction.enter Koan.CallInteraction.dispatch Koan.CallInteraction.resume (fingerprint := "9854338566092931496")
 The evaluator dispatches a selected name in its module. A definition enters its own frame. A declaration gives the world the same framed program entry whenever it requests a callback. Returning values are type-checked and bound before the suspended caller proceeds.
 :::
 
@@ -18,6 +18,6 @@ The evaluator dispatches a selected name in its module. A definition enters its 
 A direct call selects the named symbol. An indirect call first runs its target-selection rule and can emit acts before reaching the callee. A successful selection followed by the dispatch and caller continuation is a path of the original instruction.
 :::
 
-:::readable Koan.CallInteraction.dispatch_up Koan.CallInteraction.resume_ret (fingerprint := "2188486918531696635")
+:::readable Koan.CallInteraction.dispatch_up Koan.CallInteraction.resume_ret (fingerprint := "1182138775329885582")
 Increasing the budget can replay a completed dispatch to either a definition or a declaration. A return with the expected types resumes the caller on its updated SSA values and the smaller of the remaining budgets.
 :::

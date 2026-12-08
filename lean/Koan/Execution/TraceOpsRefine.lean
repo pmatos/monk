@@ -59,7 +59,7 @@ the same budget, from environments and traced states of which the target's
 refine the source's, when every op with no callee is
 monotone in the traced layer, among the ops of the module's functions, of
 the function `f` that runs, and of the ops `os` it runs. -/
-theorem Func.traceOps_allowed {M : Module d}
+theorem Func.traceOps_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone B (TraceState Mem unit)) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (s s' : TraceState Mem unit),
       f.TraceOpsMonotone B (TraceState Mem unit) → TraceMonotoneOps B (TraceState Mem unit) os →
@@ -92,14 +92,14 @@ theorem Func.traceOps_allowed {M : Module d}
           {g : Func d} {body : List (Operation d)} {genv' : Env d} {s₁ s₁' : TraceState Mem unit}
           {e₁'}, n' ≤ n →
           cargs.Forall₂ TyRefinement.IsRefinedBy cargs' → s₁ ⊑ s₁' → M.func? sym = some g →
-          g.enter cargs'.toDVals = .ok (body, genv') → Func.traceCall B M n' g genv' body s₁' e₁' →
+          g.enter cargs'.toDVals = .ok (body, genv') → Func.traceCall B M n' g cargs'.toDVals body s₁' e₁' →
           TraceEnd.NotStuck e₁' → ∃ (genv : Env d) (e₀ : _),
             g.enter cargs.toDVals = .ok (body, genv) ∧
-            Func.traceCall B M n' g genv body s₁ e₀ ∧ TraceEnd.Allows Result.InStep e₀ e₁' := by
+            Func.traceCall B M n' g cargs.toDVals body s₁ e₀ ∧ TraceEnd.Allows Result.InStep e₀ e₁' := by
         intro n' ts cargs cargs' sym g body genv' s₁ s₁' e₁' hn' hr hS₁ hg hen' hx hne₁
         obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
         have hgm := hmono _ (List.mem_of_find?_eq_some hg)
-        obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed (fun e₂' he₂' hne₂ =>
+        obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed hen hen' (fun e₂' he₂' hne₂ =>
           ih _ (Nat.lt_succ_of_le hn') _ genv _ _ _ _ hgm (hgm.enter hen') hgenv
             (TraceState.IsRefinedBy.enter hS₁) e₂' he₂' hne₂) hx hne₁
         exact ⟨genv, e₀, hen, he₀, hle⟩

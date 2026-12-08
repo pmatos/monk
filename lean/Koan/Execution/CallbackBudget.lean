@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Callback
 import Koan.Execution.TraceAhead
 import Koan.Execution.TraceTailsAt
@@ -74,13 +75,17 @@ theorem tail {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up 
   obtain ⟨er,hr,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
   exact (TraceM.run_inTail _ _ _).2 ⟨_, h _ _ hr done.of_exitEnter, TraceEnd.addLeft_exitEnter _ _⟩
 
-theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))]
     {run run' : Func d → Env d → List (Operation d) →
       Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
     {g : Func d} {args : List (DVal d)} (h : ∀ g env os, Up j (run g env os) (run' g env os)) :
     Up j (Func.callWith run g args) (Func.callWith run' g args) := by
   rw [Func.callWith, Func.callWith]
-  exact bind fun ⟨_, _⟩ => frame (h _ _ _)
+  refine bind fun ⟨_, _⟩ => ?_
+  dsimp only
+  rw [Func.callBody, Func.callBody]
+  exact bind fun _ => frame (bind fun _ => bindResult (h _ _ _) (fun _ _ => bind fun _ => ret _ _ _) rfl)
 
 end Up
 
@@ -127,7 +132,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {Mem B : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
 
-theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (fuel : Nat) :
+theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
+    (hU : mod.Unmarked) (fuel : Nat) :
     ∀ f env os, Up j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses respond) mod (fuel+j) f env os) := by
   induction fuel using Nat.strongRecOn with
@@ -155,7 +161,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
       rw [show n + 1 + j = (n+j)+1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
-      simp only [ofResponses]
+      simp only [ofResponses, CallInteraction.interactCall_unmarked (m := TraceM B (TraceState Mem unit)) hU]
       all_goals repeat' first
         | apply Up.exhausted
         | apply Up.stuck
@@ -164,6 +170,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         | apply Up.tail
         | apply Up.bind; intro _
         | apply Up.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
+        | apply frame_up <;> omega
         | apply ext <;> omega
         | apply descend <;> omega
         | exfalso; omega

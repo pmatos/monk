@@ -43,7 +43,7 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
     (operands : env.operands (sig o.op) o.operands = .ok args) (operands' : env'.operands (sig o.op) o.operands = .ok args')
     (sel : Func.TCallsAt src o args s n sym ts vals k u before) (sel' : Func.TCallsAt tgt o args' t n sym ts vals' k u' before')
     (tr : Step.actsOf u ⊑ Step.actsOf u') (matchedEnv : env.IsRefinedBy env')
-    (guard : Keeps respond src tgt G) (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
+    (hU : src.Unmarked) (guard : Keeps respond src tgt G) (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (localCall : ∀ out, (dispatch respond tgt k sym ts vals'.toDVals (returnTypes o.op)).run before' out →
       TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run before) out)
     (follow : ∀ (c c' : TCfg d N w), c.Matched c' → G c c' → c'.f = f → c'.os = os →
@@ -70,7 +70,7 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
           rw [Step.actsOf_append,Step.actsOf_append]
           exact List.IsRefinedBy.append tr trace
         rw [TraceEnd.after_after]
-        apply guard.advance respond src tgt G paired (.returned region operands' nonterm sel' ret ty (Env.bind_ok _ _ lens))
+        apply guard.advance respond src tgt G hU paired (.returned region operands' nonterm sel' ret ty (Env.bind_ok _ _ lens))
         · exact ⟨_,_,_,.returned region operands nonterm sel returned hty (Env.bind_ok _ _ len),
             ⟨rfl,rfl,matchedEnv.zip_append _ values,state⟩,both⟩
         · intro c hm hc
@@ -107,7 +107,8 @@ def Site (src tgt : Module d) (n : Nat) (env env' : Env d) (o : Operation d) (s 
       ∀ out, (dispatch respond tgt k sym ts vs'.toDVals (returnTypes o.op)).run before' out →
         TAllowed (fun m => (dispatch respond src m sym ts vs.toDVals (returnTypes o.op)).run before) out
 
-theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
+theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s s' : TraceState N w} {e' : CompletedEnd d (Step A) (TraceState N w)}
     (henv : env.IsRefinedBy env') (hS : s ⊑ s') (Gnext : Keeps respond src tgt G)
     (hGc : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,s'⟩)
@@ -115,7 +116,7 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
     (hpick : callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
     (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
     (tailAdmit : ∀ ts rs x, src.tailCallable ts rs x = true → tgt.tailCallable ts rs x = true)
-    (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
+    (hU : src.Unmarked) (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
       (program respond tgt m c'.f c'.env c'.os).run c'.s out →
@@ -130,7 +131,7 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
       (program respond tgt n c'.f c'.env c'.os).run c'.s q →
       (∃ c u F, Next respond src ⟨f,env,o::os,s⟩ c u F ∧ c.Matched c' ∧ Step.actsOf u ⊑ Step.actsOf u') →
       TAllowed (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
-    fun edge fn block tail candidate => Gnext.advance respond src tgt G hGc edge candidate
+    fun edge fn block tail candidate => Gnext.advance respond src tgt G hU hGc edge candidate
       (fun c hm hg => follow c _ hm hg fn block n (Nat.le_refl _) _ tail)
   cases path with
   | exitUB hreg hargs' hT hos hc hx =>
@@ -208,7 +209,8 @@ theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {o
     | @invoke sym ts vals' k u' before' out select tail =>
       rcases select.source refined hS admit hpick with candidate | ⟨picked,r,u,h,pre⟩
       · obtain ⟨vals,u,before,⟨sel,_,tr,_⟩,localCall⟩ := site args _ operands operands' region nonterm k sym ts vals' u' before' select candidate
-        exact matchCaller respond region nonterm operands operands' sel select (Step.actsOf_isRefinedBy tr) henv Gnext hGc localCall
+        exact matchCaller respond region nonterm operands operands' sel select (Step.actsOf_isRefinedBy tr) henv
+          hU Gnext hGc localCall
           (fun c c' hm hg fn ops m le q hq => follow c c' hm hg fn (.inl ops) m (Nat.le_trans le select.le.1) q hq)
           hd.of_after ((following_iff respond tgt hd.of_after).1 tail)
       · apply early (.call region operands nonterm picked (.fault picked h))
@@ -235,8 +237,10 @@ def Entry (G : Guarded d N w) (g : Func d) (vs : List (DVal d)) (s : TraceState 
 
 omit [HRefinement A A] [TyRefinement d.Ty] in
 /-- Runs under a successful entry and its own frame have exactly the
-underlying path, with the frame left on every stateful outcome. -/
-theorem enter_iff {mod : Module d} {n : Nat} {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
+underlying path, with the frame left on every stateful outcome, when the
+hooks are the defaults. -/
+theorem enter_iff [HooksDefault d (TraceM (Step A) (TraceState N w))] {mod : Module d} {n : Nat}
+    {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
     {out : CompletedEnd d (Step A) (TraceState N w)} (h : out.NotStuck) :
     (enter respond mod n g vs).run s out ↔ ∃ ops env e,
       g.enter vs = .ok (ops,env) ∧ (program respond mod n g env ops).run {s with mem := s.mem.enter} e ∧
@@ -244,12 +248,13 @@ theorem enter_iff {mod : Module d} {n : Nat} {g : Func d} {vs : List (DVal d)} {
   constructor
   · intro path
     obtain ⟨⟨ops,env⟩,hen,body⟩ := (Func.callWith_traceRun h).1 path
-    obtain ⟨e,he,rfl⟩ := (TraceM.run_inFrame _ _ _).1 body
+    obtain ⟨e,he,rfl⟩ := (Func.callBody_traceRun_default hen).1 body
     exact ⟨ops,env,e,hen,he,rfl⟩
   · rintro ⟨ops,env,e,hen,he,rfl⟩
-    exact (Func.callWith_traceRun h).2 ⟨_,hen,(TraceM.run_inFrame _ _ _).2 ⟨_,he,rfl⟩⟩
+    exact (Func.callWith_traceRun h).2 ⟨_,hen,(Func.callBody_traceRun_default hen).2 ⟨_,he,rfl⟩⟩
 
-theorem entry_allowed {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
+theorem entry_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
     (values : vs ⊑ vs') (states : s ⊑ t) (guarded : Entry G g vs s vs' t) {n : Nat}
     (body : ∀ ops env env', g.enter vs = .ok (ops,env) → g.enter vs' = .ok (ops,env') →
       env.IsRefinedBy env' → {s with mem := s.mem.enter} ⊑ {t with mem := t.mem.enter} →

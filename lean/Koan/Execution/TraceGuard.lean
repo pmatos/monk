@@ -106,7 +106,7 @@ inductive TCfg.Next (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → Lis
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ →
       M.func? sym = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      Func.traceCall (Step A) M U g genv body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) →
+      Func.traceCall (Step A) M U g cargs.toDVals body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) →
       vs.map (·.1) = returnTypes o.op → (o.results.map (·.1)).length = vs.length →
       TCfg.Next M ⟨f, env, o :: os, s⟩ ⟨f, (o.results.map (·.1)).zip vs ++ env, os, s₂⟩ (t₀ ++ t)
         (U + δ + 1)

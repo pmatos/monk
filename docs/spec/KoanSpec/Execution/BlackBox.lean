@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Calls as black boxes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7175911329204800330")
+:::moduleDocs (fingerprint := "3850630344176638894")
 :::
 
 :::readable Koan.HVector.cast Koan.HVector.toDVals_cast Koan.HVector.forall₂_cast (fingerprint := "1762472306459042449")
@@ -114,7 +114,7 @@ the target can tail-call each symbol that the source can
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "5549459841963901993")
+:::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "4383320829707745096")
 *Definition and theorem: a caller goes on after its callee at the sum of
 their budgets.*
 For an end $`e` of a run of ops, $`e + k` is $`e` with $`k` more steps
@@ -150,7 +150,7 @@ budget together from its callee's budget and that of the rest of the
 caller's ops after the call.
 :::
 
-:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "5429044977546150181")
+:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "12486181272255303930")
 *Theorems: the run of a function is the run of its entry block.* For a
 function $`g` run in a module $`M`, an argument vector $`a` of its parameter
 types and a budget $`N`, the
@@ -175,7 +175,7 @@ This is the bridge between the black box's facts, which speak of whole
 functions, and the proofs, which follow runs of ops.
 :::
 
-:::readable Koan.BlackBox.sig (pin := Koan.Func.enter) (fingerprint := "11432735764424703613")
+:::readable Koan.BlackBox.sig (pin := Koan.Func.enter) (fingerprint := "17754872131561880374")
 *Theorem: a call that enters a black box's target passes arguments of the
 source's parameter types.* Let $`(g, g')` be a black box. If entering
 $`g'` with the typed values of a vector of the types $`t^*` starts, then
@@ -184,7 +184,7 @@ types against the parameters', and the black box gives $`g'` the
 parameter types of $`g`.
 :::
 
-:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "6778400747773851209")
+:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "236604353446065920")
 *Theorem: a black box's source allows what its target does.* Let
 $`(g, g')` be a black box from $`M` to $`M'`, and let the vectors of
 values $`a` and $`a'`, of the same types, satisfy $`a_i \sqsubseteq a'_i`

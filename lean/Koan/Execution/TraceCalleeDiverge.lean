@@ -102,7 +102,8 @@ function in both modules or a traced black box, that the ops of the source
 module's functions that run by their own rule be monotone, that every path of
 every op show exactly one step, and that every op that runs by its own rule
 have finitely many outcomes, given the world's answers. -/
-theorem TCfg.Follows.allows (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
+theorem TCfg.Follows.allows [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step (Act E Ans)) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined (Act E Ans) Mem unit M M' atCall)

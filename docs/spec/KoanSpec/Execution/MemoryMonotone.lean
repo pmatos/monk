@@ -14,22 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Runs with memory at every budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10687463700444691334")
-:::
-
-:::readable Koan.fromState_bind_result Koan.runFrom_inFrame Koan.Ahead.bindCall Koan.Ahead.bindCallWith Koan.runFrom_inTail (fingerprint := "6620554693941842525")
-*Theorems: a call, from given memories.* A run of ops in a call's frame,
-from $`S`, runs from $`\mathrm{enter}(S)`, and each of its returns leaves
-the frame, $`\mathrm{exit}(S')`. A call followed by what its caller does
-with the result is ahead with $`j` more steps of fuel, from the same
-memories, when its callee is ahead from any memories and so is what the
-caller does with a return that leaves $`j` more steps, from the memories
-that return ends with. A callee that runs out of fuel ends its caller so.
-The same holds of a {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call],
-whether or not its callee can be entered: a call that cannot is stuck, and
-is ahead of itself.
-A tail call's callee, from $`S`, runs from $`\mathrm{enter}(\mathrm{exit}(S))`,
-and leaves its own frame and enters an empty one on each return.
+:::moduleDocs (fingerprint := "9583325195548875629")
 :::
 
 :::readable Koan.Func.runOps_memLeft_le Koan.Func.runOps_memAhead (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "9003065974954062200")
@@ -54,7 +39,7 @@ UB of the smaller run is one of the larger, and each of the larger is one
 of the smaller, unless the smaller can run out of fuel.
 :::
 
-:::readable Koan.fromState_fst Koan.Func.run_of_enter Koan.Func.fromState_run_stuck Koan.Func.run_fromState Koan.Func.run_fromState_stuck (fingerprint := "8369736915204035836")
+:::readable Koan.fromState_fst Koan.Func.run_of_enter Koan.Func.fromState_run_stuck Koan.Func.run_fromState Koan.Func.run_fromState_stuck (fingerprint := "2994222967821808633")
 *Theorems: the run of a function with memory.* What a computation of the
 layer may end with from $`S`, without the memories it ends with, is what
 it ends with read from $`S`, without them. A function that starts runs its
