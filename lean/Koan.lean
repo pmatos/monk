@@ -449,5 +449,6 @@ import Koan.Execution.CallbackSelf
 import Koan.Execution.CallbackMoves
 import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackPace
+import Koan.Execution.CallbackSteps
 import Koan.Execution.CallbackRunsWith
 import Koan.Gpu.AsmCallbackRuns
