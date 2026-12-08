@@ -248,6 +248,16 @@ none of its code. The harness judges native code at a scripted world since
 with stubs that replay the script and make its callbacks; running this
 module there is #47's next step.
 
+### Inline assembly
+
+Each seed also writes `program-SEED-asm.koan` and its sidecar
+(`assembly.mojo`, #47, #52). `@asm.entry` runs host blocks on its `i8`
+argument: a pure block is answered by a keyed row, an `observable` one by
+the next ordered answer, and about half put a `may_ub` block first,
+answered by a target exception or, when the run returns, an empty answer.
+Each run states the values the blocks give. Every run is interpreter-only,
+since the backend rejects `asm`; `asm` inside a callback waits on #197.
+
 ### Fresh seeds
 
 Pull requests run fixed seeds, so that a local pass predicts a CI pass. Only a

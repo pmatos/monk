@@ -36,6 +36,10 @@ class Share(unittest.TestCase):
         self.assertIn("4 runs at a scripted world", t.show())
         self.assertIn("3: a reason", t.show())
 
+    def test_the_counts_name_the_assembly_runs(self):
+        t = programs.Tally(assembly=6)
+        self.assertIn("6 assembly runs ended as stated", t.show())
+
 
 class Sidecar(unittest.TestCase):
     def parse(self, line):
@@ -75,6 +79,9 @@ class WorldModule(unittest.TestCase):
     def test_a_world_module_names_its_seed(self):
         self.assertEqual(programs.SEED.fullmatch("program-7-world.koan").group(1), "7")
 
+    def test_an_assembly_module_names_its_seed(self):
+        self.assertEqual(programs.SEED.fullmatch("program-7-asm.koan").group(1), "7")
+
     def test_a_program_whose_runs_all_have_expect_is_not_built(self):
         harness = mock.Mock(monk="monk", koan_ref="koan-ref")
         harness.report = Report(io.StringIO())
@@ -91,7 +98,25 @@ class WorldModule(unittest.TestCase):
                 programs.check_program(harness, koan, tally, errors)
         self.assertEqual(errors, [])
         harness.build.assert_not_called()
-        self.assertEqual((tally.planted, tally.scripted), (0, 1))
+        self.assertEqual((tally.planted, tally.scripted, tally.assembly), (0, 1, 0))
+
+    def test_an_assembly_module_counts_its_runs_apart(self):
+        harness = mock.Mock(monk="monk", koan_ref="koan-ref")
+        harness.report = Report(io.StringIO())
+        harness.accepted.return_value = True
+        harness.interpreter_only.return_value = programs.PASSED
+        tally, errors = programs.Tally(), []
+        with tempfile.TemporaryDirectory() as d:
+            koan = Path(d) / "program-3-asm.koan"
+            koan.write_text('target "host"\n\nfunc @f() {\n^entry:\n  ret @0\n}\n')
+            koan.with_suffix(".toml").write_text(
+                'tests = [{ func = "@f", world = "answer", expect = [] }]'
+            )
+            with mock.patch.object(tools, "run", return_value=tools.Ran(0, "", "")):
+                programs.check_program(harness, koan, tally, errors)
+        self.assertEqual(errors, [])
+        harness.build.assert_not_called()
+        self.assertEqual((tally.planted, tally.scripted, tally.assembly), (0, 0, 1))
 
 
 class Fmt(unittest.TestCase):

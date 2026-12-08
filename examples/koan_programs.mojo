@@ -1,8 +1,9 @@
 """Writes what the differential harness runs (pmatos/funk#165): for each
 seed, `programs/program-SEED.koan` and its runs,
 `programs/program-SEED.toml`, the module that calls the world,
-`programs/program-SEED-world.koan`, with its runs, and a random text for
-`koan-ref fmt`, `texts/soup-SEED.koan`.
+`programs/program-SEED-world.koan`, with its runs, the module of inline
+assembly blocks, `programs/program-SEED-asm.koan`, with its runs, and a
+random text for `koan-ref fmt`, `texts/soup-SEED.koan`.
 
 The port of funk's example `fir_programs`.
 
@@ -11,6 +12,7 @@ Usage: `koan_programs OUT_DIR FIRST COUNT [SEED...]`
 The seeds are FIRST to FIRST + COUNT - 1, and each SEED.
 """
 
+from monk_ir.generate.assembly import assembly_program
 from monk_ir.generate.program import program
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.world import world_program
@@ -22,6 +24,10 @@ from files import args, fail, join, make_dir, parse_u64, write_file
 comptime WORLD_STREAM: UInt64 = 0x9E3779B97F4A7C15
 """Mixed into a seed for the module that calls the world, so that its draws
 do not repeat those of the seed's program or text."""
+
+comptime ASM_STREAM: UInt64 = 0xD1B54A32D192ED03
+"""Mixed into a seed for the inline assembly module, apart from the world's
+stream and the seed's program and text."""
 
 
 def seed(s: String) raises -> UInt64:
@@ -43,6 +49,10 @@ def write_seed(programs: String, texts: String, s: UInt64) raises:
     var world = world_program(world_rng)
     write_file(stem + "-world.koan", print_module(world.module).as_bytes())
     write_file(stem + "-world.toml", world.sidecar().as_bytes())
+    var asm_rng = Rng(s ^ ASM_STREAM)
+    var assembly = assembly_program(asm_rng)
+    write_file(stem + "-asm.koan", print_module(assembly.module).as_bytes())
+    write_file(stem + "-asm.toml", assembly.sidecar().as_bytes())
     var soup_rng = Rng(s)
     var text: List[Byte]
     if soup_rng.one_in(2):
