@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking modules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "137418438369645408")
+:::moduleDocs (fingerprint := "5034988071385180049")
 :::
 
 :::readable Koan.Location.malformed (pin := Koan.Location.WellFormed) (fingerprint := "4614977038524167863")
@@ -116,7 +116,7 @@ kind, the check gives no problem exactly when $`i` is
 $`C`. So whether it is valid is decidable.
 :::
 
-:::readable Koan.SymbolTable.lookup Koan.SymbolTable.lookup_agrees (fingerprint := "251690602134099877")
+:::readable Koan.SymbolTable.lookup Koan.SymbolTable.lookup_agrees (fingerprint := "18344669253842978040")
 *Definition and theorem: the lookup of a symbol table.* The
 {ref "The-koan-specification--Validation--The-validation-check"}[lookup] of
 the table $`T`, given a hash set of the references of the module's location
@@ -134,7 +134,7 @@ check of a function apply to every function of $`T`, checked with the
 lookup of $`T`.
 :::
 
-:::readable Koan.SymbolTable.problems (pin := Koan.Text.printSymbol) (pin := Koan.isWord) (fingerprint := "14796336488595959230")
+:::readable Koan.SymbolTable.problems (pin := Koan.Text.printSymbol) (pin := Koan.isWord) (fingerprint := "96236120176312522")
 *Definition: the check of a symbol table.* The check of the table $`T`,
 given a hash set of the references of the module's location table, builds
 the lookup of $`T` once, and gives, in this order:

@@ -42,6 +42,8 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackHooks "The default hooks in a run with callbacks" KoanSpec.Execution.CallbackHooks (level := 1)}
 
+{includeReadable "." Koan.Execution.CallbackRunsWith "Callback runs over a chosen traced semantics" KoanSpec.Execution.CallbackRunsWith (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackRecording "Open callbacks during execution" KoanSpec.Execution.CallbackRecording (level := 1)}
@@ -51,6 +53,8 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Core.CallbackRules "Callback choices in the core dialect" KoanSpec.Core.CallbackRules (level := 1)}
 
 {includeReadable "." Koan.Gpu.CallbackRules "Callback choices in combined core and GPU execution" KoanSpec.Gpu.CallbackRules (level := 1)}
+
+{includeReadable "." Koan.Gpu.AsmCallbackRuns "Callback runs with assembly in core and GPU modules" KoanSpec.Gpu.AsmCallbackRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackBudget "Replaying a callback at a larger budget" KoanSpec.Execution.CallbackBudget (level := 1)}
 

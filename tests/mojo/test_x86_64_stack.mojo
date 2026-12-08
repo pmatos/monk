@@ -106,6 +106,32 @@ def test_self_and_mutual_cycles_ignore_internal_calls() raises:
     )
 
 
+def test_a_tail_cycle_replaces_the_frame() raises:
+    var f = function(32, [], 0)
+    f.tails.append(1)
+    var g = function(4096, [], 0)
+    g.tails.append(0)
+    needs_are(needs([f^, g^]), [need(4112, False), need(4112, False)])
+    var self_tail = function(32, [], 0)
+    self_tail.tails.append(0)
+    needs_are(needs([self_tail^]), [need(48, False)])
+
+
+def test_a_tail_edge_does_not_hide_a_growing_cycle() raises:
+    var f = function(32, [], 0)
+    f.tails.append(1)
+    var g = function(48, [(0, UInt64(0))], 0)
+    needs_are(needs([f^, g^]), [need(64, True), need(64, True)])
+
+
+def test_a_tail_edge_to_an_unbounded_function_stays_unbounded() raises:
+    var f = function(32, [], 0)
+    f.tails.append(1)
+    var g = function(16, [], 0)
+    g.unbounded = True
+    needs_are(needs([f^, g^]), [need(48, True), need(32, True)])
+
+
 def test_recursive_reachability_does_not_affect_disconnected_functions() raises:
     needs_are(
         needs(

@@ -54,7 +54,7 @@ theorem pidFn_valid : pidFn.Valid ptrModule.context where
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- `@pcall` is valid in its module: its `call` names `@pid` at its type. -/
@@ -76,7 +76,7 @@ theorem pcallFn_valid : pcallFn.Valid ptrModule.context where
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module of `@pid` and `@pcall` is valid. -/

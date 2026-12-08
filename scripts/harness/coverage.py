@@ -95,6 +95,7 @@ SIDES = (
         addresses=ADDRESS_DIFFERENTIAL,
         global_addrs=True,
         func_addrs=True,
+        tail_calls=True,
     ),
     Side(
         "interpreter",

@@ -56,6 +56,7 @@ structure ModuleContext (d : Dialect) where
   globals : Name → Option Nat
   declarations : DeclLookup d := fun _ _ => false
   target : optParam (Option String) none := none
+  funcResultAttrs : Name → Option (List (List Attr)) := fun _ => none
 
 /--
 A successor is valid when it names a block of the function other than the
@@ -76,7 +77,7 @@ dialect, so a region of the core's kind is never valid inside an op.
 def Func.RegionsValid (ctx : ModuleContext d) (f : Func d) (o : Operation d) : Prop :=
   o.regions.map (·.kind) = (regionKinds o.op).map some ∧
   ∀ r ∈ o.regions, ∀ k, r.kind = some k → isWord k ∧
-    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols⟩ f r
+    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f r
 
 /-- An op whose regions are valid owns no region of the core's kind. -/
 theorem Func.RegionsValid.noCoreRegion {ctx : ModuleContext d} {f : Func d} {o : Operation d}
@@ -168,7 +169,7 @@ structure Func.Valid (ctx : ModuleContext d) (f : Func d) : Prop where
   ops : ∀ b ∈ f.blocks, ∀ (i : Nat) (o : Operation d),
     b.body[i]? = some o → f.OpValid ctx b i o
   inner : ∀ b ∈ f.allBlocks, ∀ o ∈ b.body, ∀ o' ∈ o.innerOps, f.InnerOpValid ctx o'
-  dialect : validFunc (DialectView.id d) ⟨ctx.symbols⟩ f
+  dialect : validFunc (DialectView.id d) ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f
   signature : f.SigValid ctx.layouts
 
 /-!
@@ -177,14 +178,15 @@ structure Func.Valid (ctx : ModuleContext d) (f : Func d) : Prop where
 
 /-- The context in which a module's functions are checked. -/
 def Module.context (m : Module d) : ModuleContext d :=
-  ⟨m.symbols, m.locs.map (·.1), m.table.layouts, m.table.globalMems, m.table.declarations, m.target⟩
+  ⟨m.symbols, m.locs.map (·.1), m.table.layouts, m.table.globalMems, m.table.declarations, m.target,
+    m.table.resultAttrs⟩
 
 /-- The context in which the functions of a symbol table are checked, in a
 module whose location table has the references `keys`: the table's own
 symbols, the module's one location table, and the table's own layouts and
 globals. -/
 def SymbolTable.context (keys : List LocRef) (t : SymbolTable d) : ModuleContext d :=
-  ⟨t.symbols, keys, t.layouts, t.globalMems, t.declarations, t.target⟩
+  ⟨t.symbols, keys, t.layouts, t.globalMems, t.declarations, t.target, t.resultAttrs⟩
 
 /--
 An item of a dialect's kind is valid, in the context of its table's
@@ -214,7 +216,7 @@ words of the module, which the dialect's text gives.
 structure SymbolTable.Valid (keys : List LocRef) (t : SymbolTable d) : Prop where
   symbolsUnique : (t.items.map Item.name).Nodup
   funcs : ∀ f ∈ t.funcs, f.Valid (t.context keys)
-  dialectItems : ∀ i ∈ t.dialectItems, i.Valid ⟨t.symbols⟩
+  dialectItems : ∀ i ∈ t.dialectItems, i.Valid ⟨t.symbols, t.resultAttrs, []⟩
   externs : ∀ e ∈ t.externs, e.Valid t.layouts
   dialectNames : ∀ x ∈ t.dialects, isWord x
   dialectsUnique : t.dialects.Nodup

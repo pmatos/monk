@@ -14,17 +14,19 @@ when the Lean changes under it.
 
 #doc (Manual) "The general rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14137631603435614475")
+:::moduleDocs (fingerprint := "14573584794888169565")
 :::
 
-:::readable Koan.ModuleContext (fingerprint := "16934788044915250695")
+:::readable Koan.ModuleContext (fingerprint := "13645927510966780271")
 *Definition: the context of a function.* A function is checked in the
-context of its module, and the rules read four things of the module: its
+context of its module, and the rules read its
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table],
 the references that its
 {ref "The-koan-specification--Abstract-syntax--Locations"}[location table]
-has, the aggregates' layouts of its table, and the memories of its
-table's globals, and the external declarations in the table. A _module context_ $`C` holds them: $`\mathrm{symtab}_C(s)`
+has, the aggregates' layouts of its table, the memories of its table's
+globals, the external declarations in the table, and the attributes of the
+results of each function, which the rule of a direct tail call compares with
+the caller's. A _module context_ $`C` holds them: $`\mathrm{symtab}_C(s)`
 is the function type of the symbol $`s`, or is undefined, $`\mathrm{locs}_C`
 is the list of the table's references, $`\mathrm{layouts}_C(s)` is the
 layout with the symbol $`s`, as the rule of an op sees it, or is undefined,
@@ -52,7 +54,7 @@ target (ADR-2026-10-29-2010). No branch may go to the entry block: it has
 no predecessors, and its arguments are the function's parameters.
 :::
 
-:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "17806240078312969703")
+:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "6502270798163151527")
 *Definition: the valid regions of an op.* Let $`o` be an op of the
 function $`f`, checked in the module context $`C`, let $`p` be its op
 instance, and let $`d` be the dialect. The regions of $`o` are valid when:
@@ -144,7 +146,7 @@ each of its regions, and not deeper.
 at any depth, every op inside a region of $`f` is valid: there is none.
 :::
 
-:::readable Koan.Func.Valid (pin := Koan.isName) (pin := Koan.isNameChar) (pin := Koan.isWordStart) (pin := Koan.isLetter) (pin := Koan.Func.types) (fingerprint := "1768910525265376296")
+:::readable Koan.Func.Valid (pin := Koan.isName) (pin := Koan.isNameChar) (pin := Koan.isWordStart) (pin := Koan.isLetter) (pin := Koan.Func.types) (fingerprint := "12219953463042979405")
 *Definition: a valid function.* The function $`f` is valid in the module
 context $`C` when every premise of this rule holds, where
 $`B = \mathrm{blocks}(f)` and $`d` is the dialect of $`f`:
@@ -174,7 +176,8 @@ In words:
   of its owner ask for, says the rest.
 * The function obeys its dialect's
   {ref "The-koan-specification--Validation--Scope-and-symbols"}[own rule over a whole function],
-  in the context of the module's symbol table and through the identity view.
+  in the context of the module's symbol table, the results' attributes and the
+  function's blocks, and through the identity view.
 * Its {ref "The-koan-specification--Validation--A-function___s-signature"}[signature]
   is valid: it is not variadic, and the dialect of each parameter's and
   result's type allows the attributes after it, at its place and given the
@@ -202,7 +205,7 @@ reads its kinds by name, so a sum of dialects sends the item to the
 dialect that registers its kind.
 :::
 
-:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "3947233295336585772")
+:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "13450704184547279999")
 *Definition: a valid symbol table and a valid module.* The context of the
 module $`M`, $`\mathrm{ctx}(M)`, is its symbol table $`\mathrm{symtab}_M`,
 the references of its location table and the layouts, globals and external declarations of its own table. A module holds a

@@ -31,7 +31,7 @@ theorem regionValid_of_valid (d : Dialect) [DialectSignature d] [DialectValidati
     {ctx : ModuleContext d} {f : Func d} (h : f.Valid ctx) {b : Block d} (hb : b ∈ f.blocks)
     {i : Nat} {o : Operation d} (ho : b.body[i]? = some o) {r : Region d} (hr : r ∈ o.regions)
     {k : Name} (hk : r.kind = some k) :
-    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols⟩ f r :=
+    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f r :=
   ((h.ops b hb i o ho).1.2 r hr k hk).2
 
 /-- In a valid function of every dialect, each region of an op inside a
@@ -41,7 +41,7 @@ theorem innerRegionValid_of_valid (d : Dialect) [DialectSignature d] [DialectVal
     {ctx : ModuleContext d} {f : Func d} (h : f.Valid ctx) {b : Block d} (hb : b ∈ f.allBlocks)
     {o : Operation d} (ho : o ∈ b.body) {o' : Operation d} (ho' : o' ∈ o.innerOps)
     {r : Region d} (hr : r ∈ o'.regions) {k : Name} (hk : r.kind = some k) :
-    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols⟩ f r :=
+    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f r :=
   ((h.inner b hb o ho o' ho').1.2 r hr k hk).2
 
 /-- In a valid function of every dialect, no op of its body owns a region of

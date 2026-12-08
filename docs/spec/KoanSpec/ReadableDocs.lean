@@ -512,6 +512,8 @@ import KoanSpec.Core.AsmOrdinaryFinite
 import KoanSpec.Gpu.AsmQuietRuns
 import KoanSpec.Execution.CallbackFirst
 import KoanSpec.Execution.CallbackSilent
+import KoanSpec.Execution.CallbackRunsWith
+import KoanSpec.Gpu.AsmCallbackRuns
 import KoanSpec.Execution.CallbackSlow
 import KoanSpec.Execution.CallbackCutExchange
 import KoanSpec.Execution.CallbackCutRet
