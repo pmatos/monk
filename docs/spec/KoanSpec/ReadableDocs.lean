@@ -140,6 +140,11 @@ import KoanSpec.Core.Modes
 import KoanSpec.Execution.CallsAt
 import KoanSpec.Execution.TailsAt
 import KoanSpec.KoanRef.MachineSpace
+import KoanSpec.KoanRef.MachineChain
+import KoanSpec.KoanRef.MachinePause
+import KoanSpec.KoanRef.MachineBound
+import KoanSpec.KoanRef.ScriptSpace
+import KoanSpec.KoanRef.CallbackSpace
 import KoanSpec.Execution.StepPath
 import KoanSpec.Execution.RunPaths
 import KoanSpec.Execution.FuelDown
