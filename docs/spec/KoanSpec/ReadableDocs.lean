@@ -503,6 +503,7 @@ import KoanSpec.Execution.CallbackMoveSel
 import KoanSpec.Execution.TraceGoodBranch
 import KoanSpec.Execution.CallbackBranch
 import KoanSpec.Execution.CallbackGuard
+import KoanSpec.Execution.CallbackFollow
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

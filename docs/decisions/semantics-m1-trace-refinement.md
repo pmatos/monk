@@ -264,3 +264,23 @@ Rejected: one guard for both kinds of configuration, which cannot say that
 a frame is matched with a waiting declaration. The guard's closure under
 the moves of `CCfg.Move`, which re-picks the source's step inside it, is
 the next stage of #51.
+
+Following a frame's moves through callbacks uses two new objects
+(`CallInteraction.CCfg.Allows`, `CCfg.Follows`). A configuration _allows_ a
+stream when it hits UB after acts that the stream first shows, refined, or
+shows at every budget a stream that the stream refines. A _followed_ pair is
+a guarded pair whose frame runs ops with monotone rules where they have no
+callee. At a followed pair, a nonterminator's own rule and a terminator's
+exit are each followed by the source's rule, whose acts the target's refine
+and whose successor pair the guard holds; a source that hits UB first allows
+the target's stream (`CCfg.Guard.stepDenote`, `CCfg.Guard.stepGoto`).
+Rejected: one lemma for every move, which ties the frame cases to the calls
+engine.
+
+The moves that enter a callee, request a declaration, bind a call's results
+or answer the world are the next stage's. They need the calls and the
+exchange engines: a call's callee must be followed as a black box, and a
+declaration's exchange as the world's answers at the gate. Which waiting
+declaration a guarded pair is at is not enough to follow its `finish`: the
+resumed frame pair is in the guard only through the call that was requested,
+and a waiting configuration does not keep the state before its arguments.
