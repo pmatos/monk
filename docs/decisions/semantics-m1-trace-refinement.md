@@ -291,13 +291,11 @@ there (`CCfg.Branch`, `CCfg.Branch.back`, `CCfg.Origin.returned`). Rejected:
 carrying the origin in the configuration, which changes stage 1a, and adding
 it to `CCfg.Guard`, which widens the guard beyond the conditions.
 
-The branch requests a declaration by `CCfg.Branch.stepRequest` and answers
-with an unchanged function's callback by `stepCallback`/`stepCallbackFor`:
-a waiting pair with the call's origin, and the callback's body. The origin
-also carries the exchange path from the request to the current phase:
-`Completed` ends only at a response's `ret`, so the partial path is its own
-inductive `PathToPhase`, whose `resume` is a callback's response, body and
-resume, and `PathToPhase.completed` replays it with the finish response as
-the target's whole dispatch (`finish` at `.returned`). Storing that path in
-the configuration or the guard was rejected for the same reasons as the
-origin. The remaining moves and the assembly are not yet written.
+The branch requests a declaration by `CCfg.Branch.stepRequest`, answers
+with an unchanged function's callback by `stepCallback`, and follows the
+exchange path `PathToPhase` (its `resume` is a callback's response, body
+and resume; `completed` replays it with the finish response as the whole
+dispatch). `CCfg.Origin.returnedPath` proves `finish` at any phase from the
+two paths. Storing the path in the configuration or the guard was rejected
+as for the origin. Carrying the path in `CCfg.Origin`, `back`, the changed
+`enter`/`tail`, `ret` and the assembly are not yet written.

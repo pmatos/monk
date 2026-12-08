@@ -462,3 +462,4 @@ import Koan.Execution.CallbackFollowBranch
 import Koan.Execution.CallbackBranchStep
 import Koan.Execution.CallbackBranchAnswer
 import Koan.Execution.CallbackPath
+import Koan.Execution.CallbackBranchFinish
