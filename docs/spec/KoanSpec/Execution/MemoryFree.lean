@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Touching no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9601296482960967858")
+:::moduleDocs (fingerprint := "9253808701420266354")
 :::
 
 :::readable Koan.Effects.TouchesNoMemory Koan.Effects.TouchesNoMemory.of_le (pin := Koan.Effects) (pin := Koan.Effects.Le) (fingerprint := "15810582495288734480")
@@ -68,10 +68,10 @@ since it keeps them, and mapping the results of a computation that ignores
 them keeps it so.
 :::
 
-:::readable Koan.OpsIgnoreMemory (pin := Koan.OwnRuleHas) (fingerprint := "14537884247425277991")
+:::readable Koan.OpsIgnoreMemory (pin := Koan.OwnRuleHas) (fingerprint := "5602996743610009959")
 *Definition: ops that ignore the memories where they touch none.* The ops
 of a dialect ignore the memories where they touch none, in a semantics with
-memory, when each op that is a terminator or has no callee, and that
+memory, when each op that has no callee, and that
 declares no memory effect, ignores the memories on every operand vector: by
 its meaning when it is not a terminator, and by its exit when it is; and
 the rule of each op whose callee is picked, and that declares no memory

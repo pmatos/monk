@@ -26,8 +26,8 @@ no memory is a property of two things:
 The effect obligations do not give the second from the first: they compare
 runs from memories with the same allocations, and say nothing of the frames
 or of memories with other allocations. So the theorems on runs ask the
-dialect for it, of each op that runs by its own rule, a terminator or an op
-with no callee, and declares no memory effect: its ops _ignore the memories
+dialect for it, of each op that runs by its own rule, an op with no callee, and
+declares no memory effect: its ops _ignore the memories
 where they touch none_, and so does the rule that picks the callee of an op
 whose callee is picked (#48), when the op declares no memory effect. Such
 an op may call any function of the table, so a function that reaches one
@@ -182,15 +182,15 @@ theorem IgnoresMemory.map {c : StateT σ SetM α} (f : α → β) (h : IgnoresMe
 end
 
 /-- The ops of `d` ignore the memories where they touch none, in a semantics
-with the memories named by `Mem`: each op that runs by its own rule, a
-terminator or an op with no callee, and declares no memory effect, ignores
+with the memories named by `Mem`: each op that runs by its own rule, an op with
+no callee, and declares no memory effect, ignores
 the memories, as an op that is not a terminator and as a terminator; and so
 does the rule of each op whose callee is picked and that declares no memory
 effect, whatever the run says it can call. -/
 def OpsIgnoreMemory (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectCall d]
     [DialectEffects d] (Mem : Type) (unit : Mem → Nat)
     [DialectDenote d (StateT (Memory.Memories Mem unit) SetM)] : Prop :=
-  (∀ op : d.Op, isTerminator op = true ∨ callee? op = none → (effects op).TouchesNoMemory →
+  (∀ op : d.Op, callee? op = none → (effects op).TouchesNoMemory →
     ∀ args : HVector toType (sig op),
       (isTerminator op = false →
         IgnoresMemory (DialectDenote.denote (m := StateT (Memory.Memories Mem unit) SetM) op args)) ∧

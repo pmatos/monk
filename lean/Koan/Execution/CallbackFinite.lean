@@ -49,7 +49,7 @@ variable [DecidableEq N] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
 responses. Calls use the same property at each of their response phases. -/
 structure Finite (respond : Respond d (Marked E A N u)) : Prop where
   denote : ∀ o args, isTerminator o = false → callee? o = none → StepFinitelyMany (den.denote o args)
-  exit : ∀ o args, isTerminator o = true → StepFinitelyMany (den.exit o args)
+  exit : ∀ o args, isTerminator o = true → callee? o = none → StepFinitelyMany (den.exit o args)
   pick : ∀ o good args, callee? o = some .picked → StepFinitelyMany (den.pick o good args)
   response : ∀ mod g ts rs phase, StepFinitelyMany (respond mod g ts rs phase)
 
@@ -143,9 +143,9 @@ theorem finite_rules (encode : ∀ a b, surface.answer a = surface.answer b → 
   letI := DialectTrace.traceAt (d := d) lay ρ items
   constructor
   · intro o args ht hc
-    exact finite_mark true (finite_inject ((hops.1 o (.inr hc) args).1 ht))
-  · intro o args ht
-    exact finite_mark true (finite_inject ((hops.1 o (.inl ht) args).2 ht))
+    exact finite_mark true (finite_inject ((hops.1 o hc args).1 ht))
+  · intro o args ht hc
+    exact finite_mark true (finite_inject ((hops.1 o hc args).2 ht))
   · intro o good args hp
     exact finite_mark true (finite_inject (hops.2.2 o hp good args))
   · intro mod name ts rs phase

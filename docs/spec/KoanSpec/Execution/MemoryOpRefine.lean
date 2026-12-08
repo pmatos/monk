@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Monotonicity with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10882316616483560191")
+:::moduleDocs (fingerprint := "4831092030587543399")
 :::
 
 :::readable Koan.StateRefinedBy (pin := Koan.SetM.IsRefinedBy) (pin := Koan.Ev.IsRefinedBy) (fingerprint := "406672534011653730")
@@ -40,7 +40,7 @@ results of two computations by a map $`f` that takes results related by
 $`r` to results related by $`r'` keeps refinement.
 :::
 
-:::readable Koan.OpMemMonotone Koan.MemMonotone Koan.OpMemPickMonotone Koan.MemPickMonotone Koan.LawfulDialectMonotone (pin := Koan.OpMonotone) (fingerprint := "14209268686675634916")
+:::readable Koan.OpMemMonotone Koan.MemMonotone Koan.OpMemPickMonotone Koan.MemPickMonotone Koan.LawfulDialectMonotone (pin := Koan.OpMonotone) (fingerprint := "18355980928388692860")
 *Definitions: monotone with memory, and a dialect lawful in its
 monotonicity.* In a semantics of a dialect in the state layer, the op $`o`
 is monotone when, on operand vectors $`\vec{v} \sqsubseteq \vec{v}'`
@@ -57,7 +57,7 @@ semantics in the state layer, when, on operands and from memories that
 refine others, and where the run can call at least the same symbols, every
 way it may end is UB or the same symbol, from memories that refine those
 it ends with on the others. A dialect is _lawful in its monotonicity_ when
-every valid op instance that is a terminator or calls no function is
+every valid op instance that calls no function is
 monotone with memory, and every valid op instance whose callee is picked
 has a rule to pick it that is monotone with memory. The class asks for no semantics in the set monad, so a dialect
 whose ops touch memory can meet it. It is what refinement with memory asks

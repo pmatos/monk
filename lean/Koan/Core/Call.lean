@@ -45,8 +45,9 @@ callee's run, and nothing else.
 
 So `call` has no op-level obligation (ADR-2026-10-29-2006). The poison
 obligations ask totality and monotonicity only of the ops that the
-interpreter runs by their own rule: terminators, and ops that call no
-function. An op's meaning sees no module, so it cannot run a callee. Any
+interpreter runs by their own rule, the ops that call no function. A tail
+call is a terminator, but it calls its callee as `call` does, so it has no
+op-level obligation either. An op's meaning sees no module, so it cannot run a callee. Any
 rule for `call` there would be a stand-in with a meaning that a call does
 not have, such as immediate UB, and obligations met by a stand-in would
 say nothing about calls. A stand-in that is UB would also be refined by
@@ -72,10 +73,10 @@ core calls.
 
 namespace Koan.Core
 
-/-- The function that a core op calls: `call @g` calls `@g`, and no other
-core op calls one. -/
+/-- The function that a core op names as its callee: `call @g` and
+`tail_call @g` call `@g`, and no other core op names one. -/
 def Op.callTarget? : Op → Option Name
-  | .call g _ _ => some g
+  | .call g _ _ | .tailCall g _ => some g
   | _ => none
 
 end Koan.Core

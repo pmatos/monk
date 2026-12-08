@@ -49,8 +49,8 @@ call step needs gives its parts:
   induction covers it too, and what it returns the caller returns.
 
 Showing that no path is stuck needs nothing more of the ops' semantics.
-Progress needs each op that runs by its own rule, a terminator or an op
-with no callee, to be total, so that each step has a way to go on. An op
+Progress needs each op that runs by its own rule, an op with no callee, to be
+total, so that each step has a way to go on. An op
 with a callee goes on by its callee's run, which the induction covers,
 and needs no rule of its own (ADR-2026-10-29-2006). An op whose callee is
 picked needs its rule that picks to be total, and then goes on by the call

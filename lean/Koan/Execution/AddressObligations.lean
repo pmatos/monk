@@ -95,17 +95,17 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DialectEffects d]
   [DialectMemDenote d]
 
 /-- A dialect whose allocation declarations cover addresses and rebuilds:
-every valid instance that runs by its own rule, a terminator or an op with
-no callee, wherever a run names the dialect's memories, gives no address in
+every valid instance that runs by its own rule, an op with no callee, wherever a
+run names the dialect's memories, gives no address in
 a memory where it does not declare an allocation, and counts no integer
 turned back into a pointer there. -/
 class LawfulDialectAddresses (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d] [DialectMemDenote d] : Prop where
-  exposesNot : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  exposesNot : ∀ op : d.Op, TypesValid op → callee? op = none →
     ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L :
         RunItems) (x : N),
       ¬ ((effects op).allocates.map ρ).Has x → OwnRuleHas lay ρ L (ExposesNot x) op
-  rebuildsNot : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  rebuildsNot : ∀ op : d.Op, TypesValid op → callee? op = none →
     ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L :
         RunItems) (x : N),
       ¬ ((effects op).allocates.map ρ).Has x → OwnRuleHas lay ρ L (RebuildsNot x) op
@@ -131,7 +131,7 @@ theorem OwnRuleHas.keeps {op : d.Op} {N : Type} [DecidableEq N] {lay : N → Mem
 rule keeps the addresses and the count of each memory where it does not
 declare an allocation. -/
 theorem LawfulDialectAddresses.ofKeeps [DialectCall d] [DialectValidation d]
-    (h : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+    (h : ∀ op : d.Op, TypesValid op → callee? op = none →
       ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N)
         (L : RunItems) (x : N),
         ¬ ((effects op).allocates.map ρ).Has x → OwnRuleHas lay ρ L (KeepsAddrs x) op) :

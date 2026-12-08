@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of a sum, op by op: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4837889794908890601")
+:::moduleDocs (fingerprint := "3631352622448064227")
 :::
 
 :::readable Koan.Dialect.sum.mapsDenote (fingerprint := "4704658857767233498")
@@ -32,6 +32,13 @@ has its side's.
 with memory by its rule in the set monad and keeps the memories does so in
 the sum, wherever a run names the sum's memories: mapping its results to the
 sum's types commutes with lifting it into the state layer.
+:::
+
+:::readable Koan.Dialect.sum.opExitLiftsSetM_inl (fingerprint := "1681819143402126241")
+*Theorem: a base op whose exit is tied has a tied exit in the sum.* The exit
+of an op of the base is its exit in the sum too. So when it goes where it
+goes in the set monad and keeps the memories, it does so in the sum,
+wherever a run names the sum's memories.
 :::
 
 :::readable Koan.FinitelyMany.map Koan.Dialect.sum.opsFinite (fingerprint := "6399487032032923604")

@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Fixed-answer finiteness through callbacks" =>
 
-:::moduleDocs (fingerprint := "3545288358027640786")
+:::moduleDocs (fingerprint := "13878659844493351430")
 :::
 
-:::readable Koan.CallInteraction.Marked Koan.CallInteraction.Finite Koan.CallInteraction.exchange_finite (fingerprint := "10364893449110216931")
+:::readable Koan.CallInteraction.Marked Koan.CallInteraction.Finite Koan.CallInteraction.exchange_finite (fingerprint := "6570237229462631295")
 Fix a sequence of world answers. An operation, terminator, function-pointer selection or declaration response has finitely many matching outcomes. At a fixed budget an exchange can enter only finitely many successive callback bodies on each branch. Each returning callback spent fuel on its terminator.
 :::
 

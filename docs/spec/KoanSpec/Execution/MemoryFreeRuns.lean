@@ -27,7 +27,7 @@ ops does: leaving the caller's frame and entering a fresh one gives back
 settled memories.
 :::
 
-:::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (fingerprint := "14094282212451487706")
+:::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (fingerprint := "5418743602364645658")
 *Theorem: runs of a function that touches no memory ignore the memories.*
 Let the ops of the dialect ignore the memories where they touch none. Let
 $`f` be the function of $`M` with the symbol $`s`, which reaches no

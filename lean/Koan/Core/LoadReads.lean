@@ -64,7 +64,7 @@ theorem loadNoRead_unlawful :
       (@DialectMemDenote.mk CoreDialect _ _ loadNoRead fun lay ρ L => Core.memDenoteAt lay ρ L) := by
   intro h
   have hr := @LawfulDialectEffects.readsNot CoreDialect _ _ _ loadNoRead _ _ _ h
-    (.load .nonatomic 8 none 0) load_typesValid (.inr rfl) Unit _ (fun _ => MemLayout.default)
+    (.load .nonatomic 8 none 0) load_typesValid rfl Unit _ (fun _ => MemLayout.default)
     (fun _ => ()) RunItems.empty () (fun h => nomatch h)
   have hc := (hr (.cons (.value ⟨some 0, 0⟩) .nil)).1 rfl
   have h0 := (SetM.stateMap_apply (loadResult MemLayout.default 8)

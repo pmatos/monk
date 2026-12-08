@@ -15,7 +15,7 @@ open Memory
 /-- All instructions are monotone in the restriction. Assembly contributes
 no ordinary execution, and the explicit reachability proof keeps that case
 out of each function to which the law is applied. -/
-theorem Op.ordinaryMonotone (op : Op) (own : Koan.isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) :
+theorem Op.ordinaryMonotone (op : Op) (own : callee? (d := CoreDialect) op = none) :
     letI := ordinaryMemory; MemMonotone (d := CoreDialect) op := by
   intro N _ lay ρ items
   cases op with

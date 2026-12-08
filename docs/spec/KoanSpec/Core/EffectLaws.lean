@@ -17,7 +17,7 @@ fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "7799991524675494883")
 :::
 
-:::readable Koan.Core.lawfulDialectEffects (pin := Koan.LawfulDialectEffects) (fingerprint := "2190992970599613929")
+:::readable Koan.Core.lawfulDialectEffects (pin := Koan.LawfulDialectEffects) (fingerprint := "8339680875522649022")
 *Theorem: the core dialect is lawful in its effects.* Every effect that a
 core op leaves out, it does not have. Every core op but
 $`\mathsf{alloca}`, the loads and stores, $`\mathsf{fieldaddr}`,

@@ -40,8 +40,8 @@ class Side(NamedTuple):
     that it has cells at, whether it has the cells of `memcpy`,
     `memmove` and `memset`, the widths of the integers of `ptr_expose`
     and `ptr_from_int` that it has cells at, whether it has the cell of
-    `globaladdr` and that of `funcaddr`, and whether it has that of
-    `asm`."""
+    `globaladdr` and that of `funcaddr`, whether it has that of `asm`, and
+    whether it has those of the tail calls."""
 
     name: str
     title: str
@@ -56,6 +56,7 @@ class Side(NamedTuple):
     global_addrs: bool = False
     func_addrs: bool = False
     assembly: bool = False
+    tail_calls: bool = False
 
     def taxonomy(self) -> dict:
         """The side's arguments of `cells.catalog` and `cells.cells`."""
@@ -71,6 +72,7 @@ class Side(NamedTuple):
             "global_addrs": self.global_addrs,
             "func_addrs": self.func_addrs,
             "assembly": self.assembly,
+            "tail_calls": self.tail_calls,
         }
 
     def catalog(self) -> tuple[cells.Table, ...]:
@@ -108,6 +110,7 @@ SIDES = (
         global_addrs=True,
         func_addrs=True,
         assembly=True,
+        tail_calls=True,
     ),
 )
 
@@ -223,6 +226,7 @@ SECTIONS = {
     "globals": ("Addresses of globals", ("op",), ""),
     "functions": ("Addresses of functions", ("op",), ""),
     "assembly": ("Inline assembly", ("op",), ""),
+    "tail_calls": ("Tail calls", ("op",), ""),
     "values": ("Passed and returned values", ("op", "what"), ""),
     "copies": ("Copies, moves and fills, by the width of their length", ("op",), ""),
     "addresses": (
@@ -286,7 +290,7 @@ def catalog_table(counts: Counter, spec: cells.Table) -> list[str]:
             else "no index"
             if spec.kind == "fields"
             else "tests"
-            if spec.kind in ("globals", "functions", "assembly")
+            if spec.kind in ("globals", "functions", "assembly", "tail_calls")
             else "no value"
             for t in spec.columns
         ),
@@ -305,6 +309,7 @@ def catalog_row(counts: Counter, kind: str, row: cells.Row) -> list[str]:
         "globals",
         "functions",
         "assembly",
+        "tail_calls",
         "gpu_memory",
         "copies",
         "addresses",

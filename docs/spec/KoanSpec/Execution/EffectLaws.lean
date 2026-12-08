@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effect obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4758018718261154329")
+:::moduleDocs (fingerprint := "10176196113783835750")
 :::
 
 :::readable Koan.NeverUBSetM Koan.MakesNoPoisonSetM (pin := Koan.HVector.Any) (fingerprint := "4846503626187834630")
@@ -48,12 +48,12 @@ $`\mathsf{ok}~(\vec{w}, S') \in \mathrm{denote}^\rho_o(\vec{v})(S)` has no
 poison element. A terminator gives no results, so it makes none.
 :::
 
-:::readable Koan.LawfulDialectEffects (pin := Koan.NeverUB) (pin := Koan.MakesNoPoison) (pin := Koan.TypesValid) (pin := Koan.OwnRuleHas) (fingerprint := "9607928284951523591")
+:::readable Koan.LawfulDialectEffects (pin := Koan.NeverUB) (pin := Koan.MakesNoPoison) (pin := Koan.TypesValid) (pin := Koan.OwnRuleHas) (fingerprint := "13686905868444951432")
 *Definition: a dialect lawful in its effects.* A dialect is _lawful in its
 effects_ when its effect declarations are sound: an effect that an op
 leaves out, it does not have. For every
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] op
-instance $`o` that is a terminator or has no callee:
+instance $`o` that has no callee:
 
 * if $`\mathsf{mayUB} \notin \mathrm{eff}(o)`, then $`o` never ends in UB;
 * if $`\mathsf{mayPoison} \notin \mathrm{eff}(o)`, then $`o` makes no poison;

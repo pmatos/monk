@@ -17,8 +17,8 @@ stuck is allowed by a path of the run on the others, at the same budget:
   acts that they refine one by one, or by UB;
 * UB after acts is allowed by UB after acts that they first show, refined.
 
-So, for a dialect whose ops show events, in a module whose terminators and
-ops with no callee are monotone in the traced layer, and its external-call
+So, for a dialect whose ops show events, in a module whose ops with no callee
+are monotone in the traced layer, and its external-call
 rule at each other call, each return and each
 UB of the traced runs of a function on arguments that refine others, a
 poison by any value, is allowed by its traced runs on those others: a
@@ -121,8 +121,8 @@ theorem Func.traceRun_iff {M : Module d} {f : Func d} {a : HVector toType (f.par
 /-- At every budget, every path of a function's traced run on arguments that
 refine others, from a traced state that refines another, that is not stuck,
 is allowed by a path of its traced run on those others, from that other
-state, at the same budget, when every terminator and every op with no
-callee of the function and of the module's functions is monotone in the
+state, at the same budget, when every op with no callee of the function and of
+the module's functions is monotone in the
 traced layer. -/
 theorem Func.traceRun_allowed {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone B (TraceState Mem unit)) {f : Func d}
@@ -184,8 +184,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-- At every budget, every path of a function's traced runs on arguments that
 refine others that is not stuck comes from a path of its run in the traced
 layer of marked traces that is allowed by a path of its run on those
-others, which its traced runs on those others come from, when every
-terminator and every op with no callee of the function and of the module's
+others, which its traced runs on those others come from, when every op with no
+callee of the function and of the module's
 functions is monotone in the traced layer. -/
 theorem Func.traceRuns_path_allowed
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

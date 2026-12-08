@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "13302701004499994669")
 :::
 
-:::readable Koan.Func.memOps_notExhausted_of_finite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "3437446828693796991")
+:::readable Koan.Func.memOps_notExhausted_of_finite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "14791652078136519754")
 *Theorem: a source that does not run out of fuel bounds its target.* Let
 the target module $`M'` run each call with memory as the source $`M` does,
 the ops of the dialect have finitely many outcomes, and every op of

@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17420682182480466469")
+:::moduleDocs (fingerprint := "17480996137183987281")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -84,17 +84,18 @@ Here $`\mathrm{exit}_o` and $`\mathrm{pick}_o` are those of $`o` in the
 state layer.
 :::
 
-:::readable Koan.Func.InModuleAt Koan.Func.InModule.inModuleAt_of_tied Koan.Func.InModule.inModuleAt (pin := Koan.OpLiftsSetM) (fingerprint := "8769810581192097324")
+:::readable Koan.Func.InModuleAt Koan.Func.InModule.inModuleAt_of_tied Koan.Func.InModule.inModuleAt (pin := Koan.OpLiftsSetM) (fingerprint := "7128897709299961232")
 *Definition and theorems: running within a module, at a naming.* The ops of
 $`f` run within $`M` with memory _at the naming_ $`\rho`, with layout
 entries $`\ell`, when they run within it by the dialect's semantics with
 memory where a run names the dialect's memory $`x` as $`\rho(x)`, whose
-entry is $`\ell(\rho(x))`. A function that runs within its module, each of
-whose terminators is
+entry is $`\ell(\rho(x))`. A function that runs within its module, the
+exit of each of whose terminators is
 {ref "The-koan-specification--Memory--Runs-with-memory"}[tied], and the
 rule of each of whose ops that pick their callee picks, with memory at the
-naming, only symbols that the module can call, runs within it with memory
-there: each terminator goes where it goes in the set monad and keeps the
+naming, only symbols that the module can call, and only functions of
+$`f`'s result types for a terminator, a tail call, runs within it with
+memory there: each terminator goes where it goes in the set monad and keeps the
 memories, whatever the function's other ops do to them. So, in a dialect that lifts the set monad, where every op is tied,
 every function that runs within its module runs within it with memory.
 :::

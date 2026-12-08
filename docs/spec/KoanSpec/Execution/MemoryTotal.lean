@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Totality with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16502246838808293528")
+:::moduleDocs (fingerprint := "631492192863368347")
 :::
 
 :::readable Koan.HasOutcome Koan.HasOutcome.map Koan.hasOutcome_lift Koan.HasOutcome.of_lift Koan.OpHasOutcome (fingerprint := "11859605521580431168")
@@ -36,7 +36,7 @@ what it runs by its own rule has one, on every operand vector: its meaning
 when it is not a terminator, its exit when it is.
 :::
 
-:::readable Koan.MemTotal Koan.MemPickTotal Koan.LawfulDialectTotal (pin := Koan.OwnRuleHas) (fingerprint := "7892959892613911596")
+:::readable Koan.MemTotal Koan.MemPickTotal Koan.LawfulDialectTotal (pin := Koan.OwnRuleHas) (fingerprint := "11625968624024141839")
 *Definitions: total with memory, and a dialect lawful in its totality.* An
 op $`o` is _total with memory_ when, wherever a run names the dialect's
 memories, by any names $`N`, layout entries, map $`\rho` from the
@@ -44,8 +44,8 @@ dialect's memories to $`N` and items $`L` that the run gives, what $`o` runs by 
 from any memories, on every operand vector: its meaning when it is not a
 terminator, its exit when it is.
 
-A dialect is _lawful in its totality_ when every valid op instance that is
-a terminator or calls no function is total with memory, and every valid op
+A dialect is _lawful in its totality_ when every valid op instance that calls no
+function is total with memory, and every valid op
 instance whose callee is picked has a rule to pick it with an outcome,
 wherever a run names the dialect's memories, from any memories, on every
 operand vector, whatever the run says it can call. The class asks for
