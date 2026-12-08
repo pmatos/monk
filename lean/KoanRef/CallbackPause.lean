@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import KoanRef.CallbackContinuation
 
 namespace KoanRef.Machine.Callback
@@ -27,7 +28,7 @@ set_option maxHeartbeats 1200000 in
 declaration or return preserves the whole scripted computation. -/
 theorem pause_eq [HooksDefault d (ScriptMonad A N W ε unit)] {select : d.Op → Bool}
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) select)
-    (M : Module d) (bottom : Bottom d A N W ε unit) (h : bottom.exhausts)
+    (M : Module d) (hU : M.Unmarked) (bottom : Bottom d A N W ε unit) (h : bottom.exhausts)
     (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :
     letI := CallInteraction.ofResponses respond
     pauseSem respond M bottom world (pauseWith select M (fun vs k mem => (vs,k,mem)) c st) =
@@ -35,7 +36,8 @@ theorem pause_eq [HooksDefault d (ScriptMonad A N W ε unit)] {select : d.Op →
   letI := CallInteraction.ofResponses respond
   apply pauseAt_eq quiet M bottom h world _ _ _ (fun _ _ _ => rfl)
   intro n f env o os name ts args mem st hg hd
-  simp only [callAt, hg, hd, ite_true, HVector.toDVals_types]
+  simp only [callAt, hg, hd, ite_true, HVector.toDVals_types,
+    CallInteraction.interactCall_unmarked (m := ScriptMonad A N W ε unit) hU]
   rfl
 
 end KoanRef.Machine.Callback

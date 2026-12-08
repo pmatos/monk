@@ -18,8 +18,9 @@ this page and an ADR disagree, the page wins, and the ADR is fixed or deleted
 - semantics-m1-tail-calls.md: proper tail calls in M1 and their space promise, partly built;
 - semantics-m1-globals.md: M1's globals and the allocations a run starts with;
 - semantics-m1-functions.md: the address of a function in M1;
-- semantics-m1-call-hooks.md: what a call does at its callee's signature, and the
-  ledger of the run theorems it changes;
+- semantics-m1-call-hooks.md: what a call does at its callee's signature;
+- semantics-m1-call-ledger.md: the ledger of the run theorems the call hooks change;
+- semantics-m1-call-frame.md: the frame of an external call with a marked place;
 - semantics-m1-memory.md: M1's memory and its pointer ops;
 - semantics-m1-stack.md: stack allocation in M1;
 - semantics-m1-memory-access.md: aligned accesses, loads and stores in M1;

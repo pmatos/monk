@@ -213,7 +213,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 
 /-- Every path of a program with callbacks cuts to a smaller budget. -/
 theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
-    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (fuel : Nat) :
+    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
+    (fuel : Nat) :
     ∀ f env os, Cut j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses respond) mod (fuel + j) f env os) := by
   induction fuel using Nat.strongRecOn with
@@ -247,7 +248,8 @@ theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
       rw [show n + 1 + j = (n + j) + 1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
-      simp only [ofResponses]
+      simp only [ofResponses,
+        CallInteraction.interactCall_unmarked (m := TraceM B (TraceState Mem unit)) hU]
       all_goals repeat' first
         | apply Cut.exhausted
         | apply Cut.stuck
@@ -265,9 +267,9 @@ theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
 
 /-- Every path of an entered function cuts to a smaller budget. -/
 theorem enter_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j k : Nat)
-    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
+    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
     (g : Func d) (vs : List (DVal d)) :
     Cut j (enter respond mod k g vs) (enter respond mod (k + j) g vs) :=
-  Cut.callWith fun g env os => runOps_cut j respond mod k g env os
+  Cut.callWith fun g env os => runOps_cut j respond mod hU k g env os
 
 end Koan.CallInteraction

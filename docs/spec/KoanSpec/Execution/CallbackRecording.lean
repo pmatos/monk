@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Open callbacks during execution" =>
 
-:::moduleDocs (fingerprint := "15109164167617154226")
+:::moduleDocs (fingerprint := "8903673269900053858")
 :::
 
 :::readable Koan.CallbackTrace.RecordedM Koan.CallbackTrace.Post Koan.CallbackTrace.Tracks Koan.CallbackTrace.post_after (fingerprint := "11457565076204720273")
@@ -34,6 +34,6 @@ A successful body must restore its entry depth when it returns. A body that exha
 Any finite list of ordinary instructions’ acts preserves the pending callback depth. At a declaration the response rule can finish, open a real callback, or report a fault with the current prefix. A response to a returned callback belongs to the same suspended call.
 :::
 
-:::readable Koan.CallInteraction.PublicM Koan.CallInteraction.exchange_tracks Koan.CallInteraction.Recording Koan.CallInteraction.tracks_stuck Koan.CallInteraction.runOps_tracks (fingerprint := "6163277118167753784")
+:::readable Koan.CallInteraction.PublicM Koan.CallInteraction.exchange_tracks Koan.CallInteraction.Recording Koan.CallInteraction.tracks_stuck Koan.CallInteraction.runOps_tracks (fingerprint := "16504681411807154568")
 A suspended exchange records each body entry and return at the corresponding depth. Combining those exchanges with ordinary instructions preserves the pending stack through the entire interpreter. An invalid program can get stuck with the trace up to its error intact.
 :::

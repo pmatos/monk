@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "The pace of a callback run" =>
 
-:::moduleDocs (fingerprint := "6257346863168371074")
+:::moduleDocs (fingerprint := "9282194036868325317")
 :::
 
 :::readable Koan.CallInteraction.RetLe Koan.CallInteraction.RetLe.mono Koan.CallInteraction.RetLe.after Koan.CallInteraction.RetLe.map Koan.CallInteraction.RetLe.of_notStuck Koan.CallInteraction.Paced (fingerprint := "17172812991230495428")
@@ -26,7 +26,7 @@ The world’s response to a call’s arguments shows one step, the call’s own.
 Every path of every op, and of every rule that picks a callee, shows exactly one step. Every response of the world, UB included, shows the steps of its phase. Take a call or tail call with `n` steps of fuel after its op’s own. If it leaves `k` of them to its callee, it shows `n - k` steps before the callee: one when a rule picks the callee, none when the callee is fixed.
 :::
 
-:::readable Koan.CallInteraction.program_paced Koan.CallInteraction.enter_paced (fingerprint := "15472431585370201556")
+:::readable Koan.CallInteraction.program_paced Koan.CallInteraction.enter_paced (fingerprint := "6264210490175846935")
 Under that condition, every return of a program with callbacks and of an entered function is paced from its budget. Each step it shows took a step of fuel.
 :::
 

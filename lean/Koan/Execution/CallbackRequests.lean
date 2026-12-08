@@ -80,10 +80,12 @@ def enterBody (mod : Module d) : Body d (Acts d) N (unitsOf lay) :=
     (fun g env body => Func.runOps (protocol := .ofResponses (markedResponse (d := d) lay names surface access)) mod k g env body)
     g vs
 
-theorem enterBody_up (mod : Module d) (j n : Nat) (g : Func d) (vs : List (DVal d)) :
-    Up j (enterBody lay names ρ items surface access mod n g vs) (enterBody lay names ρ items surface access mod (n+j) g vs) := by
+theorem enterBody_up (mod : Module d) (hU : mod.Unmarked) (j n : Nat) (g : Func d)
+    (vs : List (DVal d)) :
+    Up j (enterBody lay names ρ items surface access mod n g vs)
+      (enterBody lay names ρ items surface access mod (n+j) g vs) := by
   letI := markedOps (d := d) lay ρ items
-  exact Up.callWith fun g env body => runOps_up j _ mod n g env body
+  exact Up.callWith fun g env body => runOps_up j _ mod hU n g env body
 
 def boundaryGuard : Gate d N (unitsOf lay) :=
   fun p s p' t => RelatedBoundary p p' ∧ s ⊑ t ∧

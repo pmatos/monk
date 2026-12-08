@@ -260,7 +260,7 @@ variable (respond M)
 /-- Every return of a program with callbacks is paced from its budget: it
 leaves `k` steps after a marked trace of `m` steps, with `k + m ≤ n`. -/
 theorem program_paced [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
-    (n : Nat) : ∀ f env os, Paced n (program respond M n f env os) := by
+    (hU : M.Unmarked) (n : Nat) : ∀ f env os, Paced n (program respond M n f env os) := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     have entered : ∀ k, k < n → ∀ g vs, Paced k (enter respond M k g vs) := fun k hk g vs =>
@@ -304,6 +304,8 @@ theorem program_paced [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone 
           obtain ⟨hk, hkt⟩ := hone.calls hc
           have hd : Paced (k + 1) (dispatch respond M k name ts vals.toDVals (returnTypes o.op)) := by
             unfold dispatch
+            simp only [CallInteraction.interactCall_unmarked
+              (m := TraceM (Step A) (TraceState N w)) hU]
             split
             · exact (entered k (by omega) _ _).mono (by omega)
             · split
@@ -325,9 +327,9 @@ theorem program_paced [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone 
 
 /-- Every return of an entered function is paced from its budget. -/
 theorem enter_paced [HooksDefault d (TraceM (Step A) (TraceState N w))]
-    (hone : OneStep respond) (n : Nat) (g : Func d) (vs : List (DVal d)) :
+    (hone : OneStep respond) (hU : M.Unmarked) (n : Nat) (g : Func d) (vs : List (DVal d)) :
     Paced n (enter respond M n g vs) :=
-  Paced.callWith fun _ _ _ => program_paced respond M hone n _ _ _
+  Paced.callWith fun _ _ _ => program_paced respond M hone hU n _ _ _
 
 end Koan.CallInteraction
 

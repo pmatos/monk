@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Interpreter
 
 /-!
@@ -214,6 +215,85 @@ theorem MonadMorphism.except_callBody (h : φ.MapsHooks (d := d)) (hf : φ.MapsF
   · simp only [(φ.except Stuck).map_pure]
   · simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_lift,
       h.leaveResults]
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- The frame of a marked external call maps to the frame in the other
+monad: the slots, mapped arguments, world answer and results map by the
+hooks, the world rule's image, and frames. -/
+theorem MonadMorphism.except_extCallAwait (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    {M : Module d}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
+      BodyResult d m}
+    {apply₂ : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n) →
+      BodyResult d n}
+    (happly : ∀ (mod : Module d) (name : Name) (params : List d.Ty) (args : List (DVal d))
+        (results : List d.Ty) (fuel : Nat)
+        (enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m)
+        (enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n),
+      (∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) →
+      (φ.except Stuck).map (apply mod name params args results fuel enter) =
+        apply₂ mod name params args results fuel enter₂)
+    (e : Extern d) (rs ts : List d.Ty) (args : List (DVal d)) (fuel : Nat)
+    {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
+    {enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n}
+    (henter : ∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) :
+    (φ.except Stuck).map (Func.extCallAwait (m := m) M apply e rs ts args fuel enter) =
+      Func.extCallAwait (m := n) M apply₂ e rs ts args fuel enter₂ := by
+  by_cases hm : e.marked
+  · simp only [Func.extCallAwait, hm, ite_true]
+    simp only [(φ.except Stuck).map_bind, φ.except_lift, h.resultSlots]
+    apply bind_congr
+    intro slots
+    simp only [φ.except_inFrame hf, (φ.except Stuck).map_bind, φ.except_lift, h.enterArgs]
+    congr 1
+    apply bind_congr
+    intro args'
+    simp only [happly _ _ _ _ _ _ _ _ henter]
+    apply bind_congr
+    intro r
+    cases r with
+    | fuelExhausted => simp only [(φ.except Stuck).map_pure]
+    | ret p =>
+      obtain ⟨vs, k⟩ := p
+      simp only
+      split
+      · simp only [(φ.except Stuck).map_bind, φ.except_lift, h.leaveResults,
+          (φ.except Stuck).map_pure]
+      · simp only [φ.except_liftExcept]
+  · simp only [Func.extCallAwait, hm]
+    exact happly _ _ _ _ _ _ _ _ henter
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- The interpreter's interactive dispatch maps to the other monad's, the
+frame of a marked declaration included. -/
+theorem MonadMorphism.except_interactCall (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    {M : Module d}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
+      BodyResult d m}
+    {apply₂ : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n) →
+      BodyResult d n}
+    (happly : ∀ (mod : Module d) (name : Name) (params : List d.Ty) (args : List (DVal d))
+        (results : List d.Ty) (fuel : Nat)
+        (enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m)
+        (enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n),
+      (∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) →
+      (φ.except Stuck).map (apply mod name params args results fuel enter) =
+        apply₂ mod name params args results fuel enter₂)
+    (name : Name) (ts : List d.Ty) (args : List (DVal d)) (rs : List d.Ty) (fuel : Nat)
+    {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
+    {enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n}
+    (henter : ∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) :
+    (φ.except Stuck).map
+        (CallInteraction.interactCall (m := m) apply M name ts args rs fuel enter) =
+      CallInteraction.interactCall (m := n) apply₂ M name ts args rs fuel enter₂ := by
+  unfold CallInteraction.interactCall
+  split
+  · next e _ => exact φ.except_extCallAwait h hf happly e rs ts args fuel henter
+  · exact happly _ _ _ _ _ _ _ _ henter
 
 omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
 /-- A call maps to the call in the other monad, whose callee's body runs

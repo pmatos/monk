@@ -43,7 +43,7 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
     (operands : env.operands (sig o.op) o.operands = .ok args) (operands' : env'.operands (sig o.op) o.operands = .ok args')
     (sel : Func.TCallsAt src o args s n sym ts vals k u before) (sel' : Func.TCallsAt tgt o args' t n sym ts vals' k u' before')
     (tr : Step.actsOf u ⊑ Step.actsOf u') (matchedEnv : env.IsRefinedBy env')
-    (guard : Keeps respond src tgt G) (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
+    (hU : src.Unmarked) (guard : Keeps respond src tgt G) (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (localCall : ∀ out, (dispatch respond tgt k sym ts vals'.toDVals (returnTypes o.op)).run before' out →
       TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run before) out)
     (follow : ∀ (c c' : TCfg d N w), c.Matched c' → G c c' → c'.f = f → c'.os = os →
@@ -70,7 +70,7 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
           rw [Step.actsOf_append,Step.actsOf_append]
           exact List.IsRefinedBy.append tr trace
         rw [TraceEnd.after_after]
-        apply guard.advance respond src tgt G paired (.returned region operands' nonterm sel' ret ty (Env.bind_ok _ _ lens))
+        apply guard.advance respond src tgt G hU paired (.returned region operands' nonterm sel' ret ty (Env.bind_ok _ _ lens))
         · exact ⟨_,_,_,.returned region operands nonterm sel returned hty (Env.bind_ok _ _ len),
             ⟨rfl,rfl,matchedEnv.zip_append _ values,state⟩,both⟩
         · intro c hm hc
@@ -116,7 +116,7 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     (hpick : callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
     (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
     (tailAdmit : ∀ ts rs x, src.tailCallable ts rs x = true → tgt.tailCallable ts rs x = true)
-    (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
+    (hU : src.Unmarked) (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
       (program respond tgt m c'.f c'.env c'.os).run c'.s out →
@@ -131,7 +131,7 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
       (program respond tgt n c'.f c'.env c'.os).run c'.s q →
       (∃ c u F, Next respond src ⟨f,env,o::os,s⟩ c u F ∧ c.Matched c' ∧ Step.actsOf u ⊑ Step.actsOf u') →
       TAllowed (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
-    fun edge fn block tail candidate => Gnext.advance respond src tgt G hGc edge candidate
+    fun edge fn block tail candidate => Gnext.advance respond src tgt G hU hGc edge candidate
       (fun c hm hg => follow c _ hm hg fn block n (Nat.le_refl _) _ tail)
   cases path with
   | exitUB hreg hargs' hT hos hc hx =>
@@ -209,7 +209,8 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     | @invoke sym ts vals' k u' before' out select tail =>
       rcases select.source refined hS admit hpick with candidate | ⟨picked,r,u,h,pre⟩
       · obtain ⟨vals,u,before,⟨sel,_,tr,_⟩,localCall⟩ := site args _ operands operands' region nonterm k sym ts vals' u' before' select candidate
-        exact matchCaller respond region nonterm operands operands' sel select (Step.actsOf_isRefinedBy tr) henv Gnext hGc localCall
+        exact matchCaller respond region nonterm operands operands' sel select (Step.actsOf_isRefinedBy tr) henv
+          hU Gnext hGc localCall
           (fun c c' hm hg fn ops m le q hq => follow c c' hm hg fn (.inl ops) m (Nat.le_trans le select.le.1) q hq)
           hd.of_after ((following_iff respond tgt hd.of_after).1 tail)
       · apply early (.call region operands nonterm picked (.fault picked h))
