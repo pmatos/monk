@@ -53,6 +53,11 @@ import KoanTest.PickDialect
 import KoanTest.PickMachine
 import KoanTest.TailDialect
 import KoanTest.TailMachine
+import KoanTest.TailChain
+import KoanTest.ChainCut
+import KoanTest.CallbackBound
+import KoanRef.ScriptSpace
+import KoanRef.CallbackSpace
 import KoanTest.TailCalls
 import KoanTest.UseOnce
 import KoanTest.RegionKinds
