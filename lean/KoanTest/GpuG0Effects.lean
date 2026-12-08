@@ -108,7 +108,7 @@ theorem summary_neverUB (hM : M.Valid) (ht : t ∈ M.tables) {s : Name} {f : Fun
     (hf : (M.nest t).func? s = some f) (hs : ((M.nest t).table.summary s).mayUB = false)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (r : String) :
     ¬ f.memRuns lay ρ L (M.nest t) args fuel (.ub r) :=
-  G0.summary_neverUB CoreGpu lay ρ L (hM.nest ht).funcs hf hs args fuel r
+  G0.summary_neverUB CoreGpu lay ρ L Gpu.coreGpu_memHooksDefault (hM.nest ht).funcs hf hs args fuel r
 
 /-- A function of each table of a valid module of the sum whose summary
 leaves out may produce poison returns no poison on arguments with none, in
@@ -118,6 +118,6 @@ theorem summary_noPoison (hM : M.Valid) (ht : t ∈ M.tables) {s : Name} {f : Fu
     (args : HVector toType (f.params.map (·.2))) (hargs : ¬ args.Any TyPoison.IsPoison)
     (fuel : Nat) (vs : List (DVal CoreGpu)) :
     f.memRuns lay ρ L (M.nest t) args fuel (.ok (.ok (.ret vs))) → DVals.Clean vs :=
-  G0.summary_noPoison CoreGpu lay ρ L (hM.nest ht).funcs hf hs args hargs fuel vs
+  G0.summary_noPoison CoreGpu lay ρ L Gpu.coreGpu_memHooksDefault (hM.nest ht).funcs hf hs args hargs fuel vs
 
 end KoanTest.GpuG0

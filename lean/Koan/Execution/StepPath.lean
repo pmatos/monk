@@ -32,8 +32,8 @@ op, so that the proofs need not unfold the interpreter:
   runs by its own rule, which hits UB, or gives
   results that bind, and the run goes on with one step less; or it calls
   a function, which the run finds in the module and enters, and the
-  callee hits UB, runs out of fuel, or returns values of the call's
-  result types, which bind, and the run goes on with the steps that the
+  call, its hooks and its callee's body (`Func.callOps`), hits UB, runs
+  out of fuel, or returns values of the call's result types, which bind, and the run goes on with the steps that the
   callee leaves; or it calls an external declaration, which is UB in the
   set monad, a layer with no world (`Koan.Execution.ExtCall`). A call's
   callee is a fixed symbol, or one that the op's rule picks when it runs
@@ -109,13 +109,14 @@ inductive Func.StepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.CallsAt M o args n s ts cargs n' → M.func? s = some g →
       g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.runOps (m := SetM) M n' g genv body).run (.ub r) → Func.StepPath M n f env o os (.ub r)
+      (Func.callOps (m := SetM) M n' g cargs.toDVals body).run (.ub r) →
+      Func.StepPath M n f env o os (.ub r)
   | callExh {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
       {cargs : HVector toType ts} {n' : Nat} {g : Func d} {body genv} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.CallsAt M o args n s ts cargs n' → M.func? s = some g →
       g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.runOps (m := SetM) M n' g genv body).run (.ok (.ok .fuelExhausted)) →
+      (Func.callOps (m := SetM) M n' g cargs.toDVals body).run (.ok (.ok .fuelExhausted)) →
       Func.StepPath M n f env o os (.ok (.ok .fuelExhausted))
   | callRet {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
       {cargs : HVector toType ts} {n' : Nat} {g : Func d} {body genv} {vs : List (DVal d)}
@@ -123,7 +124,7 @@ inductive Func.StepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.CallsAt M o args n s ts cargs n' → M.func? s = some g →
       g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.runOps (m := SetM) M n' g genv body).run (.ok (.ok (.ret (vs, k)))) →
+      (Func.callOps (m := SetM) M n' g cargs.toDVals body).run (.ok (.ok (.ret (vs, k)))) →
       vs.map (·.1) = returnTypes o.op → (o.results.map (·.1)).length = vs.length →
       (Func.runOps (m := SetM) M (min k n') f ((o.results.map (·.1)).zip vs ++ env) os).run e →
       Func.StepPath M n f env o os e

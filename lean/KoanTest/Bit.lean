@@ -291,6 +291,12 @@ instance lawful : LawfulDialectPoison BitDialect where
   monotone o _ _ := monotone o
   pickTotal _ _ h := nomatch h
   pickMonotone _ _ h := nomatch h
+  hooksTotal := HooksTotal.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
+  hooksMonotone := HooksMonotone.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
 
 /-- The bit dialect is lawful in its effects: both ops are never UB, give a
 defined result on a defined operand, are not terminators, and touch no

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core functions with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10262761255543011572")
+:::moduleDocs (fingerprint := "12042557299202642546")
 :::
 
-:::readable Koan.Core.lawfulDialectTotal (fingerprint := "1404480222598160849")
+:::readable Koan.Core.lawfulDialectTotal Koan.Core.memHooksDefault (fingerprint := "2728854085728796195")
 *Theorem: the core dialect is lawful in its totality.* Each core op with no callee is
 {ref "The-koan-specification--Memory--Totality-with-memory"}[total with memory],
 at every layout and naming: it is total in the set monad, and it is
@@ -33,6 +33,11 @@ or $`\mathsf{ptr\_from\_int}`, total with memory by its own rule
 {ref "The-koan-specification--Memory--Copy-and-move-obligations"}[copy and move obligations],
 {ref "The-koan-specification--Memory--Fill-obligations"}[fill obligations],
 {ref "The-koan-specification--Memory--Pointers-as-integers-obligations"}[pointers as integers obligations]).
+
+A call of the core does the default at the places of a signature, wherever
+a run names the core's memories: no slot, and each argument and result as
+it is. So its places are total with memory. The copies of $`\mathsf{byval}`
+and $`\mathsf{sret}` (#53) will replace this.
 :::
 
 

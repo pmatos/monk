@@ -309,11 +309,22 @@ theorem callAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g) {e :
     callAt (m := m) M n f env o os s cargs = liftExcept (.error e) := by
   simp only [callAt, hg, Func.callWith_error he, liftExcept_error_bind]
 
-theorem callAt_call [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
+omit interaction [DialectCall d] in
+/-- A call whose callee can be entered, with the default hooks, runs its
+callee's body in a frame of its own, at its entry environment. The machine
+runs no hook yet: #53's stage 3d-3 makes its call steps run them. -/
+theorem callWith_ok_default [LawfulMonad m] [HooksDefault d m]
+    {run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)} {genv : Env d}
+    (he : g.enter args = .ok (body, genv)) :
+    Func.callWith run g args = inFrame (run g genv body) :=
+  (Func.callWith_ok he).trans (Func.callBody_defaults inferInstance he)
+
+theorem callAt_call [LawfulMonad m] [HooksDefault d m] {g : Func d} (hg : M.func? s = some g)
     {body : List (Operation d)} {genv : Env d} (he : g.enter cargs.toDVals = .ok (body, genv)) :
     callAt (m := m) M n f env o os s cargs =
       inFrame (Func.runOps M n g genv body) >>= afterCall M n f env o os s := by
-  simp only [callAt, hg, Func.callWith_ok he]
+  simp only [callAt, hg, callWith_ok_default he]
 
 theorem tailAt_noFunc (hg : M.func? s = none) :
     tailAt (m := m) M n f s cargs =

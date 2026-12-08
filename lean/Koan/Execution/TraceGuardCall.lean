@@ -99,7 +99,8 @@ allowed by the source's callee in its frame: the same function, by the
 induction `ih`, from the callee's entry paired in the guard `G`, or a black
 box. The induction is asked only of a function of the source module, whose
 ops are monotone, from the ops of its entry block. -/
-theorem TraceCallsRefined.callee_allowed {M M' : Module d}
+theorem TraceCallsRefined.callee_allowed [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    {M M' : Module d}
     (hc : TraceCallsRefined A Mem unit M M' atCall)
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     {sym : Name} {g₀ : Func d} (hg' : M'.func? sym = some g₀) {ts : List d.Ty}
@@ -117,14 +118,14 @@ theorem TraceCallsRefined.callee_allowed {M M' : Module d}
       ∀ e', Func.traceOps (Step A) M' n g₀ env' p'.1 t' e' →
         TAllowed (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall (Step A) M' n g₀ p'.2 p'.1 s' e') (hd : e'.Done) :
+    (he' : Func.traceCall (Step A) M' n g₀ args'.toDVals p'.1 s' e') (hd : e'.Done) :
     ∃ g p, M.func? sym = some g ∧ g.enter args.toDVals = .ok p ∧
-      TAllowed (fun N => Func.traceCall (Step A) M N g p.2 p.1 s) e' := by
+      TAllowed (fun N => Func.traceCall (Step A) M N g args.toDVals p.1 s) e' := by
   by_cases hsame : M'.func? sym = M.func? sym
   · obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? sym = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.traceCall_tAllowed
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.traceCall_tAllowed hen hen'
       (fun e₀ he₀ => ih hf (hf.enter hen') genv p'.2 hgenv _ _ (TraceState.IsRefinedBy.enter hs)
         (hG hsame genv hen) e₀ he₀) he'⟩
   · obtain ⟨g, g', hg, hg'', bb⟩ := (hc.1 sym).resolve_left hsame

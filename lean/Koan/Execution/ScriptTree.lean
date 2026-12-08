@@ -134,6 +134,11 @@ def memoryTree (s : State A (TraceState N w) W) : ChoiceTree ε (α × Memories 
 def liftMem (x : StateT (Memories N w) (ChoiceTree ε) α) : M A (TraceState N w) W ε α :=
   ExceptT.mk fun s => memoryTree s (x s.state.mem)
 
+/-- A tree that returns at once lifts to a scripted step that returns at
+once. -/
+theorem liftMem_pure (a : α) :
+    liftMem (A := A) (W := W) (pure a : StateT (Memories N w) (ChoiceTree ε) α) = pure a := rfl
+
 /-- Every path of the lifted tree either gives an ordinary memory result
 or reports that operation's original UB. -/
 theorem memoryTree_path (s : State A (TraceState N w) W) (t : ChoiceTree ε (α × Memories N w)) :

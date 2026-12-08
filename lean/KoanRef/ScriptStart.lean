@@ -51,7 +51,8 @@ theorem scriptEntry_tracksUB (M : Module d) (respond : Respond d A N W unit)
 /-- The machine at entry gives exactly the reference interpreter's tree,
 including values and memories at returns, diagnostics, prior observations
 at UB or exhaustion, and the script cursor on every path. -/
-theorem scriptEntry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+theorem scriptEntry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+    (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Respond d A N W unit)
     (hr : ∀ g args rs s, (DialectExtCall.extCall (d := d) (m := ScriptMonad A N W ε unit) g args rs).run s =
@@ -67,7 +68,7 @@ theorem scriptEntry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := �
     rfl
   | ok p =>
     obtain ⟨b, env⟩ := p
-    rw [Func.callWith_ok he]
+    rw [callWith_ok_default he]
     dsimp only
     rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem, Callback.controlSem,
       runOps_congr fuel f _ env b (same_toEnv (agrees_ofEnv env))]

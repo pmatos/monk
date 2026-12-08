@@ -90,7 +90,7 @@ theorem after_exh {e : CompletedEnd d (Step A) (TraceState N w)} {t mt : List (S
   exact ⟨t', rfl, rfl⟩
 
 /-- An entry that runs out of fuel enters a body that does. -/
-theorem enter_exh_inv {n : Nat} {g : Func d} {vs : List (DVal d)} {s s₁ : TraceState N w}
+theorem enter_exh_inv [HooksDefault d (TraceM (Step A) (TraceState N w))] {n : Nat} {g : Func d} {vs : List (DVal d)} {s s₁ : TraceState N w}
     {mt : List (Step A)} (h : (enter respond M n g vs).run s (.ok (.ok .fuelExhausted, mt, s₁))) :
     ∃ body genv, g.enter vs = .ok (body, genv) ∧
       (CCfg.run g genv body { s with mem := s.mem.enter }).exh respond M n mt := by
@@ -105,7 +105,7 @@ theorem enter_exh_inv {n : Nat} {g : Func d} {vs : List (DVal d)} {s s₁ : Trac
 at most two steps of fuel, then runs out of fuel at as many steps fewer; or
 the configuration calls a function, which returns, after which the rest runs
 out of fuel; or it is a frame with at most one step of fuel. -/
-theorem CCfg.exh_succ {c : CCfg d N w} {n : Nat} {mt : List (Step A)} (h : c.exh respond M n mt) :
+theorem CCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState N w))] {c : CCfg d N w} {n : Nat} {mt : List (Step A)} (h : c.exh respond M n mt) :
     (∃ c₁ t mt₁ F, CCfg.Move respond M c c₁ t F ∧ F ≤ 2 ∧ F ≤ n ∧
       c₁.exh respond M (n - F) mt₁ ∧ mt = t ++ mt₁) ∨
     (∃ δ t₀ s₁ g vs, c.Calls respond M δ t₀ s₁ g vs ∧ δ < n ∧ ∃ ret k t s₂ mt₁,

@@ -110,7 +110,8 @@ theorem DialectTrace.ofMem_liftsMem [DecidableEq d.Ty] [DialectCall d] :
   ⟨fun lay ρ L => by
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     letI := DialectTrace.traceAt (d := d) lay ρ L
-    exact ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩,
+    exact ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl,
+      fun _ _ _ _ => rfl⟩,
    fun _ _ _ => fun _ _ _ => rfl⟩
 
 end

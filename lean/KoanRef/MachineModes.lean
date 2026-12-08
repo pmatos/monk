@@ -41,6 +41,11 @@ theorem memTree_eq (f : Func d) (args : HVector toType (f.params.map (·.2))) (f
   rw [endWith_vals]
   rfl
 
+/-! The machine runs no hook at a call yet, so it agrees with the spec's run
+when the hooks are the defaults (#53's stage 3d-3 makes it run them). -/
+
+variable [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))]
+
 /-- The tree of a run with memory of a function, as the state that it
 starts from: the function's ops, from the memories `S₀` with a frame
 entered. -/
@@ -57,7 +62,7 @@ theorem run_tree (f : Func d) (args : HVector toType (f.params.map (·.2))) (fue
     rfl
   | ok p =>
     obtain ⟨body, env⟩ := p
-    rw [Func.callWith_ok hen]
+    rw [callWith_ok_default hen]
     show endWith fin <$> runAt (inFrame (Func.runOps M fuel f env body) >>= _) S₀ =
       endWith fin <$> kont M []
         (runAt (Func.runOps M fuel f (Bindings.ofEnv env).toEnv body) S₀.enter)

@@ -98,6 +98,13 @@ global starts.
 
 namespace Koan
 
+/-- A call of the core does the default at the places of a signature,
+wherever a run names the core's memories: no slot, and each argument and
+result as it is. Its `byval` and `sret` copies (#53) replace this. -/
+theorem Core.memHooksDefault : MemHooksDefault CoreDialect := fun lay ρ L => by
+  letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- The core dialect is lawful in its totality: each core op that runs by
 its own rule has an outcome from any memories, at every layout and naming:
 each op that touches no memory and reads no item of the run from its own
@@ -124,7 +131,7 @@ instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
     (fun o v w n _ => Core.memSet_memTotal o v w n)
     (fun n w _ => Core.ptrExpose_memTotal n w) (fun n w _ => Core.ptrFromInt_memTotal n w)
     (fun b ts rs _ => Core.asm_memTotal b ts rs) hc,
-   fun op _ hc => Core.op_memPickTotal op hc⟩
+   fun op _ hc => Core.op_memPickTotal op hc, MemHooksTotal.of_default Core.memHooksDefault⟩
 
 /-- The core dialect is lawful in its poison with memory: each valid core op
 instance that propagates poison propagates it with memory, and returns a

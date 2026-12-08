@@ -33,11 +33,13 @@ theorem ordinary_run_eq (M : Module CoreDialect) (f : Func CoreDialect)
   let small := ordinaryMemory.denoteAt lay ρ items
   let full := memDenoteAt lay ρ items
   apply @Func.run_map_of_no_reachable_op CoreDialect _ _ _ _ m m _ _ _ _ _ _ small full _ _
-    (MonadMorphism.identity m) M f Op.isAssembly quiet _ _ _ _ _ args fuel
+    (MonadMorphism.identity m) M f Op.isAssembly quiet _ _ _ _ _ _ args fuel
   · intro op h
     cases op <;> first | exact fun _ => rfl | cases h
   · exact fun _ _ _ => rfl
   · exact fun _ _ _ _ => rfl
+  · exact @MonadMorphism.MapsHooks.mk m m _ _ (MonadMorphism.identity m) CoreDialect _ _ small full
+      (fun _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ _ => rfl)
   · exact fun _ _ _ => rfl
   · exact ⟨fun _ => rfl, fun _ => rfl⟩
 

@@ -104,7 +104,7 @@ theorem program_ret_pos (hone : OneStep respond) (n : Nat) :
           · cases he
 
 /-- A function that is entered and returns shows a step. -/
-theorem enter_ret_pos (hone : OneStep respond) {n : Nat} {g : Func d} {vs ret : List (DVal d)} {k : Nat}
+theorem enter_ret_pos [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond) {n : Nat} {g : Func d} {vs ret : List (DVal d)} {k : Nat}
     {t : List (Step A)} {s s₁ : TraceState N w}
     (h : (enter respond M n g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁))) : 0 < Step.ticks t := by
   obtain ⟨_, _, e, -, hp, he⟩ := (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).1 h
@@ -122,7 +122,7 @@ def CCfg.ops : CCfg d N w → Option (List (Operation d))
 /-- A move that shows no step enters a callee named by its frame's first op,
 asks the world to answer a call, whose next move shows the call's step, or
 is the world's response to a callback's return. -/
-theorem CCfg.Move.silent (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
+theorem CCfg.Move.silent [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     (h : CCfg.Move respond M c c₁ t F) (ht : Step.ticks t = 0) :
     (∃ os os₁, c.ops = some os ∧ c₁.ops = some os₁ ∧ M.callHead? os = some os₁) ∨
     (c₁.ops = none ∧ ∀ c₂ t₁ F₁, CCfg.Move respond M c₁ c₂ t₁ F₁ → 0 < Step.ticks t₁) ∨
@@ -171,7 +171,7 @@ theorem CCfg.Move.silent (hone : OneStep respond) {c c₁ : CCfg d N w} {t : Lis
 
 /-- After the first of them, endless moves that show no step each enter a
 callee named by their frame's first op: an endless chain of calls. -/
-theorem CCfg.Move.silent_seq (hone : OneStep respond) {c : Nat → CCfg d N w}
+theorem CCfg.Move.silent_seq [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond) {c : Nat → CCfg d N w}
     {t : Nat → List (Step A)} {F : Nat → Nat} (h : ∀ i, CCfg.Move respond M (c i) (c (i + 1)) (t i) (F i))
     (ht : ∀ i, Step.ticks (t i) = 0) :
     ∃ os : Nat → List (Operation d), ∀ i, (c (i + 1)).ops = some (os i) ∧ M.callHead? (os i) = some (os (i + 1)) := by
@@ -198,7 +198,7 @@ theorem CCfg.Move.silent_seq (hone : OneStep respond) {c : Nat → CCfg d N w}
 
 /-- A path that is not stuck of ops that start no chain of calls, but an
 endless one, runs out of fuel and shows nothing. -/
-theorem program_silent (n : Nat) :
+theorem program_silent [HooksDefault d (TraceM (Step A) (TraceState N w))] (n : Nat) :
     ∀ (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState N w),
       (∀ c, ¬ M.CallChain os c) → ∀ e : CompletedEnd d (Step A) (TraceState N w),
       (program respond M n f env os).run s e → e.NotStuck → ∃ s', e = .ok (.ok .fuelExhausted, [], s') := by

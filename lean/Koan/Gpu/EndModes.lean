@@ -170,6 +170,8 @@ theorem observedRuns_of_memEnd (M : Module CoreGpu) (f : Func CoreGpu)
   rw [← quiet_memEndRuns M.layout.entry memName M.runItems id AddrRule.ignore M f quiet] at h
   letI := ordinaryMemory
   exact Func.traceObservable_of_internalMemEnd M.layout.entry memName M.runItems
-    (opFollowsMem M.layout.entry memName M.runItems) id AddrRule.ignore M f args ho hinternal h
+    (opFollowsMem M.layout.entry memName M.runItems)
+    (HooksFollowMem.of_default _ _ _ ordinary_memHooksDefault) id AddrRule.ignore M f args ho
+    hinternal h
 
 end Koan.Gpu

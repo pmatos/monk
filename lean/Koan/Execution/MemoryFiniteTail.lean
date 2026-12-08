@@ -1,25 +1,16 @@
-import Koan.Execution.MemoryFinite
-import Koan.Execution.MemoryRefineDown
+import Koan.Execution.MemoryFiniteCall
 
 /-!
-# A callee's budget, and a tail call's, with ops of finitely many outcomes
+# A tail call's budget, with ops of finitely many outcomes
 
-Two cases of `Func.memOps_notExhausted_of_finite`
-(`Koan.Execution.MemoryFiniteDown`). A callee of the target, called on
-arguments and from memories that refine the source's call's, has a budget
-at which it does not run out of fuel, when the source's callee never hits
-UB and does not run out of fuel at its budget: the same function in both,
-which the induction covers, or a black box, whose target cannot diverge on
-the call's arguments and memories, since its source would then diverge or
-hit UB there.
-
-A tail call (ADR-2026-11-09-1553) runs its callee in its caller's place,
-from the memories with the caller's frame left and a fresh one entered: as
-a call does from the memories with the caller's frame left, with the
-callee's end the caller's. So a tail call of finitely many callees,
-arguments and memories, each with a budget for its callee, has the largest
-of them, plus the steps it takes before its callee's, as a budget at which
-the target's run does not run out of fuel.
+A case of `Func.memOps_notExhausted_of_finite`
+(`Koan.Execution.MemoryFiniteDown`). A tail call (ADR-2026-11-09-1553) runs
+its callee in its caller's place, from the memories with the caller's frame
+left and a fresh one entered, with the callee's end the caller's. Its callee
+has a budget as a call's has (`Koan.Execution.MemoryFiniteCall`). So a tail
+call of finitely many callees, arguments and memories, each with a budget
+for its callee, has the largest of them, plus the steps it takes before its
+callee's, as a budget at which the target's run does not run out of fuel.
 -/
 
 namespace Koan
@@ -30,80 +21,18 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] [TyRefinement d.Ty]
 
-/-- A callee of the target, called on arguments that refine the source's
-call's, from memories that refine the source's call's, has a budget at
-which it does not run out of fuel, when the source's callee never hits UB
-and does not run out of fuel at `N`, and the run of the same function at
-`N` has such a budget (`ih`). -/
-theorem Func.memCall_notExhausted_of_finite {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hcalls : MemCallsRefined Mem unit M M')
-    {N : Nat} {s : Name} {ts : List d.Ty} {cargs cargs' : HVector toType ts}
-    {S₁ S₁' : Memories Mem unit} (hcr : cargs.Forall₂ TyRefinement.IsRefinedBy cargs')
-    (hS₁ : S₁ ⊑ S₁') {g₀ : Func d} {p' : List (Operation d) × Env d}
-    (hg' : M'.func? s = some g₀) (hen' : g₀.enter cargs'.toDVals = .ok p')
-    (callUB : ∀ {g : Func d} {p : List (Operation d) × Env d} {N' : Nat} {r : String},
-      M.func? s = some g → g.enter cargs.toDVals = .ok p →
-      (Func.memCall M N' g p.2 p.1 S₁).run (.ub r) → False)
-    (callExh : ∀ {g : Func d} {p : List (Operation d) × Env d},
-      M.func? s = some g → g.enter cargs.toDVals = .ok p →
-      (Func.memCall M N g p.2 p.1 S₁).run (.ok (.ok .fuelExhausted)) → False)
-    (ih : ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (S S' : Memories Mem unit),
-      f.MemOpsMonotone Mem unit → MemMonotoneOps Mem unit os → env.IsRefinedBy env' → S ⊑ S' →
-      ¬ SomeUB (fun N => Func.memOps M N f env os S) →
-      ¬ (Func.memOps M N f env os S).run (.ok (.ok .fuelExhausted)) →
-      ∃ n, ¬ (Func.memOps M' n f env' os S').run (.ok (.ok .fuelExhausted))) :
-    ∃ n₁, ¬ (Func.memCall M' n₁ g₀ p'.2 p'.1 S₁').run (.ok (.ok .fuelExhausted)) := by
-  have hexh : Ev.NotStuck (.ok (.ok .fuelExhausted) :
-      Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))) :=
-    fun _ h => nomatch h
-  by_cases hsame : M'.func? s = M.func? s
-  · have hg : M.func? s = some g₀ := hsame ▸ hg'
-    obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
-    have hgf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    obtain ⟨n₁, h₁⟩ := ih g₀ genv p'.2 p'.1 S₁.enter S₁'.enter
-      hgf (hgf.enter (p := (p'.1, genv)) hen) hgenv hS₁.enter
-      (fun ⟨_, _, h⟩ => callUB (p := (p'.1, genv)) hg hen (Func.memCall_ub_of_memOps h))
-      (fun h => callExh (p := (p'.1, genv)) hg hen (Func.memCall_exhausted_iff.2 h))
-    exact ⟨n₁, fun h => h₁ (Func.memCall_exhausted_iff.1 h)⟩
-  rcases hcalls.1 s with h | ⟨g, g', hg, hg'', bb⟩
-  · exact absurd h hsame
-  rw [hg''] at hg'
-  cases hg'
-  have hsig := bb.sig hen'
-  have inv := fun {N x} => Func.memRunsFrom_run_cast (M := M) (args := cargs) (S := S₁)
-    (N := N) (x := x) hsig
-  by_cases hdiv : ∀ m, (g₀.memRunsFrom M' ((cargs'.cast hsig).cast bb.params.symm, S₁')
-    m).outcomes .fuelExhausted
-  case neg =>
-    obtain ⟨m, hm⟩ := Classical.not_forall.1 hdiv
-    exact ⟨m, fun h => hm (bb.target_run hen' hexh h)⟩
-  exfalso
-  obtain ⟨s₀, hs₀, hle⟩ := bb.refines _ _ S₁ S₁' (HVector.forall₂_cast hsig hcr) hS₁
-    .fuelExhausted hdiv
-  match s₀, hs₀, hle with
-  | .ub r, ⟨N', hN'⟩, _ =>
-    obtain ⟨p, hp, e, he, hx⟩ := inv (x := .ub r) (fun _ h => nomatch h) hN'
-    match e, he, hx with
-    | .ub _, he, rfl => exact callUB hg hp he
-  | .fuelExhausted, hs₀, _ =>
-    obtain ⟨p, hp, e, he, hx⟩ := inv (x := .ok (.ok .fuelExhausted))
-      (fun _ h => nomatch h) (hs₀ N)
-    match e, he, hx with
-    | .ok (.ok .fuelExhausted), he, _ => exact callExh hg hp he
-  | .ret _, _, hle => exact hle.elim
-
 section
 
 variable {M : Module d} {g : Func d} {genv : Env d} {body : List (Operation d)}
   {S : Memories Mem unit} {n : Nat}
 
 omit [TyRefinement d.Ty] in
-/-- A tail call's callee runs out of fuel exactly when it does as a callee
-called from the memories with the caller's frame left. -/
+/-- A tail call's callee runs out of fuel exactly when its ops do, from the
+memories with the caller's frame left and a fresh one entered. -/
 theorem Func.memTail_exhausted_iff :
     (Func.memTail M n g genv body S).run (.ok (.ok .fuelExhausted)) ↔
-      (Func.memCall M n g genv body S.exit).run (.ok (.ok .fuelExhausted)) := by
-  rw [Func.memTail_eq_call]
+      (Func.memOps M n g genv body S.exit.enter).run (.ok (.ok .fuelExhausted)) := by
+  rw [Func.memTail_eq]
   constructor
   · intro h
     rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
@@ -114,16 +43,65 @@ theorem Func.memTail_exhausted_iff :
     · cases he
   · exact fun h => (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)
 
-omit [TyRefinement d.Ty] in
-/-- UB of a tail call's callee as a callee called from the memories with
-the caller's frame left is UB of the tail call's callee. -/
-theorem Func.memTail_ub_of_call {r : String}
-    (h : (Func.memCall M n g genv body S.exit).run (.ub r)) :
-    (Func.memTail M n g genv body S).run (.ub r) := by
-  rw [Func.memTail_eq_call]
-  exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))
-
 end
+
+/-- A tail call's callee in the target, on arguments that refine the
+source's, from memories that refine the source's, has a budget at which it
+does not run out of fuel, when the source's callee never hits UB and does
+not run out of fuel at `N`, and the run of the same function at `N` has
+such a budget (`ih`). A tail call does not run the hooks yet (#53), so a
+tail call of a black box asks for the default hooks. -/
+theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hcalls : MemCallsRefined Mem unit M M')
+    {N : Nat} {s : Name} {ts : List d.Ty} {cargs cargs' : HVector toType ts}
+    {S₁ S₁' : Memories Mem unit} (hcr : cargs.Forall₂ TyRefinement.IsRefinedBy cargs')
+    (hS₁ : S₁ ⊑ S₁') {g₀ : Func d} {p' : List (Operation d) × Env d}
+    (hg' : M'.func? s = some g₀) (hen' : g₀.enter cargs'.toDVals = .ok p')
+    (tailUB : ∀ {g : Func d} {p : List (Operation d) × Env d} {N' : Nat} {r : String},
+      M.func? s = some g → g.enter cargs.toDVals = .ok p →
+      (Func.memTail M N' g p.2 p.1 S₁).run (.ub r) → False)
+    (tailExh : ∀ {g : Func d} {p : List (Operation d) × Env d},
+      M.func? s = some g → g.enter cargs.toDVals = .ok p →
+      (Func.memTail M N g p.2 p.1 S₁).run (.ok (.ok .fuelExhausted)) → False)
+    (ih : ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (S S' : Memories Mem unit),
+      f.MemOpsMonotone Mem unit → MemMonotoneOps Mem unit os → env.IsRefinedBy env' → S ⊑ S' →
+      ¬ SomeUB (fun N => Func.memOps M N f env os S) →
+      ¬ (Func.memOps M N f env os S).run (.ok (.ok .fuelExhausted)) →
+      ∃ n, ¬ (Func.memOps M' n f env' os S').run (.ok (.ok .fuelExhausted))) :
+    ∃ n₁, ¬ (Func.memTail M' n₁ g₀ p'.2 p'.1 S₁').run (.ok (.ok .fuelExhausted)) := by
+  by_cases hsame : M'.func? s = M.func? s
+  · have hg : M.func? s = some g₀ := hsame ▸ hg'
+    obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
+    have hgf := hmono g₀ (List.mem_of_find?_eq_some hg)
+    obtain ⟨n₁, h₁⟩ := ih g₀ genv p'.2 p'.1 _ _ hgf (hgf.enter hen') hgenv hS₁.exit.enter
+      (fun ⟨_, r, h⟩ => tailUB (p := (p'.1, genv)) hg hen (by
+        rw [Func.memTail_eq]
+        exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))))
+      (fun h => tailExh (p := (p'.1, genv)) hg hen (Func.memTail_exhausted_iff.2 h))
+    exact ⟨n₁, fun h => h₁ (Func.memTail_exhausted_iff.1 h)⟩
+  rcases hcalls.1 s with h | ⟨g, g', hg, hg'', bb⟩
+  · exact absurd h hsame
+  rcases hd with hd | hall
+  case inr => exact absurd (hall s).symm hsame
+  rw [hg''] at hg'
+  cases hg'
+  obtain ⟨n₁, h₁⟩ := bb.notExhausted (N := N) hcr hS₁.exit hen'
+    (fun {p _ r} hen h => tailUB (p := p) hg hen (by
+      rw [Func.memTail_eq_call hd M _ hen]
+      exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))))
+    (fun {p} hen h => tailExh (p := p) hg hen (by
+      rw [Func.memTail_eq_call hd M _ hen]
+      exact (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)))
+  refine ⟨n₁, fun h => h₁ ?_⟩
+  rw [Func.memTail_eq_call hd M' _ hen'] at h
+  rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
+  · match r, hr, he with
+    | .fuelExhausted, hr, _ => exact hr
+    | .ret _, _, he => cases he
+  · cases he
+  · cases he
 
 /-- A path of a tail call of `f`, with `n` steps for its callee, to the
 symbol `s` on the arguments `dvs`, from the memories `S₁`, that runs out of
@@ -141,7 +119,7 @@ theorem Func.TailRunsOut.down {M : Module d} {n j : Nat} {f : Func d} {s : Name}
     Func.TailRunsOut M n f s dvs S₁ := by
   obtain ⟨g, p, hg, hgr, hen, hx⟩ := h
   refine ⟨g, p, hg, hgr, hen, ?_⟩
-  rw [Func.memTail_exhausted_iff, Func.memCall_exhausted_iff] at hx ⊢
+  rw [Func.memTail_exhausted_iff] at hx ⊢
   exact Func.memOps_exhausted_down M n j _ _ _ _ hx
 
 /-- A tail call of the ops `o :: os`, whose source run with memory never
@@ -151,7 +129,9 @@ and memories that refine the source's, when its rule that picks a callee
 has finitely many outcomes, and the run at each budget up to `N` of each
 function has such a budget (`ih`). -/
 theorem Func.memOps_notExhausted_tail {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hfin : OpsFinite d Mem unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hfin : OpsFinite d Mem unit)
     (hcalls : MemCallsRefined Mem unit M M') {N : Nat} {f : Func d} {env env' : Env d}
     {o : Operation d} {os : List (Operation d)} {S S' : Memories Mem unit}
     {args args' : HVector toType (sig o.op)} (hops : MemMonotoneOps Mem unit (o :: os))
@@ -225,18 +205,17 @@ theorem Func.memOps_notExhausted_tail {M M' : Module d}
       | ok p' =>
       have hgr : ∀ {g : Func d}, M.func? s = some g → g.results = f.results :=
         fun hg => (hcalls.results hg hg').symm.trans hgr'
-      obtain ⟨n₁, hn₁⟩ := Func.memCall_notExhausted_of_finite hmono hcalls hcr hS₁.exit hg' hen'
+      obtain ⟨n₁, hn₁⟩ := Func.memTail_notExhausted_of_finite hmono hd hcalls hcr hS₁ hg' hen'
         (fun {_ _ N' r} hg hen h => hnu ⟨_, r, src (fun _ h => nomatch h)
-          (.tail hreg hargs hT hos (ht₀.at N') hg (hgr hg) hen (Func.memTail_ub_of_call h))⟩)
-        (fun hg hen h => hnx (src hexh
-          (.tail hreg hargs hT hos ht hg (hgr hg) hen (Func.memTail_exhausted_iff.2 h))))
+          (.tail hreg hargs hT hos (ht₀.at N') hg (hgr hg) hen h)⟩)
+        (fun hg hen h => hnx (src hexh (.tail hreg hargs hT hos ht hg (hgr hg) hen h)))
         (ih (N - (n₀ - n₀')) (by omega))
       refine ⟨n₁, fun _ ⟨g, p, hg, _, hen, h⟩ => ?_⟩
       rw [hg'] at hg
       cases hg
       rw [hen'] at hen
       cases hen
-      exact hn₁ (Func.memTail_exhausted_iff.1 h)
+      exact hn₁ h
   refine ⟨m + 2, fun hx => ?_⟩
   cases (Func.memStepPath_iff hexh).1 hx with
   | goto _ _ _ _ _ _ _ hc => exact hcs hc
