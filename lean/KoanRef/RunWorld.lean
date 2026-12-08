@@ -216,7 +216,8 @@ theorem run_projects (mod : Module CoreGpu) (access : CallbackWorld.Permissions 
 
 /-- The four CLI walkers share the exact tree of the mathematical scripted
 function, including calls from inside callbacks. -/
-theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked)
+    (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw) :
     Gpu.Callback.worldTree reader access mod f args fuel script = entry mod access f args fuel script := by
   letI := Gpu.memTreeDenote mod.layout.entry Gpu.memName mod.runItems
@@ -235,7 +236,7 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
       change (dite (Gpu.opVolatile o = true) _ _ :
         Gpu.Callback.Scripted (W := Raw) (unitsOf mod.layout.entry) (HVector toType (returnTypes o))).run s = _
       rw [dite_eq_left h]
-      rfl) quiet mod response (operation mod access) (operation_implements mod access)
+      rfl) quiet mod hU response (operation mod access) (operation_implements mod access)
     f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]
@@ -244,13 +245,14 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
 /-- Each interpreter path at a supplied callback script has its original
 trace, returned memory or exhausted prefix in the relational semantics at
 the same budget. Its acts consume the typed words of that script in order. -/
-theorem entry_admitted (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked)
+    (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (words : List Raw)
     {p : Gpu.WorldPath Gpu.Callback.Phases (Gpu.RunEnd mod)} (h : (entry mod access f args fuel words).toSet (.ok p)) :
     p.Admitted (CallbackWorld.observedRuns mod.layout.entry id Gpu.memName mod.runItems
       Gpu.Callback.surface access id mod f args fuel) ∧ p.Follows (reader.Fits Gpu.Callback.surface) words := by
-  rw [← entry_eq] at h
-  exact Gpu.Callback.admitted reader access mod f args fuel words h
+  rw [← entry_eq mod hU] at h
+  exact Gpu.Callback.admitted reader access mod hU f args fuel words h
 
 def valuesJson (values : List (DVal CoreGpu)) :=
   jsonArray (values.map fun v => worldValueJson (Gpu.coreVal v))

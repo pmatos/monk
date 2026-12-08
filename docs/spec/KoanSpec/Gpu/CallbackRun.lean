@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Callback execution on the core and GPU" =>
 
-:::moduleDocs (fingerprint := "17237022365435697705")
+:::moduleDocs (fingerprint := "11846127360565117156")
 :::
 
 :::readable Koan.Gpu.Callback.Phases Koan.Gpu.Callback.Scripted Koan.Gpu.Callback.surface Koan.Gpu.Callback.ordinary (fingerprint := "17693188085205351660")
@@ -25,6 +25,6 @@ The executable script does the default at the places of a signature, as
 the rules with memory in the tree do.
 :::
 
-:::readable Koan.Gpu.Callback.run_sound Koan.Gpu.Callback.worldTree (fingerprint := "14142472630959215040")
+:::readable Koan.Gpu.Callback.run_sound Koan.Gpu.Callback.worldTree (fingerprint := "7482134612321425593")
 Every accepted branch of a scripted function at a fixed budget is a path of a relational world that makes the same requests and answers the same volatile accesses. The executable tree starts from this module’s actual allocations with nothing escaped. It records the returned values and memory, a fault, or an exhaustion prefix with the remaining script cursor.
 :::

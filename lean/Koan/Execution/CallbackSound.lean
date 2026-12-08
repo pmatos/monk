@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Callback
 import Koan.Execution.ScriptTreeRuns
 
@@ -46,7 +47,7 @@ in its module, spending their steps from the same budget. -/
 theorem runOpsRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fits)
     (sx : Respond d (Scripts A N W ε w)) (tx : Respond d (Traces A N w))
     (response : ∀ mod g ts rs phase, Sound fits (sx mod g ts rs phase) (tx mod g ts rs phase))
-    (mod : Module d) (fuel : Nat) :
+    (mod : Module d) (hU : mod.Unmarked) (fuel : Nat) :
     ∀ f env os, ExceptPath fits
       (Func.runOps (protocol := .ofResponses sx) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses tx) mod fuel f env os) := by
@@ -57,7 +58,9 @@ theorem runOpsRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fit
     | 0, _ => simp only [Func.runOps]; exact pureExcept _
     | _ + 1, [] => simp only [Func.runOps]; exact check _
     | n + 1, o :: os =>
-      simp only [Func.runOps, CallInteraction.ofResponses]
+      simp only [Func.runOps, CallInteraction.ofResponses,
+        CallInteraction.interactCall_unmarked (m := Scripts A N W ε w) hU,
+        CallInteraction.interactCall_unmarked (m := Traces A N w) hU]
       all_goals repeat' first
         | apply pureExcept
         | apply check
@@ -77,12 +80,14 @@ both successful and failing outcomes from the entry of the actual function. -/
 theorem runRespond (rules : OpRules (d := d) (W := W) (ε := ε) (w := w) fits)
     (sx : Respond d (Scripts A N W ε w)) (tx : Respond d (Traces A N w))
     (response : ∀ mod g ts rs phase, Sound fits (sx mod g ts rs phase) (tx mod g ts rs phase))
-    (mod : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
+    (mod : Module d) (hU : mod.Unmarked) (f : Func d)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     ExceptPath fits
       (f.run (interaction := .ofResponses sx) mod args fuel)
       (f.run (interaction := .ofResponses tx) mod args fuel) := by
   simp only [Func.run]
-  apply bindExcept (Sound.callWith rules.hooks fun g env body => runOpsRespond rules sx tx response mod fuel g env body)
+  apply bindExcept (Sound.callWith rules.hooks fun g env body =>
+    runOpsRespond rules sx tx response mod hU fuel g env body)
   rintro (⟨vs,k⟩ | _) <;> exact pureExcept _
 
 end Koan.Script.Sound

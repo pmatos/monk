@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackNesting
 import Koan.Execution.TraceStepWays
 import Koan.Execution.CallbackRuns
@@ -223,7 +224,7 @@ theorem tracks_stuck {ε A R T σ V : Type} (n : Nat) (q : V → Nat → Prop) (
   exact ⟨n,history,trivial⟩
 
 theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules : Recording resp)
-    (mod : Module d) (fuel : Nat) : ∀ base f env os,
+    (mod : Module d) (hU : mod.Unmarked) (fuel : Nat) : ∀ base f env os,
     Tracks base (returnedAt base) (Func.runOps (protocol := .ofResponses resp) mod fuel f env os) := by
   induction fuel using Nat.strongRecOn with
   | ind fuel ih =>
@@ -240,7 +241,8 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         apply exchange_tracks _ base (rules.respond base mod g ts rs)
         intro k hk g vs
         exact Tracks.callWith rules.hooks fun _ _ _ => ih k (by omega) _ _ _ _
-      simp only [Func.runOps,ofResponses]
+      simp only [Func.runOps, ofResponses,
+        CallInteraction.interactCall_unmarked (m := PublicM d E A (TraceState N w)) hU]
       all_goals repeat' first
         | apply Tracks.pure; first | rfl | trivial
         | apply tracks_stuck

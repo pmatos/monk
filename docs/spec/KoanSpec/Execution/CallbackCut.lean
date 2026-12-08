@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Cutting a callback run to a smaller budget" =>
 
-:::moduleDocs (fingerprint := "8975280499583509199")
+:::moduleDocs (fingerprint := "9093681031840405850")
 :::
 
 :::readable Koan.CallInteraction.CutEnd Koan.CallInteraction.Cut Koan.CallInteraction.CutEnd.after Koan.CallInteraction.CutEnd.of_prefix Koan.CallInteraction.CutEnd.map Koan.CallInteraction.notStuck_of_map (fingerprint := "3350350746491385967")
@@ -18,6 +18,6 @@ A path is cut to a budget `j` steps smaller in one of three ways. A return that 
 Cutting follows the parts of a program. A first part that does not depend on fuel stays as it is. When a first part that spends fuel runs out of it, the whole does. Entering a frame, and running a tail call’s callee in its caller’s place, keep the cut.
 :::
 
-:::readable Koan.CallInteraction.exchange_cut Koan.CallInteraction.runOps_cut Koan.CallInteraction.enter_cut (fingerprint := "15167189600728114544")
+:::readable Koan.CallInteraction.exchange_cut Koan.CallInteraction.runOps_cut Koan.CallInteraction.enter_cut (fingerprint := "4882178532221463133")
 Every path of a program with callbacks that is not stuck cuts to a smaller budget. That includes its exchanges with the world and the functions the world calls back.
 :::

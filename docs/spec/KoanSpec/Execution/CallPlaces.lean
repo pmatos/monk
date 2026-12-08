@@ -80,7 +80,10 @@ entered, above, from the entry block that entering found.
 
 The interpreter starts a callee in this one way wherever a call is not a
 tail call: a call of a fixed or a picked symbol, a callback that an
-interactive external call makes, and the run of a function.
+interactive external call makes, and the run of a function. An external
+call with a marked place has a frame of its own at the world
+(`Func.extCallAwait`), and a declaration with no marked place runs as it
+did before the hooks.
 :::
 
 :::readable Koan.Func.callWith_ok Koan.Func.callWith_error Koan.liftExcept_error_bind Koan.Func.callWith_bind (pin := Koan.Func.callWith) (fingerprint := "9327309221971226414")

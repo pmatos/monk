@@ -41,31 +41,31 @@ an external call holds multiple nested functions and pending responses. -/
 theorem drive_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
     (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
-    (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
+    (M : Module d) (hU : M.Unmarked) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (handler : Response d A N W unit) (hr : Implements M respond handler)
     (c : Control d N ε unit) (world : WorldCursor A N W) (saved : List (Suspended d × Nat)) :
     drive M handler c world saved ops = meaning M respond world saved c := by
   letI := CallInteraction.ofResponses respond
   fun_induction drive M handler c world saved ops with
   | case1 => rename_i world saved c st fr args mem stack hp ih
-             rw [ih, meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved), hp]; rfl
+             rw [ih, meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond saved), hp]; rfl
   | case2 => rename_i world saved c st w kd k hp ih
-             rw [meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved), hp]
+             rw [meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond saved), hp]
              exact congrArg (ChoiceTree.choose w kd) (funext ih)
   | case3 | case4 | case5 | case6 =>
     rename_i world saved c st hp
-    rw [meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond _), hp]; rfl
+    rw [meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond _), hp]; rfl
   | case7 => rename_i hp
-             rw [meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond []), hp]; rfl
+             rw [meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond []), hp]; rfl
   | case8 => rename_i hp ih
-             rw [ih, meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond _), hp]; rfl
+             rw [ih, meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond _), hp]; rfl
   | case9 =>
     rename_i world saved c st n f env o os args mem stack selected hp e s hres
-    rw [meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved), hp]
+    rw [meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond saved), hp]
     simp only [pauseSem, pauseAt, scriptAt_bind, scriptAt_lift, hop _ selected, hres, ChoiceTree.bind]
   | case10 =>
     rename_i world saved c st n f env o os args mem stack selected hp vs s hres ih
-    rw [ih, meaning, meaning, ← pause_eq respond quiet M _ (suspended_exhausts M respond saved) c st world, hp]
+    rw [ih, meaning, meaning, ← pause_eq respond quiet M hU _ (suspended_exhausts M respond saved) c st world, hp]
     simp only [pauseSem, pauseAt, controlSem, scriptAt_bind, scriptAt_lift, hop _ selected, hres,
       ChoiceTree.bind, quietAt]
     rfl
@@ -94,7 +94,7 @@ reference semantics, including nested UB and exhaustion prefixes. -/
 theorem entry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
     (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
-    (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
+    (M : Module d) (hU : M.Unmarked) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (handler : Response d A N W unit) (hr : Implements M respond handler)
     (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W unit) :
     entry M handler f args fuel s ops = packScript <$>
@@ -110,7 +110,7 @@ theorem entry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d
     obtain ⟨body,env⟩ := p
     rw [callWith_ok_default he]
     dsimp only
-    rw [drive_eq ops hop quiet M respond handler hr, meaning, controlSem,
+    rw [drive_eq ops hop quiet M hU respond handler hr, meaning, controlSem,
       runOps_congr fuel f _ env body (same_toEnv (agrees_ofEnv env))]
     change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
     rw [scriptAt_bind, scriptAt_frame]

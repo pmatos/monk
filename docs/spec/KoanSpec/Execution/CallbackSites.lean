@@ -7,14 +7,14 @@ open KoanSpecSite
 
 #doc (Manual) "Selecting a call in the caller’s frame" =>
 
-:::moduleDocs (fingerprint := "5210580804655429807")
+:::moduleDocs (fingerprint := "61015871673922608")
 :::
 
-:::readable Koan.CallInteraction.someUB_selected Koan.CallInteraction.matchCaller (fingerprint := "6161951111339955724")
+:::readable Koan.CallInteraction.someUB_selected Koan.CallInteraction.matchCaller (fingerprint := "3839954805092487485")
 A fault in selection or dispatch can explain a target prefix from the caller. When the dispatch returns, the proof finds a matching source result, binds it in the source frame, and follows a continuation selected by the caller’s guard.
 :::
 
-:::readable Koan.CallInteraction.Selected Koan.CallInteraction.Site Koan.CallInteraction.frameStep (fingerprint := "10298548692107026827")
+:::readable Koan.CallInteraction.Selected Koan.CallInteraction.Site Koan.CallInteraction.frameStep (fingerprint := "15749290595292471937")
 A call-site witness records the symbol, typed operands, marked prefix and live memory after selection. Each target call reached from guarded caller configurations can either fault earlier on the source side or supply a callee whose completed paths are allowed by the source. A tail call does the same with its callee in the caller’s place.
 :::
 
