@@ -4,8 +4,8 @@ import KoanSpecSite.ReadableElab
 import KoanSpec.ReadableDocs
 import KoanSpec.Chapters.Execution
 import KoanSpec.Chapters.Memory
-import KoanSpec.Chapters.CallbackRuns
 import KoanSpec.Chapters.Traces
+import KoanSpec.Chapters.Callbacks
 import KoanSpec.Chapters.Text
 import KoanSpec.Chapters.Gpu
 
@@ -179,7 +179,7 @@ functions, blocks and ops.
 
 {include 1 KoanSpec.Chapters.Traces}
 
-{include 1 KoanSpec.Chapters.CallbackRuns}
+{include 1 KoanSpec.Chapters.Callbacks}
 
 {include 1 KoanSpec.Chapters.Text}
 
