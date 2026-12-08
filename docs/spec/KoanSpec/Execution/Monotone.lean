@@ -100,7 +100,7 @@ The last holds of what a call does once its callee is entered too: the
 places of a signature take no fuel.
 :::
 
-:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "2218707445908865971")
+:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "13089941028677334270")
 *Theorem: a run with $`j` more steps of fuel is ahead by $`j` steps.* For
 every module $`M`, budget $`n`, number $`j`, function $`f`, environment
 $`E` and list of ops $`o^*`, the run $`\mathrm{run}_M(n + j, f, E, o^*)`

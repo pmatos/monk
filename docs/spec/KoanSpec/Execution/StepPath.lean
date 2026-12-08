@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "4867515351117769095")
 :::
 
-:::readable Koan.Func.StepPath (pin := Koan.Func.runOps) (pin := Koan.Func.TailsAt) (pin := Koan.Func.CallsAt) (fingerprint := "3566839929114339255")
+:::readable Koan.Func.StepPath (pin := Koan.Func.runOps) (pin := Koan.Func.TailsAt) (pin := Koan.Func.CallsAt) (fingerprint := "16496767619404414250")
 *Definition: the fourteen ways a step goes on.* Write
 $`\mathrm{run}_M(n, f, E, o^*)` for the
 {ref "The-koan-specification--Execution--The-interpreter"}[run of the ops]

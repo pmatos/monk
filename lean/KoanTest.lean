@@ -43,6 +43,7 @@ import KoanTest.Layout
 import KoanTest.Aggregate
 import KoanTest.Extern
 import KoanTest.ExtCall
+import KoanTest.ExternalCallFrame
 import KoanTest.Global
 import KoanTest.GlobalStart
 import KoanTest.LocTable

@@ -89,6 +89,7 @@ import KoanSpec.Text.PrintParse
 import KoanSpec.Execution.ExtCall
 import KoanSpec.Execution.RunParts
 import KoanSpec.Execution.CallPlaces
+import KoanSpec.Execution.ExternalCallPlaces
 import KoanSpec.Execution.CallRelation
 import KoanSpec.Execution.Interpreter
 import KoanSpec.Core.Arith

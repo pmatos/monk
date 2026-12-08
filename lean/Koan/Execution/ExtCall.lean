@@ -1,4 +1,5 @@
 import Koan.Execution.Frame
+import Koan.Syntax.FuncAttrs
 
 /-!
 # The external-call rule
@@ -90,5 +91,72 @@ def Module.declares (M : Module d) (g : Name) (ts rs : List d.Ty) : Bool :=
   M.items.any fun i => match i.extern? with
     | some e => e.name == g && e.accepts ts rs
     | none => false
+
+/-- The declaration that the module `M` gives the symbol `g` for a call on
+operands of the types `ts` for results of the types `rs`: the first external
+declaration named `g` that accepts the call, if any. The interpreter runs
+an external call through the declaration it finds, since the call's frame
+depends on the declaration's signature (#53, stage 3c-3). -/
+def Module.externOf? (M : Module d) (g : Name) (ts rs : List d.Ty) : Option (Extern d) :=
+  M.items.findSome? fun i => match i.extern? with
+    | some e => if e.name == g && e.accepts ts rs then some e else none
+    | none => none
+
+/-- The module `M` gives no marked signature to any external declaration:
+no call to one runs the frame of #53. The core has no marked declaration
+before stage 4, so the machine's run theorems assume this; stage 5 (with
+3d-3) removes the assumption by running the frame in the machine. -/
+def Module.Unmarked (M : Module d) : Prop :=
+  ∀ i ∈ M.items, ∀ e, i.extern? = some e → e.marked = false
+
+omit [TyDenote d.Ty] in
+/-- A declaration that `externOf?` finds is an external item of the
+module. -/
+theorem Module.externOf?_some_mem {M : Module d} {g : Name} {ts rs : List d.Ty} {e : Extern d}
+    (h : M.externOf? g ts rs = some e) : ∃ i ∈ M.items, i.extern? = some e := by
+  unfold Module.externOf? at h
+  obtain ⟨l₁, i, l₂, hmem, hf, _⟩ := List.findSome?_eq_some_iff.mp h
+  refine ⟨i, ?_, ?_⟩
+  · rw [hmem]; exact List.mem_append_right _ (List.mem_cons_self)
+  · revert hf
+    split
+    · next e' he' =>
+      split
+      · next _ =>
+        intro hf
+        have heq : e' = e := Option.some.inj hf
+        rw [heq] at he'
+        exact he'
+      · intro hf; cases hf
+    · intro hf; cases hf
+
+omit [TyDenote d.Ty] in
+/-- The symbol of the declaration that `externOf?` finds is the call's
+symbol. -/
+theorem Module.externOf?_name {M : Module d} {g : Name} {ts rs : List d.Ty} {e : Extern d}
+    (h : M.externOf? g ts rs = some e) : e.name = g := by
+  unfold Module.externOf? at h
+  obtain ⟨l₁, i, l₂, _hmem, hf, _⟩ := List.findSome?_eq_some_iff.mp h
+  revert hf
+  split
+  · next e' he' =>
+    split
+    · next hcond =>
+      intro hf
+      have heq : e' = e := Option.some.inj hf
+      rw [heq] at hcond
+      have hboth := (Bool.and_eq_true _ _).mp hcond
+      exact beq_iff_eq.mp hboth.1
+    · intro hf; cases hf
+  · intro hf; cases hf
+
+omit [TyDenote d.Ty] in
+/-- Under `Module.Unmarked`, the declaration that `externOf?` finds carries
+no marked place. -/
+theorem Module.marked_false_of_externOf? {M : Module d} (hM : M.Unmarked)
+    {g : Name} {ts rs : List d.Ty} {e : Extern d} (h : M.externOf? g ts rs = some e) :
+    e.marked = false := by
+  obtain ⟨i, hi, he⟩ := Module.externOf?_some_mem h
+  exact hM i hi e he
 
 end Koan
