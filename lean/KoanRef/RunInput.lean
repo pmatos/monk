@@ -143,10 +143,50 @@ def worldActWords : List String → Option WorldAct
   | ["free", h] => do pure (.free (← natWord h))
   | _ => none
 
+namespace CallbackCalls
+open Koan
+
+/-- An answer or a named callback request, plus its argument words and
+ordered world actions. Only the name uses the Koan symbol grammar. -/
+structure Raw where
+  target : Option Name
+  body : WorldAnswer
+  deriving DecidableEq, Repr
+
+/-- Only the leading symbol uses Koan lexical quoting. The remaining
+arguments use the existing typed world-value reader, including ptr(H, O). -/
+def callbackHead (tail : List Char) : Except String (Name × List String) := do
+  let '@' :: rest := tail.dropWhile Char.isWhitespace | throw "expected a callback symbol beginning with @"
+  let (token, rest, _) ← (Text.lexAt rest ⟨0, 0⟩).mapError (·.reason)
+  let .sym name := token | throw "expected a callback symbol, found a location reference"
+  unless rest.1.head?.all Char.isWhitespace do throw "expected whitespace after the callback symbol"
+  return (name, words (String.ofList rest.1))
+
+def read (text : String) : Except String (List Raw) := go (text.splitOn "\n") 1 []
+where
+  go : List String → Nat → List Raw → Except String (List Raw)
+    | [], _, acc => .ok (acc.reverse.map fun a => { a with body.acts := a.body.acts.reverse })
+    | line :: ls, n, acc =>
+      match words line with
+      | [] => go ls (n + 1) acc
+      | first :: rest =>
+        if first.startsWith "#" then go ls (n + 1) acc
+        else if first == "answer" then go ls (n + 1) (⟨none, ⟨rest, []⟩⟩ :: acc)
+        else if first == "callback" then do
+          let tail := (line.toList.dropWhile Char.isWhitespace).drop "callback".length
+          let (name, values) ← (callbackHead tail).mapError (fun e => s!"line {n}: {e}")
+          go ls (n + 1) (⟨some name, ⟨values, []⟩⟩ :: acc)
+        else match worldActWords (first :: rest), acc with
+          | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
+          | some _, [] => throw s!"line {n}: an action of the world comes before any response"
+          | none, _ => throw s!"line {n}: {shown line} is not an answer, a callback or an action of the world"
+
+end CallbackCalls
 /-- One ordered line of a scripted world: an answer with its actions, or
 `ub "reason"`, a fault that only assembly declaring `may_ub` accepts. -/
 inductive WorldRow where
   | answer (a : WorldAnswer)
+  | callback (a : CallbackCalls.Raw)
   | fault (reason : String)
   deriving DecidableEq, Repr
 
@@ -171,6 +211,7 @@ where
   go : List String → Nat → List WorldRow → Except String (List WorldRow)
     | [], _, acc => .ok (acc.reverse.map fun
         | .answer a => .answer { a with acts := a.acts.reverse }
+        | .callback a => .callback { a with body.acts := a.body.acts.reverse }
         | .fault r => .fault r)
     | l :: ls, n, acc => match words l, acc with
       | [], _ => go ls (n + 1) acc
@@ -180,13 +221,16 @@ where
         else if w == "ub" then do
           let reason ← (AsmKeyInput.orderedUB l).mapError (s!"line {n}: " ++ ·)
           go ls (n + 1) (.fault reason :: acc)
-        else if w == "callback" then
-          .error s!"line {n}: a run that reaches inline assembly takes no callback yet (#197)"
+        else if w == "callback" then do
+          let [raw] ← CallbackCalls.read l | .error s!"line {n}: expected one callback response"
+          go ls (n + 1) (.callback raw :: acc)
         else match worldActWords (w :: ws), acc with
           | some act, .answer a :: acc => go ls (n + 1) (.answer { a with acts := act :: a.acts } :: acc)
+          | some act, .callback a :: acc =>
+            go ls (n + 1) (.callback { a with body.acts := act :: a.body.acts } :: acc)
           | some _, .fault _ :: _ => .error s!"line {n}: a ub line has no actions of the world"
           | some _, [] => .error s!"line {n}: an action of the world comes before any answer"
-          | none, _ => .error s!"line {n}: {shown l} is not an answer or an action of the world"
+          | none, _ => .error s!"line {n}: {shown l} is not an answer, a callback or an action of the world"
 
 /-- The scripted world that a text spells: its keyed rows, wherever they
 are, and its ordered lines (`readWorldRows`). -/
@@ -240,54 +284,18 @@ world's pointer handles after those actions. -/
 def typedAnswer : Gpu.ReadAnswer WorldAnswer := fun ts ans => do
   pure (← readWorldValues ts (resultWords ans.results), ans.acts)
 
-/-- An ordered line as the answer to a call: a `ub` line answers none. -/
+/-- An ordered line as the answer to a call: `ub` and callback lines answer
+no assembly-free external call. -/
 def callAnswer : Gpu.ReadAnswer WorldRow
   | ts, .answer a => typedAnswer ts a
+  | _, .callback _ => .error "a callback line answers no assembly-free call"
   | _, .fault _ => .error "a ub line answers only assembly"
 
 /-- An ordered line as the answer to observable assembly at its result
 types: it returns, or it is the fault of a `ub` line. -/
 def asmAnswer : Gpu.ReadAsm WorldRow
   | ts, .answer a => .returned <$> typedAnswer ts a
+  | _, .callback _ => .error "a callback line answers no assembly"
   | _, .fault r => .ok (.ub r)
 
 end KoanRef
-
-namespace KoanRef.CallbackCalls
-open Koan
-
-/-- An answer or a named callback request, plus its argument words and
-ordered world actions. Only the name uses the Koan symbol grammar. -/
-structure Raw where
-  target : Option Name
-  body : WorldAnswer
-
-/-- Only the leading symbol uses Koan lexical quoting. The remaining
-arguments use the existing typed world-value reader, including ptr(H, O). -/
-def callbackHead (tail : List Char) : Except String (Name × List String) := do
-  let '@' :: rest := tail.dropWhile Char.isWhitespace | throw "expected a callback symbol beginning with @"
-  let (token, rest, _) ← (Text.lexAt rest ⟨0, 0⟩).mapError (·.reason)
-  let .sym name := token | throw "expected a callback symbol, found a location reference"
-  unless rest.1.head?.all Char.isWhitespace do throw "expected whitespace after the callback symbol"
-  return (name, words (String.ofList rest.1))
-
-def read (text : String) : Except String (List Raw) := go (text.splitOn "\n") 1 []
-where
-  go : List String → Nat → List Raw → Except String (List Raw)
-    | [], _, acc => .ok (acc.reverse.map fun a => { a with body.acts := a.body.acts.reverse })
-    | line :: ls, n, acc =>
-      match words line with
-      | [] => go ls (n + 1) acc
-      | first :: rest =>
-        if first.startsWith "#" then go ls (n + 1) acc
-        else if first == "answer" then go ls (n + 1) (⟨none, ⟨rest, []⟩⟩ :: acc)
-        else if first == "callback" then do
-          let tail := (line.toList.dropWhile Char.isWhitespace).drop "callback".length
-          let (name, values) ← (callbackHead tail).mapError (fun e => s!"line {n}: {e}")
-          go ls (n + 1) (⟨some name, ⟨values, []⟩⟩ :: acc)
-        else match worldActWords (first :: rest), acc with
-          | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
-          | some _, [] => throw s!"line {n}: an action of the world comes before any response"
-          | none, _ => throw s!"line {n}: {shown line} is not an answer, a callback or an action of the world"
-
-end KoanRef.CallbackCalls

@@ -18,36 +18,22 @@ once, for the module or the world. Without `--world`, `koan-ref run` prints
 what it printed before, byte for byte: M0's outputs, and every output of the
 corpus, the harness and `check-koan-ref-run.sh`, are unchanged.
 
-With `--world`, every mode walks the same bounded scripted tree. Which tree
-depends on the entry (`KoanRef.runWorldInput`). `KoanRef.ReachWalk` decides
-whether it reaches inline assembly with copies of the spec's walks that
-take no stack per op, proved equal to them.
+With `--world`, every mode walks the same bounded scripted tree. The callback
+machine (`KoanRef.AsmCallbackCalls`) installs `withAssembly` over the
+volatile-operation handler. Calls, callbacks, volatile accesses and observable
+assembly consume one ordered cursor at every callback depth; assembly without
+`observable` reads one keyed row from the run-wide oracle.
 
-An entry that reaches no inline assembly (`SymbolTable.reachesOp`) walks the
-tree of the callback world (`Gpu.Callback.worldTree`), also when the script
-holds no `callback` line. Each branch consumes a response when it reaches an
-external declaration. Internal calls, ordinary operations and choices
-continue with the current memories and remaining responses.
-`KoanRef.CallbackCalls.entry_eq` proves that the call-frame machine computes
-precisely this tree. `KoanRef.CallbackCalls.entry_admitted` proves that every
+An entry walks the callback-aware tree (`Gpu.AsmCallback.worldTree`), also when
+the script holds no `callback` or `asm` line. Internal calls, ordinary
+operations and choices continue with the current memories and remaining
+responses. `KoanRef.AsmCallbackCalls.entry_eq` proves that the call-frame
+machine computes precisely this tree, and `entry_admitted` proves that every
 reported return, undefined behaviour, stuck instruction or fuel limit has the
-same result and visible acts in the spec’s traced run at that fuel.
-`KoanRef.Machine.Callback.entry_tracksUB` proves that every program fault goes
-through this tracked path.
-
-An entry that reaches inline assembly walks `Gpu.worldAsmTree`, and its
-script is read by `KoanRef.readWorld`, which has no `callback` lines. Each
-branch consumes an answer when it reaches an external declaration or an
-observable `asm` block, and looks up a keyed row at an `asm` block without
-`observable`. `KoanRef.worldAsmTree_eq` proves that the call-frame machine
-computes precisely this tree. `Gpu.worldAsmTree_admitted` proves that every
-reported return, undefined behaviour, stuck instruction or fuel limit has the
-same result and visible acts in the spec’s run with assembly (`Gpu.asmRunAt`)
-at that fuel and at the world's keyed rows, with its external calls answered
-as the traced run answers them, and that every supplied answer matches its
-act. `KoanRef.worldAsmTree_tracksUB` proves that every program fault goes
-through this tracked path. A callback in such a run, and `asm` inside a
-callback, wait on #197.
+same result and visible acts in the spec's traced run at that fuel and oracle.
+The machine's callback and operation handlers record the same nested trace,
+including assembly and volatile events, and every reported path is checked
+against the corresponding script words.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the
@@ -160,11 +146,12 @@ WORLD is UTF-8 text with one response or action per line.
 - `key asm(...) ...` answers an `asm` block without `observable`, wherever
   the line is ([Assembly responses](#assembly-responses)).
 
-`callback` lines are read only for an entry that reaches no inline
-assembly, and `ub` and `key` lines only for one that does
-(`KoanRef.runWorldInput`); #197 joins the two. An entry that reaches both
-inline assembly and a volatile access is refused, whatever its script. A script that neither
-reader accepts is refused before the module is read.
+Every response kind is read by one world reader. A `callback` may invoke a
+function that reaches assembly, and the callback's nested trace consumes the
+same ordered words as the enclosing call. A volatile access also consumes an
+answer from that cursor. Keyed rows are removed before the ordered reader and
+form one oracle for the whole run, including every callback. A word that does
+not fit the current event is an argument error.
 
 Each action belongs to the preceding answer or callback request (`WorldAct`,
 `lean/Koan/Execution/TraceWorld.lean`). A blank line, or one whose first
@@ -245,44 +232,33 @@ in every frame of the run (`Core.AsmOracle.ofTable`).
 Rejected: answering a block without `observable` from the ordered lines.
 Its answer must not depend on where in the trace it runs.
 
-An entry that reaches inline assembly runs on the assembly machine, whose
-script has no `callback` lines, and an entry that reaches none runs on the
-callback machine (`KoanRef.runWorldInput`). A script with a callback to a
-function that reaches inline assembly is refused before the run, so no
-callback reaches an `asm` block. The assembly machine selects no volatile
-access, so an entry that reaches both inline assembly and a volatile access
-is refused before the run. Running `asm` inside a callback or beside a
-volatile access, with one keyed table and one ordered cursor for the whole
-run, waits on #197.
+The callback machine installs assembly over the volatile-operation handler.
+An observable block consumes the next ordered line wherever it runs,
+including inside a callback; an unobservable block consults the same keyed
+oracle at every frame. The ordered cursor therefore advances through calls,
+callbacks, volatile accesses and observable assembly in one sequence.
 
-Rejected: running such a volatile access by its world-free stand-in on the
-assembly machine. That reports a UB that the traced semantics does not give.
+An assembly fault keeps its event in the nested trace and ends the current
+path. It is accepted only for a block declaring `may_ub`; `ub` answers no
+call, callback or volatile access. A response whose types, effects or memory
+do not fit the current event is an argument error.
 
 Rejected: routing by the script's lines. An answer-only script for an
 observable block reads the same as one for an external call.
 
 ## Callback observations
 
-The human ruled on 2026-11-10 in #61 that a callback runs inside its external call’s
-event (ADR-2026-11-09-1540). The callback-aware scripted evaluator in
-`Gpu.Callback.worldTree` and its checked stack implementation in
-`KoanRef.CallbackCalls` implement this part of #51. An external call can
+The human ruled on 2026-11-10 in #61 that a callback runs inside its external
+call's event (ADR-2026-11-09-1540). The callback-aware scripted evaluator in
+`Gpu.AsmCallback.worldTree` and its checked stack implementation in
+`KoanRef.AsmCallbackCalls` implement this part of #51. An external call can
 hold several callbacks. Each has a callee, typed arguments, ordered world
-actions and the nested events produced by the actual function body. On a
-successful return, `returned` carries its typed values and the exposed
-memory units. The final `answer` belongs to the enclosing external call.
-An exhaustion or UB inside a callback preserves its nested prefix and
-leaves the callback open. A void return or answer carries an explicit empty
-value list. A callback return as a fourth public event would lose its
-association with the suspended invocation.
-
-A volatile access inside a callback reads the next word as its answer, as
-it does outside one, and its event joins that callback's `trace`. A
-`callback @name` word does not answer a volatile access: the traced rule of
-#50 gives the access a reply and world actions, never a callback.
-Rejected: letting the world run a callback while it answers a volatile access.
-No traced rule admits that path, so the scripted run would leave the
-semantics.
+actions and the nested events produced by the actual function body, including
+assembly and volatile accesses. On a successful return, `returned` carries
+its typed values and exposed memory units. The final `answer` belongs to the
+enclosing external call. An exhaustion or UB inside a callback preserves its
+nested prefix and leaves the callback open. A callback return as a fourth
+public event would lose its association with the suspended invocation.
 
 The callback reader accepts `callback @name ARG...` in place of `answer`.
 The name has Koan symbol syntax, including quoted names. Actions following

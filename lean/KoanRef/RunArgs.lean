@@ -1,5 +1,5 @@
-import KoanRef.RunWorldAsm
-import KoanRef.ReachWalk
+import KoanRef.AsmCallbackRun
+import KoanRef.AsmCallbackWords
 
 /-!
 The command line of `koan-ref run`
@@ -30,10 +30,9 @@ next argument as its value. An argument such as `-5` is not an option.
   from a generator seeded with S, from 0 to 2^64 - 1.
 * `--world WORLD`: the scripted world that the file WORLD holds: the run
   reports the trace of each path and, at a return, what escaped and the
-  memory an observer reaches (`docs/decisions/koan-ref-run-end.md`). An
-  entry that reaches inline assembly reads it with `KoanRef.readWorld`:
-  answers, `ub` lines and keyed `asm` rows. Any other entry reads it with
-  `KoanRef.CallbackCalls.read`: answers, callbacks and actions.
+  memory an observer reaches (`docs/decisions/koan-ref-run-end.md`). Every
+  answer, callback, volatile access and observable assembly block shares one
+  ordered cursor, and unobservable assembly uses one keyed table.
 * `--work-item-id X,Y,Z`, `--work-group-id X,Y,Z`, `--work-group-size X,Y,Z`
   and `--num-work-groups X,Y,Z`: the work-item that the run runs, the input
   that the ops of `gpu` read (`Gpu.WorkItem`), each a number in each of the
@@ -175,50 +174,39 @@ where
 
 /-! # What `koan-ref run` reports on a file -/
 
-/-- A scripted world as `run` is given it: read for the callback machine,
+/-- A scripted world as `run` is given it: an already-read callback script,
 or the text of a file, `what`, read once the entry is known. -/
 inductive WorldInput where
   | calls (script : List CallbackCalls.Raw)
   | text (what text : String)
 
-/-- Run the entry `f` of `n` at a scripted world. An entry that reaches
-inline assembly runs on the assembly machine (`worldRun`), and any other
-on the callback machine. The assembly machine answers no callback, and the
-callback machine runs no assembly, so a script whose callbacks reach
-inline assembly, or that calls back into an entry that reaches it, is
-refused (#197). The assembly machine selects no volatile access, whose
-world-free rule is a stand-in, so an entry that reaches both is refused
-too (#197). -/
-def runWorldInput [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
-    (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : WorldInput) (mode : Mode)
-    (name : String) : RunReport :=
+/-- Convert ordered world rows to the words shared by calls, callbacks,
+volatile accesses and observable assembly. -/
+def worldWords (world : ScriptWorld) : List AsmCallbackCalls.Word :=
+  world.rows.map fun
+    | .answer a => .response ⟨none, a⟩
+    | .callback a => .response a
+    | .fault reason => .fault reason
+
+/-- Run one world with one ordered cursor and one keyed assembly oracle. -/
+def runWorld [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
+    (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : ScriptWorld)
+    (mode : Mode) (name : String) : RunReport :=
   let access : CallbackWorld.Permissions CoreGpu := ⟨fun f => f.linkage == .exported, (·.nocallback)⟩
+  AsmCallbackCalls.run AsmCallbackCalls.reader AsmCallbackCalls.readAsm access
+    (.ofTable world.keyed) n f vs fuel (worldWords world) mode name
+
+/-- Run the entry `f` at a world supplied either as callback rows or text. -/
+def runWorldText [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
+    (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : WorldInput)
+    (mode : Mode) (name : String) : RunReport :=
   let unread (what why : String) : RunReport := { err := s!"koan-ref: {what}: {why}", status := 2 }
-  let reaches (g : Func CoreGpu) := n.table.reachesOp Gpu.opAssembly g
-  let both := reaches f && n.table.reachesOp Gpu.opVolatile f
-  let mixed : RunReport := { err := s!"koan-ref: {name}: a run that reaches both inline assembly and a " ++
-    "volatile access does not run yet (#197)", status := 2 }
-  let refused (why : String) : RunReport := { err := s!"koan-ref: {name}: {why} yet (#197)", status := 2 }
-  let calls (script : List CallbackCalls.Raw) : RunReport :=
-    let targets := script.filterMap (·.target)
-    match targets.find? fun t => (n.table.func? t).any reaches with
-    | some t => refused s!"the callback to @{t} reaches inline assembly, which a callback does not run"
-    | none =>
-      if !reaches f then CallbackCalls.run n access f vs fuel script mode name
-      else if both then mixed
-      else if targets.isEmpty then worldRun n f vs fuel (.ofAnswers (script.map (·.body))) mode name
-      else refused "a run that reaches inline assembly takes no callback"
   match world with
-  | .calls script => calls script
-  | .text what t =>
-    if both then mixed
-    else if reaches f then
-      match readWorld t with
-      | .error why => unread what why
-      | .ok script => worldRun n f vs fuel script mode name
-    else match CallbackCalls.read t with
-      | .error why => unread what why
-      | .ok script => calls script
+  | .calls script => runWorld n f vs fuel ⟨script.map .callback, []⟩ mode name
+  | .text what text =>
+    match readWorld text with
+    | .error why => unread what why
+    | .ok world => runWorld n f vs fuel world mode name
 
 /-- What `koan-ref run` reports on the bytes of `file`: it runs the function
 that `func` names, a function of the module or a kernel of one of its
@@ -251,7 +239,7 @@ def runBytesWithInput (file : String) (bytes : ByteArray) (fuel : Nat) (func : S
           exhaustiveNaNReport name b (Gpu.exhaustiveNaN n f vs fuel b nans)
         | .ok vs, .sampled s, none =>
           sampledReport name (Gpu.sampled draw n f vs fuel ⟨s.toUInt64⟩)
-        | .ok vs, mode, some script => runWorldInput n f vs fuel script mode name
+        | .ok vs, mode, some script => runWorldText n f vs fuel script mode name
 
 /-- `runBytesWithInput` with a script already read for the callback machine. -/
 def runBytesWithWorld (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)

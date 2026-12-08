@@ -165,3 +165,60 @@ theorem entry_admitted (mod : Module CoreGpu) (access : CallbackWorld.Permission
   exact Gpu.AsmCallback.admitted reader readAsm access oracle mod f args fuel words h
 
 end KoanRef.AsmCallbackCalls
+
+namespace KoanRef.AsmCallbackCalls
+
+open Koan KoanRef.CallbackReport
+
+
+/-- The answer of an assembly-aware phase, as a world response. -/
+def asmCallbackAnswerJson [Gpu.WorkItem] (a : Core.AsmTraceAnswer) : String :=
+  match a with
+  | .returned pair => worldAnswerJson (.inl pair)
+  | .ub reason => jsonObject [("ub", jsonString reason)]
+
+/-- The format of a public callback trace whose ordinary events include
+assembly and whose answers may carry an assembly fault. -/
+def callbackFormat [Gpu.WorkItem] : Format Core.Event Core.AsmTraceAnswer
+    (CallbackWorld.Request CoreGpu) (CallbackWorld.Returned CoreGpu) where
+  event := worldEventJson ∘ Sum.inl
+  answer := asmCallbackAnswerJson
+  requestFields r := "\"callee\":" ++ jsonString r.name ++
+    ",\"args\":" ++ jsonArray (r.values.map (worldValueJson ∘ Gpu.coreVal)) ++
+    ",\"actions\":" ++ jsonArray (r.actions.map worldActJson)
+  returned r := jsonObject
+    [("values", jsonArray (r.values.map (worldValueJson ∘ Gpu.coreVal))),
+     ("seen", jsonArray (r.seen.map (jsonArray ∘ List.map (jsonString ∘ worldUnitText))))]
+
+/-- Format one callback-aware path, including nested assembly events. -/
+def callbackLeafFields [Gpu.WorkItem] (mod : Module CoreGpu) (name : String) :
+    LeafFields (ChoiceTree.Leaf Core.Op
+      (Gpu.WorldPath Gpu.AsmCallback.Phases (Gpu.RunEnd mod))) :=
+  fun leaf => match leaf with
+  | .noOutcome op => .error (noRules name op)
+  | .ub r => (endFields (M := mod) "[]" (.outcome (.ub r))).mapError (noRules name)
+  | .ok (.misfit msg) =>
+    .error { err := s!"koan-ref: {name}: the world's script does not fit the run: {msg}", status := 2 }
+  | .ok (.done how tr) => do
+    let some projected := CallbackTrace.project tr | throw { err := "orphan callback return", status := 1 }
+    let path := match how with
+      | .ok o => PathEnd.outcome o
+      | .error e => .stuck e
+    (endFields (M := mod) (CallbackReport.render callbackFormat projected) path).mapError (noRules name)
+
+/-- Run a callback-aware world with one ordered script and one keyed oracle. -/
+def run [Gpu.WorkItem] {W : Type} (reader : CallbackWorld.Reader CoreGpu W)
+    (readAsm : Gpu.ReadAsm W) (access : CallbackWorld.Permissions CoreGpu)
+    (oracle : Core.AsmOracle Nat) (mod : Module CoreGpu) (f : Func CoreGpu)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List W)
+    (mode : Mode) (name : String) : RunReport :=
+  let tree := entry reader readAsm oracle mod access f args fuel script
+  let fields := callbackLeafFields mod name
+  match mode with
+  | .scripted cs => scriptedLeafReport fields name (Machine.scriptFrom Machine.Walker.ofTree constOf tree cs 0)
+  | .exhaustive b => exhaustiveLeafReport fields b (Machine.exploreTree tree b)
+  | .exhaustiveNaN b nans =>
+    exhaustiveNaNLeafReport fields b (Machine.exploreNaNTree tree nans b)
+  | .sampled s => sampledLeafReport fields (Machine.sampleTree tree draw ⟨s.toUInt64⟩)
+
+end KoanRef.AsmCallbackCalls

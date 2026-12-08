@@ -88,7 +88,6 @@ import KoanTest.TraceCalleeRefine
 import KoanTest.TraceCalleeDiverge
 import KoanTest.TraceCalleeEnter
 import KoanTest.WorldScript
-import KoanTest.WorldAsm
 import KoanTest.AsmScript
 import KoanTest.AsmKeyInput
 import KoanTest.CallbackObservations

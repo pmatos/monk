@@ -80,7 +80,6 @@ KOAN_REF_COMMAND_LINE = {
     "RunArgs",
     "RunInput",
     "RunWorld",
-    "RunWorldAsm",
     "AsmKeyInput",
     "AsmOperations",
     "AsmCallbackRun",
