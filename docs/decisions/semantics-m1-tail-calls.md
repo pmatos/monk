@@ -74,10 +74,18 @@ suspended invocations is `ws` followed by the parked frames,
 `callbackChain_space` the flat space (`CallbackChain`: #222).
 
 What is built: the interpreter's rule, `koan-ref`'s machine and these
-proofs, run on a test dialect in `lean/KoanTest`. What is still design: the
-core's `tail_call` ops, the verifier's rules, the backends' lowering and the
-corpus's native check (#54). A bound on the waiting callers of an arbitrary
-run, past the chain's return into its callers' code, is not proved (#222).
+proofs, run on a test dialect in `lean/KoanTest`. The core's `tail_call
+@g` and `tail_call_indirect params(t*) %p` are built too, in the spec and
+in `monk_ir`, with the verifier's first rule: a direct tail call names a
+function of the module whose parameter types are its operand types and
+whose result types are the caller's. An indirect one has no rule; its pick
+admits only such a function, and any other target is UB. Their effects are
+control, with may-UB for the indirect form. The corpus runs them on
+`koan-ref` alone, in `tail-call.koan`, 100,000 calls deep included. What
+is still design: the verifier's rules on stack allocations and on the
+calling convention, and the backends' lowering and the corpus's native
+check (#54). A bound on a run past the chain's return into its callers'
+code is not proved, outside #222's acceptance criteria (#222).
 
 The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed it on

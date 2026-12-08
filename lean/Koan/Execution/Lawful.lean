@@ -7,7 +7,7 @@ import Koan.Execution.Replace
 The lawful class, which holds the poison obligations of a dialect, speaks
 only of op instances whose types validation accepts
 (ADR-2026-10-29-2006), and its totality and monotonicity only of those
-that run by their own rule: a terminator, or an op with no callee
+that run by their own rule: an op with no callee
 (ADR-2026-10-29-2006). That is enough for every valid module, because a
 valid module holds no other instance:
 
@@ -15,14 +15,14 @@ valid module holds no other instance:
   each operand's type against the type of the value it names, and each
   result's type is the type of a value that the function defines, and
   every type that a valid function states is valid;
-* so a dialect whose terminators and ops with no callee are monotone at
+* so a dialect whose ops with no callee are monotone at
   every valid op instance gives monotone ops to every valid function. The
   general refinement theorems follow the target's run into its callees,
   and ask monotonicity only of the ops that the run can reach: the ops of
   the function that runs and of the source module's functions
   (`docs/decisions/semantics-refinement.md#the-ops-a-run-reaches`);
-* the class gives the totality that progress with calls asks of every
-  terminator and every op with no callee of the module, and of the rule of
+* the class gives the totality that progress with calls asks of every op with no
+  callee of the module, and of the rule of
   every op whose callee is picked (#48), and the monotonicity of that rule
   that refinement asks. A function of a
   module whose functions are all valid and run within the module has an
@@ -69,11 +69,11 @@ section
 
 variable [TyDenote d.Ty] [TyRefinement d.Ty] [DialectCall d] [DialectDenote d SetM]
 
-/-- Every terminator and every op with no callee of a valid function is
+/-- Every op with no callee of a valid function is
 monotone, and so is the rule of each of its ops whose callee is picked,
 when every such op is at every valid op instance. -/
 theorem Func.Valid.opsMonotone
-    (hmono : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+    (hmono : ∀ op : d.Op, TypesValid op → callee? op = none →
       OpMonotone op)
     (hpick : ∀ op : d.Op, TypesValid op → callee? op = some .picked → PickMonotone op)
     {ctx : ModuleContext d} {f : Func d} (hv : f.Valid ctx) : f.OpsMonotone :=

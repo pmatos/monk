@@ -36,7 +36,7 @@ rule and does not declare may-UB never ends in UB. -/
 theorem neverUB (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d]
     [DialectMemDenote d] [LawfulDialectEffects d] (op : d.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (h : (effects op).mayUB = false) :
+    (hc : callee? op = none) (h : (effects op).mayUB = false) :
     NeverUB op :=
   LawfulDialectEffects.neverUB op hv hc h
 
@@ -45,7 +45,7 @@ rule and does not declare that it may produce poison makes none. -/
 theorem makesNoPoison (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d]
     [DialectMemDenote d] [LawfulDialectEffects d] (op : d.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (h : (effects op).mayPoison = false) :
+    (hc : callee? op = none) (h : (effects op).mayPoison = false) :
     MakesNoPoison op :=
   LawfulDialectEffects.makesNoPoison op hv hc h
 
@@ -89,7 +89,7 @@ it, wherever the run names the dialect's memories. -/
 theorem writesNot (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d]
     [DialectMemDenote d] [LawfulDialectEffects d] (op : d.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) {N : Type} [DecidableEq N]
+    (hc : callee? op = none) {N : Type} [DecidableEq N]
     (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems) (x : N)
     (h : ¬ ((effects op).writes.map ρ).Has x) : OwnRuleHas lay ρ L (WritesNot x) op :=
   LawfulDialectEffects.writesNot op hv hc lay ρ L x h
@@ -100,7 +100,7 @@ its units, wherever the run names the dialect's memories. -/
 theorem readsNot (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d]
     [DialectMemDenote d] [LawfulDialectEffects d] (op : d.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) {N : Type} [DecidableEq N]
+    (hc : callee? op = none) {N : Type} [DecidableEq N]
     (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems) (x : N)
     (h : ¬ ((effects op).reads.map ρ).Has x) : OwnRuleHas lay ρ L (ReadsNot x) op :=
   LawfulDialectEffects.readsNot op hv hc lay ρ L x h
@@ -111,7 +111,7 @@ allocations as they were, wherever the run names the dialect's memories. -/
 theorem allocatesNot (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d]
     [DialectMemDenote d] [LawfulDialectEffects d] (op : d.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) {N : Type} [DecidableEq N]
+    (hc : callee? op = none) {N : Type} [DecidableEq N]
     (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems) (x : N)
     (h : ¬ ((effects op).allocates.map ρ).Has x) : OwnRuleHas lay ρ L (AllocatesNot x) op :=
   LawfulDialectEffects.allocatesNot op hv hc lay ρ L x h
@@ -121,7 +121,7 @@ own rule has an outcome from any memories, wherever a run names the
 dialect's memories. -/
 theorem memTotal (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectEffects d]
     [DialectCall d] [DialectValidation d] [DialectMemDenote d] [LawfulDialectTotal d]
-    (op : d.Op) (hv : TypesValid op) (hc : isTerminator op = true ∨ callee? op = none)
+    (op : d.Op) (hv : TypesValid op) (hc : callee? op = none)
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems) :
     OwnRuleHas lay ρ L HasOutcome op :=
   LawfulDialectTotal.total op hv hc lay ρ L
@@ -209,7 +209,7 @@ case by case: `Core.Op.poisonClass` and `Core.Op.effects` have no case for
 the rest, so a new core op does not build until it has both, and
 `scripts/check_g0.py` fails if a case for the rest comes back. Forty-seven
 ops propagate poison and eleven are exceptions (ADR-2026-10-29-2006). The
-samples of the core ops name all 58 of their names, the float constant
+samples of the core ops name all 60 of their names, the float constant
 sharing `const`'s, the two bit casts `bitcast`, a copy and a move
 `memcpy` and `memmove`, a fill `memset`, and `ptr_expose` and
 `ptr_from_int`, and the checks below pin both on them.
@@ -221,7 +221,7 @@ Volatile loads and stores declare the observable effect, and the only
 other core op that can is `asm` (ADR-2026-11-09-1541).
 -/
 
-#guard (Core.samples.map Core.Op.name).eraseDups.length == 58
+#guard (Core.samples.map Core.Op.name).eraseDups.length == 60
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .propagates)).map Core.Op.name).eraseDups ==
   ["const", "add", "sub", "mul", "sdiv", "udiv", "srem", "urem", "and", "or", "xor", "shl", "lshr",
    "ashr", "zext", "sext", "trunc", "poison", "icmp", "fcmp", "fadd", "fsub", "fmul", "fdiv", "fneg",
@@ -229,20 +229,20 @@ other core op that can is `asm` (ADR-2026-11-09-1541).
    "fpext", "fptrunc", "ptradd", "fieldaddr", "globaladdr", "funcaddr", "alloca", "load", "store",
    "fptosi", "fptoui", "asm", "memcpy", "memmove", "memset", "ptr_from_int"]
 #guard ((Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name).eraseDups ==
-  ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "call_indirect",
-   "load", "store", "ptr_expose"]
+  ["select", "freeze", "br", "cond_br", "ret", "unreachable", "call", "call_indirect", "tail_call",
+   "tail_call_indirect", "load", "store", "ptr_expose"]
 #guard ((Core.samples.filter (Core.Op.effects · == {})).map Core.Op.name).eraseDups ==
   ["const", "add", "and", "or", "xor", "select", "zext", "sext", "trunc", "freeze", "call", "icmp",
    "fcmp", "fadd", "fdiv", "fneg", "fabs", "bitcast", "sitofp", "uitofp", "fpext", "fptrunc",
    "ptradd", "fieldaddr", "globaladdr", "funcaddr", "asm"]
 #guard ((Core.samples.filter (·.effects.mayUB)).map Core.Op.name).eraseDups ==
-  ["sdiv", "udiv", "srem", "urem", "cond_br", "unreachable", "call_indirect", "load", "store",
-   "asm", "memcpy", "memmove", "memset", "ptr_expose"]
+  ["sdiv", "udiv", "srem", "urem", "cond_br", "unreachable", "call_indirect", "tail_call_indirect",
+   "load", "store", "asm", "memcpy", "memmove", "memset", "ptr_expose"]
 #guard ((Core.samples.filter (·.effects.mayPoison)).map Core.Op.name).eraseDups ==
   ["add", "sub", "mul", "sdiv", "shl", "lshr", "ashr", "poison", "fcmp", "fsub", "fmul", "sqrt",
    "fma", "frem", "fmod", "load", "fptosi", "fptoui", "asm"]
 #guard ((Core.samples.filter (·.effects.control)).map Core.Op.name).eraseDups ==
-  ["br", "cond_br", "ret", "unreachable"]
+  ["br", "cond_br", "ret", "unreachable", "tail_call", "tail_call_indirect"]
 -- The sets that depend on an attribute, at each value of it.
 #guard [Core.Op.add 8 {}, .sub 8 {}, .mul 8 {}].all (·.effects == {})
 #guard (Core.WrapFlags.all.filter (· != {})).all fun f =>

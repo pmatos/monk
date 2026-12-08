@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "298359154804324627")
 :::
 
-:::readable Koan.Dialect.sum.lawfulAddresses (pin := Koan.LawfulDialectAddresses) (fingerprint := "6749836657367712570")
+:::readable Koan.Dialect.sum.lawfulAddresses (pin := Koan.LawfulDialectAddresses) (fingerprint := "15021381151949641447")
 *Theorem: a sum's declarations cover addresses.* When the base's and the
 extension's declarations cover addresses and rebuilds, and the extension
 accepts every type that the base accepts, so do the sum's: each op meets

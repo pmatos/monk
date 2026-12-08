@@ -102,6 +102,10 @@ results, which are written where those values are defined.
   round, and take a float of any format to an integer of any width:
   `%i: i32 = fptosi %f @1`.
 * `call` has one attribute, its callee's symbol: `%r: i32 = call @sum %n @1`.
+* `tail_call` has one attribute, its callee's symbol, and binds nothing,
+  since its callee returns to its caller's caller: `tail_call @sum %n @1`
+  (#54). `call_indirect` and `tail_call_indirect` state their types
+  (`Koan.Core.IndirectCallText`).
 * `asmBlock` is written `asm`, with its target, template and constraints as
   strings, `clobbers(...)` of strings and `effects(...)`, which is empty,
   `all`, or lists `reads(...)`, `writes(...)` and `allocates(...)` of memory
@@ -195,6 +199,7 @@ def Op.name : Op → String
   | .ptradd .. => "ptradd" | .fieldAddr .. => "fieldaddr" | .globalAddr .. => "globaladdr"
   | .funcAddr .. => "funcaddr"
   | .callIndirect .. => "call_indirect"
+  | .tailCall .. => "tail_call" | .tailCallIndirect _ => "tail_call_indirect"
   | .alloca .. => "alloca"
   | .load .. | .loadPtr .. | .loadFloat .. | .volatileLoad .. => "load"
   | .store .. | .storePtr .. | .storeFloat .. | .volatileStore .. => "store"
@@ -228,6 +233,8 @@ def Op.attrs : Op → List Attr
   | .call f _ _ => [.sym f]
   | .asmBlock b _ _ => b.attrs
   | .callIndirect ts rs => indirectCallAttrs ts rs
+  | .tailCall f _ => [.sym f]
+  | .tailCallIndirect ts => tailCallAttrs ts
   | .fieldAddr s i _ _ => fieldAddrAttrs s i
   | .globalAddr s _ => globalAddrAttrs s
   | .funcAddr s _ => funcAddrAttrs s
@@ -336,6 +343,10 @@ def Op.decode (n : String) (as : List Attr) (ts rs : List Ty) : Option Op :=
   | "ret" => if rs.isEmpty then bare as (some (.ret ts)) else none
   | "unreachable" => if ts.isEmpty ∧ rs.isEmpty then bare as (some .unreachable) else none
   | "call_indirect" => decodeIndirectCall as ts rs
+  | "tail_call" => match as, rs with
+    | [.sym f], [] => some (.tailCall f ts)
+    | _, _ => none
+  | "tail_call_indirect" => decodeTailCallIndirect as ts rs
   | "call" => match as with
     | [.sym f] => some (.call f ts rs)
     | _ => none

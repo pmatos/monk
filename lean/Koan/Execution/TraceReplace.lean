@@ -148,7 +148,7 @@ omit [TyPointers d.Ty] in
 runs each call in the traced layer as the module does, when `@g`, run in the
 new module from given traced states, refines `@g` in the old: each symbol
 other than `@g` names the same function in both, and `@g` is a traced black
-box. It asks that every terminator and every op with no callee of the old
+box. It asks that every op with no callee of the old
 module's functions be monotone in the traced layer, that every op have
 finitely many outcomes given the world's answers, and that the refinement
 of values and of events be transitive. -/

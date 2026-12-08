@@ -25,7 +25,7 @@ $`\mathsf{bitcast}` gives poison on poison, so it
 as the width changes do.
 :::
 
-:::readable Koan.Core.toBits_propagatesPoison Koan.Core.toBits_returnsOnDefined Koan.Core.toBits_total Koan.Core.toBits_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.bitcastValue) (fingerprint := "3471027424568241313")
+:::readable Koan.Core.toBits_propagatesPoison Koan.Core.toBits_returnsOnDefined Koan.Core.toBits_total Koan.Core.toBits_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.bitcastValue) (fingerprint := "1206479361662440847")
 *Theorem: a bit cast from a float to its bits is lawful.* For every
 format $`\mathsf{float}\langle e,m \rangle`, under koan's execution rules,
 the bit cast to $`\mathsf{i}N` with $`N = 1+e+m` meets every obligation of
@@ -43,7 +43,7 @@ The theorems hold at every format, even one that validation rejects: they
 need nothing of $`e` and $`m`.
 :::
 
-:::readable Koan.Core.ofBits_propagatesPoison Koan.Core.ofBits_returnsOnDefined Koan.Core.ofBits_total Koan.Core.ofBits_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.bitcastValue) (fingerprint := "16599217230860999016")
+:::readable Koan.Core.ofBits_propagatesPoison Koan.Core.ofBits_returnsOnDefined Koan.Core.ofBits_total Koan.Core.ofBits_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.bitcastValue) (fingerprint := "16994607569622516646")
 *Theorem: a bit cast from bits to a float is lawful.* For every format
 $`\mathsf{float}\langle e,m \rangle`, the bit cast from $`\mathsf{i}N` with
 $`N = 1+e+m` to the float meets the same obligations, by the same

@@ -44,7 +44,14 @@ theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d
         have same : ∀ {a}, env.operands (sig o.op) o.operands = .ok a → a = args :=
           fun h => Except.ok.inj (h.symm.trans hargs)
         by_cases hT : isTerminator o.op = true
-        · obtain ⟨LE, hLE⟩ := (hfin.1 o.op (.inl hT) args).2 hT S
+        · obtain ⟨LE, hLE⟩ : ∃ LE : List (Exit × Memories Mem unit), callee? o.op = none →
+              ∀ x, DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args S (.ok x) →
+                x ∈ LE := by
+            cases hc : callee? o.op with
+            | none =>
+              obtain ⟨LE, hLE⟩ := (hfin.1 o.op hc args).2 hT S
+              exact ⟨LE, fun _ => hLE⟩
+            | some _ => exact ⟨[], fun h => nomatch h⟩
           obtain ⟨C, hC⟩ := List.exists_cover (P := fun (p : Exit × Memories Mem unit) b =>
             ∃ i blk env₁, p.1 = .goto i ∧ f.jump env o.succs i = .ok (blk, env₁) ∧
               (Func.memOps M n f env₁ blk.body p.2).run (.ok (.ok (.ret b)))) (L := LE)
@@ -83,12 +90,13 @@ theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d
               exact hLC _ hx
           refine ⟨LE.map (fun p => ((args.toDVals, p.2), n)) ++ C ++ C₂, fun b h => ?_⟩
           cases path h with
-          | ret _ hargs' _ _ hx _ =>
+          | ret _ hargs' _ _ hx _ hc =>
             cases same hargs'
-            exact List.mem_append_left _ (List.mem_append_left _ (List.mem_map.2 ⟨_, hLE _ hx, rfl⟩))
-          | goto _ hargs' _ _ hx hj h =>
+            exact List.mem_append_left _
+              (List.mem_append_left _ (List.mem_map.2 ⟨_, hLE hc _ hx, rfl⟩))
+          | goto _ hargs' _ _ hx hj h hc =>
             cases same hargs'
-            exact List.mem_append_left _ (List.mem_append_right _ (hC _ (hLE _ hx) b
+            exact List.mem_append_left _ (List.mem_append_right _ (hC _ (hLE hc _ hx) b
               ⟨_, _, _, rfl, hj, h⟩))
           | @tail _ _ _ _ _ _ _ _ _ _ _ hargs' _ _ ht hg' _ hen' hx =>
             cases same hargs'
@@ -102,7 +110,7 @@ theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d
         cases hc : callee? o.op with
         | none =>
           have hT' : isTerminator o.op = false := by simpa using hT
-          obtain ⟨LD, hLD⟩ := (hfin.1 o.op (.inr hc) args).1 hT' S
+          obtain ⟨LD, hLD⟩ := (hfin.1 o.op hc args).1 hT' S
           obtain ⟨C, hC⟩ := List.exists_cover (L := LD) (P := fun p b =>
             (o.results.map (·.1)).length = p.1.toDVals.length ∧
               (Func.memOps M n f ((o.results.map (·.1)).zip p.1.toDVals ++ env) os p.2).run

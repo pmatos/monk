@@ -34,7 +34,7 @@ of the traced runs from a traced state.
 
 :::readable Koan.Func.traceRuns_isRefinedBy_of_args (fingerprint := "18410582645168958667")
 *Theorem: refined arguments over traced runs.* For a dialect whose ops
-show events, let every terminator and every op with no callee of $`f` and
+show events, let every op with no callee of $`f` and
 of the module's functions be unconditionally monotone in the traced layer,
 including the rule at each external call, every op and every
 external call have finitely many outcomes given the world's answers (the hypothesis the human

@@ -58,6 +58,7 @@ import KoanTest.ChainCut
 import KoanTest.CallbackBound
 import KoanRef.ScriptSpace
 import KoanRef.CallbackSpace
+import KoanTest.TailCalls
 import KoanTest.UseOnce
 import KoanTest.RegionKinds
 import KoanTest.RegionKindCases

@@ -60,7 +60,7 @@ run out of fuel, and when the source never hits UB, some budget of the
 target's run of the same ops, from an environment and memories that refine
 the source's, does not run out of fuel, when every call names the same
 function in both modules or a black box, every op that runs by its own rule
-has finitely many outcomes, and every terminator and every op with no callee
+has finitely many outcomes, and every op with no callee
 is monotone with memory, among the ops of the source module's functions, of
 the function `f` that runs, and of the ops `os` it runs. -/
 theorem Func.memOps_notExhausted_of_finite {M M' : Module d}
@@ -121,7 +121,7 @@ theorem Func.memOps_notExhausted_of_finite {M M' : Module d}
       cases hcs : callee? o.op with
       | none =>
         -- An op with no callee: finitely many outcomes.
-        obtain ⟨LD, hLD⟩ := (hfin.1 o.op (.inr hcs) args').1 hT' S'
+        obtain ⟨LD, hLD⟩ := (hfin.1 o.op hcs args').1 hT' S'
         obtain ⟨m, hm⟩ := List.exists_budget (L := LD)
           (Q := fun p m => DialectDenote.denote (m := StateT (Memories Mem unit) SetM) o.op args' S'
             (.ok p) → (o.results.map (·.1)).length = p.1.toDVals.length →
@@ -132,7 +132,7 @@ theorem Func.memOps_notExhausted_of_finite {M M' : Module d}
             by_cases hp : DialectDenote.denote (m := StateT (Memories Mem unit) SetM) o.op args' S'
               (.ok (rs', S₁'))
             case neg => exact ⟨0, fun h => absurd h hp⟩
-            obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hcs) args args' hr).1 hT' S S' hS _ hp
+            obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hcs args args' hr).1 hT' S S' hS _ hp
             match e₀, he₀, hle with
             | .ub r, he₀, _ => exact absurd ⟨1, r, src (fun _ h => nomatch h)
                 (.denoteUB hreg hargs hT' hcs he₀)⟩ hnu

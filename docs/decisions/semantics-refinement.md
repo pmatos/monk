@@ -82,7 +82,7 @@ exists to check the design.
 
 The refinement engine asks monotonicity only of the ops a run can reach. Those
 are the ops of the source module's functions and of the function that runs:
-`Func.OpsMonotone f` says that every terminator and every op with no callee of
+`Func.OpsMonotone f` says that every op with no callee of
 `f` is monotone. `Func.runs_isRefinedBy_of_calls`, `Func.runs_args_isRefinedBy`
 and `Func.runs_replaceBody_isRefinedBy` take it over the source module, and the
 first two take it for the function that runs. `Func.Valid.opsMonotone` gives it
@@ -214,8 +214,8 @@ provenance, and this order builds on both. Rejected: letting poison refine a
 unit of bits, or bits a fragment, so that a target could lose a stored value or
 a pointer's provenance that the source keeps.
 
-A dialect lawful in its monotonicity (`LawfulDialectMonotone`) has each valid
-terminator and each valid op with no callee monotone over its semantics with
+A dialect lawful in its monotonicity (`LawfulDialectMonotone`) has each valid op
+with no callee monotone over its semantics with
 memory, at every naming and from memories that refine others (`MemMonotone`;
 ADR-2026-11-09-1541). It is a class of its own, as `LawfulDialectTotal` is
 (semantics-interpreter.md). A dialect that lifts the set monad and is lawful

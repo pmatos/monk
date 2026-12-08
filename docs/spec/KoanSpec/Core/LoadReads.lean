@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "A load declared without a read: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15715265151496572068")
+:::moduleDocs (fingerprint := "12097132466504190461")
 :::
 
-:::readable Koan.Core.Unlawful.loadNoRead Koan.Core.Unlawful.load_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "13293597990176755489")
+:::readable Koan.Core.Unlawful.loadNoRead Koan.Core.Unlawful.load_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "6515235590932539750")
 *Definition: a declaration without a read.* The declaration gives every
 core op its
 {ref "The-koan-specification--Execution--Core-effects"}[effects],
@@ -36,7 +36,7 @@ default memory, aligned to 1, so the load of an $`\mathsf{i8}` through the
 pointer to that unit gives the unit $`b`, from $`S_0` and from $`S_1`.
 :::
 
-:::readable Koan.Core.Unlawful.loadNoRead_unlawful (pin := Koan.LawfulDialectEffects) (fingerprint := "2419414548612053506")
+:::readable Koan.Core.Unlawful.loadNoRead_unlawful (pin := Koan.LawfulDialectEffects) (fingerprint := "7201881271293783085")
 *Theorem: the obligations reject the declaration.* Over the core's own
 {ref "The-koan-specification--Memory--The-core___s-rules-with-memory"}[semantics with memory],
 the declaration above is not lawful in its effects. The obligation on an

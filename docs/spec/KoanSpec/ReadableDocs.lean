@@ -415,6 +415,7 @@ import KoanSpec.Gpu.Effects
 import KoanSpec.Gpu.TextLaws
 import KoanSpec.Gpu.Semantics
 import KoanSpec.Gpu.WorkGroup
+import KoanSpec.Gpu.InModule
 import KoanSpec.Gpu.Runs
 import KoanSpec.Gpu.AddressLaws
 import KoanSpec.Gpu.Modes
@@ -461,6 +462,8 @@ import KoanSpec.Execution.CallbackObservedEnds
 import KoanSpec.Execution.CallbackSelf
 import KoanSpec.Execution.CallbackCfg
 import KoanSpec.Execution.CallbackMoves
+import KoanSpec.Execution.CallbackCut
+import KoanSpec.Execution.CallbackPace
 import KoanSpec.Core.AsmPrimitive
 import KoanSpec.Core.AsmValueLaws
 import KoanSpec.Core.AsmMemoryLaws

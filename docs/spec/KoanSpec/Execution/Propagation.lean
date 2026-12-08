@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Poison classes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10198085510001782434")
+:::moduleDocs (fingerprint := "14426029928979867009")
 :::
 
 :::readable Koan.TyPoison (fingerprint := "14094711294518889460")
@@ -162,7 +162,7 @@ can call less, and a poison operand may make it UB but never pick another
 symbol than a value that refines it does.
 :::
 
-:::readable Koan.LawfulDialectPoison (pin := Koan.TypesValid) (fingerprint := "17822868514521970826")
+:::readable Koan.LawfulDialectPoison (pin := Koan.TypesValid) (fingerprint := "5869451064595189117")
 *Definition: a lawful dialect.* A dialect is _lawful_ when it meets every
 poison obligation on its valid op instances. An op instance is _valid_
 when validation accepts its operand and result types
@@ -174,8 +174,7 @@ A lawful dialect meets seven clauses:
 * every valid op instance $`o` whose class is $`\mathsf{propagates}`
   propagates poison;
 * every such instance returns a result on defined operands;
-* every valid op instance that runs by its own rule, that is, a
-  terminator, or an op with no callee, is total;
+* every valid op instance that runs by its own rule, that is, an op with no callee, is total;
 * every such instance is monotone;
 * every valid op instance whose callee is picked has a total rule to pick
   it: on every operands, and whatever the run says it can call, the rule

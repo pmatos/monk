@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monotonicity in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16153777875630298147")
+:::moduleDocs (fingerprint := "6451048653410354731")
 :::
 
 :::readable Koan.Step.IsRefinedBy Koan.Step.list_isRefinedBy_refl (pin := Koan.instHRefinementStep) (fingerprint := "15470488941565981722")
@@ -116,7 +116,7 @@ different operands. A call may hand out every pointer argument, while a
 volatile store hands out only the pointers in its stored value.
 :::
 
-:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "2849218350802967644")
+:::readable Koan.OpTraceMonotone Koan.OpTracePickMonotone Koan.TraceMonotoneOps Koan.Func.TraceOpsMonotone Koan.Func.TraceOpsMonotone.enter Koan.Func.TraceOpsMonotone.jump (fingerprint := "3668308870776161572")
 *Definition: an op monotone in the traced layer.* Consider an op whose
 operands $`\vec{v} \sqsubseteq \vec{v}'` and input states are ordered by
 refinement. For a nonterminator whose inputs satisfy its agreement, the
