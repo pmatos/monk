@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Scope and symbols: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2737632627764011724")
+:::moduleDocs (fingerprint := "3997964730176890524")
 :::
 
 :::readable Koan.Func.blocks Koan.Region.allBlocks Koan.Block.allBlocks Koan.Operation.regionBlocks Koan.Func.allBlocks (fingerprint := "5461986536107662486")
@@ -108,7 +108,7 @@ A valid module has one function for each symbol. A call is valid only when
 the symbol table gives its symbol the type the call states.
 :::
 
-:::readable Koan.SymbolTable Koan.SymbolTable.funcs Koan.SymbolTable.dialectItems Koan.SymbolTable.aggregates Koan.SymbolTable.globals Koan.SymbolTable.externs Koan.SymbolTable.symbols (fingerprint := "8849508494308709068")
+:::readable Koan.SymbolTable Koan.SymbolTable.funcs Koan.SymbolTable.dialectItems Koan.SymbolTable.aggregates Koan.SymbolTable.globals Koan.SymbolTable.externs Koan.SymbolTable.symbols Koan.SymbolTable.resultAttrs (fingerprint := "16316885346723520239")
 *Definition: a symbol table of a module.* A module nested in another is a
 symbol table of its own, with its own dialect set (ADR-2026-11-10-1510). A
 _symbol table_ $`T` is a dialect set $`\mathrm{dialects}(T)` and a list of
@@ -127,7 +127,9 @@ function of $`T` whose symbol is $`s`, as for a module:
 $$`\mathrm{symtab}_T(s) = \mathrm{type}(g)`
 
 where $`g` is the first function of $`\mathrm{funcs}(T)` with the symbol
-$`s`. The symbol of a nested module, of an item of a dialect's kind, of
+$`s`, and $`\mathrm{attrs}_T(s)` is the attributes of that function's
+results, which the rule of a direct tail call reads. The symbol of a nested
+module, of an item of a dialect's kind, of
 an aggregate's layout, of a global or of an external declaration names no
 function, so no op refers to it as a callee: a call to an external
 declaration waits on the rule of an external call (#51).
@@ -198,10 +200,12 @@ for a signature's attributes reads the place, so that a marker may belong to
 parameters alone, or to the one result of a function.
 :::
 
-:::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "6808238908242162917")
+:::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "17503536934557203986")
 *Definition: what a function rule sees.* A dialect's rule over a whole
-function reads the module's symbol table, and nothing else of the module: a
-_function context_ holds that table.
+function reads the module's symbol table, the attributes of each function's
+results, and the function's blocks, which the check lists once so that a
+rule can read a flat list instead of walking the recursive syntax: a
+_function context_ holds all three.
 
 A function may hold the ops of several dialects, and a rule about a value
 must count the uses of that value by all of them. So the dialect $`d` sees

@@ -57,17 +57,56 @@ the execution chapter's section "Frame depth and the space promise"
 (spec-site.md). These are per step and per waiting caller: the bound across
 a whole run under an ordinary call, the common case, is #222.
 
+## The verifier's rules
+
+Every condition below has a decidable rule in the spec
+(`lean/Koan/Core/TailCallRule.lean`) and the same rule in `monk_ir`
+(`src/monk_ir/dialects/core/tail_call_rule.mojo`), so `koan-ref validate`
+and `monk verify` agree. The human ruled each on 2026-12-05 on #54,
+option A, and each rejected alternative is on
+[ADR-2026-11-09-1553](../adrs/2026-11-09-1553-proper-tail-calls-are-explicit-terminators.md).
+
+- **Result types.** A direct tail call names a function of the module whose
+  parameter types are its operand types and whose result types are the
+  caller's. Its text and the signature rule reject the rest.
+- **Q1, stack allocations.** A function that has a tail call is rejected
+  when a pointer derived from one of its own `alloca`s escapes. A pointer is
+  derived through `ptradd`, `fieldAddr` and block arguments; it escapes as
+  an operand of a call or a tail call, as the value a pointer store writes
+  (`.store`, `.storePtr`, a volatile store), as the operand of `ptr_expose`,
+  as an operand of `asm`, and as an operand of another dialect's op. The rule
+  is local to the function and needs no run. Rejected: B, check only the tail
+  call's direct arguments; C, reject any function with a tail call that
+  allocates.
+- **Q2, the calling convention.** Validation uses System V AMD64 on x86-64
+  for every module, whatever its target header, and the spec states the
+  classification: an `iN` of at most 64 bits and a pointer take one INTEGER
+  eightbyte; `i65` to `i128` take two, together in registers or on the stack
+  at a multiple of 16; a float of at most 64 bits takes one SSE eightbyte; an
+  integer over 128 bits passes in memory in `ceil(N/64)` eightbytes; a float
+  of 65 to 128 bits takes one SSE register, or 16 bytes at a multiple of 16 on
+  the stack; a wider float passes in memory. The hidden result-area address
+  counts first when the results take more than two eightbytes. The callee's
+  stack bytes, padded to 16, are at most the caller's incoming ones. A direct
+  callee must mark each result that the caller marks with the same `sext` or
+  `zext`, since the callee returns directly to the caller's caller. Rejected:
+  B, check only modules whose target header names x86-64.
+- **Q3, the callee.** A direct tail call names a function of the module,
+  never an external declaration; an indirect pick of a declaration is UB.
+  Rejected: B, the same callees as `call`.
+
+An indirect tail call states no result markers, so the validator cannot
+compare them with the picked callee's. That is open: the pre-existing
+behavior is unchanged, and the options (reject a function whose results are
+marked when it has an indirect tail call; leave the pick unchecked; compare
+the markers in the pick rule, a semantics change) are recorded on #248 for the human's ruling.
+
 What is built: the interpreter's rule, `koan-ref`'s machine and these
 proofs, run on a test dialect in `lean/KoanTest`. The core's `tail_call
 @g` and `tail_call_indirect params(t*) %p` are built too, in the spec and
-in `monk_ir`, with the verifier's first rule: a direct tail call names a
-function of the module whose parameter types are its operand types and
-whose result types are the caller's. An indirect one has no rule; its pick
-admits only such a function, and any other target is UB. Their effects are
-control, with may-UB for the indirect form. The corpus runs them on
-`koan-ref` alone, in `tail-call.koan`, 100,000 calls deep included. What
-is still design: the
-verifier's rules on stack allocations and on the calling convention, the
+in `monk_ir`, with the rules above. Their effects are control, with
+may-UB for the indirect form. The corpus runs them on `koan-ref` alone, in
+`tail-call.koan`, 100,000 calls deep included. What is still design: the
 backends' lowering and the corpus's native check (#54), and a bound on the
 machine's waiting callers across a whole run in every module, and in runs
 with a world (#222).

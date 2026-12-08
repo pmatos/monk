@@ -280,7 +280,7 @@ theorem allocMain_valid : allocMain.Valid allocModule.context where
         fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ => rfl,
         by decide⟩
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module is valid. -/

@@ -167,8 +167,8 @@ def test_the_verifier_runs_the_function_rule_and_reports_where() raises:
             )
 
 
-def test_the_core_dialect_alone_has_no_function_rule() raises:
-    assert_equal(len(core_registry().func_rules), 0)
+def test_the_core_dialect_has_the_tail_call_rule() raises:
+    assert_equal(len(core_registry().func_rules), 1)
 
 
 def main() raises:

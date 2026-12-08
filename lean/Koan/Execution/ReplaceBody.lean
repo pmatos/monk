@@ -153,6 +153,25 @@ theorem Module.globals_replaceBody (M : Module d) (s : Name) (b : Region d) :
   funext i
   cases i <;> rfl
 
+/-- Replacing a body keeps the functions of the module's own table, each
+with its body replaced. -/
+theorem Module.table_funcs_replaceBody (M : Module d) (s : Name) (b : Region d) :
+    (M.replaceBody s b).table.funcs = M.table.funcs.map (Func.replaceBody s b) := by
+  simp only [SymbolTable.funcs, Module.table, Module.replaceBody, List.filterMap_map,
+    List.map_filterMap]
+  congr 1
+  funext i
+  cases i <;> rfl
+
+/-- Replacing a body keeps the attributes of the results of the module's
+functions. -/
+theorem Module.resultAttrs_replaceBody (M : Module d) (s : Name) (b : Region d) :
+    (M.replaceBody s b).table.resultAttrs = M.table.resultAttrs := by
+  funext x
+  rw [SymbolTable.resultAttrs, Module.table_funcs_replaceBody, SymbolTable.resultAttrs]
+  simp only [List.find?_map, Option.map_map]
+  rfl
+
 /-- Replacing a body keeps the context in which the module's functions are
 checked. -/
 theorem Module.context_replaceBody (M : Module d) (s : Name) (b : Region d) :
@@ -166,7 +185,8 @@ theorem Module.context_replaceBody (M : Module d) (s : Name) (b : Region d) :
     change (!(Module.func? _ x).isSome && _) = (!(M.func? x).isSome && _)
     rw [Module.func?_replaceBody, Module.externs_replaceBody]
     simp
-  simp only [Module.context, Module.symbols_replaceBody, Module.layouts_replaceBody, hg, hd]
+  simp only [Module.context, Module.symbols_replaceBody, Module.layouts_replaceBody,
+    Module.resultAttrs_replaceBody, hg, hd]
   rfl
 
 /-- Replacing a body keeps every symbol of the module's own table. -/
@@ -312,8 +332,8 @@ theorem Module.valid_replaceBody {M : Module d} (hM : M.Valid) {s : Name} {b : R
         exact hM.funcs g hg
     · have hi' : i ∈ (M.replaceBody s b).table.dialectItems := hi
       rw [Module.dialectItems_replaceBody] at hi'
-      change i.Valid ⟨(M.replaceBody s b).symbols⟩
-      rw [Module.symbols_replaceBody]
+      change i.Valid ⟨(M.replaceBody s b).symbols, (M.replaceBody s b).table.resultAttrs, []⟩
+      rw [Module.symbols_replaceBody, Module.resultAttrs_replaceBody]
       exact hM.table.dialectItems i hi'
     · have he' : e ∈ (M.replaceBody s b).table.externs := he
       rw [Module.externs_replaceBody] at he'

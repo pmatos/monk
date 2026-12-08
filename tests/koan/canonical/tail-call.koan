@@ -52,6 +52,34 @@ func @through(%p: ptr, %n: i64) -> i64 {
   tail_call_indirect params(i64) %p, %n @0
 }
 
+func @keep(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  store nonatomic %n, %p @0
+  tail_call @sum %n, %n @0
+}
+
+func @eight(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64, %h: i64) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @fit8(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64, %h: i64) -> i64 {
+^entry:
+  tail_call @eight %a, %b, %c, %d, %e, %f, %g, %h @0
+}
+
+func @markg(%a: i32) -> i8 sext {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @marks(%a: i32) -> i8 sext {
+^entry:
+  tail_call @markg %a @0
+}
+
 locs {
   @0 = unknown
 }
