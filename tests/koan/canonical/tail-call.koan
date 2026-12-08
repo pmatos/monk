@@ -80,6 +80,92 @@ func @marks(%a: i32) -> i8 sext {
   tail_call @markg %a @0
 }
 
+func @keepadd(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %k: i64 = const 1 @0
+  %q: ptr = ptradd %p, %k @0
+  store nonatomic %n, %q @0
+  tail_call @sum %n, %n @0
+}
+
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @keeppair(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %f: ptr = fieldaddr @pair 1 %p @0
+  store nonatomic %n, %f @0
+  tail_call @sum %n, %n @0
+}
+
+func @keeparg(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  br ^next(%p) @0
+^next(%q: ptr):
+  store nonatomic %n, %q @0
+  tail_call @sum %n, %n @0
+}
+
+func @i128g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @fiti128(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  tail_call @i128g %a, %b, %c, %d, %e, %f, %w @0
+}
+
+func @memg(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %w: i192) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @fitmem(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %w: i192) -> i64 {
+^entry:
+  tail_call @memg %a, %b, %c, %d, %e, %w @0
+}
+
+func @floatg(%a: f32, %b: f32, %c: f32, %d: f32, %e: f32, %f: f32, %g: f32, %h: f32, %w: f128) -> f32 {
+^entry:
+  ret %a @0
+}
+
+func @fitfloat(%a: f32, %b: f32, %c: f32, %d: f32, %e: f32, %f: f32, %g: f32, %h: f32, %w: f128) -> f32 {
+^entry:
+  tail_call @floatg %a, %b, %c, %d, %e, %f, %g, %h, %w @0
+}
+
+func @sretg(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  %z: i128 = const 0 @0
+  ret %z, %z @0
+}
+
+func @fitsret(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  tail_call @sretg %a, %b, %c, %d, %e, %f @0
+}
+
+func @markzg(%a: i32) -> i8 zext {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @marksz(%a: i32) -> i8 zext {
+^entry:
+  tail_call @markzg %a @0
+}
+
+func @plainz(%a: i32) -> i8 {
+^entry:
+  tail_call @markzg %a @0
+}
+
 locs {
   @0 = unknown
 }

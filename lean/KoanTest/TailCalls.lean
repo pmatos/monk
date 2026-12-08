@@ -275,6 +275,209 @@ func @f(%a: i32) -> i8 {
 }
 ")
 
+-- Q1 A follows the derivation of an allocation through `ptradd`, through
+-- `fieldaddr`, and through the arguments of successor blocks. A derivation
+-- used as a store address stays in the function and is valid.
+#guard !valid (sumAnd "func @sink(%p: ptr) {
+^entry:
+  ret @0
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  %k: i64 = const 1 @0
+  %q: ptr = ptradd %p, %k @0
+  call @sink %q @0
+  tail_call @sum %n, %n @0
+}
+")
+#guard !valid (sumAnd "func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  %k: i64 = const 1 @0
+  %q: ptr = ptradd %p, %k @0
+  %slot: ptr = alloca stack ptr @0
+  store nonatomic %q, %slot @0
+  tail_call @sum %n, %n @0
+}
+")
+#guard valid (sumAnd "func @keep(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %k: i64 = const 1 @0
+  %q: ptr = ptradd %p, %k @0
+  store nonatomic %n, %q @0
+  tail_call @sum %n, %n @0
+}
+")
+#guard !valid (sumAnd "aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @sink(%p: ptr) {
+^entry:
+  ret @0
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %f: ptr = fieldaddr @pair 1 %p @0
+  call @sink %f @0
+  tail_call @sum %n, %n @0
+}
+")
+#guard valid (sumAnd "aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @keep(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %f: ptr = fieldaddr @pair 1 %p @0
+  store nonatomic %n, %f @0
+  tail_call @sum %n, %n @0
+}
+")
+#guard !valid (sumAnd "func @sink(%p: ptr) {
+^entry:
+  ret @0
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  br ^next(%p) @0
+^next(%q: ptr):
+  call @sink %q @0
+  tail_call @sum %n, %n @0
+}
+")
+#guard valid (sumAnd "func @keep(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  br ^next(%p) @0
+^next(%q: ptr):
+  store nonatomic %n, %q @0
+  tail_call @sum %n, %n @0
+}
+")
+
+-- Q2 A: an `i128` takes two eightbytes, which go on the 16-byte stack
+-- when fewer than two registers are free; an integer over 128 bits passes
+-- in memory, its 24 bytes padded to 32; a 65-128-bit float takes an XMM
+-- register or 16 stack bytes.
+def sevenArgs : String := "func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  ret %a @0
+}
+"
+
+#guard !valid (sumAnd (sevenArgs ++ "func @f() -> i64 {
+^entry:
+  %z: i64 = const 0 @0
+  %w: i128 = const 0 @0
+  tail_call @g %z, %z, %z, %z, %z, %z, %w @0
+}
+"))
+#guard valid (sumAnd (sevenArgs ++ "func @f(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  tail_call @g %a, %b, %c, %d, %e, %f, %w @0
+}
+"))
+def wideArgs : String := "func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %w: i192) -> i64 {
+^entry:
+  ret %a @0
+}
+"
+
+#guard !valid (sumAnd (wideArgs ++ "func @f() -> i64 {
+^entry:
+  %z: i64 = const 0 @0
+  %w: i192 = const 0 @0
+  tail_call @g %z, %z, %z, %z, %z, %w @0
+}
+"))
+#guard valid (sumAnd (wideArgs ++ "func @f(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %w: i192) -> i64 {
+^entry:
+  tail_call @g %a, %b, %c, %d, %e, %w @0
+}
+"))
+def floatArgs : String := "func @g(%a: f32, %b: f32, %c: f32, %d: f32, %e: f32, %f: f32, %g: f32, %h: f32, %w: f128) -> f32 {
+^entry:
+  ret %a @0
+}
+"
+
+#guard !valid (sumAnd (floatArgs ++ "func @f() -> f32 {
+^entry:
+  %x: f32 = const 0.0 @0
+  %w: f128 = const 0.0 @0
+  tail_call @g %x, %x, %x, %x, %x, %x, %x, %x, %w @0
+}
+"))
+#guard valid (sumAnd (floatArgs ++ "func @f(%a: f32, %b: f32, %c: f32, %d: f32, %e: f32, %f: f32, %g: f32, %h: f32, %w: f128) -> f32 {
+^entry:
+  tail_call @g %a, %b, %c, %d, %e, %f, %g, %h, %w @0
+}
+"))
+
+-- Q2 A: a result wider than two eightbytes consumes a hidden pointer
+-- register before the parameters, in the caller's and in the callee's area;
+-- the one spilled i64 pads the area to 16 bytes.
+def sretArgs : String := "func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  %z: i128 = const 0 @0
+  ret %z, %z @0
+}
+"
+
+#guard !valid (sumAnd (sretArgs ++ "func @f() -> i128, i128 {
+^entry:
+  %z: i64 = const 0 @0
+  tail_call @g %z, %z, %z, %z, %z, %z @0
+}
+"))
+#guard valid (sumAnd (sretArgs ++ "func @f(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  tail_call @g %a, %b, %c, %d, %e, %f @0
+}
+"))
+
+-- Q2 A: a `zext` marker agrees with the callee's in both directions.
+#guard !valid (sumAnd "func @g(%a: i32) -> i8 {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @f(%a: i32) -> i8 zext {
+^entry:
+  tail_call @g %a @0
+}
+")
+#guard valid (sumAnd "func @g(%a: i32) -> i8 zext {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @f(%a: i32) -> i8 zext {
+^entry:
+  tail_call @g %a @0
+}
+")
+#guard valid (sumAnd "func @g(%a: i32) -> i8 zext {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @f(%a: i32) -> i8 {
+^entry:
+  tail_call @g %a @0
+}
+")
+
 -- Q1 A counts the operands of another dialect's op too. The view below
 -- pretends that `%p`'s only user is a foreign op, and the rule rejects the
 -- function for it.

@@ -346,3 +346,217 @@ locs {
   @0 = unknown
 }
 '''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q1 A: a pointer derived by ptradd from an allocation escapes as a call operand"
+text = '''
+func @sum(%n: i64, %acc: i64) -> i64 {
+^entry:
+  ret %acc @0
+}
+
+func @sink(%p: ptr) {
+^entry:
+  ret @0
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  %k: i64 = const 1 @0
+  %q: ptr = ptradd %p, %k @0
+  call @sink %q @0
+  tail_call @sum %n, %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q1 A: a pointer derived by ptradd from an allocation is stored, so escapes"
+text = '''
+func @sum(%n: i64, %acc: i64) -> i64 {
+^entry:
+  ret %acc @0
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  %k: i64 = const 1 @0
+  %q: ptr = ptradd %p, %k @0
+  %slot: ptr = alloca stack ptr @0
+  store nonatomic %q, %slot @0
+  tail_call @sum %n, %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q1 A: a pointer derived by fieldaddr from an allocation escapes as a call operand"
+text = '''
+func @sum(%n: i64, %acc: i64) -> i64 {
+^entry:
+  ret %acc @0
+}
+
+func @sink(%p: ptr) {
+^entry:
+  ret @0
+}
+
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %f: ptr = fieldaddr @pair 1 %p @0
+  call @sink %f @0
+  tail_call @sum %n, %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q1 A: an allocation carried through a successor block argument escapes as a call operand"
+text = '''
+func @sum(%n: i64, %acc: i64) -> i64 {
+^entry:
+  ret %acc @0
+}
+
+func @sink(%p: ptr) {
+^entry:
+  ret @0
+}
+
+func @leak(%n: i64) -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 @0
+  br ^next(%p) @0
+^next(%q: ptr):
+  call @sink %q @0
+  tail_call @sum %n, %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q2 A: an i128 argument needs two eightbytes, which do not fit and take 16 stack bytes"
+text = '''
+func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @f() -> i64 {
+^entry:
+  %z: i64 = const 0 @0
+  %w: i128 = const 0 @0
+  tail_call @g %z, %z, %z, %z, %z, %z, %w @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q2 A: an integer over 128 bits passes in memory and takes 32 stack bytes, padded to 16"
+text = '''
+func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %w: i192) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @f() -> i64 {
+^entry:
+  %z: i64 = const 0 @0
+  %w: i192 = const 0 @0
+  tail_call @g %z, %z, %z, %z, %z, %w @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q2 A: a 65-128-bit float past the eighth XMM register takes 16 stack bytes"
+text = '''
+func @g(%a: f32, %b: f32, %c: f32, %d: f32, %e: f32, %f: f32, %g: f32, %h: f32, %w: f128) -> f32 {
+^entry:
+  ret %a @0
+}
+
+func @f() -> f32 {
+^entry:
+  %x: f32 = const 0.0 @0
+  %w: f128 = const 0.0 @0
+  tail_call @g %x, %x, %x, %x, %x, %x, %x, %x, %w @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q2 A: a hidden result pointer uses a register, so the sixth i64 spills and pads the area to 16 bytes"
+text = '''
+func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  %z: i128 = const 0 @0
+  ret %z, %z @0
+}
+
+func @f() -> i128, i128 {
+^entry:
+  %z: i64 = const 0 @0
+  tail_call @g %z, %z, %z, %z, %z, %z @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q2 A: the caller marks a result zext and its direct callee does not mark it"
+text = '''
+func @g(%a: i32) -> i8 {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @f(%a: i32) -> i8 zext {
+^entry:
+  tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
