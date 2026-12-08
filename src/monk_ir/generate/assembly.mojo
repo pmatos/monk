@@ -32,6 +32,9 @@ from monk_ir.text.chars import print_symbol, quote
 comptime ENTRY = "asm.entry"
 comptime TARGET = "host"
 comptime FAULT = "target exception"
+comptime ASM_STREAM: UInt64 = 0xD1B54A32D192ED03
+"""Mixed into a seed for the module of inline assembly blocks, so that its
+draws do not repeat those of the seed's program, world module or text."""
 
 
 def block(

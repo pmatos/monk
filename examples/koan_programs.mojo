@@ -12,7 +12,7 @@ Usage: `koan_programs OUT_DIR FIRST COUNT [SEED...]`
 The seeds are FIRST to FIRST + COUNT - 1, and each SEED.
 """
 
-from monk_ir.generate.assembly import assembly_program
+from monk_ir.generate.assembly import ASM_STREAM, assembly_program
 from monk_ir.generate.program import program
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.world import world_program
@@ -24,10 +24,6 @@ from files import args, fail, join, make_dir, parse_u64, write_file
 comptime WORLD_STREAM: UInt64 = 0x9E3779B97F4A7C15
 """Mixed into a seed for the module that calls the world, so that its draws
 do not repeat those of the seed's program or text."""
-
-comptime ASM_STREAM: UInt64 = 0xD1B54A32D192ED03
-"""Mixed into a seed for the inline assembly module, apart from the world's
-stream and the seed's program and text."""
 
 
 def seed(s: String) raises -> UInt64:

@@ -6,9 +6,14 @@ reading of its script, its block's types and its wrapped values gives."""
 from std.testing import TestSuite, assert_equal, assert_true
 
 from monk_ir.dialects.in_tree import in_tree
-from monk_ir.generate.assembly import ENTRY, FAULT, TARGET, assembly_program
+from monk_ir.generate.assembly import (
+    ASM_STREAM,
+    ENTRY,
+    FAULT,
+    TARGET,
+    assembly_program,
+)
 from monk_ir.generate.rng import Rng
-from monk_ir.ir.attr import Attr
 from monk_ir.ir.body import Op
 from monk_ir.ir.module import Func, Module
 from monk_ir.text.printer import print_module
@@ -118,12 +123,12 @@ def scripted(script: String, twice: Bool, faults: Bool) raises -> List[String]:
 def test_assembly_modules_are_valid_and_deterministic() raises:
     var reg = in_tree()
     for seed in range(SEEDS):
-        var rng = Rng(UInt64(seed))
+        var rng = Rng(UInt64(seed) ^ ASM_STREAM)
         var p = assembly_program(rng)
         assert_equal(len(verify(p.module, reg)), 0, String("seed ", seed))
         assert_true(Bool(p.module.target), String("seed ", seed))
         assert_equal(p.module.target.value(), TARGET, String("seed ", seed))
-        var again_rng = Rng(UInt64(seed))
+        var again_rng = Rng(UInt64(seed) ^ ASM_STREAM)
         var again = assembly_program(again_rng)
         assert_equal(print_module(p.module), print_module(again.module))
         assert_equal(p.sidecar(), again.sidecar())
@@ -136,7 +141,7 @@ def test_each_run_states_what_its_script_and_blocks_give() raises:
     var ub_runs = 0
     var empty_answers = 0
     for seed in range(SEEDS):
-        var rng = Rng(UInt64(seed))
+        var rng = Rng(UInt64(seed) ^ ASM_STREAM)
         var p = assembly_program(rng)
         var f = entry(p.module)
         var blocks = asm_ops(f)
@@ -224,12 +229,16 @@ def test_each_run_states_what_its_script_and_blocks_give() raises:
 
 
 def test_the_sidecar_spells_an_assembly_script() raises:
-    var rng = Rng(0)
-    var p = assembly_program(rng)
-    var sidecar = p.sidecar()
-    assert_true(holds(sidecar, 'world = "'), sidecar)
-    assert_true(holds(sidecar, "key asm("), sidecar)
-    assert_true(holds(sidecar, "answer "), sidecar)
+    var found = False
+    for seed in range(64):
+        var rng = Rng(UInt64(seed) ^ ASM_STREAM)
+        var sidecar = assembly_program(rng).sidecar()
+        if holds(sidecar, "key asm("):
+            assert_true(holds(sidecar, 'world = "'), sidecar)
+            assert_true(holds(sidecar, "answer "), sidecar)
+            found = True
+            break
+    assert_true(found, "no seed of the first 64 states a keyed run")
 
 
 def main() raises:
