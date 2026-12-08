@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs: returns, UB and each budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9010543704332685195")
+:::moduleDocs (fingerprint := "5686309406056174092")
 :::
 
 :::readable Koan.Result.Finished Koan.Result.finishEnd Koan.TraceEnd.Allows.finishEnd (fingerprint := "16541655448046755445")
@@ -27,7 +27,7 @@ first's, or both run out of fuel.
 *Theorem.* Finishing keeps one way of ending allowing another in step.
 :::
 
-:::readable Koan.Func.traceRun_iff Koan.Func.traceRun_allowed (fingerprint := "8149566750144226580")
+:::readable Koan.Func.traceRun_iff Koan.Func.traceRun_allowed (fingerprint := "6282517826302071255")
 *Theorem: the traced run of a function.* A path of the traced run of $`f`
 on $`\vec{v}` that is not stuck finishes a path of its entry block's ops,
 run in its frame.
@@ -41,7 +41,7 @@ run of $`f` on $`\vec{v}'` from $`s'` that is not stuck is allowed by a
 path of its run on $`\vec{v}` from $`s` at the same budget.
 :::
 
-:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "12402516966789569905")
+:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "14672563824499131149")
 *Theorems: a refined prefix, place by place.* A refined prefix of $`l'` is
 refined, at each of its places, by the element of $`l'` there; and a list
 so refined at each of its places is a refined prefix of $`l'`.
@@ -55,7 +55,7 @@ memories that hold $`L`'s starting allocations, with nothing escaped. At
 return the observer sees the exported roots given by $`L` on both paths.
 :::
 
-:::readable Koan.Func.traceRuns_exhausted_allowed Koan.Func.traceRuns_ub_allowed Koan.Func.traceRuns_ret_allowed (fingerprint := "15987838267416205900")
+:::readable Koan.Func.traceRuns_exhausted_allowed Koan.Func.traceRuns_ub_allowed Koan.Func.traceRuns_ret_allowed (fingerprint := "12278051265880080164")
 *Theorems: returns, UB and each budget.* For a dialect whose ops show
 events, when every op with no callee of $`f` and of
 the module's functions is unconditionally monotone in the traced layer,

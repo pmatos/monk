@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Following a direct or selected dispatch" =>
 
-:::moduleDocs (fingerprint := "5390404792632631509")
+:::moduleDocs (fingerprint := "9544724827052217472")
 :::
 
-:::readable Koan.CallInteraction.program Koan.CallInteraction.enter Koan.CallInteraction.dispatch Koan.CallInteraction.resume (fingerprint := "17335784071644670074")
+:::readable Koan.CallInteraction.program Koan.CallInteraction.enter Koan.CallInteraction.dispatch Koan.CallInteraction.resume (fingerprint := "1049605054507973823")
 The evaluator dispatches a selected name in its module. A definition enters its own frame. A declaration gives the world the same framed program entry whenever it requests a callback. Returning values are type-checked and bound before the suspended caller proceeds.
 :::
 

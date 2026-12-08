@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Calls between two steps: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10720419047070231504")
+:::moduleDocs (fingerprint := "18255852007930554958")
 :::
 
 :::readable Koan.Module.callHead? Koan.Module.CallChain Koan.Module.CallChain.unique (fingerprint := "1562120382787103263")
@@ -53,7 +53,7 @@ bound leaves room for one step more than the chain: a call whose callee is
 picked spends its rule's step before its callee's chain starts.
 :::
 
-:::readable Koan.Func.traceOps_silent (fingerprint := "5751384427503690992")
+:::readable Koan.Func.traceOps_silent (fingerprint := "2628056139717358838")
 *Theorem: a cycle never shows a step again.* When $`os` starts no chain,
 only an endless one, every path of a traced run of $`os` that is not stuck
 runs out of fuel and shows nothing: each call calls again in its callee,

@@ -154,19 +154,20 @@ theorem Func.call_cont {M : Module d} {f g : Func d} {env genv : Env d} {o : Ope
     (hreg : o.ownsCoreRegion = false) (hargs : env.operands (sig o.op) o.operands = .ok args)
     (hT : isTerminator o.op = false) (hc : Func.CallsAt M o args n s ts cargs n')
     (hg : M.func? s = some g) (hen : g.enter cargs.toDVals = .ok (body, genv))
-    (hx : (Func.runOps (m := SetM) M N₁ g genv body).run (.ok (.ok (.ret (vs, k)))))
+    (hx : (Func.callOps (m := SetM) M N₁ g cargs.toDVals body).run (.ok (.ok (.ret (vs, k)))))
     (hty : vs.map (·.1) = returnTypes o.op) (hlen : (o.results.map (·.1)).length = vs.length)
     (hne : Ev.NotStuck x) (hxe : x ≠ .ok (.ok .fuelExhausted))
     (hcont : (Func.runOps (m := SetM) M N₂ f ((o.results.map (·.1)).zip vs ++ env) os).run x) :
     (Func.runOps (m := SetM) M (N₁ + (n - n') + N₂ + 1) f env (o :: os)).run (x.addLeft k) := by
   rw [show N₁ + (n - n') + N₂ = N₁ + N₂ + (n - n') by omega]
-  have hk := Func.runOps_left_le M N₁ g genv body vs k hx
+  have hk := LeavesAtMost.callBody (fun g env os => Func.runOps_left_le M N₁ g env os) vs k hx
   have hne' : Ev.NotStuck (x.addLeft k) := by
     intro st h
     match x, h with
     | .ok (.error _), _ => exact hne _ rfl
   refine (Func.stepPath_iff hne').2 (.callRet hreg hargs hT (hc.at (N₁ + N₂)) hg hen
-    ((Func.runOps_ahead M N₁ N₂ g genv body).up_ret _ _ hx) hty hlen ?_)
+    ((Ahead.callBody (fun g env os => Func.runOps_ahead M N₁ N₂ g env os)
+      fun g env os => Func.runOps_left_le M N₁ g env os).up_ret _ _ hx) hty hlen ?_)
   rw [Nat.min_eq_left (Nat.add_le_add_right hk _), Nat.add_comm k]
   have ha := Func.runOps_ahead M N₂ k f ((o.results.map (·.1)).zip vs ++ env) os
   match x, hcont with
@@ -176,35 +177,35 @@ theorem Func.call_cont {M : Module d} {f g : Func d} {env genv : Env d} {o : Ope
   | .ok (.error st), _ => exact absurd rfl (hne st)
 
 omit [TyRefinement d.Ty] in
-/-- A path of a run of a function that is not stuck is a path of the run
-of its entry block's ops, from where it starts. -/
+/-- A path of a run of a function that is not stuck is a path of what a
+call of it does once it is entered at its entry block's ops. -/
 theorem Func.run_inv {M : Module d} {f : Func d} {a : HVector toType (f.params.map (·.2))}
     {n : Nat} {x : Ev (Except Stuck (Result (List (DVal d))))} (hne : Ev.NotStuck x)
     (h : (f.run M (m := SetM) a n).run x) :
-    ∃ p, f.enter a.toDVals = .ok p ∧ ∃ e, (Func.runOps (m := SetM) M n f p.2 p.1).run e ∧
+    ∃ p, f.enter a.toDVals = .ok p ∧ ∃ e, (Func.callOps (m := SetM) M n f a.toDVals p.1).run e ∧
       x = e.dropLeft := by
   rcases (Func.run_run M f a n x).1 h with ⟨p, hp, e, he, rfl⟩ | ⟨st, _, rfl⟩
   · exact ⟨p, hp, e, he, rfl⟩
   · exact absurd rfl (hne st)
 
 omit [TyRefinement d.Ty] in
-/-- A return of a function at some budget is a return of the run of its
-entry block's ops, which starts. -/
+/-- A return of a function at some budget is a return of what a call of it
+does once it is entered at its entry block's ops. -/
 theorem Func.runs_ret_inv {M : Module d} {g : Func d} {a : HVector toType (g.params.map (·.2))}
     {N : Nat} {vs : List (DVal d)} (h : (g.runs M a N).outcomes (.ret vs)) :
     ∃ p, g.enter a.toDVals = .ok p ∧
-      ∃ k, (Func.runOps (m := SetM) M N g p.2 p.1).run (.ok (.ok (.ret (vs, k)))) := by
+      ∃ k, (Func.callOps (m := SetM) M N g a.toDVals p.1).run (.ok (.ok (.ret (vs, k)))) := by
   obtain ⟨p, hp, e, he, hx⟩ := Func.run_inv (x := .ok (.ok (.ret vs))) (fun _ h => nomatch h) h
   match e, he, hx with
   | .ok (.ok (.ret (_, k))), he, hx => cases hx; exact ⟨p, hp, k, he⟩
   | .ok (.ok .fuelExhausted), _, hx | .ok (.error _), _, hx | .ub _, _, hx => cases hx
 
 omit [TyRefinement d.Ty] in
-/-- UB of a function at some budget is UB of the run of its entry block's
-ops, which starts. -/
+/-- UB of a function at some budget is UB of what a call of it does once
+it is entered at its entry block's ops. -/
 theorem Func.runs_ub_inv {M : Module d} {g : Func d} {a : HVector toType (g.params.map (·.2))}
     {N : Nat} {r : String} (h : (g.runs M a N).outcomes (.ub r)) :
-    ∃ p, g.enter a.toDVals = .ok p ∧ (Func.runOps (m := SetM) M N g p.2 p.1).run (.ub r) := by
+    ∃ p, g.enter a.toDVals = .ok p ∧ (Func.callOps (m := SetM) M N g a.toDVals p.1).run (.ub r) := by
   obtain ⟨p, hp, e, he, hx⟩ := Func.run_inv (x := .ub r) (fun _ h => nomatch h) h
   match e, he, hx with
   | .ub _, he, hx => cases hx; exact ⟨p, hp, he⟩
@@ -212,23 +213,24 @@ theorem Func.runs_ub_inv {M : Module d} {g : Func d} {a : HVector toType (g.para
 
 omit [TyRefinement d.Ty] in
 /-- Running out of fuel, for a function at some budget, is running out of
-fuel in the run of its entry block's ops, which starts. -/
+fuel in what a call of it does once it is entered at its entry block's
+ops. -/
 theorem Func.runs_exh_inv {M : Module d} {g : Func d} {a : HVector toType (g.params.map (·.2))}
     {N : Nat} (h : (g.runs M a N).outcomes .fuelExhausted) :
     ∃ p, g.enter a.toDVals = .ok p ∧
-      (Func.runOps (m := SetM) M N g p.2 p.1).run (.ok (.ok .fuelExhausted)) := by
+      (Func.callOps (m := SetM) M N g a.toDVals p.1).run (.ok (.ok .fuelExhausted)) := by
   obtain ⟨p, hp, e, he, hx⟩ := Func.run_inv (x := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) h
   match e, he, hx with
   | .ok (.ok .fuelExhausted), he, _ => exact ⟨p, hp, he⟩
   | .ok (.ok (.ret _)), _, hx | .ub _, _, hx | .ok (.error _), _, hx => cases hx
 
 omit [TyRefinement d.Ty] in
-/-- A path of the run of a function's entry block's ops, from where it
-starts, is a path of the function's run. -/
+/-- A path of what a call of a function does once it is entered at its
+entry block's ops is a path of the function's run. -/
 theorem Func.runs_of_runOps {M : Module d} {g : Func d} {a : HVector toType (g.params.map (·.2))}
     {N : Nat} {p : List (Operation d) × Env d} (hp : g.enter a.toDVals = .ok p)
     {e : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he : (Func.runOps (m := SetM) M N g p.2 p.1).run e) : (g.runs M a N) e.dropLeft :=
+    (he : (Func.callOps (m := SetM) M N g a.toDVals p.1).run e) : (g.runs M a N) e.dropLeft :=
   (Func.run_run M g a N _).2 (.inl ⟨p, hp, e, he, rfl⟩)
 
 /-- A call that enters a black box's target passes arguments of the
@@ -248,14 +250,14 @@ theorem BlackBox.allowed {M M' : Module d} {bound : Nat} {g g' : Func d}
     (hr : args.Forall₂ TyRefinement.IsRefinedBy args') {n : Nat} {p' : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p')
     {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : (Func.runOps (m := SetM) M' n g' p'.2 p'.1).run e')
+    (he' : (Func.callOps (m := SetM) M' n g' args'.toDVals p'.1).run e')
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ p, g.enter args.toDVals = .ok p ∧
-      Allowed (fun N => Func.runOps (m := SetM) M N g p.2 p.1) e' := by
+      Allowed (fun N => Func.callOps (m := SetM) M N g args.toDVals p.1) e' := by
   have hsig := bb.sig hen'
   have hen'' : g'.enter ((args'.cast hsig).cast bb.params.symm).toDVals = .ok p' := by
     rw [HVector.toDVals_cast, HVector.toDVals_cast]; exact hen'
-  have hrun := Func.runs_of_runOps hen'' he'
+  have hrun := Func.runs_of_runOps hen'' (by rw [HVector.toDVals_cast, HVector.toDVals_cast]; exact he')
   have href := bb.refines _ _ (HVector.forall₂_cast hsig hr)
   have hcast : (args.cast hsig).toDVals = args.toDVals := HVector.toDVals_cast _ _
   match e', he', hrun with
@@ -264,17 +266,20 @@ theorem BlackBox.allowed {M M' : Module d} {bound : Nat} {g g' : Func d}
     match s₀, hs₀, hle with
     | .ub r, ⟨N, hN⟩, _ =>
       obtain ⟨p, hp, hx⟩ := Func.runs_ub_inv hN
-      exact ⟨p, hcast ▸ hp, .inl ⟨N, r, hx⟩⟩
+      rw [hcast] at hp hx
+      exact ⟨p, hp, .inl ⟨N, r, hx⟩⟩
     | .ret vs, ⟨N, hN⟩, hle =>
       obtain ⟨p, hp, k, hx⟩ := Func.runs_ret_inv hN
-      exact ⟨p, hcast ▸ hp, .inr ⟨N, vs, k, hx, hle⟩⟩
+      rw [hcast] at hp hx
+      exact ⟨p, hp, .inr ⟨N, vs, k, hx, hle⟩⟩
     | .fuelExhausted, _, hle => exact hle.elim
   | .ub r', he', hrun =>
     obtain ⟨s₀, hs₀, hle⟩ := href (.ub r') ⟨n, hrun⟩
     match s₀, hs₀, hle with
     | .ub r, ⟨N, hN⟩, _ =>
       obtain ⟨p, hp, hx⟩ := Func.runs_ub_inv hN
-      exact ⟨p, hcast ▸ hp, ⟨N, r, hx⟩⟩
+      rw [hcast] at hp hx
+      exact ⟨p, hp, ⟨N, r, hx⟩⟩
     | .ret _, _, hle | .fuelExhausted, _, hle => exact hle.elim
   | .ok (.ok .fuelExhausted), _, _ => exact absurd rfl hexh
   | .ok (.error st), _, _ => exact absurd rfl (hne st)

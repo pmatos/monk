@@ -76,7 +76,7 @@ theorem afterCall_same {n : Nat} {f : Func d} {e₁ e₂ : Env d} (h : Same e₁
 
 /-- What the machine gives where it stops stands for the spec's tree of the
 rest of the run. -/
-theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
+theorem advance_tree [HooksDefault d SM] {R : Type} (fin : List (DVal d) → Memories N unit → R)
     (c : Cur d ε (Memories N unit)) (st : List (Frame d)) :
     (advance M fin c st).tree M fin = tree M fin c st := by
   unfold advance pause

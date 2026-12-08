@@ -1,11 +1,14 @@
 import Koan.Execution.MemoryCallsAt
+import Koan.Execution.MemoryCallPath
 
 /-!
 # Runs in a call's frame, with memory
 
-A run in a call's frame, or in a tail call's callee's place, is the run of
-its ops from the memories with a frame entered, or with the caller's frame
-left and a fresh one entered (ADR-2026-11-09-1553). With more fuel it is
+A call, once its callee is entered, runs its callee's ops in a frame of
+their own, with what a call does at the places of its callee's signature
+around them (`Func.MemCallPath`). A tail call's callee runs its ops with
+the caller's frame left and a fresh one entered (ADR-2026-11-09-1553). With
+more fuel each is
 ahead of the run with less, from the same memories, as the run of its ops
 is, and gives back at most the fuel it was given. A run that runs out of
 fuel runs out of fuel with fewer steps too.
@@ -21,30 +24,64 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 
 /-! # A run in a call's frame -/
 
-/-- A run in a call's frame is the run of its ops from the memories with a
-new frame entered, each return leaving the frame. -/
-theorem Func.memCall_eq (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
-    (body : List (Operation d)) (S : Memories Mem unit) :
-    Func.memCall M n g genv body S =
-      Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) <$>
-        Func.memOps M n g genv body S.enter :=
-  runFrom_inFrame _ S
-
-/-- A run in a call's frame with `j` more steps of fuel is ahead of the run
+/-- A call with memory with `j` more steps of fuel is ahead of the call
 with fewer, from the same memories. -/
-theorem Func.memCall_ahead (M : Module d) (n j : Nat) (g : Func d) (genv : Env d)
+theorem Func.memCall_ahead (M : Module d) (n j : Nat) (g : Func d) (args : List (DVal d))
     (body : List (Operation d)) (S : Memories Mem unit) :
-    Ahead j (Func.memCall M n g genv body S) (Func.memCall M (n + j) g genv body S) := by
-  rw [Func.memCall_eq, Func.memCall_eq]
-  exact (Func.runOps_memAhead M n j g genv body S.enter).mapVal _
+    Ahead j (Func.memCall M n g args body S) (Func.memCall M (n + j) g args body S) :=
+  Ahead.runFrom_callBody (fun g env os S => Func.runOps_memAhead M n j g env os S)
+    (fun g env os S => Func.runOps_memLeft_le M n g env os S) S
 
-/-- A run in a call's frame gives back at most the steps of fuel it was
+/-- A call with memory gives back at most the steps of fuel it was
 given. -/
-theorem Func.memCall_left_le (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
+theorem Func.memCall_left_le (M : Module d) (n : Nat) (g : Func d) (args : List (DVal d))
     (body : List (Operation d)) (S : Memories Mem unit) :
-    LeavesAtMost n (Func.memCall M n g genv body S) := by
-  rw [Func.memCall_eq]
-  exact (Func.runOps_memLeft_le M n g genv body S.enter).mapVal _
+    LeavesAtMost n (Func.memCall M n g args body S) :=
+  LeavesAtMost.runFrom_callBody (fun g env os S => Func.runOps_memLeft_le M n g env os S) S
+
+/-- With the default hooks, a call with memory, once its callee is entered,
+is the run of its ops from the memories with a frame entered, each return
+leaving it. -/
+theorem Func.memCall_eq_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (M : Module d) (n : Nat) {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
+    Func.memCall M n g args body S =
+      Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) <$>
+        Func.memOps M n g genv body S.enter := by
+  show runFrom (Func.callBody _ g args body) S = _
+  rw [Func.callBody_defaults hd hen, runFrom_inFrame]
+
+/-- With the default hooks, a call with memory hits UB only where its
+callee's ops do. -/
+theorem Func.memCall_ub_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit} {r : String}
+    (h : (Func.memCall M n g args body S).run (.ub r)) :
+    (Func.memOps M n g genv body S.enter).run (.ub r) := by
+  rw [Func.memCall_eq_default hd M n hen] at h
+  rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
+  · cases he
+  · cases he
+  · cases he
+    exact hu
+
+/-- With the default hooks, a call with memory returns what its callee's
+ops return. -/
+theorem Func.memCall_ret_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit}
+    {vs : List (DVal d)} {S' : Memories Mem unit} {k : Nat}
+    (h : (Func.memCall M n g args body S).run (.ok (.ok (.ret ((vs, S'), k))))) :
+    ∃ T, (Func.memOps M n g genv body S.enter).run (.ok (.ok (.ret ((vs, T), k)))) := by
+  rw [Func.memCall_eq_default hd M n hen] at h
+  rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
+  · match a, ha, he with
+    | .ret ((_, T), _), ha, he =>
+      cases he
+      exact ⟨T, ha⟩
+    | .fuelExhausted, _, he => cases he
+  · cases he
+  · cases he
 
 /-- A tail call's callee is the run of its ops from the memories with the
 caller's frame left and a fresh one entered, each return leaving the
@@ -71,36 +108,6 @@ theorem Func.memTail_left_le (M : Module d) (n : Nat) (g : Func d) (genv : Env d
     LeavesAtMost n (Func.memTail M n g genv body S) := by
   rw [Func.memTail_eq]
   exact (Func.runOps_memLeft_le M n g genv body S.exit.enter).mapVal _
-
-/-- A run in a call's frame hits UB only where its ops hit UB, from the
-memories with a frame entered. -/
-theorem Func.memCall_ub {M : Module d} {n : Nat} {g : Func d} {genv : Env d}
-    {body : List (Operation d)} {S : Memories Mem unit} {r : String}
-    (h : (Func.memCall M n g genv body S).run (.ub r)) :
-    (Func.memOps M n g genv body S.enter).run (.ub r) := by
-  rw [Func.memCall_eq] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
-  · cases he
-  · cases he
-  · cases he
-    exact hu
-
-/-- A run in a call's frame returns what its ops return, from the memories
-with a frame entered, with the frame left. -/
-theorem Func.memCall_ret {M : Module d} {n : Nat} {g : Func d} {genv : Env d}
-    {body : List (Operation d)} {S : Memories Mem unit} {vs : List (DVal d)}
-    {S' : Memories Mem unit} {k : Nat}
-    (h : (Func.memCall M n g genv body S).run (.ok (.ok (.ret ((vs, S'), k))))) :
-    ∃ T, (Func.memOps M n g genv body S.enter).run (.ok (.ok (.ret ((vs, T), k)))) := by
-  rw [Func.memCall_eq] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-  · match a, ha, he with
-    | .ret ((_, T), _), ha, he =>
-      cases he
-      exact ⟨T, ha⟩
-    | .fuelExhausted, _, he => cases he
-  · cases he
-  · cases he
 
 /-- A tail call's callee hits UB only where its ops hit UB, from the
 memories with the caller's frame left and a fresh one entered. -/
@@ -151,19 +158,14 @@ theorem Func.memOps_exhausted_down (M : Module d) (n : Nat) :
     | k + 1, o :: os =>
       rw [Nat.add_right_comm] at h
       refine (Func.memStepPath_iff hne).2 ?_
-      have exhCall : ∀ {k' : Nat} {g : Func d} {genv : Env d} {body : List (Operation d)}
-          {S₁ : Memories Mem unit}, k' ≤ k → (Func.memCall M (k' + j) g genv body S₁).run
+      have exhCall : ∀ {k' : Nat} {g : Func d} {cargs : List (DVal d)} {body : List (Operation d)}
+          {S₁ : Memories Mem unit}, k' ≤ k → (Func.memCall M (k' + j) g cargs body S₁).run
           (.ok (.ok .fuelExhausted)) →
-            (Func.memCall M k' g genv body S₁).run (.ok (.ok .fuelExhausted)) :=
+            (Func.memCall M k' g cargs body S₁).run (.ok (.ok .fuelExhausted)) :=
         fun hk' hx => by
-          rw [Func.memCall_eq] at hx ⊢
-          rcases (SetM.run_map _ _ _).1 hx with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-          · match r, hr, he with
-            | .fuelExhausted, hr, _ =>
-              exact (SetM.run_map _ _ _).2 (.inl ⟨_, ih _ (Nat.lt_succ_of_le hk') j _ _ _ _ hr, rfl⟩)
-            | .ret _, _, he => cases he
-          · cases he
-          · cases he
+          cases Func.memCall_iff.1 hx with
+          | body hs he hr hne =>
+            exact Func.memCall_iff.2 (.body hs he (ih _ (Nat.lt_succ_of_le hk') j _ _ _ _ hr) hne)
       have exhTail : ∀ {k' : Nat} {g : Func d} {genv : Env d} {body : List (Operation d)}
           {S₁ : Memories Mem unit}, k' ≤ k → (Func.memTail M (k' + j) g genv body S₁).run
           (.ok (.ok .fuelExhausted)) →
@@ -207,5 +209,14 @@ theorem Func.memOps_exhausted_down (M : Module d) (n : Nat) :
           · exact .callExh hreg hargs hT hc' hg hen hx'
         · exact .pickExh hreg hargs hT hpc hs rfl
       | pickExh hreg hargs hT hc hs hn => exact .pickExh hreg hargs hT hc hs (by omega)
+
+/-- A call with memory that runs out of fuel with `j` more steps runs out
+of fuel with fewer, from the same memories. -/
+theorem Func.memCall_exhausted_down {M : Module d} {n j : Nat} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} {S : Memories Mem unit}
+    (h : (Func.memCall M (n + j) g args body S).run (.ok (.ok .fuelExhausted))) :
+    (Func.memCall M n g args body S).run (.ok (.ok .fuelExhausted)) := by
+  cases Func.memCall_iff.1 h with
+  | body hs he hr hne => exact Func.memCall_iff.2 (.body hs he (Func.memOps_exhausted_down M n j _ _ _ _ hr) hne)
 
 end Koan

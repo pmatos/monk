@@ -195,12 +195,33 @@ theorem liftsMem [DecidableEq base.Ty] [DecidableEq e.Ty] [DialectCall base]
     [DialectCall (base.over e)] [LiftsMem base] [LiftsMem (base.over e)] :
     LiftsMem (base ⊞ e) :=
   ⟨fun lay ρ L => by
+    letI := DialectMemDenote.denoteAt (d := base) lay (ρ ∘ DialectMemOver.ofBase) L
+    letI := DialectTrace.traceAt (d := base) lay (ρ ∘ DialectMemOver.ofBase) L
+    letI := DialectMemDenote.denoteAt (d := base.over e) lay ρ L
+    letI := DialectTrace.traceAt (d := base.over e) lay ρ L
+    have hb := LiftsMem.lifts (d := base) lay (ρ ∘ DialectMemOver.ofBase) L
+    have he := LiftsMem.lifts (d := base.over e) lay ρ L
     letI := DialectMemDenote.denoteAt (d := base ⊞ e) lay ρ L
     letI := DialectTrace.traceAt (d := base ⊞ e) lay ρ L
     have h := opLiftsMem lay ρ L (LiftsMem.opLiftsMem lay (ρ ∘ DialectMemOver.ofBase) L)
       (LiftsMem.opLiftsMem (d := base.over e) lay ρ L)
     exact ⟨fun op args => (h op args).1, fun op args => (h op args).2.1,
-      fun op ok args => (h op args).2.2 ok⟩,
+      fun op ok args => (h op args).2.2 ok,
+      fun
+        | as, .inl t => (TraceM.mapActs_liftMem _ _).symm.trans
+            (congrArg (TraceM.mapActs _) (hb.resultSlot as t))
+        | as, .inr t => (TraceM.mapActs_liftMem _ _).symm.trans
+            (congrArg (TraceM.mapActs _) (he.resultSlot as (.inr t))),
+      fun
+        | as, .inl t, x => (TraceM.mapActs_liftMem _ _).symm.trans
+            (congrArg (TraceM.mapActs _) (hb.enterArg as t x))
+        | as, .inr t, x => (TraceM.mapActs_liftMem _ _).symm.trans
+            (congrArg (TraceM.mapActs _) (he.enterArg as (.inr t) x)),
+      fun
+        | as, .inl t, slot, x => (TraceM.mapActs_liftMem _ _).symm.trans
+            (congrArg (TraceM.mapActs _) (hb.leaveResult as t slot x))
+        | as, .inr t, slot, x => (TraceM.mapActs_liftMem _ _).symm.trans
+            (congrArg (TraceM.mapActs _) (he.leaveResult as (.inr t) slot x))⟩,
    fun lay ρ L g args rs => by
     letI := DialectTrace.traceAt (d := base) lay (ρ ∘ DialectMemOver.ofBase) L
     letI := DialectTrace.traceAt (d := base.over e) lay ρ L

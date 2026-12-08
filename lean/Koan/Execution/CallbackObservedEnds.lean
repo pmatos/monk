@@ -251,7 +251,8 @@ theorem snapshot_refines (μ : Nat → N) (trans : ∀ {ty : d.Ty} {a b c : ⟦t
 /-- At the public module entry, replacing a body also refines all completed
 outcomes of its callers when the world can reach the changed function
 through a callback. Earlier UB preserves its observed prefix. -/
-theorem replaceBody_completed (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
+theorem replaceBody_completed [TraceHooksDefault d]
+    (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
     (guards : Conditions lay names ρ items surface access G atCall gate M (M.replaceBody symbol body) (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)

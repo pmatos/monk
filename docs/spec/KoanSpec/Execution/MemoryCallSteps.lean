@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17480996137183987281")
+:::moduleDocs (fingerprint := "6953949231990644824")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -100,7 +100,7 @@ memories, whatever the function's other ops do to them. So, in a dialect that li
 every function that runs within its module runs within it with memory.
 :::
 
-:::readable Koan.Func.memRuns_enter (pin := Koan.Func.memRuns) (fingerprint := "15030581481504025901")
+:::readable Koan.Func.memRuns_enter (pin := Koan.Func.memRuns) (fingerprint := "11889031760958782488")
 *Theorem: a run with memory that starts.* When a function $`f` starts on
 its arguments, at its entry block's ops $`o^*` with the environment $`E`,
 its runs with memory at a naming, at the budget $`n`, are

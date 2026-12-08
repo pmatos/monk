@@ -209,6 +209,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [
 
 local notation "Mems" => Memories N unit
 
+variable [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))]
 variable (S₀ : Memories N unit) {R : Type} (fin : List (DVal d) → Memories N unit → R)
 
 /-- The walk that tries a few NaNs on the run with memory of the function

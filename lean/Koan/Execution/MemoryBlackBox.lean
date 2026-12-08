@@ -103,38 +103,7 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] [TyRefinement d.Ty]
 
-/-! # A call's frame -/
-
-/-- A path of a callee in the target's frame is allowed by the source's
-callee in its frame, from memories that the target's refine, when each path
-of the target's callee's ops, from the memories with a frame entered, is
-allowed by the source's: leaving a frame keeps refinement. -/
-theorem Func.memCall_allowed {M M' : Module d} {n : Nat} {g g' : Func d} {genv genv' : Env d}
-    {body body' : List (Operation d)} {S S' : Memories Mem unit}
-    (h : ∀ e₀, (Func.memOps M' n g' genv' body' S'.enter).run e₀ →
-      MemAllowed (fun N => Func.memOps M N g genv body S.enter) e₀)
-    {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g' genv' body' S').run e') :
-    MemAllowed (fun N => Func.memCall M N g genv body S) e' := by
-  have ub : SomeUB (fun N => Func.memOps M N g genv body S.enter) →
-      SomeUB (fun N => Func.memCall M N g genv body S) := fun ⟨N, r, h⟩ =>
-    ⟨N, r, by
-      show (Func.memCall M N g genv body S).run _
-      rw [Func.memCall_eq]
-      exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))⟩
-  rw [Func.memCall_eq] at he'
-  rcases (SetM.run_map _ _ _).1 he' with ⟨r, hr, rfl⟩ | ⟨_, _, rfl⟩ | ⟨r, hr, rfl⟩
-  · match r, hr with
-    | .fuelExhausted, _ => trivial
-    | .ret ((vs', T'), k'), hr =>
-      rcases h _ hr with hu | ⟨N, ⟨vs, T⟩, k, hx, hle⟩
-      · exact .inl (ub hu)
-      · refine .inr ⟨N, (vs, T.exit), k, ?_, hle.1, hle.2.exit⟩
-        show (Func.memCall M N g genv body S).run _
-        rw [Func.memCall_eq]
-        exact (SetM.run_map _ _ _).2 (.inl ⟨_, hx, rfl⟩)
-  · trivial
-  · exact ub (h _ hr)
+/-! # A call's continuation -/
 
 omit [TyRefinement d.Ty] in
 /-- A caller whose callee returns at the budget `N₁`, and whose rest ends so
@@ -148,19 +117,19 @@ theorem Func.memCall_cont {M : Module d} {f g : Func d} {env genv : Env d} {o : 
     (hreg : o.ownsCoreRegion = false) (hargs : env.operands (sig o.op) o.operands = .ok args)
     (hT : isTerminator o.op = false) (hc : Func.MemCallsAt M o args S n s ts cargs n' S₁)
     (hg : M.func? s = some g) (hen : g.enter cargs.toDVals = .ok (body, genv))
-    (hx : (Func.memCall M N₁ g genv body S₁).run (.ok (.ok (.ret ((vs, T), k)))))
+    (hx : (Func.memCall M N₁ g cargs.toDVals body S₁).run (.ok (.ok (.ret ((vs, T), k)))))
     (hty : vs.map (·.1) = returnTypes o.op) (hlen : (o.results.map (·.1)).length = vs.length)
     (hne : Ev.NotStuck x) (hxe : x ≠ .ok (.ok .fuelExhausted))
     (hcont : (Func.memOps M N₂ f ((o.results.map (·.1)).zip vs ++ env) os T).run x) :
     (Func.memOps M (N₁ + (n - n') + N₂ + 1) f env (o :: os) S).run (x.addLeft k) := by
   rw [show N₁ + (n - n') + N₂ = N₁ + N₂ + (n - n') by omega]
-  have hk := Func.memCall_left_le M N₁ g genv body S₁ _ _ hx
+  have hk := Func.memCall_left_le M N₁ g cargs.toDVals body S₁ _ _ hx
   have hne' : Ev.NotStuck (x.addLeft k) := by
     intro st h
     match x, h with
     | .ok (.error _), _ => exact hne _ rfl
   refine (Func.memStepPath_iff hne').2 (.callRet hreg hargs hT (hc.at (N₁ + N₂)) hg hen
-    ((Func.memCall_ahead M N₁ N₂ g genv body S₁).up_ret _ _ hx) hty hlen ?_)
+    ((Func.memCall_ahead M N₁ N₂ g cargs.toDVals body S₁).up_ret _ _ hx) hty hlen ?_)
   rw [Nat.min_eq_left (Nat.add_le_add_right hk _), Nat.add_comm k]
   have ha := Func.runOps_memAhead M N₂ k f ((o.results.map (·.1)).zip vs ++ env) os T
   match x, hcont with
@@ -259,13 +228,15 @@ theorem MemBlackBox.target_run {M M' : Module d} {g g' : Func d}
     {args' : HVector toType ts} {p' : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p') {S' : Memories Mem unit} {m : Nat}
     {x : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (hx : Ev.NotStuck x) (h : (Func.memCall M' m g' p'.2 p'.1 S').run x) :
+    (hx : Ev.NotStuck x) (h : (Func.memCall M' m g' args'.toDVals p'.1 S').run x) :
     (g'.memRunsFrom M' ((args'.cast (bb.sig hen')).cast bb.params.symm, S') m) x.dropLeft := by
-  have hen'' : g'.enter ((args'.cast (bb.sig hen')).cast bb.params.symm).toDVals = .ok p' := by
-    rw [HVector.toDVals_cast, HVector.toDVals_cast]; exact hen'
-  exact (Func.memRunsFrom_run (fun st hd => by
+  have hc : ((args'.cast (bb.sig hen')).cast bb.params.symm).toDVals = args'.toDVals := by
+    rw [HVector.toDVals_cast, HVector.toDVals_cast]
+  refine (Func.memRunsFrom_run (fun st hd => by
     match x, hd with
-    | .ok (.error _), _ => exact hx _ rfl)).2 ⟨p', hen'', _, h, rfl⟩
+    | .ok (.error _), _ => exact hx _ rfl)).2 ⟨p', hc ▸ hen', _, ?_, rfl⟩
+  rw [hc]
+  exact h
 
 omit [TyRefinement d.Ty] in
 /-- A path of a function's run from given memories, on arguments cast to its
@@ -275,11 +246,12 @@ theorem Func.memRunsFrom_run_cast {M : Module d} {g : Func d} {ts : List d.Ty}
     {args : HVector toType ts} (hsig : ts = g.params.map (·.2)) {S : Memories Mem unit} {N : Nat}
     {x : Ev (Except Stuck (Result (List (DVal d) × Memories Mem unit)))}
     (hx : Ev.NotStuck x) (h : (g.memRunsFrom M (args.cast hsig, S) N) x) :
-    ∃ p, g.enter args.toDVals = .ok p ∧ ∃ e, (Func.memCall M N g p.2 p.1 S).run e ∧
+    ∃ p, g.enter args.toDVals = .ok p ∧ ∃ e, (Func.memCall M N g args.toDVals p.1 S).run e ∧
       x = e.dropLeft := by
   have hcast : (args.cast hsig).toDVals = args.toDVals := HVector.toDVals_cast _ _
   obtain ⟨p, hp, e, he, hxe⟩ := (Func.memRunsFrom_run hx).1 h
-  exact ⟨p, hcast ▸ hp, e, he, hxe⟩
+  rw [hcast] at hp he
+  exact ⟨p, hp, e, he, hxe⟩
 
 /-- A return or UB of a black box's target in its frame, called on
 arguments that refine the source's from memories that refine the source's,
@@ -290,10 +262,10 @@ theorem MemBlackBox.allowed {M M' : Module d} {g g' : Func d}
     {S S' : Memories Mem unit} (hS : S ⊑ S') {n : Nat} {p' : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p')
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g' p'.2 p'.1 S').run e')
+    (he' : (Func.memCall M' n g' args'.toDVals p'.1 S').run e')
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ p, g.enter args.toDVals = .ok p ∧
-      MemAllowed (fun N => Func.memCall M N g p.2 p.1 S) e' := by
+      MemAllowed (fun N => Func.memCall M N g args.toDVals p.1 S) e' := by
   have hsig := bb.sig hen'
   have href := bb.refines _ _ S S' (HVector.forall₂_cast hsig hr) hS
   have inv := fun {N x} => Func.memRunsFrom_run_cast (M := M) (args := args) (S := S) (N := N) (x := x) hsig

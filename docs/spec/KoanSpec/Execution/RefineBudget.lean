@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Budgets of a run that the source allows: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6048630711244945686")
+:::moduleDocs (fingerprint := "16776285532361401528")
 :::
 
 :::readable Koan.AllowedBelow (pin := Koan.SomeUB) (fingerprint := "484835013689542770")
@@ -39,7 +39,7 @@ returns while leaving at least $`B` times the steps that the source
 leaves, plus $`B`.
 :::
 
-:::readable Koan.AllowedBelow.of_someUB Koan.AllowedBelow.of_exhausted Koan.AllowedBelow.of_step Koan.AllowedBelow.of_not (pin := Koan.AllowedBelow) (pin := Koan.SomeUB) (fingerprint := "6390546325913142475")
+:::readable Koan.AllowedBelow.of_someUB Koan.AllowedBelow.of_exhausted Koan.AllowedBelow.of_step Koan.AllowedBelow.of_not Koan.AllowedBelow.callOps (pin := Koan.AllowedBelow) (pin := Koan.SomeUB) (fingerprint := "8544269846665628308")
 *Theorems: four ways to show that a source allows a path at a budget.* Let
 $`S` and $`C` be sources and $`B`, $`N` and $`N'` numbers.
 
@@ -52,9 +52,16 @@ $`S` and $`C` be sources and $`B`, $`N` and $`N'` numbers.
 
 The third is how the proof below steps back from what the source does
 after one op to the whole.
+
+And, as for a source that allows a path, a call of $`g` on arguments that
+refine others allows below what the call on those others does, once $`g` is
+entered, when the dialect's places are monotone and its body, on an
+environment that refines another, is allowed below by its body on the
+other: the places take no fuel, and each keeps the refinement or lets the
+source hit UB first.
 :::
 
-:::readable Koan.BlackBox.allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.BlackBox) (fingerprint := "5538933294094406313")
+:::readable Koan.BlackBox.allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.BlackBox) (fingerprint := "11736136760752621311")
 *Theorem: a black box's source allows its target's path at a budget.* Let
 $`(g, g')` be a
 {ref "The-koan-specification--Execution--Calls-as-black-boxes"}[black box]
@@ -81,7 +88,7 @@ returns at $`N_0` what the black box allows, leaving at most $`N_0`
 steps, which keeps the ratio.
 :::
 
-:::readable Koan.CallsRefined.callee_allowedBelow (pin := Koan.CallsRefined) (pin := Koan.AllowedBelow) (fingerprint := "5158886188624847933")
+:::readable Koan.CallsRefined.callee_allowedBelow Koan.CallsRefined.tailCallee_allowedBelow (pin := Koan.CallsRefined) (pin := Koan.AllowedBelow) (fingerprint := "5857343339166834802")
 *Theorem: the source's callee allows what the target's callee does, at a
 budget.* Let the target module $`M'` run each call as the source $`M`
 does, with the bound $`\beta`, each symbol naming the same function in
@@ -104,4 +111,9 @@ ratio $`\beta + 1`.
 
 The same function is covered by the induction, and a black box by the
 previous theorem.
+
+The same holds of a tail call's callee. A tail call does not run the
+dialect's places of a signature yet, while a black box speaks of whole
+runs, which do: so the places do the default here, unless no symbol names a
+black box.
 :::
