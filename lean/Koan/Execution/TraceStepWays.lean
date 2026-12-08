@@ -43,12 +43,14 @@ abbrev Func.traceOps (M : Module d) (n : Nat) (f : Func d) (env : Env d) (os : L
   (Func.runOps (m := TraceM B (TraceState Mem unit)) M n f env os).run s
 
 variable (B) in
-/-- The run of a callee's ops in a call's frame in the traced layer, from the
-traced state `s`. -/
-abbrev Func.traceCall (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
+/-- The run in the traced layer of a call of `g` on `args`, once its callee
+is entered at its entry block's ops `body`, from the traced state `s`: the
+slots of its results, and then, in a new frame, the callee's ops on what
+it receives, and the results the call gives. -/
+abbrev Func.traceCall (M : Module d) (n : Nat) (g : Func d) (args : List (DVal d))
     (body : List (Operation d)) (s : TraceState Mem unit) :
     Paths (TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))) :=
-  (inFrame (Func.runOps (m := TraceM B (TraceState Mem unit)) M n g genv body)).run s
+  (Func.callOps (m := TraceM B (TraceState Mem unit)) M n g args body).run s
 
 /-- The op `o`, on the operands `args`, from the traced state `s`, with `n`
 steps left after its own, calls the symbol `sym` on the arguments `cargs`,
@@ -200,7 +202,7 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s n sym ts cargs n' t₀ s₁ →
       M.func? sym = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      Func.traceCall B M n' g genv body s₁ (.error (r, t)) →
+      Func.traceCall B M n' g cargs.toDVals body s₁ (.error (r, t)) →
       Func.TStepPath M n f env o os s (TraceEnd.after t₀ (.error (r, t)))
   | callExh {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty}
       {cargs : HVector toType ts} {n' : Nat} {t₀ : List B} {s₁ : TraceState Mem unit} {g : Func d}
@@ -208,7 +210,7 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s n sym ts cargs n' t₀ s₁ →
       M.func? sym = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      Func.traceCall B M n' g genv body s₁ (.ok (.ok .fuelExhausted, t, s')) →
+      Func.traceCall B M n' g cargs.toDVals body s₁ (.ok (.ok .fuelExhausted, t, s')) →
       Func.TStepPath M n f env o os s (TraceEnd.after t₀ (.ok (.ok .fuelExhausted, t, s')))
   | callRet {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty}
       {cargs : HVector toType ts} {n' : Nat} {t₀ : List B} {s₁ : TraceState Mem unit} {g : Func d}
@@ -216,7 +218,7 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s n sym ts cargs n' t₀ s₁ →
       M.func? sym = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      Func.traceCall B M n' g genv body s₁ (.ok (.ok (.ret (vs, k)), t, s')) →
+      Func.traceCall B M n' g cargs.toDVals body s₁ (.ok (.ok (.ret (vs, k)), t, s')) →
       vs.map (·.1) = returnTypes o.op → (o.results.map (·.1)).length = vs.length →
       Func.traceOps B M (min k n') f ((o.results.map (·.1)).zip vs ++ env) os s' e →
       Func.TStepPath M n f env o os s ((e.after t).after t₀)

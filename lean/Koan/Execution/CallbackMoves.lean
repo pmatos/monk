@@ -47,7 +47,8 @@ theorem resume_up (j n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os :
     split <;> exact Up.stuck _ _ _
 
 /-- More fuel lets an entered function return with as many more steps left. -/
-theorem enter_up (j k : Nat) (g : Func d) (vs : List (DVal d)) :
+theorem enter_up [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (j k : Nat) (g : Func d) (vs : List (DVal d)) :
     Up j (enter respond M k g vs) (enter respond M (k + j) g vs) := by
   intro s e path done
   obtain ⟨body, genv, e₁, hen, hp, rfl⟩ := (enter_iff respond done.notStuck).1 path
@@ -56,7 +57,8 @@ theorem enter_up (j k : Nat) (g : Func d) (vs : List (DVal d)) :
 
 /-- More fuel lets a configuration's program return with as many more steps
 left, after the same acts, and leaves its UB as it is. -/
-theorem CCfg.up (j : Nat) (c : CCfg d N w) (n : Nat) :
+theorem CCfg.up [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (j : Nat) (c : CCfg d N w) (n : Nat) :
     Up j (c.body respond M n) (c.body respond M (n + j)) := by
   cases c with
   | run f env os s => exact runOps_up j respond M n f env os
@@ -143,7 +145,8 @@ theorem wait_ub_resume (b m : Nat) (hb : b ≤ m) (f : Func d) (env : Env d) (o 
 
 /-- UB of the configuration that a move goes on to is UB of the
 configuration, after the move's marked trace. -/
-theorem CCfg.Move.ub {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
+theorem CCfg.Move.ub [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     (h : CCfg.Move respond M c c₁ t F) {n : Nat} {r : String} {mt₁ : List (Step A)}
     (h₁ : c₁.ub respond M n r mt₁) : ∃ n', c.ub respond M n' r (t ++ mt₁) := by
   unfold CCfg.ub at h₁ ⊢

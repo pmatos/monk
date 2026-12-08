@@ -1,4 +1,4 @@
-import Koan.Execution.MemoryCallSteps
+import Koan.Execution.MemoryCallPlaces
 import Koan.Execution.MemoryTotal
 
 /-!
@@ -80,7 +80,7 @@ theorem Module.memTail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     simp only [Func.enter_ok he hep hty', liftExcept_ok_bind]
     rw [fromState_inTail]
     have h := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty')
+      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
       S.exit.enter
     rw [List.drop_zero] at h
     exact NoStuck.map _ h
@@ -163,17 +163,21 @@ theorem Module.calls_memNoStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hty : args.toDVals.map (·.1) = g.params.map (·.2) :=
             (HVector.toDVals_types args).trans hgp.symm
           simp only [Func.callWith_ok (Func.enter_ok he hep hty)]
-          have hns := fun S => ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty) S
-          simp only [List.drop_zero] at hns
-          refine NoStuck.fromState_bind ?_ fun r S' hr => ?_
-          · rw [fromState_inFrame]
-            exact NoStuck.map _ (hns _)
+          have hns : ∀ (args' : List (DVal d)) (S : Memories Mem unit),
+              args'.map (·.1) = args.toDVals.map (·.1) →
+              NoStuck (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g
+                (g.bindParams args') e.body) S) := fun args' S ha => by
+            have := ih n (by omega) g hgm e hem 0 _
+              (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+              (Env.scoped_params hvg he hep (ha.trans hty)) S
+            simpa only [List.drop_zero] using this
+          refine NoStuck.fromState_bind (NoStuck.fromState_callBody hns _) fun r S' hr => ?_
           match r, hr with
           | .fuelExhausted, _ => rw [fromState_pure]; exact NoStuck.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              ((Func.runOps_memReturns M n g _ _).inFrame S vs k S' hr).trans hgr
+              ((MemReturnsTypes.callBody fun _ => Func.runOps_memReturns M n g _ _)
+                S vs k S' hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -207,17 +211,21 @@ theorem Module.calls_memNoStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hty : args.tail.toDVals.map (·.1) = g.params.map (·.2) := by
             rw [HVector.toDVals_types]; exact hgp.symm
           simp only [Func.callWith_ok (Func.enter_ok he hep hty)]
-          have hns := fun S => ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty) S
-          simp only [List.drop_zero] at hns
-          refine NoStuck.fromState_bind ?_ fun r S' hr => ?_
-          · rw [fromState_inFrame]
-            exact NoStuck.map _ (hns _)
+          have hns : ∀ (args' : List (DVal d)) (S : Memories Mem unit),
+              args'.map (·.1) = args.tail.toDVals.map (·.1) →
+              NoStuck (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g
+                (g.bindParams args') e.body) S) := fun args' S ha => by
+            have := ih n (by omega) g hgm e hem 0 _
+              (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+              (Env.scoped_params hvg he hep (ha.trans hty)) S
+            simpa only [List.drop_zero] using this
+          refine NoStuck.fromState_bind (NoStuck.fromState_callBody hns _) fun r S' hr => ?_
           match r, hr with
           | .fuelExhausted, _ => rw [fromState_pure]; exact NoStuck.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              ((Func.runOps_memReturns M n g _ _).inFrame S₁ vs k S' hr).trans hgr
+              ((MemReturnsTypes.callBody fun _ => Func.runOps_memReturns M n g _ _)
+                S₁ vs k S' hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty

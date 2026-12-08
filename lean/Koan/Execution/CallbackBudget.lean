@@ -74,13 +74,17 @@ theorem tail {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up 
   obtain ⟨er,hr,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
   exact (TraceM.run_inTail _ _ _).2 ⟨_, h _ _ hr done.of_exitEnter, TraceEnd.addLeft_exitEnter _ _⟩
 
-theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))]
     {run run' : Func d → Env d → List (Operation d) →
       Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
     {g : Func d} {args : List (DVal d)} (h : ∀ g env os, Up j (run g env os) (run' g env os)) :
     Up j (Func.callWith run g args) (Func.callWith run' g args) := by
   rw [Func.callWith, Func.callWith]
-  exact bind fun ⟨_, _⟩ => frame (h _ _ _)
+  refine bind fun ⟨_, _⟩ => ?_
+  dsimp only
+  rw [Func.callBody, Func.callBody]
+  exact bind fun _ => frame (bind fun _ => bindResult (h _ _ _) (fun _ _ => bind fun _ => ret _ _ _) rfl)
 
 end Up
 

@@ -1,4 +1,5 @@
 import Koan.Execution.TraceStepPaths
+import Koan.Execution.TraceCallPath
 
 /-!
 # The call of a target that refines a source's, in the traced layer
@@ -73,21 +74,23 @@ variable [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
 
 /-- The way a call's callee ends, in its frame, in the target is allowed by a
 way it ends in the source, when the callee's run of ops from a traced state
-with a frame entered is. -/
-theorem Func.traceCall_allowed {M : Module d} {n : Nat} {g : Func d} {genv genv' : Env d}
+with a frame entered is, and the hooks are the defaults. -/
+theorem Func.traceCall_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
+    {n : Nat} {g : Func d} {args args' : List (DVal d)} {genv genv' : Env d}
     {body : List (Operation d)} {s s' : TraceState Mem unit}
+    (hen : g.enter args = .ok (body, genv)) (hen' : g.enter args' = .ok (body, genv'))
     (h : ∀ e', Func.traceOps B M n g genv' body { s' with mem := s'.mem.enter } e' →
       TraceEnd.NotStuck e' → ∃ e, Func.traceOps B M n g genv body { s with mem := s.mem.enter } e ∧
         TraceEnd.Allows Result.InStep e e')
     {e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall B M n g genv' body s' e') (hne : TraceEnd.NotStuck e') :
-    ∃ e, Func.traceCall B M n g genv body s e ∧ TraceEnd.Allows Result.InStep e e' := by
-  obtain ⟨e₁', he₁', rfl⟩ := (TraceM.run_inFrame _ _ _).1 he'
+    (he' : Func.traceCall B M n g args' body s' e') (hne : TraceEnd.NotStuck e') :
+    ∃ e, Func.traceCall B M n g args body s e ∧ TraceEnd.Allows Result.InStep e e' := by
+  obtain ⟨e₁', he₁', rfl⟩ := (Func.traceCall_iff_default hen').1 he'
   have hne₁ : TraceEnd.NotStuck e₁' := by
     rintro st t s₁ rfl
     exact hne st t _ rfl
   obtain ⟨e₁, he₁, hle⟩ := h e₁' he₁' hne₁
-  exact ⟨_, (TraceM.run_inFrame _ _ _).2 ⟨e₁, he₁, rfl⟩, hle.exitFrame⟩
+  exact ⟨_, (Func.traceCall_iff_default hen).2 ⟨e₁, he₁, rfl⟩, hle.exitFrame⟩
 
 /-- The way a tail call's callee ends, in its caller's place, in the target
 is allowed by a way it ends in the source, when the callee's run of ops from

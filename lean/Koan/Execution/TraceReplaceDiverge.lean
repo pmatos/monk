@@ -115,7 +115,7 @@ omit [TyPointers d.Ty] in
 /-- At one input, replacing a callee that refines the old body on identical
 arguments and state preserves refinement in a caller whose entry is guarded.
 At the changed function the replacement hypothesis applies directly. -/
-theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at
+theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -151,7 +151,7 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at
 
 omit [TyPointers d.Ty] in
 /-- Congruence at every input follows from an entry guard at each input. -/
-theorem Func.traceRunsFrom_replaceBody_isRefinedBy
+theorem Func.traceRunsFrom_replaceBody_isRefinedBy [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -181,7 +181,7 @@ traced states, refines `@g` in the old, refines every function of the module
 over its traced runs, the end of each return included, divergence, silent and
 with acts forever, included. It asks what congruence in the callee from given
 traced states asks. -/
-theorem Func.traceRuns_replaceBody_isRefinedBy
+theorem Func.traceRuns_replaceBody_isRefinedBy [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

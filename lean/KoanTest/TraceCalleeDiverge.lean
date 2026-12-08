@@ -34,12 +34,13 @@ theorem new_g : newModule.func? "g" = some g' := Module.func?_replaceBody_self n
 budget `1`, after its one step, in that traced state. -/
 theorem g'_ret (s : St) :
     letI := stepSem
-    Func.traceCall (Step (DialectTrace.Acts CallDialect)) newModule 1 g' [] [mkOp .ret] s
+    Func.traceCall (Step (DialectTrace.Acts CallDialect)) newModule 1 g'
+      (HVector.nil : HVector toType ([] : List Core.Ty)).toDVals [mkOp .ret] s
       (.ok (.ok (.ret ([], 0)), [.tick], s)) := by
   letI := stepSem
   have h := (retOps_iff (M := newModule) (f := g') rfl (n := 1) (s := { s with mem := s.mem.enter })
     (TraceEnd.notStuck_ok _ _ _)).2 (.inr ⟨0, rfl, rfl⟩)
-  exact (TraceM.run_inFrame _ _ _).2 ⟨_, h, by cases s; rfl⟩
+  exact (Func.traceCall_iff_default (genv := []) rfl).2 ⟨_, h, by cases s; rfl⟩
 
 /-- The marked trace of one step shows no act. -/
 theorem actsOf_tick : Step.actsOf ([.tick] : List (Step (DialectTrace.Acts CallDialect))) = [] := rfl

@@ -73,7 +73,8 @@ traced layer, and every external-call rule where the calls agree, among the
 ops of the source module's functions, of the function `f` that runs, and of
 the ops `os` it runs. The source takes, at each step, a step that the guard
 picks. -/
-theorem Func.traceOps_tAllowed {M M' : Module d}
+theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (s s' : TraceState Mem unit),

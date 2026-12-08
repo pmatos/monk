@@ -28,7 +28,7 @@ state that the target's refine, when every call names the same function in
 both modules or a traced black box, and every op with no callee of the function
 and of the source module's functions is monotone
 in the traced layer under the agreement supplied by the guard. -/
-theorem Func.traceRunsFrom_tAllowed
+theorem Func.traceRunsFrom_tAllowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -42,16 +42,16 @@ theorem Func.traceRunsFrom_tAllowed
     {e' : TraceEnd (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay))
       (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : letI := DialectTrace.stepAt (d := d) lay ρ L
-      Func.traceCall (Step (DialectTrace.Acts d)) M' n f env' body s' e') :
+      Func.traceCall (Step (DialectTrace.Acts d)) M' n f a'.toDVals body s' e') :
     letI := DialectTrace.stepAt (d := d) lay ρ L
     ∃ env, f.enter a.toDVals = .ok (body, env) ∧
-      TAllowed (fun N => Func.traceCall (Step (DialectTrace.Acts d)) M N f env body s) e' := by
+      TAllowed (fun N => Func.traceCall (Step (DialectTrace.Acts d)) M N f a.toDVals body s) e' := by
   letI := DialectTrace.stepAt (d := d) lay ρ L
   have hmono' := fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg)
   have hf' := Func.TraceOpsMonotone.stepAt lay ρ L hf
   obtain ⟨env, hen, henv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy ha) hen'
   obtain ⟨G, hG, initial⟩ := entry
-  exact ⟨env, hen, Func.traceCall_tAllowed (fun e₀ he₀ => Func.traceOps_tAllowed hmono' hcalls
+  exact ⟨env, hen, Func.traceCall_tAllowed hen hen' (fun e₀ he₀ => Func.traceOps_tAllowed hmono' hcalls
     hG n f env env' body _ _ hf' (hf'.enter hen') henv (TraceState.IsRefinedBy.enter hs)
     (initial _ _ _ hen hen') e₀ he₀) he'⟩
 
@@ -60,7 +60,7 @@ target is allowed by its traced runs in the source, from arguments and a
 traced state that the target's refine: by UB after acts that it first shows,
 refined, or by a return after acts that its own refine one by one, of values
 and a traced state that its own refine. -/
-theorem Func.traceRunsFrom_ret_allowed
+theorem Func.traceRunsFrom_ret_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -87,7 +87,7 @@ theorem Func.traceRunsFrom_ret_allowed
 /-- Each UB of a function's traced runs from a traced state in the target is
 allowed by UB of its traced runs in the source, from arguments and a traced
 state that the target's refine, after acts that it first shows, refined. -/
-theorem Func.traceRunsFrom_ub_allowed
+theorem Func.traceRunsFrom_ub_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -130,7 +130,7 @@ included. The entry guard supplies agreement at declarations and the entry
 condition at changed callees. It asks that every op with no callee of the
 function and of the source module's functions be monotone in the traced layer,
 and that every op have finitely many outcomes given the world's answers. -/
-theorem Func.traceRunsFrom_isRefinedBy_of_calls
+theorem Func.traceRunsFrom_isRefinedBy_of_calls [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -165,7 +165,7 @@ theorem Func.traceRunsFrom_isRefinedBy_of_calls
         (fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg)) hcalls hG
         (TOutcome.act?_closed hdiv) hK' with ⟨n, r, mt, hu, hsr⟩ | ⟨S, K₀, hS, hr⟩
     · exact ⟨.ub (Step.actsOf mt) r, ⟨n, mt, Func.traceFrom_ub_iff.2
-        ⟨body, env, hen, (TraceM.run_inFrame _ _ _).2 ⟨_, hu, rfl⟩⟩, rfl⟩, hsr⟩
+        ⟨body, env, hen, (Func.traceCall_iff_default hen).2 ⟨_, hu, rfl⟩⟩, rfl⟩, hsr⟩
     · have hS' := hS.congr (TCfg.exh_iff_traceFrom (M := M) hen)
       obtain ⟨t₀, ht₀, hdiv₀, hact⟩ := hS'.toObservable (hr.closed (TOutcome.act?_closed hdiv))
       refine ⟨t₀, ht₀, TOutcome.isRefinedBy_of_stream hdiv₀ hdiv fun i => ?_⟩
@@ -183,7 +183,7 @@ module when the function entries are guarded, external calls are monotone
 under the guard's agreement, and outcomes are finite given the world's
 answers. All lookups agree, so the proof specializes the theorem for
 refined calls without requiring a black box. -/
-theorem Func.traceRunsFrom_isRefinedBy_of_args
+theorem Func.traceRunsFrom_isRefinedBy_of_args [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

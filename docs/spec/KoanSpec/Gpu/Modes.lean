@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Modes of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9437888081944029765")
+:::moduleDocs (fingerprint := "10572757047142791961")
 :::
 
 :::readable Koan.Gpu.memName (fingerprint := "13825472078770372078")
@@ -24,7 +24,7 @@ it by its number, as the core's modes do. Work-group memory is the memory
 of the host's layout that an allocation's result names.
 :::
 
-:::readable Koan.Gpu.treeDenote Koan.Gpu.memTreeDenote (fingerprint := "17361498777253045603")
+:::readable Koan.Gpu.treeDenote Koan.Gpu.memTreeDenote Koan.Gpu.memTreeHooks (fingerprint := "16928479949688037655")
 *Definition: the sum's rules in the tree of choices.* In the state layer
 over the tree of choices, a question of `gpu` gives its results and keeps
 the memories, and an allocation allocates for the whole run by its rule
@@ -32,6 +32,9 @@ with memory. A core op runs by the core's rules with memory in the tree, where
 the run names each core memory as the sum does and gives each op the items
 it gives the sum's ops; an op with no rule ends its path with no outcome,
 naming that op.
+
+The sum's rules in the tree do the default at the places of a signature: no
+slot, and each argument and result as it is.
 :::
 
 :::readable Koan.Gpu.treeMapsDenote Koan.Gpu.ordinary_memMapsDenote (fingerprint := "69311561868583044")

@@ -27,6 +27,8 @@ theorem rules_record : letI := tracedOps (d := d) lay ρ items
     exact tracks_ordinary n _
   · intro n o good args _
     exact tracks_ordinary n _
+  · exact ⟨fun _ _ n => tracks_ordinary n _, fun _ _ _ n => tracks_ordinary n _,
+      fun _ _ _ _ n => tracks_ordinary n _⟩
   · intro n mod g ts rs phase
     exact tracks_response n surface access names mod g ts rs phase
 
@@ -42,8 +44,9 @@ theorem projects_run (mod : Module d) (f : Func d) (args : HVector toType (f.par
   let r := respond (w := unitsOf lay) surface access names
   have h : Tracks 0 (returnedAt 0) (f.run (interaction := .ofResponses r) mod args fuel) := by
     rw [Func.run]
-    apply Tracks.bindResult (Tracks.callWith fun g env body =>
-      runOps_tracks r (rules_record lay names ρ items surface access) mod fuel 0 g env body)
+    have rules := rules_record lay names ρ items surface access
+    apply Tracks.bindResult (Tracks.callWith rules.hooks fun g env body =>
+      runOps_tracks r rules mod fuel 0 g env body)
     · rintro ⟨vs,k⟩
       exact Tracks.pure _ rfl
     · intro z; exact Tracks.pure _ trivial

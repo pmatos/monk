@@ -90,7 +90,7 @@ theorem resume_exh {x : BodyResult d (TraceM (Step A) (TraceState N w))} {n : Na
     (TraceM.run_except_pure _ _ _).2 rfl, by simp [TraceEnd.after]⟩)
 
 /-- An entered body that runs out of fuel makes the entry do so. -/
-theorem enter_exh {n : Nat} {g : Func d} {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
+theorem enter_exh [HooksDefault d (TraceM (Step A) (TraceState N w))] {n : Nat} {g : Func d} {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
     {s : TraceState N w} {mt : List (Step A)} (hen : g.enter vs = .ok (body, genv))
     (h : (CCfg.run g genv body { s with mem := s.mem.enter }).exh respond M n mt) :
     ∃ s₁, (enter respond M n g vs).run s (.ok (.ok .fuelExhausted, mt, s₁)) := by
@@ -98,7 +98,7 @@ theorem enter_exh {n : Nat} {g : Func d} {vs : List (DVal d)} {body : List (Oper
   exact ⟨_, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h, rfl⟩⟩
 
 /-- A function entered with no fuel does not return. -/
-theorem enter_zero {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)}
+theorem enter_zero [HooksDefault d (TraceM (Step A) (TraceState N w))] {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)}
     {s s₁ : TraceState N w} : ¬ (enter respond M 0 g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁)) := by
   intro h
   obtain ⟨ops, env, e, -, hp, he⟩ := (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).1 h

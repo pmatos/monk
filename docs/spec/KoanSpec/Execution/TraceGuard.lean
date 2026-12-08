@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Guards: the source path that a proof of refinement picks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10867084795142811281")
+:::moduleDocs (fingerprint := "2232698576805425047")
 :::
 
-:::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "5800159708361340911")
+:::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "8318925094604284321")
 *Definition: a step of a frame.* A configuration goes on, by a step that
 stays in its frame, to another, after the marked trace $`t` and with $`F`
 steps of fuel: an op by its own rule, with one of its outcomes; a call of

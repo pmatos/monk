@@ -59,9 +59,11 @@ theorem FinitelyMany.bind (hc : FinitelyMany c) (hf : ∀ a, FinitelyMany (f a))
     FinitelyMany (c >>= f) := by
   intro S
   obtain ⟨L, hL⟩ := hc S
-  refine ⟨L.flatMap fun p => Classical.choose (hf p.1 p.2), fun q hq => ?_⟩
+  obtain ⟨C, hC⟩ := List.exists_cover (L := L) (P := fun p q => f p.1 p.2 (.ok q))
+    fun p _ => hf p.1 p.2
+  refine ⟨C, fun q hq => ?_⟩
   rcases (SetM.stateBind_apply c f S _).1 hq with ⟨a, S₁, hc', hf'⟩ | ⟨_, _, he⟩
-  · exact List.mem_flatMap.2 ⟨(a, S₁), hL _ hc', Classical.choose_spec (hf a S₁) q hf'⟩
+  · exact hC (a, S₁) (hL _ hc') q hf'
   · cases he
 
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
