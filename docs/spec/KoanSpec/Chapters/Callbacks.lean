@@ -107,3 +107,5 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackGuard "Guards on pairs of configurations of a run with callbacks" KoanSpec.Execution.CallbackGuard (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFollow "Following a frame's moves through callbacks" KoanSpec.Execution.CallbackFollow (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowBranch "The branch of a callback run, with its call origins" KoanSpec.Execution.CallbackFollowBranch (level := 1)}

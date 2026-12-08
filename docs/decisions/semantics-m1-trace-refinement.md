@@ -284,3 +284,9 @@ declaration's exchange as the world's answers at the gate. Which waiting
 declaration a guarded pair is at is not enough to follow its `finish`: the
 resumed frame pair is in the guard only through the call that was requested,
 and a waiting configuration does not keep the state before its arguments.
+The resolution (recorded on #51) is that the whole-branch relation
+accumulates the call origin: the pre-argument state and both `TCallsAt`
+derivations travel with the pair (`CCfg.Origin`), and `finish` reads them
+there (`CCfg.Branch`, `CCfg.Branch.back`, `CCfg.Origin.returned`). Rejected:
+carrying the origin in the configuration, which changes stage 1a, and adding
+it to `CCfg.Guard`, which widens the guard beyond the conditions.

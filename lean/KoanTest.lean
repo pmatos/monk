@@ -151,6 +151,7 @@ import KoanTest.AsmGuarantees
 import KoanTest.AsmRelocated
 import KoanTest.CallbackGuard
 import KoanTest.CallbackFollow
+import KoanTest.CallbackBranchFollow
 
 /-!
 The Lean tests. Building this library runs their checks. This root module
