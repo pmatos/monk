@@ -147,7 +147,8 @@ theorem g_ub (a : HVector toType (gFn.params.map (·.2))) :
   obtain ⟨r, hr⟩ := hdiv
   refine ⟨r, (Func.memRuns_ub_iff lay ρ L).2 ((Func.memRunsFrom_run (Ev.notStuck_ub r)).2
     ⟨_, Func.enter_ok (f := gFn) rfl rfl (HVector.toDVals_types _), .ub r, ?_, rfl⟩)⟩
-  rw [Func.memCall_eq]
+  erw [Func.memCall_eq_default (Core.memHooksDefault lay ρ L) _ _
+    (Func.enter_ok (f := gFn) rfl rfl (HVector.toDVals_types _))]
   refine (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, ?_, rfl⟩))
   refine (Func.memStepPath_iff (Ev.notStuck_ub r)).2
     (.denote rfl rfl rfl rfl (memDenote_of lay ρ L rfl) rfl ?_)

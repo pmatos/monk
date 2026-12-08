@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "What the lawful class gives: readable blocks" =>
 
-:::moduleDocs (fingerprint := "972115654965269772")
+:::moduleDocs (fingerprint := "1610207310052795555")
 :::
 
 :::readable Koan.Func.Valid.typesValid (pin := Koan.TypesValid) (pin := Koan.Func.Valid) (pin := Koan.Func.OpValid) (fingerprint := "13176444535590362035")
@@ -50,7 +50,7 @@ run can reach (`docs/decisions/semantics-refinement.md#the-ops-a-run-reaches`), 
 a valid module, by the previous theorem.
 :::
 
-:::readable Koan.Func.progress_of_lawful (pin := Koan.LawfulDialectPoison) (pin := Koan.Progress) (fingerprint := "8612454711837291882")
+:::readable Koan.Func.progress_of_lawful (pin := Koan.LawfulDialectPoison) (pin := Koan.Progress) (fingerprint := "17383920028478434475")
 *Theorem: in a lawful dialect, a function of a module whose functions are
 valid and run within it has progress.* Let the dialect be
 {ref "The-koan-specification--Execution--Poison-classes"}[lawful]: its
@@ -81,7 +81,7 @@ memory, in the section on
 {ref "The-koan-specification--Memory--Core-functions-with-memory"}[core functions with memory].
 :::
 
-:::readable Koan.Func.runs_args_isRefinedBy_of_lawful (pin := Koan.LawfulDialectPoison) (fingerprint := "13748695720049744305")
+:::readable Koan.Func.runs_args_isRefinedBy_of_lawful (pin := Koan.LawfulDialectPoison) (fingerprint := "7524184395347264716")
 *Theorem: refined arguments, by the lawful class alone.* In every
 {ref "The-koan-specification--Execution--Poison-classes"}[lawful] dialect, let every function of the module $`M` be valid in a context
 $`C`. Then for every function $`f` of $`M` and all argument vectors $`a`
@@ -104,7 +104,7 @@ in the section on
 {ref "The-koan-specification--Memory--Core-functions-with-memory"}[core functions with memory].
 :::
 
-:::readable Koan.Func.runs_replaceBody_isRefinedBy_of_lawful (pin := Koan.LawfulDialectPoison) (pin := Koan.FuncRuns.IsRefinedBy) (fingerprint := "2148996110836866579")
+:::readable Koan.Func.runs_replaceBody_isRefinedBy_of_lawful (pin := Koan.LawfulDialectPoison) (pin := Koan.FuncRuns.IsRefinedBy) (fingerprint := "11654716039863418077")
 *Theorem: congruence in the callee, by the lawful class alone.* In every
 {ref "The-koan-specification--Execution--Poison-classes"}[lawful] dialect whose refinement of values is reflexive and transitive,
 let $`M` be a

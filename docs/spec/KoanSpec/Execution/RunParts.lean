@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The parts of a run: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9080305793545566113")
+:::moduleDocs (fingerprint := "16461289250633123875")
 :::
 
 :::readable Koan.HVector.toDVals (pin := Koan.DVal) (fingerprint := "10407659912564991267")
@@ -116,7 +116,7 @@ $`M` declaring each symbol that $`M'` declares, a call that goes to the
 external-call rule in $`M'` then goes to it in $`M` too.
 :::
 
-:::readable Koan.Func.enter (pin := Koan.Func.blocks) (fingerprint := "11898189493370259061")
+:::readable Koan.Func.enter Koan.Func.enter_env Koan.Func.bindParams (pin := Koan.Func.blocks) (fingerprint := "4013439815750370075")
 *Definition: entering a function.* $`\mathrm{enter}_f(w_1, \dots, w_n)`,
 for typed values $`w_1, \dots, w_n` and a function $`f` with the
 parameters $`(p_1 : t_1), \dots, (p_m : t_m)`, finds where a run of $`f`
@@ -132,6 +132,14 @@ starts, by these steps; the first that fails makes the path stuck:
 The run starts at the ops of $`e`, in the environment
 $`[p_1 \mapsto w_1, \dots, p_m \mapsto w_m]`, which holds the parameters
 and nothing else.
+
+A run of a function that starts binds each parameter to its argument: the
+environment it starts in is the one that binding the parameters gives.
+
+Binding the parameters of $`f` to $`w_1, \dots, w_n` is that environment,
+$`[p_1 \mapsto w_1, \dots, p_m \mapsto w_m]`, whatever the types; a callee
+receives it, with what it receives at the places of its signature in place
+of $`w^*`.
 :::
 
 :::readable Koan.Module.callable (pin := Koan.Module.func?) (pin := Koan.Module.declares) (fingerprint := "11424224889121803848")

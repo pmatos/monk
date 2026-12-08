@@ -51,6 +51,24 @@ theorem Module.externs_replaceBody (M : Module d) (s : Name) (b : Region d) :
   funext i
   cases i <;> rfl
 
+/-- Replacing a body keeps the external declarations of a module, so a
+module whose declarations carry no marked place keeps that property. -/
+theorem Module.replaceBody_unmarked {M : Module d} (h : M.Unmarked) (s : Name) (b : Region d) :
+    (M.replaceBody s b).Unmarked := by
+  intro i hi e he
+  rw [Module.replaceBody] at hi
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hi
+  cases j with
+  | func f => simp [Item.replaceBody, Item.extern?] at he
+  | extern e' =>
+    simp only [Item.replaceBody, Item.extern?] at he
+    have hEq : e' = e := Option.some.inj he
+    exact hEq ▸ h (.extern e') hj e' rfl
+  | module name dialects items target => simp [Item.replaceBody, Item.extern?] at he
+  | dialect i => simp [Item.replaceBody, Item.extern?] at he
+  | aggregate a => simp [Item.replaceBody, Item.extern?] at he
+  | global g => simp [Item.replaceBody, Item.extern?] at he
+
 /-- Replacing a body keeps the module's external declarations. -/
 @[simp] theorem Module.declares_replaceBody [DecidableEq d.Ty] (M : Module d) (s : Name)
     (b : Region d) (x : Name) (ts rs : List d.Ty) :

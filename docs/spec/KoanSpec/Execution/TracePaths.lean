@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Paths of the interpreter in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10482381563626233749")
+:::moduleDocs (fingerprint := "8534341159115169023")
 :::
 
 :::readable Koan.TraceEnd.NotStuck Koan.TraceEnd.NotStuck.of_after Koan.TraceEnd.NotStuck.after Koan.TraceEnd.notStuck_error Koan.TraceEnd.notStuck_ok Koan.TraceEnd.Allows.notStuck (fingerprint := "13630980865821436322")
@@ -36,7 +36,7 @@ once with what they hold, showing nothing. A computation of the traced
 layer that the interpreter runs ends as it does, and is never stuck.
 :::
 
-:::readable Koan.TraceM.run_lift_bind Koan.TraceM.run_liftExcept_bind Koan.TraceM.run_stuck Koan.Func.callWith_traceRun Koan.Func.callWith_bind_traceRun (fingerprint := "2862238694244816865")
+:::readable Koan.TraceM.run_lift_bind Koan.TraceM.run_liftExcept_bind Koan.TraceM.run_stuck Koan.Func.callWith_traceRun Koan.Func.callWith_bind_traceRun (fingerprint := "7420806570097064539")
 *Theorems: what follows a lifted computation or a check.* A path of a
 lifted computation, then $`g`, goes on by $`g` from one of its results
 after its acts, or ends where it hits UB. A path of a check, then $`g`,

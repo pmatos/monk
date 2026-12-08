@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "One move of the source: readable blocks" =>
 
-:::moduleDocs (fingerprint := "281109869313575390")
+:::moduleDocs (fingerprint := "16083812649975505506")
 :::
 
-:::readable Koan.TCfg.Follows.step (fingerprint := "281109869313575390")
+:::readable Koan.TCfg.Follows.step (fingerprint := "16083812649975505506")
 *Theorem: the source follows a move.* Let every path of every op and
 of every external call show exactly
 one step, the target $`M'` run each call as the source $`M` does, by the same

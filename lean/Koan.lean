@@ -138,6 +138,7 @@ import Koan.Execution.Lawful
 import Koan.Execution.LiftAgree
 import Koan.Execution.MemoryRuns
 import Koan.Execution.StatePaths
+import Koan.Execution.MemoryCallAhead
 import Koan.Execution.MemoryMonotone
 import Koan.Execution.MemoryObligations
 import Koan.Execution.RunItems
@@ -154,6 +155,7 @@ import Koan.Execution.MemoryPathsFrom
 import Koan.Execution.MemoryStepWays
 import Koan.Execution.MemoryStepPaths
 import Koan.Execution.MemoryCallsAt
+import Koan.Execution.MemoryCallPath
 import Koan.Execution.MemoryFrameRuns
 import Koan.Execution.MemoryCalls
 import Koan.Execution.MemoryBlackBox
@@ -241,6 +243,7 @@ import Koan.Execution.TraceMemPaths
 import Koan.Execution.TracePaths
 import Koan.Execution.TraceTailsAt
 import Koan.Execution.TraceStepWays
+import Koan.Execution.TraceCallPath
 import Koan.Execution.TraceStepPaths
 import Koan.Execution.TraceCallSource
 import Koan.Execution.TraceOpsRefine
@@ -451,3 +454,4 @@ import Koan.Execution.CallbackMoves
 import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackPace
 import Koan.Execution.CallbackSteps
+import Koan.Execution.CallbackSilent

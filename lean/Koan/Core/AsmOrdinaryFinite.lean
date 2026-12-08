@@ -106,7 +106,9 @@ loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`,
 theorem ordinary_opsFinite :
     letI := ordinaryMemory.denoteAt lay ρ L
     OpsFinite CoreDialect N (unitsOf lay) := by
-  refine ⟨fun op own args => ?_, fun op hc ok args => ?_⟩
+  refine ⟨fun op own args => ?_, fun op hc ok args => ?_,
+    letI := ordinaryMemory.denoteAt lay ρ L
+    HooksFinite.of_default (ordinary_memHooksDefault lay ρ L)⟩
   case refine_2 =>
     rcases (Op.picked_iff op).1 hc with ⟨ts, rs, rfl⟩ | ⟨ts, rfl⟩ <;> cases args with
     | cons p xs =>

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A signature's attributes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18273244954919801095")
+:::moduleDocs (fingerprint := "4771159774121007260")
 :::
 
 :::readable Koan.padAttrs Koan.trimAttrs Koan.AttrsTrimmed Koan.Func.paramAttrsAll Koan.Func.resultAttrsAll (fingerprint := "17795808718378501734")
@@ -51,4 +51,12 @@ so no linkage word is written on an external declaration. The text of $`e`, its 
 round trip are those of $`\mathrm{func}(e)`, with the kind `extern` in
 place of `func`, and the attributes of each of its places are those of
 $`\mathrm{func}(e)`.
+:::
+
+:::readable Koan.Func.marked Koan.Extern.marked (fingerprint := "6947405259361064624")
+*Definition: a marked signature.* A function's or an external declaration's
+signature is _marked_ when a place of it, a parameter or a result, carries
+an attribute. A signature that carries none runs as it did before the call
+hooks of #53; a declaration whose signature is marked has the frame of a
+marked external call at the world (`Koan.Func.extCallAwait`).
 :::

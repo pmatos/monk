@@ -259,4 +259,12 @@ theorem Func.enter_isRefinedBy {f : Func d} {dvs dvs' : List (DVal d)} (hr : dvs
   simp only [List.append_nil] at this
   exact ⟨_, Func.enter_ok he hep ((DVals.types_eq_of_isRefinedBy hr).trans hty), this⟩
 
+omit [DecidableEq d.Ty] in
+/-- Binding a function's parameters to values that refine others refines
+the environment. -/
+theorem Env.isRefinedBy_bindParams (g : Func d) {a a' : List (DVal d)} (h : a ⊑ a') :
+    (g.bindParams a).IsRefinedBy (g.bindParams a') := by
+  have := Env.IsRefinedBy.zip_append (env := []) (env' := []) trivial (g.params.map (·.1)) h
+  simpa only [List.append_nil] using this
+
 end Koan

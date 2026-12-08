@@ -23,7 +23,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {respond : Respond d (TraceM (Step A) (TraceState N w))} {M : Module d}
 
 /-- Every move of a callback run is a step over half steps. -/
-theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
+theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (hone : OneStep respond) (hU : M.Unmarked) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     (h : CCfg.Move respond M c c₁ t F) :
     TStep (c.half respond M) (c₁.half respond M) t (c.halfFuel c₁ F) := by
   cases h with
@@ -82,7 +83,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
           ((TraceM.run_inTail _ _ _).2 ⟨_, h₁, rfl⟩))⟩⟩)
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g U k vs t hreg hargs hT hc hg hx hty hlen =>
     have ht₀ := (hone.calls hc).2
-    have ht : k + Step.ticks t ≤ U := enter_paced respond M hone U _ _ _ _ hx
+    have ht : k + Step.ticks t ≤ U := enter_paced respond M hone hU U _ _ _ _ hx
     refine CCfg.tStep_half respond M
       (by simp only [CCfg.halfFuel, CCfg.pend, Step.ticks_append]; omega)
       (by simp only [CCfg.pend]; omega) fun n => ?_
@@ -107,7 +108,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
         exact h₁
     rcases Nat.lt_or_ge m U with hm | hm
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hm
-      obtain ⟨e, he, hcut⟩ := enter_cut (j + 1) m respond M g cargs.toDVals _ _ hx (TraceEnd.notStuck_ok _ _ _)
+      obtain ⟨e, he, hcut⟩ := enter_cut (j + 1) m respond M hU g cargs.toDVals _ _ hx (TraceEnd.notStuck_ok _ _ _)
       rcases hcut with ⟨v, k', t', s', heq, rfl⟩ | ⟨_, _, heq, _⟩ | ⟨t₁, s', hp, rfl⟩
       · simp only [Except.ok.injEq, Prod.mk.injEq, Result.ret.injEq] at heq
         obtain ⟨⟨rfl, rfl⟩, rfl, rfl⟩ := heq
@@ -119,7 +120,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
         rw [dispatch_func respond M hg]
         exact resume_exh respond M he
     · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hm
-      have hup := enter_up respond M b U g cargs.toDVals _ _ hx trivial
+      have hup := enter_up respond M b U g cargs.toDVals hU _ _ hx trivial
       exact .inr (.inr ⟨min (k + b) (U + b), by simp only [CCfg.pend]; omega, by omega, rest _ hup⟩)
   | @request f env o os s s₁ args δ sym ts cargs t₀ hreg hargs hT hc hg hd =>
     have ht := (hone.calls hc).2
@@ -133,7 +134,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + (δ - 0) + 1 := ⟨n - δ - 1, by omega⟩
       refine .inr (.inr ⟨m, by simp only [CCfg.pend]; omega, by omega, fun mt₁ ⟨s₂, h₁⟩ => ⟨s₂, ?_⟩⟩)
       refine selectedPath respond (out := .ok (.ok .fuelExhausted, mt₁, s₂)) hreg hargs hT (hc.at m) ?_
-      rw [dispatch_decl respond M hg hd]
+      rw [dispatch_decl respond M hU hg hd]
       exact h₁
   | @finish f env o os name ts phase s s₁ vs t hresp hty hlen =>
     have ht := hone.response hresp
@@ -164,7 +165,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
   | @back f env o os name ts phase s s₁ s₂ g vs ret t t' U k hresp hx =>
     have ht := hone.response hresp
     have hph : phase.ticks ≤ 1 := by cases phase <;> simp [CallBoundary.ticks]
-    have ht' : k + Step.ticks t' ≤ U := enter_paced respond M hone U _ _ _ _ hx
+    have ht' : k + Step.ticks t' ≤ U := enter_paced respond M hone hU U _ _ _ _ hx
     -- A callback that runs out of fuel, or returns with none left to go on.
     have short : ∀ {n : Nat} {t₁ : List (Step A)} {s' : TraceState N w},
         (CallInteraction.enter respond M n g vs).run s₁ (.ok (.ok .fuelExhausted, t₁, s')) →
@@ -199,7 +200,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
       (by simp only [CCfg.pend]; omega) fun n => ?_
     rcases Nat.lt_or_ge n U with hn | hn
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hn
-      obtain ⟨e, he, hcut⟩ := enter_cut (j + 1) n respond M g vs _ _ hx (TraceEnd.notStuck_ok _ _ _)
+      obtain ⟨e, he, hcut⟩ := enter_cut (j + 1) n respond M hU g vs _ _ hx (TraceEnd.notStuck_ok _ _ _)
       rcases hcut with ⟨v, k', t₁, s', heq, rfl⟩ | ⟨_, _, heq, _⟩ | ⟨t₁, s', hp, rfl⟩
       · simp only [Except.ok.injEq, Prod.mk.injEq, Result.ret.injEq] at heq
         obtain ⟨⟨rfl, rfl⟩, rfl, rfl⟩ := heq
@@ -210,7 +211,7 @@ theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List
       · cases heq
       · exact .inl ⟨by simp only [CCfg.pend]; omega, t ++ t₁, short he, (List.prefix_append_right_inj t).2 hp⟩
     · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hn
-      have hup := enter_up respond M b U g vs _ _ hx trivial
+      have hup := enter_up respond M b U g vs hU _ _ hx trivial
       cases hm : U + b with
       | zero => rw [hm] at hup; exact absurd hup (enter_zero respond M)
       | succ m =>

@@ -59,7 +59,7 @@ theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     simp only [Func.enter_ok he hep hty', liftExcept_ok_bind]
     rw [fromState_inTail]
     have h := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty')
+      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
       S.exit.enter
     rw [List.drop_zero] at h
     exact HasPath.map _ h
@@ -78,7 +78,7 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         OpHasOutcome (σ := Memories Mem unit) o.op)
     (hpt : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body, callee? o.op = some .picked →
       ∀ ok args, HasOutcome (DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op ok args))
-    (n : Nat) :
+    (hk : HooksHaveOutcome (Memories Mem unit) d) (n : Nat) :
     ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d), i < b.body.length →
       env.Scoped f b.label i → ∀ S : Memories Mem unit,
         HasPath (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M n f env
@@ -156,17 +156,21 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hty : args.toDVals.map (·.1) = g.params.map (·.2) :=
             (HVector.toDVals_types args).trans hgp.symm
           simp only [Func.callWith_ok (Func.enter_ok he hep hty)]
-          have hhp := fun S => ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty) S
-          simp only [List.drop_zero] at hhp
-          refine HasPath.fromState_bind ?_ fun r S' hr => ?_
-          · rw [fromState_inFrame]
-            exact HasPath.map _ (hhp _)
+          have hhp : ∀ (args' : List (DVal d)) (S : Memories Mem unit),
+              args'.map (·.1) = args.toDVals.map (·.1) →
+              HasPath (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g
+                (g.bindParams args') e.body) S) := fun args' S ha => by
+            have := ih n (by omega) g hgm e hem 0 _
+              (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+              (Env.scoped_params hvg he hep (ha.trans hty)) S
+            simpa only [List.drop_zero] using this
+          refine HasPath.fromState_bind (HasPath.fromState_callBody hk hhp _) fun r S' hr => ?_
           match r, hr with
           | .fuelExhausted, _ => rw [fromState_pure]; exact HasPath.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              ((Func.runOps_memReturns M n g _ _).inFrame S vs k S' hr).trans hgr
+              ((MemReturnsTypes.callBody fun _ => Func.runOps_memReturns M n g _ _)
+                S vs k S' hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -202,17 +206,21 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hty : args.tail.toDVals.map (·.1) = g.params.map (·.2) := by
             rw [HVector.toDVals_types]; exact hgp.symm
           simp only [Func.callWith_ok (Func.enter_ok he hep hty)]
-          have hhp := fun S => ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty) S
-          simp only [List.drop_zero] at hhp
-          refine HasPath.fromState_bind ?_ fun r S' hr => ?_
-          · rw [fromState_inFrame]
-            exact HasPath.map _ (hhp _)
+          have hhp : ∀ (args' : List (DVal d)) (S : Memories Mem unit),
+              args'.map (·.1) = args.tail.toDVals.map (·.1) →
+              HasPath (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g
+                (g.bindParams args') e.body) S) := fun args' S ha => by
+            have := ih n (by omega) g hgm e hem 0 _
+              (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+              (Env.scoped_params hvg he hep (ha.trans hty)) S
+            simpa only [List.drop_zero] using this
+          refine HasPath.fromState_bind (HasPath.fromState_callBody hk hhp _) fun r S' hr => ?_
           match r, hr with
           | .fuelExhausted, _ => rw [fromState_pure]; exact HasPath.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              ((Func.runOps_memReturns M n g _ _).inFrame S₁ vs k S' hr).trans hgr
+              ((MemReturnsTypes.callBody fun _ => Func.runOps_memReturns M n g _ _)
+                S₁ vs k S' hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -267,10 +275,12 @@ theorem Func.memNeverStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
   have hvf := hv f hf
   obtain ⟨e, he, hep⟩ := hvf.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
-  have hns := Module.calls_memNoStuck hv hm n f hf e hmem 0 _
-    (List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem)) (Env.scoped_params hvf he hep args)
-    (RunItems.start d lay ρ L).enter
-  rw [List.drop_zero] at hns
+  have hns := NoStuck.fromState_callBody (run := fun g env os => Func.runOps M n g env os)
+    (args := args.toDVals) (body := e.body) (fun args' S ha => by
+      have := Module.calls_memNoStuck hv hm n f hf e hmem 0 _
+        (List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem))
+        (Env.scoped_params hvf he hep (ha.trans (HVector.toDVals_types args))) S
+      simpa only [List.drop_zero] using this) (RunItems.start d lay ρ L)
   rw [Func.memRuns_enter lay ρ L M f args n (Func.enter_entry he hep args)] at h
   exact NoStuck.finish _ (NoStuck.map Result.withState hns) st h
 
@@ -287,13 +297,16 @@ theorem Func.memProgress [LawfulDialectTotal d] (hv : ∀ g ∈ M.funcs, g.Valid
   have hvf := hv f hf
   obtain ⟨e, he, hep⟩ := hvf.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
-  have hhp := Module.calls_memHasPath hv hm
-    (fun g hg _ hb o ho hc => LawfulDialectTotal.total o.op ((hv g hg).typesValid hb ho) hc lay ρ L)
-    (fun g hg _ hb o ho hc =>
-      LawfulDialectTotal.pickTotal o.op ((hv g hg).typesValid hb ho) hc lay ρ L)
-    n f hf e hmem 0 _ (List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem))
-    (Env.scoped_params hvf he hep args) (RunItems.start d lay ρ L).enter
-  rw [List.drop_zero] at hhp
+  have hk : HooksHaveOutcome _ d := LawfulDialectTotal.hooksTotal lay ρ L
+  have hhp := HasPath.fromState_callBody (run := fun g env os => Func.runOps M n g env os)
+    (args := args.toDVals) (body := e.body) hk (fun args' S ha => by
+      have := Module.calls_memHasPath hv hm
+        (fun g hg _ hb o ho hc => LawfulDialectTotal.total o.op ((hv g hg).typesValid hb ho) hc lay ρ L)
+        (fun g hg _ hb o ho hc =>
+          LawfulDialectTotal.pickTotal o.op ((hv g hg).typesValid hb ho) hc lay ρ L)
+        hk n f hf e hmem 0 _ (List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem))
+        (Env.scoped_params hvf he hep (ha.trans (HVector.toDVals_types args))) S
+      simpa only [List.drop_zero] using this) (RunItems.start d lay ρ L)
   obtain ⟨ev, hev⟩ := HasPath.finish Prod.fst (HasPath.map Result.withState hhp)
   replace hev : f.memRuns lay ρ L M args n ev := by
     rw [Func.memRuns_enter lay ρ L M f args n (Func.enter_entry he hep args)]

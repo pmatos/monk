@@ -117,7 +117,7 @@ theorem g_ret (s : St) :
         (e := .ok (.ok (.ret ([], 0)), [Step.tick], { s with mem := s.mem.enter })) rfl rfl rfl rfl
         ((step_pure _ _ _).2 rfl) rfl hret)
   refine Func.traceFrom_ret_iff.2 ⟨_, _, g_enter, 0, ?_⟩
-  exact (TraceM.run_inFrame _ _ _).2 ⟨_, hops, by cases s; rfl⟩
+  exact (Func.traceCall_iff_default g_enter).2 ⟨_, hops, by cases s; rfl⟩
 
 /-- The new `@g`'s block in its frame, from any traced state, returns after one
 step, with no value, in that traced state, or runs out of fuel at the budget
@@ -130,7 +130,7 @@ theorem g'_call {n : Nat} {s : St}
     (n = 0 ∧ ∃ s₁, e = .ok (.ok .fuelExhausted, [], s₁)) ∨
       ∃ m, n = m + 1 ∧ e = .ok (.ok (.ret ([], m)), [.tick], s) := by
   letI := stepSem
-  obtain ⟨e₁, h₁, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h
+  obtain ⟨e₁, h₁, rfl⟩ := (Func.traceCall_iff_default g'_enter).1 h
   have hne₁ : TraceEnd.NotStuck e₁ := by
     rintro st t s₁ rfl
     exact hne st t _ rfl

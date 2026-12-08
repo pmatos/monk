@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The external-call rule: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1314781328165959380")
+:::moduleDocs (fingerprint := "17398198386845503708")
 :::
 
 :::readable Koan.DialectExtCall (fingerprint := "18042849512650875328")
@@ -64,5 +64,29 @@ declares the symbol $`g` for operands of the types $`t_1, \dots, t_n` and
 results of the types $`r_1, \dots, r_k` when one of its items is an
 external declaration named $`g` that accepts a call on those types. The
 interpreter hands a call of $`g` that names no function of $`M` to the
-external-call rule only then; otherwise the call is stuck.
+external-call rule only then; otherwise the call is stuck. A declaration
+whose signature carries a marked place is framed at the world; see the
+section on the frame of a marked external call.
+:::
+
+:::readable Koan.Module.externOf? (pin := Koan.Extern.accepts) (fingerprint := "6192701221243191534")
+*Definition: the declaration that a module gives a call.* The declaration
+that a module gives a symbol for operands of the types $`t_1, \dots, t_n`
+and results of the types $`r_1, \dots, r_k` is the first external
+declaration named by the symbol that accepts the call, if any. The frame
+of a marked external call depends on that declaration's signature, so the
+world's rule runs the call through it.
+:::
+
+:::readable Koan.Module.Unmarked Koan.Module.externOf?_some_mem Koan.Module.externOf?_name Koan.Module.marked_false_of_externOf? (pin := Koan.Module.externOf?) (fingerprint := "9096710854969493751")
+*Definition: a module whose external declarations carry no marked place.*
+`Module.Unmarked M` says no external declaration of $`M` has a marked
+place, so no call to one runs the frame of a marked external call. The
+core's declarations carry no marker before stage 4 of #53, so the machine's
+run theorems assume this interim property; stage 5 (with 3d-3) removes the
+assumption by running the frame in the machine. `externOf?_some_mem` says
+the declaration that `externOf?` finds is an external item of the module,
+`externOf?_name` says its symbol is the call's, and
+`marked_false_of_externOf?` says it carries no marked place under
+`Module.Unmarked`.
 :::

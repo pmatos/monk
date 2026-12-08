@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackCfg
 import Koan.Execution.CallbackSites
 
@@ -28,42 +29,45 @@ theorem dispatch_func {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d
 
 /-- A call of a declaration dispatches to an exchange with the world. -/
 theorem dispatch_decl {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
-    (hg : M.func? sym = none) (hd : M.declares sym ts rs = true) :
+    (hU : M.Unmarked) (hg : M.func? sym = none) (hd : M.declares sym ts rs = true) :
     dispatch respond M n sym ts vs rs =
       exchange (respond M sym ts rs) n (fun k _ => enter respond M k) n (Nat.le_refl _) (.invoke vs) := by
-  simp only [dispatch, hg, hd, ite_true]
+  simp only [dispatch, hg, hd, ite_true,
+    CallInteraction.interactCall_unmarked (m := TraceM (Step A) (TraceState N w)) hU]
 
 /-- More fuel lets a resumed caller return with as many more steps left. -/
 theorem resume_up (j n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os : List (Operation d))
-    (name : Name) (vs : List (DVal d)) (k : Nat) :
+    (name : Name) (vs : List (DVal d)) (k : Nat) (hU : M.Unmarked) :
     Up j (resume respond M n f env o os name (.ret (vs, k)))
       (resume respond M (n + j) f env o os name (.ret (vs, k + j))) := by
   by_cases hty : vs.map (·.1) = returnTypes o.op
   · simp only [resume, hty, ite_true, Nat.add_min_add_right]
     apply Up.bind
     intro env'
-    exact runOps_up j respond M _ f env' os
+    exact runOps_up j respond M hU _ f env' os
   · simp only [resume, hty, ite_false]
     split <;> exact Up.stuck _ _ _
 
 /-- More fuel lets an entered function return with as many more steps left. -/
-theorem enter_up (j k : Nat) (g : Func d) (vs : List (DVal d)) :
+theorem enter_up [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (j k : Nat) (g : Func d) (vs : List (DVal d)) (hU : M.Unmarked) :
     Up j (enter respond M k g vs) (enter respond M (k + j) g vs) := by
   intro s e path done
   obtain ⟨body, genv, e₁, hen, hp, rfl⟩ := (enter_iff respond done.notStuck).1 path
   exact (enter_iff respond (done.addLeft j).notStuck).2 ⟨body, genv, _, hen,
-    runOps_up j respond M k g genv body _ _ hp done.of_exit, TraceEnd.addLeft_exit _ _⟩
+    runOps_up j respond M hU k g genv body _ _ hp done.of_exit, TraceEnd.addLeft_exit _ _⟩
 
 /-- More fuel lets a configuration's program return with as many more steps
 left, after the same acts, and leaves its UB as it is. -/
-theorem CCfg.up (j : Nat) (c : CCfg d N w) (n : Nat) :
+theorem CCfg.up [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (j : Nat) (c : CCfg d N w) (n : Nat) (hU : M.Unmarked) :
     Up j (c.body respond M n) (c.body respond M (n + j)) := by
   cases c with
-  | run f env os s => exact runOps_up j respond M n f env os
+  | run f env os s => exact runOps_up j respond M hU n f env os
   | wait f env o os name ts phase s =>
-    exact Up.bindResult (exchange_up j _ (enter respond M) n (fun k _ g vs => enter_up respond M j k g vs)
+    exact Up.bindResult (exchange_up j _ (enter respond M) n (fun k _ g vs => enter_up respond M j k g vs hU)
       n (Nat.le_refl _) phase)
-      (fun vs k => resume_up respond M j n f env o os name vs k) rfl
+      (fun vs k => resume_up respond M j n f env o os name vs k hU) rfl
 
 omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DecidableEq N]
   [DialectDenote d (TraceM (Step A) (TraceState N w))] in
@@ -143,7 +147,8 @@ theorem wait_ub_resume (b m : Nat) (hb : b ≤ m) (f : Func d) (env : Env d) (o 
 
 /-- UB of the configuration that a move goes on to is UB of the
 configuration, after the move's marked trace. -/
-theorem CCfg.Move.ub {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
+theorem CCfg.Move.ub [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat} (hU : M.Unmarked)
     (h : CCfg.Move respond M c c₁ t F) {n : Nat} {r : String} {mt₁ : List (Step A)}
     (h₁ : c₁.ub respond M n r mt₁) : ∃ n', c.ub respond M n' r (t ++ mt₁) := by
   unfold CCfg.ub at h₁ ⊢
@@ -161,8 +166,8 @@ theorem CCfg.Move.ub {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     exact ⟨_, (head_iff respond (TraceEnd.notStuck_error _ _)).2
       (.tail hreg hargs hT hos (hc.at n) hg hgr hen ((TraceM.run_inTail _ _ _).2 ⟨_, h₁, rfl⟩))⟩
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g U k vs t hreg hargs hT hc hg hx hty hlen =>
-    have hup := enter_up respond M n U g cargs.toDVals _ _ hx trivial
-    have hrest := runOps_up (min (k + n) (U + n) - n) respond M n f _ os _ _ h₁ trivial
+    have hup := enter_up respond M n U g cargs.toDVals hU _ _ hx trivial
+    have hrest := runOps_up (min (k + n) (U + n) - n) respond M hU n f _ os _ _ h₁ trivial
     rw [Nat.add_sub_cancel' (by omega)] at hrest
     refine ⟨U + n + (δ - 0) + 1, ?_⟩
     rw [List.append_assoc]
@@ -173,7 +178,7 @@ theorem CCfg.Move.ub {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     exact hrest
   | @request f env o os s s₁ args δ sym ts cargs t₀ hreg hargs hT hc hg hd =>
     refine ⟨n + (δ - 0) + 1, selectedPath respond (out := .error (r, mt₁)) hreg hargs hT (hc.at n) ?_⟩
-    rw [dispatch_decl respond M hg hd]
+    rw [dispatch_decl respond M hU hg hd]
     exact h₁
   | @finish f env o os name ts phase s s₁ vs t hresp hty hlen =>
     refine ⟨n, ?_⟩
@@ -194,10 +199,10 @@ theorem CCfg.Move.ub {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     exact (TraceM.run_except_bind _ _ _ _).2 (.inr (.inr ⟨r, mt₁,
       (enter_iff respond (TraceEnd.notStuck_error _ _)).2 ⟨_, _, _, hen, h₁, rfl⟩, rfl⟩))
   | @back f env o os name ts phase s s₁ s₂ g vs ret t t' U k hresp hx =>
-    have hup := enter_up respond M (n + 1) U g vs _ _ hx trivial
+    have hup := enter_up respond M (n + 1) U g vs hU _ _ hx trivial
     rw [show U + (n + 1) = U + n + 1 by omega] at hup
     have hrest := CCfg.up respond M (min (k + (n + 1)) (U + n) - n)
-      (.wait f env o os name ts (.returned ret) s₂) n _ _ h₁ trivial
+      (.wait f env o os name ts (.returned ret) s₂) n hU _ _ h₁ trivial
     rw [Nat.add_sub_cancel' (by omega)] at hrest
     simp only [CCfg.body, CCfg.state] at hrest ⊢
     have hrest' := wait_ub_resume respond M (min (k + (n + 1)) (U + n)) (U + n + 1) (by omega) f env o os name ts _ hrest

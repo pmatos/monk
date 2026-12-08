@@ -93,7 +93,8 @@ theorem memRunsFrom_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M (a', S')) :=
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
-  G0.memRunsFrom_args_isRefinedBy CoreGpu M (fun g _ => ordinary_memOpsMonotone lay ρ L g) f
+  G0.memRunsFrom_args_isRefinedBy CoreGpu M (fun g _ => ordinary_memOpsMonotone lay ρ L g)
+    (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L)) f
     (ordinary_memOpsMonotone lay ρ L f) ha hS
 
 /-- Refined arguments, with memory, for every function of each table of a
@@ -119,8 +120,8 @@ theorem memRuns_replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  G0.memRuns_replaceBody_isRefinedBy CoreGpu lay ρ L isRefinedBy_refl isRefinedBy_trans (hM.nest ht)
-    hg b hbound h hf
+  G0.memRuns_replaceBody_isRefinedBy CoreGpu lay ρ L ordinary_memHooksDefault isRefinedBy_refl
+    isRefinedBy_trans (hM.nest ht) hg b hbound h hf
 
 /-- Congruence in the callee, with memory, with no budget, in the module of
 each table of a valid module of the sum: every op of the sum has finitely
@@ -134,8 +135,8 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite (hM : M.Valid) (ht : t ∈ 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite CoreGpu lay ρ L isRefinedBy_refl isRefinedBy_trans
-    (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf
+  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite CoreGpu lay ρ L ordinary_memHooksDefault
+    isRefinedBy_refl isRefinedBy_trans (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf
 
 /-- Congruence in the callee, with memory, with no budget, in the module of
 each table of a valid module of the sum, when the callee reaches no memory
@@ -151,8 +152,8 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hM : M.Valid) (ht 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns CoreGpu lay ρ L isRefinedBy_refl
-    isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
+  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns CoreGpu lay ρ L ordinary_memHooksDefault
+    isRefinedBy_refl isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
 
 /-- Refinement from given memories with black boxes that need no budget,
 for every function of every module of the sum. -/
@@ -165,7 +166,8 @@ theorem memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module CoreGpu}
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M' (a', S')) :=
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
   G0.memRunsFrom_isRefinedBy_of_opsFinite CoreGpu (fun g _ => ordinary_memOpsMonotone lay ρ L g)
-    (ordinary_opsFinite lay ρ L) hcalls f (ordinary_memOpsMonotone lay ρ L f) ha hS
+    (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L))
+    (.inl (ordinary_memHooksDefault lay ρ L)) (ordinary_opsFinite lay ρ L) hcalls f (ordinary_memOpsMonotone lay ρ L f) ha hS
 
 end
 

@@ -272,9 +272,12 @@ theorem Func.neverStuck_of_local (hv : f.Valid ctx) (hl : f.Local) (M : Module d
   intro n ⟨st, h⟩
   obtain ⟨e, he, hep⟩ := hv.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
-  have hns := Func.local_noStuck hv hl M n e hmem 0 _
-    (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem)) (Env.scoped_params hv he hep args)
-  rw [List.drop_zero] at hns
+  have hns : NoStuck (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    NoStuck.callBody fun vs ht => by
+      have h := Func.local_noStuck hv hl M n e hmem 0 _
+        (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem))
+        (Env.scoped_params hv he hep (ht.trans (HVector.toDVals_types args)))
+      rwa [List.drop_zero] at h
   rcases (Func.run_run M f args n _).1 h with ⟨p, hp, e', he', hd⟩ | ⟨_, hst, _⟩
   · rw [Func.enter_entry he hep] at hp
     cases hp
@@ -284,19 +287,26 @@ theorem Func.neverStuck_of_local (hv : f.Valid ctx) (hl : f.Local) (M : Module d
   · rw [Func.enter_entry he hep] at hst
     cases hst
 
-/-- A run of a valid local function whose ops are total has an outcome at
-every budget, on any argument vector, jumps and loops included. -/
+/-- A run of a valid local function whose ops and hooks are total has an
+outcome at every budget, on any argument vector, jumps and loops
+included. -/
 theorem Func.progress_of_local (hv : f.Valid ctx) (hl : f.Local)
-    (ht : ∀ b ∈ f.blocks, ∀ o ∈ b.body, OpTotal o.op) (M : Module d)
+    (ht : ∀ b ∈ f.blocks, ∀ o ∈ b.body, OpTotal o.op) (hk : HooksTotal d) (M : Module d)
     (args : HVector toType (f.params.map (·.2))) : Progress (f.runs M args) := by
   intro n
   obtain ⟨e, he, hep⟩ := hv.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
   have hpos := List.length_pos_iff.2 (hv.blocksNonEmpty e hmem)
-  have hold := Env.scoped_params hv he hep args
-  obtain ⟨ev, hev⟩ := Func.local_hasPath hv hl ht M n e hmem 0 _ hpos hold
-  have hns := Func.local_noStuck hv hl M n e hmem 0 _ hpos hold
-  rw [List.drop_zero] at hev hns
+  have hold := fun {vs : List (DVal d)} (h : vs.map (·.1) = args.toDVals.map (·.1)) =>
+    Env.scoped_params hv he hep (h.trans (HVector.toDVals_types args))
+  obtain ⟨ev, hev⟩ : HasPath (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    HasPath.callBody hk fun vs h => by
+      have h := Func.local_hasPath hv hl ht M n e hmem 0 _ hpos (hold h)
+      rwa [List.drop_zero] at h
+  have hns : NoStuck (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    NoStuck.callBody fun vs h => by
+      have h := Func.local_noStuck hv hl M n e hmem 0 _ hpos (hold h)
+      rwa [List.drop_zero] at h
   have hrun := (Func.run_run M f args n ev.dropLeft).2
     (.inl ⟨_, Func.enter_entry he hep args, ev, hev, rfl⟩)
   match ev, hev, hrun with

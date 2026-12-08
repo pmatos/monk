@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Selecting the source call at callee entry: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15276492033648002632")
+:::moduleDocs (fingerprint := "11568359409303214889")
 :::
 
 :::readable Koan.TCfg.Next.tAllowed (fingerprint := "6995135804595087017")
@@ -26,7 +26,7 @@ belong to the guard. When the bodies differ, the selected arguments and
 states meet the old function's black-box entry condition.
 :::
 
-:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "6113616889119438102")
+:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "8286551388738736255")
 *Theorem: a callee, allowed.* A return or UB of a call's callee in the
 target, in its frame, is allowed at some budget by the source's callee in
 its frame, on arguments and from a traced state that the target's refine:

@@ -14,24 +14,28 @@ when the Lean changes under it.
 
 #doc (Manual) "A tail call's callee that does not run out of fuel: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7993509719613183734")
+:::moduleDocs (fingerprint := "8341457924150449713")
 :::
 
-:::readable Koan.Func.memCall_notExhausted_of_finite (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (fingerprint := "10279404486802063997")
-*Theorem: a callee of the target with a budget.* A callee of the target,
-called on arguments that refine the source's call's, from memories that
-refine the source's call's, has a budget at which it does not run out of
+:::readable Koan.Func.memTail_exhausted_iff (pin := Koan.Func.memTail) (fingerprint := "3413187963720458149")
+*Theorem: a tail call's callee runs out of fuel as its ops do.* A proper
+tail call's callee runs out of fuel exactly when its ops do, from the
+memories with the caller's frame left and a fresh one entered
+(ADR-2026-11-09-1553).
+:::
+
+:::readable Koan.Func.memTail_notExhausted_of_finite (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (fingerprint := "9335273380520142905")
+*Theorem: a tail call's callee of the target with a budget.* A tail call's
+callee in the target, on arguments that refine the source's, from memories
+that refine the source's, has a budget at which it does not run out of
 fuel, when the source's callee never hits UB and does not run out of fuel
 at $`N`, and the run of the same function at $`N` has such a budget: the
-same function by that hypothesis, and a black box because its target
-cannot diverge where its source does not.
-:::
-
-:::readable Koan.Func.memTail_exhausted_iff Koan.Func.memTail_ub_of_call (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "8144853359535135420")
-*Theorems: a tail call's callee as a callee.* A proper tail call's callee
-runs out of fuel exactly when it does as a callee called from the memories
-with the caller's frame left, and its UB there is UB of the tail call's
-callee (ADR-2026-11-09-1553).
+same function by that hypothesis, and a
+{ref "The-koan-specification--Memory--Calls-as-black-boxes___-with-memory"}[black box]
+because its target cannot diverge where its source does not. A tail call
+does not run the dialect's places of a signature yet, so a tail call of a
+black box asks that the places do the default; a tail call of the same
+function in both modules does not.
 :::
 
 :::readable Koan.Func.TailRunsOut Koan.Func.TailRunsOut.down (pin := Koan.Func.memTail) (fingerprint := "10494465829420739619")
@@ -41,7 +45,7 @@ the arguments $`\vec{a}`, from the memories $`S_1`, runs out of fuel in the
 callee. With fewer steps for its callee it runs out of fuel too.
 :::
 
-:::readable Koan.Func.memOps_notExhausted_tail (pin := Koan.OpsFinite) (pin := Koan.SomeUB) (fingerprint := "2186774153325698933")
+:::readable Koan.Func.memOps_notExhausted_tail (pin := Koan.OpsFinite) (pin := Koan.SomeUB) (fingerprint := "8712871874242533162")
 *Theorem: a tail call bounds its target.* Let the ops $`o~o^*` start with
 a proper tail call, the source's run of them with memory never hit UB and
 not run out of fuel at $`N + 1`, and its rule that picks a callee have

@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackSites
 
 /-!
@@ -122,6 +123,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 theorem Conditions.site (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
+    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
@@ -148,8 +150,10 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
     simp only [dispatch,h,h',decs]
     split
     · intro out reached
+      rw [CallInteraction.interactCall_unmarked unmarkedTgt] at reached
+      simp only [CallInteraction.interactCall_unmarked unmarked]
       apply exchange_allowed rename (Invited (gate sym ts rs) surface access names src tgt rename sym ts rs) (gate sym ts rs) refl
-        (enterBody_up lay names ρ items surface access src) _ k _ (guards.resumes sym ts rs) k (Nat.le_refl _) _ _ _ _ accepted _ reached
+        (enterBody_up lay names ρ items surface access src unmarked) _ k _ (guards.resumes sym ts rs) k (Nat.le_refl _) _ _ _ _ accepted _ reached
       · intro p a q b atPhase
         obtain ⟨related,states,escaped⟩ := guards.agrees sym ts rs p a q b atPhase
         cases related <;> apply matches_invited (gate sym ts rs) _ surface mono access names tables sym ts rs states _ atPhase escaped

@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Public prefixes of complete and diverging runs" =>
 
-:::moduleDocs (fingerprint := "6402311641722480429")
+:::moduleDocs (fingerprint := "18276517751091134561")
 :::
 
-:::readable Koan.CallbackWorld.rules_record Koan.CallbackWorld.projects_run Koan.CallbackWorld.projects_marked (fingerprint := "6783312501995539749")
+:::readable Koan.CallbackWorld.rules_record Koan.CallbackWorld.projects_run Koan.CallbackWorld.projects_marked (fingerprint := "12583440280322913732")
 Every path of the callback-aware interpreter has a nested public trace. Erasing timing marks on a marked path gives that same projection. Expanding it recovers the original phase sequence in its exact order, including callbacks still open at the end.
 :::
 
@@ -22,6 +22,6 @@ The rendered phase list erases instruction marks and keeps the events from a ret
 A finite prefix of an observed return or undefined behavior occurs in a bounded run. Silent divergence eventually shows its whole finite trace. A reacting execution shows any requested finite number of acts at a sufficiently large budget. Each of these prefixes therefore also has a nested public trace.
 :::
 
-:::readable Koan.CallbackWorld.observed_projects (fingerprint := "12071587053967457553")
+:::readable Koan.CallbackWorld.observed_projects (fingerprint := "5913342831037531000")
 For any externally observable outcome of a function, projecting its prefix through a requested number of phases and then expanding it gives exactly that prefix. An observer can inspect a call whose callback diverges without waiting for its final answer.
 :::

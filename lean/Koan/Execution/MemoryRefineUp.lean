@@ -1,5 +1,5 @@
 import Koan.Execution.MemoryTailRefine
-import Koan.Execution.MemoryOpRefine
+import Koan.Execution.MemoryCallRefine
 
 /-!
 # Every return and UB of the target with memory, allowed
@@ -86,6 +86,7 @@ of the source module, whose ops are monotone with memory, from the ops of
 its entry block. -/
 theorem MemCallsRefined.callee_allowed {M M' : Module d}
     (hc : MemCallsRefined Mem unit M M') (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hh : HooksStateMonotone (Memories Mem unit) d)
     {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {S S' : Memories Mem unit} (hS : S ⊑ S') {p' : List (Operation d) × Env d}
@@ -95,16 +96,16 @@ theorem MemCallsRefined.callee_allowed {M M' : Module d}
       ∀ e', (Func.memOps M' n g₀ env' p'.1 T').run e' →
         MemAllowed (fun N => Func.memOps M N g₀ env p'.1 T) e')
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g₀ p'.2 p'.1 S').run e')
+    (he' : (Func.memCall M' n g₀ args'.toDVals p'.1 S').run e')
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      MemAllowed (fun N => Func.memCall M N g p.2 p.1 S) e' := by
+      MemAllowed (fun N => Func.memCall M N g args.toDVals p.1 S) e' := by
   rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
-  · obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+  · obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? s = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowed
-      (fun e₀ he₀ => ih hf (hf.enter hen') genv p'.2 hgenv _ _ hS.enter e₀ he₀) he'⟩
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowed hh (HVector.toDVals_isRefinedBy hr) hS
+      (fun env env' h T T' hT e₀ he₀ => ih hf (hf.enter hen') env env' h T T' hT e₀ he₀) he'⟩
   · rw [hg''] at hg'
     cases hg'
     obtain ⟨p, hen, hm⟩ := bb.allowed hr hS hen' he' hne hexh
@@ -112,10 +113,14 @@ theorem MemCallsRefined.callee_allowed {M M' : Module d}
 
 /-- A return or UB of a tail call's callee in the target is allowed by the
 source's callee, from memories of which the target's refine the source's:
-as a call's callee, from the memories with the caller's frame left, with an
-empty frame entered on each return, which keeps refinement. -/
+its ops, from the memories with the caller's frame left and a fresh one
+entered, with an empty frame entered on each return, which keeps
+refinement. A tail call does not run the hooks yet (#53), while a black box
+speaks of whole runs, which do: so the hooks are the defaults here, unless
+no call is a black box. -/
 theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
     (hc : MemCallsRefined Mem unit M M') (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
     {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {S S' : Memories Mem unit} (hS : S ⊑ S') {p' : List (Operation d) × Env d}
@@ -129,14 +134,38 @@ theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
       MemAllowed (fun N => Func.memTail M N g p.2 p.1 S) e' := by
-  rw [Func.memTail_eq_call] at he'
+  have same : M.func? s = some g₀ → ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
+      MemAllowed (fun N => Func.memTail M N g p.2 p.1 S) e' := fun hg => by
+    obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+    have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
+    rw [Func.memTail_eq] at he'
+    obtain ⟨e₀, he₀, -, -, himp⟩ :=
+      MemAllowed.map_run (F := fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit.enter))
+        (fun a a' (h : a ⊑ a') =>
+          show (a.1, a.2.exit.enter) ⊑ (a'.1, a'.2.exit.enter) from ⟨h.1, h.2.exit.enter⟩)
+        he' hne hexh
+    refine ⟨g₀, (p'.1, genv), hg, hen, ?_⟩
+    simpa only [Func.memTail_eq] using
+      himp _ (ih hf (hf.enter hen') genv p'.2 hgenv _ _ hS.exit.enter e₀ he₀)
+  rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
+  · exact same (hsame ▸ hg')
+  rcases hd with hd | hall
+  case inr => exact same ((hall s).trans hg')
+  rw [hg''] at hg'
+  cases hg'
+  rw [Func.memTail_eq_call hd M' n hen'] at he'
   obtain ⟨e₀, he₀, hne₀, hexh₀, himp⟩ :=
     MemAllowed.map_run (F := fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.enter))
       (fun a a' (h : a ⊑ a') =>
         show (a.1, a.2.enter) ⊑ (a'.1, a'.2.enter) from ⟨h.1, h.2.enter⟩) he' hne hexh
-  obtain ⟨g, p, hg, hen, hm⟩ := hc.callee_allowed hmono hg' hr hS.exit hen' ih he₀ hne₀ hexh₀
-  refine ⟨g, p, hg, hen, ?_⟩
-  simpa only [Func.memTail_eq_call] using himp _ hm
+  obtain ⟨⟨body, genv⟩, hen, hm⟩ := bb.allowed hr hS.exit hen' he₀ hne₀ hexh₀
+  refine ⟨g, (body, genv), hg, hen, ?_⟩
+  have hsrc : (fun N => Func.memTail M N g genv body S) =
+      fun N => Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.enter)) <$>
+        Func.memCall M N g args.toDVals body S.exit :=
+    funext fun N => Func.memTail_eq_call hd M N hen S
+  rw [hsrc]
+  exact himp _ hm
 
 /-- Every return and UB of the target's run of ops with memory is allowed
 by the source's at some budget, from environments and memories of which the
@@ -145,6 +174,8 @@ both modules or a black box, and every op with no callee is monotone with
 memory, among the ops of the source module's
 functions, of the function `f` that runs, and of the ops `os` it runs. -/
 theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hh : HooksStateMonotone (Memories Mem unit) d)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
     (hcalls : MemCallsRefined Mem unit M M') (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (S S' : Memories Mem unit),
       f.MemOpsMonotone Mem unit → MemMonotoneOps Mem unit os → env.IsRefinedBy env' → S ⊑ S' →
@@ -210,7 +241,7 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
           exact MemAllowed.of_someUB
             ⟨1, r, hub (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu)⟩ _
         obtain ⟨g, p, hg, hen, hm⟩ :=
-          hcalls.tail_callee_allowed hmono hg' hcr hS₁ (p' := (_, _)) hen'
+          hcalls.tail_callee_allowed hmono hd hg' hcr hS₁ (p' := (_, _)) hen'
             (fun hgm hbm env env' h T T' hT e' he' =>
               ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ T T' hgm hbm h hT e' he') hx hne hexh
         have hgr := (hcalls.results hg hg').symm.trans hgr'
@@ -251,7 +282,7 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
         obtain ⟨cargs, S₁, hc₀, hcr, hS₁⟩ | ⟨hpc, r, hpu⟩ := hc.source hr hS hcalls.2.2 hmo.2
         case inr =>
           exact MemAllowed.of_someUB ⟨1, r, hub (.pickUB (n := 0) hreg hargs hT hpc hpu)⟩ _
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr hS₁ (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hh hg' hcr hS₁ (p' := (_, _)) hen'
           (fun hgm hbm env env' h T T' hT e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ T T' hgm hbm h hT e' he') hx
           (fun _ h => nomatch h) (fun h => nomatch h)
@@ -276,7 +307,7 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
         obtain ⟨cargs, S₁, hc₀, hcr, hS₁⟩ | ⟨hpc, r, hpu⟩ := hc.source hr hS hcalls.2.2 hmo.2
         case inr =>
           exact MemAllowed.of_someUB ⟨1, r, hub (.pickUB (n := 0) hreg hargs hT hpc hpu)⟩ _
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr hS₁ (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hh hg' hcr hS₁ (p' := (_, _)) hen'
           (fun hgm hbm env env' h T T' hT e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ T T' hgm hbm h hT e' he') hx
           (fun _ h => nomatch h) (fun h => nomatch h)
