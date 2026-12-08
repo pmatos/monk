@@ -294,8 +294,8 @@ it to `CCfg.Guard`, which widens the guard beyond the conditions.
 The branch requests a declaration by `CCfg.Branch.stepRequest`, answers
 with an unchanged function's callback by `stepCallback`, and follows the
 exchange path `PathToPhase` (its `resume` is a callback's response, body
-and resume; `completed` replays it with the finish response as the whole
-dispatch). `CCfg.Origin.returnedPath` proves `finish` at any phase from the
+and resume; it stops at a budget and `append`s; `completed` replays it with
+the finish response as the whole dispatch). `CCfg.Origin.returnedPath` proves `finish` at any phase from the
 two paths. Storing the path in the configuration or the guard was rejected
 as for the origin. Carrying the path in `CCfg.Origin`, `back`, the changed
 `enter`/`tail`, `ret` and the assembly are not yet written.

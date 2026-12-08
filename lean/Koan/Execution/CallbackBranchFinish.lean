@@ -43,12 +43,12 @@ theorem CCfg.Origin.returnedPath {f : Func d} {env env' : Env d} {o : Operation 
     (acts : t₀ ⊑ t₀')
     (hkeeps : Keeps (A := Acts (d := d)) (respond := respond) src tgt G)
     (hreg : o.ownsCoreRegion = false) (hT : isTerminator o.op = false)
-    {trace trace' : List (Step (Acts d))}
+    {trace trace' : List (Step (Acts d))} {m m' : Nat}
     {phase phase' : CallBoundary d} {s s' : TraceState N (unitsOf lay)}
     (path : PathToPhase (fun p st => respond src name ts (returnTypes o.op) p st)
-      (enter respond src) n (.invoke cargs.toDVals) s₁ trace phase s)
+      (enter respond src) n (.invoke cargs.toDVals) s₁ trace m phase s)
     (path' : PathToPhase (fun p st => respond tgt name ts (returnTypes o.op) p st)
-      (enter respond tgt) n' (.invoke cargs'.toDVals) s₁' trace' phase' s')
+      (enter respond tgt) n' (.invoke cargs'.toDVals) s₁' trace' m' phase' s')
     {vs vs' : List (DVal d)} {t t' : List (Step (Acts d))}
     {after after' : TraceState N (unitsOf lay)}
     (hfin : respond src name ts (returnTypes o.op) phase s (.ok (.finish vs, t, after)))
