@@ -295,8 +295,9 @@ The branch requests a declaration by `CCfg.Branch.stepRequest` and answers
 with an unchanged function's callback by `stepCallback`/`stepCallbackFor`:
 a waiting pair with the call's origin, and the callback's body. The origin
 also carries the exchange path from the request to the current phase:
-`Completed` alone cannot express a wait in the middle of an exchange, so
-the branch needs a partial-path inductive, and `finish` at `.returned`
-will replay it. Storing that path in the configuration or the guard was
-rejected for the same reasons as the origin. The remaining moves and the
-assembly are not yet written.
+`Completed` ends only at a response's `ret`, so the partial path is its own
+inductive `PathToPhase`, whose `resume` is a callback's response, body and
+resume, and `PathToPhase.completed` replays it with the finish response as
+the target's whole dispatch (`finish` at `.returned`). Storing that path in
+the configuration or the guard was rejected for the same reasons as the
+origin. The remaining moves and the assembly are not yet written.

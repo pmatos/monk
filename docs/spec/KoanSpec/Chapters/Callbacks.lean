@@ -113,3 +113,5 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackBranchStep "The branch's first move: requesting a declaration" KoanSpec.Execution.CallbackBranchStep (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackBranchAnswer "The branch's second move: answering with a callback" KoanSpec.Execution.CallbackBranchAnswer (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackPath "Partial exchange paths to a later phase" KoanSpec.Execution.CallbackPath (level := 1)}
