@@ -49,7 +49,8 @@ stream's first acts, and each deadline after them is at least its steps. It
 asks that every path of every op show exactly one step, and that every op that
 runs by its own rule have finitely many outcomes, given the world's
 answers. -/
-theorem TGood.move (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
+theorem TGood.move [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit)) {c : TCfg d Mem unit}
     {T : Nat → Option (Act E Ans)} {K : Nat → Nat} (h : TGood (c.exh (Act E Ans) M) T K) :
     ∃ c₁ t F, TCfg.Move (Act E Ans) M c c₁ t F ∧
@@ -86,45 +87,49 @@ theorem TGood.move (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
   obtain ⟨m₀, hm₀⟩ := Classical.not_forall.1 hI
   have noOne : ∀ m, m₀ ≤ m → ∀ p, ¬ One m p := fun m hm p hp => hm₀ ⟨m, hm, p, hp⟩
   let Via : Nat → Nat × List (Step (Act E Ans)) × TraceState Mem unit × Func d ×
-      List (Operation d) × Env d → Prop := fun m κ =>
-    ∃ n mt, Wm m n mt ∧ c.Calls M κ.1 κ.2.1 κ.2.2.1 κ.2.2.2.1 κ.2.2.2.2.1 κ.2.2.2.2.2 ∧
+      List (DVal d) × List (Operation d) × Env d → Prop := fun m κ =>
+    ∃ n mt, Wm m n mt ∧ c.Calls M κ.1 κ.2.1 κ.2.2.1 κ.2.2.2.1 κ.2.2.2.2.1 κ.2.2.2.2.2.1
+        κ.2.2.2.2.2.2 ∧
       κ.1 ≤ n ∧ ∃ vs k t s₂ mt₁,
-        Func.traceCall (Step (Act E Ans)) M (n - κ.1) κ.2.2.2.1 κ.2.2.2.2.2 κ.2.2.2.2.1 κ.2.2.1
+        Func.traceCall (Step (Act E Ans)) M (n - κ.1) κ.2.2.2.1 κ.2.2.2.2.1 κ.2.2.2.2.2.1 κ.2.2.1
           (.ok (.ok (.ret (vs, k)), t, s₂)) ∧
-        (∀ U k', Func.traceCall (Step (Act E Ans)) M U κ.2.2.2.1 κ.2.2.2.2.2 κ.2.2.2.2.1 κ.2.2.1
+        (∀ U k', Func.traceCall (Step (Act E Ans)) M U κ.2.2.2.1 κ.2.2.2.2.1 κ.2.2.2.2.2.1 κ.2.2.1
           (.ok (.ok (.ret (vs, k')), t, s₂)) →
           TCfg.Move (Act E Ans) M c (c.after vs s₂) (κ.2.1 ++ t) (U + κ.1 + 1)) ∧
         (c.after vs s₂).exh (Act E Ans) M (min k (n - κ.1)) mt₁ ∧ mt = κ.2.1 ++ t ++ mt₁
   -- One call, with the steps and acts of its op before it, is taken by infinitely many.
   obtain ⟨Lκ, hLκ⟩ := TCfg.calls_finite (M := M) hfin c ans
-  obtain ⟨⟨δ, t₀, s₁, g, body, genv⟩, -, hκ⟩ := List.exists_often_of_mem (L := Lκ) (Q := Via)
+  obtain ⟨⟨δ, t₀, s₁, g, cvs, body, genv⟩, -, hκ⟩ := List.exists_often_of_mem (L := Lκ) (Q := Via)
     fun m₂ => by
       obtain ⟨n, mt, hW⟩ := hw (max m₂ (max m₀ 1))
       rcases TCfg.exh_succ hW.1 with ⟨c₁, t, mt₁, F, hmv, hF, hFn, hx, he⟩ | hc | hn
       · exact absurd ⟨n, mt, mt₁, F, hW, hmv, hF, hFn, hx, he⟩
           (noOne _ (by omega) (c₁, t))
-      · obtain ⟨δ, t₀, s₁, g, body, genv, hcall, hδ, vs, k, t, s₂, mt₁, hr, hmv, hx, he⟩ := hc
-        refine ⟨_, Nat.le_max_left _ _, (δ, t₀, s₁, g, body, genv),
-          hLκ _ _ _ _ _ _ hcall (agree (t := t₀) (mt₁ := t ++ mt₁) hW (he.trans (List.append_assoc _ _ _))),
+      · obtain ⟨δ, t₀, s₁, g, cvs, body, genv, hcall, hδ, vs, k, t, s₂, mt₁, hr, hmv, hx, he⟩ := hc
+        refine ⟨_, Nat.le_max_left _ _, (δ, t₀, s₁, g, cvs, body, genv),
+          hLκ _ _ _ _ _ _ _ hcall (agree (t := t₀) (mt₁ := t ++ mt₁) hW (he.trans (List.append_assoc _ _ _))),
           n, mt, hW, hcall, hδ, vs, k, t, s₂, mt₁, hr, hmv, hx, he⟩
       · have := hW.2.1
         omega
   obtain ⟨_, -, _, _, -, hcall, -⟩ := hκ 0
+  have hen : g.enter cvs = .ok (body, genv) := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hen⟩ := hcall
+    exact hen
   let cg : TCfg d Mem unit := ⟨g, genv, body, { s₁ with mem := s₁.mem.enter }⟩
   obtain ⟨W, hpos, hW⟩ := M.exists_callBound
   by_cases hU : ∀ J m₁, ∃ m, m₁ ≤ m ∧ ∃ n mt vs k t s₂ mt₁, Wm m n mt ∧ δ ≤ n ∧
-      Func.traceCall (Step (Act E Ans)) M (n - δ) g genv body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) ∧
+      Func.traceCall (Step (Act E Ans)) M (n - δ) g cvs body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) ∧
       mt = t₀ ++ t ++ mt₁ ∧ J < Step.ticks t
   · -- The callee's returns show unboundedly many steps: enter it.
     refine ⟨cg, t₀, δ + 1, hcall.enter, TGood.after fun k B => ?_⟩
     let D := kmax K (k + (Step.actsOf t₀).length)
     obtain ⟨m, hm, n, mt, vs, kr, t, s₂, mt₁, hWm, hδ, hx, rfl, hJ⟩ :=
       hU (W * (D + 1) + B) (k + (Step.actsOf t₀).length)
-    have hpace := Func.traceCall_retPaced hone hx
-    rcases Func.traceCall_cut_ret hone hW hpos (n := W * (D + 1) + B) (by omega) hx with
+    have hpace := Func.traceCall_retPaced hone hen hx
+    rcases Func.traceCall_cut_ret hone hW hpos (n := W * (D + 1) + B) (by omega) hen hx with
       ⟨hj, -⟩ | ⟨-, t₁, s₀, hp, ht₁, hb, he⟩
     · omega
-    obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inFrame _ _ _).1 he
+    obtain ⟨e₁, h₁, he₁⟩ := (Func.traceCall_iff_default hen).1 he
     rcases e₁ with ⟨_, _⟩ | ⟨y, t₂, s₃⟩
     · cases he₁
     simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁
@@ -145,7 +150,7 @@ theorem TGood.move (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
   obtain ⟨J, hJ⟩ := Classical.not_forall.1 hU
   obtain ⟨m₁, hm₁⟩ := Classical.not_forall.1 hJ
   have hle : ∀ m n mt vs k t s₂ mt₁, m₁ ≤ m → Wm m n mt → δ ≤ n →
-      Func.traceCall (Step (Act E Ans)) M (n - δ) g genv body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) →
+      Func.traceCall (Step (Act E Ans)) M (n - δ) g cvs body s₁ (.ok (.ok (.ret (vs, k)), t, s₂)) →
       mt = t₀ ++ t ++ mt₁ → Step.ticks t ≤ J := fun m n mt vs k t s₂ mt₁ h₁ hWm hδ hx he =>
     Nat.le_of_not_lt fun hlt => hm₁ ⟨m, h₁, n, mt, vs, k, t, s₂, mt₁, hWm, hδ, hx, he, hlt⟩
   let U₀ := W * J
@@ -154,9 +159,9 @@ theorem TGood.move (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
   let Ret : Nat → Result (List (DVal d) × Nat) × List (Step (Act E Ans)) × TraceState Mem unit →
       Prop := fun m x =>
     ∃ n mt vs k t s₂ mt₁, Wm m n mt ∧ δ ≤ n ∧ U₀ ≤ n - δ ∧ n - δ - U₀ ≤ k ∧
-      Func.traceCall (Step (Act E Ans)) M U₀ g genv body s₁
+      Func.traceCall (Step (Act E Ans)) M U₀ g cvs body s₁
         (.ok (.ok (.ret (vs, k - (n - δ - U₀))), t, s₂)) ∧
-      (∀ U k', Func.traceCall (Step (Act E Ans)) M U g genv body s₁
+      (∀ U k', Func.traceCall (Step (Act E Ans)) M U g cvs body s₁
         (.ok (.ok (.ret (vs, k')), t, s₂)) →
         TCfg.Move (Act E Ans) M c (c.after vs s₂) (t₀ ++ t) (U + δ + 1)) ∧
       (c.after vs s₂).exh (Act E Ans) M (min k (n - δ)) mt₁ ∧ mt = t₀ ++ t ++ mt₁ ∧
@@ -165,14 +170,14 @@ theorem TGood.move (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     obtain ⟨m, hm, n, mt, hWm, -, hδ, vs, k, t, s₂, mt₁, hr, hmv, hx, he⟩ :=
       hκ (max m₂ (max m₁ (U₀ + δ)))
     have hJt := hle _ n mt vs k t s₂ mt₁ (by omega) hWm hδ hr he
-    have hfuel := Func.traceCall_retPaced_le hone hW hr
+    have hfuel := Func.traceCall_retPaced_le hone hW hen hr
     have hU₀ : U₀ ≤ n - δ := by have := hWm.2.1; omega
     have hk : n - δ - U₀ ≤ k := by
       have : W * Step.ticks t ≤ U₀ := Nat.mul_le_mul_left _ hJt
       omega
     have hag := (Act.agrees_actsOf_append (agree (t := t₀ ++ t) (mt₁ := mt₁) hWm he)).2
-    rcases Func.traceCall_cut_ret hone hW hpos hU₀ hr with ⟨-, hcut⟩ | ⟨hlt, -⟩
-    · exact ⟨_, by omega, _, hC _ _ _ hcut hag,
+    rcases Func.traceCall_cut_ret hone hW hpos hU₀ hen hr with ⟨-, hcut⟩ | ⟨hlt, -⟩
+    · exact ⟨_, by omega, _, hC _ _ _ ((Func.traceCall_iff_default hen).1 hcut |> (TraceM.run_inFrame _ _ _).2) hag,
         n, mt, vs, k, t, s₂, mt₁, hWm, hδ, hU₀, hk, hcut, hmv, hx, he, rfl⟩
     · omega
   obtain ⟨_, -, _, _, vs, k, t, s₂, _, -, -, -, -, hcut, hmv, -, -, rfl⟩ := hx 0

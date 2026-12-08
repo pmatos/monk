@@ -130,6 +130,12 @@ instance : DialectTrace OutDialect where
       pick := fun _ _ _ => MonadUB.ub "no out op picks its callee"
       extCall := fun _ _ _ => MonadUB.ub extCallUB }
 
+/-- The out dialect names no hook, so its calls do the default. -/
+instance : TraceHooksDefault OutDialect where
+  traceAt lay ρ L := by
+    letI := DialectTrace.traceAt (d := OutDialect) lay ρ L
+    exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- In its traced semantics, `out` shows its operand with any answer, and
 keeps the traced state. -/
 theorem out_iff (args : HVector toType (sig (d := OutDialect) OutOp.out))

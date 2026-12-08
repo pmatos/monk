@@ -143,6 +143,10 @@ theorem Module.tailCallable_of_calls {M M' : Module d} {P : Func d → Func d �
     simp only [Bool.and_eq_true, beq_iff_eq] at hs ⊢
     exact ⟨(hp _ _ hP).1.trans hs.1, (hp _ _ hP).2.trans hs.2⟩
 
+/-- The environment that binds each parameter of `f` to its argument. -/
+abbrev Func.bindParams (f : Func d) (args : List (DVal d)) : Env d :=
+  (f.params.map (·.1)).zip args
+
 /-- Where a run of the function `f` on the arguments `args` starts: the ops
 of its entry block, in an environment that binds each parameter to its
 argument. -/
@@ -150,7 +154,22 @@ def Func.enter (f : Func d) (args : List (DVal d)) :
     Except Stuck (List (Operation d) × Env d) := do
   let some entry := f.blocks.head? | stuck "the function has no blocks"
   if !entry.params.isEmpty then stuck s!"the entry block ^{entry.label} declares arguments"
-  if args.map (·.1) = f.params.map (·.2) then pure (entry.body, (f.params.map (·.1)).zip args)
+  if args.map (·.1) = f.params.map (·.2) then pure (entry.body, f.bindParams args)
   else stuck s!"a call passes @{f.name} arguments of types other than its parameter types"
+
+omit [DialectSignature d] [DialectCall d] in
+/-- A run of `f` that starts binds each parameter to its argument. -/
+theorem Func.enter_env {f : Func d} {args : List (DVal d)} {p : List (Operation d) × Env d}
+    (h : f.enter args = .ok p) : p.2 = f.bindParams args := by
+  simp only [Func.enter] at h
+  split at h
+  · split at h
+    · cases h
+    · change (if _ then _ else _) = _ at h
+      split at h
+      · cases h
+        rfl
+      · cases h
+  · cases h
 
 end Koan

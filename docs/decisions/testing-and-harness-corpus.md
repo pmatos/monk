@@ -167,11 +167,12 @@ The address of a function `funcaddr` has a table of one cell too
 
 The tail calls `tail_call` and `tail_call_indirect` have a table of one
 cell each (`tail_cells.py`, #54), on both sides
-(`coverage.Side.tail_calls`): `tail-call.koan` fills the differential ones
-with its defined runs and the interpreter-only ones with its UB runs and
-the fixed form's empty result. Rejected: leaving them out of the catalog
-until the backend lowers them, which the check that every op of the core
-dialect has its cells fails.
+(`coverage.Side.tail_calls`): `tail-call-native.koan` fills the
+differential ones with its defined runs, and `tail-call.koan` the
+interpreter-only ones with its UB picks and the must-accept cases the
+backend cannot build, an `i192` and an `f128`. Rejected: leaving them out
+of the catalog until the backend lowers them, which the check that every
+op of the core dialect has its cells fails.
 
 A test exercises each op of the function it runs and of every function it
 calls, by `call` or `tail_call`, directly or through others. A function of a nested module, such as a kernel

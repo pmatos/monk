@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The fuel of a return: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2948795708862383279")
+:::moduleDocs (fingerprint := "2768969404155636751")
 :::
 
 :::readable Koan.TraceEnd.RetPaced Koan.TraceEnd.RetPaced.after_step (fingerprint := "1221789922457837067")
@@ -27,7 +27,7 @@ where $`os` starts a chain of $`c` calls.
 return stays paced, one step of fuel later.
 :::
 
-:::readable Koan.Func.traceOps_retPaced (fingerprint := "14909545055945416811")
+:::readable Koan.Func.traceOps_retPaced (fingerprint := "5303641314270449163")
 *Theorem.* When every path of every op, of every external call and of
 every rule that picks a callee shows
 exactly one step, and $`W`

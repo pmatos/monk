@@ -17,6 +17,9 @@ refined, and replacing a callee's body by one that refines it refines every
 function, from given traced states and from the memories a run starts
 with. For a dialect whose ops show no event, the bridge from runs with
 memory to traced runs from a traced state is restated too (stage 3c-2b).
+Each asks, for now, that the dialect's calls do the default at the places
+of a signature, which #53's stage 3d-2 removes
+(`docs/decisions/semantics-m1-call-hooks.md`).
 -/
 
 namespace KoanTest.G0
@@ -30,7 +33,8 @@ refine the source's, on arguments that refine others, refine its traced runs
 in the source from a pair of entries in a guard for external calls, operations and black boxes,
 divergence included. -/
 theorem traceRunsFrom_isRefinedBy_of_calls (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M M' : Module d} {f : Func d}
     (agree : TraceAgree d (TraceState N (unitsOf lay)))
@@ -57,7 +61,8 @@ the new module from given traced states, refines `@g` in the old, refines
 every function at an input whose caller and selected callee entries are guarded,
 divergence included. -/
 theorem traceRunsFrom_replaceBody_isRefinedBy_at (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
     (agree : TraceAgree d (TraceState N (unitsOf lay)))
@@ -84,7 +89,8 @@ theorem traceRunsFrom_replaceBody_isRefinedBy_at (d : Dialect) [TyDenote d.Ty] [
 /-- For every dialect whose ops show events, the same replacement refines every
 guarded caller over its traced runs, divergence included. -/
 theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule) {M : Module d}
     {f : Func d}

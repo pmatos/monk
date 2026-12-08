@@ -147,7 +147,8 @@ theorem g_ub (a : HVector toType (gFn.params.map (·.2))) :
   obtain ⟨r, hr⟩ := hdiv
   refine ⟨r, (Func.memRuns_ub_iff lay ρ L).2 ((Func.memRunsFrom_run (Ev.notStuck_ub r)).2
     ⟨_, Func.enter_ok (f := gFn) rfl rfl (HVector.toDVals_types _), .ub r, ?_, rfl⟩)⟩
-  rw [Func.memCall_eq]
+  erw [Func.memCall_eq_default (Core.memHooksDefault lay ρ L) _ _
+    (Func.enter_ok (f := gFn) rfl rfl (HVector.toDVals_types _))]
   refine (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, ?_, rfl⟩))
   refine (Func.memStepPath_iff (Ev.notStuck_ub r)).2
     (.denote rfl rfl rfl rfl (memDenote_of lay ρ L rfl) rfl ?_)
@@ -174,7 +175,7 @@ theorem countFn_valid : countFn.Valid ubModule.context where
     rcases hb with rfl | rfl | rfl <;> simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- `@g` is valid in its module. -/
@@ -196,7 +197,7 @@ theorem gFn_valid : gFn.Valid ubModule.context where
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module of `@count` and `@g` is valid. -/
@@ -249,7 +250,7 @@ theorem gFn'_valid : ({ gFn with body := gBody } : Func CoreDialect).Valid ubMod
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module with `@g`'s new body is valid too. -/

@@ -43,6 +43,7 @@ import KoanTest.Layout
 import KoanTest.Aggregate
 import KoanTest.Extern
 import KoanTest.ExtCall
+import KoanTest.ExternalCallFrame
 import KoanTest.Global
 import KoanTest.GlobalStart
 import KoanTest.LocTable
@@ -51,8 +52,14 @@ import KoanTest.OverCore
 import KoanTest.Toy
 import KoanTest.PickDialect
 import KoanTest.PickMachine
+import KoanTest.PlaceDialect
 import KoanTest.TailDialect
 import KoanTest.TailMachine
+import KoanTest.TailChain
+import KoanTest.ChainCut
+import KoanTest.CallbackBound
+import KoanRef.ScriptSpace
+import KoanRef.CallbackSpace
 import KoanTest.TailCalls
 import KoanTest.UseOnce
 import KoanTest.RegionKinds

@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallPlaces
 
 /-!
@@ -229,7 +230,8 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
               let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) =>
                 Func.callWith (fun g env os => Func.runOps M (protocol := protocol) k g env os)
                   target vs
-              match ← apply M s (sig o.op) args.toDVals (returnTypes o.op) n enter with
+              match ← CallInteraction.interactCall apply M s (sig o.op) args.toDVals
+                  (returnTypes o.op) n enter with
               | .fuelExhausted => pure .fuelExhausted
               | .ret (vs, k) =>
                 if vs.map (·.1) = returnTypes o.op then
@@ -269,7 +271,8 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
               let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) =>
                 Func.callWith (fun g env os => Func.runOps M (protocol := protocol) k g env os)
                   target vs
-              match ← apply M s (sig o.op).tail args.tail.toDVals (returnTypes o.op) n enter with
+              match ← CallInteraction.interactCall apply M s (sig o.op).tail args.tail.toDVals
+                  (returnTypes o.op) n enter with
               | .fuelExhausted => pure .fuelExhausted
               | .ret (vs, k) =>
                 if vs.map (·.1) = returnTypes o.op then
@@ -284,6 +287,14 @@ decreasing_by
     | exact Nat.lt_succ_self _
     | exact Nat.lt_succ_of_le (Nat.min_le_right _ _)
     | omega
+
+/-- What a call of `g` on the values `args` does once its callee is entered
+at its entry block's ops `body`, with the body run as `Func.runOps` runs it
+with `n` steps of fuel. -/
+abbrev Func.callOps (M : Module d) [CallInteraction d m] (n : Nat) (g : Func d)
+    (args : List (DVal d)) (body : List (Operation d)) :
+    ExceptT Stuck m (Result (List (DVal d) × Nat)) :=
+  Func.callBody (fun g env os => Func.runOps M n g env os) g args body
 
 /--
 The run of the function `f` of the module `M` on arguments of its parameter

@@ -46,4 +46,13 @@ and its signature, with a body of no blocks. -/
 def Extern.func (e : Extern d) : Func d :=
   ⟨e.name, e.params, e.results, ⟨none, []⟩, e.paramAttrs, e.resultAttrs, e.variadic, .internal⟩
 
+/-- A signature is _marked_ when a place of it carries an attribute. The
+call hooks of #53 act on such a place; a signature that carries none runs
+as it did before the hooks. -/
+def Func.marked (f : Func d) : Bool :=
+  (f.paramAttrs ++ f.resultAttrs).any fun as => !as.isEmpty
+
+/-- An external declaration is marked when its signature is. -/
+def Extern.marked (e : Extern d) : Bool := e.func.marked
+
 end Koan

@@ -147,13 +147,22 @@ theorem tail {j : Nat} {x y : Budget B (TraceState Mem unit) (Result (V × Nat))
   exact ⟨_, (TraceM.run_inTail _ _ _).2 ⟨_, hx, rfl⟩,
     hc.map (fun s => { s with mem := s.mem.exit.enter })⟩
 
-theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] {j : Nat}
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))]
+    [hd : HooksDefault d (TraceM B (TraceState Mem unit))] {j : Nat}
     {run run' : Func d → Env d → List (Operation d) →
       Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
     (h : ∀ g env os, Cut j (run g env os) (run' g env os)) {g : Func d} {args : List (DVal d)} :
     Cut j (Func.callWith run g args) (Func.callWith run' g args) := by
-  rw [Func.callWith, Func.callWith]
-  exact Cut.bind fun _ => Cut.frame (h _ _ _)
+  cases hen : g.enter args with
+  | ok p =>
+    obtain ⟨body, genv⟩ := p
+    rw [Func.callWith_ok hen, Func.callWith_ok hen,
+      Func.callBody_defaults hd hen, Func.callBody_defaults hd hen]
+    exact frame (h g genv body)
+  | error st =>
+    rw [Func.callWith_error hen, Func.callWith_error hen]
+    exact stuck j st st
 
 end Cut
 
@@ -203,7 +212,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM B (TraceState Mem unit))]
 
 /-- Every path of a program with callbacks cuts to a smaller budget. -/
-theorem runOps_cut (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
+theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
+    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
     (fuel : Nat) :
     ∀ f env os, Cut j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses respond) mod (fuel + j) f env os) := by
@@ -238,7 +248,8 @@ theorem runOps_cut (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit
       rw [show n + 1 + j = (n + j) + 1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
-      simp only [ofResponses]
+      simp only [ofResponses,
+        CallInteraction.interactCall_unmarked (m := TraceM B (TraceState Mem unit)) hU]
       all_goals repeat' first
         | apply Cut.exhausted
         | apply Cut.stuck
@@ -255,9 +266,10 @@ theorem runOps_cut (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit
         | split
 
 /-- Every path of an entered function cuts to a smaller budget. -/
-theorem enter_cut (j k : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
+theorem enter_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j k : Nat)
+    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
     (g : Func d) (vs : List (DVal d)) :
     Cut j (enter respond mod k g vs) (enter respond mod (k + j) g vs) :=
-  Cut.callWith fun g env os => runOps_cut j respond mod k g env os
+  Cut.callWith fun g env os => runOps_cut j respond mod hU k g env os
 
 end Koan.CallInteraction

@@ -36,6 +36,7 @@ import KoanSpec.Execution.SummarySound
 import KoanSpec.Execution.Refinement
 import KoanSpec.Execution.Values
 import KoanSpec.Execution.SetRuns
+import KoanSpec.Execution.LeavesAtMost
 import KoanSpec.Execution.Monotone
 import KoanSpec.Execution.ResultMap
 import KoanSpec.Execution.Environment
@@ -88,6 +89,8 @@ import KoanSpec.Text.PrintParse
 import KoanSpec.Execution.ExtCall
 import KoanSpec.Execution.RunParts
 import KoanSpec.Execution.CallPlaces
+import KoanSpec.Execution.ExternalCallPlaces
+import KoanSpec.Execution.CallRelation
 import KoanSpec.Execution.Interpreter
 import KoanSpec.Core.Arith
 import KoanSpec.Core.Wrap
@@ -140,12 +143,18 @@ import KoanSpec.Core.Modes
 import KoanSpec.Execution.CallsAt
 import KoanSpec.Execution.TailsAt
 import KoanSpec.KoanRef.MachineSpace
+import KoanSpec.KoanRef.MachineChain
+import KoanSpec.KoanRef.MachinePause
+import KoanSpec.KoanRef.MachineBound
+import KoanSpec.KoanRef.ScriptSpace
+import KoanSpec.KoanRef.CallbackSpace
 import KoanSpec.Execution.StepPath
 import KoanSpec.Execution.RunPaths
 import KoanSpec.Execution.FuelDown
 import KoanSpec.Execution.EnvRefine
 import KoanSpec.Execution.BlackBox
 import KoanSpec.Execution.RefineUp
+import KoanSpec.Execution.CallRefine
 import KoanSpec.Execution.RefineBudget
 import KoanSpec.Execution.RefineDown
 import KoanSpec.Execution.RefineRuns
@@ -228,6 +237,7 @@ import KoanSpec.Execution.LiftAgree
 import KoanSpec.Execution.MemoryRuns
 import KoanSpec.Execution.StatePaths
 import KoanSpec.Execution.MemoryMonotone
+import KoanSpec.Execution.MemoryCallAhead
 import KoanSpec.Execution.MemoryObligations
 import KoanSpec.Execution.FunctionAddresses
 import KoanSpec.Execution.RunItems
@@ -276,6 +286,7 @@ import KoanSpec.Core.MemSetPoison
 import KoanSpec.Core.PtrIntLaws
 import KoanSpec.Memory.Ordering
 import KoanSpec.Execution.MemoryCallSteps
+import KoanSpec.Execution.MemoryCallPlaces
 import KoanSpec.Execution.MemoryProgress
 import KoanSpec.Execution.MemoryHasPath
 import KoanSpec.Execution.MemoryLocal
@@ -291,12 +302,14 @@ import KoanSpec.Memory.ResolverLaws
 import KoanSpec.Execution.MemoryOpRefine
 import KoanSpec.Execution.MemoryPoison
 import KoanSpec.Execution.MemoryPathsFrom
+import KoanSpec.Execution.MemoryCallPath
 import KoanSpec.Execution.MemoryStepWays
 import KoanSpec.Execution.MemoryStepPaths
 import KoanSpec.Execution.MemoryCallsAt
 import KoanSpec.Execution.MemoryFrameRuns
 import KoanSpec.Execution.MemoryCalls
 import KoanSpec.Execution.MemoryBlackBox
+import KoanSpec.Execution.MemoryCallRefine
 import KoanSpec.Execution.MemoryTailRefine
 import KoanSpec.Execution.MemoryRefineUp
 import KoanSpec.Execution.MemoryRefineDown
@@ -305,6 +318,7 @@ import KoanSpec.Execution.MemoryRefineRuns
 import KoanSpec.Execution.MemoryReplace
 import KoanSpec.Execution.MemoryFinite
 import KoanSpec.Execution.MemoryFiniteRets
+import KoanSpec.Execution.MemoryFiniteCall
 import KoanSpec.Execution.MemoryFiniteExit
 import KoanSpec.Execution.MemoryFiniteTail
 import KoanSpec.Execution.MemoryFiniteDown
@@ -322,6 +336,7 @@ import KoanSpec.Core.Observe
 import KoanSpec.Execution.ObserveEnd
 import KoanSpec.Execution.ObserveEndLaws
 import KoanSpec.Execution.TraceDialect
+import KoanSpec.Execution.TraceHooks
 import KoanSpec.Execution.TraceLift
 import KoanSpec.Execution.TraceRefine
 import KoanSpec.Execution.TraceObligations
@@ -330,6 +345,7 @@ import KoanSpec.Execution.TraceMemPaths
 import KoanSpec.Execution.TracePaths
 import KoanSpec.Execution.TraceTailsAt
 import KoanSpec.Execution.TraceStepWays
+import KoanSpec.Execution.TraceCallPath
 import KoanSpec.Execution.TraceStepPaths
 import KoanSpec.Execution.TraceCallSource
 import KoanSpec.Execution.TraceOpsRefine
@@ -423,6 +439,7 @@ import KoanSpec.Sum.Trace
 import KoanSpec.Execution.ScriptTree
 import KoanSpec.Execution.CallbackRefine
 import KoanSpec.Execution.CallbackRuns
+import KoanSpec.Execution.CallbackHooks
 import KoanSpec.Execution.CallbackFinite
 import KoanSpec.Execution.CallbackRecording
 import KoanSpec.Execution.CallbackObservation
@@ -459,6 +476,8 @@ import KoanSpec.Execution.CallbackCfg
 import KoanSpec.Execution.CallbackMoves
 import KoanSpec.Execution.CallbackCut
 import KoanSpec.Execution.CallbackPace
+import KoanSpec.Execution.CallbackHalf
+import KoanSpec.Execution.CallbackSteps
 import KoanSpec.Core.AsmPrimitive
 import KoanSpec.Core.AsmValueLaws
 import KoanSpec.Core.AsmMemoryLaws
@@ -491,6 +510,8 @@ import KoanSpec.Core.AsmQuietRuns
 import KoanSpec.Core.AsmOrdinaryRefine
 import KoanSpec.Core.AsmOrdinaryFinite
 import KoanSpec.Gpu.AsmQuietRuns
+import KoanSpec.Execution.CallbackFirst
+import KoanSpec.Execution.CallbackSilent
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,

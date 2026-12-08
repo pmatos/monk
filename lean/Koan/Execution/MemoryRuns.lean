@@ -124,7 +124,8 @@ attribute [local instance] DialectDenote.liftState
 semantics. -/
 theorem DialectDenote.liftState_mapsDenote (σ : Type) [DialectDenote d m] :
     (MonadMorphism.liftState m σ).MapsDenote (d := d) (n := StateT σ m) :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl,
+    fun _ _ _ _ => rfl⟩
 
 omit [DialectSignature d] in
 /-- Lifting into the layer maps the external-call rule to its lift. -/
@@ -248,10 +249,32 @@ end
 
 variable [DecidableEq d.Ty] [DialectCall d] {N : Type} [DecidableEq N] (unit : N → Nat)
 
-omit [DialectSignature d] [DialectCall d] in
+omit [DialectCall d] in
+/-- A call's body with memory agrees with the body in the set monad when
+the callee's bodies agree from settled memories: what the call does at the
+places of a signature runs by its lift and keeps the memories. -/
+theorem Agrees.callBody [DialectDenote d SetM] {P : Memories N unit → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
+    Agrees P (Func.callBody run g args body) (Func.callBody run' g args body) := by
+  have hl := (DialectDenote.liftState_mapsDenote (d := d) (m := SetM) (Memories N unit)).hooks
+  rw [Func.callBody, Func.callBody, ← hl.resultSlots]
+  refine Agrees.bind (Agrees.lift _) fun slots => Agrees.inFrame ?_
+  rw [← hl.enterArgs]
+  refine Agrees.bind (Agrees.lift _) fun args' => Agrees.bind (h _ _ _) fun r => ?_
+  rcases r with ⟨vs, k⟩ | _
+  · show Agrees _ (ExceptT.lift (leaveResults _ _ _) >>= _) (ExceptT.lift (leaveResults _ _ _) >>= _)
+    rw [← hl.leaveResults]
+    exact Agrees.bind (Agrees.lift _) fun _ => Agrees.pure _
+  · exact Agrees.pure _
+
+omit [DialectCall d] in
 /-- A call with memory agrees with the call in the set monad when the
 callee's bodies agree from settled memories. -/
-theorem Agrees.callWith {P : Memories N unit → Prop}
+theorem Agrees.callWith [DialectDenote d SetM] {P : Memories N unit → Prop}
     {run : Func d → Env d → List (Operation d) →
       ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
     {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
@@ -259,7 +282,7 @@ theorem Agrees.callWith {P : Memories N unit → Prop}
     (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
     Agrees P (Func.callWith run g args) (Func.callWith run' g args) := by
   rw [Func.callWith, Func.callWith]
-  exact Agrees.bind (Agrees.ofExcept _) fun ⟨_, _⟩ => Agrees.inFrame (h _ _ _)
+  exact Agrees.bind (Agrees.ofExcept _) fun _ => Agrees.callBody unit h
 
 /-- The run with memory of ops of a dialect whose ops touch no memory
 agrees with their run in the set monad, from settled memories: inside a
@@ -347,6 +370,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_lawful
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
+    (hd : HooksDefault d SetM)
     (hM : M.Valid) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
     (hfin : ∃ L : List (HVector toType (g.params.map (·.2))), ∀ a, a ∈ L)
     (h : g.memRuns lay ρ L M ⊑
@@ -354,6 +378,6 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_lawful
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) := by
   rw [Func.memRuns_eq, Func.memRuns_eq] at h ⊢
-  exact Func.runs_replaceBody_isRefinedBy_of_lawful hrefl htrans hM hg b hfin h hf
+  exact Func.runs_replaceBody_isRefinedBy_of_lawful hrefl htrans hd hM hg b hfin h hf
 
 end Koan

@@ -7,7 +7,7 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 795 | 450 | 819 | 912 | 641 |
+| `const` |  | 519 | 795 | 450 | 819 | 912 | 642 |
 | `add` |  | 205 | 367 | 316 | 307 | 446 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
@@ -128,7 +128,7 @@ says how to read it.
 | `trunc` | `i1` |  |  |  |  |  |  |
 | `trunc` | `i8` | 7 |  |  |  |  |  |
 | `trunc` | `i16` | 6 | 5 |  |  |  |  |
-| `trunc` | `i32` | 8 | 9 | 5 |  |  |  |
+| `trunc` | `i32` | 8 | 10 | 5 |  |  |  |
 | `trunc` | `i64` | 8 | 10 | 6 | 19 |  |  |
 | `trunc` | `i128` | 13 | 89 | 12 | 12 | 60 |  |
 
@@ -191,9 +191,9 @@ says how to read it.
 | `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
 | `cond_br` | a successor passes nothing | 873 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
-| `ret` | returns no value | 82 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1658 | 2490 | 546 | 473 |
-| `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 542 | 14 | 15 |
+| `ret` | returns no value | 83 |  |  |  |  |  |  |  |  |
+| `ret` | returns one value |  | 2953 | 1644 | 1281 | 1738 | 1660 | 2490 | 546 | 473 |
+| `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 543 | 14 | 15 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 48 |  |  |  |  |  |  |  |  |
 | `call` | gives one result |  | 89 | 88 | 81 | 89 | 98 | 130 | 2 | 2 |
@@ -201,9 +201,9 @@ says how to read it.
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 3 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
-| `func` | returns no value | 49 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1642 | 1281 | 1738 | 1659 | 2490 | 544 | 471 |
-| `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 506 | 14 | 15 |
+| `func` | returns no value | 50 |  |  |  |  |  |  |  |  |
+| `func` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1661 | 2490 | 544 | 471 |
+| `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 507 | 14 | 15 |
 
 ## Field addresses, with no index or by an index
 
@@ -242,5 +242,5 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `tail_call` | 2 |
+| `tail_call` | 7 |
 | `tail_call_indirect` | 1 |

@@ -55,10 +55,12 @@ from monk_ir.dialects.core import (
     ptr_int,
     store,
     tail_call,
+    tail_call_rule,
     width,
 )
 from monk_ir.dialects.core.types import core_types
 from monk_ir.registry.registry import CORE, Dialect, Registry
+from monk_ir.registry.spec import FuncSpec
 from monk_sys.panic import panic
 
 comptime NAME = CORE
@@ -101,6 +103,7 @@ def dialect() -> Dialect:
         .op(call.indirect())
         .op(tail_call.tail_call())
         .op(tail_call.indirect())
+        .func_rule(FuncSpec(tail_call_rule.check))
         .op(bitcast.bitcast())
         .op(int_to_float.sitofp())
         .op(int_to_float.uitofp())
