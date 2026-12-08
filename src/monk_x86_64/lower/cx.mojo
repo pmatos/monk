@@ -12,6 +12,7 @@ from std.collections import Dict, Set
 from std.memory import ArcPointer
 
 from monk_ir.dialects.core.types import PTR_KIND, core_type
+from monk_ir.ir.attr import Type
 from monk_ir.ir.body import Def, Op
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.module import Func
@@ -99,6 +100,13 @@ struct Cx(Movable):
     var looping: Set[String]
     """The labels of the blocks on a cycle of branches, when the function
     has an `alloca` (`looping.looping`)."""
+    var results: List[Type]
+    """The function's result types, which a proper tail call's callee
+    returns."""
+    var incoming: Int32
+    """The padded bytes of stack arguments that the function's own caller
+    passed above its return address, which a proper tail call's arguments
+    must fit (`docs/decisions/x86-64-backend-tail-calls.md`)."""
     var block: String
     """The label of the block being lowered."""
 
@@ -112,6 +120,8 @@ struct Cx(Movable):
         var layout: List[MemLayout],
         places: ArcPointer[Places],
         var looping: Set[String],
+        var results: List[Type],
+        incoming: Int32,
         var scripted: Optional[ScriptedCalls] = None,
         observe_memory: Bool = False,
         provenance: Optional[Items] = None,
@@ -135,6 +145,8 @@ struct Cx(Movable):
         self.layout = layout^
         self.places = places
         self.looping = looping^
+        self.results = results^
+        self.incoming = incoming
         self.block = String()
 
     def width(self, name: String) raises Unlowered -> UInt32:

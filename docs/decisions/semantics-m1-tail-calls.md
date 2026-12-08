@@ -121,9 +121,18 @@ What is built: the interpreter's rule, `koan-ref`'s machine and these
 proofs, run on a test dialect in `lean/KoanTest`. The core's `tail_call
 @g` and `tail_call_indirect params(t*) %p` are built too, in the spec and
 in `monk_ir`, with the rules above. Their effects are control, with
-may-UB for the indirect form. The corpus runs them on `koan-ref` alone, in
-`tail-call.koan`, 100,000 calls deep included. What is still design: the
-backends' lowering and the corpus's native check (#54).
+may-UB for the indirect form. The x86-64 backend lowers both forms by
+reusing the caller's frame: it places the arguments in the registers and
+in the caller's incoming stack-argument area, forwards the result area's
+address, and leaves before a jump
+([x86-64-backend-tail-calls.md](x86-64-backend-tail-calls.md)). Its stack
+figure counts a tail edge as replacing the frame, and a native run of
+10,000,000 tail calls on an 8 MiB stack checks the promise, where the same
+recursion through `call` and `ret` runs out of stack
+(`tests/mojo/test_x86_64_it_tail_call.mojo`). `tail-call-native.koan` runs
+differentially in the corpus, 100,000 calls deep included, and
+`tail-call.koan` stays interpreter-only for the must-accept cases the
+backend cannot build.
 
 The human placed proper tail calls (#42) in M1 as an explicit marker on
 2026-11-09, on pmatos/funk#204, accepted this design the same day, and confirmed it on
