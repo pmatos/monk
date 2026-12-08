@@ -77,5 +77,6 @@ memories with the caller's frame left and a fresh one entered, with the
 callers $`\mathit{ws}` as they were; a picked tail call does the same once
 it has picked $`g`. So no tail step adds a caller to the stack of the
 machine, under any call (ADR-2026-11-09-1553). A bound on the stack across
-a whole run, in every module, is #222.
+a whole run under one call that is not a tail call is
+`KoanRef.MachineBound`.
 :::

@@ -109,6 +109,10 @@ instance {m : Type → Type} [Monad m] [MonadUB m] : DialectDenote PickDialect m
   exit := Op.exit
   pick := Op.pick
 
+/-- The dialect names no hook, so its calls do the default. -/
+instance {m : Type → Type} [Monad m] [MonadUB m] : HooksDefault PickDialect m :=
+  ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- In the tree of choices, which has no world, an external call is UB. -/
 instance : DialectExtCall PickDialect (ChoiceTree Empty) := ⟨fun _ _ _ => MonadUB.ub extCallUB⟩
 
@@ -322,6 +326,8 @@ instance lawful : LawfulDialectPoison PickDialect where
     | .pcall w table, _, _ => pcall_pickTotal w table
   pickMonotone
     | .pcall w table, _, _ => pcall_pickMonotone w table
+  hooksTotal := HooksTotal.of_default inferInstance
+  hooksMonotone := HooksMonotone.of_default inferInstance
 
 instance : HRefinement (DVal PickDialect) (DVal PickDialect) := instHRefinementDVal
 

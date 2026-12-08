@@ -94,42 +94,63 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] [TyRefinement d.Ty]
 
-/-- A path of a callee in the target's frame that runs out of fuel or
-returns is allowed at `N₀` by the source's callee in its frame, when each
-such path of the target's callee's ops, from the memories with a frame
-entered, is allowed by the source's: leaving a frame keeps refinement. -/
-theorem Func.memCall_allowedBelow {M M' : Module d} {n B N₀ : Nat} {g g' : Func d}
-    {genv genv' : Env d} {body body' : List (Operation d)} {S S' : Memories Mem unit}
-    (h : ∀ e₀, (Func.memOps M' n g' genv' body' S'.enter).run e₀ →
-      MemAllowedBelow B (fun N => Func.memOps M N g genv body S.enter) N₀ e₀)
+/-- A path of a call in the target that runs out of fuel or returns, on
+arguments that refine the source's and from memories that refine the
+source's, is allowed at `N₀` by the source's call, when the hooks are
+monotone with memory and each such path of the callee's ops in the target,
+from an environment and memories that refine others, is allowed by its ops
+from those others. Hooks take no fuel, and leaving a frame keeps
+refinement. -/
+theorem Func.memCall_allowedBelow (hh : HooksStateMonotone (Memories Mem unit) d)
+    {M M' : Module d} {n B N₀ : Nat} {g : Func d} {body : List (Operation d)}
+    {args args' : List (DVal d)} (hr : args ⊑ args') {S S' : Memories Mem unit} (hS : S ⊑ S')
+    (h : ∀ env env' : Env d, env.IsRefinedBy env' → ∀ T T' : Memories Mem unit, T ⊑ T' →
+      ∀ e₀, (Func.memOps M' n g env' body T').run e₀ →
+        MemAllowedBelow B (fun N => Func.memOps M N g env body T) N₀ e₀)
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g' genv' body' S').run e') :
-    MemAllowedBelow B (fun N => Func.memCall M N g genv body S) N₀ e' := by
-  have map : ∀ {N x}, (Func.memOps M N g genv body S.enter).run (.ok (.ok x)) →
-      (Func.memCall M N g genv body S).run (.ok (.ok (Result.mapVal
-        (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) x))) := fun hx => by
-    rw [Func.memCall_eq]
-    exact (SetM.run_map _ _ _).2 (.inl ⟨_, hx, rfl⟩)
-  have ub : SomeUB (fun N => Func.memOps M N g genv body S.enter) →
-      SomeUB (fun N => Func.memCall M N g genv body S) := fun ⟨N, r, h⟩ =>
-    ⟨N, r, by
-      show (Func.memCall M N g genv body S).run _
-      rw [Func.memCall_eq]
-      exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))⟩
-  rw [Func.memCall_eq] at he'
-  rcases (SetM.run_map _ _ _).1 he' with ⟨r, hr, rfl⟩ | ⟨_, _, rfl⟩ | ⟨r, hr, rfl⟩
-  · match r, hr with
-    | .fuelExhausted, hr =>
-      rcases h _ hr with hx | hu
-      · exact .inl (map hx)
-      · exact .inr (ub hu)
-    | .ret ((vs', T'), k'), hr =>
-      rcases h _ hr with hx | hu | ⟨⟨vs, T⟩, k, hx, hle, hk⟩
-      · exact .inl (map hx)
-      · exact .inr (.inl (ub hu))
-      · exact .inr (.inr ⟨(vs, T.exit), k, map hx, ⟨hle.1, hle.2.exit⟩, hk⟩)
-  · trivial
-  · trivial
+    (he' : (Func.memCall M' n g args' body S').run e') :
+    MemAllowedBelow B (fun N => Func.memCall M N g args body S) N₀ e' := by
+  have ub : ∀ {N r}, (Func.memCall M N g args body S).run (.ub r) →
+      MemAllowedBelow B (fun N => Func.memCall M N g args body S) N₀ e' :=
+    fun hN => MemAllowedBelow.of_someUB ⟨_, _, hN⟩ _
+  have enter : ∀ {slots' : List (Option (DVal d))} {S₁' : Memories Mem unit}
+      {a' : List (DVal d)} {S₂' : Memories Mem unit},
+      resultSlots (m := StateT (Memories Mem unit) SetM) g.resultAttrsAll g.results S'
+        (.ok (slots', S₁')) →
+      enterArgs (m := StateT (Memories Mem unit) SetM) g.paramAttrsAll args' S₁'.enter
+        (.ok (a', S₂')) →
+      MemAllowedBelow B (fun N => Func.memCall M N g args body S) N₀ e' ∨
+        ∃ S₁ a S₂, resultSlots (m := StateT (Memories Mem unit) SetM) g.resultAttrsAll g.results
+          S (.ok (slots', S₁)) ∧ enterArgs (m := StateT (Memories Mem unit) SetM)
+          g.paramAttrsAll args S₁.enter (.ok (a, S₂)) ∧ a ⊑ a' ∧ S₂ ⊑ S₂' := fun hs' he₁' => by
+    rcases (hh.resultSlots _ _).of_ok hS hs' with ⟨r, hs⟩ | ⟨_, S₁, hs, rfl, hS₁⟩
+    · exact .inl (ub (N := 0) (Func.memCall_iff.2 (.slotUB hs)))
+    rcases (hh.enterArgs _ hr).of_ok hS₁.enter he₁' with ⟨r, he₁⟩ | ⟨a, S₂, he₁, ha, hS₂⟩
+    · exact .inl (ub (N := 0) (Func.memCall_iff.2 (.enterUB hs he₁)))
+    · exact .inr ⟨S₁, a, S₂, hs, he₁, ha, hS₂⟩
+  cases Func.memCall_iff.1 he' with
+  | slotUB _ | enterUB _ _ | leaveUB _ _ _ _ => trivial
+  | body hs' he₁' hb' hne =>
+    rcases enter hs' he₁' with hu | ⟨S₁, a, S₂, hs, he₁, ha, hS₂⟩
+    · exact hu
+    have hall := h _ _ (Env.isRefinedBy_bindParams g ha) _ _ hS₂ _ hb'
+    match e', hall, hne with
+    | .ok (.ok .fuelExhausted), hall, _ =>
+      rcases hall with hx | ⟨N, r, hN⟩
+      · exact .inl (Func.memCall_iff.2 (.body hs he₁ hx fun _ h => nomatch h))
+      · exact ub (Func.memCall_iff.2 (.body hs he₁ hN fun _ h => nomatch h))
+    | .ok (.error _), _, _ | .ub _, _, _ => trivial
+    | .ok (.ok (.ret p)), _, hne => exact absurd rfl (hne p)
+  | ret hs' he₁' hb' hc' =>
+    rcases enter hs' he₁' with hu | ⟨S₁, a, S₂, hs, he₁, ha, hS₂⟩
+    · exact hu
+    rcases h _ _ (Env.isRefinedBy_bindParams g ha) _ _ hS₂ _ hb' with
+      hx | ⟨N, r, hN⟩ | ⟨⟨vs, T⟩, k, hN, hle, hk⟩
+    · exact .inl (Func.memCall_iff.2 (.body hs he₁ hx fun _ h => nomatch h))
+    · exact ub (Func.memCall_iff.2 (.body hs he₁ hN fun _ h => nomatch h))
+    rcases (hh.leaveResults _ _ hle.1).of_ok hle.2 hc' with ⟨r, hc⟩ | ⟨ws, S₄, hc, hws, hS₄⟩
+    · exact ub (Func.memCall_iff.2 (.leaveUB hs he₁ hN hc))
+    · exact .inr (.inr ⟨(ws, S₄.exit), k, Func.memCall_iff.2 (.ret hs he₁ hN hc), ⟨hws, hS₄.exit⟩, hk⟩)
 
 /-- A path of a black box's target in its frame that runs out of fuel or
 returns, called on arguments and from memories that refine the source's,
@@ -143,24 +164,24 @@ theorem MemBlackBox.allowedBelow {M M' : Module d} {bound : Nat} {g g' : Func d}
     (hn : bound + (bound + 1) * (N₀ + 1) ≤ n) {p' : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p')
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g' p'.2 p'.1 S').run e')
+    (he' : (Func.memCall M' n g' args'.toDVals p'.1 S').run e')
     (hne : Ev.NotStuck e') (hub : ∀ r, e' ≠ .ub r) :
     ∃ p, g.enter args.toDVals = .ok p ∧
-      MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g p.2 p.1 S) N₀ e' := by
+      MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g args.toDVals p.1 S) N₀ e' := by
   have hsig := bb.sig hen'
   have hrun := fun {m x} => bb.target_run hen' (S' := S') (m := m) (x := x)
   have href := bb.refines _ _ S S' (HVector.forall₂_cast hsig hr) hS
   have inv := fun {N x} => Func.memRunsFrom_run_cast (M := M) (args := args) (S := S) (N := N) (x := x) hsig
   have ofUB : ∀ {N : Nat} {r : String}, (g.memRunsFrom M (args.cast hsig, S) N).outcomes (.ub r) →
       ∃ p, g.enter args.toDVals = .ok p ∧
-        MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g p.2 p.1 S) N₀ e' := by
+        MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g args.toDVals p.1 S) N₀ e' := by
     intro N r h
     obtain ⟨p, hp, e, he, hx⟩ := inv (x := .ub r) (fun _ h => nomatch h) h
     match e, he, hx with
     | .ub _, he, rfl => exact ⟨p, hp, MemAllowedBelow.of_someUB ⟨N, r, he⟩ _⟩
   have ofExh : (g.memRunsFrom M (args.cast hsig, S) N₀).outcomes .fuelExhausted →
       ∃ p, g.enter args.toDVals = .ok p ∧
-        MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g p.2 p.1 S) N₀ e' := by
+        MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g args.toDVals p.1 S) N₀ e' := by
     intro h
     obtain ⟨p, hp, e, he, hx⟩ := inv (x := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) h
     match e, he, hx with
@@ -176,7 +197,7 @@ theorem MemBlackBox.allowedBelow {M M' : Module d} {bound : Nat} {g g' : Func d}
   | .ok (.ok .fuelExhausted), he', hne, _ => exact absurd (hrun hne he') (hbdd n hbn)
   | .ok (.ok (.ret (vs', k'))), he', hne, _ =>
     have hk' : n - bound ≤ k' := by
-      have ha := Func.memCall_ahead M' bound (n - bound) g' p'.2 p'.1 S'
+      have ha := Func.memCall_ahead M' bound (n - bound) g' args'.toDVals p'.1 S'
       rw [Nat.add_sub_cancel' hbn] at ha
       rcases ha.down_ret _ _ he' with ⟨h, _⟩ | h
       · exact h
@@ -197,7 +218,7 @@ theorem MemBlackBox.allowedBelow {M M' : Module d} {bound : Nat} {g g' : Func d}
       obtain ⟨p, hp, e, he, hx⟩ := inv (x := .ok (.ok (.ret vs))) (fun _ h => nomatch h) hret
       match e, he, hx with
       | .ok (.ok (.ret (_, k))), he, rfl =>
-        have hk := Func.memCall_left_le M N₀ g p.2 p.1 S _ _ he
+        have hk := Func.memCall_left_le M N₀ g args.toDVals p.1 S _ _ he
         have hmul : (bound + 1) * (k + 1) ≤ (bound + 1) * (N₀ + 1) :=
           Nat.mul_le_mul_left _ (Nat.succ_le_succ hk)
         exact ⟨p, hp, .inr (.inr ⟨vs, k, he, hvs, by omega⟩)⟩
@@ -210,7 +231,7 @@ same function, by the induction `ih`, or a black box whose target's runs
 are bounded by `bound`. -/
 theorem MemCallsRefined.callee_allowedBelow {M M' : Module d} {bound : Nat}
     (hc : MemCallsRefined Mem unit M M') (hbnd : MemCallsBounded Mem unit M M' bound)
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
     {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {S S' : Memories Mem unit} (hS : S ⊑ S') {p' : List (Operation d) × Env d}
@@ -221,16 +242,16 @@ theorem MemCallsRefined.callee_allowedBelow {M M' : Module d} {bound : Nat}
       ∀ e', (Func.memOps M' n g₀ env' p'.1 T').run e' →
         MemAllowedBelow (bound + 1) (fun N => Func.memOps M N g₀ env p'.1 T) N₀ e')
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g₀ p'.2 p'.1 S').run e')
+    (he' : (Func.memCall M' n g₀ args'.toDVals p'.1 S').run e')
     (hne : Ev.NotStuck e') (hub : ∀ r, e' ≠ .ub r) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g p.2 p.1 S) N₀ e' := by
+      MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g args.toDVals p.1 S) N₀ e' := by
   by_cases hsame : M'.func? s = M.func? s
-  · obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+  · obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? s = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowedBelow
-      (fun e₀ he₀ => ih hf (hf.enter hen') genv p'.2 hgenv _ _ hS.enter e₀ he₀) he'⟩
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowedBelow hh
+      (HVector.toDVals_isRefinedBy hr) hS (ih hf (hf.enter hen')) he'⟩
   rcases hc.1 s with h | ⟨g, g', hg, hg'', bb⟩
   · exact absurd h hsame
   have hbdd := hbnd s g₀ hg' hsame

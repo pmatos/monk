@@ -231,13 +231,36 @@ def PickMonotone (op : d.Op) : Prop :=
     ∀ args args' : HVector toType (sig op), args.Forall₂ TyRefinement.IsRefinedBy args' →
       SetM.IsRefinedBy Eq (DialectDenote.pick op ok args) (DialectDenote.pick op ok' args')
 
+/-- Each hook of the dialect has a way to end in the set monad, as an op
+that runs by its own rule does when it is total. -/
+structure HooksTotal (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectDenote d SetM] :
+    Prop where
+  resultSlot : ∀ (as : List Attr) (t : d.Ty), ∃ e, DialectDenote.resultSlot (m := SetM) as t e
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x : toType t),
+    ∃ e, DialectDenote.enterArg (m := SetM) as t x e
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x : toType t),
+    ∃ e, DialectDenote.leaveResult (m := SetM) as t slot x e
+
+/-- Monotonicity of the hooks: on a value that refines `x`, every way a
+callee may receive it as an argument, or a call give it as a result with a
+slot, is allowed by a way it may on `x`, with the same slot. -/
+structure HooksMonotone (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectDenote d SetM]
+    [TyRefinement d.Ty] : Prop where
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x x' : toType t), TyRefinement.IsRefinedBy x x' →
+    SetM.IsRefinedBy TyRefinement.IsRefinedBy (DialectDenote.enterArg (m := SetM) as t x)
+      (DialectDenote.enterArg (m := SetM) as t x')
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x x' : toType t),
+    TyRefinement.IsRefinedBy x x' →
+    SetM.IsRefinedBy TyRefinement.IsRefinedBy (DialectDenote.leaveResult (m := SetM) as t slot x)
+      (DialectDenote.leaveResult (m := SetM) as t slot x')
+
 /-- A dialect whose valid op instances meet the poison obligations: a
 poison value of a valid type is refined by every value of its type; every
 valid instance that propagates poison propagates it and returns a result
 on some defined operands; and every valid instance that runs by its own
 rule, an op with no callee, is total and monotone; and
 every valid instance whose rule picks its callee picks it totally and
-monotonically. -/
+monotonically; and the dialect's hooks are total and monotone. -/
 class LawfulDialectPoison (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [TyRefinement d.Ty]
     [DialectSignature d] [DialectEffects d] [DialectDenote d SetM] [DialectCall d]
     [DialectValidation d] : Prop where
@@ -251,5 +274,7 @@ class LawfulDialectPoison (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [TyRefin
     OpMonotone op
   pickTotal : ∀ op : d.Op, TypesValid op → callee? op = some .picked → PickTotal op
   pickMonotone : ∀ op : d.Op, TypesValid op → callee? op = some .picked → PickMonotone op
+  hooksTotal : HooksTotal d
+  hooksMonotone : HooksMonotone d
 
 end Koan

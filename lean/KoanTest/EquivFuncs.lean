@@ -114,7 +114,7 @@ theorem addSelfWith_runs (f : WrapFlags) (x : ⟦i w⟧) :
       (pure (.ret [⟨i w, addWith f x x⟩]) : ExceptT Stuck SetM (Result Core.Obs)) := by
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   refine memRuns_of_ret lay ρ (f := addSelfWith name f w) (args := .cons x .nil)
-    L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
+    L Core.memHooksDefault (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .cons x (.cons x .nil)) (rs := .cons (addWith f x x) .nil)
     rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
     runOps_ret (args := .cons (addWith f x x) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
@@ -126,7 +126,7 @@ theorem mulTwoWith_runs (f : WrapFlags) (x : ⟦i w⟧) :
       (pure (.ret [⟨i w, mulWith f x (.value 2)⟩]) : ExceptT Stuck SetM (Result Core.Obs)) := by
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   refine memRuns_of_ret lay ρ (f := mulTwoWith name f w) (args := .cons x .nil)
-    L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
+    L Core.memHooksDefault (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .nil) (rs := .cons (constValue w 2) .nil) rfl rfl rfl rfl rfl rfl,
     runOps_denote (args := .cons x (.cons (PoisonOr.value 2) .nil))
       (rs := .cons (mulWith f x (.value 2)) .nil)
@@ -140,7 +140,7 @@ theorem shlOne_runs (x : ⟦i w⟧) :
       (pure (.ret [⟨i w, shlValues x (.value 1)⟩]) : ExceptT Stuck SetM (Result Core.Obs)) := by
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   refine memRuns_of_ret lay ρ (f := shlOne w) (args := .cons x .nil)
-    L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
+    L Core.memHooksDefault (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .nil) (rs := .cons (constValue w 1) .nil) rfl rfl rfl rfl rfl rfl,
     runOps_denote (args := .cons x (.cons (PoisonOr.value 1) .nil))
       (rs := .cons (shlValues x (.value 1)) .nil)

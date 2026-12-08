@@ -18,7 +18,8 @@ structure QuietRules (select : d.Op → Bool := fun _ => false) : Prop where
 
 namespace Callback
 
-variable [interaction : CallInteraction d (ScriptMonad A N W ε unit)] {R : Type}
+variable [interaction : CallInteraction d (ScriptMonad A N W ε unit)]
+  [HooksDefault d (ScriptMonad A N W ε unit)] {R : Type}
 
 /-- Observe a pause relative to its enclosing continuation. The caller
 supplies the terminal result and the transfer at a declaration. A selected
@@ -183,7 +184,7 @@ def Pause.scriptSem {select : d.Op → Bool} (M : Module d) (world : WorldCursor
 
 /-- Running ordinary instructions up to the next event or choice preserves the scripted tree,
 including the caller held at a selected operation. -/
-theorem pause_scriptSem {select : d.Op → Bool}
+theorem pause_scriptSem [HooksDefault d (ScriptMonad A N W ε unit)] {select : d.Op → Bool}
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) select)
     (M : Module d) (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :
     (pauseWith select M (fun vs _ S => (vs, S)) c st).scriptSem M world = c.scriptSem M world st := by

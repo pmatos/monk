@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Divergence across black boxes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2351934593073039232")
+:::moduleDocs (fingerprint := "3390852429034502331")
 :::
 
 :::readable Koan.Stream.eq_cat Koan.TBranch.acts_isRefinedBy (fingerprint := "2197451152759956483")
@@ -23,7 +23,7 @@ stream after $`|l|` places. When each move of one branch shows acts refined
 by the other's move, the streams of the two branches refine each other.
 :::
 
-:::readable Koan.TCfg.Follows.allows (fingerprint := "1838191450819158484")
+:::readable Koan.TCfg.Follows.allows (fingerprint := "12981236702027456103")
 *Theorem: divergence across black boxes.* Let every path of every op and
 of every external call show
 exactly one step, every op that runs by its own rule, and every external call,

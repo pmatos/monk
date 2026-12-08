@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Poison classes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14426029928979867009")
+:::moduleDocs (fingerprint := "5671427286001499087")
 :::
 
 :::readable Koan.TyPoison (fingerprint := "14094711294518889460")
@@ -162,12 +162,22 @@ can call less, and a poison operand may make it UB but never pick another
 symbol than a value that refines it does.
 :::
 
-:::readable Koan.LawfulDialectPoison (pin := Koan.TypesValid) (fingerprint := "5869451064595189117")
+:::readable Koan.HooksTotal Koan.HooksMonotone Koan.LawfulDialectPoison (pin := Koan.TypesValid) (fingerprint := "11333269114818502487")
+*Definitions: places of a signature that are total and monotone.* What a
+call does at the places of a signature
+({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[the places of a signature])
+is _total_ when $`\mathrm{resultSlot}`, $`\mathrm{enterArg}` and
+$`\mathrm{leaveResult}` each have some outcome on every input. It is
+_monotone_ when, on a value that refines $`x`, every way
+$`\mathrm{enterArg}` may give it, and every way $`\mathrm{leaveResult}`
+may give it with a slot, is UB or allowed by a way it may give $`x`, with
+the same slot.
+
 *Definition: a lawful dialect.* A dialect is _lawful_ when it meets every
 poison obligation on its valid op instances. An op instance is _valid_
 when validation accepts its operand and result types
 ({ref "The-koan-specification--Validation--The-general-rules"}[the general rules]).
-A lawful dialect meets seven clauses:
+A lawful dialect meets nine clauses:
 
 * a poison value of a valid type is {ref "The-koan-specification--Execution--Values-and-refinement"}[refined] by every value of that
   type;
@@ -181,7 +191,9 @@ A lawful dialect meets seven clauses:
   has an outcome;
 * that rule is monotone: on operands that refine others, and where the run
   can call at least the same symbols, every way it may end is UB or the
-  same symbol as a way it may end on those others.
+  same symbol as a way it may end on those others;
+* what a call does at the places of a signature is total;
+* and monotone.
 
 An op with a callee is left out of the fourth and fifth: it runs its
 callee, never a rule of its own, and its counterparts hold at function

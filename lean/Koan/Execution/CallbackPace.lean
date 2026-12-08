@@ -143,13 +143,19 @@ theorem tail {n : Nat} {x : Budget (Step A) (TraceState Mem unit) (Result (V × 
   obtain ⟨er, hr, rfl⟩ := (TraceM.run_inTail _ _ _).1 he
   exact (hx _ _ hr).map (fun s => { s with mem := s.mem.exit.enter })
 
-theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] {n : Nat}
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
+    [hd : HooksDefault d (TraceM (Step A) (TraceState Mem unit))] {n : Nat}
     {run : Func d → Env d → List (Operation d) →
       Budget (Step A) (TraceState Mem unit) (Result (List (DVal d) × Nat))}
     (h : ∀ g env os, Paced n (run g env os)) {g : Func d} {args : List (DVal d)} :
     Paced n (Func.callWith run g args) := by
-  rw [Func.callWith]
-  exact liftExcept_bind _ fun _ => frame (h _ _ _)
+  cases hen : g.enter args with
+  | ok p =>
+    obtain ⟨body, genv⟩ := p
+    rw [Func.callWith_ok hen, Func.callBody_defaults hd hen]
+    exact frame (h g genv body)
+  | error st => rw [Func.callWith_error hen]; exact stuck n st
 
 end Paced
 
@@ -253,8 +259,8 @@ variable (respond M)
 
 /-- Every return of a program with callbacks is paced from its budget: it
 leaves `k` steps after a marked trace of `m` steps, with `k + m ≤ n`. -/
-theorem program_paced (hone : OneStep respond) (n : Nat) :
-    ∀ f env os, Paced n (program respond M n f env os) := by
+theorem program_paced [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+    (hU : M.Unmarked) (n : Nat) : ∀ f env os, Paced n (program respond M n f env os) := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     have entered : ∀ k, k < n → ∀ g vs, Paced k (enter respond M k g vs) := fun k hk g vs =>
@@ -298,6 +304,8 @@ theorem program_paced (hone : OneStep respond) (n : Nat) :
           obtain ⟨hk, hkt⟩ := hone.calls hc
           have hd : Paced (k + 1) (dispatch respond M k name ts vals.toDVals (returnTypes o.op)) := by
             unfold dispatch
+            simp only [CallInteraction.interactCall_unmarked
+              (m := TraceM (Step A) (TraceState N w)) hU]
             split
             · exact (entered k (by omega) _ _).mono (by omega)
             · split
@@ -318,9 +326,10 @@ theorem program_paced (hone : OneStep respond) (n : Nat) :
         | exhausted => trivial
 
 /-- Every return of an entered function is paced from its budget. -/
-theorem enter_paced (hone : OneStep respond) (n : Nat) (g : Func d) (vs : List (DVal d)) :
+theorem enter_paced [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (hone : OneStep respond) (hU : M.Unmarked) (n : Nat) (g : Func d) (vs : List (DVal d)) :
     Paced n (enter respond M n g vs) :=
-  Paced.callWith fun _ _ _ => program_paced respond M hone n _ _ _
+  Paced.callWith fun _ _ _ => program_paced respond M hone hU n _ _ _
 
 end Koan.CallInteraction
 

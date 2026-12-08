@@ -38,7 +38,8 @@ theorem exchange_congr {m : Type → Type} [Monad m] {r : CallBoundary d → m (
 
 /-- A return of an exchange with the world, cut to a smaller budget, when the
 returns of the functions it calls back cut so. -/
-theorem exchange_cut_ret (hone : OneStep respond) {name : Name} {ts rs : List d.Ty} (limit : Nat)
+theorem exchange_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+    (hU : M.Unmarked) {name : Name} {ts rs : List d.Ty} (limit : Nat)
     (slow : ∀ n g vs s ret k t s₁,
       (enter respond M n g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁)) → n ≤ k + W * Step.ticks t)
     (ent : ∀ n, n ≤ limit → ∀ j g vs s ret k t s₁,
@@ -76,9 +77,9 @@ theorem exchange_cut_ret (hone : OneStep respond) {name : Name} {ts rs : List d.
       | ret p =>
         obtain ⟨vals, i⟩ := p
         have hpos := enter_ret_pos hone hen
-        have hup : i + Step.ticks t₂ ≤ n + j := enter_paced respond M hone _ _ _ _ _ hen
+        have hup : i + Step.ticks t₂ ≤ n + j := enter_paced respond M hone hU _ _ _ _ _ hen
         rcases ent n hn _ _ _ _ _ _ _ _ hen with ⟨i', rfl, hen'⟩ | ⟨t₄, s₄, hp, hen', hb⟩
-        · have hup' : i' + Step.ticks t₂ ≤ n := enter_paced respond M hone _ _ _ _ _ hen'
+        · have hup' : i' + Step.ticks t₂ ≤ n := enter_paced respond M hone hU _ _ _ _ _ hen'
           have hlo := slow _ _ _ _ _ _ _ _ hen'
           obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
           have hrest : (exchange (respond M name ts rs) (i' + j) (fun k _ => enter respond M k) (i' + j)

@@ -59,6 +59,13 @@ state that the other's refines. -/
 def StateRefinedBy (r : α → α → Prop) (c c' : StateT σ SetM α) : Prop :=
   ∀ S S', S ⊑ S' → SetM.IsRefinedBy (fun p p' => r p.1 p'.1 ∧ p.2 ⊑ p'.2) (c S) (c' S')
 
+/-- Computations that return at once refine each other when their values
+do: they keep the states. -/
+theorem StateRefinedBy.pure {r : α → α → Prop} {a a' : α} (h : r a a') :
+    StateRefinedBy r (pure a : StateT σ SetM α) (pure a') := fun S _ hS e he => by
+  cases (he : e = _)
+  exact ⟨.ok (a, S), rfl, h, hS⟩
+
 /-- Computations of the set monad, run in the state layer, refine each
 other as they do in the set monad: they keep the states. -/
 theorem StateRefinedBy.lift {r : α → α → Prop} {s t : SetM α} (h : SetM.IsRefinedBy r s t) :
@@ -137,6 +144,36 @@ def OpMemPickMonotone [DialectDenote d (StateT σ SetM)] (op : d.Op) : Prop :=
       StateRefinedBy Eq (DialectDenote.pick (m := StateT σ SetM) op ok args)
         (DialectDenote.pick (m := StateT σ SetM) op ok' args')
 
+variable (σ d) in
+/-- In a semantics in the state layer, what a call does at the places of a
+signature (#53) is monotone: from states that refine others, the slot of a
+result is a slot it may be from the others; and on a value that refines
+another, what a callee receives as an argument, and what a call gives as a
+result with a slot, refine what they are on the other, with the same
+slot. -/
+def HooksStateMonotone [DialectDenote d (StateT σ SetM)] : Prop :=
+  (∀ (as : List Attr) (t : d.Ty), StateRefinedBy Eq
+      (DialectDenote.resultSlot (m := StateT σ SetM) as t)
+      (DialectDenote.resultSlot (m := StateT σ SetM) as t)) ∧
+    (∀ (as : List Attr) (t : d.Ty) (x x' : toType t), TyRefinement.IsRefinedBy x x' →
+      StateRefinedBy TyRefinement.IsRefinedBy
+        (DialectDenote.enterArg (m := StateT σ SetM) as t x)
+        (DialectDenote.enterArg (m := StateT σ SetM) as t x')) ∧
+    ∀ (as : List Attr) (t : d.Ty) (s : Option (toType t)) (x x' : toType t),
+      TyRefinement.IsRefinedBy x x' →
+      StateRefinedBy TyRefinement.IsRefinedBy
+        (DialectDenote.leaveResult (m := StateT σ SetM) as t s x)
+        (DialectDenote.leaveResult (m := StateT σ SetM) as t s x')
+
+omit [HRefinement σ σ] in
+/-- In a semantics in the state layer, calls that do the default at the
+places of a signature are monotone there. -/
+theorem HooksStateMonotone.of_default [HRefinement σ σ] [DialectDenote d (StateT σ SetM)]
+    (h : HooksDefault d (StateT σ SetM)) : HooksStateMonotone σ d :=
+  ⟨fun as t => by rw [h.resultSlot]; exact StateRefinedBy.pure rfl,
+    fun as t x x' hx => by rw [h.enterArg, h.enterArg]; exact StateRefinedBy.pure hx,
+    fun as t s x x' hx => by rw [h.leaveResult, h.leaveResult]; exact StateRefinedBy.pure hx⟩
+
 variable [DialectEffects d] [DialectMemDenote d]
 
 /-- Monotone with memory: wherever a run names the dialect's memories, the
@@ -154,15 +191,32 @@ def MemPickMonotone (op : d.Op) : Prop :=
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     OpMemPickMonotone (σ := Memories N (unitsOf lay)) op
 
+variable (d) in
+/-- What a call does at the places of a signature (#53) is monotone with
+memory: wherever a run names the dialect's memories, it is monotone in its
+semantics with memory at that naming. -/
+def MemHooksMonotone : Prop :=
+  ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems),
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    HooksStateMonotone (Memories N (unitsOf lay)) d
+
+/-- Calls that do the default at the places of a signature are monotone
+there. -/
+theorem MemHooksMonotone.of_default (h : MemHooksDefault d) : MemHooksMonotone d :=
+  fun lay ρ L => by
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    exact HooksStateMonotone.of_default (h lay ρ L)
+
 /-- A dialect lawful in its monotonicity: every valid instance that runs by
-its own rule, an op with no callee, is monotone with
-memory, and so is the rule of every valid instance whose callee is
-picked. -/
+own rule, an op with no callee, is monotone with
+memory, and so is the rule of every valid instance whose callee is picked,
+and what a call does at the places of a signature. -/
 class LawfulDialectMonotone (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [TyRefinement d.Ty]
     [DialectEffects d] [DialectCall d] [DialectValidation d] [DialectMemDenote d] : Prop where
   monotone : ∀ op : d.Op, TypesValid op → callee? op = none →
     MemMonotone op
   pickMonotone : ∀ op : d.Op, TypesValid op → callee? op = some .picked → MemPickMonotone op
+  hooksMonotone : MemHooksMonotone d
 
 end
 
@@ -189,7 +243,31 @@ theorem MemPickMonotone.ofLifts {op : d.Op} (hl : OpLiftsSetM op) (h : PickMonot
     rw [(hl lay ρ L args).2.2 ok, (hl lay ρ L args').2.2 ok']
     exact StateRefinedBy.lift (h ok ok' hok args args' hr)
 
+/-- A dialect whose calls touch no memory at the places of a signature,
+and are monotone there in the set monad, is monotone there with memory. -/
+theorem MemHooksMonotone.ofLifts (hl : HooksLiftSetM d) (h : HooksMonotone d) :
+    MemHooksMonotone d :=
+  fun lay ρ L => by
+    obtain ⟨hs, he, hr⟩ := hl lay ρ L
+    exact ⟨fun as t => by rw [hs]; exact StateRefinedBy.lift (SetM.isRefinedBy_refl (fun _ => rfl) _),
+      fun as t x x' hx => by
+        rw [he, he]; exact StateRefinedBy.lift (h.enterArg as t x x' hx),
+      fun as t s x x' hx => by
+        rw [hr, hr]; exact StateRefinedBy.lift (h.leaveResult as t s x x' hx)⟩
+
 variable [LiftsSetM d]
+
+/-- In a dialect that lifts the set monad, what a call does at the places
+of a signature monotonically with memory it does monotonically in the set
+monad. -/
+theorem MemHooksMonotone.setM (h : MemHooksMonotone d) : HooksMonotone d := by
+  have hu := h (N := Unit) (fun _ => MemLayout.default) (fun _ => ()) RunItems.empty
+  unfold HooksStateMonotone at hu
+  rw [LiftsSetM.lifts] at hu
+  have hS := Memories.isRefinedBy_refl
+    (Memories.empty : Memories Unit (unitsOf fun _ => MemLayout.default))
+  exact ⟨fun as t x x' hx => (hu.2.1 as t x x' hx).of_lift hS,
+    fun as t s x x' hx => (hu.2.2 as t s x x' hx).of_lift hS⟩
 
 /-- In a dialect that lifts the set monad, an op monotone with memory is
 monotone in the set monad. -/
@@ -222,5 +300,6 @@ theorem LawfulDialectMonotone.ofLawful [DialectCall d] [DialectValidation d] [Ty
     MemMonotone.ofLifts (LiftsSetM.opLifts op) (LawfulDialectPoison.monotone op hv hc)
   pickMonotone op hv hc :=
     MemPickMonotone.ofLifts (LiftsSetM.opLifts op) (LawfulDialectPoison.pickMonotone op hv hc)
+  hooksMonotone := MemHooksMonotone.ofLifts LiftsSetM.hooksLift LawfulDialectPoison.hooksMonotone
 
 end Koan

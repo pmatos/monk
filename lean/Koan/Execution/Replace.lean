@@ -85,7 +85,8 @@ theorem Func.runs_exhausted_down {M : Module d} {f : Func d}
     (hm : (f.runs M a m).outcomes .fuelExhausted) : (f.runs M a n).outcomes .fuelExhausted := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h
   obtain ⟨p, hp, hx⟩ := Func.runs_exh_inv hm
-  exact Func.runs_of_runOps hp (Func.runOps_exhausted_down M n j f p.2 p.1 hx)
+  exact Func.runs_of_runOps hp
+    (Func.callBody_exhausted (fun _ => Func.runOps_exhausted_down M n j f _ _) hx)
 
 /-- On each of finitely many argument vectors, a run either runs out of fuel
 at every budget, or from some budget on never does, when running out of
@@ -118,9 +119,10 @@ in the new module, refines `@g` in the old, refines every function of the
 module, calls and recursion included. It asks that every op with no callee of
 the old module's functions be monotone, that
 the refinement of values be reflexive and transitive, and that `@g` have
-finitely many argument vectors. -/
+finitely many argument vectors. The hooks are monotone, and, until a tail
+call runs them (#53), the defaults. -/
 theorem Func.runs_replaceBody_isRefinedBy {M : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
+    (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) (hk : HooksMonotone d) (hd : HooksDefault d SetM)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -145,7 +147,7 @@ theorem Func.runs_replaceBody_isRefinedBy {M : Module d}
     { params := rfl
       results := rfl
       refines := fun a a' ha => Behaviour.isRefinedBy_trans hobs
-        (Func.runs_args_isRefinedBy M hmono g (hmono g hg) ha) (h a')
+        (Func.runs_args_isRefinedBy M hmono hk g (hmono g hg) ha) (h a')
       bounded := hbound }
   have hcalls : CallsRefined M (M.replaceBody g.name b) bound := by
     refine ⟨fun x => ?_, fun _ _ _ h => by rwa [Module.declares_replaceBody] at h,
@@ -154,7 +156,7 @@ theorem Func.runs_replaceBody_isRefinedBy {M : Module d}
     · subst hx
       exact .inr ⟨g, _, Module.func?_of_mem hnd hg, Module.func?_replaceBody_self hnd hg b, bb⟩
     · exact .inl (Module.func?_replaceBody_of_ne hx)
-  exact fun a => Func.runs_isRefinedBy_of_calls hmono hcalls f (hmono f hf)
+  exact fun a => Func.runs_isRefinedBy_of_calls hmono hk (.inl hd) hcalls f (hmono f hf)
     (HVector.forall₂_refl (fun v => hrefl v) a)
 
 end Koan

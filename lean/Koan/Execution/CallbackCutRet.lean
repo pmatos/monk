@@ -23,7 +23,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 with as many fewer steps left, or runs out of fuel after a prefix of its
 marked trace, having spent at most `W` steps of fuel on each step it shows
 and on the chain of calls that its ops start. -/
-theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (n : Nat) :
+theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+    (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hU : M.Unmarked) (n : Nat) :
     ∀ j (f : Func d) env os (s : TraceState N w) ret k t s₁,
       (program respond M (n + j) f env os).run s (.ok (.ok (.ret (ret, k)), t, s₁)) →
       CutRet (program respond M n f env os) j
@@ -43,7 +44,7 @@ theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os 
     intro j f env os s ret k t s₁ h
     match n, os, h with
     | 0, os, h =>
-      obtain ⟨c, hc, -⟩ := program_ret_le hone hW _ _ _ _ _ _ _ _ _ h
+      obtain ⟨c, hc, -⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ h
       refine .inr ⟨[], s, List.nil_prefix, ?_, c, hc, Nat.zero_le _⟩
       rw [program, Func.runOps]
       exact (TraceM.run_except_pure _ _ _).2 rfl
@@ -152,17 +153,17 @@ theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os 
             cases hg : M.func? sym with
             | some g =>
               rw [dispatch_func respond M hg] at hd ⊢
-              have hup : i + Step.ticks t₂ ≤ m + j := enter_paced respond M hone _ _ _ _ _ hd
+              have hup : i + Step.ticks t₂ ≤ m + j := enter_paced respond M hone hU _ _ _ _ _ hd
               obtain ⟨body, genv, _, hen, -, hbody⟩ := enter_ret_inv hd
-              obtain ⟨cb, hcb, -⟩ := program_ret_le hone hW _ _ _ _ _ _ _ _ _ hbody
+              obtain ⟨cb, hcb, -⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ hbody
               have hWb := hW _ _ hcb
               have low : ∀ i', (enter respond M m g vals.toDVals).run s' (.ok (.ok (.ret (vs, i')), t₂, s₂)) →
                   i' ≤ m ∧ m + W ≤ i' + W * Step.ticks t₂ + cb + 1 := fun i' hi' => by
-                have hup' : i' + Step.ticks t₂ ≤ m := enter_paced respond M hone _ _ _ _ _ hi'
+                have hup' : i' + Step.ticks t₂ ≤ m := enter_paced respond M hone hU _ _ _ _ _ hi'
                 obtain ⟨body', genv', _, hen', -, hbody'⟩ := enter_ret_inv hi'
                 rw [hen] at hen'
                 cases hen'
-                obtain ⟨c', hc', hle⟩ := program_ret_le hone hW _ _ _ _ _ _ _ _ _ hbody'
+                obtain ⟨c', hc', hle⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ hbody'
                 cases hc'.unique hcb
                 exact ⟨by omega, hle⟩
               have cut : CutRet (enter respond M m g vals.toDVals) j
@@ -204,7 +205,7 @@ theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os 
               case neg =>
                 simp only [dispatch, hg, hdec, Bool.false_eq_true, ite_false] at hd
                 cases (TraceM.run_liftExcept _ _ _).1 hd
-              rw [dispatch_decl respond M hg hdec] at hd ⊢
+              rw [dispatch_decl respond M hU hg hdec] at hd ⊢
               have hi := exchange_left_le _ _ (m + j) _ _ _ _ _ _ hd
               have hos : M.callHead? (o :: os) = none := by
                 cases hc' with
@@ -213,7 +214,7 @@ theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os 
               have hpick : n ≤ m + W * Step.ticks t₀ := by
                 have : Step.ticks t₀ ≤ W * Step.ticks t₀ := Nat.le_mul_of_pos_left _ (by omega)
                 omega
-              have cut := exchange_cut_ret (W := W) hone m (fun _ _ _ _ _ _ _ _ h => enter_ret_le hone hW h)
+              have cut := exchange_cut_ret (W := W) hone hU m (fun _ _ _ _ _ _ _ _ h => enter_ret_le hone hW hU h)
                 (fun m' hm' j g vs s ret k t s₁ h =>
                   (entered m' (by omega) j g vs s ret k t s₁ h).imp id
                     fun ⟨t₄, s₄, hp₄, h', _, _, c', _, hc', hb⟩ => ⟨t₄, s₄, hp₄, h', by
@@ -229,8 +230,8 @@ theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os 
                 rw [Step.ticks_append, Nat.mul_add]
                 omega
               · refine ⟨exchange_left_le _ _ m _ _ _ _ _ _ hi', ?_⟩
-                have hle := exchange_ret_le (W := W) hone m
-                  (fun _ _ _ _ _ _ _ _ _ h => enter_ret_le hone hW h) m (Nat.le_refl _) _ _ _ _ _ _ hi'
+                have hle := exchange_ret_le (W := W) hone hU m
+                  (fun _ _ _ _ _ _ _ _ _ h => enter_ret_le hone hW hU h) m (Nat.le_refl _) _ _ _ _ _ _ hi'
                 simp only [CallBoundary.ticks, Nat.mul_one] at hle
                 rw [Step.ticks_append, Nat.mul_add]
                 omega
@@ -260,12 +261,13 @@ theorem program_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os 
 many fewer steps left, or runs out of fuel after a prefix of its marked trace,
 having spent at most `W` steps of fuel on each step it shows and fewer than
 `W` before the first. -/
-theorem enter_cut_ret (hone : OneStep respond) (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) {n j : Nat}
+theorem enter_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+    (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hU : M.Unmarked) {n j : Nat}
     {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)} {s s₁ : TraceState N w}
     (h : (enter respond M (n + j) g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁))) :
     CutRet (enter respond M n g vs) j (fun t₀ => n < W * Step.ticks t₀ + W) s ret k t s₁ := by
   obtain ⟨body, genv, s', hen, rfl, hp⟩ := enter_ret_inv h
-  rcases program_cut_ret hone hW n _ _ _ _ _ _ _ _ _ hp with ⟨k', rfl, h'⟩ | ⟨t₀, s₀, hp, h', c, hc, hb⟩
+  rcases program_cut_ret hone hW hU n _ _ _ _ _ _ _ _ _ hp with ⟨k', rfl, h'⟩ | ⟨t₀, s₀, hp, h', c, hc, hb⟩
   · exact .inl ⟨k', rfl, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h', rfl⟩⟩
   · have := hW _ _ hc
     exact .inr ⟨t₀, _, hp, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h', rfl⟩, by

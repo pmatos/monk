@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Finitely many returns with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14452182700999484134")
+:::moduleDocs (fingerprint := "3720784585881865903")
 :::
 
-:::readable Koan.Func.memOps_finitelyManyRets Koan.Func.memCall_finitelyManyRets (pin := Koan.Func.memOps) (fingerprint := "8809917241993881412")
+:::readable Koan.Func.memOps_finitelyManyRets Koan.Func.memCall_finitelyManyRets Koan.HooksFinite.resultSlots Koan.HooksFinite.enterArgs Koan.HooksFinite.leaveResults Koan.Func.memCall_finitelyManyRets_of (pin := Koan.Func.memOps) (fingerprint := "12045978752930331045")
 *Theorems: a run at one budget returns finitely many things.* When the ops
 of the dialect have finitely many outcomes, the run of ops
 $`\mathrm{ops}_M(n, f, E, o^*) \mathbin{@} S` returns finitely many things,
@@ -28,4 +28,12 @@ an op that runs by its own rule goes on in finitely many ways, each into a
 rest with fewer steps; a callee returns finitely many things at $`n`, each
 followed by a rest with at most $`n` steps; a proper tail call's callee
 returns what its ops return, at fewer steps.
+
+When a dialect's places of a signature have finitely many outcomes, so do
+making a call's result slots, giving its callee its arguments and giving
+its results. So a call at one budget, once its callee is entered, returns
+finitely many things from given memories when its callee's ops return
+finitely many things from any environment and memories: finitely many
+slots, then finitely many arguments, then finitely many results for each
+return.
 :::

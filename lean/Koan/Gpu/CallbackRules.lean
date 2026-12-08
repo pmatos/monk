@@ -46,7 +46,8 @@ variable [WorkItem] {W : Type}
 for a scripted execution belongs to the every-world marked semantics at
 that very same fuel. The concrete script accounts for its whole trace. -/
 theorem admitted (reader : CallbackWorld.Reader CoreGpu W) (access : CallbackWorld.Permissions CoreGpu)
-    (mod : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
+    (mod : Module CoreGpu) (hU : mod.Unmarked) (f : Func CoreGpu)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
     (script : List W) {p : WorldPath Phases (RunEnd mod)} (h : (worldTree reader access mod f args fuel script).toSet (.ok p)) :
     p.Admitted (CallbackWorld.observedRuns mod.layout.entry id memName mod.runItems surface access id mod f args fuel) ∧
       p.Follows (reader.Fits surface) script := by
@@ -56,7 +57,7 @@ theorem admitted (reader : CallbackWorld.Reader CoreGpu W) (access : CallbackWor
   let sr := CallbackWorld.scripted (ε := Core.Op) (w := unitsOf mod.layout.entry) reader surface access id
   let initial : Script.State Phases (TraceState Nat (unitsOf mod.layout.entry)) W :=
     ⟨TraceState.init (RunItems.start CoreGpu mod.layout.entry memName mod.runItems), script, []⟩
-  have sim := run_sound mod.layout.entry memName mod.runItems reader access mod f args fuel
+  have sim := run_sound mod.layout.entry memName mod.runItems reader access mod hU f args fuel
   have erased := congrArg ExceptT.run (CallbackWorld.erase mod.layout.entry id memName mod.runItems surface access mod f args fuel)
   change ((f.run (interaction := .ofResponses sr) mod args fuel).run.run initial).bind _ |>.toSet (.ok p) at h
   rw [ChoiceTree.toSet_bind] at h
