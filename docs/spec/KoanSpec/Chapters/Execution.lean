@@ -12,8 +12,10 @@ set_option pp.rawOnError true
 The chapter on execution of the koan specification, which `KoanSpec.lean`
 includes as its third chapter. It is a document of its own so that
 `KoanSpec.lean` keeps within the file-size budget (ADR-2026-10-28-0724).
-Each section renders one module of `lean/Koan`, but for the section on the
-space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
+Each section renders one module of `lean/Koan`, but for the sections on the
+space promise, which render `KoanRef.MachineSpace`, `KoanRef.MachineChain`,
+`KoanRef.MachinePause`, `KoanRef.MachineBound`, `KoanRef.ScriptSpace` and
+`KoanRef.CallbackSpace` from `lean/KoanRef`.
 -/
 
 #doc (Manual) "Execution" =>
@@ -55,6 +57,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 {includeReadable "." Koan.Execution.CallPlaces "Where a call starts its callee" KoanSpec.Execution.CallPlaces (level := 1)}
 {includeReadable "." Koan.Execution.ExternalCallPlaces "The frame of a marked external call" KoanSpec.Execution.ExternalCallPlaces (level := 1)}
 
+
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
 
 {includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
 
@@ -187,6 +191,16 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 {includeReadable "." Koan.Execution.EnvRefine "Refined environments" KoanSpec.Execution.EnvRefine (level := 1)}
 
 {includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
+
+{includeReadable "." KoanRef.MachineChain "A chain of tail calls" KoanSpec.KoanRef.MachineChain (level := 1)}
+
+{includeReadable "." KoanRef.MachinePause "The pause of a chain of tail calls" KoanSpec.KoanRef.MachinePause (level := 1)}
+
+{includeReadable "." KoanRef.MachineBound "A whole run under one call that is not a tail call" KoanSpec.KoanRef.MachineBound (level := 1)}
+
+{includeReadable "." KoanRef.ScriptSpace "A chain of tail calls with a world" KoanSpec.KoanRef.ScriptSpace (level := 1)}
+
+{includeReadable "." KoanRef.CallbackSpace "A chain of tail calls under callbacks" KoanSpec.KoanRef.CallbackSpace (level := 1)}
 
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 
