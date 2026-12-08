@@ -84,7 +84,8 @@ theorem Stream.cat_nil (T : Nat → Option A) : Stream.cat [] T = T := by
 omit [TyRefinement d.Ty] in
 /-- A source that allows the stream after a move allows it with the move's
 acts before it, when the move's acts are refined by the target's. -/
-theorem TCfg.Allows.lift (hone : OpsOneStep d A (TraceState Mem unit)) {c c₁ : TCfg d Mem unit}
+theorem TCfg.Allows.lift [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    (hone : OpsOneStep d A (TraceState Mem unit)) {c c₁ : TCfg d Mem unit}
     {t t' : List (Step A)} {F : Nat} (hmv : TCfg.Move A M c c₁ t F)
     (ht : Step.actsOf t ⊑ Step.actsOf t') {T₁ : Nat → Option A} (h : c₁.Allows M T₁) :
     c.Allows M (Stream.cat (Step.actsOf t') T₁) := by
@@ -99,19 +100,20 @@ omit [HRefinement A A] [TyRefinement d.Ty] in
 /-- The paths of a callee's entry block, from the traced state with a frame
 entered, that run out of fuel are those of its traced runs from the traced
 state. -/
-theorem TCfg.exh_iff_traceFrom {g : Func d} {a : HVector toType (g.params.map (·.2))}
+theorem TCfg.exh_iff_traceFrom [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    {g : Func d} {a : HVector toType (g.params.map (·.2))}
     {s : TraceState Mem unit} {body : List (Operation d)} {genv : Env d}
     (hen : g.enter a.toDVals = .ok (body, genv)) (n : Nat) (mt : List (Step A)) :
     TCfg.exh A M ⟨g, genv, body, { s with mem := s.mem.enter }⟩ n mt ↔
       TRun.exh (g.traceFrom (A := A) M (a, s)) n mt := by
   constructor
   · rintro ⟨s₂, h⟩
-    exact Func.traceFrom_exhausted_iff.2 ⟨body, genv, _, hen, (TraceM.run_inFrame _ _ _).2 ⟨_, h, rfl⟩⟩
+    exact Func.traceFrom_exhausted_iff.2 ⟨body, genv, _, hen, (Func.traceCall_iff_default hen).2 ⟨_, h, rfl⟩⟩
   · intro h
     obtain ⟨body', genv', s₁, hen', h₁⟩ := Func.traceFrom_exhausted_iff.1 h
     rw [hen] at hen'
     cases hen'
-    obtain ⟨e₁, h₁', he₁⟩ := (TraceM.run_inFrame _ _ _).1 h₁
+    obtain ⟨e₁, h₁', he₁⟩ := (Func.traceCall_iff_default hen).1 h₁
     rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
     · cases he₁
     simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁

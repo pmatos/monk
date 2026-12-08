@@ -39,6 +39,15 @@ its path with no outcome. -/
     DialectDenote CoreDialect (StateT (Memories N (unitsOf lay)) (ChoiceTree Op)) :=
   memDenoteIn lay ρ L fun op _ => ChoiceTree.noOutcome op
 
+/-- The core's semantics over the tree does the default at the places of a
+signature: no slot, and each argument and result as it is. -/
+instance memTreeHooks {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N)
+    (L : RunItems) :
+    @HooksDefault CoreDialect _ _ (StateT (Memories N (unitsOf lay)) (ChoiceTree Op)) _
+      (memTreeDenote lay ρ L) :=
+  letI := memTreeDenote lay ρ L
+  ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
 
 /-- The core's semantics in the layer over the tree of choices denotes its

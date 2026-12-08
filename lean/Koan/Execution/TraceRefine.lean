@@ -56,7 +56,7 @@ given memories, refines `@g` in the old, refines every function of the
 module over its traced runs, wherever a run names the dialect's memories,
 calls and recursion included, whatever the new body. It asks what
 congruence with memory asks, the budget for the new `@g` included. -/
-theorem Func.traceRuns_replaceBody_isRefinedBy_of_bound
+theorem Func.traceRuns_replaceBody_isRefinedBy_of_bound (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -72,7 +72,7 @@ theorem Func.traceRuns_replaceBody_isRefinedBy_of_bound
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) := fun a =>
   Func.traceRuns_isRefinedBy_of_from lay ρ L μ ar htrans
-    ((Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hrefl htrans hM hg b hbound h hf).1
+    ((Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hd hrefl htrans hM hg b hbound h hf).1
       (a, RunItems.start d lay ρ L))
 
 /-- Congruence in the callee over traced runs, by the class alone, with no
@@ -83,7 +83,7 @@ one under which `@g`, run in the new module from given memories, refines
 wherever a run names the dialect's memories, calls and recursion included,
 whatever the parameter types of `@g` and whatever its new body does to the
 memories. -/
-theorem Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite
+theorem Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -97,7 +97,7 @@ theorem Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) := fun a =>
   Func.traceRuns_isRefinedBy_of_from lay ρ L μ ar htrans
-    ((Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hrefl htrans hfin hM hg b h hf).1
+    ((Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hd hrefl htrans hfin hM hg b h hf).1
       (a, RunItems.start d lay ρ L))
 
 end Koan

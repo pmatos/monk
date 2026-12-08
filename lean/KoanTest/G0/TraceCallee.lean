@@ -15,7 +15,9 @@ return and UB; every return and UB of the target's traced run, call by call,
 is allowed by the source's at some budget; refined arguments from a given
 traced state, in full, under the human's ruling of 2026-11-20 that each op
 has finitely many outcomes given the world's answers; and that replacing a
-callee's body by one that refines it gives calls refined.
+callee's body by one that refines it gives calls refined. Each asks, for
+now, that the dialect's calls do the default at the places of a signature,
+which #53's stage 3d-2 removes (`docs/decisions/semantics-m1-call-hooks.md`).
 -/
 
 namespace KoanTest.G0
@@ -43,6 +45,7 @@ theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d
     [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [TyRefinement d.Ty] {Mem : Type}
     {unit : Mem → Nat} [DecidableEq Mem] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))]
+    [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
     {agree : TraceAgree d (TraceState Mem unit)}
     {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
     {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
@@ -62,7 +65,8 @@ answers, its traced runs from a traced state, on arguments that refine
 others, refine its traced runs on those others from a traced state that it
 refines, the traced state each return ends in included. -/
 theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
     {agree : TraceAgree d (TraceState N (unitsOf lay))}
@@ -85,7 +89,8 @@ theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [Decidab
 the new module from given traced states, refines `@g` in the old, makes
 every call of the new module refine the old one's in the traced layer. -/
 theorem replaceBody_traceCallsRefined (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d}
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -107,7 +112,8 @@ of its traced runs in a target module that runs each call as the source
 does, in the traced layer, on arguments that refine others, is allowed by
 its traced runs in the source on those others. -/
 theorem traceRuns_calls_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule) {M M' : Module d}
     {f : Func d}
@@ -130,7 +136,8 @@ traced runs in a target module that runs each call as the source does, in
 the traced layer, on arguments that refine others, is allowed by UB of its
 traced runs in the source on those others. -/
 theorem traceRuns_calls_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     [TyPointers d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     (μ : Nat → N) (ar : AddrRule) {M M' : Module d} {f : Func d}

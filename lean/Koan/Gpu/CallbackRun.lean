@@ -98,6 +98,21 @@ its answer from the script at the same cursor as the calls around it. -/
     enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
     leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
+/-- The scripted rules do the default at the places of a signature, as the
+rules over the tree do. -/
+instance scriptHooks (reader : CallbackWorld.Reader CoreGpu W) :
+    @HooksDefault CoreGpu _ _ (Scripted (W := W) (unitsOf lay)) _
+      (scriptDenote lay names items reader) :=
+  letI := memTreeDenote lay names items
+  letI := scriptDenote lay names items reader
+  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
+      (Script.liftMem_pure _),
+    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
+      (Script.liftMem_pure _),
+    fun as t s x =>
+      (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
+        (Script.liftMem_pure _)⟩
+
 theorem opRules (reader : CallbackWorld.Reader CoreGpu W) :
     letI := tracedDenote lay names items
     letI := scriptDenote lay names items reader
@@ -126,6 +141,14 @@ theorem opRules (reader : CallbackWorld.Reader CoreGpu W) :
     change Script.Sound _ (Script.liftMem _) (TraceM.mapActs ordinary _)
     rw [← (opExitPickLift lay names items o args).2 good, TraceM.mapActs_liftMem, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
+  · have ht := TraceHooksDefault.traceAt (d := CoreGpu) lay names items
+    exact Script.Sound.hooks_of_default (scriptHooks lay names items reader)
+        ⟨fun as t => (congrArg (TraceM.mapActs ordinary) (ht.resultSlot as t)).trans
+            (TraceM.mapActs_pure _ _),
+          fun as t x => (congrArg (TraceM.mapActs ordinary) (ht.enterArg as t x)).trans
+            (TraceM.mapActs_pure _ _),
+          fun as t s x => (congrArg (TraceM.mapActs ordinary) (ht.leaveResult as t s x)).trans
+            (TraceM.mapActs_pure _ _)⟩
 
 variable (reader : CallbackWorld.Reader CoreGpu W) (access : CallbackWorld.Permissions CoreGpu)
 

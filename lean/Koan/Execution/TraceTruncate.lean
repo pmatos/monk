@@ -56,7 +56,8 @@ variable (A) in
 stuck is cut to a path of the run with `n`, from the same environment and
 traced state, when every path of every op shows exactly one step and `W`
 exceeds the length of every chain of calls of the module by at least two. -/
-theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
+theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    (hone : OpsOneStep d A (TraceState Mem unit))
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hpos : 0 < W) (n : Nat) :
     ∀ (j : Nat) (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState Mem unit)
       (e' : End), Func.traceOps (Step A) M (n + j) f env os s e' → TraceEnd.NotStuck e' →
@@ -155,7 +156,7 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
         exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.pickExh hreg hargs hT hpc hs rfl),
           ⟨_, _, rfl, List.prefix_refl _, by omega, .inl rfl⟩⟩
       | callUB hreg hargs hT hc hg hen hx =>
-        obtain ⟨e₁', h₁', he₁'⟩ := (TraceM.run_inFrame _ _ _).1 hx
+        obtain ⟨e₁', h₁', he₁'⟩ := (Func.traceCall_iff_default hen).1 hx
         rcases e₁' with ⟨r₁, t₁⟩ | ⟨_, _, _⟩
         case ok => cases he₁'
         simp only [Except.map, Except.error.injEq] at he₁'
@@ -168,14 +169,14 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
         obtain ⟨e₁, h₁, hcut⟩ := ih m (by omega) j _ _ _ _ _ h₁' (TraceEnd.notStuck_error _ _)
         rcases hcut with rfl | htr
         · exact ⟨_, mk (TraceEnd.notStuck_error _ _) (.callUB hreg hargs hT hc' hg hen
-            ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), .inl rfl⟩
+            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), .inl rfl⟩
         cases hc' with
         | fixed hc' =>
           have htr' := htr.call (Module.callHead?_call os hc' hg hen) (List.prefix_refl _)
             (.inl rfl)
           obtain ⟨t₀, s₀, rfl, -⟩ := htr
           refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen
-            ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), ?_⟩
+            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
           simp only [TraceEnd.after_nil]
           exact .inr htr'
         | picked hpc hs =>
@@ -183,9 +184,9 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
             (List.prefix_refl _) (.inl rfl)
           obtain ⟨t₀, s₀, rfl, -⟩ := htr
           exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen
-            ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), .inr htr'⟩
+            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), .inr htr'⟩
       | callExh hreg hargs hT hc hg hen hx =>
-        obtain ⟨e₁', h₁', he₁'⟩ := (TraceM.run_inFrame _ _ _).1 hx
+        obtain ⟨e₁', h₁', he₁'⟩ := (Func.traceCall_iff_default hen).1 hx
         rcases e₁' with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
         · cases he₁'
         simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁'
@@ -202,7 +203,7 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
             (List.prefix_refl _) (.inl rfl)
           obtain ⟨t₀, s₀, rfl, -⟩ := htr
           refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen
-            ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), ?_⟩
+            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
           simp only [TraceEnd.after_nil]
           exact htr'
         | picked hpc hs =>
@@ -210,10 +211,10 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
             (List.prefix_refl _) (.inl rfl)
           obtain ⟨t₀, s₀, rfl, -⟩ := htr
           exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen
-            ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), htr'⟩
+            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), htr'⟩
       | @callRet args sym ts cargs n'' t₀ s₁ g body genv vs k₁ tc s₂ e₂' hreg hargs hT hc hg hen hx
           hty hlen h =>
-        obtain ⟨e₁', h₁', he₁'⟩ := (TraceM.run_inFrame _ _ _).1 hx
+        obtain ⟨e₁', h₁', he₁'⟩ := (Func.traceCall_iff_default hen).1 hx
         rcases e₁' with ⟨_, _⟩ | ⟨y, t₁, s₃⟩
         · cases he₁'
         simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁'
@@ -243,7 +244,7 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
             rw [← Nat.sub_add_cancel hj] at h
             obtain ⟨e₂, h₂, hcut₂⟩ := ih (k₁ - j) (by omega) j _ _ _ _ _ h hne.of_after.of_after
             refine ⟨_, mk hcut₂.notStuck.after.after (.callRet hreg hargs hT (.fixed hc') hg hen
-              ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩) hty hlen
+              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩) hty hlen
               ((Nat.min_eq_left (by omega : k₁ - j ≤ n)).symm ▸ h₂)), ?_⟩
             simp only [TraceEnd.after_nil]
             have hbud : ∀ x, k₁ - j + 1 ≤ W * x + W →
@@ -266,7 +267,7 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
               fun t₂ => htr.call hs (List.prefix_append _ _) (.inr ⟨c₁, hc₁, by omega⟩)
             obtain ⟨t₀, s₀, rfl, -⟩ := htr
             refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen
-              ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), ?_⟩
+              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
             simp only [TraceEnd.after_nil]
             rcases e₂' with ⟨r, t₂⟩ | ⟨y₂, t₂, s₃⟩
             · exact .inr (htr' t₂)
@@ -286,7 +287,7 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
             rw [← Nat.sub_add_cancel hj] at h
             obtain ⟨e₂, h₂, hcut₂⟩ := ih (k₁ - j) (by omega) j _ _ _ _ _ h hne.of_after.of_after
             refine ⟨_, mk hcut₂.notStuck.after.after (.callRet hreg hargs hT (.picked hpc hs) hg hen
-              ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩) hty hlen
+              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩) hty hlen
               ((Nat.min_eq_left (by omega : k₁ - j ≤ m)).symm ▸ h₂)), ?_⟩
             rw [TraceEnd.after_after, TraceEnd.after_after]
             have hbud : ∀ x, k₁ - j + 1 ≤ W * x + W →
@@ -315,7 +316,7 @@ theorem Func.traceOps_cut (hone : OpsOneStep d A (TraceState Mem unit))
               fun t₂ => htr.picked hW hos ht₀ (List.prefix_append _ _) (.inr ⟨c₁, hc₁, by omega⟩)
             obtain ⟨t₀', s₀, rfl, -⟩ := htr
             refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen
-              ((TraceM.run_inFrame _ _ _).2 ⟨_, h₁, rfl⟩)), ?_⟩
+              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
             rcases e₂' with ⟨r, t₂⟩ | ⟨y₂, t₂, s₃⟩
             · exact .inr (htr' t₂)
             · rcases y₂ with st | (⟨vs₂, k₂⟩ | _)

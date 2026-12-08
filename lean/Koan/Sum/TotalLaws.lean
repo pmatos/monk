@@ -54,6 +54,12 @@ theorem lawfulTotal [h₁ : LawfulDialectTotal base] [h₂ : LawfulDialectTotal 
   pickTotal
     | .inl o, hv, hc => memPickTotal_inl (h₁.pickTotal o (typesValid_inl hv) hc)
     | .inr o, hv, hc => h₂.pickTotal o (typesValid_inr hty hv) hc
+  hooksTotal lay ρ L :=
+    have hb := h₁.hooksTotal lay (ρ ∘ DialectMemOver.ofBase) L
+    have he := h₂.hooksTotal lay ρ L
+    ⟨fun | as, .inl t => hb.1 as t | as, .inr t => he.1 as (.inr t),
+      fun | as, .inl t, x => hb.2.1 as t x | as, .inr t, x => he.2.1 as (.inr t) x,
+      fun | as, .inl t, s, x => hb.2.2 as t s x | as, .inr t, s, x => he.2.2 as (.inr t) s x⟩
 
 end Dialect.sum
 
@@ -86,6 +92,11 @@ theorem lawfulTotal [h : LawfulDialectTotal (dep.over e)]
     LawfulDialectTotal (big.over (e.lift dep ι μ)) where
   total o hv hc := memTotal_lift (h.total o (typesValid_lift hty hv) hc)
   pickTotal o hv hc := memPickTotal_lift (h.pickTotal o (typesValid_lift hty hv) hc)
+  hooksTotal lay ρ L :=
+    have he := h.hooksTotal lay (ρ ∘ liftMem μ) L
+    ⟨fun | _, .inl _ => HasOutcome.pure _ | as, .inr t => he.1 as (.inr t),
+      fun | _, .inl _, _ => HasOutcome.pure _ | as, .inr t, x => he.2.1 as (.inr t) x,
+      fun | _, .inl _, _, _ => HasOutcome.pure _ | as, .inr t, s, x => he.2.2 as (.inr t) s x⟩
 
 variable [DialectSignature big] [DialectCall big] [DialectMemDenote big]
 

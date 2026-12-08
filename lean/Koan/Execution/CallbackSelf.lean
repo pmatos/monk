@@ -104,7 +104,7 @@ Besides reflexive refinement of values and acts and a monotone surface, it
 needs every block of the entry and of the module's functions to be
 `Ordinary`, as `completed_refines` does. No function changes, so the
 contract at a replaced call is never consulted. -/
-theorem completed_refines_self (M : Module d)
+theorem completed_refines_self [TraceHooksDefault d] (M : Module d)
     (values : ∀ {ty : d.Ty} (v : ⟦ty⟧), TyRefinement.IsRefinedBy v v)
     (acts : ∀ a : Acts d, a ⊑ a) (mono : surface.Monotone)
     {f : Func d} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →

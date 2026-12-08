@@ -107,7 +107,8 @@ def Site (src tgt : Module d) (n : Nat) (env env' : Env d) (o : Operation d) (s 
       ∀ out, (dispatch respond tgt k sym ts vs'.toDVals (returnTypes o.op)).run before' out →
         TAllowed (fun m => (dispatch respond src m sym ts vs.toDVals (returnTypes o.op)).run before) out
 
-theorem frameStep {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
+theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s s' : TraceState N w} {e' : CompletedEnd d (Step A) (TraceState N w)}
     (henv : env.IsRefinedBy env') (hS : s ⊑ s') (Gnext : Keeps respond src tgt G)
     (hGc : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,s'⟩)
@@ -235,8 +236,10 @@ def Entry (G : Guarded d N w) (g : Func d) (vs : List (DVal d)) (s : TraceState 
 
 omit [HRefinement A A] [TyRefinement d.Ty] in
 /-- Runs under a successful entry and its own frame have exactly the
-underlying path, with the frame left on every stateful outcome. -/
-theorem enter_iff {mod : Module d} {n : Nat} {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
+underlying path, with the frame left on every stateful outcome, when the
+hooks are the defaults. -/
+theorem enter_iff [HooksDefault d (TraceM (Step A) (TraceState N w))] {mod : Module d} {n : Nat}
+    {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
     {out : CompletedEnd d (Step A) (TraceState N w)} (h : out.NotStuck) :
     (enter respond mod n g vs).run s out ↔ ∃ ops env e,
       g.enter vs = .ok (ops,env) ∧ (program respond mod n g env ops).run {s with mem := s.mem.enter} e ∧
@@ -244,12 +247,13 @@ theorem enter_iff {mod : Module d} {n : Nat} {g : Func d} {vs : List (DVal d)} {
   constructor
   · intro path
     obtain ⟨⟨ops,env⟩,hen,body⟩ := (Func.callWith_traceRun h).1 path
-    obtain ⟨e,he,rfl⟩ := (TraceM.run_inFrame _ _ _).1 body
+    obtain ⟨e,he,rfl⟩ := (Func.callBody_traceRun_default hen).1 body
     exact ⟨ops,env,e,hen,he,rfl⟩
   · rintro ⟨ops,env,e,hen,he,rfl⟩
-    exact (Func.callWith_traceRun h).2 ⟨_,hen,(TraceM.run_inFrame _ _ _).2 ⟨_,he,rfl⟩⟩
+    exact (Func.callWith_traceRun h).2 ⟨_,hen,(Func.callBody_traceRun_default hen).2 ⟨_,he,rfl⟩⟩
 
-theorem entry_allowed {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
+theorem entry_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
     (values : vs ⊑ vs') (states : s ⊑ t) (guarded : Entry G g vs s vs' t) {n : Nat}
     (body : ∀ ops env env', g.enter vs = .ok (ops,env) → g.enter vs' = .ok (ops,env') →
       env.IsRefinedBy env' → {s with mem := s.mem.enter} ⊑ {t with mem := t.mem.enter} →

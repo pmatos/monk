@@ -87,7 +87,8 @@ section Memory
 
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [DialectCall d]
   {N : Type} [DecidableEq N] {unit : N → Nat}
-  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))] (M : Module d)
+  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))]
+  [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))] (M : Module d)
 
 local notation "Mems" => Memories N unit
 

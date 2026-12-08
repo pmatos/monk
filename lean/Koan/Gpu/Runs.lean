@@ -135,7 +135,8 @@ theorem args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
   letI := ordinaryMemory.denoteAt lay ρ L
   exact @Func.memRuns_isRefinedBy_of_from CoreGpu _ _ _ _ _ ordinaryMemory _ N _ lay ρ L
     M M f f a a' (Func.memRunsFrom_args_isRefinedBy M
-      (fun g _ => ordinary_memOpsMonotone lay ρ L g) f (ordinary_memOpsMonotone lay ρ L f) h
+      (fun g _ => ordinary_memOpsMonotone lay ρ L g)
+      (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L)) f (ordinary_memOpsMonotone lay ρ L f) h
       (Memory.Memories.isRefinedBy_refl _))
 
 /-- Each op of `gpu` has one outcome with memory, at every layout and naming:
@@ -151,7 +152,9 @@ theorem opsFinite_gpu (ρ : DialectEffects.Mem GpuDialect → N) (L : RunItems) 
       fun h => by cases h⟩
     | .alloc t c a n, _, args => ⟨fun _ => Op.alloc_finitelyMany t c a n lay ρ L args, fun h => by
         cases h⟩,
-   fun _ hc => nomatch hc⟩
+   (fun _ hc => nomatch hc),
+   letI := DialectMemDenote.denoteAt (d := GpuDialect) lay ρ L
+   HooksFinite.of_default (memHooksDefault lay ρ L)⟩
 
 /-- Every op of the sum that runs by its own rule has finitely many outcomes
 with memory, at every layout and naming. -/
@@ -204,7 +207,7 @@ theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g 
     rw [← quiet_memRuns lay ρ L (M.nest t) f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L isRefinedBy_refl
+    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L ordinary_memHooksDefault isRefinedBy_refl
       isRefinedBy_trans (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf).2
 
 /-- Every function of the table other than `@g`, a caller of it or not, is
@@ -245,7 +248,7 @@ theorem replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func C
     rw [← quiet_memRuns lay ρ L (M.nest t) f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L isRefinedBy_refl
+    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksDefault isRefinedBy_refl
       isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
 
 /-- Every function of the table other than `@g`, a caller of it or not, is

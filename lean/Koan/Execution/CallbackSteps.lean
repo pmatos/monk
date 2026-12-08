@@ -23,7 +23,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {respond : Respond d (TraceM (Step A) (TraceState N w))} {M : Module d}
 
 /-- Every move of a callback run is a step over half steps. -/
-theorem CCfg.Move.tStep (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
+theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    (hone : OneStep respond) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     (h : CCfg.Move respond M c c₁ t F) :
     TStep (c.half respond M) (c₁.half respond M) t (c.halfFuel c₁ F) := by
   cases h with
