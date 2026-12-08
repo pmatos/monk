@@ -196,8 +196,8 @@ says how to read it.
 | `fptoui` | `f16` | 28 | 28 | 28 | 24 | 24 | 24 | 24 | 24 |
 | `fptoui` | `bf16` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 24 |
 | `fptoui` | `f32` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 24 |
-| `fptoui` | `f64` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 28 |
-| `fptoui` | `f128` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 28 |
+| `fptoui` | `f64` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 30 |
+| `fptoui` | `f128` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 30 |
 
 ## Pointer ops: ptradd by an integer, alloca, load and store of one, of a float or of a pointer
 
@@ -217,7 +217,7 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 443 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
 | `ret` | returns no value | 33 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2572 | 1583 | 853 | 845 | 1016 | 1609 | 849 | 1083 | 830 | 782 | 709 | 612 | 533 |
+| `ret` | returns one value |  | 2572 | 1583 | 853 | 845 | 1016 | 1609 | 849 | 1087 | 830 | 782 | 709 | 612 | 533 |
 | `ret` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 52 | 7 | 8 | 8 | 10 | 7 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 15 |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -227,7 +227,7 @@ says how to read it.
 | `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 9 | 1 | 4 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `func` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2571 | 1583 | 854 | 845 | 1016 | 1609 | 852 | 1083 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns one value |  | 2571 | 1583 | 854 | 845 | 1016 | 1609 | 852 | 1087 | 828 | 780 | 707 | 610 | 531 |
 | `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 50 | 7 | 8 | 8 | 10 | 7 |
 
 ## Ops of the gpu dialect in a dimension

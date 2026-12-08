@@ -11,7 +11,10 @@ float arguments are often quarters near the ends of a width's range, so
 that both a truncation and the range check show in the results. One run of
 `@convert.to_int` has the results that the generator computes from the
 value it built: the integer truncated toward zero, or `poison` where the
-width does not hold it. The other runs are compared with native code. None
+width does not hold it. When `fptoui` converts to `i128`, whose unsigned
+range ends at `2^128 - 1`, two more stated runs pin the largest float below
+`2^128` and a float at or above it, negative or NaN, which are `poison`
+apart from the first. The other runs are compared with native code. None
 of these ops makes a choice: a conversion's result is one value or poison,
 and `bitcast` reads the argument's own bits.
 """
@@ -147,6 +150,56 @@ def bits_text(k: UInt32, b: UInt128) -> String:
     return String(b)
 
 
+def at_128(e: UInt32, m: UInt32) -> UInt128:
+    """The bits of `2^128` at `float<e,m>`, which is an infinity at a format
+    whose exponent is too small to hold it."""
+    return UInt128((1 << Int(e - 1)) - 1 + 128) << UInt128(m)
+
+
+def edge_below(e: UInt32, m: UInt32) -> Tuple[UInt128, String]:
+    """The bits of the largest float of `float<e,m>` below `2^128`, and what
+    `fptoui` to `i128` gives of it.
+
+    The unsigned range of `i128` ends at `2^128 - 1`, so this float, which
+    `fptoui` truncates toward zero, is out of the range read as unsigned but
+    is its bit pattern read as signed: the number `2^128` less the float
+    gives `2^(127-m)`, read as the negative `-2^(127-m)`. At `f32`, whose
+    `2^128` is an infinity, the largest finite value is that float. `fptosi`
+    gives poison of it at every width, since `2^127 - 1` is smaller.
+    """
+    var inf = ((UInt128(1) << UInt128(e)) - 1) << UInt128(m)
+    var at = at_128(e, m)
+    return (
+        at - 1 if at < inf else inf - 1,
+        String("-", UInt128(1) << UInt128(127 - m)),
+    )
+
+
+def edge_poison(mut rng: Rng, e: UInt32, m: UInt32) -> UInt128:
+    """The bits of a float of `float<e,m>` that `fptoui` to `i128` gives
+    poison on: `2^128` or the float above it, either of them negative, a
+    negative that large, an infinity, or a NaN."""
+    var one = UInt128(1)
+    var sign = one << UInt128(e + m)
+    var inf = ((one << UInt128(e)) - 1) << UInt128(m)
+    var at = at_128(e, m)
+    var quiet = one << UInt128(m - 1)
+    var nan = inf | quiet | (UInt128(rng.next_u64()) & (quiet - 1))
+    var values = List[UInt128]()
+    if at < inf:
+        values.append(at)
+        values.append(at + 1)
+        values.append(sign | (at - 1))
+        values.append(sign | at)
+    else:
+        values.append(sign | (inf - 1))
+        values.append(sign | inf)
+    values.append(inf)
+    values.append(nan)
+    values.append(sign | nan)
+    return values[pick(rng, len(values))]
+
+
 def to_int(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
     """Add `@convert.to_int` and its runs."""
     var fs = formats()
@@ -194,13 +247,50 @@ def to_int(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
             False,
         )
     )
+    # `fptoui` to `i128` has the widest unsigned range, and `quarter` cannot
+    # build a number at or above `2^128` in a `UInt128`, so pin both sides of
+    # that edge with stated results: the largest float below it, and a float
+    # at or above it, negative or NaN, which the spec makes poison. Their
+    # arguments are kept out of the runs below, which would else repeat one.
+    var reserved = List[String]()
+    if unsigned == 128:
+        var edge = edge_below(e, m)
+        var edge_text = spell_float(e, m, edge[0])
+        var below: List[String] = [
+            "poison",
+            edge[1],
+            bits_text(k, edge[0]),
+        ]
+        reserved.append(edge_text.copy())
+        runs.append(
+            Run(
+                symbol,
+                [edge_text],
+                FUEL,
+                Expect.values(below^),
+                False,
+            )
+        )
+        var fail = edge_poison(rng, e, m)
+        var fail_text = spell_float(e, m, fail)
+        var out: List[String] = ["poison", "poison", bits_text(k, fail)]
+        reserved.append(fail_text.copy())
+        runs.append(
+            Run(
+                symbol,
+                [fail_text],
+                FUEL,
+                Expect.values(out^),
+                False,
+            )
+        )
     # A small number and three quarters, which both widths hold once
     # truncated, so that rounding in place of truncation shows.
     var limit = 1 if signed == 1 or unsigned == 1 else 8
     var small = Quarter(False, (UInt128(rng.below(UInt64(limit))) << 2) | 3, 2)
     var seen: List[String] = [stated^]
     var three_quarters = spell_float(e, m, bits_of(small, e, m))
-    if three_quarters not in seen:
+    if three_quarters not in seen and three_quarters not in reserved:
         seen.append(three_quarters^)
     for _ in range(3):
         var a: String
@@ -209,7 +299,7 @@ def to_int(mut rng: Rng, mut module: Module, mut runs: List[Run], loc: LocRef):
         else:
             var y = exact(quarter(rng, near), m)
             a = spell_float(e, m, bits_of(y, e, m))
-        if a not in seen:
+        if a not in seen and a not in reserved:
             seen.append(a)
     for i in range(1, len(seen)):
         runs.append(Run(symbol, [seen[i]], FUEL, None, False))

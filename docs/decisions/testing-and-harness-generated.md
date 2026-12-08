@@ -114,12 +114,15 @@ conversion gives one value or poison, and `bitcast` reads the argument's
 own bits, so no run makes a choice and none is built to stay defined.
 
 One run of `@convert.to_int` has the results that the generator computes
-from the number it built. Its other runs, one of them on a small number
-and three quarters, and the runs of `@convert.from_int` are compared with
-native code. In a planted backend bug, the float-to-integer conversions
-rounded instead of truncating. All 16 of seeds 0 to 15 then failed. On
-seed 0, native code converted 7.75 to `[8, 8]`, where `koan-ref` gave
-`[7, 7]`.
+from the number it built. When `fptoui` converts to `i128`, whose unsigned
+range ends at `2^128 - 1`, two more runs do too: the largest float below
+`2^128`, which truncates into the range, and a float at or above it,
+negative or a NaN, which the spec makes poison. Its other runs, one of them
+on a small number and three quarters, and the runs of `@convert.from_int`
+are compared with native code. In a planted backend bug, the
+float-to-integer conversions rounded instead of truncating. All 16 of seeds
+0 to 15 then failed. On seed 0, native code converted 7.75 to `[8, 8]`,
+where `koan-ref` gave `[7, 7]`.
 
 ### Fast-math flags
 

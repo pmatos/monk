@@ -172,7 +172,7 @@ says how to read it.
 | `fptosi` | `f32` | 27 | 29 | 29 | 28 | 28 | 28 |
 | `fptosi` | `f64` | 27 | 29 | 29 | 29 | 28 | 28 |
 | `fptoui` | `f32` | 28 | 28 | 28 | 28 | 28 | 24 |
-| `fptoui` | `f64` | 28 | 28 | 28 | 28 | 28 | 28 |
+| `fptoui` | `f64` | 28 | 28 | 28 | 28 | 28 | 30 |
 
 ## Pointer ops: ptradd by an integer, alloca, load and store of one, of a float or of a pointer
 
@@ -192,7 +192,7 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 871 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
 | `ret` | returns no value | 82 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1656 | 2490 | 546 | 473 |
+| `ret` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1656 | 2492 | 546 | 473 |
 | `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 542 | 14 | 15 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 48 |  |  |  |  |  |  |  |  |
@@ -202,7 +202,7 @@ says how to read it.
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 3 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | `func` | returns no value | 49 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1642 | 1281 | 1738 | 1656 | 2490 | 544 | 471 |
+| `func` | returns one value |  | 2953 | 1642 | 1281 | 1738 | 1656 | 2492 | 544 | 471 |
 | `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 506 | 14 | 15 |
 
 ## Field addresses, with no index or by an index

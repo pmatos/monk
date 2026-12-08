@@ -202,7 +202,9 @@ underflow and ties. `tests/mojo/test_monk_float_convert.mojo` checks the backend
 with and without a payload, each of either sign, and at each end of the width's range the floats on
 either side of where the truncated integer leaves it: the largest float below
 `hi + 1`, which truncates into the range, and the smallest from it on, which
-does not, and likewise at `lo - 1`, with `lo` itself for `fptosi`. Each
+does not, and likewise at `lo - 1`, with `lo` itself for `fptosi`. At
+`fptoui` to `i128`, where `2^128` is a float of `f64` and `f128`, the float
+above `2^128` is a case too. Each
 expected result is what `float_ref.py` decodes, truncated toward zero by
 Python's `int`, or poison. A conversion chooses nothing, so every case of a
 width the backend lowers is differential at `f32` and `f64`, where native code
