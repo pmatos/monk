@@ -205,7 +205,7 @@ def forward(mut asm: Asm, args: List[Arg]) raises -> UInt64:
     `%rbp`, where the callee's prologue reads it after the caller's frame
     is gone. Nothing is pushed, and `%rsp` does not change, so the caller
     can drop its frame and jump to the callee
-    (`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`). The
+    (`docs/decisions/x86-64-backend-tail-calls.md`). The
     returned byte count is the padded stack arguments, which the caller
     has already reserved (its own caller passed them to it). A size error
     appends no assembly."""
@@ -249,7 +249,7 @@ def incoming_stack(params: List[Class], hidden: Bool) -> Int:
     `params` passes, its result-area address first when `hidden`. A proper
     tail call within the function compares its own arguments' bytes with
     this: the callee reads them from the area that the caller's caller
-    reserved (`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`)."""
+    reserved (`docs/decisions/x86-64-backend-tail-calls.md`)."""
     return layout(passed(1 if hidden else 0, params)).stack
 
 

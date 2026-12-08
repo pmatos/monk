@@ -10,7 +10,9 @@ built executable and its stack) and
 [x86-64-backend-lowering-floats.md](x86-64-backend-lowering-floats.md) for
 the floats and
 [x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md) for
-pointers, memory and globals).
+pointers, memory and globals), and
+[x86-64-backend-tail-calls.md](x86-64-backend-tail-calls.md) (proper tail
+calls).
 
 ## The package
 

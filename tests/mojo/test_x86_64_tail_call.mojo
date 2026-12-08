@@ -2,7 +2,7 @@
 `tail_call_indirect` (#54, ADR-2026-11-09-1553): a frame teardown and a
 jump, with the callee's arguments in the registers where System V passes
 them and its stack arguments in the caller's incoming area above `%rbp`
-(`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`). The stack
+(`docs/decisions/x86-64-backend-tail-calls.md`). The stack
 figure counts a tail edge as replacing the frame rather than adding to it.
 """
 
@@ -163,9 +163,9 @@ locs {
         asm,
         [
             "# tail_call_indirect params(i64, i64) %p, %n, %z @0",
-            "movq\t-16(%rbp), %r11",
             "movq\t-8(%rbp), %rdi",
             "movq\t-24(%rbp), %rsi",
+            "movq\t-16(%rbp), %r11",
             "leave",
             "jmp\t*%r11",
         ],
@@ -189,6 +189,39 @@ func @f() -> i64 {
   %f: i64 = const 6 @0
   %g: i64 = const 7 @0
   tail_call @g %a, %b, %c, %d, %e, %f, %g @0
+}
+
+locs {
+  @0 = unknown
+}
+"""
+    var ds = reported(text)
+    assert_equal(len(ds), 1, message(ds))
+    assert_true(
+        "the tail call passes 16 bytes of stack arguments, and the caller's"
+        " incoming area holds 0"
+        in ds[0].message,
+        message(ds),
+    )
+
+
+def test_a_picked_tail_call_beyond_the_incoming_area_is_rejected() raises:
+    var text = """func @g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64) -> i64 {
+^entry:
+  ret %g @0
+}
+
+func @p() -> i64 {
+^entry:
+  %a: i64 = const 1 @0
+  %b: i64 = const 2 @0
+  %c: i64 = const 3 @0
+  %d: i64 = const 4 @0
+  %e: i64 = const 5 @0
+  %f: i64 = const 6 @0
+  %g: i64 = const 7 @0
+  %p: ptr = funcaddr @g @0
+  tail_call_indirect params(i64, i64, i64, i64, i64, i64, i64) %p, %a, %b, %c, %d, %e, %f, %g @0
 }
 
 locs {

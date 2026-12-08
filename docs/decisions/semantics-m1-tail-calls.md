@@ -68,7 +68,7 @@ control, with may-UB for the indirect form. The x86-64 backend lowers
 both forms by reusing the caller's frame: it places the arguments in the
 registers and in the caller's incoming stack-argument area, forwards the
 result area's address, and leaves before a jump
-(`x86-64-backend-abi.md#proper-tail-calls`). Its stack figure counts a
+(`x86-64-backend-tail-calls.md`). Its stack figure counts a
 tail edge as replacing the frame, and a native run of 10,000,000 tail
 calls on an 8 MiB stack checks the promise, where the same recursion
 through `call` and `ret` runs out of stack

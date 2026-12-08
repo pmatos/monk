@@ -106,7 +106,7 @@ struct Cx(Movable):
     var incoming: Int32
     """The padded bytes of stack arguments that the function's own caller
     passed above its return address, which a proper tail call's arguments
-    must fit (`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`)."""
+    must fit (`docs/decisions/x86-64-backend-tail-calls.md`)."""
     var block: String
     """The label of the block being lowered."""
 

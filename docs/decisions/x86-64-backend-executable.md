@@ -151,7 +151,7 @@ arguments, 16 KiB for the runtime, and the function's need. A function's need
 is 16 bytes for its own return address and saved `%rbp`, and its frame. To that
 it adds the largest, over its calls, of what the call pushes plus the callee's
 need. A proper tail call pushes nothing: it writes its stack arguments into the
-area that its own caller made (`x86-64-backend-abi.md#proper-tail-calls`), and
+area that its own caller made (`x86-64-backend-tail-calls.md`), and
 its callee's frame replaces its own. So along a chain of tail calls the figure
 is the largest frame, not their sum, and a cycle of tail calls stays bounded;
 only an ordinary call adds a frame.

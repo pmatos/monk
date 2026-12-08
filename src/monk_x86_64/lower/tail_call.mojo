@@ -7,7 +7,7 @@ into the area above `%rbp` that the caller's own caller reserved for the
 caller's arguments, which the caller has already read. Then `leave` drops
 the caller's frame, and a jump enters the callee with the caller's return
 address still on the stack: the callee returns to the caller's caller
-(`docs/decisions/x86-64-backend-abi.md#proper-tail-calls`).
+(`docs/decisions/x86-64-backend-tail-calls.md`).
 
 The callee's stack arguments must fit that area. A tail call whose
 arguments need more bytes is rejected here, since reusing the frame would
@@ -34,6 +34,7 @@ from monk_ir.text.chars import print_symbol
 from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
 from monk_x86_64.abi.layout import layout
+from monk_x86_64.asm import Mem
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.width import Class, MarkedInt
 
@@ -86,6 +87,7 @@ def tail_call(mut cx: Cx, op: Op) raises Unlowered:
         op,
         0,
         c.extensions.copy(),
+        None,
         abi.symbol(name),
     )
 
@@ -95,7 +97,6 @@ def picked(mut cx: Cx, op: Op) raises Unlowered:
     if len(op.operands) == 0 or len(op.attrs) != 1:
         raise Unlowered.why("tail_call_indirect takes a pointer and its params")
     var slot = cx.slot(op.operands[0])
-    cx.asm.ins("movq", String(slot, ", %r11"))
     # The site picks a function of the module whose parameters are the
     # stated ones and whose results are the caller's: each is a target of
     # the stack figure. A pick of any other function is UB in the rule.
@@ -109,7 +110,7 @@ def picked(mut cx: Cx, op: Op) raises Unlowered:
         if not matches_types(op.attrs[0], "params", c.signature.params, 0):
             continue
         cx.stack.tails.append(c.index.value())
-    reuse(cx, op, 1, List[Optional[MarkedInt]](), "*%r11")
+    reuse(cx, op, 1, List[Optional[MarkedInt]](), slot, "*%r11")
 
 
 def reuse(
@@ -117,11 +118,14 @@ def reuse(
     op: Op,
     first: Int,
     extensions: List[Optional[MarkedInt]],
+    indirect: Optional[Mem],
     jump: String,
 ) raises Unlowered:
     """Places `op`'s operands from `first` on as the arguments of its
     callee, forwards the caller's result-area address when its results go
-    in memory, then drops the frame and jumps to `jump`."""
+    in memory, and only then loads a picked target into `%r11`; finally it
+    drops the frame and jumps to `jump`. The fit check runs before any
+    code is written."""
     if cx.provenance:
         raise Unlowered.why(
             "the backend does not track pointer provenance across a tail call"
@@ -155,5 +159,7 @@ def reuse(
         _ = abi.forward(cx.asm, args)
     except e:
         raise why(e)
+    if indirect:
+        cx.asm.ins("movq", String(indirect.value(), ", %r11"))
     cx.asm.ins0("leave")
     cx.asm.ins("jmp", jump)

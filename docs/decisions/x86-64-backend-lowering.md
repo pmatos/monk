@@ -222,8 +222,9 @@ params(...) %p` as a frame teardown and a jump: the arguments are placed in
 the registers and in the caller's incoming stack-argument area above
 `%rbp`, the caller's result-area address is forwarded when its results go
 in memory, then `leave` and `jmp`. The indirect form loads its target into
-`%r11` before the frame goes. The ABI page states the placement
-([x86-64-backend-abi.md](x86-64-backend-abi.md#proper-tail-calls)).
+`%r11` after the fit check below and before the frame goes. Its page
+states the placement
+([x86-64-backend-tail-calls.md](x86-64-backend-tail-calls.md)).
 
 Before it writes any code, the lowering checks that the callee's stack
 arguments, padded to 16 bytes, fit the area that the function's own caller
