@@ -59,7 +59,7 @@ world's rule under it:
   (`CallbackObservation.lean`);
 * `runOps_cut`, `enter_cut` (`CallbackCut.lean`), `CCfg.Move.tStep`,
   `program_paced` and `enter_paced` (`CallbackPace.lean`,
-  `CallbackSteps.lean`);
+  `CallbackSteps.lean`), and `CCfg.exh_succ` (`CallbackFirst.lean:108`);
 * `Next.allowed`, `Keeps.advance`, `matchCaller`, `frameStep`,
   `Conditions.site`, `enterBody_up`, `program_allowed`,
   `completed_refines`, `completed_refines_self`,
