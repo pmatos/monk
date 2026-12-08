@@ -166,10 +166,14 @@ Every module under `lean/Koan` is in the spec. `koanspec` fails when
 `docs/spec/KoanSpec.lean`, and the chapters it includes, at any depth, have no
 `{includeReadable}` or `{includeLiterate}` line for a module. These checks run
 in the `koan-spec` hook.
-The document also renders one module of `lean/KoanRef`,
-`KoanRef.MachineSpace`, the space promise of proper tail calls, which is a
-theorem about `koan-ref`'s machine (ADR-2026-11-09-1553;
-semantics-m1-tail-calls.md). The section states its theorems over the
+The document also renders six modules of `lean/KoanRef` that carry the
+space promise of proper tail calls, which is theorems about `koan-ref`'s
+machine (ADR-2026-11-09-1553; semantics-m1-tail-calls.md):
+`KoanRef.MachineSpace` states the per-step lemmas, `KoanRef.MachineChain`
+and `KoanRef.MachinePause` the chain and its pause, `KoanRef.MachineBound`
+the bound of a whole run under one call that is not a tail call, and
+`KoanRef.ScriptSpace` and `KoanRef.CallbackSpace` the same bound with a
+world and with callbacks. The section states its theorems over the
 machine's states and steps (`Cur`, `Frame`, `pauseWith`) from
 `KoanRef.Machine`, which the document does not render; the module doc says
 in words what they are. Rejected: moving the machine into `lean/Koan`,
@@ -186,8 +190,8 @@ The gaps that got no check:
   definition its prose restates (ADR-2026-11-05-2012).
 - A module doc can restate a definition from another module without any pin
   covering it. So can a module that declares nothing.
-- No check keeps the `KoanRef.MachineSpace` section: the module check lists
-  only `lean/Koan`, so deleting its `{includeReadable}` line leaves the
+- No check keeps the `lean/KoanRef` sections: the module check lists
+  only `lean/Koan`, so deleting their `{includeReadable}` lines leaves the
   build green. Adding one is new checking machinery, which waits for the
   human (ADR-2026-11-06-0744; #226).
 
