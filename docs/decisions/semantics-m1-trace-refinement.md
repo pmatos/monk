@@ -291,9 +291,12 @@ there (`CCfg.Branch`, `CCfg.Branch.back`, `CCfg.Origin.returned`). Rejected:
 carrying the origin in the configuration, which changes stage 1a, and adding
 it to `CCfg.Guard`, which widens the guard beyond the conditions.
 
-The branch requests a declaration by `CCfg.Branch.stepRequest`: a followed
-pair of frames whose target requests a declaration becomes a waiting pair
-with the call's origin, the source's call and the gate being what the
-caller derives from the conditions' selection. The origin travels with the
-waiting pair, as above. The remaining moves (`callback`, `back`, `finish`,
-`enter`, `tail`, `ret`) and the branch's assembly are not yet written.
+The branch requests a declaration by `CCfg.Branch.stepRequest` and answers
+with an unchanged function's callback by `stepCallback`/`stepCallbackFor`:
+a waiting pair with the call's origin, and the callback's body. The origin
+also carries the exchange path from the request to the current phase:
+`Completed` alone cannot express a wait in the middle of an exchange, so
+the branch needs a partial-path inductive, and `finish` at `.returned`
+will replay it. Storing that path in the configuration or the guard was
+rejected for the same reasons as the origin. The remaining moves and the
+assembly are not yet written.

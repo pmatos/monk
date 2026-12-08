@@ -111,3 +111,5 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackFollowBranch "The branch of a callback run, with its call origins" KoanSpec.Execution.CallbackFollowBranch (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackBranchStep "The branch's first move: requesting a declaration" KoanSpec.Execution.CallbackBranchStep (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackBranchAnswer "The branch's second move: answering with a callback" KoanSpec.Execution.CallbackBranchAnswer (level := 1)}
