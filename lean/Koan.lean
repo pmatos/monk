@@ -451,3 +451,4 @@ import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackPace
 import Koan.Execution.CallbackSteps
 import Koan.Execution.CallbackSilent
+import Koan.Execution.CallbackCutRet
