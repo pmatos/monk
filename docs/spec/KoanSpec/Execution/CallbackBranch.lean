@@ -1,0 +1,19 @@
+import VersoManual
+import Koan.Execution.CallbackBranch
+import KoanSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+#doc (Manual) "The target's branch of moves, with callbacks" =>
+
+:::moduleDocs (fingerprint := "14660837630063572482")
+:::
+
+:::readable Koan.CallInteraction.CCfg.tShows_of_half Koan.CallInteraction.CCfg.tShows_moves Koan.CallInteraction.CCfg.silent_moves (fingerprint := "6464666210149315506")
+A configuration that shows a stream over half steps shows it over budgets, with the same deadlines. Configurations that go on by moves, one to the next, each show the acts of all the moves after them. When no later move shows a step, the moves enter callees forever and a later configuration shows nothing.
+:::
+
+:::readable Koan.CallInteraction.CCfg.good_branch Koan.CallInteraction.CCfg.tShows_branch (fingerprint := "5362715334228201083")
+A configuration whose run shows a stream at unboundedly many budgets starts a branch of moves. Each configuration of the branch shows, at unboundedly many budgets, the stream after the moves before it. With its stream closed, each one shows the stream at every budget, with the deadlines of the moves after it.
+:::

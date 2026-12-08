@@ -498,6 +498,10 @@ import KoanSpec.Execution.CallbackSilent
 import KoanSpec.Execution.CallbackSlow
 import KoanSpec.Execution.CallbackCutExchange
 import KoanSpec.Execution.CallbackCutRet
+import KoanSpec.Execution.CallbackMoveFinite
+import KoanSpec.Execution.CallbackMoveSel
+import KoanSpec.Execution.TraceGoodBranch
+import KoanSpec.Execution.CallbackBranch
 
 /-!
 The readable documents that `KoanSpec.lean` renders with `{includeReadable}`,
