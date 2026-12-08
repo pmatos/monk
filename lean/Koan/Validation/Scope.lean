@@ -176,6 +176,11 @@ function with that symbol. -/
 def SymbolTable.symbols (t : SymbolTable d) (s : Name) : Option (FuncType d) :=
   (t.funcs.find? (·.name == s)).map Func.type
 
+/-- The attributes of the results of the function that each symbol of a
+table names: its first function with that symbol, as `symbols` finds it. -/
+def SymbolTable.resultAttrs (t : SymbolTable d) (s : Name) : Option (List (List Attr)) :=
+  (t.funcs.find? (·.name == s)).map (·.resultAttrs)
+
 /-- What the rule of an op sees of an aggregate's layout of its table: the
 layout's memory, and the count of each field, in order, `none` for a field
 that is not repeated. -/
@@ -285,10 +290,14 @@ structure OpContext (d : Dialect) where
 
 /--
 What a dialect's function rule may look at beside the function: the module's
-symbol table.
+symbol table, and the attributes of each function's results, which the rule
+of a proper tail call compares with the caller's (Q2 A of #54). A context
+that does not give them gives none.
 -/
 structure FuncContext (d : Dialect) where
   symbols : Name → Option (FuncType d)
+  resultAttrs : Name → Option (List (List Attr))
+  blocks : List (Block d)
 
 /--
 How the dialect `d` sees a function of a dialect `host` that holds it. An op

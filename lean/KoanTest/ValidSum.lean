@@ -163,7 +163,7 @@ theorem sum_valid : sum.Valid sumModule.context where
   ops := opValid_of (dom := [("loop", "body")])
     (by simpa using sum_loop_dominates_body) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-! # `@sum10` and the module -/
@@ -188,7 +188,7 @@ theorem sum10_valid : sum10.Valid sumModule.context where
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The spec's example module is valid. -/

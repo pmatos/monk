@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The validation check: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9337467081541344451")
+:::moduleDocs (fingerprint := "2496751234814203447")
 :::
 
 :::readable Koan.DecidableDialectValidation (fingerprint := "6922779994551611431")
@@ -76,7 +76,7 @@ So a message holds no line break and no hidden character, whatever names
 the module uses.
 :::
 
-:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "16196610740825095956")
+:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "12281035935806426516")
 *Definition: what the check of a function looks up, and when it agrees with
 a context.* The check of a function asks six questions of its module:
 the function type of a symbol, $`\mathrm{symtab}(s)`, whether the location

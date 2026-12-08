@@ -101,7 +101,7 @@ theorem forever_valid : forever.Valid foreverModule.context where
     rcases hb with rfl | rfl <;> simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- `@forever`'s module is valid. -/
