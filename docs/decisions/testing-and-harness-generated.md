@@ -50,7 +50,9 @@ Rejected: limiting the generator to the backend's widths alone. A planted wrong
 A false UB in a purely random function goes unnoticed. A second interpreter
 would cover it, and that is an open direction call. A change to the generator
 changes which program each seed means. Bounded recursion is at most 15 deep per
-function, but random functions recurse until they return or fuel stops them.
+function, and half of those recursions return their callee's results through a
+proper tail call (#54), which the native comparison checks on every seed. Random
+functions recurse until they return or fuel stops them.
 So a run that returns very deep could outgrow the native stack although the
 code is right; if one appears, it is the stack's limit, not a miscompile
 ([testing-and-harness.md](testing-and-harness.md#a-run-that-outgrows-its-stack)).
@@ -126,16 +128,8 @@ where `koan-ref` gave `[7, 7]`.
 
 ### Fast-math flags
 
-Each program also has `@flags.op` (`flags.mojo`, #47, pmatos/funk#242). It
-applies one float op of arithmetic, which carries `nnan`, `ninf` or both and
-maybe `nsz`, to its `f32` or `f64` parameters. It also compares the first two
-with an `fcmp` that carries the same `nnan` and `ninf`. Its first run passes
-a NaN or an infinity that a flag forbids as the first argument, so
-`koan-ref` must return two poisons. Its other runs are on special floats and
-are compared with native code, whose any value refines poison. `nsz` and a
-NaN result cost at most 3 bits of the run's budget. Since native code
-refines poison with any value, only a bug in `koan-ref` that drops a flag
-shows, and only the run with stated results can catch it.
+See [generated float functions and fast-math flags](testing-and-harness-generated-floats.md#fast-math-flags)
+for `@flags.op` and for the run that shows whether a flag is dropped.
 
 ### Function addresses
 
@@ -161,25 +155,8 @@ address of `@functions.first`, each failed all 32 table runs.
 
 ### Float functions
 
-Each program also has one or two float functions (`floats.mojo`, pmatos/funk#219), at
-`f32` or `f64`. A float function is one block: a chain of one to five ops
-that may give a NaN (the arithmetic ops, `fpext` and `fptrunc`), each on the
-value before it, so every value reaches `ret`. It may also return an earlier
-float and an `fcmp` result. Its arguments are often zeros, infinities, quiet
-and signalling NaNs with payloads, and boundary values. It has no fast-math
-flag, no integer op on a NaN's bits and no UB, so its runs are compared with
-native code by the rules of
-[testing-and-harness-floats.md](testing-and-harness-floats.md#how-a-nan-result-is-judged).
-Each of their runs reaches native code, so they count towards the share that
-the hook's floor asks for.
-
-A second run of `koan-ref` that tries native code's NaNs charges every NaN
-choice. A float function has at most two float results and five ops that
-may choose a NaN, so it charges at most 2 bits for each, 10 in all, within
-the budget of a generated run, since the human ruled on 2026-11-16 that NaN
-tries count against the budget (pmatos/funk#219 Q2). Rejected: making a run past the
-budget interpreter-only, which would hide a native NaN that no NaN choice
-gives.
+See [generated float functions and fast-math flags](testing-and-harness-generated-floats.md#float-functions)
+for the functions a seed adds, their NaN choices and the budget they charge.
 
 ### Calls to the world
 

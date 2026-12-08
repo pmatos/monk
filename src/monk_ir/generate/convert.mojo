@@ -160,12 +160,13 @@ def edge_below(e: UInt32, m: UInt32) -> Tuple[UInt128, String]:
     """The bits of the largest float of `float<e,m>` below `2^128`, and what
     `fptoui` to `i128` gives of it.
 
-    The unsigned range of `i128` ends at `2^128 - 1`, so this float, which
-    `fptoui` truncates toward zero, is out of the range read as unsigned but
-    is its bit pattern read as signed: the number `2^128` less the float
-    gives `2^(127-m)`, read as the negative `-2^(127-m)`. At `f32`, whose
-    `2^128` is an infinity, the largest finite value is that float. `fptosi`
-    gives poison of it at every width, since `2^127 - 1` is smaller.
+    The largest float below `2^128` is `2^128` less `2^(127-m)`, which
+    `fptoui` truncates toward zero. That is within `i128`'s unsigned range,
+    `0` to `2^128 - 1`, so the conversion gives the number, and the bit
+    pattern `i128` stores has its sign bit set: read as signed it is the
+    negative `-2^(127-m)`. At `f32`, whose `2^128` is an infinity, the
+    largest finite value is that float. `fptosi` gives poison of it at every
+    width, since `2^127 - 1` is smaller.
     """
     var inf = ((UInt128(1) << UInt128(e)) - 1) << UInt128(m)
     var at = at_128(e, m)

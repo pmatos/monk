@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14170657512780262238")
+:::moduleDocs (fingerprint := "6194244055018228033")
 :::
 
 :::readable Koan.FuncTables Koan.Func.defSites Koan.Func.tables (fingerprint := "14127892972382246931")
@@ -154,7 +154,7 @@ proofs of this chapter use them to read each
 line of a check as the premise it tests.
 :::
 
-:::readable Koan.kindRef Koan.regionProblems Koan.regionProblems_eq_nil (pin := Koan.Func.RegionsValid) (fingerprint := "2339595230318920904")
+:::readable Koan.kindRef Koan.regionProblems Koan.regionProblems_eq_nil (pin := Koan.Func.RegionsValid) (fingerprint := "17286272038800302635")
 *Definition and theorem: the check of an op's regions.* The check of the
 regions of an op $`o` of $`f` gives "the op's regions are not of the kinds
 that its op instance states" unless the kinds of its regions are those of

@@ -1,0 +1,82 @@
+func @sum(%n: i64, %acc: i64) -> i64 {
+^entry:
+  %zero: i64 = const 0 @0
+  %done: i1 = icmp eq %n, %zero @0
+  cond_br %done, ^out, ^more @0
+^out:
+  ret %acc @0
+^more:
+  %one: i64 = const 1 @0
+  %next: i64 = sub %n, %one @0
+  %total: i64 = add %acc, %n @0
+  tail_call @sum %next, %total @0
+}
+
+func @start(%n: i64) -> i64 {
+^entry:
+  %zero: i64 = const 0 @0
+  tail_call @sum %n, %zero @0
+}
+
+func @tick() {
+^entry:
+  ret @0
+}
+
+func @unit() {
+^entry:
+  tail_call @tick @0
+}
+
+func @pick(%n: i64) -> i64 {
+^entry:
+  %p: ptr = funcaddr @sum @0
+  %zero: i64 = const 0 @0
+  tail_call_indirect params(i64, i64) %p, %n, %zero @0
+}
+
+func @eight(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64, %h: i64) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @fit8(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64, %h: i64) -> i64 {
+^entry:
+  tail_call @eight %a, %b, %c, %d, %e, %f, %g, %h @0
+}
+
+func @markg(%a: i32) -> i8 sext {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @marks(%a: i32) -> i8 sext {
+^entry:
+  tail_call @markg %a @0
+}
+
+func @i128g(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @fiti128(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %w: i128) -> i64 {
+^entry:
+  tail_call @i128g %a, %b, %c, %d, %e, %f, %w @0
+}
+
+func @sretg(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  %z: i128 = const 0 @0
+  ret %z, %z @0
+}
+
+func @fitsret(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i128 {
+^entry:
+  tail_call @sretg %a, %b, %c, %d, %e, %f @0
+}
+
+locs {
+  @0 = unknown
+}

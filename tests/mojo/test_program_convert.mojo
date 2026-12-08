@@ -194,5 +194,25 @@ def test_conversions_reach_every_width_of_the_backend() raises:
         assert_equal(len(widths[k]), len(backend_widths()))
 
 
+def test_no_two_runs_share_a_function_and_its_arguments() raises:
+    """Every run of a program names a different call: the stated edge runs
+    keep their arguments out of the differential draws (seed 286 once ran
+    `@convert.to_int` twice, on the largest finite float and a literal)."""
+    for seed in range(500):
+        var rng = Rng(UInt64(seed))
+        var p = program(rng)
+        var keys = List[String]()
+        for r in p.runs:
+            var key = r.func
+            for a in r.args:
+                key += ":"
+                key += a
+            assert_true(
+                not (key in keys),
+                String("seed ", seed, ": ", r.func, " runs twice"),
+            )
+            keys.append(key^)
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

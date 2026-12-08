@@ -20,6 +20,7 @@ import Koan.Validation.LocTable
 import Koan.Validation.Signature
 import Koan.Validation.AllBlocks
 import Koan.Validation.Rules
+import Koan.Core.TailCallRule
 import Koan.Core.Validation
 import Koan.Core.Rejects
 import Koan.Validation.Tables
@@ -454,3 +455,5 @@ import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackPace
 import Koan.Execution.CallbackSteps
 import Koan.Execution.CallbackSilent
+import Koan.Execution.CallbackRunsWith
+import Koan.Gpu.AsmCallbackRuns

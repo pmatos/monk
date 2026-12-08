@@ -30,6 +30,7 @@ from monk_x86_64.lower import (
     memops,
     memory,
     ptr_int,
+    tail_call,
 )
 from monk_x86_64.lower.cx import Lower
 
@@ -53,6 +54,7 @@ def families() -> List[Family]:
         frem.lowering,
         control.lowering,
         call.lowering,
+        tail_call.lowering,
         bitcast.lowering,
         int_to_float.lowering,
         float_convert.lowering,
