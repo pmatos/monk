@@ -20,6 +20,7 @@ import Koan.Validation.LocTable
 import Koan.Validation.Signature
 import Koan.Validation.AllBlocks
 import Koan.Validation.Rules
+import Koan.Core.TailCallRule
 import Koan.Core.Validation
 import Koan.Core.Rejects
 import Koan.Validation.Tables

@@ -1,4 +1,5 @@
 import Koan.Core.Signature
+import Koan.Core.TailCallRule
 import Koan.Validation.Layout
 import Koan.Validation.Scope
 
@@ -333,7 +334,7 @@ instance : DialectValidation CoreDialect where
   validTy := Core.Ty.Valid
   symbolRefs := Core.Op.symbolRefs
   validOp := Core.Op.Valid
-  validFunc _ _ _ := True
+  validFunc := Core.Func.TailValid
   tyMemory := Core.Ty.memory
   opTypes := Core.Op.attrTypes
   opUnits := Core.Op.unitWidths

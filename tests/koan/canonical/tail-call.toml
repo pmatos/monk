@@ -8,4 +8,7 @@ tests = [
   { func = "@pick", args = ["10"], expect = ["55"] },
   { func = "@mismatch", args = ["3"], expect = "ub" },
   { func = "@through", args = ["poison", "7"], expect = "ub" },
+  { func = "@keep", args = ["3"], expect = ["9"] },
+  { func = "@fit8", args = ["7", "7", "7", "7", "7", "7", "7", "7"], expect = ["7"] },
+  { func = "@marks", args = ["-1"], expect = ["-1"] },
 ]
