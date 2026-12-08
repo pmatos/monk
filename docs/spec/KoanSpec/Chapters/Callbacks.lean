@@ -103,3 +103,5 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.TraceGoodBranch "A branch of runs that shows its stream" KoanSpec.Execution.TraceGoodBranch (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackBranch "The target's branch of moves, with callbacks" KoanSpec.Execution.CallbackBranch (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackGuard "Guards on pairs of configurations of a run with callbacks" KoanSpec.Execution.CallbackGuard (level := 1)}
