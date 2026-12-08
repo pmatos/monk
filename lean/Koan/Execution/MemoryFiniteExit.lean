@@ -63,7 +63,7 @@ theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem 
         | pickExh _ _ hT' => simp_all
         | callExh _ _ hT' => simp_all
         | callRet _ _ hT' => simp_all⟩
-  obtain ⟨LE, hLE⟩ := (hfin.1 o.op (.inl hT) args').2 hT S'
+  obtain ⟨LE, hLE⟩ := (hfin.1 o.op hcs args').2 hT S'
   obtain ⟨m, hm⟩ := List.exists_budget (L := LE)
     (Q := fun p m => DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args' S'
       (.ok p) → ∀ i blk env₁', p.1 = .goto i → f.jump env' o.succs i = .ok (blk, env₁') →
@@ -79,7 +79,8 @@ theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem 
         cases hj : f.jump env' o.succs i with
         | error _ => exact ⟨0, fun _ _ _ _ hi h => by cases hi; simp_all⟩
         | ok q =>
-          obtain ⟨e₀, he₀, hle⟩ := ((hops o List.mem_cons_self).1 (.inl hT) args args' hr).2 hT S S' hS _ hp
+          obtain ⟨e₀, he₀, hle⟩ :=
+            ((hops o List.mem_cons_self).1 hcs args args' hr).2 hT S S' hS _ hp
           match e₀, he₀, hle with
           | .ub r, he₀, _ => exact absurd ⟨1, r, src (fun _ h => nomatch h)
               (.exitUB hreg hargs hT hos he₀ hcs)⟩ hnu

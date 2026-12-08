@@ -18,7 +18,7 @@ when the Lean changes under it.
 :::
 
 :::readable Koan.Func.traceOps_allowed (fingerprint := "8967480080853714408")
-*Theorem: traced runs of ops in step.* When every terminator and every op
+*Theorem: traced runs of ops in step.* When every op
 with no callee of the module's functions, of the function $`f` and of
 $`os` is monotone in the traced layer, and so is the external-call rule at
 each of their other ops, then from environments

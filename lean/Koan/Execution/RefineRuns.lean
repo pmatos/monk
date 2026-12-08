@@ -7,7 +7,7 @@ The first of the two refinement theorems for whole functions: on
 arguments that refine others, such as a poison replaced by any value of
 its type, a function's observable behaviour refines its behaviour on
 those others. It holds for every function of every module, calls and
-recursion included, when the terminators and the ops with no callee of
+recursion included, when the ops with no callee of
 the function and of the module's functions are monotone. The section on refinement through core
 calls states it for the core dialect, and the section on what the lawful
 class gives for every function of a valid module of a lawful dialect, by
@@ -52,7 +52,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-- A function's behaviour in the target module, on arguments that refine
 others, refines its behaviour in the source module on those others, when
 every call names the same function in both modules or a black box, and
-every terminator and every op with no callee of the function and of the
+every op with no callee of the function and of the
 source module's functions is monotone. The hooks are monotone; until a
 tail call runs them (#53), they are the defaults, unless no call is a black
 box. -/
@@ -98,9 +98,9 @@ theorem Func.runs_isRefinedBy_of_calls {M M' : Module d}
 
 /-- Refined arguments: a function's behaviour on arguments that refine
 others, a poison by any value, refines its behaviour on those others, in
-every module, calls and recursion included, when every terminator and
-every op with no callee of the function and of the module's functions is
-monotone, and so are the hooks. -/
+every module, calls and recursion included, when every op with no callee
+of the function and of the module's functions is monotone, and so are the
+hooks. -/
 theorem Func.runs_args_isRefinedBy (M : Module d) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
     (hk : HooksMonotone d) (f : Func d) (hf : f.OpsMonotone) {a a' : HVector toType (f.params.map (·.2))}
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') :

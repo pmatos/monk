@@ -67,7 +67,7 @@ keeps for every dialect (`docs/decisions/koan-ref.md#an-op-without-rules`):
   rejects it, as it rejects the semantics with no outcome in the section
   on semantics the obligations reject. So a dialect's poison obligations
   cannot be proved while one of its valid op instances that runs by its
-  own rule (a terminator, or an op that calls no function) lacks its
+  own rule (an op that calls no function) lacks its
   rules, unless one of its operand types has no value. No core op lacks
   them, and the core dialect's poison obligations are proved.
 * Only totality, a result on defined operands, progress and the poison
@@ -95,8 +95,8 @@ keeps for every dialect (`docs/decisions/koan-ref.md#an-op-without-rules`):
 has one before it looks at the op's own meaning, so `call` has no rule
 here, and its meaning in the set of the ways a run may end has no
 outcome, which no run reaches. It has no op-level obligation either: the
-poison obligations ask totality and monotonicity only of terminators and
-of ops that call no function (ADR-2026-10-29-2006). The obligations of
+poison obligations ask totality and monotonicity only of ops that call no
+function (ADR-2026-10-29-2006); a tail call is a terminator that calls one. The obligations of
 each family are proved in sections of their own after this one, from the
 constant obligations to the branch obligations.
 -/
@@ -134,7 +134,7 @@ read the run's address policy and resolver, but they touch memory, so they
 are not marked here. -/
 def Op.readsItems : Op → Bool
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. => true
-  | .callIndirect .. => true
+  | .callIndirect .. | .tailCallIndirect _ => true
   | _ => false
 
 /-- The rule of each core op that is not a terminator, in any monad with
@@ -302,7 +302,7 @@ def Op.hasRules (op : Op) : Bool :=
 /-- The op checks the selected function against the caller's signature. -/
 def Op.pickIn [MonadUB m] (L : RunItems) (fallback : {α : Type} → Op → m α) :
     (op : Op) → (Name → Bool) → HVector toType (Koan.sig (d := CoreDialect) op) → m Name
-  | .callIndirect _ _, ok, .cons p _ =>
+  | .callIndirect _ _, ok, .cons p _ | .tailCallIndirect _, ok, .cons p _ =>
     match indirectTarget L ok p with
     | .ok name => pure name
     | .error reason => MonadUB.ub reason
@@ -342,19 +342,20 @@ instance : DialectDenote CoreDialect SetM := Core.denoteIn fun _ _ => False
 
 /-- Direct calls name their callee. Indirect calls select one at run time. -/
 instance : DialectCall CoreDialect := ⟨fun op => match op with
-  | .call f _ _ => some (.fixed f)
-  | .callIndirect .. => some .picked
+  | .call f _ _ | .tailCall f _ => some (.fixed f)
+  | .callIndirect .. | .tailCallIndirect _ => some .picked
   | _ => none⟩
 
-/-- Only an indirect call dispatches through the pick rule. -/
+/-- Only an indirect call, ordinary or tail, dispatches through the pick
+rule. -/
 theorem Core.Op.picked_iff (op : Core.Op) :
-    callee? (d := CoreDialect) op = some .picked ↔ ∃ ts rs, op = .callIndirect ts rs := by
+    callee? (d := CoreDialect) op = some .picked ↔
+      (∃ ts rs, op = .callIndirect ts rs) ∨ ∃ ts, op = .tailCallIndirect ts := by
   cases op <;> simp [callee?]
 
-/-- An indirect call is not a volatile access. -/
+/-- An indirect call, ordinary or tail, is not a volatile access. -/
 theorem Core.Op.isVolatile_of_picked (op : Core.Op) (hc : callee? (d := CoreDialect) op = some .picked) :
     op.isVolatile = false := by
-  obtain ⟨_, _, rfl⟩ := (Core.Op.picked_iff op).1 hc
-  rfl
+  rcases (Core.Op.picked_iff op).1 hc with ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 end Koan

@@ -30,7 +30,7 @@ leaves out, and so does every function it calls; each callee runs with less
 fuel, from the memories its caller reached with a new frame entered, so the
 induction covers its run, recursion included.
 
-* An op that runs by its own rule, a terminator or an op with no callee,
+* An op that runs by its own rule, an op with no callee,
   is covered by the obligations of a dialect lawful in its effects, which
   speak of its semantics with memory, from any memories: it never ends in
   UB, and gives no poison on operands with no poison. No semantics in the
@@ -90,7 +90,7 @@ memories, at any budget, when each valid op that runs by its own rule and
 leaves out may-UB never ends in UB. -/
 theorem Module.memOps_notUB (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
     (hv : ∀ g ∈ M.funcs, g.Valid ctx)
-    (hub : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+    (hub : ∀ op : d.Op, TypesValid op → callee? op = none →
       (effects op).mayUB = false → ∀ args : HVector toType (sig op),
         (isTerminator op = false →
           NoUB (DialectDenote.denote (m := StateT (Memories Mem unit) SetM) op args)) ∧
@@ -120,7 +120,7 @@ theorem Module.memOps_notUB (hd : HooksDefault d (StateT (Memories Mem unit) Set
   have htail : ∀ o' ∈ os, ∃ b ∈ f.blocks, o' ∈ b.body :=
     fun o' h' => hos o' (List.mem_cons_of_mem _ h')
   cases (Func.memStepPath_iff (hne r)).1 h with
-  | exitUB _ _ hT _ hx => exact (hub o.op htv (.inl hT) hown _).2 hT S r hx
+  | exitUB _ _ hT _ hx hc => exact (hub o.op htv hc hown _).2 hT S r hx
   | goto _ _ _ _ _ hj hrun =>
     obtain ⟨_, _, _, hblk, -⟩ := Func.jump_eq_ok hj
     exact ih n (Nat.lt_succ_self n) s f _ _ _ r hf hs
@@ -136,7 +136,7 @@ theorem Module.memOps_notUB (hd : HooksDefault d (StateT (Memories Mem unit) Set
     exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memTail_ub hx)
   | tailPickUB _ _ _ _ hpc _ =>
     exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
-  | denoteUB _ _ hT hc hx => exact (hub o.op htv (.inr hc) hown _).1 hT S r hx
+  | denoteUB _ _ hT hc hx => exact (hub o.op htv hc hown _).1 hT S r hx
   | denote _ _ _ _ _ _ hrun => exact ih n (Nat.lt_succ_self n) s f _ os _ r hf hs htail hrun
   | @callUB _ c _ _ _ _ g _ _ _ _ _ hT hc hg hen hx =>
     cases hc with
@@ -295,7 +295,7 @@ theorem Module.summary_noPoison (hd : MemHooksDefault d)
   · rcases x with ⟨⟨vs', S'⟩, k⟩ | _ <;> cases (run_pure _ _).1 h
     obtain ⟨T, hT⟩ := Func.memCall_ret_default (hd lay ρ L) hen hx
     exact Module.memOps_clean (hd lay ρ L) hv
-      (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' (.inr hc) hown hT lay ρ L)
+      (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' hc hown hT lay ρ L)
       fuel s f _ e.body _ vs' T k hf hs henv hops hT
   · cases he
   · cases he
@@ -348,7 +348,7 @@ theorem Module.summary_noPoison_from (hd : MemHooksDefault d)
   obtain ⟨hops, rfl⟩ := Func.enter_ops hen
   obtain ⟨T, hT⟩ := Func.memCall_ret_default (hd lay ρ L) hen he
   exact Module.memOps_clean (hd lay ρ L) hv
-    (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' (.inr hc) hown hT lay ρ L)
+    (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' hc hown hT lay ρ L)
     fuel s f _ _ _ _ T _ hf hs (Env.Clean.params _ args hargs) hops hT
 
 end Koan

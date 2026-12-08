@@ -182,7 +182,7 @@ theorem Func.memProgress_of_local [LawfulDialectTotal d] (hv : f.Valid ctx)
     (args := args.toDVals) (body := e.body) (LawfulDialectTotal.hooksTotal lay ρ L)
     (fun args' S ha => by
       have := Func.local_memHasPath hv hn hm
-        (fun _ hb o ho => LawfulDialectTotal.total o.op (hv.typesValid hb ho) (.inr (hn _ hb o ho))
+        (fun _ hb o ho => LawfulDialectTotal.total o.op (hv.typesValid hb ho) (hn _ hb o ho)
           lay ρ L)
         n e hmem 0 _ (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem))
         (Env.scoped_params hv he hep (ha.trans (HVector.toDVals_types args))) S

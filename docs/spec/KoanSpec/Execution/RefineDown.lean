@@ -17,7 +17,7 @@ fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "5938140634685553612")
 :::
 
-:::readable Koan.Func.runOps_allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "15072115948148916415")
+:::readable Koan.Func.runOps_allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "9991088916463762243")
 *Theorem: every path of the target that runs out of fuel or returns is
 allowed by the source at a budget.* Let the target module $`M'` run each
 call as the source $`M` does, with the bound $`\beta`: each symbol names

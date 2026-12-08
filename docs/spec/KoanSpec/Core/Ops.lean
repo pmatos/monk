@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Core ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11774032827421859371")
+:::moduleDocs (fingerprint := "8926748509631824660")
 :::
 
-:::readable Koan.Core.Op (fingerprint := "11774032827421859371")
+:::readable Koan.Core.Op (fingerprint := "8926748509631824660")
 *Ops.* An op of the core dialect carries the width $`N` of the integers it
 works on, or the format $`\mathsf{float}\langle e,m \rangle` of the floats
 it works on, so the types of its operands and results follow from it.
@@ -444,8 +444,7 @@ unreachable \mathsf{unreachable}
   function: any number of them, each a value or poison
   (ADR-2026-10-29-2008).
 * $`\mathsf{unreachable}` has no operands and no successors, and reaching
-  it is immediate UB (ADR-2026-11-09-1548). A producer puts it where
-  control never goes, such as after a call that never returns.
+  it is immediate UB (ADR-2026-11-09-1548).
 
 *Calls* run another function of the module.
 
@@ -454,11 +453,15 @@ unreachable \mathsf{unreachable}
 -    \dots
 call \mathsf{call}~f : t^* \to r^*
 callIndirect \mathsf{call\_indirect} : t^* \to r^*
+tailCall \mathsf{tail\_call}~f : t^*
+tailCallIndirect \mathsf{tail\_call\_indirect} : t^*
 ```
 
 A direct call names the function. An indirect call takes a function
 pointer followed by the arguments and checks the selected signature.
 The call rules describe argument passing, results and UB.
+
+The tail calls are terminators (ADR-2026-11-09-1553).
 
 *Inline assembly* runs a block for its module's target
 (ADR-2026-11-09-1552).

@@ -132,7 +132,7 @@ def effects_of(reg: Registry, c: Case) raises -> Effects:
 def test_each_op_has_the_effects_of_its_lean_declaration() raises:
     var reg = in_tree()
     var cs = cases()
-    assert_equal(len(cs), 124)
+    assert_equal(len(cs), 126)
     for c in cs:
         assert_equal(String(effects_of(reg, c)), c.effects, c.name)
 

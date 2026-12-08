@@ -7,6 +7,7 @@ import Koan.Sum.MemPoisonLaws
 import Koan.Core.MemoryCallRefine
 import Koan.Validation.Nest
 import Koan.Sum.TextLaws
+import Koan.Gpu.InModule
 
 /-!
 # Every valid function of the core and `gpu`
@@ -31,9 +32,11 @@ and checks the stated signature. The memories use the host's data layout.
   included. A valid function of the sum
   runs within its module: validation's rule for a core op in the sum is
   the core's rule over the symbols whose types are all the core's, so a
-  direct call names a definition or declaration accepting its signature. A
-  successful indirect selection also identifies a callable function of that
-  module. The core's terminators keep to their rules. Every terminator is the core's, and is
+  direct call names a definition or declaration accepting its signature,
+  and a direct tail call a function of the module that takes its operands
+  and gives the caller's result types (#54). A successful indirect
+  selection, of a call or a tail call, also identifies a callable function
+  of that module. The core's terminators keep to their rules. Every terminator is the core's, and its exit is
   tied to the set monad.
 * _Refined arguments_: on arguments that refine others, the runs with
   memory of every function of every module of the sum from which no
@@ -67,90 +70,6 @@ instance coreGpu_lawfulTotal : LawfulDialectTotal CoreGpu :=
 instance coreGpu_lawfulMemPoison : LawfulDialectMemPoison CoreGpu :=
   Dialect.sum.lawfulMemPoison fun _ h => h
 
-/-- A valid function of the sum runs within its module: a `call` names a
-function of the module of its type, and the core's terminators keep to
-their rules. -/
-theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid M.context) :
-    f.InModule M where
-  calls b hb o ho _ s h := by
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
-      (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
-    generalize b.body[i].op = op at h hvalid ⊢
-    rcases op with op | op
-    · obtain ⟨ts, rs, rfl⟩ := Core.Op.eq_call_of_callee h
-      change Dialect.sum.BaseValidOp _ _ at hvalid
-      unfold Dialect.sum.BaseValidOp Dialect.sum.baseContext at hvalid
-      split at hvalid
-      · rename_i c hc
-        obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp hc
-        apply (M.callable_iff_valid s (ts.map .inl) (rs.map .inl)).2
-        rcases hvalid with hvalid | hdecl
-        · left
-          obtain ⟨t, ht, hb⟩ := Option.bind_eq_some_iff.mp hvalid
-          obtain ⟨ps, hps, hb⟩ := Option.bind_eq_some_iff.mp hb
-          obtain ⟨rs', hrs, hb⟩ := Option.bind_eq_some_iff.mp hb
-          cases hb
-          change M.symbols s = some t at ht
-          rw [ht]
-          obtain ⟨tp, tr⟩ := t
-          change tp.mapM _ = _ at hps
-          change tr.mapM _ = _ at hrs
-          rw [Dialect.sum.eq_map_of_mapM_getLeft hps, Dialect.sum.eq_map_of_mapM_getLeft hrs]
-          rfl
-        · right
-          dsimp only [OpContext.declarations, Module.context, ModuleContext.declarations] at hdecl
-          unfold SymbolTable.declarations at hdecl ⊢
-          simp only [Bool.and_eq_true, List.any_eq_true] at hdecl ⊢
-          obtain ⟨hnone, e, he, hname, hcall⟩ := hdecl
-          refine ⟨hnone, e, he, hname, ?_⟩
-          split at hcall
-          · rename_i ps qs hp hq
-            rw [Dialect.sum.eq_map_of_mapM_getLeft hp, Dialect.sum.eq_map_of_mapM_getLeft hq]
-            exact acceptsCall_map (a := CoreDialect) (b := CoreGpu) Sum.inl hcall
-          · contradiction
-      · exact hvalid.elim
-    · cases op <;> cases h
-  jumps _ _ o _ hT args i h := by
-    generalize o.op = op at hT args h ⊢
-    rcases op with op | op
-    · obtain ⟨hlt, hr⟩ := Core.Op.exit_goto op _ hT h
-      exact ⟨hlt, by change (returnTypes op).map _ = []; rw [hr]; rfl⟩
-    · cases op <;> cases hT
-  returns b hb o ho hT args h := by
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
-      (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
-    generalize b.body[i].op = op at hT args h hvalid ⊢
-    rcases op with op | op
-    · obtain ⟨ts, rfl⟩ := Core.Op.exit_ret op _ h
-      change Dialect.sum.BaseValidOp _ _ at hvalid
-      unfold Dialect.sum.BaseValidOp Dialect.sum.baseContext at hvalid
-      split at hvalid
-      · rename_i c hc
-        obtain ⟨rs, hrs, rfl⟩ := Option.map_eq_some_iff.mp hc
-        change ts = rs at hvalid
-        subst hvalid
-        exact (Dialect.sum.eq_map_of_mapM_getLeft hrs).symm
-      · exact hvalid.elim
-    · cases op <;> cases hT
-  picks _ _ o _ _ hc args s picked := by
-    generalize o.op = op at hc args picked ⊢
-    cases op with
-    | inl op => exact Core.setPicked_callable op hc _ (HVector.ofSum args) s picked
-    | inr op => cases op <;> cases hc
-  tails _ _ o _ hT s h := by
-    generalize o.op = op at hT h
-    rcases op with op | op
-    · obtain ⟨ts, rs, rfl⟩ := Core.Op.eq_call_of_callee h
-      cases hT
-    · cases op <;> cases h
-  tailPicks _ _ o _ _ hc args s picked := by
-    generalize o.op = op at hc args picked ⊢
-    cases op with
-    | inl op => exact Core.setPicked_callable op hc _ (HVector.ofSum args) s picked
-    | inr op => cases op <;> cases hc
-
 omit [WorkItem] in
 /-- Refinement of values of the sum is reflexive, since the core's is and
 `gpu` has no type of its own. -/
@@ -175,23 +94,6 @@ theorem ordinary_memOpsMonotone (g : Func CoreGpu) :
     g.MemOpsMonotone N (unitsOf lay) :=
   fun _ _ o _ => ⟨fun hc => ordinary_memMonotone o.op hc lay ρ L,
     fun hc => ordinary_memPickMonotone o.op hc lay ρ L⟩
-
-/-- A valid function of the sum runs within its module with memory, wherever
-a run names the sum's memories: each of its terminators is the core's, and
-is tied. -/
-theorem inModuleAt_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid M.context) :
-    f.InModuleAt lay ρ L M :=
-  (inModule_of_valid hv).inModuleAt_of_tied lay ρ L (fun _ _ o _ hT => by
-    rcases ho : o.op with op | op
-    · rw [ho] at hT
-      exact Dialect.sum.opLiftsSetM_inl (Core.Op.liftsSetM_of_terminator hT)
-    · rw [ho] at hT; cases op <;> cases hT)
-    fun _ _ o _ _ hc args S s S' picked => by
-      generalize o.op = op at hc args picked ⊢
-      cases op with
-      | inl op =>
-        exact Core.picked_callable lay (ρ ∘ Sum.inl) L op hc _ (HVector.ofSum args) S s S' picked
-      | inr op => cases op <;> cases hc
 
 variable {M : Module CoreGpu} {t : SymbolTable CoreGpu} {f : Func CoreGpu}
 

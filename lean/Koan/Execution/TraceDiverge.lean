@@ -22,7 +22,7 @@ budget:
 With the paths that run out of fuel allowed at each budget
 (`Koan.Execution.TraceArgs`), König's lemma (`Koan.Execution.TraceKonig`)
 gives divergence. So, for a dialect whose ops show events, in a module whose
-terminators and ops with no callee are monotone in the traced layer, and
+ops with no callee are monotone in the traced layer, and
 so are the rules of its ops whose callee is picked (#48), and its
 external-call rule at each other call, and whose ops and external calls
 each have finitely many outcomes given the world's answers (the
@@ -131,8 +131,8 @@ variable [TyRefinement d.Ty] [TyPointers d.Ty] {a a' : HVector toType (f.params.
 
 /-- Refined arguments over traced runs, for a dialect whose ops show events:
 on arguments that refine others, a poison by any value, the traced runs of a
-function refine its traced runs on those others, when every terminator and
-every op with no callee of the function and of the module's functions is
+function refine its traced runs on those others, when every op with no callee
+of the function and of the module's functions is
 monotone in the traced layer, every op has finitely many outcomes given the
 world's answers, and refinement of values is transitive. -/
 theorem Func.traceRuns_isRefinedBy_of_args [TraceHooksDefault d]

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15636142931352313546")
+:::moduleDocs (fingerprint := "1733443323995701120")
 :::
 
 :::readable Koan.MonadMorphism.liftState (fingerprint := "12108480238650828783")
@@ -97,6 +97,17 @@ set monad every op is tied and its calls are tied at a signature's
 places, and a dialect whose every op is tied, and
 whose calls are tied at a signature's places, lifts the set monad, since
 semantics are equal op by op and place by place.
+:::
+
+:::readable Koan.OpExitLiftsSetM Koan.OpLiftsSetM.exit (fingerprint := "4780831034865239177")
+*Definition: an op whose exit is tied.* The exit of an op $`o` is _tied_
+when, at every naming $`\rho` of the dialect's memories and all layout
+entries $`\ell` of the run's memories, on every operand vector $`\vec{v}`,
+$`\mathrm{exit}^{\ell,\rho}_o(\vec{v}) = \mathrm{lift}(\mathrm{exit}_o(\vec{v}))`:
+it goes where it goes in the set monad and keeps the memories. A tied op's
+exit is tied. A run with memory asks no more of a terminator's exit, so a
+tail call that reads the run's items to pick its callee meets it too
+(ADR-2026-11-09-1553).
 :::
 
 :::readable Koan.Func.memOps_agrees Koan.Agrees.callWith Koan.Agrees.callBody (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "9577409143752494142")

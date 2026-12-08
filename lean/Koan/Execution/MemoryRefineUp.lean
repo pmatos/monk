@@ -5,8 +5,8 @@ import Koan.Execution.MemoryCallRefine
 # Every return and UB of the target with memory, allowed
 
 Let every call name the same function in both modules or a black box with
-memory. Let every op that runs by its own rule, a terminator or an op with
-no callee, be monotone with memory, and so the rule of every op whose
+memory. Let every op that runs by its own rule, an op with no callee, be
+monotone with memory, and so the rule of every op whose
 callee is picked (#48), among the ops of the source module's functions
 and of the function that runs, and let the target call each symbol that
 the source can. Then every return and every UB of
@@ -50,11 +50,11 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 
 omit [DecidableEq Mem] [DecidableEq d.Ty] [DialectCall d] in
 variable (Mem unit) in
-/-- Every op of `os` that runs by its own rule, a terminator or an op with
-no callee, is monotone with memory, and so is the rule of every op of `os`
+/-- Every op of `os` that runs by its own rule, an op with no callee, is
+monotone with memory, and so is the rule of every op of `os`
 whose callee is picked. -/
 def MemMonotoneOps (os : List (Operation d)) : Prop :=
-  ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none →
+  ∀ o ∈ os, (callee? o.op = none →
     OpMemMonotone (σ := Memories Mem unit) o.op) ∧
     (callee? o.op = some .picked → OpMemPickMonotone (σ := Memories Mem unit) o.op)
 
@@ -170,8 +170,8 @@ theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
 /-- Every return and UB of the target's run of ops with memory is allowed
 by the source's at some budget, from environments and memories of which the
 target's refine the source's, when every call names the same function in
-both modules or a black box, and every terminator and every op with no
-callee is monotone with memory, among the ops of the source module's
+both modules or a black box, and every op with no callee is monotone with
+memory, among the ops of the source module's
 functions, of the function `f` that runs, and of the ops `os` it runs. -/
 theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
     (hh : HooksStateMonotone (Memories Mem unit) d)
@@ -212,12 +212,12 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
       cases (Func.memStepPath_iff hne).1 he' with
       | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
       | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (_, S₁), he₀, ⟨rfl, hS₁⟩ =>
@@ -226,7 +226,7 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
             HVector.toDVals_isRefinedBy hr, hS₁⟩
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact MemAllowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (_, S₁), he₀, ⟨rfl, hS₁⟩ =>
@@ -262,13 +262,13 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
       | tailPickExh _ _ _ _ _ _ _ => exact absurd rfl hexh
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact MemAllowed.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact MemAllowed.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Poison classes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "547680699468575798")
+:::moduleDocs (fingerprint := "5671427286001499087")
 :::
 
 :::readable Koan.TyPoison (fingerprint := "14094711294518889460")
@@ -162,7 +162,7 @@ can call less, and a poison operand may make it UB but never pick another
 symbol than a value that refines it does.
 :::
 
-:::readable Koan.HooksTotal Koan.HooksMonotone Koan.LawfulDialectPoison (pin := Koan.TypesValid) (fingerprint := "2422151334765370202")
+:::readable Koan.HooksTotal Koan.HooksMonotone Koan.LawfulDialectPoison (pin := Koan.TypesValid) (fingerprint := "11333269114818502487")
 *Definitions: places of a signature that are total and monotone.* What a
 call does at the places of a signature
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[the places of a signature])
@@ -184,8 +184,7 @@ A lawful dialect meets nine clauses:
 * every valid op instance $`o` whose class is $`\mathsf{propagates}`
   propagates poison;
 * every such instance returns a result on defined operands;
-* every valid op instance that runs by its own rule, that is, a
-  terminator, or an op with no callee, is total;
+* every valid op instance that runs by its own rule, that is, an op with no callee, is total;
 * every such instance is monotone;
 * every valid op instance whose callee is picked has a total rule to pick
   it: on every operands, and whatever the run says it can call, the rule

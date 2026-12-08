@@ -208,12 +208,12 @@ theorem MemHooksMonotone.of_default (h : MemHooksDefault d) : MemHooksMonotone d
     exact HooksStateMonotone.of_default (h lay ρ L)
 
 /-- A dialect lawful in its monotonicity: every valid instance that runs by
-its own rule, a terminator or an op with no callee, is monotone with
+own rule, an op with no callee, is monotone with
 memory, and so is the rule of every valid instance whose callee is picked,
 and what a call does at the places of a signature. -/
 class LawfulDialectMonotone (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [TyRefinement d.Ty]
     [DialectEffects d] [DialectCall d] [DialectValidation d] [DialectMemDenote d] : Prop where
-  monotone : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  monotone : ∀ op : d.Op, TypesValid op → callee? op = none →
     MemMonotone op
   pickMonotone : ∀ op : d.Op, TypesValid op → callee? op = some .picked → MemPickMonotone op
   hooksMonotone : MemHooksMonotone d

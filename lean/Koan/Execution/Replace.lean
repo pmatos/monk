@@ -116,8 +116,8 @@ theorem exists_common_bound {A : Type} {L : List A} (hL : ∀ a, a ∈ L) (Q : A
 /-- Congruence in the callee: in a module whose symbols are unique,
 replacing the body of its function `@g` with one under which `@g`, run
 in the new module, refines `@g` in the old, refines every function of the
-module, calls and recursion included. It asks that every terminator and
-every op with no callee of the old module's functions be monotone, that
+module, calls and recursion included. It asks that every op with no callee of
+the old module's functions be monotone, that
 the refinement of values be reflexive and transitive, and that `@g` have
 finitely many argument vectors. The hooks are monotone, and, until a tail
 call runs them (#53), the defaults. -/

@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Argument refinement for assembly-free core code" =>
 
-:::moduleDocs (fingerprint := "2805510668846290476")
+:::moduleDocs (fingerprint := "17203873804625780668")
 :::
 
-:::readable Koan.Core.Op.ordinaryMonotone Koan.Core.Op.ordinaryPickMonotone Koan.Core.Op.ordinary_liftsSetM Koan.Core.ordinary_lawfulMonotone Koan.Core.ordinary_memHooksDefault (fingerprint := "14119278190314093931")
-Ordinary instructions preserve their memory monotonicity and their lifting law. An indirect call selects its callee as the full interpreter does, so its selection stays monotone. The ordinary restriction admits exactly their behavior at reachable sites of an assembly-free entry.
+:::readable Koan.Core.Op.ordinaryMonotone Koan.Core.Op.ordinaryPickMonotone Koan.Core.Op.ordinary_liftsSetM Koan.Core.ordinary_lawfulMonotone Koan.Core.ordinary_memHooksDefault (fingerprint := "7095480203829612155")
+Ordinary instructions preserve their memory monotonicity and their lifting law. An indirect call, tail or not, selects its callee as the full interpreter does, so its selection stays monotone. The ordinary restriction admits exactly their behavior at reachable sites of an assembly-free entry.
 
 The restriction does the default at the places of a signature, as the full
 interpreter does, so its places are monotone there.

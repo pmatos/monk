@@ -6,7 +6,7 @@ import Koan.Execution.TraceTailAllowed
 Let every call name the same function in both modules or a traced black
 box, and the source declare each symbol that the target declares. Let
 every op that runs by
-its own rule, a terminator or an op with no callee, be monotone in the
+its own rule, an op with no callee, be monotone in the
 traced layer of marked traces, and the external-call rule at each other
 call, among the ops of the source module's functions and of the function
 that runs. Then every
@@ -68,7 +68,7 @@ variable {agree : TraceAgree d (TraceState Mem unit)}
 source's at some budget, comparing acts, from environments and traced
 states of which the target's refine the source's, paired in a guard `G`,
 when every call names the same function in both modules or a traced black
-box, and every terminator and every op with no callee is monotone in the
+box, and every op with no callee is monotone in the
 traced layer, and every external-call rule where the calls agree, among the
 ops of the source module's functions, of the function `f` that runs, and of
 the ops `os` it runs. The source takes, at each step, a step that the guard
@@ -136,13 +136,13 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
       cases (Func.tStepPath_iff hne).1 he' with
       | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact early (.exitUB hreg hargs hT hos he₀ hc) hle
         · exact hle.elim
       | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
         · exact early (.exitUB hreg hargs hT hos he₀ hc) hle
         · obtain ⟨rfl, ht, hs₀⟩ := hle
@@ -151,7 +151,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
             Step.actsOf_isRefinedBy ht, hs₀⟩
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inl hT) args _ hr).2 hT s s' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨x, t₀, s₀⟩
         · refine early (.exitUB hreg hargs hT hos he₀ hc) ?_
           rw [TraceEnd.trace_after]
@@ -175,14 +175,14 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
       | tailPickExh _ _ _ _ _ _ _ => exact hd.elim
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).1 hT s s' hS
           (hG.operation hGc rfl rfl hargs hargs' hreg hT hc) _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact early (.denoteUB hreg hargs hT hc he₀) hle
         · exact hle.elim
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo (.inr hc) args _ hr).1 hT s s' hS
+        obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).1 hT s s' hS
           (hG.operation hGc rfl rfl hargs hargs' hreg hT hc) _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨rs, t₀, s₀⟩
         · refine early (.denoteUB hreg hargs hT hc he₀) ?_

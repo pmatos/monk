@@ -121,7 +121,7 @@ fuel or returns, at a budget of at least `(bound + 1) * (N + 1)`, is allowed
 by the source's run at `N`, from environments and memories of which the
 target's refine the source's, when every call names the same function in
 both modules or a black box whose target's runs are bounded by `bound`, and
-every terminator and every op with no callee is monotone with memory, among
+every op with no callee is monotone with memory, among
 the ops of the source module's functions, of the function `f` that runs,
 and of the ops `os` it runs. -/
 theorem Func.memOps_allowedBelow {M M' : Module d}
@@ -199,7 +199,7 @@ theorem Func.memOps_allowedBelow {M M' : Module d}
           (fun ⟨N, r, h⟩ => ⟨_, r, hub (.tail hreg hargs hT hos (ht₀.at N) hg hgr hen h)⟩) hm
       | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact MemAllowedBelow.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
@@ -210,7 +210,7 @@ theorem Func.memOps_allowedBelow {M M' : Module d}
             ⟨HVector.toDVals_isRefinedBy hr, hS₁⟩, hb'⟩)
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact MemAllowedBelow.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
@@ -220,7 +220,7 @@ theorem Func.memOps_allowedBelow {M M' : Module d}
             (ihn _ _ _ _ _ _ _ hf (hf.jump hj) henv₁ hS₁ hb' _ he)
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT S S' hS _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT S S' hS _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact MemAllowedBelow.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _

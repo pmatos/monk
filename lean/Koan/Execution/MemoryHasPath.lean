@@ -74,7 +74,7 @@ whose callee is picked. -/
 theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     (hm : ∀ g ∈ M.funcs, g.MemInModule unit M)
     (ht : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body,
-      isTerminator o.op = true ∨ callee? o.op = none →
+      callee? o.op = none →
         OpHasOutcome (σ := Memories Mem unit) o.op)
     (hpt : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body, callee? o.op = some .picked →
       ∀ ok args, HasOutcome (DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op ok args))
@@ -99,8 +99,9 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     · rename_i hT
       rw [ite_eq_right (by simp [hlast hT])]
       split
-      · refine HasPath.fromState_bind
-          (HasPath.fromState_lift ((ht f hf b hb _ ho (.inl hT) args).2 hT S)) fun x S' hx => ?_
+      · rename_i hc
+        refine HasPath.fromState_bind
+          (HasPath.fromState_lift ((ht f hf b hb _ ho hc args).2 hT S)) fun x S' hx => ?_
         have hex := fromState_lift_ok hx
         cases x with
         | ret =>
@@ -131,7 +132,7 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
       split
       · rename_i hc
         refine HasPath.fromState_bind
-          (HasPath.fromState_lift ((ht f hf b hb _ ho (.inr hc) args).1 hTf S)) fun rs S' _ => ?_
+          (HasPath.fromState_lift ((ht f hf b hb _ ho hc args).1 hTf S)) fun rs S' _ => ?_
         have hlen : (b.body[i].results.map (·.1)).length = rs.toDVals.length := by
           have h1 := congrArg List.length (HVector.toDVals_types rs)
           have h2 := congrArg List.length hrty

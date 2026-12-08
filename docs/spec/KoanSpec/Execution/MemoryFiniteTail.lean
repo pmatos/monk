@@ -45,7 +45,7 @@ the arguments $`\vec{a}`, from the memories $`S_1`, runs out of fuel in the
 callee. With fewer steps for its callee it runs out of fuel too.
 :::
 
-:::readable Koan.Func.memOps_notExhausted_tail (pin := Koan.OpsFinite) (pin := Koan.SomeUB) (fingerprint := "8143500914876732818")
+:::readable Koan.Func.memOps_notExhausted_tail (pin := Koan.OpsFinite) (pin := Koan.SomeUB) (fingerprint := "8712871874242533162")
 *Theorem: a tail call bounds its target.* Let the ops $`o~o^*` start with
 a proper tail call, the source's run of them with memory never hit UB and
 not run out of fuel at $`N + 1`, and its rule that picks a callee have

@@ -5,7 +5,7 @@ import Koan.Execution.Calls
 
 A valid function's run has an outcome at every budget, when every function
 of its module is valid and runs within the module, and every op that runs
-by its own rule, a terminator or an op with no callee, is total, and so is
+by its own rule, an op with no callee, is total, and so is
 the rule of every op whose callee is picked (#48). The proof follows the
 one for no stuck path (`Koan.Execution.Calls`), by induction on the budget,
 and finds a way on at each step: an op's outcome, which totality gives, or
@@ -61,13 +61,13 @@ theorem Module.tail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
 /-- A run of a function of the module `M` has a path, from any op of any of
 its blocks on, with an environment that holds the values in scope there,
 when every function of `M` is valid and runs within `M`, every op of `M`
-that runs by its own rule, a terminator or an op with no callee, is total,
+that runs by its own rule, an op with no callee, is total,
 and so are the rule of every op of `M` whose callee is picked and the
 dialect's hooks. -/
 theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     (hm : ∀ g ∈ M.funcs, g.InModule M)
     (ht : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body,
-      isTerminator o.op = true ∨ callee? o.op = none → OpTotal o.op)
+      callee? o.op = none → OpTotal o.op)
     (hpt : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body, callee? o.op = some .picked →
       PickTotal o.op) (hk : HooksTotal d) (n : Nat) :
     ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d), i < b.body.length →
@@ -90,7 +90,8 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     · rename_i hT
       rw [ite_eq_right (by simp [hlast hT])]
       split
-      · refine HasPath.bind_lift ((ht f hf b hb _ ho (.inl hT) args).2 hT) fun x hex => ?_
+      · rename_i hc
+        refine HasPath.bind_lift ((ht f hf b hb _ ho hc args).2 hT) fun x hex => ?_
         cases x with
         | ret => rw [ite_eq_left ((hm f hf).returns b hb _ ho hT args hex)]; exact HasPath.pure'
         | goto k =>
@@ -116,7 +117,7 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
       have hTf : isTerminator b.body[i].op = false := by simpa using hT
       split
       · rename_i hc
-        refine HasPath.bind_lift ((ht f hf b hb _ ho (.inr hc) args).1 hTf) fun rs _ => ?_
+        refine HasPath.bind_lift ((ht f hf b hb _ ho hc args).1 hTf) fun rs _ => ?_
         have hlen : (b.body[i].results.map (·.1)).length = rs.toDVals.length := by
           have h1 := congrArg List.length (HVector.toDVals_types rs)
           have h2 := congrArg List.length hrty
@@ -213,12 +214,12 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
 /-- A run of a function of the module `M` has an outcome at every budget,
 on any argument vector, calls and recursion included, when every function
 of `M` is valid and runs within `M`, every op of `M` that runs by its own
-rule, a terminator or an op with no callee, is total, and so is the rule
+rule, an op with no callee, is total, and so is the rule
 of every op of `M` whose callee is picked. -/
 theorem Func.progress_of_inModule (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     (hm : ∀ g ∈ M.funcs, g.InModule M)
     (ht : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body,
-      isTerminator o.op = true ∨ callee? o.op = none → OpTotal o.op)
+      callee? o.op = none → OpTotal o.op)
     (hpt : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body, callee? o.op = some .picked →
       PickTotal o.op) (hk : HooksTotal d) {f : Func d}
     (hf : f ∈ M.funcs) (args : HVector toType (f.params.map (·.2))) :

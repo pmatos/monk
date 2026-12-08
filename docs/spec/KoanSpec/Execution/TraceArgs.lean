@@ -32,8 +32,8 @@ first's, or both run out of fuel.
 on $`\vec{v}` that is not stuck finishes a path of its entry block's ops,
 run in its frame.
 
-*Theorem: refined arguments, in step.* When every terminator and every op
-with no callee of $`f` and of the module's functions is unconditionally
+*Theorem: refined arguments, in step.* When every op with no callee of $`f` and
+of the module's functions is unconditionally
 monotone in the traced layer, including the rule at each external call, then on arguments
 $`\vec{v} \sqsubseteq \vec{v}'`, from
 traced states $`s \sqsubseteq s'`, at every budget $`n`, each path of the
@@ -57,7 +57,7 @@ return the observer sees the exported roots given by $`L` on both paths.
 
 :::readable Koan.Func.traceRuns_exhausted_allowed Koan.Func.traceRuns_ub_allowed Koan.Func.traceRuns_ret_allowed (fingerprint := "12278051265880080164")
 *Theorems: returns, UB and each budget.* For a dialect whose ops show
-events, when every terminator and every op with no callee of $`f` and of
+events, when every op with no callee of $`f` and of
 the module's functions is unconditionally monotone in the traced layer,
 including the rule at each external call, on arguments
 $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value:

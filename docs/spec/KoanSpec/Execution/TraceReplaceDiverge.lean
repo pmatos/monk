@@ -29,8 +29,8 @@ that refine theirs.
 
 :::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy_at Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "8219614132005966077")
 *Theorems: congruence in the callee, divergence included.* For a dialect
-whose ops show events, let the symbols of $`M` be unique, every terminator
-and every op with no callee of its functions be monotone in the traced
+whose ops show events, let the symbols of $`M` be unique, every op with no
+callee of its functions be monotone in the traced
 layer, and external calls be monotone under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and
 refinement of values be reflexive and transitive and refinement of events

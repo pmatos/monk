@@ -7,12 +7,14 @@ import Koan.Execution.Morphism
 /-!
 # Runs of a sum, op by op
 
-Four facts that a run of a sum needs of its ops, each from the same fact of
+Five facts that a run of a sum needs of its ops, each from the same fact of
 its two sides, where a run names each memory of the base as the sum does:
 
 * a base op tied to the set monad, which runs by its rule in the set monad
   and keeps the memories, is tied in the sum (`Dialect.sum.opLiftsSetM_inl`),
   since mapping its results to the sum's types commutes with the lift;
+* a base op whose exit is tied has a tied exit in the sum
+  (`Dialect.sum.opExitLiftsSetM_inl`), since its exit there is its own;
 * the sum's ops have finitely many outcomes with memory when each side's do
   (`Dialect.sum.opsFinite`), since mapping the results keeps how many there
   are;
@@ -93,6 +95,12 @@ theorem memHooksDefault (h₁ : MemHooksDefault base) (h₂ : MemHooksDefault (b
   letI := DialectMemDenote.denoteAt (d := base) lay (ρ ∘ DialectMemOver.ofBase) L
   letI := DialectMemDenote.denoteAt (d := base.over e) lay ρ L
   hooksDefault (h₁ lay (ρ ∘ DialectMemOver.ofBase) L) (h₂ lay ρ L)
+
+/-- A base op whose exit is tied has its exit tied in the sum, where its
+exit is its own. -/
+theorem opExitLiftsSetM_inl [DialectDenote base SetM] [DialectDenote (base.over e) SetM]
+    {o : base.Op} (h : OpExitLiftsSetM o) : OpExitLiftsSetM (d := base ⊞ e) (.inl o) :=
+  fun lay ρ L _ => h lay (ρ ∘ DialectMemOver.ofBase) L _
 
 /-- Mapping the results of a computation keeps finitely many outcomes. -/
 theorem _root_.Koan.FinitelyMany.map {σ α β : Type} (f : α → β) {c : StateT σ SetM α}

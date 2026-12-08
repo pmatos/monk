@@ -48,13 +48,15 @@ Lifting a computation of the set monad into the state layer keeps choice
 and UB, so it maps each rule in the set monad to the same rule with memory.
 So each core op but `alloca`, the loads and stores, `fieldAddr`,
 `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
-`ptrFromInt` and `asmBlock` is tied: it runs with memory by its rule in the set monad
+`ptrFromInt`, `asmBlock` and the indirect calls, tail or not, whose picks
+read the functions' addresses among the run's items, is tied: it runs with memory by its rule in the set monad
 and keeps the memories. Each obligation with memory of a tied op follows from
 its own tie and its obligation in the set monad, and the untied ops but
 `asmBlock` meet each by their own proofs (the sections on the stack
 allocation, load, store, pointer load, pointer store, float load, float
 store, field address, global address, copy and move, fill, and pointers
 as integers obligations). `asmBlock` runs by `Koan.Core.AsmPrimitive`.
+The exit of every core op is tied, an indirect tail call's included.
 No theorem asks that the whole core dialect lift the set monad.
 -/
 
@@ -268,7 +270,7 @@ namespace Core
 
 /-- Each core op that touches no memory and reads no item of the run, every
 core op but `alloca`, the loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`,
-`memCopy`, `memSet`, `ptrExpose`, `ptrFromInt` and `asmBlock`, runs
+the indirect calls, `memCopy`, `memSet`, `ptrExpose`, `ptrFromInt` and `asmBlock`, runs
 with memory by its rule in the set monad and keeps the memories, at every
 layout, naming and record of items. Lifting into the layer keeps choice and
 UB, and maps an op with no rule to one with no outcome. -/
@@ -284,8 +286,20 @@ theorem Op.liftsSetM (op : Op) (hm : op.touchesMemory = false) (hi : op.readsIte
   cases op with
   | alloca | load | store | loadPtr | storePtr | loadFloat | storeFloat | memCopy | memSet
   | ptrExpose | ptrFromInt | asmBlock => cases hm
-  | fieldAddr | globalAddr | funcAddr | callIndirect => cases hi
+  | fieldAddr | globalAddr | funcAddr | callIndirect | tailCallIndirect => cases hi
   | _ => exact ⟨(hd _ args).symm, (he _ args).symm, fun ok => (hp _ ok args).symm⟩
+
+/-- The exit of every core op is tied: the terminators run by their rule in
+the set monad, and every other op, the tail calls among them, has no exit. -/
+theorem Op.exitLiftsSetM (op : Op) : OpExitLiftsSetM (d := CoreDialect) op := by
+  intro N _ lay ρ L args
+  have h := denoteIn_mapsDenote (MonadMorphism.liftState SetM (Memory.Memories N (unitsOf lay)))
+    (MonadMorphism.liftState_keeps _ fun r f => SetM.ub_bind r f) (fun _ _ => False)
+    (fun _ _ _ => False) fun _ => by
+      funext S e
+      exact propext ⟨fun h => by rcases h with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h, False.elim⟩
+  obtain ⟨_, he, _⟩ := h
+  exact (he _ args).symm
 
 end Core
 

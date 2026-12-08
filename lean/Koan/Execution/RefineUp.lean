@@ -4,8 +4,8 @@ import Koan.Execution.CallRefine
 # Every return and UB of the target, allowed
 
 Let every call name the same function in both modules or a black box.
-Let every op that runs by its own rule, a terminator or an op with no
-callee, be monotone, and so the rule of every op whose callee is picked
+Let every op that runs by its own rule, an op with no callee, be monotone, and
+so the rule of every op whose callee is picked
 (#48), among the ops of the source module's functions and of the
 function that runs, and let the target call each symbol that the source
 can. Then every return and every UB of the
@@ -52,11 +52,11 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d SetM] [TyRefinement d.Ty]
 
 omit [DecidableEq d.Ty] in
-/-- Every op of `os` that runs by its own rule, a terminator or an op
-with no callee, is monotone, and so is the rule of every op of `os` whose
+/-- Every op of `os` that runs by its own rule, an op with no callee, is
+monotone, and so is the rule of every op of `os` whose
 callee is picked. -/
 def MonotoneOps (os : List (Operation d)) : Prop :=
-  ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none → OpMonotone o.op) ∧
+  ∀ o ∈ os, (callee? o.op = none → OpMonotone o.op) ∧
     (callee? o.op = some .picked → PickMonotone o.op)
 
 omit [DecidableEq d.Ty] in
@@ -177,7 +177,7 @@ theorem CallsRefined.tailCallee_allowed {M M' : Module d} {bound : Nat}
 /-- Every return and UB of the target's run of ops is allowed by the
 source's at some budget, from environments of which the target's refines
 the source's, when every call names the same function in both modules or
-a black box, and every terminator and every op with no callee is
+a black box, and every op with no callee is
 monotone, among the ops of the source module's functions, of the
 function `f` that runs, and of the ops `os` it runs. The hooks are
 monotone; until a tail call runs them (#53), they are the defaults, unless
@@ -219,12 +219,12 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
       cases (Func.stepPath_iff hne).1 he' with
       | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
       | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok .ret, he₀, _ =>
@@ -233,7 +233,7 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
             HVector.toDVals_isRefinedBy hr⟩
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (.goto _), he₀, rfl =>
@@ -266,12 +266,12 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
       | tailPickExh _ _ _ _ _ _ _ => exact absurd rfl hexh
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _
         | .ok rs, he₀, hrs =>

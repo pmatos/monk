@@ -105,7 +105,7 @@ variable [TyRefinement d.Ty]
 /-- At every budget, every path of a function's traced runs from a traced
 state, on arguments that refine others, that is not stuck is allowed in step
 by a path of its traced runs from a traced state that it refines, on those
-others, when every terminator and every op with no callee of the function and
+others, when every op with no callee of the function and
 of the module's functions is monotone in the traced layer. -/
 theorem Func.traceRunsFrom_path_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L

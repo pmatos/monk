@@ -8,7 +8,7 @@ on arguments that refine others, and from memories that refine others, a
 function's observable behaviour from given memories, the memories it ends
 with included, refines its behaviour on those others. It holds for every
 function of every module, calls and recursion included, when the
-terminators and the ops with no callee of the function and of the module's
+ops with no callee of the function and of the module's
 functions are monotone with memory. A function's runs with memory start
 from the memories its run's items give, which refine themselves, so on arguments that
 refine others, its runs with memory refine its runs with memory on those
@@ -47,7 +47,7 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 the target module, on arguments that refine others and from memories that
 refine others, is allowed by its behaviour from those others in the source
 module, when every call names the same function in both modules or a black
-box with memory, and every terminator and every op with no callee of the
+box with memory, and every op with no callee of the
 function and of the source module's functions is monotone with memory. No
 black box needs a budget. -/
 theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
@@ -99,7 +99,7 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
 arguments that refine others and from memories that refine others, refines
 its behaviour from those others in the source module, the memories they end
 with included, when every call names the same function in both modules or a
-black box with memory, and every terminator and every op with no callee of
+black box with memory, and every op with no callee of
 the function and of the source module's functions is monotone with
 memory, and the runs of each black box's target are bounded by one
 budget. -/
@@ -144,8 +144,8 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
 /-- Refined arguments and memories: a function's behaviour from memories
 that refine others, on arguments that refine others, a poison by any value,
 refines its behaviour from those others, the memories they end with
-included, in every module, calls and recursion included, when every
-terminator and every op with no callee of the function and of the module's
+included, in every module, calls and recursion included, when every op with no
+callee of the function and of the module's
 functions is monotone with memory. -/
 theorem Func.memRunsFrom_args_isRefinedBy (M : Module d)
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)

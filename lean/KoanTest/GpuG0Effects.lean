@@ -24,14 +24,14 @@ variable [WorkItem]
 /-- In the sum, a valid op that runs by its own rule and does not declare
 may-UB never ends in UB. -/
 theorem neverUB (op : CoreGpu.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (h : (effects op).mayUB = false) :
+    (hc : callee? op = none) (h : (effects op).mayUB = false) :
     NeverUB op :=
   G0.neverUB CoreGpu op hv hc h
 
 /-- In the sum, a valid op that runs by its own rule and does not declare
 that it may produce poison makes none. -/
 theorem makesNoPoison (op : CoreGpu.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (h : (effects op).mayPoison = false) :
+    (hc : callee? op = none) (h : (effects op).mayPoison = false) :
     MakesNoPoison op :=
   G0.makesNoPoison CoreGpu op hv hc h
 
@@ -47,14 +47,14 @@ variable {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects
 write to a memory of a run writes no unit of it, wherever the run names the
 sum's memories. -/
 theorem writesNot (op : CoreGpu.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (x : N)
+    (hc : callee? op = none) (x : N)
     (h : ¬ ((effects op).writes.map ρ).Has x) : OwnRuleHas lay ρ L (WritesNot x) op :=
   G0.writesNot CoreGpu op hv hc lay ρ L x h
 
 /-- In the sum, a valid op that runs by its own rule and does not declare a
 read of a memory of a run does not depend on its units. -/
 theorem readsNot (op : CoreGpu.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (x : N)
+    (hc : callee? op = none) (x : N)
     (h : ¬ ((effects op).reads.map ρ).Has x) : OwnRuleHas lay ρ L (ReadsNot x) op :=
   G0.readsNot CoreGpu op hv hc lay ρ L x h
 
@@ -63,14 +63,14 @@ allocation in a memory of a run leaves its allocations as they were; so a
 question of `gpu` allocates in no memory, and `gpu.work_group_alloca` only
 in the memory of its result. -/
 theorem allocatesNot (op : CoreGpu.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) (x : N)
+    (hc : callee? op = none) (x : N)
     (h : ¬ ((effects op).allocates.map ρ).Has x) : OwnRuleHas lay ρ L (AllocatesNot x) op :=
   G0.allocatesNot CoreGpu op hv hc lay ρ L x h
 
 /-- In the sum, a valid op that runs by its own rule has an outcome from
 any memories. -/
 theorem memTotal (op : CoreGpu.Op) (hv : TypesValid op)
-    (hc : isTerminator op = true ∨ callee? op = none) : OwnRuleHas lay ρ L HasOutcome op :=
+    (hc : callee? op = none) : OwnRuleHas lay ρ L HasOutcome op :=
   G0.memTotal CoreGpu op hv hc lay ρ L
 
 /-- The sum of the core and `gpu` is lawful in its totality, by the theorem

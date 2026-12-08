@@ -14,12 +14,12 @@ the build fails when the Lean changes under it.
 
 #doc (Manual) "Returns and UB with memory, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4825292103768134193")
+:::moduleDocs (fingerprint := "17565127453039524426")
 :::
 
-:::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "17654350744234437821")
+:::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "13609783195118389838")
 *Definitions and theorems: ops monotone with memory.* A list of ops is
-monotone with memory when each of its ops that is a terminator or calls no
+monotone with memory when each of its ops that calls no
 function is
 {ref "The-koan-specification--Memory--Monotonicity-with-memory"}[monotone]
 in the semantics in the state layer, and each whose callee is picked has a
@@ -42,7 +42,7 @@ the caller's frame left, an empty frame entered on each return, which
 keeps refinement.
 :::
 
-:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "1909430849812220923")
+:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "2592958290480498876")
 *Theorem: every return and UB of the target with memory, allowed.* Let
 the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions, of $`f` and of $`o^*` that runs by

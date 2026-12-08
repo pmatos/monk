@@ -40,7 +40,7 @@ allowed by UB after a refined prefix of $`t'`.
 
 :::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "16584486600471361462")
 *Theorem: replacing a callee's body gives calls refined.* Let the symbols
-of $`M` be unique, every terminator and every op with no callee of its
+of $`M` be unique, every op with no callee of its
 functions be monotone in the traced layer, and external calls be monotone
 under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and

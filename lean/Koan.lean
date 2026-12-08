@@ -401,6 +401,7 @@ import Koan.Sum.Pointers
 import Koan.Validation.Nest
 import Koan.Gpu.Semantics
 import Koan.Gpu.WorkGroup
+import Koan.Gpu.InModule
 import Koan.Gpu.Runs
 import Koan.Gpu.AddressLaws
 import Koan.Gpu.Modes
@@ -449,3 +450,5 @@ import Koan.Gpu.ScriptedAsmSound
 import Koan.Execution.CallbackObservedEnds
 import Koan.Execution.CallbackSelf
 import Koan.Execution.CallbackMoves
+import Koan.Execution.CallbackCut
+import Koan.Execution.CallbackPace

@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Function summaries are sound: readable blocks" =>
 
-:::moduleDocs (fingerprint := "221238272288200801")
+:::moduleDocs (fingerprint := "1072245109977479862")
 :::
 
 :::readable Koan.Func.mem_allOps Koan.Func.enter_ops Koan.Operation.call?_of (fingerprint := "18005750881926106339")
@@ -24,7 +24,7 @@ the ops of one of its blocks, with its parameters bound to its arguments.
 An op that is not a terminator and names the callee $`c` calls $`c`.
 :::
 
-:::readable Koan.Module.memOps_notUB Koan.Module.memOps_clean (pin := Koan.NoUB) (pin := Koan.Func.memOps) (fingerprint := "10542479868733121796")
+:::readable Koan.Module.memOps_notUB Koan.Module.memOps_clean (pin := Koan.NoUB) (pin := Koan.Func.memOps) (fingerprint := "11127687787244611683")
 *Theorems: the ops of a function leave out what its summary leaves out,
 with memory.* Let every function of $`M` be valid, and let $`s` name the
 function $`f` of $`M`. Run its ops with memory, in the state layer over the
@@ -53,7 +53,7 @@ frame left and a fresh one entered. For poison, the run keeps its
 environment clean.
 :::
 
-:::readable Koan.Module.summary_neverUB Koan.Module.summary_noPoison (pin := Koan.LawfulDialectEffects) (pin := Koan.Func.memRuns) (fingerprint := "3453812367474056181")
+:::readable Koan.Module.summary_neverUB Koan.Module.summary_noPoison (pin := Koan.LawfulDialectEffects) (pin := Koan.Func.memRuns) (fingerprint := "7263984375740803446")
 *Theorems: function summaries are sound.* Let the dialect be lawful in
 its effects, every function of the module $`M` valid, and $`s` name the
 function $`f` of $`M`. Wherever a run names the dialect's memories, with

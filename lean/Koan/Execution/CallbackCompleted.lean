@@ -23,7 +23,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 def Ordinary (os : List (Operation d)) : Prop :=
   letI := markedOps (d := d) lay ρ items
-  ∀ o ∈ os, ((isTerminator o.op = true ∨ callee? o.op = none) →
+  ∀ o ∈ os, ((callee? o.op = none) →
     OpTraceMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op) ∧
     (callee? o.op = some .picked →
       OpTracePickMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op)

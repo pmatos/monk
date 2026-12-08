@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Monotonicity with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7263368164933917219")
+:::moduleDocs (fingerprint := "14185563909100190582")
 :::
 
 :::readable Koan.StateRefinedBy (pin := Koan.SetM.IsRefinedBy) (pin := Koan.Ev.IsRefinedBy) (fingerprint := "406672534011653730")
@@ -41,7 +41,7 @@ $`r` to results related by $`r'` keeps refinement. Computations that
 return at once refine each other when their values do.
 :::
 
-:::readable Koan.OpMemMonotone Koan.MemMonotone Koan.OpMemPickMonotone Koan.MemPickMonotone Koan.HooksStateMonotone Koan.MemHooksMonotone Koan.LawfulDialectMonotone (pin := Koan.OpMonotone) (fingerprint := "11375143712892200459")
+:::readable Koan.OpMemMonotone Koan.MemMonotone Koan.OpMemPickMonotone Koan.MemPickMonotone Koan.HooksStateMonotone Koan.MemHooksMonotone Koan.LawfulDialectMonotone (pin := Koan.OpMonotone) (fingerprint := "8460671713566864662")
 *Definitions: monotone with memory, and a dialect lawful in its
 monotonicity.* In a semantics of a dialect in the state layer, the op $`o`
 is monotone when, on operand vectors $`\vec{v} \sqsubseteq \vec{v}'`
@@ -65,7 +65,7 @@ another, give a value that refines what they give on the other, with the
 same slot, or UB, each with memories that refine the other's; it is
 monotone with memory when it is so wherever a run names the dialect's
 memories. A dialect is _lawful in its monotonicity_ when
-every valid op instance that is a terminator or calls no function is
+every valid op instance that calls no function is
 monotone with memory, and every valid op instance whose callee is picked
 has a rule to pick it that is monotone with memory, and what its calls do
 at the places of a signature is monotone with memory. The class asks for no

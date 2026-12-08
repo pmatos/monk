@@ -48,7 +48,7 @@ theorem straight_of_tracer {ctx : ModuleContext CoreDialect} {f : Func CoreDiale
     | .volatileLoad .. | .volatileStore ..
     | .sub .. | .mul .. | .sdiv .. | .udiv .. | .srem _ | .urem _ | .and _ | .or _ | .xor _
     | .shl _ | .lshr _ | .ashr _ | .icmp .. | .select _ | .zext .. | .sext .. | .trunc ..
-    | .freeze _ | .poison _ | .br | .condBr | .unreachable | .call .. | .callIndirect .. | .fconst .. | .fcmp ..
+    | .freeze _ | .poison _ | .br | .condBr | .unreachable | .call .. | .callIndirect .. | .tailCall .. | .tailCallIndirect _ | .fconst .. | .fcmp ..
     | .fbin .. | .funary .. | .fma .. | .toBits .. | .ofBits .. | .sitofp .. | .uitofp ..
     | .fpext .. | .fptrunc .. | .ptradd .. | .alloca .. | .load .. | .store .. | .loadPtr ..
     | .storePtr .. | .loadFloat .. | .storeFloat .. | .fptosi .. | .fptoui .. | .memCopy .. | .memSet ..

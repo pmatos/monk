@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Ops of finitely many outcomes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "836890634335875091")
+:::moduleDocs (fingerprint := "12275770369459537963")
 :::
 
 :::readable Koan.SetM.FinitelyMany Koan.FinitelyMany Koan.FinitelyMany.lift Koan.FinitelyMany.pure (fingerprint := "8817302632743803967")
@@ -49,7 +49,7 @@ _returns finitely many things_ when some list holds every $`b` it may
 return. Mapping its returns keeps that.
 :::
 
-:::readable Koan.HooksFinite Koan.HooksFinite.of_default Koan.OpsFinite (fingerprint := "14843255901654051738")
+:::readable Koan.HooksFinite Koan.HooksFinite.of_default Koan.OpsFinite (fingerprint := "6310620037679751778")
 *Definitions: ops and places of finitely many outcomes.* A dialect's
 places have finitely many outcomes in the state layer when
 $`\mathrm{resultSlot}`, $`\mathrm{enterArg}` and $`\mathrm{leaveResult}`
@@ -59,8 +59,8 @@ The defaults do: each returns at once.
 
 The ops of a dialect have
 finitely many outcomes, in a semantics in the state layer over the
-memories, when each op that runs by its own rule, a terminator or an op
-with no callee, on each operands, has finitely many outcomes: its results
+memories, when each op that runs by its own rule, an op with no callee, on each
+operands, has finitely many outcomes: its results
 with the memories, as an op that is not a terminator, and where control
 goes with the memories, as a terminator; and the rule of each op whose
 callee is picked has finitely many outcomes, on each operands and whatever

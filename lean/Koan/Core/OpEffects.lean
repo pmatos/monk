@@ -89,15 +89,19 @@ frees its call's stack allocations when the call returns.
   may move or drop it across another op that turns an integer back into
   a pointer. It is never UB, and on a
   defined integer it gives a defined pointer.
-* Control: the terminators `br`, `ret`, `cond_br` and `unreachable`.
+* Control: the terminators `br`, `ret`, `cond_br` and `unreachable`, and
+  the tail calls `tailCall` and `tailCallIndirect` (#54).
   `cond_br` may hit UB too, on a poison condition, and `unreachable` hits
-  UB whenever a run reaches it (ADR-2026-11-09-1548).
+  UB whenever a run reaches it (ADR-2026-11-09-1548). `tailCallIndirect`
+  may hit UB too, while it resolves its selector, as an indirect call may.
 
 `call`'s own rule does nothing but run its callee, so its own set is
 empty. That does not make a call pure: a call has its callee's effects too,
 which come from the callee's run, and the effects of a call in place add
 its callee's summary (the section on function summaries). An indirect call can
 raise UB while resolving its selector, and its unknown callee adds all caller-visible effects.
+A tail call's callee runs in its caller's place, so a tail call has its
+callee's effects in the same way.
 
 The proofs that each declaration is sound are in the section on the core
 dialect's effect obligations, after the rules.
@@ -123,9 +127,9 @@ def Op.effects : Op → Effects Mem
   | .sdiv _ x | .udiv _ x => { mayUB := true, mayPoison := x }
   | .srem _ | .urem _ => { mayUB := true }
   | .shl _ | .lshr _ | .ashr _ | .poison _ | .fptosi .. | .fptoui .. => { mayPoison := true }
-  | .br | .ret _ => { control := true }
+  | .br | .ret _ | .tailCall .. => { control := true }
   | .callIndirect .. => { mayUB := true }
-  | .condBr | .unreachable => { mayUB := true, control := true }
+  | .condBr | .unreachable | .tailCallIndirect _ => { mayUB := true, control := true }
   | .alloca _ _ _ _ n => { allocates := .these [n] }
   | .volatileLoad _ _ _ n =>
     { reads := .these [n], mayUB := true, mayPoison := true, observable := true }

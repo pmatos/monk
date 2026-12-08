@@ -37,7 +37,7 @@ they end with included: from $`S`, both end with $`S`, which refines
 itself.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_finite Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns (pin := Koan.LawfulDialectMonotone) (fingerprint := "7941105268838513168")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_finite Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns (pin := Koan.LawfulDialectMonotone) (fingerprint := "17996790064171516241")
 *Theorems: congruence in the callee, with no budget, for a callee that
 touches no memory.* For a dialect lawful in its monotonicity, whose values'
 refinement is reflexive and transitive, at a layout and naming at which its
@@ -65,7 +65,7 @@ vectors. These theorems ask no finitely many
 outcomes, so they stay for a dialect whose ops may have infinitely many.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (pin := Koan.OpsFinite) (fingerprint := "11713116854606069462")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (pin := Koan.OpsFinite) (fingerprint := "8027462976574399950")
 *Theorem: congruence in the callee, with memory, for a callee that touches
 no memory, with ops of finitely many outcomes.* For a dialect lawful in its
 monotonicity, whose values' refinement is reflexive and transitive, at a

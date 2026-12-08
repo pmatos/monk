@@ -310,6 +310,13 @@ pairing. 3d-2 pairs them through `Func.callBody`.
 - `traceRuns_replaceBody_isRefinedBy_of_traceFinite`
   (`KoanTest/G0/TraceCalleeDiverge.lean:91`) gains `TraceHooksDefault d`;
   the other G0 traced restatements follow the generic names above.
+- The callback pacing and cut theorems that came with #243 keep the default
+  hooks in the traced layer: `CallInteraction.Paced.callWith`,
+  `CallInteraction.program_paced` and `CallInteraction.enter_paced`
+  (`CallbackPace.lean`), and `Cut.callWith`, `CallInteraction.runOps_cut`
+  and `CallInteraction.enter_cut` (`CallbackCut.lean`), gain
+  `HooksDefault d (TraceM …)`. 3d-2 removes it, as it does for the theorems
+  above.
 
 ### Removed by 3d-3: the reference machine does not run the hooks yet
 
