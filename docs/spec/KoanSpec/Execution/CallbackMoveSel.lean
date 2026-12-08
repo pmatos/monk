@@ -7,7 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "A move of a callback run that infinitely many paths take" =>
 
-:::moduleDocs (fingerprint := "118805209306835646")
+:::moduleDocs (fingerprint := "5937873963821020838")
+:::
+
+:::readable Koan.CallInteraction.CCfg.select_back (fingerprint := "6258354675004678915")
+When the called function's returns show at most `J` steps of trace from some point on, one of its returns occurs at unboundedly many budgets: the configuration goes on by that return's `back` move, and the successor's run shows the stream after the move's acts.
 :::
 
 :::readable Koan.CallInteraction.CCfg.good_move (fingerprint := "118805209306835646")

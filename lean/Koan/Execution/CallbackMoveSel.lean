@@ -24,6 +24,75 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState N w))]
   {respond : Respond d (TraceM (Step (Act E Ans)) (TraceState N w))} {M : Module d}
 
+/-- When the function a configuration calls returns with at most `J` steps
+of trace from some point on, one of its returns occurs at unboundedly many
+budgets: the configuration goes on by that return's `back` move, and the
+successor's run shows the stream after the move's acts. -/
+theorem CCfg.select_back {c : CCfg d N w} {T : Nat → Option (Act E Ans)} {K : Nat → Nat}
+    (hone : OneStep respond) (hfin : Finite respond) (_hgood : TGood (c.exh respond M) T K)
+    {W : Nat} (_hpos : 0 < W) (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W)
+    {δ : Nat} {t₀ : List (Step (Act E Ans))} {s₁ : TraceState N w} {g : Func d}
+    {vs : List (DVal d)}
+    (hκ : ∀ m₂, ∃ m, m₂ ≤ m ∧ ∃ n mt, c.exh respond M n mt ∧ m + 2 ≤ n ∧
+      TGood.Sees T K m mt ∧ c.Calls respond M δ t₀ s₁ g vs ∧
+      ∃ U ret k t s₂ mt₁, n - 1 - δ ≤ U ∧
+        (CallInteraction.enter respond M U g vs).run s₁ (.ok (.ok (.ret (ret, k)), t, s₂)) ∧
+        (∀ U' k', (CallInteraction.enter respond M U' g vs).run s₁
+          (.ok (.ok (.ret (ret, k')), t, s₂)) →
+          CCfg.Move respond M c (c.after ret s₂) (t₀ ++ t) (U' + δ + 1)) ∧
+        (c.after ret s₂).exh respond M (min k (n - 1 - δ)) mt₁ ∧ mt = t₀ ++ t ++ mt₁)
+    {J : Nat} {m₁ : Nat}
+    (hJb : ∀ {m n mt} {U : Nat} {ret : List (DVal d)} {k : Nat}
+      {t : List (Step (Act E Ans))} {s₂ : TraceState N w} {mt₁ : List (Step (Act E Ans))},
+      m₁ ≤ m → c.exh respond M n mt → m + 2 ≤ n → TGood.Sees T K m mt →
+      (CallInteraction.enter respond M U g vs).run s₁ (.ok (.ok (.ret (ret, k)), t, s₂)) →
+      (c.after ret s₂).exh respond M (min k (n - 1 - δ)) mt₁ → mt = t₀ ++ t ++ mt₁ →
+      Step.ticks t ≤ J) :
+    ∃ c₁ t F, CCfg.Move respond M c c₁ t F ∧
+      TGood (c₁.exh respond M) (Stream.drop T (Step.actsOf t).length)
+        (Stream.dropK K (Step.actsOf t).length (Step.ticks t)) ∧
+      Stream.Cons T (Step.actsOf t) ∧
+      ∀ x, Stream.Avail T (x + (Step.actsOf t).length) →
+        K (x + (Step.actsOf t).length) < Step.ticks t → x = 0 := by
+  let U₀ := W * (J + 1)
+  let Wm : Nat → Nat → List (Step (Act E Ans)) → Prop := fun m n mt =>
+    c.exh respond M n mt ∧ m + 2 ≤ n ∧ TGood.Sees T K m mt
+  let ans : Nat → Option Ans := fun i => (T i).map Act.answer
+  have agree : ∀ {m n mt} {t mt₁}, c.exh respond M n mt → m + 2 ≤ n →
+      TGood.Sees T K m mt → mt = t ++ mt₁ → Act.Agrees ans (Step.actsOf t) :=
+    fun hx hn hs he => (hs.1.agrees).of_prefix (Step.actsOf_prefix (he ▸ List.prefix_append _ _))
+  obtain ⟨C, hC⟩ := enter_finite (M := M) hfin U₀ g vs s₁ fun i => ans ((Step.actsOf t₀).length + i)
+  let Ret : Nat → Result (List (DVal d) × Nat) × List (Step (Act E Ans)) × TraceState N w → Prop := fun m x =>
+    ∃ n mt ret k k' t s₂ mt₁, Wm m n mt ∧
+      n - 1 - δ ≤ k + U₀ ∧
+      (CallInteraction.enter respond M U₀ g vs).run s₁ (.ok (.ok (.ret (ret, k')), t, s₂)) ∧
+      CCfg.Move respond M c (c.after ret s₂) (t₀ ++ t) (U₀ + δ + 1) ∧
+      (c.after ret s₂).exh respond M (min k (n - 1 - δ)) mt₁ ∧ mt = t₀ ++ t ++ mt₁ ∧
+      x = (.ret (ret, k'), t, s₂)
+  obtain ⟨x, -, hx⟩ := List.exists_often_of_mem (L := C) (Q := Ret) fun m₂ => by
+    obtain ⟨m, hm, n, mt, hx', hn, hs, hcall, U, ret, k, t, s₂, mt₁, hnU, hr, hmv, heh, he⟩ :=
+    -- unwrap the inlined `Wm` triple
+      hκ (max m₂ (max m₁ (U₀ + δ)))
+    have hJt : Step.ticks t ≤ J := hJb (by omega) hx' hn hs hr heh he
+    obtain ⟨j, rfl⟩ : ∃ j, U = U₀ + j := ⟨U - U₀, by omega⟩
+    have hag := (Act.agrees_actsOf_append (agree hx' hn hs he)).2
+    rcases enter_cut_ret hone hW hr with ⟨k', rfl, hcut⟩ | ⟨t₁, -, hp, -, hb⟩
+    · exact ⟨m, by omega, _, hC _ _ _ hcut hag, n, mt, ret, k' + j, k', t, s₂, mt₁,
+        ⟨hx', hn, hs⟩, by omega, hcut, hmv _ _ hcut, heh, he, rfl⟩
+    · obtain ⟨r, rfl⟩ := hp
+      rw [Step.ticks_append] at hJt
+      have hle : W * (Step.ticks t₁ + 1) ≤ W * (J + 1) := Nat.mul_le_mul_left _ (by omega)
+      rw [Nat.mul_succ W (Step.ticks t₁)] at hle
+      dsimp only [U₀] at hb
+      omega
+  obtain ⟨_, -, _, _, ret, _, k', t, s₂, _, -, -, -, hmv, -, -, rfl⟩ := hx 0
+  refine ⟨c.after ret s₂, t₀ ++ t, U₀ + δ + 1, hmv, TGood.after fun i B => ?_⟩
+  obtain ⟨m, hm, n, mt, ret', k, k'', t', s₂', mt₁, hWm, hk, -, -, hx', rfl, hxe⟩ :=
+    hx (i + (Step.actsOf (t₀ ++ t)).length + B + U₀ + δ)
+  simp only [Prod.mk.injEq, Result.ret.injEq] at hxe
+  obtain ⟨⟨rfl, -⟩, rfl, rfl⟩ := hxe
+  exact ⟨_, by have := hWm.2.1; omega, mt₁, hx', hWm.2.2.mono (by omega)⟩
+
 /-- A configuration whose run shows a stream at unboundedly many budgets, for
 each number of acts, goes on by a move to a configuration whose run shows the
 stream after the move's acts, with deadlines less its steps. The move shows the
@@ -109,37 +178,13 @@ theorem CCfg.good_move (hone : OneStep respond) (hfin : Finite respond) {c : CCf
   -- The function's returns show at most `J` steps, from some `m₁` on.
   obtain ⟨J, hJ⟩ := Classical.not_forall.1 hU
   obtain ⟨m₁, hm₁⟩ := Classical.not_forall.1 hJ
-  let U₀ := W * (J + 1)
-  obtain ⟨C, hC⟩ := enter_finite (M := M) hfin U₀ g vs s₁ fun i => ans ((Step.actsOf t₀).length + i)
-  let Ret : Nat → Result (List (DVal d) × Nat) × List (Step (Act E Ans)) × TraceState N w → Prop := fun m x =>
-    ∃ n mt ret k k' t s₂ mt₁, Wm m n mt ∧ n - 1 - δ ≤ k + U₀ ∧
-      (enter respond M U₀ g vs).run s₁ (.ok (.ok (.ret (ret, k')), t, s₂)) ∧
-      CCfg.Move respond M c (c.after ret s₂) (t₀ ++ t) (U₀ + δ + 1) ∧
-      (c.after ret s₂).exh respond M (min k (n - 1 - δ)) mt₁ ∧ mt = t₀ ++ t ++ mt₁ ∧
-      x = (.ret (ret, k'), t, s₂)
-  obtain ⟨x, -, hx⟩ := List.exists_often_of_mem (L := C) (Q := Ret) fun m₂ => by
-    obtain ⟨m, hm, n, mt, hWm, -, U, ret, k, t, s₂, mt₁, hnU, hr, hmv, hx, he⟩ :=
-      hκ (max m₂ (max m₁ (U₀ + δ)))
-    have hJt : Step.ticks t ≤ J := Nat.le_of_not_lt fun hlt =>
-      hm₁ ⟨m, by omega, n, mt, U, ret, k, t, s₂, mt₁, hWm, hr, he, hlt⟩
-    have hn := hWm.2.1
-    obtain ⟨j, rfl⟩ : ∃ j, U = U₀ + j := ⟨U - U₀, by omega⟩
-    have hag := (Act.agrees_actsOf_append (agree (t := t₀ ++ t) (mt₁ := mt₁) hWm he)).2
-    rcases enter_cut_ret hone hW hr with ⟨k', rfl, hcut⟩ | ⟨t₁, -, hp, -, hb⟩
-    · exact ⟨m, by omega, _, hC _ _ _ hcut hag, n, mt, ret, k' + j, k', t, s₂, mt₁, hWm, by omega, hcut,
-        hmv _ _ hcut, hx, he, rfl⟩
-    · obtain ⟨r, rfl⟩ := hp
-      rw [Step.ticks_append] at hJt
-      have hle : W * (Step.ticks t₁ + 1) ≤ W * (J + 1) := Nat.mul_le_mul_left _ (by omega)
-      rw [Nat.mul_succ W (Step.ticks t₁)] at hle
-      dsimp only [U₀] at hb
-      omega
-  obtain ⟨_, -, _, _, ret, _, k', t, s₂, _, -, -, -, hmv, -, -, rfl⟩ := hx 0
-  refine ⟨c.after ret s₂, t₀ ++ t, U₀ + δ + 1, hmv, TGood.after fun i B => ?_⟩
-  obtain ⟨m, hm, n, mt, ret', k, k'', t', s₂', mt₁, hWm, hk, -, -, hx', rfl, hxe⟩ :=
-    hx (i + (Step.actsOf (t₀ ++ t)).length + B + U₀ + δ)
-  simp only [Prod.mk.injEq, Result.ret.injEq] at hxe
-  obtain ⟨⟨rfl, -⟩, rfl, rfl⟩ := hxe
-  exact ⟨_, by have := hWm.2.1; omega, mt₁, hx', hWm.2.2.mono (by omega)⟩
+  exact select_back (M := M) hone hfin h hpos hW
+    (fun m₂ => by
+      obtain ⟨m, hm, n, mt, hWm, hcall, U, ret, k, t, s₂, mt₁, hnU, hr, hmv, heh, he⟩ := hκ m₂
+      change c.exh respond M n mt ∧ m + 2 ≤ n ∧ TGood.Sees T K m mt at hWm
+      exact ⟨m, hm, n, mt, hWm.1, hWm.2.1, hWm.2.2, hcall, U, ret, k, t, s₂, mt₁,
+        hnU, hr, hmv, heh, he⟩)
+    (J := J) (m₁ := m₁) (fun {m n mt U ret k t s₂ mt₁} hm hx hn hs hr heh he =>
+      Nat.le_of_not_lt fun hlt => hm₁ ⟨m, hm, n, mt, U, ret, k, t, s₂, mt₁, ⟨hx, hn, hs⟩, hr, he, hlt⟩)
 
 end Koan.CallInteraction
