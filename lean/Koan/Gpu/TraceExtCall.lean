@@ -23,6 +23,11 @@ instance gpu_instDialectTrace : DialectTrace GpuDialect := DialectTrace.ofMem Gp
 /-- The traced semantics of `gpu` lifts its semantics with memory. -/
 instance gpu_liftsMem : LiftsMem GpuDialect := DialectTrace.ofMem_liftsMem GpuDialect
 
+/-- A call of `gpu` does the default at the places of a signature in the
+traced layer. -/
+instance gpu_traceHooksDefault : TraceHooksDefault GpuDialect :=
+  TraceHooksDefault.of_liftsMem memHooksDefault
+
 /-- The traced semantics of the sum: the sum of the core's and `gpu`'s, which
 shows the core's events. -/
 instance coreGpu_instDialectTrace : DialectTrace CoreGpu := Dialect.sum.instDialectTrace

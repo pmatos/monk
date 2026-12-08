@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Two modules in the traced layer, compared call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13034497706813023964")
+:::moduleDocs (fingerprint := "14682875055756670822")
 :::
 
 :::readable Koan.TraceEnd.withState Koan.Step.actsOf_append (fingerprint := "1818581789064780131")
@@ -26,7 +26,7 @@ $`s` becomes $`\mathsf{ret}~(\vec{w}, s)`.
 those of $`m'`.
 :::
 
-:::readable Koan.Func.traceFrom Koan.Func.traceFrom_ret_iff Koan.Func.traceFrom_ub_iff Koan.Func.traceFrom_exhausted_iff (fingerprint := "1704088236675140527")
+:::readable Koan.Func.traceFrom Koan.Func.traceFrom_ret_iff Koan.Func.traceFrom_ub_iff Koan.Func.traceFrom_exhausted_iff (fingerprint := "18283179009145969190")
 *Definition: traced runs from a given traced state.* The traced runs of
 $`f` in $`M` from given traced states run $`f` on each argument vector from
 each traced state $`s`, in a traced layer of marked traces, at each budget,
@@ -55,7 +55,7 @@ done, is a way the whole ends at $`N_0 + N + 1` after the marked trace
 $`t`, with $`k` more steps left on a return.
 :::
 
-:::readable Koan.Func.traceCall_tAllowed (fingerprint := "11845240206496056948")
+:::readable Koan.Func.traceCall_tAllowed (fingerprint := "9598767418639679191")
 *Theorem: leaving a frame keeps what is allowed.* When each path of the
 target callee's ops, from $`s'` with a frame entered, is allowed by the
 source's, from $`s` with a frame entered, each path of the target callee in
@@ -88,7 +88,7 @@ the types of a call names no function of $`M`, and $`M` declares it for
 those types too: both run it by the same external-call rule.
 :::
 
-:::readable Koan.TraceBlackBox.sig Koan.TraceBlackBox.allowed (fingerprint := "5267481530359718192")
+:::readable Koan.TraceBlackBox.sig Koan.TraceBlackBox.allowed (fingerprint := "16492256219616113588")
 *Theorems: a black-box call, allowed.* A call that enters a black box's
 target passes arguments of the parameter types of its source. A return or
 UB of the target in its frame, called on arguments and from a traced state

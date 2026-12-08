@@ -243,6 +243,23 @@ theorem lawfulPoison [h₁ : LawfulDialectPoison base] [h₂ : LawfulDialectPois
       h₁.pickMonotone o (typesValid_inl hv) hc ok ok' hok _ _
         ((forall₂_refines_ofSum args args').2 hargs)
     | .inr o, hv, hc => h₂.pickMonotone o (typesValid_inr hty hv) hc
+  hooksTotal :=
+    { resultSlot
+        | as, .inl t => h₁.hooksTotal.resultSlot as t
+        | as, .inr t => h₂.hooksTotal.resultSlot as (.inr t)
+      enterArg
+        | as, .inl t, x => h₁.hooksTotal.enterArg as t x
+        | as, .inr t, x => h₂.hooksTotal.enterArg as (.inr t) x
+      leaveResult
+        | as, .inl t, slot, x => h₁.hooksTotal.leaveResult as t slot x
+        | as, .inr t, slot, x => h₂.hooksTotal.leaveResult as (.inr t) slot x }
+  hooksMonotone :=
+    { enterArg
+        | as, .inl t, x, x', h => h₁.hooksMonotone.enterArg as t x x' h
+        | as, .inr t, x, x', h => h₂.hooksMonotone.enterArg as (.inr t) x x' h
+      leaveResult
+        | as, .inl t, slot, x, x', h => h₁.hooksMonotone.leaveResult as t slot x x' h
+        | as, .inr t, slot, x, x', h => h₂.hooksMonotone.leaveResult as (.inr t) slot x x' h }
 
 end Dialect.sum
 

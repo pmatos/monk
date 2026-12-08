@@ -1,6 +1,4 @@
-import Koan.Execution.StatePaths
-import Koan.Execution.MemoryRuns
-import Koan.Execution.ResultMap
+import Koan.Execution.MemoryCallAhead
 
 /-!
 # Runs with memory at every budget
@@ -35,96 +33,11 @@ open SetM Memory
 
 variable {σ α β γ : Type}
 
-/-! # A call, from given memories -/
-
-/-- A sequence whose first computation is a run of ops: what follows sees
-its return with the memories it ended with, and a run out of fuel stops it,
-when what follows is out of fuel on such a run. -/
-theorem fromState_bind_result {x : ExceptT Stuck (StateT σ SetM) (Result (β × Nat))}
-    {K : Result (β × Nat) × σ → ExceptT Stuck SetM (Result (γ × Nat))}
-    (hK : ∀ S', K (.fuelExhausted, S') = pure .fuelExhausted) (S : σ) :
-    (fromState x S >>= K) =
-      runFrom x S >>= fun r => match r with
-        | .ret ((b, S'), k) => K (.ret (b, k), S')
-        | .fuelExhausted => pure .fuelExhausted := by
-  simp only [runFrom, bind_map_left]
-  refine congrArg (fromState x S >>= ·) (funext fun p => ?_)
-  obtain ⟨r, S'⟩ := p
-  cases r with
-  | ret p => rfl
-  | fuelExhausted => exact hK S'
+/-! # Runs of ops with memory -/
 
 section
 
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
-
-/-- A run of ops in a call's frame, from `S`, runs from `S` with a new frame
-entered, and leaves the frame on each return. -/
-theorem runFrom_inFrame (x : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (α × Nat)))
-    (S : Memories Mem unit) :
-    runFrom (inFrame x) S = Result.mapVal (fun p : α × Memories Mem unit => (p.1, p.2.exit)) <$>
-      runFrom x S.enter := by
-  simp only [runFrom, fromState_inFrame, Functor.map_map]
-  refine congrArg (· <$> fromState x S.enter) (funext fun p => ?_)
-  obtain ⟨r, S'⟩ := p
-  cases r <;> rfl
-
-/-- A tail call's callee, from `S`, runs from `S` with the caller's frame
-left and a fresh one entered, and leaves its own frame and enters an empty
-one on each return. -/
-theorem runFrom_inTail (x : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (α × Nat)))
-    (S : Memories Mem unit) :
-    runFrom (inTail x) S = Result.mapVal (fun p : α × Memories Mem unit => (p.1, p.2.exit.enter)) <$>
-      runFrom x S.exit.enter := by
-  simp only [runFrom, fromState_inTail, Functor.map_map]
-  refine congrArg (· <$> fromState x S.exit.enter) (funext fun p => ?_)
-  obtain ⟨r, S'⟩ := p
-  cases r <;> rfl
-
-/-- A call, then what its caller does with the result, from the same
-memories: when the callee with more fuel is ahead of it from any memories,
-and so is what the caller does with a return that leaves `j` more steps,
-from the memories it ends with, so is the whole. A callee that runs out of
-fuel ends its caller so. -/
-theorem Ahead.bindCall {j n : Nat}
-    {x y : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (β × Nat))}
-    {K L : Result (β × Nat) × Memories Mem unit → ExceptT Stuck SetM (Result (γ × Nat))}
-    (hxy : ∀ S, Ahead j (runFrom x S) (runFrom y S)) (hx : ∀ S, LeavesAtMost n (runFrom x S))
-    (hK : ∀ S', K (.fuelExhausted, S') = pure .fuelExhausted)
-    (hL : ∀ S', L (.fuelExhausted, S') = pure .fuelExhausted)
-    (hKL : ∀ b k S', k ≤ n → Ahead j (K (.ret (b, k), S')) (L (.ret (b, k + j), S')))
-    (S : Memories Mem unit) :
-    Ahead j (fromState (inFrame x) S >>= K) (fromState (inFrame y) S >>= L) := by
-  rw [fromState_bind_result hK, fromState_bind_result hL, runFrom_inFrame, runFrom_inFrame]
-  refine Ahead.bindRun ((hxy S.enter).mapVal _) ((hx S.enter).mapVal _) rfl rfl ?_
-  intro ⟨b, S'⟩ k hk
-  exact hKL b k S' hk
-
-/-- A call, then what its caller does with the result: as `bindCall`,
-whether or not the callee can be entered. -/
-theorem Ahead.bindCallWith {j n : Nat} {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
-    {run run' : Func d → Env d → List (Operation d) →
-      ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (List (DVal d) × Nat))}
-    {g : Func d} {args : List (DVal d)}
-    {K L : Result (List (DVal d) × Nat) × Memories Mem unit → ExceptT Stuck SetM (Result (γ × Nat))}
-    (hxy : ∀ g env os S, Ahead j (runFrom (run g env os) S) (runFrom (run' g env os) S))
-    (hx : ∀ g env os S, LeavesAtMost n (runFrom (run g env os) S))
-    (hK : ∀ S', K (.fuelExhausted, S') = pure .fuelExhausted)
-    (hL : ∀ S', L (.fuelExhausted, S') = pure .fuelExhausted)
-    (hKL : ∀ b k S', k ≤ n → Ahead j (K (.ret (b, k), S')) (L (.ret (b, k + j), S')))
-    (S : Memories Mem unit) :
-    Ahead j (fromState (Func.callWith run g args) S >>= K)
-      (fromState (Func.callWith run' g args) S >>= L) := by
-  cases hen : g.enter args with
-  | ok p =>
-    rw [Func.callWith_ok hen, Func.callWith_ok hen]
-    exact Ahead.bindCall (fun S => hxy _ _ _ S) (fun S => hx _ _ _ S) hK hL hKL S
-  | error st =>
-    rw [Func.callWith_error hen, Func.callWith_error hen, fromState_liftExcept]
-    simp only [Functor.map, Except.map, liftExcept_error_bind]
-    exact Ahead.of_error
-
-/-! # Runs of ops with memory -/
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)]
@@ -248,13 +161,13 @@ theorem fromState_fst {ε : Type} (x : ExceptT ε (StateT σ SetM) α) (S : σ) 
   obtain ⟨r, S'⟩ := p
   cases r <;> rfl
 
-/-- A function that starts at its entry block's ops `body` in `env` runs
-them in a frame, and returns the values they return. -/
+/-- A function that starts at its entry block's ops `body` runs them as a
+call does, and returns the values the call gives. -/
 theorem Func.run_of_enter (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) (n : Nat)
     {body : List (Operation d)} {env : Env d} (hen : f.enter args.toDVals = .ok (body, env)) :
     f.run M (m := StateT (Memories Mem unit) SetM) args n =
-      inFrame (Func.runOps M n f env body) >>= fun r => match r with
+      Func.callOps M n f args.toDVals body >>= fun r => match r with
         | .ret (vs, _) => pure (.ret vs)
         | .fuelExhausted => pure .fuelExhausted := by
   rw [Func.run, Func.callWith_ok hen]
@@ -276,16 +189,16 @@ theorem Func.fromState_run_stuck (M : Module d) (f : Func d)
   · cases (run_liftExcept _ _).1 h
 
 /-- The run of a function with memory, from `S`, without the memories it
-ends with, when it starts: its entry block's ops, run from `S` with a frame
-entered, finished. -/
+ends with, when it starts: its entry block's ops, run from `S` as a call
+runs them, finished. -/
 theorem Func.run_fromState (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) (n : Nat) (S : Memories Mem unit)
     {body : List (Operation d)} {env : Env d} (hen : f.enter args.toDVals = .ok (body, env)) :
     Prod.fst <$> fromState (f.run M (m := StateT (Memories Mem unit) SetM) args n) S =
-      Result.finish Prod.fst (runFrom (Func.runOps M n f env body) S.enter) := by
-  rw [Func.run_of_enter M f args n hen, fromState_bind, fromState_inFrame, bind_map_left, map_bind]
+      Result.finish Prod.fst (runFrom (Func.callOps M n f args.toDVals body) S) := by
+  rw [Func.run_of_enter M f args n hen, fromState_bind, map_bind]
   simp only [Result.finish, runFrom, bind_map_left]
-  refine congrArg (fromState _ S.enter >>= ·) (funext fun q => ?_)
+  refine congrArg (fromState _ S >>= ·) (funext fun q => ?_)
   obtain ⟨r, S'⟩ := q
   cases r with
   | ret p => simp only [fromState_pure, map_pure]; rfl
@@ -323,6 +236,11 @@ theorem Func.memRuns_fuelMonotone (lay : N → MemLayout) (ρ : DialectEffects.M
   have key : ∀ n, f.memRuns lay ρ L M args n = (Prod.fst <$> fromState
       (f.run M (m := StateT (Memories N (unitsOf lay)) SetM) args n) (RunItems.start d lay ρ L)).run :=
     fun n => fromState_fst _ _
+  have memAhead : ∀ {n j : Nat} body S, Ahead j
+      (runFrom (Func.callOps (m := StateT (Memories N (unitsOf lay)) SetM) M n f args.toDVals body) S)
+      (runFrom (Func.callOps M (n + j) f args.toDVals body) S) := fun body S =>
+    Ahead.runFrom_callBody (fun g env os S => Func.runOps_memAhead M _ _ g env os S)
+      (fun g env os S => Func.runOps_memLeft_le M _ g env os S) S
   have up : ∀ n j e, e ≠ .ok (.ok .fuelExhausted) → (∀ st, e ≠ .ok (.error st)) →
       f.memRuns lay ρ L M args n e → f.memRuns lay ρ L M args (n + j) e := by
     intro n j e hne hst hs
@@ -330,10 +248,10 @@ theorem Func.memRuns_fuelMonotone (lay : N → MemLayout) (ρ : DialectEffects.M
     cases hen : f.enter args.toDVals with
     | error st => exact absurd (Func.run_fromState_stuck M f args n _ hen _ hs) (hst st)
     | ok p =>
-      obtain ⟨body, env⟩ := p
+      obtain ⟨body, _⟩ := p
       rw [Func.run_fromState M f args n _ hen] at hs
       rw [Func.run_fromState M f args (n + j) _ hen]
-      exact (Func.runOps_memAhead M n j f env body _).finish_up Prod.fst hne hst hs
+      exact (memAhead body _).finish_up Prod.fst hne hst hs
   have down : ∀ n j e, e ≠ .ok (.ok .fuelExhausted) → (∀ st, e ≠ .ok (.error st)) →
       f.memRuns lay ρ L M args (n + j) e →
       f.memRuns lay ρ L M args n e ∨ f.memRuns lay ρ L M args n (.ok (.ok .fuelExhausted)) := by
@@ -342,10 +260,10 @@ theorem Func.memRuns_fuelMonotone (lay : N → MemLayout) (ρ : DialectEffects.M
     cases hen : f.enter args.toDVals with
     | error st => exact absurd (Func.run_fromState_stuck M f args (n + j) _ hen _ ht) (hst st)
     | ok p =>
-      obtain ⟨body, env⟩ := p
+      obtain ⟨body, _⟩ := p
       rw [Func.run_fromState M f args (n + j) _ hen] at ht
       rw [Func.run_fromState M f args n _ hen]
-      exact (Func.runOps_memAhead M n j f env body _).finish_down Prod.fst hne hst ht
+      exact (memAhead body _).finish_down Prod.fst hne hst ht
   constructor
   · intro n m o hnm ho hs
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hnm

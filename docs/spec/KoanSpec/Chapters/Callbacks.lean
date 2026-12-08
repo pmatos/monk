@@ -40,6 +40,8 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackRuns "Whole-program runs with callbacks" KoanSpec.Execution.CallbackRuns (level := 1)}
 
+{includeReadable "." Koan.Execution.CallbackHooks "The default hooks in a run with callbacks" KoanSpec.Execution.CallbackHooks (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackRecording "Open callbacks during execution" KoanSpec.Execution.CallbackRecording (level := 1)}

@@ -135,13 +135,13 @@ inductive Func.MemStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
       M.func? s = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memCall M n' g genv body S₁).run (.ub r) → Func.MemStepPath M n f env o os S (.ub r)
+      (Func.memCall M n' g cargs.toDVals body S₁).run (.ub r) → Func.MemStepPath M n f env o os S (.ub r)
   | callExh {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
       {cargs : HVector toType ts} {n' : Nat} {S₁ : Memories Mem unit} {g : Func d} {body genv} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
       M.func? s = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memCall M n' g genv body S₁).run (.ok (.ok .fuelExhausted)) →
+      (Func.memCall M n' g cargs.toDVals body S₁).run (.ok (.ok .fuelExhausted)) →
       Func.MemStepPath M n f env o os S (.ok (.ok .fuelExhausted))
   | callRet {args : HVector toType (sig o.op)} {s : Name} {ts : List d.Ty}
       {cargs : HVector toType ts} {n' : Nat} {S₁ : Memories Mem unit} {g : Func d} {body genv}
@@ -149,7 +149,7 @@ inductive Func.MemStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.MemCallsAt M o args S n s ts cargs n' S₁ →
       M.func? s = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memCall M n' g genv body S₁).run (.ok (.ok (.ret ((vs, S'), k)))) →
+      (Func.memCall M n' g cargs.toDVals body S₁).run (.ok (.ok (.ret ((vs, S'), k)))) →
       vs.map (·.1) = returnTypes o.op → (o.results.map (·.1)).length = vs.length →
       (Func.memOps M (min k n') f ((o.results.map (·.1)).zip vs ++ env) os S').run e →
       Func.MemStepPath M n f env o os S e

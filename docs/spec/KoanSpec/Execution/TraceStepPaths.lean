@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "14982157097463008562")
 :::
 
-:::readable Koan.Func.tStepPath_iff (pin := Koan.Func.TStepPath) (fingerprint := "7662935468723624899")
+:::readable Koan.Func.tStepPath_iff (pin := Koan.Func.TStepPath) (fingerprint := "5982980170106417819")
 *Definition and theorem: the ways a step goes on.* A path of the traced run
 of $`o :: os` with $`n + 1` steps, from $`s`, that is not stuck goes on in
 one of the fifteen ways of a traced step, each from $`s`, and every such

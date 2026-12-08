@@ -38,7 +38,8 @@ def meaning (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)
 
 /-- The fast machine's whole tree is the reference semantics, even when
 an external call holds multiple nested functions and pending responses. -/
-theorem drive_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+theorem drive_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+    (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (handler : Response d A N W unit) (hr : Implements M respond handler)
@@ -90,7 +91,8 @@ theorem drive_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
 
 /-- The machine at entry returns the same choice tree as the callback-aware
 reference semantics, including nested UB and exhaustion prefixes. -/
-theorem entry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+theorem entry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+    (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (handler : Response d A N W unit) (hr : Implements M respond handler)
@@ -106,7 +108,7 @@ theorem entry_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
     rfl
   | ok p =>
     obtain ⟨body,env⟩ := p
-    rw [Func.callWith_ok he]
+    rw [callWith_ok_default he]
     dsimp only
     rw [drive_eq ops hop quiet M respond handler hr, meaning, controlSem,
       runOps_congr fuel f _ env body (same_toEnv (agrees_ofEnv env))]

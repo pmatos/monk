@@ -140,7 +140,7 @@ theorem Module.tail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     refine NoStuck.bind NoStuck.liftExcept_ok fun p hp => ?_
     cases (run_liftExcept _ _).1 hp
     have hns := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty')
+      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
     rwa [List.drop_zero] at hns
   · cases hok
 
@@ -222,16 +222,19 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hem : e ∈ g.blocks := List.mem_of_mem_head? he
           have hty : args'.toDVals.map (·.1) = g.params.map (·.2) :=
             (HVector.toDVals_types args').trans hgp.symm
-          rw [Func.callWith_setM_ok (Func.enter_ok he hep hty)]
-          have hns := ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
-          rw [List.drop_zero] at hns
+          rw [Func.callWith_ok (Func.enter_ok he hep hty)]
+          have hns : NoStuck (Func.callOps (m := SetM) M n g _ e.body) :=
+            NoStuck.callBody fun vs ht => by
+              have h := ih n (by omega) g hgm e hem 0 _
+                (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+                (Env.scoped_params hvg he hep (ht.trans hty))
+              rwa [List.drop_zero] at h
           refine NoStuck.bind hns fun r hr => ?_
           match r, hr with
           | .fuelExhausted, _ => exact NoStuck.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              (Func.runOps_returns M n g _ _ vs k hr).trans hgr
+              (ReturnsTypes.callBody (fun env => Func.runOps_returns M n g env _) vs k hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -265,16 +268,19 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hem : e ∈ g.blocks := List.mem_of_mem_head? he
           have hty : args'.tail.toDVals.map (·.1) = g.params.map (·.2) := by
             rw [HVector.toDVals_types]; exact hgp.symm
-          rw [Func.callWith_setM_ok (Func.enter_ok he hep hty)]
-          have hns := ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
-          rw [List.drop_zero] at hns
+          rw [Func.callWith_ok (Func.enter_ok he hep hty)]
+          have hns : NoStuck (Func.callOps (m := SetM) M n g _ e.body) :=
+            NoStuck.callBody fun vs ht => by
+              have h := ih n (by omega) g hgm e hem 0 _
+                (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+                (Env.scoped_params hvg he hep (ht.trans hty))
+              rwa [List.drop_zero] at h
           refine NoStuck.bind hns fun r hr => ?_
           match r, hr with
           | .fuelExhausted, _ => exact NoStuck.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              (Func.runOps_returns M n g _ _ vs k hr).trans hgr
+              (ReturnsTypes.callBody (fun env => Func.runOps_returns M n g env _) vs k hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -300,9 +306,12 @@ theorem Func.neverStuck_of_inModule (hv : ∀ g ∈ M.funcs, g.Valid ctx)
   have hvf := hv f hf
   obtain ⟨e, he, hep⟩ := hvf.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
-  have hns := Module.calls_noStuck hv hm n f hf e hmem 0 _
-    (List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem)) (Env.scoped_params hvf he hep args)
-  rw [List.drop_zero] at hns
+  have hns : NoStuck (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    NoStuck.callBody fun vs ht => by
+      have h := Module.calls_noStuck hv hm n f hf e hmem 0 _
+        (List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem))
+        (Env.scoped_params hvf he hep (ht.trans (HVector.toDVals_types args)))
+      rwa [List.drop_zero] at h
   rcases (Func.run_run M f args n _).1 h with ⟨p, hp, e', he', hd⟩ | ⟨_, hst, _⟩
   · rw [Func.enter_entry he hep] at hp
     cases hp
