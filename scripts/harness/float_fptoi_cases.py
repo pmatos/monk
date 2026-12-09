@@ -28,8 +28,10 @@ and without a payload, each of either sign; and at each end of the
 width's range, the two floats on either side of where the truncated
 integer leaves it: the largest below `hi + 1` and the smallest from it on,
 and the same below `lo - 1`, as well as `lo` itself when `fptosi`'s
-minimum is a float. Each expected result is what `float_ref.py` decodes,
-truncated toward zero by Python's `int`, apart from Lean.
+minimum is a float. At `fptoui` to `i128`, whose `2^128` is a float of
+`f64` and `f128`, the smallest from it on is `2^128` itself, so the next
+float above it is a case too. Each expected result is what `float_ref.py`
+decodes, truncated toward zero by Python's `int`, apart from Lean.
 
 - A conversion gives one integer or poison, never a choice, so at `f32`
   and `f64`, which the backend lowers, each case of a width it lowers is
@@ -93,6 +95,13 @@ def floats(f: Format, w: int, signed: bool) -> list[int]:
     pos = [f.zero(), 1, largest(f), f.inf()]
     pos += [f.round(Fraction(x)) for x in ("1/2", "1", "3/2", "27/10", "3")]
     pos += [below(f, Fraction(hi + 1)), from_on(f, Fraction(hi + 1))]
+    if not signed and w == 128:
+        # `2^128` is a float of `f64` and `f128`, so `from_on` is the
+        # boundary itself and nothing lies strictly above it yet. The next
+        # float up is out of `fptoui`'s range too.
+        b = from_on(f, Fraction(hi + 1))
+        if b != f.inf():
+            pos.append(b + 1)
     neg = [below(f, Fraction(1 - lo)), from_on(f, Fraction(1 - lo))]
     if signed:
         neg.append(from_on(f, Fraction(-lo)))

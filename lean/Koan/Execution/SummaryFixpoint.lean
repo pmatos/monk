@@ -29,22 +29,25 @@ variable {d : Dialect} [DialectSignature d] [DialectCall d] [DialectEffects d]
 
 /-- An assignment `T` of an effect set to each symbol of `t` is closed under
 the calls of `t`: what a caller sees of each op of each function is below
-the function's set, and so is the set of each function of `t` that the op
-calls. -/
+the function's set, the places of each function's signature are below it,
+and so is the set of each function of `t` that the op calls. -/
 structure SymbolTable.Closed (t : SymbolTable d) (T : Name → Effects (DialectEffects.Mem d)) :
     Prop where
   own : ∀ s f, t.func? s = some f → ∀ o ∈ f.allOps, t.opOwn o ≤ T s
+  places : ∀ s f, t.func? s = some f → f.signatureEffects ≤ T s
   calls : ∀ s f, t.func? s = some f → ∀ o ∈ f.allOps, ∀ c, o.call? = some c →
     (t.func? c).isSome → T c ≤ T s
 
 omit [DialectSignature d] in
-/-- What a caller sees of a function's own ops is below the set of its
-symbol in a closed assignment. -/
+/-- What a caller sees of a function, its places and its own ops, is below
+the set of its symbol in a closed assignment. -/
 theorem SymbolTable.funcOwn_le {T : Name → Effects (DialectEffects.Mem d)} (hT : t.Closed T)
     {s : Name} {f : Func d} (hf : t.func? s = some f) : t.funcOwn f ≤ T s :=
   Effects.joinAll_le fun e he => by
-    obtain ⟨o, ho, rfl⟩ := List.mem_map.1 he
-    exact hT.own s f hf o ho
+    rcases List.mem_cons.1 he with rfl | he
+    · exact hT.places s f hf
+    · obtain ⟨o, ho, rfl⟩ := List.mem_map.1 he
+      exact hT.own s f hf o ho
 
 omit [DialectSignature d] in
 /-- The summary of a symbol is below its set in every closed assignment: the
@@ -65,7 +68,7 @@ theorem SymbolTable.summary_le {T : Name → Effects (DialectEffects.Mem d)} (hT
   exact Effects.le_trans (t.funcOwn_le hT hf) (hreach g hg)
 
 omit [DialectSignature d] in
-/-- A function's own ops are below its summary. -/
+/-- A function's own effects, its places and its ops, are below its summary. -/
 theorem SymbolTable.funcOwn_le_summary {s : Name} {f : Func d} (hf : t.func? s = some f) :
     t.funcOwn f ≤ t.summary s :=
   Effects.le_joinAll (List.mem_filterMap.2 ⟨s,
@@ -100,7 +103,10 @@ omit [DialectSignature d] in
 /-- The summary is closed under the calls of its table. -/
 theorem SymbolTable.summary_closed : t.Closed t.summary where
   own _ _ hf o ho := Effects.le_trans
-    (Effects.le_joinAll (List.mem_map.2 ⟨o, ho, rfl⟩)) (t.funcOwn_le_summary hf)
+    (Effects.le_joinAll (List.mem_cons_of_mem _ (List.mem_map.2 ⟨o, ho, rfl⟩)))
+    (t.funcOwn_le_summary hf)
+  places _ _ hf := Effects.le_trans
+    (Effects.le_joinAll (List.mem_cons_self ..)) (t.funcOwn_le_summary hf)
   calls _ _ hf o ho _ hoc hcs :=
     t.summary_le_of_callee hf (SymbolTable.mem_callees.2 ⟨hcs, o, ho, hoc⟩)
 
@@ -142,7 +148,9 @@ omit [DialectSignature d] in
 /-- The summary has no control: what a caller sees of each op has none. -/
 theorem SymbolTable.summary_control (s : Name) : (t.summary s).control = false := by
   have hle := t.summary_le (T := fun _ => Effects.all.callerView)
-    ⟨fun _ _ _ o _ => t.opOwn_le o, fun _ _ _ _ _ _ _ _ => Effects.le_refl _⟩ s
+    ⟨fun _ _ _ o _ => t.opOwn_le o,
+      fun _ f _ => Effects.le_callerView (Effects.le_all _) (Func.signatureEffects_control f),
+      fun _ _ _ _ _ _ _ _ => Effects.le_refl _⟩ s
   cases h : (t.summary s).control
   · rfl
   · exact absurd (hle.control h) Bool.false_ne_true

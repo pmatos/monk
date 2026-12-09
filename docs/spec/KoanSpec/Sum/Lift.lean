@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10230243731621827352")
+:::moduleDocs (fingerprint := "13082064225744302676")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -78,7 +78,7 @@ so do $`e`'s kinds of item and an item of one of them.
 Each rule can be decided when $`B`'s and $`e`'s can.
 :::
 
-:::readable Koan.Dialect.lift.liftMem Koan.Dialect.lift.liftMem_ofBase Koan.Dialect.lift.instDialectEffects Koan.Dialect.lift.instDialectMemOver (fingerprint := "9072124587563724198")
+:::readable Koan.Dialect.lift.liftMem Koan.Dialect.lift.liftMem_ofBase Koan.Dialect.lift.instDialectEffects Koan.Dialect.lift.instDialectMemOver (fingerprint := "13249663308768159330")
 *Definition: the memories of the lift.* The memories of the lift over
 $`B` are $`B`'s and $`e`'s own, $`M_B + O_e`. The lift's memory map sends
 $`e`'s name for a memory $`x` of $`d` to $`\mu(x)`, and keeps $`e`'s own:

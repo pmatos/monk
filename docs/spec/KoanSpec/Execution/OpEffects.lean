@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effect sets: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14592292638344020589")
+:::moduleDocs (fingerprint := "1528115033074042179")
 :::
 
 :::readable Koan.PoisonClass (fingerprint := "11048109357355508538")
@@ -78,7 +78,7 @@ other effects. A dialect's ops are seen so in a larger dialect that holds
 its memories among others.
 :::
 
-:::readable Koan.DialectEffects (pin := Koan.Effects) (fingerprint := "15675133565281787055")
+:::readable Koan.DialectEffects (pin := Koan.Effects) (fingerprint := "12046260815458823865")
 *Definition: the effect class.* Each dialect names its memories, and gives
 each of its ops $`o` a
 {ref "The-koan-specification--Execution--Poison-classes"}[poison class],
@@ -93,7 +93,11 @@ The poison class says how the op treats poison operands; the effect
 $`\mathsf{mayPoison}` says whether a result may be poison when no operand is
 (ADR-2026-11-09-1541).
 
-A dialect also says which of its memories a module's data layout numbers:
+A dialect also states the effects at the places of a signature, by the
+place's attributes and type: its parameter and result places, which its
+hooks fill. The set is empty by default, so a dialect that states nothing
+leaves its summaries as they are (#53). A dialect also says which of its
+memories a module's data layout numbers:
 $`\mathrm{num}(n)` is its memory that the layout numbers $`n`, if it has
 one. Every dialect states it, none for a dialect with no numbered memory,
 so that none leaves its globals out of its runs by omission. A run starts with each global's allocation in
