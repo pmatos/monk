@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "The GPU dialect's effects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8727110812070251298")
+:::moduleDocs (fingerprint := "1128221183066952741")
 :::
 
-:::readable Koan.Gpu.Op.effects Koan.Gpu.instDialectEffects (fingerprint := "5679235538482966384")
+:::readable Koan.Gpu.Op.effects Koan.Gpu.instDialectEffects (fingerprint := "18344842316073898919")
 *Definition: the effects of `gpu`.* Every question of `gpu` declares the
 empty effect set: it reads, writes, allocates and frees no memory, is never
 UB, makes no poison and is not control. An allocation declares one effect,

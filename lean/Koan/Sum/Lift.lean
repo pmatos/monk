@@ -219,7 +219,10 @@ instance instDialectEffects {μ : DialectEffects.Mem dep → DialectEffects.Mem 
     DialectEffects (big.over (e.lift dep ι μ)) :=
   ⟨DialectEffects.Mem big ⊕ DialectMemOver.Own dep e, fun o => poisonClass (d := dep.over e) o,
     fun o => (effects (d := dep.over e) o).map (liftMem μ),
-    fun n => (DialectEffects.numbered (d := big) n).map .inl⟩
+    fun n => (DialectEffects.numbered (d := big) n).map .inl,
+    fun as t => match t with
+      | .inl _ => {}
+      | .inr t => (placeEffects (d := dep.over e) as (.inr t)).map (liftMem μ)⟩
 
 /-- The memories of the lift over `big` are `big`'s and `e`'s own. -/
 instance instDialectMemOver {μ : DialectEffects.Mem dep → DialectEffects.Mem big} :

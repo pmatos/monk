@@ -37,7 +37,7 @@ instance : DialectCall EmitDialect := ⟨fun _ => none⟩
 instance : DialectEffects EmitDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .emit => {}
-    | .ret => { control := true }, fun _ => none⟩
+    | .ret => { control := true }, fun _ => none, fun _ _ => {}⟩
 
 /-- The emit dialect's events are numbers, answered by numbers: `emit`
 shows `0`, and `ret` returns. -/

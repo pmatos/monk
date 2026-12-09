@@ -219,8 +219,12 @@ import Koan.Execution.Summary
 import Koan.Execution.SummaryLaws
 import Koan.Execution.SummaryFixpoint
 import Koan.Execution.SummaryClean
+import Koan.Execution.SummarySoundOps
 import Koan.Execution.SummarySound
 import Koan.Execution.MemoryFree
+import Koan.Execution.PlaceEffects
+import Koan.Execution.PlaceRuns
+import Koan.Execution.PlaceCalls
 import Koan.Execution.MemoryFreeRuns
 import Koan.Execution.MemoryFreeReplace
 import Koan.Execution.Trace
