@@ -81,7 +81,7 @@ def volatiles(m: Module) raises -> Volatiles:
                 v.load = True
                 seen = o.results[0].name
                 seen_at = at
-            elif o.name == "load":
+            elif o.name == "load" and o.results[0].name == "changed":
                 plain_at = at
             elif o.name == "store" and is_volatile(o):
                 v.store = True
@@ -191,6 +191,7 @@ def table_of(m: Module, seed: Int) raises -> Optional[UInt64]:
     declaration's address and the moved one, in either order."""
     guard case .Some(g) = table_global(m) else:
         return None
+    assert_equal(g.memory, 0, String("seed ", seed))
     assert_equal(g.size, 16, String("seed ", seed))
     assert_equal(g.align, 8)
     assert_equal(len(g.init), 2)
@@ -278,6 +279,23 @@ def test_each_run_states_what_its_script_gives() raises:
                     tabled += 1
                 if o.name == "load" and o.results[0].name == "f":
                     address = o.results[0].name
+                if o.name == "const" and o.results[0].name.endswith(".at"):
+                    # The slot that each load reads holds the address it
+                    # names: the plain one for the call, the moved one for
+                    # the result.
+                    var g = table_global(p.module).value().copy()
+                    var at = atol(o.attrs[0].text())
+                    assert_true(at == 0 or at == 8, String("seed ", seed))
+                    var want = UInt64(0)
+                    if o.results[0].name == "moved.at":
+                        want = table.value()
+                    else:
+                        assert_equal(o.results[0].name, "f.at")
+                    match g.init[at // 8]:
+                        case .addr(a):
+                            assert_equal(a.offset, want, String("seed ", seed))
+                        case _:
+                            raise Error(String("seed ", seed))
                 if o.name == "call":
                     assert_equal(o.attrs[0].text(), FOREIGN)
                     calls += 1
@@ -299,7 +317,15 @@ def test_each_run_states_what_its_script_gives() raises:
                     calls += 1
             assert_equal(tabled, 2 if table else 0, String("seed ", seed))
         assert_equal(calls, 1, String("seed ", seed))
-        var id = 3 if bump != 0 else 2
+        # The declaration's id follows the globals of memory 0 and the
+        # definitions, counted from the module.
+        var id = len(funcs(p.module))
+        for item in p.module.items:
+            match item:
+                case .global_(g):
+                    id += Int(g.memory == 0)
+                case _:
+                    pass
         assert_equal(len(p.runs), 2)
         assert_true(p.runs[0].args != p.runs[1].args)
         for r in p.runs:
