@@ -13,8 +13,10 @@ Tier: direction; area: semantics
   the dialects' directories, `lean/Koan/Core/` and `lean/Koan/Gpu/`, and the
   text chapter's example, `Koan/Text/Example.lean`;
   all of `lean/KoanRef/` but `koan-ref`'s command line (`Main`, `Report`,
-  `Run`, `RunArgs`, `RunInput`, `RunWorld`); and `lean/KoanTest/G0.lean`. Two files of the text
-  chapter, `Koan/Text/PrintParse.lean` and `Koan/Text/ParseWellFormed.lean`,
+  `Run`, `RunArgs`, `RunInput`, `RunWorld`, `RunWorldAsm`, `AsmKeyInput`,
+  `AsmOperations`, `AsmCallbackRun`, `AsmCallbackWords`; the last five by the
+  human's ruling of 2026-12-07, #197); and `lean/KoanTest/G0.lean`. Two files
+  of the text chapter, `Koan/Text/PrintParse.lean` and `Koan/Text/ParseWellFormed.lean`,
   end with core corollaries: they may name the core dialect, but not write
   its words. The grammar's own words, such as `func`, are not per-op code.
 - **Code that may name ops** builds, lowers or runs one dialect's programs:

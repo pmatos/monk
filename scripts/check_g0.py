@@ -70,7 +70,8 @@ DIALECT_DIRS = ("lean/Koan/Core/", "lean/Koan/Gpu/")
 GPU_TEXT = "lean/Koan/Gpu/Text.lean"
 GPU_NAMES = {"Gpu", "GpuDialect", "GpuExt", "CoreGpu"}
 # koan-ref's command line: its entry point, its reports, `koan-ref run` and
-# its arguments, and the scripted world it reads and answers assembly from.
+# its arguments, and the scripted world it reads and answers assembly from,
+# inside callbacks too.
 # It runs the core dialect, so it may name it.
 KOAN_REF_COMMAND_LINE = {
     "Main",
@@ -82,6 +83,8 @@ KOAN_REF_COMMAND_LINE = {
     "RunWorldAsm",
     "AsmKeyInput",
     "AsmOperations",
+    "AsmCallbackRun",
+    "AsmCallbackWords",
 }
 # The text chapter's example is a module of the core dialect.
 CORE_EXAMPLE = "lean/Koan/Text/Example.lean"

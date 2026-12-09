@@ -76,6 +76,14 @@ files, the x86-64 backend and the command lines of `monk` and `koan-ref`. It is
 also the tests and the corpus. The grammar's own words, such as `func`, are not
 per-op code (ADR-2026-11-03-0600).
 
+The ADR names each module of `koan-ref`'s command line, and
+`KOAN_REF_COMMAND_LINE` in `scripts/check_g0.py` holds the same list. The human
+ruled on 2026-12-07 (#197) that the modules that answer inline assembly from
+the scripted world, inside callbacks too, are on it: `RunWorldAsm`,
+`AsmKeyInput`, `AsmOperations`, `AsmCallbackRun` and `AsmCallbackWords`. A
+further module needs its own ruling. Rejected: moving their code into the
+files that were already exempt or into `lean/Koan/Gpu/`.
+
 CI keeps this line. `tests/mojo/test_g0.mojo` and `scripts/check_g0.py` fail
 on per-op code in generic code, a word of the second dialect, `gpu`, as much
 as a core word; `lean/Koan/Gpu/` is a dialect's directory, as
