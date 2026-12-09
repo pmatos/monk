@@ -95,3 +95,9 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackSilent "Moves of a callback run that show no step" KoanSpec.Execution.CallbackSilent (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackSteps "The moves of a callback run are steps" KoanSpec.Execution.CallbackSteps (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackSlow "The fuel of a callback run that returns" KoanSpec.Execution.CallbackSlow (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackCutExchange "Cutting a returning exchange with the world" KoanSpec.Execution.CallbackCutExchange (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackCutRet "Cutting a callback run that returns" KoanSpec.Execution.CallbackCutRet (level := 1)}
