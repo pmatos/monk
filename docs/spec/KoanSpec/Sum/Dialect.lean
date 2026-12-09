@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The sum of dialects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6913944863694332377")
+:::moduleDocs (fingerprint := "3393659211545536090")
 :::
 
 :::readable Koan.Dialect.over Koan.Dialect.sum (fingerprint := "16955901359127747737")
@@ -165,7 +165,7 @@ $`e` names the base's memory $`x` as
 $`\mathrm{ofBase}(x) = \mathrm{join}(\mathsf{inl}\ x)`.
 :::
 
-:::readable Koan.Dialect.sum.instDialectEffects Koan.Dialect.sum.instDialectCall Koan.Dialect.sum.instDialectDenote (pin := Koan.Effects.map) (fingerprint := "18438576463887158828")
+:::readable Koan.Dialect.sum.instDialectEffects Koan.Dialect.sum.instDialectCall Koan.Dialect.sum.instDialectDenote (pin := Koan.Effects.map) (fingerprint := "13891699731385163699")
 *Definition: how an op of a sum runs.* The memories of the sum are
 $`e`'s, $`M_e`, which name the base's: so a memory has one name in the
 sum, whichever side names it (ADR-2026-11-09-2306). An op of the sum has

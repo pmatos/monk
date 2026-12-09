@@ -103,7 +103,7 @@ instance : DialectCall XDialect := ⟨fun | .call s => some (.fixed s) | _ => no
 instance : DialectEffects XDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .ret => { control := true }
-    | _ => {}, fun _ => none⟩
+    | _ => {}, fun _ => none, fun _ _ => {}⟩
 
 /-- An external call shows the event `7`, takes any answer, and gives no
 result. -/
@@ -195,7 +195,7 @@ instance : DialectCall YDialect := ⟨fun | .call s => some (.fixed s) | _ => no
 instance : DialectEffects YDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .ret => { control := true }
-    | _ => {}, fun _ => none⟩
+    | _ => {}, fun _ => none, fun _ _ => {}⟩
 
 /-- An external call gives a poison `i8`, whatever the call asked for. -/
 instance : DialectTrace YDialect where

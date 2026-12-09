@@ -122,6 +122,13 @@ class DialectEffects (d : Dialect) where
   says so, so that no dialect leaves its globals out of its runs by
   omission. -/
   numbered : Nat → Option Mem
-export DialectEffects (poisonClass effects)
+  /-- The effects of what a call does at a place of a signature: the slot
+  it makes for a result, the argument that it gives a callee, and the
+  result that it gives, for a type `t` whose attributes are `as`. The empty
+  set by default: the hooks do nothing. A call of a function with a marked
+  place has these effects beside the effects of its ops
+  (`Func.signatureEffects`), and so does a summary that reaches it. -/
+  placeEffects : List Attr → d.Ty → Effects Mem := fun _ _ => {}
+export DialectEffects (poisonClass effects placeEffects)
 
 end Koan

@@ -159,7 +159,8 @@ theorem replaceBody_isRefinedBy (hM : M.Valid) {g : Func CoreDialect} (hg : g �
     rw [← quiet_memRuns lay ρ L M f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksDefault Ty.isRefinedBy_refl
+    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksDefault
+      (PlacesIgnoreMemory.of_memHooksDefault ordinary_memHooksDefault lay ρ L) Ty.isRefinedBy_refl
       Ty.isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) hM hg b hold hmem h hf
 
 /-- Every function of the module other than `@g`, a caller of it or not,

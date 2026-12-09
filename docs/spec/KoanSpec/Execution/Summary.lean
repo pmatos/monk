@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Function summaries: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12809004882842084994")
+:::moduleDocs (fingerprint := "2674779058991441323")
 :::
 
 :::readable Koan.MemSet.Sub Koan.Effects.Le (pin := Koan.MemSet.Has) (pin := Koan.instLEEffects) (fingerprint := "13644726120555162739")
@@ -84,7 +84,7 @@ functions that a call of $`s` may run: $`s`, and every function that a
 function it reaches calls.
 :::
 
-:::readable Koan.SymbolTable.opOwn Koan.SymbolTable.funcOwn (fingerprint := "16385225428240567221")
+:::readable Koan.SymbolTable.opOwn Koan.SymbolTable.funcOwn (fingerprint := "6066877073480880694")
 *Definition: what a caller sees of an op and of a function's ops.* For an
 op $`o` of a function of $`t`, $`\mathrm{own}_t(o)` is
 $`\mathrm{caller}(\mathrm{eff}(o))`, or
@@ -92,7 +92,15 @@ $`\mathrm{caller}(\mathrm{eff}(o) \sqcup \top_{\mathit{eff}})` when $`o`
 calls a symbol with no definition, including a declared external callee, or picks its callee:
 nothing narrower is known of such a call. For a function $`f`,
 $`\mathrm{own}_t(f) = \bigsqcup_{o} \mathrm{own}_t(o)` over the ops of
-$`f` at any depth.
+$`f` at any depth, joined with the effects at the places of $`f`'s
+signature.
+:::
+
+:::readable Koan.signatureEffectsOf Koan.signatureEffectsOf_control Koan.Func.signatureEffects Koan.Func.signatureEffects_control (pin := Koan.DialectEffects.placeEffects) (fingerprint := "14006013609346206014")
+*Definition and theorem: a function's signature effects.* A function's
+signature effects are the effects its dialect declares at the places of its
+parameter types and its result types, joined over all of them. They cannot
+turn the control answer on: a signature declares no control there.
 :::
 
 :::readable Koan.SymbolTable.summary (fingerprint := "246890756128665653")

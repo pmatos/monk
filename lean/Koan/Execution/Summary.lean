@@ -1,5 +1,6 @@
 import Koan.Execution.OpEffects
 import Koan.Execution.Effects
+import Koan.Syntax.FuncAttrs
 import Koan.Validation.Scope
 
 /-!
@@ -177,6 +178,39 @@ decreasing_by
 
 variable [DialectEffects d]
 
+/-- The join of the effects of the hooks at the places that pair, in order,
+the attributes `ass` with the types `ts`, each as a caller sees it. A place
+whose pair has no type is left out, as a signature with more attributes
+than places has none. -/
+def signatureEffectsOf : List (List Attr) → List d.Ty → Effects (DialectEffects.Mem d)
+  | as :: ass, t :: ts => (placeEffects as t).callerView.join (signatureEffectsOf ass ts)
+  | _, _ => {}
+
+/-- The effects of a call of `f` at the places of its signature: the join of
+its dialect's place effects over each parameter and each result, in order,
+as a caller sees them. A call runs these beside the effects of the callee's
+ops, so they are part of the callee's summary
+(`SymbolTable.funcOwn`, `SymbolTable.opEffects`). -/
+def Func.signatureEffects (f : Func d) : Effects (DialectEffects.Mem d) :=
+  (signatureEffectsOf f.paramAttrsAll (f.params.map (·.2))).join
+    (signatureEffectsOf f.resultAttrsAll f.results)
+
+omit [DialectSignature d] [DialectCall d] in
+/-- The effects of a signature's places have no control: a place of a
+signature is not a terminator. -/
+theorem signatureEffectsOf_control : ∀ (ass : List (List Attr)) (ts : List d.Ty),
+    (signatureEffectsOf ass ts).control = false
+  | as :: ass, t :: ts => by
+    simp [signatureEffectsOf, Effects.join, Effects.callerView, signatureEffectsOf_control ass ts]
+  | [], _ => rfl
+  | _ :: _, [] => rfl
+
+omit [DialectSignature d] [DialectCall d] in
+/-- The effects of a call of `f` at the places of its signature have no
+control. -/
+theorem Func.signatureEffects_control (f : Func d) : f.signatureEffects.control = false := by
+  simp [Func.signatureEffects, Effects.join, signatureEffectsOf_control]
+
 /-- What a caller sees of an op of a function of `t`, beside its callee's
 summary: the effects of its own rule, and every effect when it calls a
 symbol that names no function of `t`, or a function that its rule picks
@@ -189,21 +223,22 @@ def SymbolTable.opOwn (t : SymbolTable d) (o : Operation d) :
   | none => if o.picks then ((effects o.op).join Effects.all).callerView
     else (effects o.op).callerView
 
-/-- What a caller sees of the ops of `f` alone: the join of `t.opOwn` over
-every op of `f`. -/
+/-- What a caller sees of `f` alone: the effects a call of `f` has at the
+places of its signature, and the join of `t.opOwn` over every op of `f`. -/
 def SymbolTable.funcOwn (t : SymbolTable d) (f : Func d) : Effects (DialectEffects.Mem d) :=
-  Effects.joinAll (f.allOps.map t.opOwn)
+  Effects.joinAll (f.signatureEffects :: f.allOps.map t.opOwn)
 
 /-- The summary of the function of `t` that the symbol `s` names: the join
-of what a caller sees of the ops of every function that it reaches. A
-symbol that names no function of `t` has the empty summary. -/
+of what a caller sees of every function that it reaches, each function's
+places included. A symbol that names no function of `t` has the empty
+summary. -/
 def SymbolTable.summary (t : SymbolTable d) (s : Name) : Effects (DialectEffects.Mem d) :=
   Effects.joinAll ((t.reach [s] []).filterMap fun g => (t.func? g).map t.funcOwn)
 
 /-- The effects of an op in place in a function of `t`: those of its own
-rule, and, when it calls a function, its callee's summary, or every effect
-but control when its callee names no function of `t` or is picked when it
-runs. -/
+rule, and, when it calls a function, its callee's summary, the callee's
+signature places included, or every effect but control when its callee names
+no function of `t` or is picked when it runs. -/
 def SymbolTable.opEffects (t : SymbolTable d) (o : Operation d) :
     Effects (DialectEffects.Mem d) :=
   match o.call? with
