@@ -17,7 +17,7 @@ repos:
         language: python
         types: [text]
         # Generated or vendored files only; never exclude authored code.
-        exclude: (^|/)(package-lock\.json|[^/]*\.lock)$|^docs/adrs/INDEX\.md$
+        exclude: (^|/)(package-lock\.json|[^/]*\.lock)$|^docs/adrs/INDEX\.md$|^(lean/Koan|lean/KoanTest|docs/spec/KoanSpec/ReadableDocs)\.lean$
       - id: hidden-chars
         name: Text files hold no raw bidi controls, marks, BOM or separators
         entry: python scripts/check_hidden_chars.py
@@ -51,6 +51,29 @@ repos:
         language: python
         pass_filenames: false
         files: ^scripts/((test_)?adr_index|check_adr_(ids|citations)|run_unittests)\.py$
+      # The Lean files that only import a directory are the ones that
+      # lean_imports.py writes (docs/decisions/process-generated.md). It runs
+      # on every commit: pre-commit passes no deleted module.
+      - id: lean-imports
+        name: The Lean files that import a directory import every module in it
+        entry: python scripts/lean_imports.py
+        language: python
+        pass_filenames: false
+        always_run: true
+      - id: lean-imports-test
+        name: The lean-imports check passes its tests
+        entry: python scripts/run_unittests.py lean-imports-test scripts/test_lean_imports.py
+        language: python
+        pass_filenames: false
+        files: ^scripts/((test_)?lean_imports|run_unittests)\.py$
+      # The command that resolves a merge's mechanical conflicts
+      # (docs/decisions/process-generated.md).
+      - id: merge-main-test
+        name: The merge-main command passes its tests
+        entry: python scripts/run_unittests.py merge-main-test scripts/test_merge_main.py
+        language: python
+        pass_filenames: false
+        files: ^scripts/((test_)?(merge_main|lean_imports)|run_unittests)\.py$
       # Every ADR citation in every tracked text file names an ADR, by the
       # spec checker's grammar and cases (ADR-2026-11-05-1709). It runs on
       # every commit: a deleted or renamed ADR breaks citations in files the
