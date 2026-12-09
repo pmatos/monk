@@ -182,8 +182,10 @@ where
           | none, _ => throw s!"line {n}: {shown line} is not an answer, a callback or an action of the world"
 
 end CallbackCalls
-/-- One ordered line of a scripted world: an answer with its actions, or
-`ub "reason"`, a fault that only assembly declaring `may_ub` accepts. -/
+
+/-- One ordered line of a scripted world: an answer with its actions, a
+callback request with its actions, or `ub "reason"`, a fault that only
+assembly declaring `may_ub` accepts. -/
 inductive WorldRow where
   | answer (a : WorldAnswer)
   | callback (a : CallbackCalls.Raw)
@@ -196,13 +198,11 @@ structure ScriptWorld where
   rows : List WorldRow
   keyed : List (Core.AsmEntry Nat) := []
 
-/-- A world of answers only. -/
-def ScriptWorld.ofAnswers (answers : List WorldAnswer) : ScriptWorld := ⟨answers.map .answer, []⟩
-
 /-- The ordered lines that a text spells, one line at a time: `answer`
 then the results of the next event's answer, each spelled as a value;
-then that answer's actions on escaped memory, one per line, in order; or
-`ub` and a quoted reason. A line that is blank, or whose first word starts
+then that answer's actions on escaped memory, one per line, in order;
+`callback`, a function's symbol and its arguments, then the request's
+actions; or `ub` and a quoted reason. A line that is blank, or whose first word starts
 with `#`, says nothing. It reads the lines in a loop of tail calls, so it
 takes no stack per line. -/
 def readWorldRows (text : String) : Except String (List WorldRow) :=
@@ -222,14 +222,15 @@ where
           let reason ← (AsmKeyInput.orderedUB l).mapError (s!"line {n}: " ++ ·)
           go ls (n + 1) (.fault reason :: acc)
         else if w == "callback" then do
-          let [raw] ← CallbackCalls.read l | .error s!"line {n}: expected one callback response"
-          go ls (n + 1) (.callback raw :: acc)
+          let tail := (l.toList.dropWhile Char.isWhitespace).drop "callback".length
+          let (name, values) ← (CallbackCalls.callbackHead tail).mapError (s!"line {n}: " ++ ·)
+          go ls (n + 1) (.callback ⟨some name, ⟨values, []⟩⟩ :: acc)
         else match worldActWords (w :: ws), acc with
           | some act, .answer a :: acc => go ls (n + 1) (.answer { a with acts := act :: a.acts } :: acc)
           | some act, .callback a :: acc =>
             go ls (n + 1) (.callback { a with body.acts := act :: a.body.acts } :: acc)
           | some _, .fault _ :: _ => .error s!"line {n}: a ub line has no actions of the world"
-          | some _, [] => .error s!"line {n}: an action of the world comes before any answer"
+          | some _, [] => .error s!"line {n}: an action of the world comes before any response"
           | none, _ => .error s!"line {n}: {shown l} is not an answer, a callback or an action of the world"
 
 /-- The scripted world that a text spells: its keyed rows, wherever they
@@ -283,19 +284,5 @@ The declaration rule applies and validates the actions and translates the
 world's pointer handles after those actions. -/
 def typedAnswer : Gpu.ReadAnswer WorldAnswer := fun ts ans => do
   pure (← readWorldValues ts (resultWords ans.results), ans.acts)
-
-/-- An ordered line as the answer to a call: `ub` and callback lines answer
-no assembly-free external call. -/
-def callAnswer : Gpu.ReadAnswer WorldRow
-  | ts, .answer a => typedAnswer ts a
-  | _, .callback _ => .error "a callback line answers no assembly-free call"
-  | _, .fault _ => .error "a ub line answers only assembly"
-
-/-- An ordered line as the answer to observable assembly at its result
-types: it returns, or it is the fault of a `ub` line. -/
-def asmAnswer : Gpu.ReadAsm WorldRow
-  | ts, .answer a => .returned <$> typedAnswer ts a
-  | _, .callback _ => .error "a callback line answers no assembly"
-  | _, .fault r => .ok (.ub r)
 
 end KoanRef

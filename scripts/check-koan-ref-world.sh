@@ -5,6 +5,11 @@
 # reports the trace of each path and, at a return, what escaped and the
 # memory that an observer reaches: the allocation that a returned pointer
 # points into, and those that its units point into, but not a stack
+# allocation freed at the return (pmatos/funk#233, stage 4). A run of the core and gpu
+# takes typed replies at external declarations. An ill-fitting script is an
+# argument error. On a 256 KiB
+# stack, it reports a chain of 10,000 work-group allocations, each holding a
+# pointer into the one before it, and an allocation of 100,000 units.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -285,6 +290,7 @@ private_trace="\"trace\":[{$private_event,\"callbacks\":[{$private_request,$priv
 fn_memory='"escaped":[{"memory":0,"alloc":0}],"memory":[{"memory":0,"alloc":0,"kind":"function","align":1,"size":0,"live":true,"units":[]}]'
 runs 0 "{\"kind\":\"return\",\"values\":[\"37\"],$private_trace,$fn_memory,\"choices\":0}" \
     --world "$tmp/escaped-cb.world" "$tmp/escaped-cb.koan" @main || status=1
+# An asm block inside a callback takes the next answer from the one cursor.
 cat >"$tmp/callback-asm.koan" <<'KOAN'
 extern @host() {
 }
@@ -308,43 +314,9 @@ callback @cb
 answer 7
 answer
 WORLD
-callback_asm_out=
-callback_asm_rc=0
-callback_asm_out=$("$koan_ref" run --world "$tmp/callback-asm.world" \
-    "$tmp/callback-asm.koan" @main 2>"$tmp/callback-asm.err") || callback_asm_rc=$?
-callback_asm_err=$(<"$tmp/callback-asm.err")
-if ! python3 - "$callback_asm_rc" "$callback_asm_err" "$callback_asm_out" <<'PY'
-import json
-import sys
-
-rc, err, raw = sys.argv[1:]
-assert rc == "0" and err == ""
-result = json.loads(raw)
-assert result["kind"] == "return"
-assert result["values"] == ["1"]
-assert result["escaped"] == [] and result["memory"] == []
-assert result["choices"] == 0
-event = result["trace"][0]
-assert event["event"] == {"kind": "call", "callee": "host", "args": [], "seen": []}
-assert event["answer"] == {"values": [], "actions": []}
-callback = event["callbacks"][0]
-assert callback["callee"] == "cb"
-assert callback["args"] == [] and callback["actions"] == []
-assert callback["returned"] == {"values": [{"type": "i8", "value": "7"}], "seen": []}
-assembly = callback["trace"][0]
-assert assembly["event"] == {
-    "kind": "asm", "target": "host", "template": "io", "constraints": "",
-    "clobbers": [], "effects": "effects(observable)", "results": ["i8"],
-    "args": [], "reads": [],
-}
-assert assembly["answer"] == {
-    "values": [{"type": "i8", "value": "7"}], "actions": []
-}
-PY
-then
-    echo "callback assembly world result did not match its structured oracle" >&2
-    status=1
-fi
+cb_asm="{\"callee\":\"cb\",\"args\":[],\"actions\":[],\"trace\":[{\"event\":{\"kind\":\"asm\",\"target\":\"host\",\"template\":\"io\",\"constraints\":\"\",\"clobbers\":[],\"effects\":\"effects(observable)\",\"results\":[\"i8\"],\"args\":[],\"reads\":[]},\"answer\":{\"values\":[{\"type\":\"i8\",\"value\":\"7\"}],\"actions\":[]}}],\"returned\":{\"values\":[{\"type\":\"i8\",\"value\":\"7\"}],\"seen\":[]}}"
+runs 0 "{\"kind\":\"return\",\"values\":[\"1\"],\"trace\":[{\"event\":{\"kind\":\"call\",\"callee\":\"host\",\"args\":[],\"seen\":[]},\"callbacks\":[$cb_asm],\"answer\":{\"values\":[],\"actions\":[]}}],\"escaped\":[],\"memory\":[],\"choices\":0}" \
+    --world "$tmp/callback-asm.world" "$tmp/callback-asm.koan" @main || status=1
 
 # The memory an observer reaches is walked with no stack per allocation: a
 # chain of 10,000 work-group allocations, each holding a pointer into the

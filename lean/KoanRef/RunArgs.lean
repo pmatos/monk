@@ -175,7 +175,7 @@ where
 /-! # What `koan-ref run` reports on a file -/
 
 /-- A scripted world as `run` is given it: an already-read callback script,
-or the text of a file, `what`, read once the entry is known. -/
+or the text of a file, `what`, that `readWorld` reads when the run starts. -/
 inductive WorldInput where
   | calls (script : List CallbackCalls.Raw)
   | text (what text : String)

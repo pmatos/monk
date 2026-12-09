@@ -200,7 +200,7 @@ def read (t : String) : Option (List WorldAnswer) ⊕ String :=
     ⟨[], [.free 1]⟩])
 -- CRLF line ends and tabs read as LF and spaces.
 #guard read "answer\t5\r\nfree 0\r\n" == .inl (some [⟨["5"], [.free 0]⟩])
-#guard read "store 0 0 0x1" == .inr "line 1: an action of the world comes before any answer"
+#guard read "store 0 0 0x1" == .inr "line 1: an action of the world comes before any response"
 #guard read "answer\nfree x" == .inr "line 2: free x is not an answer, a callback or an action of the world"
 #guard read "answer\nstore 0 0 frag(0,none,0)" ==
   .inr "line 2: store 0 0 frag(0,none,0) is not an answer, a callback or an action of the world"

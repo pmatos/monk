@@ -15,7 +15,8 @@ Tier: direction; area: semantics
   all of `lean/KoanRef/` but `koan-ref`'s command line (`Main`, `Report`,
   `Run`, `RunArgs`, `RunInput`, `RunWorld`, `AsmKeyInput`, `AsmOperations`,
   `AsmCallbackRun`, `AsmCallbackWords`; the last four by the human's ruling
-  of 2026-12-07, #197); and `lean/KoanTest/G0.lean`. Two files
+  of 2026-12-07, #197, which also listed `RunWorldAsm`, since removed); and
+  `lean/KoanTest/G0.lean`. Two files
   of the text chapter, `Koan/Text/PrintParse.lean` and `Koan/Text/ParseWellFormed.lean`,
   end with core corollaries: they may name the core dialect, but not write
   its words. The grammar's own words, such as `func`, are not per-op code.

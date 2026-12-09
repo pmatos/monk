@@ -30,10 +30,10 @@ operations and choices continue with the current memories and remaining
 responses. `KoanRef.AsmCallbackCalls.entry_eq` proves that the call-frame
 machine computes precisely this tree, and `entry_admitted` proves that every
 reported return, undefined behaviour, stuck instruction or fuel limit has the
-same result and visible acts in the spec's traced run at that fuel and oracle.
-The machine's callback and operation handlers record the same nested trace,
-including assembly and volatile events, and every reported path is checked
-against the corresponding script words.
+same result and visible acts in the spec's observed callback runs with
+assembly at that fuel and the world's keyed oracle, and consumes the words of
+its script in order. `KoanRef.Machine.Callback.entry_tracksUB` proves that
+every program fault goes through this tracked path.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the
@@ -151,7 +151,8 @@ function that reaches assembly, and the callback's nested trace consumes the
 same ordered words as the enclosing call. A volatile access also consumes an
 answer from that cursor. Keyed rows are removed before the ordered reader and
 form one oracle for the whole run, including every callback. A word that does
-not fit the current event is an argument error.
+not fit the current event is an argument error. A script that the reader
+refuses is refused before the module is read.
 
 Each action belongs to the preceding answer or callback request (`WorldAct`,
 `lean/Koan/Execution/TraceWorld.lean`). A blank line, or one whose first
@@ -160,7 +161,9 @@ that is none of these, is an error: `koan-ref: WORLD: line N: ...` on
 standard error and exit status 2.
 
 A script fits a path when the path takes exactly its responses, in order:
-an answer or a callback request each time a declaration waits on the world.
+an answer or a callback request each time a declaration, a volatile access
+or an observable `asm` block waits on the world, or a `ub` line at a block
+that may fault.
 With answers only, this is following the script (`TOutcome.Follows`,
 `TOutcome.follows_iff`, `lean/Koan/Execution/TraceScript.lean`). A script that does not fit is an
 argument error, as a choice sequence that does not fit is: `koan-ref: @f:
@@ -243,8 +246,9 @@ path. It is accepted only for a block declaring `may_ub`; `ub` answers no
 call, callback or volatile access. A response whose types, effects or memory
 do not fit the current event is an argument error.
 
-Rejected: routing by the script's lines. An answer-only script for an
-observable block reads the same as one for an external call.
+Rejected: two machines, one per entry, chosen by whether the entry reaches
+inline assembly (#206). A callback could not reach assembly, and an entry
+that reaches both assembly and a volatile access had to be refused.
 
 ## Callback observations
 
@@ -257,8 +261,17 @@ actions and the nested events produced by the actual function body, including
 assembly and volatile accesses. On a successful return, `returned` carries
 its typed values and exposed memory units. The final `answer` belongs to the
 enclosing external call. An exhaustion or UB inside a callback preserves its
-nested prefix and leaves the callback open. A callback return as a fourth
-public event would lose its association with the suspended invocation.
+nested prefix and leaves the callback open. A void return or answer carries
+an explicit empty value list. A callback return as a fourth public event
+would lose its association with the suspended invocation.
+
+A volatile access inside a callback reads the next word as its answer, as
+it does outside one, and its event joins that callback's `trace`. A
+`callback @name` word does not answer a volatile access: the traced rule of
+#50 gives the access a reply and world actions, never a callback.
+Rejected: letting the world run a callback while it answers a volatile access.
+No traced rule admits that path, so the scripted run would leave the
+semantics.
 
 The callback reader accepts `callback @name ARG...` in place of `answer`.
 The name has Koan symbol syntax, including quoted names. Actions following
@@ -289,8 +302,8 @@ answer 9
 answer 37
 ```
 
-`KoanRef.CallbackCalls.entry_admitted` connects the executable callback
-tree to the relational function observation at the same fuel. A returned
+`KoanRef.AsmCallbackCalls.entry_admitted` connects the executable callback
+tree with assembly to the relational function observation at the same fuel. A returned
 end retains its values and reachable memory. Undefined behavior and
 exhaustion retain the nested trace actually reached. Each recorded phase
 consumes the corresponding word of the supplied script.
