@@ -25,6 +25,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   [TyRefinement d.Ty] {N : Type} [DecidableEq N]
   (lay : N → MemLayout)
   [DialectDenote d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))]
+  {respond : Respond d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))}
   (names : Nat → N) (ρ : DialectEffects.Mem d → N) (items : RunItems)
   (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
   {G : Guarded d N (unitsOf lay)} {atCall : ReplacedAt d N (unitsOf lay)}
@@ -51,8 +52,9 @@ theorem CCfg.Branch.stepRequest
     (hgate : gate name ts (returnTypes o.op) (.invoke vs.toDVals) before
       (.invoke vs'.toDVals) before')
     (_hfunc : src.func? name = none) (_hdecl : src.declares name ts (returnTypes o.op) = true)
-    (_hfunc' : tgt.func? name = none) (_hdecl' : tgt.declares name ts (returnTypes o.op) = true) :
-    CCfg.Branch src tgt G gate
+    (_hfunc' : tgt.func? name = none) (_hdecl' : tgt.declares name ts (returnTypes o.op) = true)
+    (nEx nEx' : Nat) :
+    CCfg.Branch (N := N) (lay := lay) (d := d) (respond := respond) src tgt G gate nEx nEx nEx' nEx'
       (.wait f env o os name ts (.invoke vs.toDVals) before)
       (.wait f env' o os name ts (.invoke vs'.toDVals) before') where
   followed := ⟨.wait rfl (CCfg.Guard.run_matched hc.guarded).env rfl rfl rfl rfl hgate,
@@ -60,7 +62,9 @@ theorem CCfg.Branch.stepRequest
   origin := fun h1 h2 => by
     cases h1
     cases h2
-    exact ⟨args, args', s, s', before, before', n, n, u, u', vs, vs',
-      hargs, hargs', calls, target, CCfg.Guard.run_guarded hc.guarded, hur⟩
+    exact ⟨args, args', s, s', before, before', n, n, u, u', vs, vs', [], [],
+      hargs, hargs', calls, target, CCfg.Guard.run_guarded hc.guarded, hur,
+      Koan.CallInteraction.PathToPhase.refl nEx (.invoke vs.toDVals) before,
+      Koan.CallInteraction.PathToPhase.refl nEx' (.invoke vs'.toDVals) before'⟩
 
 end Koan.CallbackWorld

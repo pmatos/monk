@@ -26,10 +26,11 @@ def emptyModule : Module EmitDialect := ⟨[], [], [], [], none⟩
 /-- A pair of frames starts with no origin: it is a branch whose origin
 field is vacuous. -/
 example [DialectDenote EmitDialect
-    (TraceM (Step (Acts EmitDialect)) (TraceState Unit (unitsOf lay)))] :
-    CCfg.Branch emptyModule emptyModule (fun _ _ => True) freeGate
-      (.run emitMain [] [] inCall) (.run emitMain [] [] inCall) :=
-  CCfg.Branch.run ⟨.run ⟨rfl, rfl, trivial, TraceState.isRefinedBy_refl _⟩ trivial,
+    (TraceM (Step (Acts EmitDialect)) (TraceState Unit (unitsOf lay)))]
+    {respond : Respond EmitDialect (TraceM (Step (Acts EmitDialect)) (TraceState Unit (unitsOf lay)))} :
+    CCfg.Branch (respond := respond) emptyModule emptyModule (fun _ _ => True) freeGate
+      0 0 0 0 (.run emitMain [] [] inCall) (.run emitMain [] [] inCall) :=
+  CCfg.Branch.run (respond := respond) ⟨.run ⟨rfl, rfl, trivial, TraceState.isRefinedBy_refl _⟩ trivial,
     fun hc o hmem _ => by
     cases hc
     exact (List.not_mem_nil hmem).elim⟩
@@ -38,17 +39,20 @@ example [DialectDenote EmitDialect
 resumed pair is the branch of the waiting pair with the new guard. -/
 example [DialectDenote EmitDialect
     (TraceM (Step (Acts EmitDialect)) (TraceState Unit (unitsOf lay)))]
+    {respond : Respond EmitDialect (TraceM (Step (Acts EmitDialect)) (TraceState Unit (unitsOf lay)))}
     {G : Guarded EmitDialect Unit (unitsOf lay)}
     {gate : PhasesAt EmitDialect Unit (unitsOf lay)}
-    (hb : CCfg.Branch emptyModule emptyModule G gate
+    (hb : CCfg.Branch (respond := respond) emptyModule emptyModule G gate 0 0 0 0
       (.wait emitMain [] call [] "@sort" [] (.invoke []) inCall)
       (.wait emitMain [] call [] "@sort" [] (.invoke []) inCall))
+    (hnew : CCfg.Origin (respond := respond) emptyModule emptyModule G 0 0 0 0
+      emitMain [] [] call [] "@sort" [] (.returned []) inCall (.returned []) inCall)
     (hg : CCfg.Guard G gate
       (.wait emitMain [] call [] "@sort" [] (.returned []) inCall)
       (.wait emitMain [] call [] "@sort" [] (.returned []) inCall)) :
-    CCfg.Branch emptyModule emptyModule G gate
+    CCfg.Branch (respond := respond) emptyModule emptyModule G gate 0 0 0 0
       (.wait emitMain [] call [] "@sort" [] (.returned []) inCall)
       (.wait emitMain [] call [] "@sort" [] (.returned []) inCall) :=
-  CCfg.Branch.back hb hg
+  CCfg.Branch.back (k := 0) (k' := 0) hb hnew hg
 
 end KoanTest.CallbackBranchFollow

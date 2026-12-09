@@ -23,6 +23,7 @@ variable {N : Type} [DecidableEq N] {d : Dialect} [TyDenote d.Ty] [DecidableEq d
   [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
   [TyRefinement d.Ty] {lay : N → MemLayout}
   [DialectDenote d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))]
+  {respond : Respond d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))}
   {src tgt : Module d} {G : Guarded d N (unitsOf lay)}
   {gate : PhasesAt d N (unitsOf lay)}
 
@@ -35,9 +36,11 @@ theorem CCfg.Branch.stepCallback
     (h : g.enter vs = .ok (body, envb)) (h' : g.enter vs' = .ok (body, envb'))
     (hops : ∀ o ∈ body, callee? o.op = none →
       OpTraceMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op) :
-    CCfg.Branch src tgt G gate (.run g envb body {s₁ with mem := s₁.mem.enter})
+    CCfg.Branch (respond := respond) src tgt G gate mStart mStop mStart' mStop'
+      (.run g envb body {s₁ with mem := s₁.mem.enter})
       (.run g envb' body {s₁' with mem := s₁'.mem.enter}) :=
-  CCfg.Branch.run ⟨.entry entry hvs hs h h', fun hc o hmem hc' => by cases hc; exact hops o hmem hc'⟩
+  { followed := ⟨.entry entry hvs hs h h', fun hc o hmem hc' => by cases hc; exact hops o hmem hc'⟩
+    origin := fun h _ => by cases h }
 
 /-- The same, from the entry condition `Conditions.invites` supplies: an
 unchanged function's entry. -/
@@ -50,8 +53,10 @@ theorem CCfg.Branch.stepCallbackFor
     (h : g.enter vs = .ok (body, envb)) (h' : g.enter vs' = .ok (body, envb'))
     (hops : ∀ o ∈ body, callee? o.op = none →
       OpTraceMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op) :
-    CCfg.Branch src tgt G gate (.run g envb body {s₁ with mem := s₁.mem.enter})
+    CCfg.Branch (respond := respond) src tgt G gate mStart mStop mStart' mStop'
+      (.run g envb body {s₁ with mem := s₁.mem.enter})
       (.run g envb' body {s₁' with mem := s₁'.mem.enter}) :=
-  CCfg.Branch.run ⟨.entryFor entry same hvs hs h h', fun hc o hmem hc' => by cases hc; exact hops o hmem hc'⟩
+  { followed := ⟨.entryFor entry same hvs hs h h', fun hc o hmem hc' => by cases hc; exact hops o hmem hc'⟩
+    origin := fun h _ => by cases h }
 
 end Koan.CallInteraction

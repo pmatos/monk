@@ -1,6 +1,8 @@
 import Koan.Execution.CallbackFollow
 import Koan.Execution.CallbackExchanges
 import Koan.Execution.CallbackRequests
+import Koan.Execution.CallbackPath
+import Koan.Execution.CallbackBranchAttach
 
 /-!
 # The branch of a callback run, with the origin of each waiting declaration
@@ -20,10 +22,14 @@ configuration of stage 1a to keep it, or (c) adding a clause to
 
 * `CCfg.Origin`: the two frames the call was made from, their operands, the
   `TCallsAt` derivations that reached the request's phases, the frame guard
-  at the origin, and the acts refinement.
-* `CCfg.Branch`: a followed pair, plus its origin when it waits.
+  at the origin, the acts refinement, and the exchange paths from the
+  request to the pair's current phase, at the budgets they start and stop
+  at.
+* `CCfg.Branch`: a followed pair, plus its origin when it waits, at the
+  exchange budgets it starts and stops at.
 * `CCfg.Branch.run` and `CCfg.Branch.back`: a pair of frames starts with no
-  origin, and a waiting pair keeps its origin across the world's responses.
+  origin, and a waiting pair goes on with the closed pair when the world
+  resumes both calls, carrying the extended origin.
 * `CCfg.Origin.returned`: at the first phase of a waiting pair, a world
   that finishes both calls resumes a guarded pair: the whole dispatch of
   each call returns at no fuel, so `Conditions.keeps` at the origin closes
@@ -46,48 +52,64 @@ variable {respond : Respond d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay
 
 /-- The origin of a waiting declaration: the pair of frames the call was
 made from, on operands that refine each other, the calls that reached the
-request's phases, and the frame guard at the origin. -/
-def CCfg.Origin (src tgt : Module d) (G : Guarded d N (unitsOf lay))
+request's phases, the frame guard at the origin, and the exchange paths
+from the request to the pair's current phase, at the budgets they start
+and stop at. -/
+def CCfg.Origin {respond : Respond d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))}
+    (src tgt : Module d) (G : Guarded d N (unitsOf lay))
+    (mStart mStop mStart' mStop' : Nat)
     (f : Func d) (env env' : Env d) (o : Operation d) (os : List (Operation d))
-    (name : Name) (ts : List d.Ty) : Prop :=
+    (name : Name) (ts : List d.Ty)
+    (phase : CallBoundary d) (s : TraceState N (unitsOf lay))
+    (phase' : CallBoundary d) (s' : TraceState N (unitsOf lay)) : Prop :=
   ∃ (args args' : HVector toType (sig o.op)) (s₀ s₀' s₁ s₁' : TraceState N (unitsOf lay))
-    (n n' : Nat) (t₀ t₀' : List (Step (Acts d))) (cargs cargs' : HVector toType ts),
+    (n n' : Nat) (t₀ t₀' : List (Step (Acts d))) (cargs cargs' : HVector toType ts)
+    (trace trace' : List (Step (Acts d))),
     env.operands (sig o.op) o.operands = .ok args ∧
     env'.operands (sig o.op) o.operands = .ok args' ∧
     Func.TCallsAt src o args s₀ n name ts cargs 0 t₀ s₁ ∧
     Func.TCallsAt tgt o args' s₀' n' name ts cargs' 0 t₀' s₁' ∧
     G ⟨f, env, o :: os, s₀⟩ ⟨f, env', o :: os, s₀'⟩ ∧
-    t₀ ⊑ t₀'
-
+    t₀ ⊑ t₀' ∧
+    Koan.CallInteraction.PathToPhase (fun p st => respond src name ts (returnTypes o.op) p st) (enter respond src)
+      mStart (.invoke cargs.toDVals) s₁ trace mStop phase s ∧
+    Koan.CallInteraction.PathToPhase (fun p st => respond tgt name ts (returnTypes o.op) p st) (enter respond tgt)
+      mStart' (.invoke cargs'.toDVals) s₁' trace' mStop' phase' s'
 /-- A pair of configurations of the whole-branch proof: a followed pair,
-which carries the origin of its call when it waits. -/
-structure CCfg.Branch (src tgt : Module d) (G : Guarded d N (unitsOf lay))
+which carries the origin of its call when it waits, at the exchange
+budgets it starts and stops at. -/
+structure CCfg.Branch {respond : Respond d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))}
+    (src tgt : Module d) (G : Guarded d N (unitsOf lay))
     (gate : PhasesAt d N (unitsOf lay))
+    (mStart mStop mStart' mStop' : Nat)
     (c c' : CCfg d N (unitsOf lay)) : Prop where
   followed : CCfg.Follows (A := Acts d) G gate c c'
   origin : ∀ {f env o os name ts phase s f' env' o' os' name' ts' phase' s'},
     c = .wait f env o os name ts phase s → c' = .wait f' env' o' os' name' ts' phase' s' →
-    CCfg.Origin src tgt G f env env' o os name ts
-
+    CCfg.Origin (respond := respond) src tgt G mStart mStop mStart' mStop' f env env' o os name ts
+      phase s phase' s'
 /-- A pair of frames starts with no origin. -/
 theorem CCfg.Branch.run {f env os s f' env' os' s'}
     (hc : CCfg.Follows (A := Acts d) G gate (.run f env os s) (.run f' env' os' s')) :
-    CCfg.Branch src tgt G gate (.run f env os s) (.run f' env' os' s') where
+    CCfg.Branch (respond := respond) src tgt G gate mStart mStop mStart' mStop'
+      (.run f env os s) (.run f' env' os' s') where
   followed := hc
   origin := fun h _ => by cases h
-
-/-- A waiting pair keeps its origin across a response of the world. -/
+/-- A waiting pair goes on with the closed pair when the world resumes
+both calls: the new origin's paths are the extended ones. -/
 theorem CCfg.Branch.back {f env o os name ts phase s f' env' o' os' name' ts' phase' s'}
-    {vs vs' : List (DVal d)} {s₂ s₂' : TraceState N (unitsOf lay)}
-    (hb : CCfg.Branch src tgt G gate (.wait f env o os name ts phase s)
-      (.wait f' env' o' os' name' ts' phase' s'))
+    {vs vs' : List (DVal d)} {s₂ s₂' : TraceState N (unitsOf lay)} {k k' : Nat}
+    (_hb : CCfg.Branch (respond := respond) src tgt G gate mStart mStop mStart' mStop'
+      (.wait f env o os name ts phase s) (.wait f' env' o' os' name' ts' phase' s'))
+    (hnew : CCfg.Origin (respond := respond) src tgt G mStart (min k (mStop - 1)) mStart' (min k' (mStop' - 1))
+      f env env' o os name ts (.returned vs) s₂ (.returned vs') s₂')
     (hg : CCfg.Guard G gate (.wait f env o os name ts (.returned vs) s₂)
       (.wait f' env' o' os' name' ts' (.returned vs') s₂')) :
-    CCfg.Branch src tgt G gate (.wait f env o os name ts (.returned vs) s₂)
+    CCfg.Branch (respond := respond) src tgt G gate mStart (min k (mStop - 1)) mStart' (min k' (mStop' - 1))
+      (.wait f env o os name ts (.returned vs) s₂)
       (.wait f' env' o' os' name' ts' (.returned vs') s₂') where
   followed := ⟨hg, fun h => by cases h⟩
-  origin := fun h1 h2 => by cases h1; cases h2; exact hb.origin rfl rfl
-
+  origin := fun h1 h2 => by cases h1; cases h2; exact hnew
 /-- At the first phase of a waiting pair, a world that finishes both calls
 resumes a guarded pair: each call's whole dispatch returns at no fuel, so
 the guard closes at the resumed frames by `Conditions.keeps` at the
