@@ -17,7 +17,9 @@ The observer's routines, each `__monk_prov_` and a name: `stack` for an
 alloca, `item` for a function, global or declaration address, `add` for
 `ptradd` and `fieldaddr`, `expose` and `from_int`, `load`, `store` and
 `clear` for accesses, `copy_begin` and `copy_end` around a copy, and
-`begin`, `arg`, `in`, `out`, `result` and `end` for a call's packet.
+`begin`, `arg`, `in`, `out`, `result` and `end` for a call's packet. A
+tail call ends its caller's packet and begins its callee's in its place
+(`tail_call.mojo`).
 `scripts/harness/world_provenance.h` declares them.
 """
 
