@@ -139,7 +139,8 @@ example {ctx : ModuleContext CoreDialect} {M : Module CoreDialect}
     (hf : M.func? s = some f) (hs : (M.table.summary s).mayUB = false)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (r : String) :
     ¬ f.memRuns M.layout.entry id M.runItems M args fuel (.ub r) :=
-  Module.summary_neverUB _ _ _ Core.memHooksDefault hv hf hs args fuel r
+  Module.summary_neverUB _ _ _
+    (LawfulDialectPlaces.of_memHooksDefault Core.memHooksDefault _ _ _) hv hf hs args fuel r
 
 /-! # The theorems' axioms -/
 

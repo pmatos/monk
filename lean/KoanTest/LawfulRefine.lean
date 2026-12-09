@@ -79,7 +79,8 @@ instance : DialectValidation ProbeDialect where
 at `i0`, which validation rejects, it gives poison for a value. The probe
 dialect has no memory of its own: its memories are the core's. -/
 instance : DialectEffects ProbeDialect :=
-  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .exception, fun _ => .all, fun _ => none⟩
+  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .exception, fun _ => .all, fun _ => none,
+    fun _ _ => {}⟩
 
 /-- The probe dialect's memories are the core's, and none of its own. -/
 instance : DialectMemOver CoreDialect (Ext Op) := ⟨Empty, id, id, fun _ => rfl, fun _ => rfl⟩
@@ -301,7 +302,9 @@ theorem coreProbe_replaceBody {N : Type} [DecidableEq N] (lay : N → MemLayout)
     {f : Func CoreProbe} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
   Func.memRuns_replaceBody_isRefinedBy_of_memRuns lay ρ
-    L coreProbe_memHooksDefault (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
+    L coreProbe_memHooksDefault
+    (PlacesIgnoreMemory.of_memHooksDefault coreProbe_memHooksDefault lay ρ L)
+    (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
       fun {t} => Empty.elim t)
     (Dialect.sum.isRefinedBy_trans (e := Ext Probe.Op) Core.Ty.isRefinedBy_trans
       fun {t} => Empty.elim t)

@@ -48,9 +48,14 @@ theorem reachesNoMemory {t : SymbolTable CoreDialect} {s : Name}
     (picked : (∃ g ∈ t.reach [s] [], ∃ f, t.func? g = some f ∧ ∃ o ∈ f.allOps, o.picks = true) →
       ∀ g f, t.func? g = some f → ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
     t.ReachesNoMemory s :=
-  ⟨fun g hg f hf o ho => Op.effects_touchesNoMemory o.op (h g hg f hf o ho).1 (h g hg f hf o ho).2,
-    fun hp g f hf o ho =>
-      Op.effects_touchesNoMemory o.op (picked hp g f hf o ho).1 (picked hp g f hf o ho).2⟩
+  ⟨fun g hg f hf => ⟨fun o ho =>
+      Op.effects_touchesNoMemory o.op (h g hg f hf o ho).1 (h g hg f hf o ho).2, by
+      rw [Func.signatureEffects_of_empty (d := CoreDialect) (f := f) (fun _ _ => rfl)]
+      exact Effects.TouchesNoMemory_empty⟩,
+    fun hp g f hf => ⟨fun o ho =>
+      Op.effects_touchesNoMemory o.op (picked hp g f hf o ho).1 (picked hp g f hf o ho).2, by
+      rw [Func.signatureEffects_of_empty (d := CoreDialect) (f := f) (fun _ _ => rfl)]
+      exact Effects.TouchesNoMemory_empty⟩⟩
 
 /-- A function of a core table reaches no memory when no function of the
 table has an operation that uses world-free memory or a volatile access. -/

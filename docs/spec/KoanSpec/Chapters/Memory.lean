@@ -157,6 +157,12 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryFree "Touching no memory" KoanSpec.Execution.MemoryFree (level := 1)}
 
+{includeReadable "." Koan.Execution.PlaceEffects "The effects at a signature's places" KoanSpec.Execution.PlaceEffects (level := 1)}
+
+{includeReadable "." Koan.Execution.PlaceRuns "Runs at a signature's places" KoanSpec.Execution.PlaceRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.PlaceCalls "A call whose places touch no memory" KoanSpec.Execution.PlaceCalls (level := 1)}
+
 {includeReadable "." Koan.Execution.MemoryFreeRuns "Runs that touch no memory" KoanSpec.Execution.MemoryFreeRuns (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryFreeReplace "Congruence in a callee that touches no memory" KoanSpec.Execution.MemoryFreeReplace (level := 1)}

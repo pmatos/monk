@@ -164,25 +164,36 @@ stage (3c-2) removes the entries below; a `_default` rename carries a
 
 The summaries and the theorems on functions that touch no memory read a
 callee's ops alone, and a marked place's hook may be UB, give poison or
-touch memory. 3d-1 lets `DialectEffects` state that.
+touch memory. 3d-1 lets `DialectEffects` state that, in
+`DialectEffects.placeEffects`, joined by `Func.signatureEffects`; the
+obligations are `LawfulDialectPlaces` and `PlacesIgnoreMemory`, with
+`.of_hooksDefault` and `.of_memHooksDefault`. **Done in this stage**,
+except where noted.
 
 - `Module.memOps_notUB`, `Module.memOps_clean`, `Module.summary_neverUB`,
   `Module.summary_noPoison`, `Module.summary_neverUB_from`,
-  `Module.summary_noPoison_from`.
+  `Module.summary_noPoison_from`: now take `(hp : LawfulDialectPlaces d N
+  (unitsOf lay))` instead of `MemHooksDefault`/`HooksDefault`.
 - `Func.memCall_ignoresMemory`, `Module.memOps_ignoresMemory`,
   `Func.memRunsFrom_ignoresMemory`, `Func.memRunsFrom_exhausted_iff`,
-  `Func.memRunsFrom_boundedBy_of_finite`, `Func.memRunsFrom_ret_iff`,
-  `Func.memRunsFrom_ub_iff`, `Func.memRunsFrom_exhausted_iff_memRuns`,
-  `Func.memRunsFrom_isRefinedBy_of_memRuns`.
+  `Func.memRunsFrom_boundedBy_of_finite`: now take `PlacesIgnoreMemory
+  d Mem unit` instead of `HooksDefault`/`MemHooksDefault`.
+- `Func.memRunsFrom_ret_iff`, `Func.memRunsFrom_ub_iff`,
+  `Func.memRunsFrom_exhausted_iff_memRuns`,
+  `Func.memRunsFrom_isRefinedBy_of_memRuns`: now take
+  `PlacesIgnoreMemory d N (unitsOf lay)`.
 - With 3b as well: `Func.memRuns_replaceBody_isRefinedBy_of_finite`,
   `Func.memRuns_replaceBody_isRefinedBy_of_memRuns`,
-  `Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns`.
+  `Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns`. These
+  still take `MemHooksDefault` next to the new `PlacesIgnoreMemory`, since
+  they also follow `Func.memRuns_replaceBody_isRefinedBy` and the tail
+  call's frame through the default hooks; 3b removes that hypothesis.
 
-- The memory tests that read a run's shape keep the default hooks:
-  `memRuns_of_ret` (`KoanTest/EquivSteps.lean:101`) and the G0
-  `memRuns_replaceBody_isRefinedBy` (`KoanTest/G0/MemoryRefine.lean:69`)
-  gain `MemHooksDefault d`; the G0 `memRunsFrom_args_isRefinedBy` (`:41`)
-  gains `HooksStateMonotone d`, with the generic theorem above.
+The memory tests that read a run's shape keep the default hooks:
+`memRuns_of_ret` (`KoanTest/EquivSteps.lean:101`) and the G0
+`memRuns_replaceBody_isRefinedBy` (`KoanTest/G0/MemoryRefine.lean:69`)
+gain `MemHooksDefault d`; the G0 `memRunsFrom_args_isRefinedBy` (`:41`)
+gains `HooksStateMonotone d`, with the generic theorem above.
 
 ### Removed by 3d-2: the traced theorems pair two runs at a callee's entry
 

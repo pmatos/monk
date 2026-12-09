@@ -240,4 +240,6 @@ space promise, which render `KoanRef.MachineSpace`, `KoanRef.MachineChain`,
 
 {includeReadable "." Koan.Execution.SummaryClean "Values with no poison" KoanSpec.Execution.SummaryClean (level := 1)}
 
+{includeReadable "." Koan.Execution.SummarySoundOps "The ops leave out what a summary leaves out" KoanSpec.Execution.SummarySoundOps (level := 1)}
+
 {includeReadable "." Koan.Execution.SummarySound "Function summaries are sound" KoanSpec.Execution.SummarySound (level := 1)}

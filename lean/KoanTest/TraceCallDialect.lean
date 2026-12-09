@@ -48,7 +48,7 @@ instance : DialectEffects CallDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .br | .ret => { control := true }
     | .ub => { mayUB := true }
-    | _ => {}, fun _ => none⟩
+    | _ => {}, fun _ => none, fun _ _ => {}⟩
 
 /-- The call dialect's events are numbers, answered by numbers: `emit` shows
 `0`. -/

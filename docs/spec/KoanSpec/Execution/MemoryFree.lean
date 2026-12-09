@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Touching no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9253808701420266354")
+:::moduleDocs (fingerprint := "12376535693619729006")
 :::
 
 :::readable Koan.Effects.TouchesNoMemory Koan.Effects.TouchesNoMemory.of_le (pin := Koan.Effects) (pin := Koan.Effects.Le) (fingerprint := "15810582495288734480")
@@ -30,11 +30,11 @@ $`f`: it holds $`f(x)` for each memory $`x` it held. So a set of effects
 that touches no memory once its memories are renamed touched none before.
 :::
 
-:::readable Koan.SymbolTable.ReachesNoMemory Koan.SymbolTable.ReachesNoMemory.of_summary Koan.SymbolTable.ReachesNoMemory.own Koan.SymbolTable.ReachesNoMemory.callee Koan.SymbolTable.ReachesNoMemory.picked (pin := Koan.SymbolTable.reach) (pin := Koan.SymbolTable.summary) (fingerprint := "2290873187573991068")
+:::readable Koan.SymbolTable.ReachesNoMemory Koan.SymbolTable.ReachesNoMemory.of_summary Koan.SymbolTable.ReachesNoMemory.own Koan.SymbolTable.ReachesNoMemory.callee Koan.SymbolTable.ReachesNoMemory.picked Koan.SymbolTable.ReachesNoMemory.places (pin := Koan.SymbolTable.reach) (pin := Koan.SymbolTable.summary) (fingerprint := "15670136164088260564")
 *Definition and theorems: a function that reaches no memory.* The function
 of a symbol table named by $`s` reaches no memory when every function that
 the walk from $`s` reaches, $`s`'s own included, declares no memory effect
-for any of its ops; and, when one of the functions it reaches has an op
+for any of its ops nor at the places of its signature; and, when one of the functions it reaches has an op
 that picks its callee, which may call any function of the table (#48), no
 function of the table declares a memory effect for any of its ops. The
 walk follows only calls that name functions of the table: a call to any
@@ -43,9 +43,12 @@ other symbol is stuck, so it reaches nothing.
 * A function whose
   {ref "The-koan-specification--Execution--Function-summaries"}[summary]
   touches no memory reaches no memory: the summary holds what a caller sees
-  of every op of every function it reaches, and an op that picks its
-  callee puts every effect in it. The converse fails for a call that names
-  no function of the table, which adds every effect to the summary.
+  of every op of every function it reaches and the effects of their places,
+  and an op that picks its callee puts every effect in it. The converse
+  fails for a call that names no function of the table, which adds every
+  effect to the summary. The theorem `.places` carries the places of a
+  function whose ops touch no memory, which the walk needs to say that a
+  call leaves the memories alone (#53, stage 3d-1).
 * Each op of a function that reaches no memory declares no memory effect,
   and each function that it calls reaches no memory, since that function
   reaches nothing that its caller does not. Each function that one of its

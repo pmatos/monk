@@ -14,17 +14,18 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The summary is the least fixpoint: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15786859039105560904")
+:::moduleDocs (fingerprint := "6653044414739767912")
 :::
 
-:::readable Koan.SymbolTable.Closed (fingerprint := "1538299683716579071")
+:::readable Koan.SymbolTable.Closed (fingerprint := "5702643085557791263")
 *Definition: an assignment closed under calls.* An assignment $`T` of an
 effect set to each symbol is _closed_ under the calls of a table $`t`
 when, for each symbol $`s` that names a function $`f` of $`t` and each op
 $`o` of $`f` at any depth:
 
 * $`\mathrm{own}_t(o) \le T(s)`;
-* if $`o` calls a function $`c` of $`t`, then $`T(c) \le T(s)`.
+* if $`o` calls a function $`c` of $`t`, then $`T(c) \le T(s)`$;
+* the effects at the places of $`f`$'s signature are below $`T(s)`$.
 
 The summary of each function is a solution of these inequalities, and the
 least one.
