@@ -169,4 +169,55 @@ theorem CCfg.Origin.returned {f : Func d} {env env' : Env d} {o : Operation d}
          exact List.IsRefinedBy.append (Step.actsOf_isRefinedBy acts) (Step.actsOf_isRefinedBy ht)⟩
   exact ⟨c₁, u, F, hnext, .run hm hG⟩
 
+/-- A waiting pair's origin extends across the world's response at its
+stop budget: the response and the body at `enter mStop` append to both
+paths, whose new stop is `min k (mStop - 1)` and whose endpoint is the
+resumed `.returned` wait. -/
+theorem CCfg.Origin.extend
+    {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
+    {name : Name} {ts : List d.Ty}
+    {mStart mStop mStart' mStop' : Nat}
+    {phase : CallBoundary d} {s : TraceState N (unitsOf lay)}
+    {phase' : CallBoundary d} {s' : TraceState N (unitsOf lay)}
+    (origin : CCfg.Origin (respond := respond) src tgt G mStart mStop mStart' mStop'
+      f env env' o os name ts phase s phase' s')
+    {g : Func d} {vs : List (DVal d)} {t₀ : List (Step (Acts d))}
+    {sb : TraceState N (unitsOf lay)} {ret : List (DVal d)} {k : Nat}
+    {t : List (Step (Acts d))} {s₂ : TraceState N (unitsOf lay)}
+    (hresp : respond src name ts (returnTypes o.op) phase s (.ok (.invoke g vs, t₀, sb)))
+    (hbody : (enter respond src mStop g vs).run sb (.ok (.ok (.ret (ret, k)), t, s₂)))
+    (hm : 0 < mStop)
+    {g' : Func d} {vs' : List (DVal d)} {t₀' : List (Step (Acts d))}
+    {sb' : TraceState N (unitsOf lay)} {ret' : List (DVal d)} {k' : Nat}
+    {t' : List (Step (Acts d))} {s₂' : TraceState N (unitsOf lay)}
+    (hresp' : respond tgt name ts (returnTypes o.op) phase' s' (.ok (.invoke g' vs', t₀', sb')))
+    (hbody' : (enter respond tgt mStop' g' vs').run sb' (.ok (.ok (.ret (ret', k')), t', s₂')))
+    (hm' : 0 < mStop') :
+    CCfg.Origin (respond := respond) src tgt G mStart (min k (mStop - 1)) mStart' (min k' (mStop' - 1))
+      f env env' o os name ts (.returned ret) s₂ (.returned ret') s₂' := by
+  obtain ⟨args, args', s₀, s₀', s₁, s₁', n, n', t₀₀, t₀₀', cargs, cargs', trace, trace',
+    hargs, hargs', hcalls, hcalls', hguarded, hacts, path, path'⟩ := origin
+  exact ⟨args, args', s₀, s₀', s₁, s₁', n, n', t₀₀, t₀₀', cargs, cargs',
+    trace ++ (t₀ ++ (t ++ [])), trace' ++ (t₀' ++ (t' ++ [])),
+    hargs, hargs', hcalls, hcalls', hguarded, hacts,
+    Koan.CallInteraction.PathToPhase.extend (fun p st => respond src name ts (returnTypes o.op) p st)
+      (enter respond src) path hresp hbody hm,
+    Koan.CallInteraction.PathToPhase.extend (fun p st => respond tgt name ts (returnTypes o.op) p st)
+      (enter respond tgt) path' hresp' hbody' hm'⟩
+
+omit [TyRefinement d.Ty] in
+/-- The resumed `.returned` wait shows the stream after the exchange's
+trace: the invoke wait's paths split at the response and the body, and
+`TGood.Sees.shift` moves the stream and the deadlines to the resumed
+wait. -/
+theorem CCfg.returnedGood {c₂ : CCfg d N (unitsOf lay)} {T : Nat → Option (Acts d)} {K : Nat → Nat}
+    {pre : List (Step (Acts d))}
+    (hsplit : ∀ k B, ∃ n mt₁, B ≤ n ∧ c₂.exh respond M n mt₁ ∧
+      TGood.Sees T K (k + (Step.actsOf pre).length) (pre ++ mt₁)) :
+    TGood (c₂.exh respond M) (Stream.drop T (Step.actsOf pre).length)
+      (Stream.dropK K (Step.actsOf pre).length (Step.ticks pre)) := by
+  intro k B
+  obtain ⟨n, mt₁, hnB, hx, hsees⟩ := hsplit k B
+  exact ⟨n, hnB, mt₁, hx, TGood.Sees.shift hsees⟩
+
 end Koan.CallInteraction
