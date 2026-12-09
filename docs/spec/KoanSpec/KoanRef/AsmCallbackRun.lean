@@ -1,0 +1,23 @@
+import VersoManual
+import KoanRef.AsmCallbackRun
+import KoanSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+#doc (Manual) "The callback machine with assembly" =>
+
+:::moduleDocs (fingerprint := "16757135557472473163")
+:::
+
+:::readable KoanRef.AsmCallbackCalls.volatileOps KoanRef.AsmCallbackCalls.operations KoanRef.AsmCallbackCalls.operation (fingerprint := "3513324238917468304")
+The machine selects two kinds of op. A volatile access, inside a callback or outside one, reads a plain answer from the cursor through the callback reader and resumes its own frame. Assembly is installed over the volatile accesses: an observable block reads the next word through the assembly reader, and a block without `observable` reads its keyed row from the oracle. An external call or a callback reads its word through the callback reader.
+:::
+
+:::readable KoanRef.AsmCallbackCalls.volatileOps_record KoanRef.AsmCallbackCalls.operations_record KoanRef.AsmCallbackCalls.operation_records KoanRef.AsmCallbackCalls.run_projects (fingerprint := "3005562327771320171")
+A volatile access and an assembly block each record only ordinary phases, so they leave the callback depth unchanged. A call or callback records whether execution entered the world or returned to it, with the actual grant or final answer. So every end that the machine reports has a public projection of its nested trace, and the projection expands to exactly that trace, assembly inside callbacks included.
+:::
+
+:::readable KoanRef.AsmCallbackCalls.entry KoanRef.AsmCallbackCalls.operation_implements KoanRef.AsmCallbackCalls.entry_eq KoanRef.AsmCallbackCalls.entry_admitted (fingerprint := "12737127048833637288")
+The machine's tree runs a function of an unmarked module at a script, and observes each end as the world tree does. Reading a word at a call or a callback gives the same typed response, state and act as the semantic scripted world. So the machine's tree is exactly the scripted world tree with callbacks and assembly. Each of its paths has its trace, returned memory, fault or exhausted prefix in the observed callback runs with assembly, at the same budget and oracle, and consumes the words of its script in order.
+:::
