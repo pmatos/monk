@@ -14,14 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "Refinement through core calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2518242982950822218")
+:::moduleDocs (fingerprint := "11777030181276795940")
 :::
 
-:::readable Koan.Core.Op.monotone_all Koan.Core.opsMonotone_all (fingerprint := "8390720484490439396")
+:::readable Koan.Core.Op.monotone_all Koan.Core.opsMonotone_all (fingerprint := "12835270194000875650")
 *Theorems: every core op that runs by its own rule is monotone, and so
 every core function has monotone ops.* For every
 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core op] $`o`,
-at every width, if $`o` is a terminator or has no callee, then $`o` is
+at every width, if $`o` has no callee, then $`o` is
 {ref "The-koan-specification--Execution--Poison-classes"}[monotone]. That
 is every core op but $`\mathsf{call}`, and each is monotone by the
 obligation that its family proves. So every core function, valid or not,

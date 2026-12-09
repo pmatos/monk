@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Assembly in a scripted core and GPU run" =>
 
-:::moduleDocs (fingerprint := "10159561100039082589")
+:::moduleDocs (fingerprint := "4007932516662958747")
 :::
 
 :::readable Koan.Gpu.AsmActs Koan.Gpu.AsmScripted Koan.Gpu.callAct Koan.Gpu.assemblyAct Koan.Gpu.ReadAsm Koan.Gpu.AsmFits (fingerprint := "12083884495960198612")
@@ -18,8 +18,11 @@ One ordered script answers both external calls and observable assembly. A call's
 An external call consumes its answer exactly as in a world that answers calls only, and records its acts as returning assembly-world acts. Each accepted call is the traced call of the run with assembly, with the same acts, results and memory.
 :::
 
-:::readable Koan.Gpu.asmScriptDenote Koan.Gpu.asmWorldRun Koan.Gpu.asmWorldRun_assembly Koan.Gpu.asmWorldRun_ordinary Koan.Gpu.asmWorldRun_exit Koan.Gpu.asmWorldRun_pick (fingerprint := "3728723247996641672")
+:::readable Koan.Gpu.asmScriptDenote Koan.Gpu.asmScriptHooks Koan.Gpu.asmWorldRun Koan.Gpu.asmWorldRun_assembly Koan.Gpu.asmWorldRun_ordinary Koan.Gpu.asmWorldRun_exit Koan.Gpu.asmWorldRun_pick (fingerprint := "937503617202982366")
 An assembly block takes its response from the script, or from the keyed table when it is not observable. Every other operation, and what a call does at each place of a signature, keeps its ordinary memory rule. The target semantics runs assembly at the same keyed table and answers external calls as the traced run does.
+
+The scripted rules with assembly do the default at the places of a
+signature, as the rules with memory in the tree do.
 :::
 
 :::readable Koan.Gpu.asmScriptRules Koan.Gpu.worldAsmTree (fingerprint := "15528157851333857043")

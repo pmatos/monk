@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "More fuel, in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11658833817258751124")
+:::moduleDocs (fingerprint := "14983382034738769320")
 :::
 
 :::readable Koan.TraceEnd.Done Koan.TraceEnd.addLeft Koan.TraceEnd.Done.notStuck Koan.TraceEnd.Done.of_after Koan.TraceEnd.Done.addLeft Koan.TraceEnd.addLeft_zero Koan.TraceEnd.addLeft_after Koan.TraceEnd.addLeft_exit Koan.TraceEnd.Done.of_exit Koan.TraceEnd.addLeft_exitEnter Koan.TraceEnd.Done.of_exitEnter (fingerprint := "517030138824168735")
@@ -33,11 +33,14 @@ adding steps left commutes with it, and a way of ending done after it is
 done before.
 :::
 
-:::readable Koan.Func.traceOps_up Koan.Func.traceCall_up (fingerprint := "2744199091422751684")
+:::readable Koan.Func.traceOps_up Koan.Func.traceCall_up Koan.Func.traceCall_up_of (fingerprint := "710175085631701440")
 *Theorem: more fuel keeps a return and UB.* In every traced layer, from the
 same environment and traced state, each path $`e` of a run of ops at the
 budget $`n` that is done is the path $`e + j` of the run at $`n + j`: a
 return with the same values, acts and traced state, leaving $`j` more
 steps, or UB after the same acts. So it is of a callee's ops in a call's
 frame.
+
+So it is of what a traced call does once its callee is entered, when the
+same holds of its callee's ops: the places of a signature take no fuel.
 :::

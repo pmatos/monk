@@ -99,7 +99,7 @@ def Case.failures (c : Case) : List String :=
       if Case.summary? m p == some set then none else some (c.name ++ " " ++ " ".intercalate p)
     if funcPaths [] m.items == c.sums.map (·.1) then wrong else c.name :: wrong
 
-#guard cases.length == 13
+#guard cases.length == 15
 #guard (cases.flatMap Case.failures) == []
 
 /-! # Deep chains -/
@@ -139,7 +139,7 @@ example {ctx : ModuleContext CoreDialect} {M : Module CoreDialect}
     (hf : M.func? s = some f) (hs : (M.table.summary s).mayUB = false)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (r : String) :
     ¬ f.memRuns M.layout.entry id M.runItems M args fuel (.ub r) :=
-  Module.summary_neverUB _ _ _ hv hf hs args fuel r
+  Module.summary_neverUB _ _ _ Core.memHooksDefault hv hf hs args fuel r
 
 /-! # The theorems' axioms -/
 

@@ -7,11 +7,13 @@ result types of every core op, and says which ops end a block and how many
 successors they have.
 
 An indirect call takes a memory-zero pointer before its declared parameters.
-The values it binds have the result types written at the call site.
+The values it binds have the result types written at the call site. A tail
+call, direct or indirect, ends its block, has no successor and binds no
+value: its callee returns to its caller's caller (#54).
 
 This section gives, in order: the core dialect, the types of each op's
-operands and results, among them those that `asm` and `call` carry in
-their instances, the terminators and their successors with the
+operands and results, among them those that `asm`, the calls and the tail
+calls carry in their instances, the terminators and their successors with the
 signature that these make up, and a shorthand that the examples use to
 write an op.
 -/
@@ -56,8 +58,8 @@ def Op.sig : Op → List Ty
   | .freeze w => [i w]
   | .condBr => [i 1]
   | .ret ts => ts
-  | .asmBlock _ ts _ | .call _ ts _ => ts
-  | .callIndirect ts _ => .ptr 0 :: ts
+  | .asmBlock _ ts _ | .call _ ts _ | .tailCall _ ts => ts
+  | .callIndirect ts _ | .tailCallIndirect ts => .ptr 0 :: ts
 
 /-- The result types of each core op. -/
 def Op.returnTypes : Op → List Ty
@@ -82,12 +84,13 @@ def Op.returnTypes : Op → List Ty
   | .loadPtr _ m _ _ => [.ptr m]
   | .loadFloat _ e m _ _ => [.float e m]
   | .br | .condBr | .ret _ | .unreachable | .store .. | .storePtr .. | .storeFloat ..
-  | .memCopy .. | .memSet .. => []
+  | .memCopy .. | .memSet .. | .tailCall .. | .tailCallIndirect _ => []
   | .asmBlock _ _ rs | .call _ _ rs | .callIndirect _ rs => rs
 
-/-- `br`, `cond_br`, `ret` and `unreachable` end a block. -/
+/-- `br`, `cond_br`, `ret`, `unreachable` and the two tail calls end a
+block. -/
 def Op.isTerminator : Op → Bool
-  | .br | .condBr | .ret _ | .unreachable => true
+  | .br | .condBr | .ret _ | .unreachable | .tailCall .. | .tailCallIndirect _ => true
   | _ => false
 
 /-- `br` has one successor and `cond_br` two; no other op has any. -/

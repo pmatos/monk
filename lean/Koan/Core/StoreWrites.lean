@@ -53,7 +53,7 @@ theorem storeNoWrite_unlawful :
           by
   intro h
   have hw := @LawfulDialectEffects.writesNot CoreDialect _ _ _ storeNoWrite _ _ _ h
-    (.store .nonatomic 8 none 0) store_typesValid (.inr rfl) Unit _ (fun _ => MemLayout.default)
+    (.store .nonatomic 8 none 0) store_typesValid rfl Unit _ (fun _ => MemLayout.default)
     (fun _ => ()) RunItems.empty () (fun h => nomatch h)
   have hc := (hw (.cons (.value 1#8) (.cons (.value ⟨some 0, 0⟩) .nil))).1 rfl
   have h1 := (SetM.stateMap_apply (fun _ => (.nil : HVector toType ([] : List Ty)))

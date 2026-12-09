@@ -309,10 +309,10 @@ theorem Func.enter_entry (he : f.blocks.head? = some e) (hep : e.params = [])
 omit [DecidableEq d.Ty] [DialectCall d] [DialectDenote d SetM] in
 /-- The parameters, bound to arguments of their types, are what a run of
 a valid function holds before its first op. -/
-theorem Func.holds_params (hv : f.Valid ctx) (args : HVector toType (f.params.map (·.2))) :
-    Env.Holds ((f.params.map (·.1)).zip args.toDVals) f ((f.defsBefore e 0).map (·.1)) := by
-  have h := Env.holds_bind (env := []) (f := f) (xs := []) (fun _ h => nomatch h)
-    (HVector.toDVals_types args)
+theorem Func.holds_params (hv : f.Valid ctx) {vs : List (DVal d)}
+    (ht : vs.map (·.1) = f.params.map (·.2)) :
+    Env.Holds (f.bindParams vs) f ((f.defsBefore e 0).map (·.1)) := by
+  have h := Env.holds_bind (env := []) (f := f) (xs := []) (fun _ h => nomatch h) ht
     (fun p hp => Func.typeOf_of_mem hv.namesUnique (List.mem_append_left _ hp))
     (fun _ h => nomatch h)
   simpa [Func.defsBefore] using h
@@ -326,8 +326,11 @@ theorem Func.neverStuck (hv : f.Valid ctx) (hs : f.Straight) (M : Module d)
   obtain ⟨t, hbt⟩ := eq_cons_of_head? he
   have hpos : 0 < e.body.length := Nat.pos_of_ne_zero fun h =>
     hv.blocksNonEmpty e (hbt ▸ List.mem_cons_self) (List.eq_nil_of_length_eq_zero h)
-  have hns := Func.straight_noStuck hv hs he hep M n 0 _ hpos (Func.holds_params hv args)
-  rw [List.drop_zero] at hns
+  have hns : NoStuck (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    NoStuck.callBody fun vs ht => by
+      have h := Func.straight_noStuck hv hs he hep M n 0 _ hpos
+        (Func.holds_params hv (ht.trans (HVector.toDVals_types args)))
+      rwa [List.drop_zero] at h
   rcases (Func.run_run M f args n _).1 h with ⟨p, hp, e', he', hd⟩ | ⟨_, hst, _⟩
   · rw [Func.enter_entry he hep] at hp
     cases hp
@@ -337,20 +340,26 @@ theorem Func.neverStuck (hv : f.Valid ctx) (hs : f.Straight) (M : Module d)
   · rw [Func.enter_entry he hep] at hst
     cases hst
 
-/-- A run of a valid function that runs straight, and whose ops are
-total, has an outcome at every budget, on any argument vector. -/
+/-- A run of a valid function that runs straight, and whose ops and hooks
+are total, has an outcome at every budget, on any argument vector. -/
 theorem Func.progress (hv : f.Valid ctx) (hs : f.Straight)
-    (ht : ∀ b ∈ f.blocks, ∀ o ∈ b.body, OpTotal o.op) (M : Module d)
+    (ht : ∀ b ∈ f.blocks, ∀ o ∈ b.body, OpTotal o.op) (hk : HooksTotal d) (M : Module d)
     (args : HVector toType (f.params.map (·.2))) : Progress (f.runs M args) := by
   intro n
   obtain ⟨e, he, hep⟩ := hv.entry
   obtain ⟨t, hbt⟩ := eq_cons_of_head? he
   have hpos : 0 < e.body.length := Nat.pos_of_ne_zero fun h =>
     hv.blocksNonEmpty e (hbt ▸ List.mem_cons_self) (List.eq_nil_of_length_eq_zero h)
-  have hold := Func.holds_params (e := e) hv args
-  obtain ⟨ev, hev⟩ := Func.straight_hasPath hv hs ht he hep M n 0 _ hpos hold
-  have hns := Func.straight_noStuck hv hs he hep M n 0 _ hpos hold
-  rw [List.drop_zero] at hev hns
+  have hold := fun {vs : List (DVal d)} (h : vs.map (·.1) = args.toDVals.map (·.1)) =>
+    Func.holds_params (e := e) hv (h.trans (HVector.toDVals_types args))
+  obtain ⟨ev, hev⟩ : HasPath (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    HasPath.callBody hk fun vs h => by
+      have h := Func.straight_hasPath hv hs ht he hep M n 0 _ hpos (hold h)
+      rwa [List.drop_zero] at h
+  have hns : NoStuck (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    NoStuck.callBody fun vs h => by
+      have h := Func.straight_noStuck hv hs he hep M n 0 _ hpos (hold h)
+      rwa [List.drop_zero] at h
   have hrun := (Func.run_run M f args n ev.dropLeft).2
     (.inl ⟨_, Func.enter_entry he hep args, ev, hev, rfl⟩)
   match ev, hev, hrun with

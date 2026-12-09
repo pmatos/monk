@@ -115,6 +115,21 @@ runs by its rule with memory on the path's memories. -/
     enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
     leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
+/-- The scripted rules with assembly do the default at the places of a
+signature, as the path's memory rules do. -/
+instance asmScriptHooks (readAsm : ReadAsm W) (oracle : Core.AsmOracle N) :
+    @HooksDefault CoreGpu _ _ (AsmScripted (W := W) (unitsOf lay)) _
+      (asmScriptDenote lay names items readAsm oracle) :=
+  letI := memTreeDenote lay names items
+  letI := asmScriptDenote lay names items readAsm oracle
+  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
+      (Script.liftMem_pure _),
+    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
+      (Script.liftMem_pure _),
+    fun as t s x =>
+      (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
+        (Script.liftMem_pure _)⟩
+
 /-- The traced semantics of a run at a world: `Gpu.asmRunAt` at the
 world's oracle, with the world's external calls. -/
 @[instance_reducible] def asmWorldRun (oracle : Core.AsmOracle N) :
@@ -166,7 +181,7 @@ theorem asmScriptRules (read : ReadAnswer W) (readAsm : ReadAsm W) (oracle : Cor
   letI := memTreeDenote lay names items
   letI := ordinaryMemory.denoteAt lay names items
   have mapped := ordinary_memMapsDenote lay names items
-  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro o args
     by_cases h : opAssembly o = true
     · change Script.Sound _ (dite (opAssembly o = true) _ _) _
@@ -188,6 +203,19 @@ theorem asmScriptRules (read : ReadAnswer W) (readAsm : ReadAsm W) (oracle : Cor
     change Script.Sound _ _ ((asmWorldRun lay names items oracle).pick o good args)
     rw [asmWorldRun_pick, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
+  · refine ⟨fun as t => ?_, fun as t x => ?_, fun as t s x => ?_⟩
+    · change Script.Sound _ (Script.liftMem _)
+        (TraceM.liftMem ((ordinaryMemory.denoteAt lay names items).resultSlot as t))
+      rw [← mapped.resultSlot as t]
+      exact Script.Sound.liftMem _
+    · change Script.Sound _ (Script.liftMem _)
+        (TraceM.liftMem ((ordinaryMemory.denoteAt lay names items).enterArg as t x))
+      rw [← mapped.enterArg as t x]
+      exact Script.Sound.liftMem _
+    · change Script.Sound _ (Script.liftMem _)
+        (TraceM.liftMem ((ordinaryMemory.denoteAt lay names items).leaveResult as t s x))
+      rw [← mapped.leaveResult as t s x]
+      exact Script.Sound.liftMem _
   · exact asmScriptCall_sound lay names items read readAsm
 
 /-- The bounded interpreter at a world with assembly, from the module's

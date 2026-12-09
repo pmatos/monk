@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Function summaries are sound: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6998212484356174261")
+:::moduleDocs (fingerprint := "1072245109977479862")
 :::
 
 :::readable Koan.Func.mem_allOps Koan.Func.enter_ops Koan.Operation.call?_of (fingerprint := "18005750881926106339")
@@ -24,7 +24,7 @@ the ops of one of its blocks, with its parameters bound to its arguments.
 An op that is not a terminator and names the callee $`c` calls $`c`.
 :::
 
-:::readable Koan.Module.memOps_notUB Koan.Module.memOps_clean (pin := Koan.NoUB) (pin := Koan.Func.memOps) (fingerprint := "10073060891498015394")
+:::readable Koan.Module.memOps_notUB Koan.Module.memOps_clean (pin := Koan.NoUB) (pin := Koan.Func.memOps) (fingerprint := "11127687787244611683")
 *Theorems: the ops of a function leave out what its summary leaves out,
 with memory.* Let every function of $`M` be valid, and let $`s` name the
 function $`f` of $`M`. Run its ops with memory, in the state layer over the
@@ -53,7 +53,7 @@ frame left and a fresh one entered. For poison, the run keeps its
 environment clean.
 :::
 
-:::readable Koan.Module.summary_neverUB Koan.Module.summary_noPoison (pin := Koan.LawfulDialectEffects) (pin := Koan.Func.memRuns) (fingerprint := "15364977218350775460")
+:::readable Koan.Module.summary_neverUB Koan.Module.summary_noPoison (pin := Koan.LawfulDialectEffects) (pin := Koan.Func.memRuns) (fingerprint := "7263984375740803446")
 *Theorems: function summaries are sound.* Let the dialect be lawful in
 its effects, every function of the module $`M` valid, and $`s` name the
 function $`f` of $`M`. Wherever a run names the dialect's memories, with
@@ -73,7 +73,7 @@ touches memory is covered too. A pass may rely on a summary as it relies
 on an op's effects (ADR-2026-11-09-1541).
 :::
 
-:::readable Koan.Module.summary_neverUB_from Koan.Module.summary_noPoison_from (pin := Koan.Func.memRunsFrom) (fingerprint := "6174384372439909402")
+:::readable Koan.Module.summary_neverUB_from Koan.Module.summary_noPoison_from (pin := Koan.Func.memRunsFrom) (fingerprint := "14218433890692802777")
 *Theorems: function summaries are sound from given memories.* Under the
 hypotheses of the previous theorems, the same holds of the
 {ref "The-koan-specification--Memory--Runs-from-given-memories"}[runs of $`f` from given memories],

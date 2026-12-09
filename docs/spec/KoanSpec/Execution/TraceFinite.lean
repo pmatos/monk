@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Ops of finitely many outcomes, given the world's answers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7268558929268674275")
+:::moduleDocs (fingerprint := "10922014571564918066")
 :::
 
 :::readable Koan.Act.Agrees Koan.Act.Agrees.of_prefix Koan.Act.agrees_append Koan.Act.Agrees.of_isRefinedPrefix (fingerprint := "2622790414986581090")
@@ -48,9 +48,9 @@ the memories of the traced state, has finitely many in the traced layer.
 only one, UB with an empty trace.
 :::
 
-:::readable Koan.OpsTraceFinite Koan.OpsStepFinite Koan.OpsOneStep Koan.TraceM.step_ticks (fingerprint := "6419639437416896056")
+:::readable Koan.OpsTraceFinite Koan.OpsStepFinite Koan.OpsOneStep Koan.TraceM.step_ticks (fingerprint := "1170332612748382469")
 *Definition: the hypothesis.* $`\mathrm{OpsTraceFinite}`: every op that
-runs by its own rule, a terminator or an op with no callee, has finitely
+runs by its own rule, an op with no callee, has finitely
 many outcomes in the traced layer, given the world's answers, on every
 operands, as an op that is not a terminator and as a terminator, and so
 does every external call, at every symbol, arguments and result types, and

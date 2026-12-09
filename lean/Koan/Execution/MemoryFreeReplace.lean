@@ -54,12 +54,12 @@ variable [DialectEffects d] [DialectMemDenote d] {N : Type} [DecidableEq N]
 
 section
 
-variable {M : Module d} {s : Name} {f : Func d}
+variable (hd : MemHooksDefault d) {M : Module d} {s : Name} {f : Func d}
   (hfree : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     OpsIgnoreMemory d N (unitsOf lay))
   (hf : M.func? s = some f) (hs : M.table.ReachesNoMemory s)
   (a : HVector toType (f.params.map (·.2))) (S : Memories N (unitsOf lay)) (n : Nat)
-include hfree hf hs
+include hd hfree hf hs
 
 /-- A function that reaches no memory returns from given memories
 what it returns with memory, with those memories. -/
@@ -70,14 +70,14 @@ theorem Func.memRunsFrom_ret_iff {vs : List (DVal d)} {S' : Memories N (unitsOf 
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   constructor
   · intro h
-    obtain ⟨h1, h2⟩ := Func.memRunsFrom_ignoresMemory hfree hf hs a S (RunItems.start d lay ρ L) n
+    obtain ⟨h1, h2⟩ := Func.memRunsFrom_ignoresMemory (hd lay ρ L) hfree hf hs a S (RunItems.start d lay ρ L) n
       (Ev.notStuck_ok _) h
     simp only [Ev.mapRet, atMem, Ev.ok.injEq, Except.ok.injEq, Result.ret.injEq, Prod.mk.injEq,
       true_and] at h1
     exact ⟨h1.symm, (Func.memRuns_ret_iff lay ρ L).2 ⟨_, h2⟩⟩
   · rintro ⟨rfl, h⟩
     obtain ⟨T, hT⟩ := (Func.memRuns_ret_iff lay ρ L).1 h
-    exact (Func.memRunsFrom_ignoresMemory hfree hf hs a (RunItems.start d lay ρ L) S' n (Ev.notStuck_ok _)
+    exact (Func.memRunsFrom_ignoresMemory (hd lay ρ L) hfree hf hs a (RunItems.start d lay ρ L) S' n (Ev.notStuck_ok _)
       hT).2
 
 /-- A function that reaches no memory hits UB from given memories
@@ -86,9 +86,9 @@ theorem Func.memRunsFrom_ub_iff {r : String} :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     (f.memRunsFrom M (a, S) n).outcomes (.ub r) ↔ (f.memRuns lay ρ L M a n).outcomes (.ub r) := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
-  exact ⟨fun h => (Func.memRuns_ub_iff lay ρ L).2 (Func.memRunsFrom_ignoresMemory hfree hf hs a S
+  exact ⟨fun h => (Func.memRuns_ub_iff lay ρ L).2 (Func.memRunsFrom_ignoresMemory (hd lay ρ L) hfree hf hs a S
       (RunItems.start d lay ρ L) n (Ev.notStuck_ub _) h).2,
-    fun h => (Func.memRunsFrom_ignoresMemory hfree hf hs a (RunItems.start d lay ρ L) S n (Ev.notStuck_ub _)
+    fun h => (Func.memRunsFrom_ignoresMemory (hd lay ρ L) hfree hf hs a (RunItems.start d lay ρ L) S n (Ev.notStuck_ub _)
       ((Func.memRuns_ub_iff lay ρ L).1 h)).2⟩
 
 /-- A function that reaches no memory runs out of fuel from given
@@ -98,7 +98,7 @@ theorem Func.memRunsFrom_exhausted_iff_memRuns :
     (f.memRunsFrom M (a, S) n).outcomes .fuelExhausted ↔
       (f.memRuns lay ρ L M a n).outcomes .fuelExhausted := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
-  exact (Func.memRunsFrom_exhausted_iff hfree hf hs a S (RunItems.start d lay ρ L) n).trans
+  exact (Func.memRunsFrom_exhausted_iff (hd lay ρ L) hfree hf hs a S (RunItems.start d lay ρ L) n).trans
     (Func.memRuns_exhausted_iff lay ρ L).symm
 
 end
@@ -108,7 +108,7 @@ variable [TyRefinement d.Ty]
 /-- When a function and the function with a new body both reach no
 memory, the second refines the first from given memories, the
 memories they end with included, when it refines it with memory. -/
-theorem Func.memRunsFrom_isRefinedBy_of_memRuns
+theorem Func.memRunsFrom_isRefinedBy_of_memRuns (hd : MemHooksDefault d)
     (hfree : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       OpsIgnoreMemory d N (unitsOf lay))
     {M M' : Module d} {s s' : Name} {f : Func d} {t : Name} {b : Region d}
@@ -122,32 +122,32 @@ theorem Func.memRunsFrom_isRefinedBy_of_memRuns
   intro ⟨a, S⟩ o ho
   have ub_from : ∀ {r : String}, observable (f.memRuns lay ρ L M a) (.ub r) →
       ∃ x, observable (f.memRunsFrom M (a, S)) x ∧ x ⊑ o :=
-    fun ⟨k, hk⟩ => ⟨.ub _, ⟨k, (Func.memRunsFrom_ub_iff lay ρ L hfree hf hs a S k).2 hk⟩, trivial⟩
+    fun ⟨k, hk⟩ => ⟨.ub _, ⟨k, (Func.memRunsFrom_ub_iff lay ρ L hd hfree hf hs a S k).2 hk⟩, trivial⟩
   match o, ho with
   | .ret (vs', S''), ⟨n, hn⟩ =>
-    obtain ⟨rfl, hn'⟩ := (Func.memRunsFrom_ret_iff lay ρ L hfree hf' hs' a S n).1 hn
+    obtain ⟨rfl, hn'⟩ := (Func.memRunsFrom_ret_iff lay ρ L hd hfree hf' hs' a S n).1 hn
     obtain ⟨x, hx, hle⟩ := h a (.ret vs') ⟨n, hn'⟩
     match x, hx, hle with
     | .ub _, hx, _ => exact ub_from hx
     | .ret vs, ⟨k, hk⟩, hle =>
-      exact ⟨.ret (vs, S''), ⟨k, (Func.memRunsFrom_ret_iff lay ρ L hfree hf hs a S'' k).2 ⟨rfl,
+      exact ⟨.ret (vs, S''), ⟨k, (Func.memRunsFrom_ret_iff lay ρ L hd hfree hf hs a S'' k).2 ⟨rfl,
           hk⟩⟩,
         hle, Memories.isRefinedBy_refl S''⟩
     | .fuelExhausted, _, hle => exact hle.elim
   | .ub r', ⟨n, hn⟩ =>
     obtain ⟨x, hx, hle⟩ :=
-      h a (.ub r') ⟨n, (Func.memRunsFrom_ub_iff lay ρ L hfree hf' hs' a S n).1 hn⟩
+      h a (.ub r') ⟨n, (Func.memRunsFrom_ub_iff lay ρ L hd hfree hf' hs' a S n).1 hn⟩
     match x, hx, hle with
     | .ub _, hx, _ => exact ub_from hx
     | .ret _, _, hle | .fuelExhausted, _, hle => exact hle.elim
   | .fuelExhausted, ho =>
     obtain ⟨x, hx, hle⟩ := h a .fuelExhausted fun n =>
-      (Func.memRunsFrom_exhausted_iff_memRuns lay ρ L hfree hf' hs' a S n).1 (ho n)
+      (Func.memRunsFrom_exhausted_iff_memRuns lay ρ L hd hfree hf' hs' a S n).1 (ho n)
     match x, hx, hle with
     | .ub _, hx, _ => exact ub_from hx
     | .fuelExhausted, hx, _ =>
       exact ⟨.fuelExhausted, fun k =>
-        (Func.memRunsFrom_exhausted_iff_memRuns lay ρ L hfree hf hs a S k).2 (hx k), trivial⟩
+        (Func.memRunsFrom_exhausted_iff_memRuns lay ρ L hd hfree hf hs a S k).2 (hx k), trivial⟩
     | .ret _, _, hle => exact hle.elim
 
 /-! # Congruence in the callee, with no budget -/
@@ -163,7 +163,7 @@ module, refines every function of the module, from given
 memories and so with memory, wherever a run names the dialect's memories
 and its ops ignore the memories where they touch none, calls and recursion
 included. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_finite
+theorem Func.memRuns_replaceBody_isRefinedBy_of_finite (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -183,15 +183,15 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_finite
             g.name b)) ∧
       f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
-  Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hrefl htrans hM hg b
-    (Func.memRunsFrom_boundedBy_of_finite hfree
+  Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hd hrefl htrans hM hg b
+    (Func.memRunsFrom_boundedBy_of_finite (hd lay ρ L) hfree
       (Module.func?_replaceBody_self hM.symbolsUnique hg b) hmem hfin) h hf
 
 /-- Congruence in the callee, with memory, for a callee that touches no
 memory before or after, by the class alone: as above, when `@g` reaches no
 memory in the old module too, it is enough that `@g`, run
 with memory in the new module, refine `@g` in the old. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_memRuns
+theorem Func.memRuns_replaceBody_isRefinedBy_of_memRuns (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -204,8 +204,8 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_memRuns
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_finite lay ρ L hrefl htrans hfree hM hg b hfin hmem
-    (Func.memRunsFrom_isRefinedBy_of_memRuns lay ρ L hfree
+  (Func.memRuns_replaceBody_isRefinedBy_of_finite lay ρ L hd hrefl htrans hfree hM hg b hfin hmem
+    (Func.memRunsFrom_isRefinedBy_of_memRuns lay ρ L hd hfree
       (Module.func?_of_mem hM.symbolsUnique hg) hold
       (Module.func?_replaceBody_self hM.symbolsUnique hg b) hmem h) hf).2
 
@@ -215,7 +215,7 @@ outcomes: as above, it is enough that `@g`, run with memory in the new
 module, refine `@g` in the old, and nothing is asked of the parameter types
 of `@g`, pointers included, when every op that runs by its own rule has
 finitely many outcomes at that naming. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns
+theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -228,8 +228,8 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hrefl htrans hfin hM hg b
-    (Func.memRunsFrom_isRefinedBy_of_memRuns lay ρ L hfree
+  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hd hrefl htrans hfin hM hg b
+    (Func.memRunsFrom_isRefinedBy_of_memRuns lay ρ L hd hfree
       (Module.func?_of_mem hM.symbolsUnique hg) hold
       (Module.func?_replaceBody_self hM.symbolsUnique hg b) hmem h) hf).2
 

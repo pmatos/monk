@@ -82,11 +82,11 @@ def Func.memRunsFrom (M : Module d) (f : Func d) :
     ExceptT Stuck SetM (Result (List (DVal d) × Memories Mem unit)))
 
 /-- A run of a function from given memories that starts is its entry
-block's ops run in a frame, finished. -/
+block's ops run as a call runs them, finished. -/
 theorem Func.memRunsFrom_enter (M : Module d) (f : Func d)
     (a : HVector toType (f.params.map (·.2))) (S : Memories Mem unit) (n : Nat)
     {body : List (Operation d)} {env : Env d} (hen : f.enter a.toDVals = .ok (body, env)) :
-    f.memRunsFrom M (a, S) n = Result.finish id (Func.memCall M n f env body S) := by
+    f.memRunsFrom M (a, S) n = Result.finish id (Func.memCall M n f a.toDVals body S) := by
   simp only [Func.memRunsFrom, Func.run_of_enter M f a n hen, fromState_bind, map_bind, Result.finish, Func.memCall, runFrom,
     bind_map_left]
   refine congrArg (fromState _ S >>= ·) (funext fun q => ?_)
@@ -102,7 +102,7 @@ theorem Func.memRunsFrom_run {M : Module d} {f : Func d} {a : HVector toType (f.
     {S : Memories Mem unit} {n : Nat} {x : Ev (Except Stuck (Result (List (DVal d) × Memories Mem unit)))}
     (hne : Ev.NotStuck x) :
     (f.memRunsFrom M (a, S) n) x ↔
-      ∃ p, f.enter a.toDVals = .ok p ∧ ∃ e, (Func.memCall M n f p.2 p.1 S).run e ∧ x = e.dropLeft := by
+      ∃ p, f.enter a.toDVals = .ok p ∧ ∃ e, (Func.memCall M n f a.toDVals p.1 S).run e ∧ x = e.dropLeft := by
   cases hen : f.enter a.toDVals with
   | error st =>
     refine ⟨fun h => ?_, fun ⟨_, h, _⟩ => nomatch h⟩
@@ -124,16 +124,16 @@ theorem Func.memRunsFrom_fuelMonotone (M : Module d) (f : Func d)
   have up : ∀ n j e, e ≠ .ok (.ok .fuelExhausted) → (∀ st, e ≠ .ok (.error st)) →
       f.memRunsFrom M (a, S) n e → f.memRunsFrom M (a, S) (n + j) e := by
     intro n j e hne hst hs
-    obtain ⟨⟨body, env⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 hs
+    obtain ⟨⟨body, _⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 hs
     rw [Func.memRunsFrom_enter M f a S _ hen] at hs ⊢
-    exact (Func.memCall_ahead M n j f env body S).finish_up id hne hst hs
+    exact (Func.memCall_ahead M n j f a.toDVals body S).finish_up id hne hst hs
   have down : ∀ n j e, e ≠ .ok (.ok .fuelExhausted) → (∀ st, e ≠ .ok (.error st)) →
       f.memRunsFrom M (a, S) (n + j) e →
       f.memRunsFrom M (a, S) n e ∨ f.memRunsFrom M (a, S) n (.ok (.ok .fuelExhausted)) := by
     intro n j e hne hst ht
-    obtain ⟨⟨body, env⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 ht
+    obtain ⟨⟨body, _⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 ht
     rw [Func.memRunsFrom_enter M f a S _ hen] at ht ⊢
-    exact (Func.memCall_ahead M n j f env body S).finish_down id hne hst ht
+    exact (Func.memCall_ahead M n j f a.toDVals body S).finish_down id hne hst ht
   constructor
   · intro n m o hnm ho hs
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hnm
@@ -160,14 +160,9 @@ theorem Func.memRunsFrom_exhausted_down {M : Module d} {f : Func d}
   | .ok (.ok .fuelExhausted), he, _ =>
     refine (Func.memRunsFrom_run (x := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h)).2
       ⟨p, hp, .ok (.ok .fuelExhausted), ?_, rfl⟩
-    rw [Func.memCall_eq] at he ⊢
-    rcases (SetM.run_map _ _ _).1 he with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-    · match r, hr, he with
-      | .fuelExhausted, hr, _ =>
-        exact (SetM.run_map _ _ _).2 (.inl ⟨_, Func.memOps_exhausted_down M n j _ _ _ _ hr, rfl⟩)
-      | .ret _, _, he => cases he
-    · cases he
-    · cases he
+    cases Func.memCall_iff.1 he with
+    | body hs he hr hne =>
+      exact Func.memCall_iff.2 (.body hs he (Func.memOps_exhausted_down M n j _ _ _ _ hr) hne)
 
 end
 

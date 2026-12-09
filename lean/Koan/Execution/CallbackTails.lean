@@ -1,4 +1,5 @@
 import Koan.Execution.CallbackInstructions
+import Koan.Execution.TraceCallPath
 
 /-!
 # A tail call in the caller's place
@@ -34,7 +35,7 @@ theorem enterEnd_notStuck {e : CompletedEnd d (Step A) (TraceState N w)} (h : (e
 
 /-- A tail call's callee in its caller's place ends as the callee's
 dispatch from the state with the caller's frame left, then an empty frame. -/
-theorem tail_iff_enter {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)}
+theorem tail_iff_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)}
     {body : List (Operation d)} {genv : Env d} (entered : g.enter vs = .ok (body, genv))
     {s : TraceState N w} {e : CompletedEnd d (Step A) (TraceState N w)} (h : e.NotStuck) :
     (inTail (program respond M k g genv body)).run s e ↔
@@ -48,13 +49,13 @@ theorem tail_iff_enter {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)
       · exact TraceEnd.notStuck_error _ _
       · exact (h _ _ _ rfl).elim
       · exact TraceEnd.notStuck_ok _ _ _
-    refine ⟨_, (Func.callWith_traceRun ne).2 ⟨_, entered, (TraceM.run_inFrame _ _ _).2 ⟨e₁, h₁, rfl⟩⟩, ?_⟩
+    refine ⟨_, (Func.callWith_traceRun ne).2 ⟨_, entered, (Func.callBody_traceRun_default entered).2 ⟨e₁, h₁, rfl⟩⟩, ?_⟩
     rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
   · rintro ⟨e₀, h₀, rfl⟩
     obtain ⟨⟨body', genv'⟩, hen, h₀⟩ := (Func.callWith_traceRun (enterEnd_notStuck h)).1 h₀
     rw [entered] at hen
     cases hen
-    obtain ⟨e₁, h₁, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h₀
+    obtain ⟨e₁, h₁, rfl⟩ := (Func.callBody_traceRun_default entered).1 h₀
     refine (TraceM.run_inTail _ _ _).2 ⟨e₁, h₁, ?_⟩
     rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
 
@@ -95,7 +96,8 @@ def TailSite (src tgt : Module d) (n : Nat) (f : Func d) (env env' : Env d) (o :
 /-- A source tail call allows each target path that its callee's dispatch
 allows, from the state with the caller's frame left, after acts that refine
 the target's. -/
-theorem tail_allowed {M : Module d} {n k : Nat} {f g : Func d} {env : Env d} {o : Operation d}
+theorem tail_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
+    {M : Module d} {n k : Nat} {f g : Func d} {env : Env d} {o : Operation d}
     {os : List (Operation d)} {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty}
     {vs : HVector toType ts} {u u' : List (Step A)} {s before : TraceState N w}
     (region : o.ownsCoreRegion = false) (operands : env.operands (sig o.op) o.operands = .ok args)

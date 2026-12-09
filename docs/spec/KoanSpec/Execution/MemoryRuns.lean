@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "531805972235872924")
+:::moduleDocs (fingerprint := "1733443323995701120")
 :::
 
 :::readable Koan.MonadMorphism.liftState (fingerprint := "12108480238650828783")
@@ -99,7 +99,18 @@ whose calls are tied at a signature's places, lifts the set monad, since
 semantics are equal op by op and place by place.
 :::
 
-:::readable Koan.Func.memOps_agrees Koan.Agrees.callWith (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "820393377758049319")
+:::readable Koan.OpExitLiftsSetM Koan.OpLiftsSetM.exit (fingerprint := "4780831034865239177")
+*Definition: an op whose exit is tied.* The exit of an op $`o` is _tied_
+when, at every naming $`\rho` of the dialect's memories and all layout
+entries $`\ell` of the run's memories, on every operand vector $`\vec{v}`,
+$`\mathrm{exit}^{\ell,\rho}_o(\vec{v}) = \mathrm{lift}(\mathrm{exit}_o(\vec{v}))`:
+it goes where it goes in the set monad and keeps the memories. A tied op's
+exit is tied. A run with memory asks no more of a terminator's exit, so a
+tail call that reads the run's items to pick its callee meets it too
+(ADR-2026-11-09-1553).
+:::
+
+:::readable Koan.Func.memOps_agrees Koan.Agrees.callWith Koan.Agrees.callBody (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "9577409143752494142")
 *Theorem: with no memory touched, a run of ops keeps the memories.* For a
 dialect whose semantics in the layer is its semantics in the set monad,
 lifted, the run with memory of the ops of every function
@@ -110,6 +121,10 @@ strong induction on the budget, through each op, each call's frame and
 each tail call. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] agrees
 with the call in the set monad when its callee's bodies agree from settled
 memories.
+
+So does what a call does once its callee is entered: in a dialect that
+lifts the set monad, the places of a signature run by their lifts and keep
+the memories.
 :::
 
 :::readable Koan.Func.memRun_eq (fingerprint := "12488564964125148524")
@@ -152,7 +167,7 @@ are its runs in the set monad, by the theorem above, since its semantics
 with memory is its semantics in the set monad, lifted.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_lawful (fingerprint := "4470270221964665948")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_lawful (fingerprint := "18329358783254885163")
 *Theorem: congruence in the callee, with no memory touched.* For a lawful
 dialect that lifts the set monad, in a valid module, replacing the body of
 a function with one that refines it with memory refines every function of

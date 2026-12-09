@@ -45,7 +45,7 @@ from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_op
 from monk_ir.verify.diagnostic import Diagnostic
 
-from monk_x86_64.abi.abi import Arg, receive, symbol
+from monk_x86_64.abi.abi import Arg, incoming_stack, receive, symbol
 from monk_x86_64.asm import NO_EXEC_STACK, Asm
 from monk_x86_64.frame import Frame, prologue
 from monk_x86_64.lower import globals, helpers, provenance
@@ -57,7 +57,7 @@ from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.scripted import Items, ScriptedCalls, provenance_items
 from monk_x86_64.lower.stack import Function, Need, needs
-from monk_x86_64.width import class_of
+from monk_x86_64.width import Class, class_of
 
 
 @fieldwise_init
@@ -185,6 +185,15 @@ def func(
     var calls: Optional[ScriptedCalls] = None
     if scripted:
         calls = ScriptedCalls(f, taken)
+    # The area above the return address that the caller of `f` made for its
+    # stack arguments: a proper tail call may write its own there and no
+    # further.
+    var param_classes = List[Class](capacity=len(f.params))
+    for d in f.params:
+        param_classes.append(class_of(d.ty))
+    var incoming_area = Int32(
+        incoming_stack(param_classes, Bool(frame.results_address()))
+    )
     var cx = Cx(
         i,
         frame^,
@@ -194,6 +203,8 @@ def func(
         layout.copy(),
         places,
         looping(f),
+        f.results.copy(),
+        incoming_area,
         calls^,
         observe_memory,
         items,

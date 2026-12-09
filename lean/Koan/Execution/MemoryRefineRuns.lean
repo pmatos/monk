@@ -8,7 +8,7 @@ on arguments that refine others, and from memories that refine others, a
 function's observable behaviour from given memories, the memories it ends
 with included, refines its behaviour on those others. It holds for every
 function of every module, calls and recursion included, when the
-terminators and the ops with no callee of the function and of the module's
+ops with no callee of the function and of the module's
 functions are monotone with memory. A function's runs with memory start
 from the memories its run's items give, which refine themselves, so on arguments that
 refine others, its runs with memory refine its runs with memory on those
@@ -47,11 +47,13 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 the target module, on arguments that refine others and from memories that
 refine others, is allowed by its behaviour from those others in the source
 module, when every call names the same function in both modules or a black
-box with memory, and every terminator and every op with no callee of the
+box with memory, and every op with no callee of the
 function and of the source module's functions is monotone with memory. No
 black box needs a budget. -/
 theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hcalls : MemCallsRefined Mem unit M M')
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hcalls : MemCallsRefined Mem unit M M')
     (f : Func d) (hf : f.MemOpsMonotone Mem unit)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
@@ -63,13 +65,14 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
   have back : ∀ {p : List (Operation d) × Env d} {N : Nat}
       {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))},
       Ev.NotStuck e.dropLeft → f.enter a.toDVals = .ok p →
-      (Func.memCall M N f p.2 p.1 S).run e → (f.memRunsFrom M (a, S) N) e.dropLeft :=
+      (Func.memCall M N f a.toDVals p.1 S).run e → (f.memRunsFrom M (a, S) N) e.dropLeft :=
     fun hne hen h => (Func.memRunsFrom_run hne).2 ⟨_, hen, _, h, rfl⟩
-  have up : ∀ {p' : List (Operation d) × Env d}, f.enter a'.toDVals = .ok p' → ∀ {genv : Env d},
-      genv.IsRefinedBy p'.2 → ∀ n e', (Func.memCall M' n f p'.2 p'.1 S').run e' →
-        MemAllowed (fun N => Func.memCall M N f genv p'.1 S) e' :=
-    fun {_} hen' {_} henv n _ he' => Func.memCall_allowed (fun e₀ he₀ =>
-      Func.memOps_allowed hmono hcalls n f _ _ _ _ _ hf (hf.enter hen') henv hS.enter e₀ he₀) he'
+  have up : ∀ {p' : List (Operation d) × Env d}, f.enter a'.toDVals = .ok p' →
+      ∀ n e', (Func.memCall M' n f a'.toDVals p'.1 S').run e' →
+        MemAllowed (fun N => Func.memCall M N f a.toDVals p'.1 S) e' :=
+    fun hen' n _ he' => Func.memCall_allowed hh (HVector.toDVals_isRefinedBy ha) hS
+      (fun _ _ henv _ _ hT e₀ he₀ =>
+        Func.memOps_allowed hmono hh hd hcalls n f _ _ _ _ _ hf (hf.enter hen') henv hT e₀ he₀) he'
   intro t hnx ht
   match t, ht with
   | .ret (vs', T'), ⟨n, hn⟩ =>
@@ -77,8 +80,8 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
       (Func.memRunsFrom_run (x := .ok (.ok (.ret (vs', T')))) (fun _ h => nomatch h)).1 hn
     match e', he', hx with
     | .ok (.ok (.ret (_, k'))), he', rfl =>
-      obtain ⟨genv, hen, henv⟩ := start hen'
-      rcases up hen' henv n _ he' with ⟨N, r, h⟩ | ⟨N, ⟨vs, T⟩, k, h, hle⟩
+      obtain ⟨genv, hen, -⟩ := start hen'
+      rcases up hen' n _ he' with ⟨N, r, h⟩ | ⟨N, ⟨vs, T⟩, k, h, hle⟩
       · exact ⟨.ub r, ⟨N, back (e := .ub r) (fun _ h => nomatch h) hen h⟩, trivial⟩
       · exact ⟨.ret (vs, T), ⟨N, back (e := .ok (.ok (.ret ((vs, T), k)))) (fun _ h => nomatch h)
           hen h⟩, hle⟩
@@ -87,8 +90,8 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
       (Func.memRunsFrom_run (x := .ub r') (fun _ h => nomatch h)).1 hn
     match e', he', hx with
     | .ub _, he', rfl =>
-      obtain ⟨genv, hen, henv⟩ := start hen'
-      obtain ⟨N, r, h⟩ := up hen' henv n _ he'
+      obtain ⟨genv, hen, -⟩ := start hen'
+      obtain ⟨N, r, h⟩ := up hen' n _ he'
       exact ⟨.ub r, ⟨N, back (e := .ub r) (fun _ h => nomatch h) hen h⟩, trivial⟩
   | .fuelExhausted, _ => exact absurd rfl hnx
 
@@ -96,12 +99,14 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
 arguments that refine others and from memories that refine others, refines
 its behaviour from those others in the source module, the memories they end
 with included, when every call names the same function in both modules or a
-black box with memory, and every terminator and every op with no callee of
+black box with memory, and every op with no callee of
 the function and of the source module's functions is monotone with
 memory, and the runs of each black box's target are bounded by one
 budget. -/
 theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) {bound : Nat}
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    {bound : Nat}
     (hcalls : MemCallsRefined Mem unit M M') (hbnd : MemCallsBounded Mem unit M M' bound)
     (f : Func d) (hf : f.MemOpsMonotone Mem unit)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
@@ -113,12 +118,12 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
   have back : ∀ {p : List (Operation d) × Env d} {N : Nat}
       {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))},
       Ev.NotStuck e.dropLeft → f.enter a.toDVals = .ok p →
-      (Func.memCall M N f p.2 p.1 S).run e → (f.memRunsFrom M (a, S) N) e.dropLeft :=
+      (Func.memCall M N f a.toDVals p.1 S).run e → (f.memRunsFrom M (a, S) N) e.dropLeft :=
     fun hne hen h => (Func.memRunsFrom_run hne).2 ⟨_, hen, _, h, rfl⟩
   intro t ht
   match t, ht with
   | .ret _, ht | .ub _, ht =>
-    exact Func.memRunsFrom_retUB_allowed hmono hcalls f hf ha hS _ (fun h => nomatch h) ht
+    exact Func.memRunsFrom_retUB_allowed hmono hh hd hcalls f hf ha hS _ (fun h => nomatch h) ht
   | .fuelExhausted, ht =>
     by_cases hU : ∃ N r, (f.memRunsFrom M (a, S) N).outcomes (.ub r)
     · obtain ⟨N, r, h⟩ := hU
@@ -128,9 +133,10 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
       (fun _ h => nomatch h)).1 (ht ((bound + 1) * (N + 1)))
     match e', he', hx with
     | .ok (.ok .fuelExhausted), he', _ =>
-      obtain ⟨genv, hen, henv⟩ := start hen'
-      have hm := Func.memCall_allowedBelow (fun e₀ he₀ => Func.memOps_allowedBelow hmono hcalls hbnd _
-        f _ _ _ _ _ N hf (hf.enter hen') henv hS.enter (Nat.le_refl _) e₀ he₀) he'
+      obtain ⟨genv, hen, -⟩ := start hen'
+      have hm := Func.memCall_allowedBelow hh (HVector.toDVals_isRefinedBy ha) hS
+        (fun _ _ henv _ _ hT e₀ he₀ => Func.memOps_allowedBelow hmono hh hd hcalls hbnd _
+          f _ _ _ _ _ N hf (hf.enter hen') henv hT (Nat.le_refl _) e₀ he₀) he'
       rcases hm with h | ⟨N', r, h⟩
       · exact back (e := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) hen h
       · exact absurd ⟨N', r, back (e := .ub r) (fun _ h => nomatch h) hen h⟩ hU
@@ -138,15 +144,17 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
 /-- Refined arguments and memories: a function's behaviour from memories
 that refine others, on arguments that refine others, a poison by any value,
 refines its behaviour from those others, the memories they end with
-included, in every module, calls and recursion included, when every
-terminator and every op with no callee of the function and of the module's
+included, in every module, calls and recursion included, when every op with no
+callee of the function and of the module's
 functions is monotone with memory. -/
 theorem Func.memRunsFrom_args_isRefinedBy (M : Module d)
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (f : Func d) (hf : f.MemOpsMonotone Mem unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
+    (f : Func d) (hf : f.MemOpsMonotone Mem unit)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M (a', S')) :=
-  Func.memRunsFrom_isRefinedBy_of_calls hmono (bound := 0) ⟨fun _ => .inl rfl, fun _ _ _ h => h, fun _ _ _ h => h⟩
+  Func.memRunsFrom_isRefinedBy_of_calls hmono hh (.inr fun _ => rfl) (bound := 0)
+    ⟨fun _ => .inl rfl, fun _ _ _ h => h, fun _ _ _ h => h⟩
     (fun _ _ _ h => absurd rfl h) f hf ha hS
 
 

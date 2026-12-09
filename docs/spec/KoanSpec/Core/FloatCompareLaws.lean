@@ -31,7 +31,7 @@ A defined float is refined only by itself, so the two sides compare the
 same bits under the same flags, or the left side is poison.
 :::
 
-:::readable Koan.Core.fcmp_propagatesPoison Koan.Core.fcmp_returnsOnDefined Koan.Core.fcmp_total Koan.Core.fcmp_monotone (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.fcmpValues) (fingerprint := "14404466889417509114")
+:::readable Koan.Core.fcmp_propagatesPoison Koan.Core.fcmp_returnsOnDefined Koan.Core.fcmp_total Koan.Core.fcmp_monotone (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.fcmpValues) (fingerprint := "378548875752168148")
 *Theorem: $`\mathsf{fcmp}` is lawful, with every predicate and flag and at
 every format.* Under koan's execution rules, $`\mathsf{fcmp}_{e,m}~\phi~p` meets every
 obligation of an op that

@@ -12,8 +12,10 @@ set_option pp.rawOnError true
 The chapter on execution of the koan specification, which `KoanSpec.lean`
 includes as its third chapter. It is a document of its own so that
 `KoanSpec.lean` keeps within the file-size budget (ADR-2026-10-28-0724).
-Each section renders one module of `lean/Koan`, but for the section on the
-space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
+Each section renders one module of `lean/Koan`, but for the sections on the
+space promise, which render `KoanRef.MachineSpace`, `KoanRef.MachineChain`,
+`KoanRef.MachinePause`, `KoanRef.MachineBound`, `KoanRef.ScriptSpace` and
+`KoanRef.CallbackSpace` from `lean/KoanRef`.
 -/
 
 #doc (Manual) "Execution" =>
@@ -53,6 +55,12 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 {includeReadable "." Koan.Execution.RunParts "The parts of a run" KoanSpec.Execution.RunParts (level := 1)}
 
 {includeReadable "." Koan.Execution.CallPlaces "Where a call starts its callee" KoanSpec.Execution.CallPlaces (level := 1)}
+{includeReadable "." Koan.Execution.ExternalCallPlaces "The frame of a marked external call" KoanSpec.Execution.ExternalCallPlaces (level := 1)}
+
+
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
+
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
 
 {includeReadable "." Koan.Execution.Interpreter "The interpreter" KoanSpec.Execution.Interpreter (level := 1)}
 
@@ -144,6 +152,8 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 
 {includeReadable "." Koan.Execution.SetRuns "Reading a run path by path" KoanSpec.Execution.SetRuns (level := 1)}
 
+{includeReadable "." Koan.Execution.LeavesAtMost "A run leaves at most its budget" KoanSpec.Execution.LeavesAtMost (level := 1)}
+
 {includeReadable "." Koan.Execution.Monotone "The runs of a function, and fuel monotonicity" KoanSpec.Execution.Monotone (level := 1)}
 
 {includeReadable "." Koan.Execution.ResultMap "Mapping what a run returns" KoanSpec.Execution.ResultMap (level := 1)}
@@ -182,9 +192,21 @@ space promise, which renders `KoanRef.MachineSpace` from `lean/KoanRef`.
 
 {includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
 
+{includeReadable "." KoanRef.MachineChain "A chain of tail calls" KoanSpec.KoanRef.MachineChain (level := 1)}
+
+{includeReadable "." KoanRef.MachinePause "The pause of a chain of tail calls" KoanSpec.KoanRef.MachinePause (level := 1)}
+
+{includeReadable "." KoanRef.MachineBound "A whole run under one call that is not a tail call" KoanSpec.KoanRef.MachineBound (level := 1)}
+
+{includeReadable "." KoanRef.ScriptSpace "A chain of tail calls with a world" KoanSpec.KoanRef.ScriptSpace (level := 1)}
+
+{includeReadable "." KoanRef.CallbackSpace "A chain of tail calls under callbacks" KoanSpec.KoanRef.CallbackSpace (level := 1)}
+
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineUp "Returns and UB, followed back" KoanSpec.Execution.RefineUp (level := 1)}
+
+{includeReadable "." Koan.Execution.CallRefine "A call with hooks, refined" KoanSpec.Execution.CallRefine (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineBudget "Budgets of a run that the source allows" KoanSpec.Execution.RefineBudget (level := 1)}
 

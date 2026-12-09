@@ -60,7 +60,8 @@ cut to a path of the run with `n + 1`, from the same environment and traced
 state, when each run at a smaller budget is cut so (`ih`), every path of
 every op shows exactly one step and `W` exceeds the length of every chain
 of calls of the module by at least two. -/
-theorem Func.traceOps_cut_tail (hone : OpsOneStep d A (TraceState Mem unit))
+theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    (hone : OpsOneStep d A (TraceState Mem unit))
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hpos : 0 < W) {n j : Nat}
     (ih : ∀ m < n + 1, ∀ (j : Nat) (f : Func d) (env : Env d) (os : List (Operation d))
       (s : TraceState Mem unit) (e' : End), Func.traceOps (Step A) M (m + j) f env os s e' →

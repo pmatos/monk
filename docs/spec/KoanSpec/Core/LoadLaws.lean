@@ -17,7 +17,7 @@ changes under it.
 :::moduleDocs (fingerprint := "17806392256420005445")
 :::
 
-:::readable Koan.Core.loadAccess Koan.Core.load_denote Koan.Core.loadRule_poison Koan.Core.loadRule_value Koan.Core.load_ownRuleHas (pin := Koan.Core.loadRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "10643859702622853488")
+:::readable Koan.Core.loadAccess Koan.Core.load_denote Koan.Core.loadRule_poison Koan.Core.loadRule_value Koan.Core.load_ownRuleHas (pin := Koan.Core.loadRule) (pin := Koan.Core.memDenoteAt) (pin := Koan.OwnRuleHas) (fingerprint := "11766200464692840199")
 *Definitions and theorems: $`\mathsf{load}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the

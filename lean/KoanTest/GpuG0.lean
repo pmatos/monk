@@ -88,7 +88,7 @@ def declaredCallMessages (params inputs : String) : Option (List String) := do
 /-- A valid function of the sum obeys the sum's rule over a whole
 function. -/
 theorem validFunc_of_valid {ctx : ModuleContext CoreGpu} {f : Func CoreGpu} (h : f.Valid ctx) :
-    validFunc (DialectView.id CoreGpu) ⟨ctx.symbols⟩ f :=
+    validFunc (DialectView.id CoreGpu) ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f :=
   G0.validFunc_of_valid CoreGpu h
 
 /-- A valid item of a kind of the sum obeys the rule for its kind. -/
@@ -122,7 +122,7 @@ theorem regionValid_of_valid {ctx : ModuleContext CoreGpu} {f : Func CoreGpu} (h
     {b : Block CoreGpu} (hb : b ∈ f.blocks) {i : Nat} {o : Operation CoreGpu}
     (ho : b.body[i]? = some o) {r : Region CoreGpu} (hr : r ∈ o.regions) {k : Name}
     (hk : r.kind = some k) :
-    k ∈ regionKindNames (d := CoreGpu) ∧ validRegion (DialectView.id CoreGpu) k ⟨ctx.symbols⟩ f r :=
+    k ∈ regionKindNames (d := CoreGpu) ∧ validRegion (DialectView.id CoreGpu) k ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f r :=
   G0.regionValid_of_valid CoreGpu h hb ho hr hk
 
 /-- So too for each region of an op inside a region, at any depth. -/
@@ -130,7 +130,7 @@ theorem innerRegionValid_of_valid {ctx : ModuleContext CoreGpu} {f : Func CoreGp
     (h : f.Valid ctx) {b : Block CoreGpu} (hb : b ∈ f.allBlocks) {o : Operation CoreGpu}
     (ho : o ∈ b.body) {o' : Operation CoreGpu} (ho' : o' ∈ o.innerOps) {r : Region CoreGpu}
     (hr : r ∈ o'.regions) {k : Name} (hk : r.kind = some k) :
-    k ∈ regionKindNames (d := CoreGpu) ∧ validRegion (DialectView.id CoreGpu) k ⟨ctx.symbols⟩ f r :=
+    k ∈ regionKindNames (d := CoreGpu) ∧ validRegion (DialectView.id CoreGpu) k ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f r :=
   G0.innerRegionValid_of_valid CoreGpu h hb ho ho' hr hk
 
 /-- In a valid function of the sum, no op of its body owns a region of the

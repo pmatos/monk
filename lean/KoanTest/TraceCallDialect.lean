@@ -70,6 +70,12 @@ instance : DialectTrace CallDialect where
       pick := fun _ _ _ => MonadUB.ub "no op picks its callee"
       extCall := fun _ _ _ => MonadUB.ub extCallUB }
 
+/-- The call dialect names no hook, so its calls do the default. -/
+instance : TraceHooksDefault CallDialect where
+  traceAt lay ρ L := by
+    letI := DialectTrace.traceAt (d := CallDialect) lay ρ L
+    exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- The traced state of a run of the call dialect, with no memory of its own. -/
 abbrev St : Type := TraceState Unit (unitsOf lay)
 

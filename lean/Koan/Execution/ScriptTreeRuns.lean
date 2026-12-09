@@ -1,4 +1,5 @@
 import Koan.Execution.ScriptTree
+import Koan.Execution.CallRelation
 
 /-!
 # Scripted paths through a function
@@ -52,17 +53,29 @@ structure OpRules (fits : W → A → Prop) : Prop where
     (DialectDenote.exit (m := TraceM A (TraceState N w)) op args)
   pick : ∀ op good args, Sound fits (DialectDenote.pick (d := d) (m := M A (TraceState N w) W ε) op good args)
     (DialectDenote.pick (m := TraceM A (TraceState N w)) op good args)
+  hooks : HooksRelated d (m := M A (TraceState N w) W ε) (n := TraceM A (TraceState N w)) (Sound fits)
 
-omit [DialectSignature d] [DialectCall d] sd td sx tx in
-/-- A call preserves scripted paths when its callee's bodies do. -/
-theorem callWith {run : Func d → Env d → List (Operation d) →
+omit [DecidableEq N] [DecidableEq d.Ty] [DialectCall d] sx tx in
+/-- The places of a signature preserve scripted paths when both layers do
+the default there. -/
+theorem hooks_of_default (hs : HooksDefault d (M A (TraceState N w) W ε))
+    (ht : HooksDefault d (TraceM A (TraceState N w))) :
+    HooksRelated d (m := M A (TraceState N w) W ε) (n := TraceM A (TraceState N w)) (Sound fits) :=
+  HooksRelated.of_default ⟨pureVal, fun h k => bind h k⟩ hs ht
+
+omit [DialectCall d] sx tx in
+/-- A call preserves scripted paths when its hooks and its callee's bodies
+do. -/
+theorem callWith
+    (hooks : HooksRelated d (m := M A (TraceState N w) W ε) (n := TraceM A (TraceState N w))
+      (Sound fits)) {run : Func d → Env d → List (Operation d) →
       ExceptT Stuck (M A (TraceState N w) W ε) (Result (List (DVal d) × Nat))}
     {run' : Func d → Env d → List (Operation d) →
       ExceptT Stuck (TraceM A (TraceState N w)) (Result (List (DVal d) × Nat))}
     {g : Func d} {args : List (DVal d)} (h : ∀ g env os, ExceptPath fits (run g env os) (run' g env os)) :
-    ExceptPath fits (Func.callWith run g args) (Func.callWith run' g args) := by
-  rw [Func.callWith, Func.callWith]
-  exact bindExcept (check _) fun ⟨_, _⟩ => Sound.frame (h _ _ _)
+    ExceptPath fits (Func.callWith run g args) (Func.callWith run' g args) :=
+  Func.callWith_related ⟨pureVal, fun h k => bind h k⟩ hooks (Q := fun x y => ExceptPath fits x y)
+    ⟨pureExcept, fun h k => bindExcept h k⟩ check liftExceptT Sound.frame h g args
 
 /-- Atomic declaration semantics and ordinary operation semantics for one world. -/
 structure Rules (fits : W → A → Prop) : Prop extends OpRules (d := d) (ε := ε) (w := w) fits where
@@ -85,7 +98,7 @@ theorem runOps (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w 
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | (apply Sound.callWith; intro _ _ _)
+        | (apply Sound.callWith rules.hooks; intro _ _ _)
         | apply Sound.tail
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
@@ -102,7 +115,7 @@ theorem run (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w := 
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     ExceptPath fits (f.run (m := M A (TraceState N w) W ε) mod args fuel) (f.run (m := TraceM A (TraceState N w)) mod args fuel) := by
   simp only [Func.run]
-  apply bindExcept (Sound.callWith fun g env body => runOps rules mod fuel g env body)
+  apply bindExcept (Sound.callWith rules.hooks fun g env body => runOps rules mod fuel g env body)
   rintro (⟨vs, k⟩ | _) <;> exact pureExcept _
 
 end Koan.Script.Sound

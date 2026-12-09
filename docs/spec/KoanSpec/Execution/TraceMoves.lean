@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Configurations and their moves: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8565315973605545099")
+:::moduleDocs (fingerprint := "692891770991769301")
 :::
 
 :::readable Koan.TCfg Koan.TCfg.exh Koan.TCfg.ub (fingerprint := "6783983168419680753")
@@ -26,7 +26,7 @@ marked traces; it hits UB at the budget $`n` for the reason $`r` after a
 marked trace $`m` when a path ends so.
 :::
 
-:::readable Koan.TCfg.Move (fingerprint := "11331078423893241273")
+:::readable Koan.TCfg.Move (fingerprint := "12286220065751613039")
 *Definition: a move.* A configuration goes on to the next in $`M` after the
 marked trace $`t` with $`F` steps of fuel:
 
@@ -51,7 +51,7 @@ names its callee, and after its rule's trace and $`\delta = 1` when the rule
 picks it (#48); the move's marked trace is $`t_0` followed by the call's.
 :::
 
-:::readable Koan.TCfg.exh_zero Koan.Func.TCallsAt.ticks Koan.TCfg.Move.tStep Koan.TCfg.Move.ub Koan.TCfg.Move.callHead Koan.Func.TTailsAt.ticks (fingerprint := "15813678950416378187")
+:::readable Koan.TCfg.exh_zero Koan.Func.TCallsAt.ticks Koan.TCfg.Move.tStep Koan.TCfg.Move.ub Koan.TCfg.Move.callHead Koan.Func.TTailsAt.ticks (fingerprint := "6318245628152518999")
 *Theorems: moves move runs.* With no fuel a run runs out of fuel after no
 marked trace. When every path of every op, of every external call and of
 every rule that picks a callee shows exactly one step, the acts of a call

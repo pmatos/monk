@@ -107,7 +107,7 @@ theorem nonterminator_of_volatile (op : CoreGpu.Op) (h : opVolatile op = true) :
 
 /-- Refinement of a volatile core operation carries over to the sum under
 the same grant agreement, with injected values and acts. -/
-theorem traceOpMonotone (op : CoreGpu.Op) (hc : isTerminator op = true ∨ callee? op = none) :
+theorem traceOpMonotone (op : CoreGpu.Op) (hc : callee? op = none) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     OpTraceMonotone (B := DialectTrace.Acts CoreGpu) (σ := TraceState N (unitsOf lay))
       op ((traceAgree lay ρ).operation op) := by
@@ -158,7 +158,7 @@ theorem opsTraceFinite :
   refine ⟨fun op hc args => ?_, extCall_finite lay ρ L, fun op hop ok args => ?_⟩
   rotate_left
   · rw [← (opLiftsMem lay ρ L op (opVolatile_of_picked op hop) args).2.2 ok]
-    exact FinitelyMany.liftMem (hm.2 op hop ok args)
+    exact FinitelyMany.liftMem (hm.2.1 op hop ok args)
   cases quiet : opVolatile op
   · rw [← (opLiftsMem lay ρ L op quiet args).1, ← (opLiftsMem lay ρ L op quiet args).2.1]
     exact ⟨fun ht => FinitelyMany.liftMem ((hm.1 op hc args).1 ht),

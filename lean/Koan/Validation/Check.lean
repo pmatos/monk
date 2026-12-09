@@ -136,6 +136,7 @@ structure Lookup (d : Dialect) where
   globals : Name → Option Nat
   declarations : DeclLookup d := fun _ _ => false
   target : optParam (Option String) none := none
+  resultAttrs : Name → Option (List (List Attr)) := fun _ => none
 
 /-- A lookup that agrees with a module context: the same symbols, references,
 layouts, global memories and target. -/
@@ -146,5 +147,6 @@ structure Lookup.Agrees (lk : Lookup d) (ctx : ModuleContext d) : Prop where
   globals : lk.globals = ctx.globals
   declarations : lk.declarations = ctx.declarations
   target : lk.target = ctx.target
+  resultAttrs : lk.resultAttrs = ctx.funcResultAttrs
 
 end Koan

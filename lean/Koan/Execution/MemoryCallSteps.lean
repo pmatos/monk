@@ -26,9 +26,9 @@ how a run with memory ends):
   terminator that calls, a proper tail call, only symbols that the module
   can tail-call. A function
   that runs within its module,
-  each of whose terminators is tied, runs within it with memory, at every
-  naming: its terminators go where they go in the set monad, and keep the
-  memories, whatever its other ops do to them. In a dialect that lifts the
+  the exit of each of whose terminators is tied, runs within it with
+  memory, at every naming: those exits go where they go in the set monad,
+  and keep the memories, whatever its other ops do to them. In a dialect that lifts the
   set monad, every op is tied.
 -/
 
@@ -274,66 +274,68 @@ def Func.InModuleAt (M : Module d) (f : Func d) : Prop :=
   f.MemInModule (unitsOf lay) M
 
 /-- A run with memory of a function that starts, at a budget, at a naming:
-its entry block's ops, run from the memories the run starts with, with a
-frame entered, finished. -/
+its entry block's ops, run as a call runs them from the memories the run
+starts with, finished. -/
 theorem Func.memRuns_enter (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) (n : Nat) {body : List (Operation d)}
     {env : Env d} (hen : f.enter args.toDVals = .ok (body, env)) :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     f.memRuns lay ρ L M args n = (Result.finish Prod.fst
-      (runFrom (Func.runOps (m := StateT (Memories N (unitsOf lay)) SetM) M n f env body)
-        (RunItems.start d lay ρ L).enter)).run := by
+      (runFrom (Func.callOps (m := StateT (Memories N (unitsOf lay)) SetM) M n f args.toDVals body)
+        (RunItems.start d lay ρ L))).run := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   rw [← Func.run_fromState M f args n _ hen]
   exact fromState_fst _ _
 
 /-- A function that runs within its module runs within it with memory,
-wherever a run names the dialect's memories, when each of its terminators is
-tied, going where it goes in the set monad and keeping the memories, as
-a tail call's rule does when it picks its callee, and the rule of each of its ops whose callee is picked picks, with memory at
-that naming, only symbols that `M` can call. Its other ops may touch
-memory. -/
+wherever a run names the dialect's memories, when the exit of each of its
+terminators is tied, going where it goes in the set monad and keeping the
+memories, and the rule of each of its ops whose callee is picked picks,
+with memory at that naming, only symbols that `M` can call, or for a tail
+call, tail-call. Its other ops may touch memory. -/
 theorem Func.InModule.inModuleAt_of_tied [DialectDenote d SetM] {f : Func d}
     (h : f.InModule M)
-    (ht : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → OpLiftsSetM o.op)
+    (ht : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → OpExitLiftsSetM o.op)
     (hp : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = false → callee? o.op = some .picked →
         ∀ args S s S', DialectDenote.pick (m := StateT (Memories N (unitsOf lay)) SetM) o.op
           (M.callable (sig o.op).tail (returnTypes o.op)) args S (.ok (s, S')) →
-            M.callable (sig o.op).tail (returnTypes o.op) s = true) :
+            M.callable (sig o.op).tail (returnTypes o.op) s = true)
+    (htp : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+      ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → callee? o.op = some .picked →
+        ∀ args S s S', DialectDenote.pick (m := StateT (Memories N (unitsOf lay)) SetM) o.op
+          (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S')) →
+            M.tailCallable (sig o.op).tail f.results s = true) :
     f.InModuleAt lay ρ L M := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
-  have ex : ∀ {op : d.Op} (hlo : OpLiftsSetM op) {args : HVector toType (sig op)}
+  have ex : ∀ {op : d.Op} (hlo : OpExitLiftsSetM op) {args : HVector toType (sig op)}
       {S : Memories N (unitsOf lay)} {x : Exit} {S' : Memories N (unitsOf lay)},
       DialectDenote.exit (m := StateT (Memories N (unitsOf lay)) SetM) op args S
         (.ok (x, S')) → DialectDenote.exit (m := SetM) op args (.ok x) := by
     intro op hlo args S x S' hx
-    rw [(hlo lay ρ L args).2.1] at hx
+    rw [hlo lay ρ L args] at hx
     rcases (SetM.lift_apply _ _ _).1 hx with ⟨_, hc, he⟩ | ⟨_, _, he⟩
     · cases he
       exact hc
     · cases he
-  refine ⟨h.calls, hp, h.tails, ?_,
+  exact ⟨h.calls, hp, h.tails, htp,
     fun b hb o ho hT args _ i _ hx => h.jumps b hb o ho hT args i (ex (ht b hb o ho hT) hx),
     fun b hb o ho hT args _ _ hx => h.returns b hb o ho hT args (ex (ht b hb o ho hT) hx)⟩
-  intro b hb o ho hT hc args S s S' hs
-  rw [((ht b hb o ho hT) lay ρ L args).2.2] at hs
-  rcases (SetM.lift_apply _ _ _).1 hs with ⟨_, hs', he⟩ | ⟨_, _, he⟩
-  · cases he
-    exact h.tailPicks b hb o ho hT hc args _ hs'
-  · cases he
 
 /-- A function that runs within its module runs within it with memory,
 wherever a run names the memories of a dialect that lifts the set monad. -/
 theorem Func.InModule.inModuleAt [DialectDenote d SetM] [LiftsSetM d] {f : Func d}
     (h : f.InModule M) : f.InModuleAt lay ρ L M := by
-  refine h.inModuleAt_of_tied lay ρ L (fun _ _ o _ _ => LiftsSetM.opLifts o.op)
-    fun b hb o ho hT hc args S s S' hs => ?_
-  rw [((LiftsSetM.opLifts o.op) lay ρ L args).2.2] at hs
-  rcases (SetM.lift_apply _ _ _).1 hs with ⟨_, hs', he⟩ | ⟨_, _, he⟩
-  · cases he
-    exact h.picks b hb o ho hT hc args _ hs'
-  · cases he
+  refine h.inModuleAt_of_tied lay ρ L (fun _ _ o _ _ => OpLiftsSetM.exit (LiftsSetM.opLifts o.op))
+    (fun b hb o ho hT hc args S s S' hs => ?_) fun b hb o ho hT hc args S s S' hs => ?_
+  all_goals
+    rw [((LiftsSetM.opLifts o.op) lay ρ L args).2.2] at hs
+    rcases (SetM.lift_apply _ _ _).1 hs with ⟨_, hs', he⟩ | ⟨_, _, he⟩
+    · cases he
+      first
+        | exact h.picks b hb o ho hT hc args _ hs'
+        | exact h.tailPicks b hb o ho hT hc args _ hs'
+    · cases he
 
 end
 

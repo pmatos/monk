@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The source follows the target: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2978002130846972602")
+:::moduleDocs (fingerprint := "4357235655054275124")
 :::
 
 :::readable Koan.TCfg.Allows Koan.TCfg.Follows (fingerprint := "9876813586280826384")
@@ -38,7 +38,7 @@ of $`l' \cdot T`, for every $`T`. No acts, then $`T`, is $`T`. A run shows a
 stream when another with the same paths does.
 :::
 
-:::readable Koan.TCfg.Allows.lift Koan.TCfg.exh_iff_traceFrom (fingerprint := "17356027080649716712")
+:::readable Koan.TCfg.Allows.lift Koan.TCfg.exh_iff_traceFrom (fingerprint := "1241994196196469678")
 *Theorems.* When every path of every op and
 of every external call shows exactly one step, a source that
 allows $`T_1` after a move of the marked trace $`t` allows

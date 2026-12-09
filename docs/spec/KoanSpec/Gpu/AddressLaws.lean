@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs (fingerprint := "7070881838949331546")
 :::
 
-:::readable Koan.Gpu.Op.alloc_keepsAddrs Koan.Gpu.lawfulAddresses Koan.Gpu.coreGpu_lawfulAddresses (pin := Koan.LawfulDialectAddresses) (fingerprint := "16941348154032039759")
+:::readable Koan.Gpu.Op.alloc_keepsAddrs Koan.Gpu.lawfulAddresses Koan.Gpu.coreGpu_lawfulAddresses (pin := Koan.LawfulDialectAddresses) (fingerprint := "18195852116602986450")
 *Theorems: `gpu`'s declarations cover addresses.* An allocation of
 `gpu.work_group_alloca` keeps every address and count, and a question
 keeps the memories, so `gpu`'s declarations cover addresses and rebuilds at

@@ -32,7 +32,7 @@ $`\mathsf{unreachable}`'s, to the same rule in $`n`: a result maps to the
 same result, and UB to UB for the same reason.
 :::
 
-:::readable Koan.Core.denoteIn_mapsDenote (pin := Koan.Core.denoteIn) (pin := Koan.MonadMorphism.MapsDenote) (fingerprint := "11337463156739851482")
+:::readable Koan.Core.denoteIn_mapsDenote (pin := Koan.Core.denoteIn) (pin := Koan.MonadMorphism.MapsDenote) (fingerprint := "15540710074575782610")
 *Theorem: every core op means the same in both monads.* Let $`\varphi` be
 a monad morphism from $`m` to $`n` that keeps choice and UB, and let
 $`z_m` and $`z_n` say what an op with no rule does in $`m` and in $`n`, with

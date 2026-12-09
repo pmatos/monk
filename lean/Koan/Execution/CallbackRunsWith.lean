@@ -66,7 +66,9 @@ theorem erase (mod : Module d) (f : Func d) (args : HVector toType (f.params.map
   letI := markedOps lay ops
   let φ := MonadMorphism.mapActs (TraceState N (unitsOf lay)) (@Step.acts (Phases d E A))
   have hm : φ.MapsDenote (d := d) :=
-    ⟨fun _ _ => erase_mark true _, fun _ _ => erase_mark true _, fun _ _ _ => erase_mark true _⟩
+    ⟨fun _ _ => erase_mark true _, fun _ _ => erase_mark true _, fun _ _ _ => erase_mark true _,
+      fun _ _ => erase_mark false _, fun _ _ _ => erase_mark false _,
+      fun _ _ _ _ => erase_mark false _⟩
   apply CallInteraction.run_map φ hm (MonadMorphism.mapActs_mapsFrame _) _ _ _ mod f args fuel
   intro M g ts rs phase
   exact erase_mark _ _
