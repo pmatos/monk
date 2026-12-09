@@ -1,0 +1,81 @@
+# Flags each ready pull request to main that conflicts with main
+# (docs/decisions/process-ci.md#pull-requests-that-conflict-with-main).
+# Mergify does not queue such a pull request and says nothing until it has
+# queued it, so a ready pull request could wait for hours unseen. This workflow labels it
+# `conflicts-with-main` and comments once; the comment wakes the agent that
+# follows the pull request. When the conflict is gone it removes the label, so
+# the next conflict gets a fresh comment.
+#
+# It reads pull requests through the API only: it never checks out or runs
+# their code, so it can hold write access to labels and comments.
+name: Conflicts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [ready_for_review]
+  workflow_dispatch:
+
+# Each run looks at every open pull request, so only the latest run matters.
+concurrency:
+  group: conflicts
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  flag:
+    name: Flag conflicts with main
+    runs-on: ubuntu-26.04
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Label and comment on ready pull requests that conflict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: conflicts-with-main
+          DOC: https://github.com/${{ github.repository }}/blob/main/AGENTS.md#every-change-goes-through-a-pr
+        run: |
+          set -euo pipefail
+          body="This pull request conflicts with \`main\`, so Mergify will not queue it.
+          Merge \`main\` into it and resolve the conflicts as [AGENTS.md step 4]($DOC) says.
+          A resolution that keeps existing sides and writes no new code may stay ready.
+          One that writes code goes back to draft for review first.
+          This label goes away by itself once the conflict is resolved."
+          prs=()
+          page=1
+          while :; do
+            batch=$(gh api "repos/$GH_REPO/pulls?state=open&base=main&per_page=100&page=$page" \
+              --jq '.[] | select(.draft | not) | .number')
+            [[ -z "$batch" ]] && break
+            mapfile -t -O "${#prs[@]}" prs <<<"$batch"
+            page=$((page + 1))
+          done
+          for pr in "${prs[@]}"; do
+            # GitHub computes mergeability in the background: mergeable is
+            # null until it has. Ask again every 10 seconds, for 2 minutes.
+            state=unknown
+            for _ in $(seq 12); do
+              info=$(gh api "repos/$GH_REPO/pulls/$pr" \
+                --jq '[(.mergeable | tostring), .mergeable_state] | @tsv')
+              if [[ "${info%%$'\t'*}" != null ]]; then
+                state=${info#*$'\t'}
+                break
+              fi
+              sleep 10
+            done
+            labelled=$(gh api "repos/$GH_REPO/issues/$pr/labels" \
+              --jq "any(.[]; .name == \"$LABEL\")")
+            echo "#$pr: $state, labelled $labelled"
+            if [[ "$state" == dirty && "$labelled" == false ]]; then
+              gh api -X POST "repos/$GH_REPO/issues/$pr/labels" -f "labels[]=$LABEL" >/dev/null
+              gh api -X POST "repos/$GH_REPO/issues/$pr/comments" -f "body=$body" >/dev/null
+              echo "#$pr: labelled and commented"
+            elif [[ "$state" != dirty && "$state" != unknown && "$labelled" == true ]]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/$pr/labels/$LABEL" >/dev/null
+              echo "#$pr: label removed"
+            fi
+          done
