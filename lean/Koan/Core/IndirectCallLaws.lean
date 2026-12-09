@@ -18,13 +18,13 @@ theorem pickIn_map (L : RunItems) (zm : {α : Type} → Op → μ α) (zn : {α 
     (args : HVector toType (Koan.sig (d := CoreDialect) op)) :
     φ.map (Op.pickIn L @zm op ok args) = Op.pickIn L @zn op ok args := by
   cases op <;> try exact hz _
-  rename_i ts rs
-  cases args with
-  | cons p rest =>
-    simp only [Op.pickIn]
-    cases indirectTarget L ok p with
-    | ok => exact φ.map_pure _
-    | error => exact hk.ub _
+  all_goals
+    cases args with
+    | cons p rest =>
+      simp only [Op.pickIn]
+      cases indirectTarget L ok p with
+      | ok => exact φ.map_pure _
+      | error => exact hk.ub _
 
 /-- Run the deterministic pick in the set model. -/
 def indirectSet (L : RunItems) (ok : Name → Bool) (p : PoisonOr Memory.Pointer) : SetM Name :=
@@ -43,9 +43,9 @@ theorem indirectSet_callable {L : RunItems} {ok : Name → Bool} {p : PoisonOr M
 theorem setPicked_callable (op : Op) (hc : callee? (d := CoreDialect) op = some .picked)
     (ok : Name → Bool) (args : HVector toType (Koan.sig (d := CoreDialect) op)) (s : Name) :
     DialectDenote.pick (d := CoreDialect) (m := SetM) op ok args (.ok s) → ok s = true := by
-  obtain ⟨_, _, rfl⟩ := (Op.picked_iff op).1 hc
-  cases args with
-  | cons p xs => exact indirectSet_callable
+  rcases (Op.picked_iff op).1 hc with ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;>
+  · cases args with
+    | cons p xs => exact indirectSet_callable
 
 theorem indirectSet_mono (L : RunItems) {ok ok' : Name → Bool} (hk : ∀ s, ok s = true → ok' s = true)
     {p q : PoisonOr Memory.Pointer} (hp : p.IsRefinedBy q) :
@@ -61,11 +61,11 @@ theorem indirectSet_mono (L : RunItems) {ok ok' : Name → Bool} (hk : ∀ s, ok
 
 theorem op_pickMonotone (op : Op) (hc : callee? (d := CoreDialect) op = some .picked) :
     PickMonotone (d := CoreDialect) op := by
-  obtain ⟨ts, rs, rfl⟩ := (Op.picked_iff op).1 hc
-  intro ok ok' hk args args' hargs
-  cases args with
-  | cons p xs =>
-    cases args' with
-    | cons q ys => exact indirectSet_mono .empty hk hargs.1
+  rcases (Op.picked_iff op).1 hc with ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;>
+  · intro ok ok' hk args args' hargs
+    cases args with
+    | cons p xs =>
+      cases args' with
+      | cons q ys => exact indirectSet_mono .empty hk hargs.1
 
 end Koan.Core

@@ -76,6 +76,21 @@ rule. All three share the same cursor. -/
     enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
     leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
+/-- The scripted rule's hooks are the defaults: no slot, and each argument
+and result as it is. -/
+instance scriptHooks (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W)
+    (oracle : Core.AsmOracle N) :
+    @HooksDefault CoreGpu _ _ (Scripted (W := W) (unitsOf lay)) _
+      (scriptDenote lay names items reader readAsm oracle) :=
+  letI := memTreeDenote lay names items
+  letI := scriptDenote lay names items reader readAsm oracle
+  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
+      (Script.liftMem_pure _),
+    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
+      (Script.liftMem_pure _),
+    fun as t s x => (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
+      (Script.liftMem_pure _)⟩
+
 /-- Every scripted rule follows the callback runs' traced rule at the same
 oracle: assembly, volatile accesses and ordinary ops. -/
 theorem opRules (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) (oracle : Core.AsmOracle N) :
@@ -115,6 +130,33 @@ theorem opRules (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) 
       (TraceM.mapActs CallbackRunsWith.inject ((opsAt lay names items oracle).pick o good args))
     rw [opsAt_pick, TraceM.mapActs_liftMem, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
+  · letI := memTreeDenote lay names items
+    letI := scriptDenote lay names items reader readAsm oracle
+    refine Script.Sound.hooks_of_default ?_ ?_
+    · exact ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
+          (Script.liftMem_pure _),
+        fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
+          (Script.liftMem_pure _),
+        fun as t s x => (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
+          (Script.liftMem_pure _)⟩
+    · letI := DialectTrace.traceAt (d := CoreGpu) lay names items
+      have ht := TraceHooksDefault.traceAt (d := CoreGpu) lay names items
+      refine ⟨?_, ?_, ?_⟩
+      · intro as t
+        change TraceM.mapActs CallbackRunsWith.inject
+          (TraceM.mapActs callAct (DialectDenote.resultSlot (d := CoreGpu)
+            (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t)) = pure none
+        rw [ht.resultSlot, TraceM.mapActs_pure, TraceM.mapActs_pure]
+      · intro as t x
+        change TraceM.mapActs CallbackRunsWith.inject
+          (TraceM.mapActs callAct (DialectDenote.enterArg (d := CoreGpu)
+            (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t x)) = pure x
+        rw [ht.enterArg, TraceM.mapActs_pure, TraceM.mapActs_pure]
+      · intro as t s x
+        change TraceM.mapActs CallbackRunsWith.inject
+          (TraceM.mapActs callAct (DialectDenote.leaveResult (d := CoreGpu)
+            (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t s x)) = pure x
+        rw [ht.leaveResult, TraceM.mapActs_pure, TraceM.mapActs_pure]
 
 variable (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) (access : CallbackWorld.Permissions CoreGpu)
 
@@ -122,7 +164,7 @@ variable (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) (access
 with callbacks and assembly follows the relational run at the same oracle,
 invoking the same functions on the same typed values and keeping every
 phase of its nested trace. -/
-theorem run_sound (oracle : Core.AsmOracle N) (mod : Module CoreGpu) (f : Func CoreGpu)
+theorem run_sound (oracle : Core.AsmOracle N) (mod : Module CoreGpu) (hU : mod.Unmarked) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     letI := CallbackRunsWith.tracedOps lay (opsAt lay names items oracle)
     letI := scriptDenote lay names items reader readAsm oracle
@@ -135,7 +177,7 @@ theorem run_sound (oracle : Core.AsmOracle N) (mod : Module CoreGpu) (f : Func C
   letI := scriptDenote lay names items reader readAsm oracle
   exact Script.Sound.runRespond (opRules lay names items reader readAsm oracle) _ _
     (fun m g ts rs phase => (CallbackWorld.scripted_sound reader surface access _ m g ts rs phase).mono
-      fun _ _ => .inl) mod f args fuel
+      fun _ _ => .inl) mod hU f args fuel
 
 /-- The executable semantics follows the supplied script at every external
 call, callback request, volatile access and observable assembly block,

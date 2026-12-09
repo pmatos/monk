@@ -36,11 +36,14 @@ arguments that refine others and from memories that refine others, refines
 its behaviour from those others in the source module, the memories they end
 with included, when every call names the same function in both modules or a
 black box with memory, every op that runs by its own rule has finitely many
-outcomes, and every terminator and every op with no callee of the function
+outcomes, and every op with no callee of the function
 and of the source module's functions is monotone with memory. No black box
 needs a budget. -/
 theorem Func.memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hfin : OpsFinite d Mem unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hh : HooksStateMonotone (Memories Mem unit) d)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hfin : OpsFinite d Mem unit)
     (hcalls : MemCallsRefined Mem unit M M') (f : Func d) (hf : f.MemOpsMonotone Mem unit)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
@@ -51,48 +54,50 @@ theorem Func.memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module d}
   have back : ∀ {p : List (Operation d) × Env d} {N : Nat}
       {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))},
       Ev.NotStuck e.dropLeft → f.enter a.toDVals = .ok p →
-      (Func.memCall M N f p.2 p.1 S).run e → (f.memRunsFrom M (a, S) N) e.dropLeft :=
+      (Func.memCall M N f a.toDVals p.1 S).run e → (f.memRunsFrom M (a, S) N) e.dropLeft :=
     fun hne hen h => (Func.memRunsFrom_run hne).2 ⟨_, hen, _, h, rfl⟩
   intro t ht
   match t, ht with
   | .ret _, ht | .ub _, ht =>
-    exact Func.memRunsFrom_retUB_allowed hmono hcalls f hf ha hS _ (fun h => nomatch h) ht
+    exact Func.memRunsFrom_retUB_allowed hmono hh hd hcalls f hf ha hS _ (fun h => nomatch h) ht
   | .fuelExhausted, ht =>
     by_cases hU : ∃ N r, (f.memRunsFrom M (a, S) N).outcomes (.ub r)
     · obtain ⟨N, r, h⟩ := hU
       exact ⟨.ub r, ⟨N, h⟩, trivial⟩
     refine ⟨.fuelExhausted, fun N => Classical.byContradiction fun hN => ?_, trivial⟩
     have hexh : ∀ n, ∃ p', f.enter a'.toDVals = .ok p' ∧
-        (Func.memCall M' n f p'.2 p'.1 S').run (.ok (.ok .fuelExhausted)) := fun n => by
+        (Func.memCall M' n f a'.toDVals p'.1 S').run (.ok (.ok .fuelExhausted)) := fun n => by
       obtain ⟨p', hen', e', he', hx⟩ := (Func.memRunsFrom_run (x := .ok (.ok .fuelExhausted))
         (fun _ h => nomatch h)).1 (ht n)
       match e', he', hx with
       | .ok (.ok .fuelExhausted), he', _ => exact ⟨p', hen', he'⟩
     obtain ⟨p', hen', -⟩ := hexh 0
-    obtain ⟨genv, hen, henv⟩ := start hen'
-    obtain ⟨n, hn⟩ := Func.memOps_notExhausted_of_finite hmono hfin hcalls N f genv p'.2 p'.1
-      S.enter S'.enter hf (hf.enter hen') henv hS.enter
-      (fun ⟨N, r, h⟩ => hU ⟨N, r, back (e := .ub r) (fun _ h => nomatch h) hen
-        (Func.memCall_ub_of_memOps h)⟩)
-      (fun h => hN (back (e := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) hen
-        (Func.memCall_exhausted_iff.2 h)))
+    obtain ⟨genv, hen, -⟩ := start hen'
+    obtain ⟨n, hn⟩ := Func.memCall_notExhausted_of_ops (N := N) (M := M) (M' := M') hh hfin.2.2
+      (HVector.toDVals_isRefinedBy ha) hS
+      (fun {N r} h => hU ⟨N, r, back (e := .ub r) (fun _ h => nomatch h) hen h⟩)
+      (fun h => hN (back (e := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) hen h))
+      fun env env' T T' h hT => Func.memOps_notExhausted_of_finite hmono hh hd hfin hcalls N f
+        env env' p'.1 T T' hf (hf.enter hen') h hT
     obtain ⟨p'', hen'', h⟩ := hexh n
     rw [hen'] at hen''
     cases hen''
-    exact hn (Func.memCall_exhausted_iff.1 h)
+    exact hn h
 
 /-- Congruence in the callee, with memory, with ops of finitely many
 outcomes: in a module whose symbols are unique, replacing the body of its
 function `@g` with one under which `@g`, run in the new module from given
 memories, refines `@g` in the old, refines every function of the module
 from given memories, calls and recursion included. It asks that every op
-that runs by its own rule have finitely many outcomes, that every terminator
-and every op with no callee of the old module's functions be monotone with
+that runs by its own rule have finitely many outcomes, that every op with no
+callee of the old module's functions be monotone with
 memory, and that the refinement of values be reflexive and transitive. It
 asks for no budget, whatever the parameter types of `@g` and whatever its
-new body does to the memories. -/
+new body does to the memories; and, until tail calls run the hooks (#53),
+it asks that the call hooks be the defaults. -/
 theorem Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite {M : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hfin : OpsFinite d Mem unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
+    (hd : HooksDefault d (StateT (Memories Mem unit) SetM)) (hfin : OpsFinite d Mem unit)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -107,8 +112,9 @@ theorem Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite {M : Module d}
     exact h
   show f.memRunsFrom M ⊑ Func.memRunsFrom _ { f with body := if f.name = g.name then b else f.body }
   rw [ite_eq_right hfg]
-  exact fun p => Func.memRunsFrom_isRefinedBy_of_opsFinite hmono hfin
-    (Module.replaceBody_memCallsRefined hmono htrans hnd hg b h) f (hmono f hf)
+  have hh := HooksStateMonotone.of_default hd
+  exact fun p => Func.memRunsFrom_isRefinedBy_of_opsFinite hmono hh (.inl hd) hfin
+    (Module.replaceBody_memCallsRefined hmono hh htrans hnd hg b h) f (hmono f hf)
     (HVector.forall₂_refl (fun v => hrefl v) p.1) (Memories.isRefinedBy_refl p.2)
 
 end
@@ -127,9 +133,9 @@ memories, refines `@g` in the old, refines every function of the module,
 from given memories and so with memory, wherever a run names the dialect's
 memories, calls and recursion included, whatever the new body. It asks that
 the refinement of values be reflexive and transitive, and that every op that
-runs by its own rule have finitely many outcomes at that naming; it asks for
-no budget. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite
+runs by its own rule have finitely many outcomes at that naming, and that
+the call hooks be the defaults; it asks for no budget. -/
+theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -149,7 +155,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite
   have hmono := fun g (hg : g ∈ M.funcs) => (hM.funcs g hg).memOpsMonotone
     (fun op hvo hc => LawfulDialectMonotone.monotone op hvo hc lay ρ L)
     (fun op hvo hc => LawfulDialectMonotone.pickMonotone op hvo hc lay ρ L)
-  have hr := Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite hmono hfin hrefl htrans
+  have hr := Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite hmono (hd lay ρ L) hfin hrefl htrans
     hM.symbolsUnique hg b h hf
   exact ⟨hr, fun a => Func.memRuns_isRefinedBy_of_from lay ρ L (hr (a, RunItems.start d lay ρ L))⟩
 

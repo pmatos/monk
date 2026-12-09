@@ -29,8 +29,8 @@ memory, so it asks for no such tie.
 
 As the poison obligations do, the first two look only at what runs by the
 op's own rule: the meaning of an op that is not a terminator, and the exit
-of a terminator. So they cover the terminators and the ops with no callee.
-An op with a callee runs its callee, never a rule of its own, and has its
+of a terminator. So they cover the ops with no callee.
+An op with a callee, a tail call among them, runs its callee, never a rule of its own, and has its
 callee's effects (ADR-2026-10-29-2006). They speak only of valid op
 instances, as the poison obligations do.
 
@@ -103,7 +103,7 @@ def MakesNoPoison [TyPoison d.Ty] (op : d.Op) : Prop :=
         ¬ rs.Any TyPoison.IsPoison
 
 /-- A dialect whose effect declarations are sound: every valid instance that
-runs by its own rule, a terminator or an op with no callee, never ends in
+runs by its own rule, an op with no callee, never ends in
 UB unless it declares may-UB, makes no poison unless it declares that it
 may produce poison, and, wherever a run names the dialect's memories,
 writes, reads and allocates in no memory that it does not declare; and
@@ -111,20 +111,20 @@ every op that does not declare control is not a terminator. Each
 obligation but control's is stated over the op's semantics with memory. -/
 class LawfulDialectEffects (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d]
     [DialectEffects d] [DialectCall d] [DialectValidation d] [DialectMemDenote d] : Prop where
-  neverUB : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  neverUB : ∀ op : d.Op, TypesValid op → callee? op = none →
     (effects op).mayUB = false → NeverUB op
-  makesNoPoison : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  makesNoPoison : ∀ op : d.Op, TypesValid op → callee? op = none →
     (effects op).mayPoison = false → MakesNoPoison op
   notControl : ∀ op : d.Op, (effects op).control = false → isTerminator op = false
-  writesNot : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  writesNot : ∀ op : d.Op, TypesValid op → callee? op = none →
     ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L :
         RunItems) (x : N),
       ¬ ((effects op).writes.map ρ).Has x → OwnRuleHas lay ρ L (WritesNot x) op
-  readsNot : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  readsNot : ∀ op : d.Op, TypesValid op → callee? op = none →
     ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L :
         RunItems) (x : N),
       ¬ ((effects op).reads.map ρ).Has x → OwnRuleHas lay ρ L (ReadsNot x) op
-  allocatesNot : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  allocatesNot : ∀ op : d.Op, TypesValid op → callee? op = none →
     ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L :
         RunItems) (x : N),
       ¬ ((effects op).allocates.map ρ).Has x → OwnRuleHas lay ρ L (AllocatesNot x) op

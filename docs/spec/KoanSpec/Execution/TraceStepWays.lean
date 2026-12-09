@@ -14,15 +14,20 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a traced step goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12123503249806779839")
+:::moduleDocs (fingerprint := "12636817559295753958")
 :::
 
-:::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "13697847494301810981")
+:::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "2945015668266853136")
 *Definition: traced runs of ops.* The traced run of the ops $`os` of $`f`
 in the environment $`\varepsilon`, with $`n` steps of fuel, from the traced
 state $`s`, is the interpreter's run in the traced layer, read from
-$`s`. A callee runs in a frame: from $`s` with a new frame entered, and
-each path that does not hit UB leaves the frame.
+$`s`. A computation in a frame runs from $`s` with a new frame entered,
+and each path that does not hit UB leaves the frame. A traced call of $`g`
+on the values $`w^*`, once $`g` is entered at the ops $`o^*` of its entry
+block, makes the slots of its results from $`s`, then, in a frame, gives
+$`g` its arguments for $`w^*`, runs $`o^*` on them, and on each return gives
+the call's results
+({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
 :::readable Koan.Func.TCallsAt Koan.Func.TCallsAt.le Koan.Func.TCallsAt.up Koan.Func.TCallsAt.down Koan.Func.TCallsAt.at Koan.Func.TCallsAt.picked_of_lt (pin := Koan.Module.callable) (fingerprint := "8094290605856669980")
@@ -44,7 +49,7 @@ every budget that leaves it $`m` steps; and a call that leaves fewer steps
 than its op picks its callee.
 :::
 
-:::readable Koan.Func.TStepPath (fingerprint := "2519676517674637034")
+:::readable Koan.Func.TStepPath (fingerprint := "17620907783810922594")
 *Definition: the ways a step goes on.* A path of the traced run of
 $`o :: os` with $`n + 1` steps, from $`s`, that is not stuck goes on in
 one of fifteen ways, each from $`s`:

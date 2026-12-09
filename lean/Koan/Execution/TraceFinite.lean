@@ -170,15 +170,15 @@ theorem TraceFinitelyMany.ub (r : String) :
 
 /-! # Ops of finitely many outcomes -/
 
-/-- Every op of `d` that runs by its own rule, a terminator or an op with no
-callee, has finitely many outcomes in the traced layer, given the world's
+/-- Every op of `d` that runs by its own rule, an op with no callee, has
+finitely many outcomes in the traced layer, given the world's
 answers, from each operands, as an op that is not a terminator and as a
 terminator; and so have the external-call rule, from each arguments, and the
 rule of each op whose callee is picked (#48). -/
 def OpsTraceFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectCall d]
     (E Ans σ : Type) [DialectDenote d (TraceM (Act E Ans) σ)]
     [DialectExtCall d (TraceM (Act E Ans) σ)] : Prop :=
-  (∀ op : d.Op, isTerminator op = true ∨ callee? op = none → ∀ args : HVector toType (sig op),
+  (∀ op : d.Op, callee? op = none → ∀ args : HVector toType (sig op),
     (isTerminator op = false →
       TraceFinitelyMany (DialectDenote.denote (m := TraceM (Act E Ans) σ) op args)) ∧
     (isTerminator op = true →
@@ -194,7 +194,7 @@ the traced layer of marked traces, given the world's answers. -/
 def OpsStepFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectCall d]
     (E Ans σ : Type) [DialectDenote d (TraceM (Step (Act E Ans)) σ)]
     [DialectExtCall d (TraceM (Step (Act E Ans)) σ)] : Prop :=
-  (∀ op : d.Op, isTerminator op = true ∨ callee? op = none → ∀ args : HVector toType (sig op),
+  (∀ op : d.Op, callee? op = none → ∀ args : HVector toType (sig op),
     (isTerminator op = false →
       StepFinitelyMany (DialectDenote.denote (m := TraceM (Step (Act E Ans)) σ) op args)) ∧
     (isTerminator op = true →
@@ -284,7 +284,7 @@ theorem OpsTraceFinite.ofOpLift [DialectMemDenote d] [DialectTrace d]
     exact FinitelyMany.liftMem ((h.1 op hop args).2 hT)
   · exact hlx g args rs
   · rw [← (hl op args).2.2 ok]
-    exact FinitelyMany.liftMem (h.2 op hop ok args)
+    exact FinitelyMany.liftMem (h.2.1 op hop ok args)
 
 /-- In a dialect's traced semantics where each op lifts its rule with
 memory, ops of finitely many outcomes with memory have finitely many in the

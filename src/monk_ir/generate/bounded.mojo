@@ -10,7 +10,8 @@ its arguments still choose how long it runs:
 - a loop counts up to the bound, passing accumulators round as block
   arguments, and may branch to a join inside its body;
 - a recursion, of one function or of two that call each other, goes down
-  from the bound to 0, so it is at most 15 deep.
+  from the bound to 0, so it is at most 15 deep; half of them return their
+  callee's results through a proper tail call (#54).
 
 Most of their ops keep values defined and feed what they return
 (`defined`), so that a wrong result in native code shows as a wrong value:
@@ -283,6 +284,19 @@ def recursion(
     body.values = after_entry^
     var one = const_int(rng, body, 1, t)
     var next = binary(rng, body, "sub", d, one, t)
+    # Half of these recursions are proper tail calls (#54): the callee's
+    # results are the function's own, so it returns in the caller's frame
+    # instead of the caller returning its call. The callee has the function's
+    # own type, so it takes these arguments and its stack arguments fit the
+    # function's incoming area exactly.
+    if rng.one_in(2):
+        var tail = (
+            Op("tail_call", body.loc(rng)).attr(Attr.sym(callee)).operand(next)
+        )
+        for k in range(1, len(me.ty.params)):
+            tail = tail^.operand(value(rng, body, me.ty.params[k]))
+        var rec = body.take_block("rec", List[Def](), tail^)
+        return f^.block(entry^).block(base^).block(rec^)
     var op = Op("call", body.loc(rng)).attr(Attr.sym(callee)).operand(next)
     for k in range(1, len(me.ty.params)):
         var a = value(rng, body, me.ty.params[k])

@@ -60,7 +60,8 @@ theorem terminal_scriptSem {select : d.Op → Bool} (M : Module d) (world : Worl
 
 /-- The fast declaration loop and the scripted interpreter have the same
 choice tree from every machine state, including suspended callers. -/
-theorem scriptDrive_eq (ops : OpHandler d A N W unit) (hop : ops.Agrees (ε := ε))
+theorem scriptDrive_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+    (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Respond d A N W unit)
     (hr : ∀ g args rs s, (DialectExtCall.extCall (d := d) (m := ScriptMonad A N W ε unit) g args rs).run s =

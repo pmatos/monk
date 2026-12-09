@@ -96,7 +96,7 @@ states the rules for terminators over their exits from any memories;
 run has an outcome at every budget when the dialect is also lawful in its
 totality (`LawfulDialectTotal`, in `lean/Koan/Execution/MemoryTotal.lean`;
 ADR-2026-11-09-1541):
-each valid op that is a terminator or has no callee has an outcome from any
+each valid op that has no callee has an outcome from any
 memories, at every naming (`MemTotal`). That class asks for no semantics in the
 set monad, and is not a field of `LawfulDialectEffects`, since totality is not
 an effect. `OpTotal` stays for runs in the set monad. A dialect that lifts the
@@ -177,7 +177,8 @@ layer of marked traces (`PickTotal`, `PickMonotone`, `MemPickTotal`,
 `OpsTraceFinite`, `OpsStepFinite` and `OpsOneStep`). What a caller sees of
 such an op is every effect but control, since its callee is unknown
 (ADR-2026-11-09-1541).
-The core's `call_indirect` picks its callee, and the core's and `CoreGpu`'s
+The core's `call_indirect` and `tail_call_indirect` pick their callee, and the
+core's and `CoreGpu`'s
 guarantees cover it through `op_memPickMonotone` and `memPickMonotone_all`.
 A test dialect whose op picks its callee runs the case in
 the spec's interpreter (`KoanTest.PickDialect`) and in `koan-ref`'s machine
@@ -220,50 +221,12 @@ a run without `unseal Func.runOps`.
 
 ## What a call does at a signature's places
 
-A dialect says what a call does at each place of its callee's signature, by
-the place's type and attributes, through three operations of
-`DialectDenote`, written once for every dialect, as the frame effect is. The
-generic code never names an attribute (G0).
-
-- `resultSlot` runs in the caller's frame before the callee's frame is
-  entered, and gives the memory that the call fills for a result.
-- `enterArg` runs in the callee's frame before its first op, and gives the
-  argument that the callee receives.
-- `leaveResult` runs in the callee's frame before it is left, and gives the
-  call's result, given its slot.
-
-Each keeps the type of its place, so the interpreter's type checks hold
-after it with no new obligation. Each does nothing by default, so a dialect
-that leaves them out keeps its runs. A sum routes each place to the side of
-its type, and a lift routes `e`'s own types to `e`. Memory sees them through
-`DialectDenote.liftState`, and `HooksLiftSetM` is the condition under which
-a dialect's hooks touch no memory.
-
-This is how `byval` and `sret` (ADR-2026-11-09-1550) get their meaning. The
-human ruled on 2026-12-05, on #53:
-
-- Q1 A: an `sret` result is copied, before the callee's frame is left, into a
-  fresh allocation of the caller's frame made before the call, and the
-  call's result points at it.
-- Q2 A: an external call with a marked place runs in a frame of its own.
-  The `byval` copies and the `sret` slot escape to the world as memory.
-- Q3 A: an `sret` result is a function's only result.
-- Q4 A: the meaning comes from this hook in the interpreter, and the
-  statement changes it makes to the run theorems are listed in a ledger.
-  Rejected: rewriting the markers into `alloca`, `memcpy` and a hidden
-  parameter, which shifts fuel counts and allocation ids.
-
-#53 builds this in stages. Stage 3a, which holds today, adds the operations
-with their routing and lifting. Stage 3c makes the interpreter call them at
-every place where a function starts, except a tail call. Stage 3b, which
-follows #54's tail-call ops, lets a tail call's callee leave its frame to
-the outer call. The core's copies come in stage 4. Stage 3c starts every
-function that is not tail-called through one definition, `Func.callWith`
-(`lean/Koan/Execution/CallPlaces.lean`): a fixed or picked call, a callback
-that a world makes, and the run's first function. Lean makes it irreducible,
-so each layer's run theorems reason about a call through a lemma of their
-layer. The hooks change that one definition, those lemmas, and the proofs
-that follow a call's path into its callee's body.
+A dialect says what a call does at each place of its callee's signature
+through three hooks of `DialectDenote`, which give `byval` and `sret` their
+meaning (#53). Every function that is not tail-called starts through
+`Func.callWith`, which runs them. What holds, the human's rulings of
+2026-12-05 and the ledger of the run theorems whose statements they change
+are on [semantics-m1-call-hooks.md](semantics-m1-call-hooks.md).
 
 ## Stuck paths
 

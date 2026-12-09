@@ -76,10 +76,12 @@ class Function:
     result_attrs: tuple[tuple[str, ...], ...] = ()
 
     def callees(self) -> set[str]:
-        """The paths of the functions it calls: a call refers to an item of
-        its own symbol table (ADR-2026-11-10-1510)."""
+        """The paths of the functions it calls: a call or a tail call refers
+        to an item of its own symbol table (ADR-2026-11-10-1510)."""
         return {
-            self.scope + o.attrs[0] for o in self.ops if o.name == "call" and o.attrs
+            self.scope + o.attrs[0]
+            for o in self.ops
+            if o.name in ("call", "tail_call") and o.attrs
         }
 
 

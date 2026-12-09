@@ -63,6 +63,16 @@ op of `gpu` by its rule. -/
   letI := treeDenote lay ρ
   Dialect.sum.instDialectDenote
 
+/-- So does the semantics of the sum over the tree. -/
+instance memTreeHooks {N : Type} [DecidableEq N] (lay : N → MemLayout)
+    (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
+    @HooksDefault CoreGpu _ _ (StateT (Memories N (unitsOf lay)) (ChoiceTree Core.Op)) _
+      (memTreeDenote lay ρ L) :=
+  letI := Core.memTreeDenote lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L
+  letI := treeDenote lay ρ
+  Dialect.sum.hooksDefault (Core.memTreeHooks lay _ L)
+    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
 
 /-- The rules of `gpu` in the layer over the tree denote its semantics with
@@ -85,6 +95,8 @@ theorem treeMapsDenote (ρ : DialectEffects.Mem GpuDialect → N) (L : RunItems)
         exact congrArg _ (ChoiceTree.toSetMorphism.state_alloc (Mem := N) (unit := unitsOf lay) _ _ _ _))
     (fun _ _ => MonadMorphism.map_pure _ _)
     (fun _ _ _ => MonadMorphism.map_pure _ _)
+    (fun _ _ => MonadMorphism.map_pure _ _) (fun _ _ _ => MonadMorphism.map_pure _ _)
+    (fun _ _ _ _ => MonadMorphism.map_pure _ _)
 
 /-- The sum's semantics in the layer over the tree denotes its semantics with
 memory, wherever a run names the sum's memories, whatever their entries. -/

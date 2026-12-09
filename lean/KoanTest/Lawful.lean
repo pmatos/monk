@@ -74,20 +74,24 @@ theorem udiv0_noResult : ¬ ReturnsOnDefined (d := CoreDialect) (.udiv 0 false) 
 
 /-- `add` runs by its own rule: it calls no function. -/
 theorem add_byRule :
-    isTerminator (d := CoreDialect) (.add 8 {}) = true ∨
-      callee? (d := CoreDialect) (.add 8 {}) = none :=
-  .inr rfl
+    callee? (d := CoreDialect) (.add 8 {}) = none :=
+  rfl
 
-/-- `ret` runs by its own rule: it is a terminator. -/
+/-- `ret` runs by its own rule: it is a terminator that calls no function. -/
 theorem ret_byRule :
-    isTerminator (d := CoreDialect) (.ret [i 8]) = true ∨
-      callee? (d := CoreDialect) (.ret [i 8]) = none :=
-  .inl rfl
+    callee? (d := CoreDialect) (.ret [i 8]) = none :=
+  rfl
 
 /-- `call` does not: it runs its callee. -/
 theorem call_not_byRule :
-    ¬ (isTerminator (d := CoreDialect) (.call "f" [] [i 8]) = true ∨
-      callee? (d := CoreDialect) (.call "f" [] [i 8]) = none) := by
+    ¬ (callee? (d := CoreDialect) (.call "f" [] [i 8]) = none) := by
+  decide
+
+/-- Nor does `tail_call`, though it is a terminator: it runs its callee in
+its caller's place. -/
+theorem tailCall_not_byRule :
+    isTerminator (d := CoreDialect) (.tailCall "f" [i 8]) = true ∧
+      ¬ (callee? (d := CoreDialect) (.tailCall "f" [i 8]) = none) := by
   decide
 
 /-- In the set monad, `call` has no outcome: it has no rule at op level. -/
@@ -105,9 +109,8 @@ theorem call_not_total : ¬ OpTotal (d := CoreDialect) (.call "f" [] [i 8]) := f
 /-- `alloca` runs by its own rule: it is not a terminator and calls no
 function. -/
 theorem alloca_byRule :
-    isTerminator (d := CoreDialect) (.alloca .stack (i 32) 4 none 0) = true ∨
-      callee? (d := CoreDialect) (.alloca .stack (i 32) 4 none 0) = none :=
-  .inr rfl
+    callee? (d := CoreDialect) (.alloca .stack (i 32) 4 none 0) = none :=
+  rfl
 
 /-- `alloca` is a valid op instance. -/
 theorem alloca_typesValid : TypesValid (d := CoreDialect) (.alloca .stack (i 32) 4 none 0) := by
@@ -129,7 +132,7 @@ example : MemTotal (d := CoreDialect) (.alloca .stack (i 32) 4 none 0) :=
 `i8`. -/
 theorem udiv8_total_monotone :
     OpTotal (d := CoreDialect) (.udiv 8 false) ∧ OpMonotone (d := CoreDialect) (.udiv 8 false) :=
-  ⟨Op.total_all _ (.inr rfl) rfl rfl, Op.monotone_all _ (.inr rfl)⟩
+  ⟨Op.total_all _ rfl rfl rfl, Op.monotone_all _ rfl⟩
 
 /-! # Generic theorems for the core dialect -/
 

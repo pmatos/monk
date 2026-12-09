@@ -30,7 +30,7 @@ leaves out, and so does every function it calls; each callee runs with less
 fuel, from the memories its caller reached with a new frame entered, so the
 induction covers its run, recursion included.
 
-* An op that runs by its own rule, a terminator or an op with no callee,
+* An op that runs by its own rule, an op with no callee,
   is covered by the obligations of a dialect lawful in its effects, which
   speak of its semantics with memory, from any memories: it never ends in
   UB, and gives no poison on operands with no poison. No semantics in the
@@ -88,8 +88,9 @@ omit [TyPoison d.Ty] in
 function's summary leaves out may-UB, from any of its ops on, from any
 memories, at any budget, when each valid op that runs by its own rule and
 leaves out may-UB never ends in UB. -/
-theorem Module.memOps_notUB (hv : ∀ g ∈ M.funcs, g.Valid ctx)
-    (hub : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+theorem Module.memOps_notUB (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hv : ∀ g ∈ M.funcs, g.Valid ctx)
+    (hub : ∀ op : d.Op, TypesValid op → callee? op = none →
       (effects op).mayUB = false → ∀ args : HVector toType (sig op),
         (isTerminator op = false →
           NoUB (DialectDenote.denote (m := StateT (Memories Mem unit) SetM) op args)) ∧
@@ -119,7 +120,7 @@ theorem Module.memOps_notUB (hv : ∀ g ∈ M.funcs, g.Valid ctx)
   have htail : ∀ o' ∈ os, ∃ b ∈ f.blocks, o' ∈ b.body :=
     fun o' h' => hos o' (List.mem_cons_of_mem _ h')
   cases (Func.memStepPath_iff (hne r)).1 h with
-  | exitUB _ _ hT _ hx => exact (hub o.op htv (.inl hT) hown _).2 hT S r hx
+  | exitUB _ _ hT _ hx hc => exact (hub o.op htv hc hown _).2 hT S r hx
   | goto _ _ _ _ _ hj hrun =>
     obtain ⟨_, _, _, hblk, -⟩ := Func.jump_eq_ok hj
     exact ih n (Nat.lt_succ_self n) s f _ _ _ r hf hs
@@ -135,7 +136,7 @@ theorem Module.memOps_notUB (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memTail_ub hx)
   | tailPickUB _ _ _ _ hpc _ =>
     exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
-  | denoteUB _ _ hT hc hx => exact (hub o.op htv (.inr hc) hown _).1 hT S r hx
+  | denoteUB _ _ hT hc hx => exact (hub o.op htv hc hown _).1 hT S r hx
   | denote _ _ _ _ _ _ hrun => exact ih n (Nat.lt_succ_self n) s f _ os _ r hf hs htail hrun
   | @callUB _ c _ _ _ _ g _ _ _ _ _ hT hc hg hen hx =>
     cases hc with
@@ -145,7 +146,7 @@ theorem Module.memOps_notUB (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     have hcs : (M.table.summary c).mayUB = false :=
       (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
         (Operation.call?_of hc) (by simp [hg'])).mayUB_false hs
-    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memCall_ub hx)
+    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memCall_ub_default hd hen hx)
   | callRet _ _ _ hc _ _ _ _ _ hrun =>
     exact ih _ (Nat.lt_succ_of_le (Nat.le_trans (Nat.min_le_right _ _) hc.le.1)) s f _ os _ r hf hs
       htail hrun
@@ -167,7 +168,8 @@ function's summary leaves out may produce poison and its environment has
 none, from any of its ops on, from any memories, at any budget, when each
 valid op with no callee that leaves out may produce poison gives no poison
 on operands with none. -/
-theorem Module.memOps_clean (hv : ∀ g ∈ M.funcs, g.Valid ctx)
+theorem Module.memOps_clean (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     (hnp : ∀ op : d.Op, TypesValid op → isTerminator op = false → callee? op = none →
       (effects op).mayPoison = false → ∀ args : HVector toType (sig op),
         ¬ args.Any TyPoison.IsPoison → ∀ S rs S',
@@ -232,7 +234,7 @@ theorem Module.memOps_clean (hv : ∀ g ∈ M.funcs, g.Valid ctx)
       (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
         (Operation.call?_of hc) (by simp [hg'])).mayPoison_false hs
     obtain ⟨hops, rfl⟩ := Func.enter_ops hen
-    obtain ⟨T, hT'⟩ := Func.memCall_ret hcallee
+    obtain ⟨T, hT'⟩ := Func.memCall_ret_default hd hen hcallee
     have hvs' : DVals.Clean vs' := ih n (Nat.lt_succ_self n) c g _ _ _ _ T _ hg hcs
       (Env.Clean.params _ args (henv.operands hargs)) hops hT'
     exact ih _ (Nat.lt_succ_of_le (Nat.min_le_right _ _)) s f _ os _ vs S' k hf hs
@@ -251,7 +253,8 @@ variable [TyDenote d.Ty] [DecidableEq d.Ty] [TyPoison d.Ty] [DialectEffects d]
 leaves out may-UB, at any budget of fuel, wherever a run names the dialect's
 memories, when every function of `M` is valid and the dialect is lawful in
 its effects. -/
-theorem Module.summary_neverUB (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d}
+theorem Module.summary_neverUB (hd : MemHooksDefault d)
+    (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d}
     (hf : M.func? s = some f) (hs : (M.table.summary s).mayUB = false)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (r : String) :
     ¬ f.memRuns lay ρ L M args fuel (.ub r) := by
@@ -265,15 +268,17 @@ theorem Module.summary_neverUB (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} 
   · rcases x with ⟨_, _⟩ | _ <;> cases (run_pure _ _).1 h
   · cases he
   · cases he
-    exact Module.memOps_notUB hv
+    exact Module.memOps_notUB (hd lay ρ L) hv
       (fun op hv' hc hown => LawfulDialectEffects.neverUB op hv' hc hown lay ρ L)
-      fuel s f _ _ _ _ hf hs (Func.enter_ops hen).1 hr
+      fuel s f _ _ _ _ hf hs (Func.enter_ops hen).1
+      (Func.memCall_ub_default (hd lay ρ L) hen hr)
 
 /-- A run with memory of a function of `M` on arguments with no poison
 returns no poison when its summary leaves out may produce poison, at any
 budget of fuel, wherever a run names the dialect's memories, when every
 function of `M` is valid and the dialect is lawful in its effects. -/
-theorem Module.summary_noPoison (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d}
+theorem Module.summary_noPoison (hd : MemHooksDefault d)
+    (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d}
     (hf : M.func? s = some f) (hs : (M.table.summary s).mayPoison = false)
     (args : HVector toType (f.params.map (·.2))) (hargs : ¬ args.Any TyPoison.IsPoison)
     (fuel : Nat) (vs : List (DVal d)) :
@@ -288,9 +293,10 @@ theorem Module.summary_noPoison (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name}
   have henv := Env.Clean.params (f.params.map (·.1)) args hargs
   rcases (run_bind _ _ _).1 h with ⟨x, hx, h⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
   · rcases x with ⟨⟨vs', S'⟩, k⟩ | _ <;> cases (run_pure _ _).1 h
-    exact Module.memOps_clean hv
-      (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' (.inr hc) hown hT lay ρ L)
-      fuel s f _ e.body _ vs' S' k hf hs henv hops hx
+    obtain ⟨T, hT⟩ := Func.memCall_ret_default (hd lay ρ L) hen hx
+    exact Module.memOps_clean (hd lay ρ L) hv
+      (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' hc hown hT lay ρ L)
+      fuel s f _ e.body _ vs' T k hf hs henv hops hT
   · cases he
   · cases he
 
@@ -298,7 +304,8 @@ theorem Module.summary_noPoison (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name}
 when its summary leaves out may-UB, at any budget of fuel, wherever a run
 names the dialect's memories: a call runs its callee so, from its caller's
 memories. -/
-theorem Module.summary_neverUB_from (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d}
+theorem Module.summary_neverUB_from (hd : MemHooksDefault d)
+    (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name} {f : Func d}
     (hf : M.func? s = some f) (hs : (M.table.summary s).mayUB = false)
     (args : HVector toType (f.params.map (·.2))) (S : Memories N (unitsOf lay)) (fuel : Nat)
     (r : String) :
@@ -313,15 +320,16 @@ theorem Module.summary_neverUB_from (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : N
     | .ub _, hx => cases hx; rfl
     | .ok (.ok (.ret _)), hx | .ok (.ok .fuelExhausted), hx | .ok (.error _), hx => cases hx
   subst hub
-  exact Module.memOps_notUB hv
+  exact Module.memOps_notUB (hd lay ρ L) hv
     (fun op hv' hc hown => LawfulDialectEffects.neverUB op hv' hc hown lay ρ L)
-    fuel s f _ _ _ _ hf hs (Func.enter_ops hen).1 (Func.memCall_ub he)
+    fuel s f _ _ _ _ hf hs (Func.enter_ops hen).1 (Func.memCall_ub_default (hd lay ρ L) hen he)
 
 /-- A run with memory of a function of `M` from given memories, on arguments
 with no poison, returns no poison when its summary leaves out may produce
 poison, at any budget of fuel, wherever a run names the dialect's memories:
 a call runs its callee so, from its caller's memories. -/
-theorem Module.summary_noPoison_from (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name}
+theorem Module.summary_noPoison_from (hd : MemHooksDefault d)
+    (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : Name}
     {f : Func d} (hf : M.func? s = some f) (hs : (M.table.summary s).mayPoison = false)
     (args : HVector toType (f.params.map (·.2))) (hargs : ¬ args.Any TyPoison.IsPoison)
     (S : Memories N (unitsOf lay)) (fuel : Nat) (vs : List (DVal d))
@@ -338,9 +346,9 @@ theorem Module.summary_noPoison_from (hv : ∀ g ∈ M.funcs, g.Valid ctx) {s : 
     | .ub _, hx | .ok (.ok .fuelExhausted), hx | .ok (.error _), hx => cases hx
   obtain ⟨k, rfl⟩ := hret
   obtain ⟨hops, rfl⟩ := Func.enter_ops hen
-  obtain ⟨T, hT⟩ := Func.memCall_ret he
-  exact Module.memOps_clean hv
-    (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' (.inr hc) hown hT lay ρ L)
+  obtain ⟨T, hT⟩ := Func.memCall_ret_default (hd lay ρ L) hen he
+  exact Module.memOps_clean (hd lay ρ L) hv
+    (fun op hv' hT hc hown => LawfulDialectEffects.makesNoPoison op hv' hc hown hT lay ρ L)
     fuel s f _ _ _ _ T _ hf hs (Env.Clean.params _ args hargs) hops hT
 
 end Koan

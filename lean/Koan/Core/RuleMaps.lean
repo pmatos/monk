@@ -88,6 +88,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .srem _, args => ruleOfEv_map φ hk sremValues args
       | .urem _, args => ruleOfEv_map φ hk uremValues args
       | .br, _ | .condBr, _ | .ret _, _ | .unreachable, _ | .callIndirect .., _ | .call .., _ | .alloca .., _
+      | .tailCall .., _ | .tailCallIndirect _, _
       | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _ | .loadFloat .., _
       | .storeFloat .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
@@ -100,6 +101,7 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .srem _, _ | .urem _, _ | .and _, _ | .or _, _ | .xor _, _ | .shl _, _ | .lshr _, _
       | .ashr _, _ | .icmp .., _ | .select _, _ | .zext .., _ | .sext .., _ | .trunc .., _
       | .freeze _, _ | .poison _, _ | .callIndirect .., _ | .call .., _ | .fconst .., _
+      | .tailCall .., _ | .tailCallIndirect _, _
       | .fcmp .., _ | .fbin .., _ | .funary .., _ | .fma .., _ | .toBits .., _ | .ofBits .., _
       | .sitofp .., _ | .uitofp .., _ | .fpext .., _ | .fptrunc .., _
       | .volatileLoad .., _ | .volatileStore .., _
@@ -108,7 +110,10 @@ theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type
       | .fptoui .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
       | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
       | .funcAddr .., _ | .asmBlock .., _ => hz _
-    pick := pickIn_map φ hk .empty @zm @zn @hz }
+    pick := pickIn_map φ hk .empty @zm @zn @hz
+    resultSlot := fun _ _ => φ.map_pure _
+    enterArg := fun _ _ _ => φ.map_pure _
+    leaveResult := fun _ _ _ _ => φ.map_pure _ }
 
 end
 

@@ -147,6 +147,12 @@ instance lawful : LawfulDialectPoison ProbeDialect where
       have hw := pos_of_typesValid hv
       obtain ⟨n, rfl⟩ : ∃ n, w = n + 1 := ⟨w - 1, by omega⟩
       exact id_monotone n
+  hooksTotal := HooksTotal.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
+  hooksMonotone := HooksMonotone.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
 
 /-- The probe dialect is lawful in its effects: it declares every effect,
 so the obligations ask nothing of may-UB, poison or control, and it touches
@@ -212,11 +218,10 @@ theorem probe0_not_monotone : ¬ OpMonotone (d := CoreProbe) (.inr (.id 0)) := b
   exact hr.1
 
 /-- So `CoreProbe` does not meet the hypothesis that the engine asked
-before: monotonicity of every terminator and every op with no callee, at
-every op instance. -/
+before: monotonicity of every op with no callee, at every op instance. -/
 theorem coreProbe_not_monotone :
-    ¬ ∀ op : CoreProbe.Op, isTerminator op = true ∨ callee? op = none → OpMonotone op :=
-  fun h => probe0_not_monotone (h (.inr (.id 0)) (.inr rfl))
+    ¬ ∀ op : CoreProbe.Op, callee? op = none → OpMonotone op :=
+  fun h => probe0_not_monotone (h (.inr (.id 0)) rfl)
 
 /-- Refined arguments, with memory, for every function of a module of
 `CoreProbe` whose functions are all valid, wherever a run names the sum's
@@ -273,6 +278,14 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
         (Effects.TouchesNoMemory.of_map (f := Sum.inl) h) ok (HVector.ofSum args)
     | inr o => exact nomatch hc
 
+/-- A call of `CoreProbe` does the default at the places of a signature:
+neither side names a hook. -/
+theorem coreProbe_memHooksDefault : MemHooksDefault CoreProbe :=
+  Dialect.sum.memHooksDefault Core.ordinary_memHooksDefault fun lay ρ L => by
+    letI := DialectMemDenote.denoteAt (d := CoreDialect.over (Ext Probe.Op)) lay ρ L
+    refine ⟨fun _ t => ?_, fun _ t _ => ?_, fun _ t _ _ => ?_⟩ <;> cases t <;>
+      first | rfl | exact funext fun S => SetM.pure_bind _ fun b => (pure (b, S) : SetM _)
+
 /-- Congruence in the callee, with memory, for every valid module of
 `CoreProbe` and a callee with no pointer parameter that reaches no memory
 before or after, wherever a run names the sum's memories, by the
@@ -288,7 +301,7 @@ theorem coreProbe_replaceBody {N : Type} [DecidableEq N] (lay : N → MemLayout)
     {f : Func CoreProbe} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
   Func.memRuns_replaceBody_isRefinedBy_of_memRuns lay ρ
-    L (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
+    L coreProbe_memHooksDefault (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
       fun {t} => Empty.elim t)
     (Dialect.sum.isRefinedBy_trans (e := Ext Probe.Op) Core.Ty.isRefinedBy_trans
       fun {t} => Empty.elim t)
@@ -311,8 +324,8 @@ theorem coreProbe_memReplaceBody {N : Type} [DecidableEq N] (lay : N → MemLayo
           (M.replaceBody g.name b))
     {f : Func CoreProbe} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ
-    L (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
+  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L coreProbe_memHooksDefault
+    (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
       fun {t} => Empty.elim t)
     (Dialect.sum.isRefinedBy_trans (e := Ext Probe.Op) Core.Ty.isRefinedBy_trans
       fun {t} => Empty.elim t)

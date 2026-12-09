@@ -471,6 +471,9 @@ struct SymbolTable(Copyable, Movable):
     """The index of the item that each symbol names."""
     var funcs: Dict[String, FuncType]
     """The type of the function that each symbol names."""
+    var func_result_attrs: Dict[String, List[List[Attr]]]
+    """The attributes of the results of the function that each symbol
+    names, which the rule of a tail call reads (`SymbolTable.resultAttrs`)."""
     var externs: Dict[String, List[Extern]]
     """Declarations in this table, in item order for each symbol."""
     var layouts: Dict[String, Aggregate]
@@ -487,6 +490,7 @@ struct SymbolTable(Copyable, Movable):
         global."""
         self.map = Dict[String, Int]()
         self.funcs = Dict[String, FuncType]()
+        self.func_result_attrs = Dict[String, List[List[Attr]]]()
         self.externs = Dict[String, List[Extern]]()
         self.layouts = Dict[String, Aggregate]()
         self.globals = Dict[String, Global]()
@@ -501,6 +505,7 @@ struct SymbolTable(Copyable, Movable):
                 case .func(f):
                     if name not in self.funcs:
                         self.funcs[name] = f.func_type()
+                        self.func_result_attrs[name] = f.result_attrs.copy()
                 case .extern_(e):
                     self.externs.setdefault(name, List[Extern]()).append(
                         e.copy()

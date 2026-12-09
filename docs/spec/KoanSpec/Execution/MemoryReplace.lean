@@ -14,10 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Replacing a callee, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7452731436856235831")
+:::moduleDocs (fingerprint := "4607109527350147426")
 :::
 
-:::readable Koan.Module.replaceBody_memCallsRefined (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (fingerprint := "13392800083242137057")
+:::readable Koan.Module.replaceBody_memCallsRefined (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (fingerprint := "13189807117532170538")
 *Theorem: the module with a new body runs each call as the module does.*
 In a module $`M` whose symbols are unique, let every op of its functions
 that runs by its own rule be monotone with memory, and the refinement of
@@ -30,7 +30,7 @@ whose refinement is refined arguments and memories for $`g` in $`M`, then
 the hypothesis.
 :::
 
-:::readable Koan.Func.memRunsFrom_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.FuncRuns.BoundedBy) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.MemCallsBounded) (fingerprint := "17247553293815931920")
+:::readable Koan.Func.memRunsFrom_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.FuncRuns.BoundedBy) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.MemCallsBounded) (fingerprint := "3764232535895246812")
 *Theorem: congruence in the callee, with memory.* In a module $`M` whose
 symbols are unique, let every op of its functions that runs by its own rule
 be monotone with memory, and the refinement of values be reflexive and
@@ -56,15 +56,15 @@ as for the core. This theorem asks no finitely many outcomes, so it stays
 for a dialect whose ops may have infinitely many.
 :::
 
-:::readable Koan.Func.Valid.memOpsMonotone (fingerprint := "2302637483477474904")
+:::readable Koan.Func.Valid.memOpsMonotone (fingerprint := "2963827421956571503")
 *Theorem: a valid function's ops are monotone with memory.* When every
-valid op instance that is a terminator or calls no function is monotone
+valid op instance that calls no function is monotone
 in a semantics in the state layer, and every valid op instance whose callee
 is picked has a monotone rule to pick it there, so does every such op of a
 valid function, since each of its ops is a valid op instance.
 :::
 
-:::readable Koan.Func.memRunsFrom_args_isRefinedBy_of_lawful Koan.Func.memRuns_args_isRefinedBy_of_lawful (pin := Koan.LawfulDialectMonotone) (fingerprint := "5033158593519386786")
+:::readable Koan.Func.memRunsFrom_args_isRefinedBy_of_lawful Koan.Func.memRuns_args_isRefinedBy_of_lawful (pin := Koan.LawfulDialectMonotone) (fingerprint := "7375447341533022345")
 *Theorems: refined arguments, with memory, by the class alone.* For a
 dialect lawful in its monotonicity, in a module whose functions are all
 valid, at every naming of the dialect's memories: the behaviour of a
@@ -75,7 +75,7 @@ its behaviour with memory on $`\vec{v}`, calls and recursion included,
 whatever its ops do to the memories.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_bound (fingerprint := "16879773341921942920")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_bound (fingerprint := "15131746332059090817")
 *Theorem: congruence in the callee, with memory, for a lawful dialect.*
 For a dialect lawful in its monotonicity, in a valid module, at every
 naming of the dialect's memories, the class gives that every op is

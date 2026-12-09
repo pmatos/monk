@@ -45,11 +45,14 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 returns, at a budget of at least `(bound + 1) * (N + 1)`, is allowed by
 the source's run at `N`, from environments of which the target's refines
 the source's, when every call names the same function in both modules or
-a black box, and every terminator and every op with no callee is
+a black box, and every op with no callee is
 monotone, among the ops of the source module's functions, of the
-function `f` that runs, and of the ops `os` it runs. -/
+function `f` that runs, and of the ops `os` it runs. The hooks are
+monotone; until a tail call runs them (#53), they are the defaults, unless
+no call is a black box. -/
 theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
-    {bound : Nat} (hcalls : CallsRefined M M' bound) (n : Nat) :
+    (hk : HooksMonotone d) (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {bound : Nat}
+    (hcalls : CallsRefined M M' bound) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (N : Nat), f.OpsMonotone →
       MonotoneOps os → env.IsRefinedBy env' → (bound + 1) * (N + 1) ≤ n →
       ∀ e', (Func.runOps (m := SetM) M' n f env' os).run e' →
@@ -93,7 +96,7 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
         omega
       | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact AllowedBelow.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
@@ -103,7 +106,7 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
             HVector.toDVals_isRefinedBy hr, hb'⟩)
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact AllowedBelow.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
@@ -129,8 +132,8 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
         have hts := ht₀.at (N₀ - (n - n'))
         rw [Nat.sub_add_cancel hle] at hts
         have hbc := callee_budget ht.le hle hb
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowedBelow hmono hg' hcr (p' := (_, _)) hen'
-          hbc (fun hgm hbm env env' h e' he' =>
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tailCallee_allowedBelow hmono hd hg' hcr (p' := (_, _))
+          hen' hbc (fun hgm hbm env env' h e' he' =>
             ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ _ hgm hbm h (by omega) e' he') hx hne hnub
         have hgr := (hcalls.results hg hg').symm.trans hgr'
         exact AllowedBelow.of_step
@@ -138,7 +141,7 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
           (fun ⟨N, r, h⟩ => ⟨_, r, hub (.tail hreg hargs hT hos (ht₀.at N) hg hgr hen h)⟩) hm
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact AllowedBelow.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _
@@ -160,7 +163,7 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
         have hcs := hc₀.at (N₀ - (n - n'))
         rw [Nat.sub_add_cancel hle] at hcs
         have hbc := callee_budget hc.le hle hb
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowedBelow hmono hg' hcr (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowedBelow hmono hk hg' hcr (p' := (_, _)) hen'
           hbc (fun hgm hbm env env' h e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ _ hgm hbm h (by omega) e' he') hx
           (fun _ h => nomatch h)
@@ -182,7 +185,7 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
         have hcs := hc₀.at (N₀ - (n - n'))
         rw [Nat.sub_add_cancel hle] at hcs
         have hbc := callee_budget hc.le hle hb
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowedBelow hmono hg' hcr (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowedBelow hmono hk hg' hcr (p' := (_, _)) hen'
           hbc (fun hgm hbm env env' h e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ _ hgm hbm h (by omega) e' he') hx
           (fun _ h => nomatch h)
@@ -193,8 +196,8 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
         · exact AllowedBelow.of_someUB ⟨_, r, hub (.callUB hreg hargs hT (hc₀.at N) hg hen h)⟩ _
         have hty := (DVals.types_eq_of_isRefinedBy hvs).trans hty'
         have hlen := hlen'.trans (DVals.length_eq_of_isRefinedBy hvs).symm
-        have hk'n := Func.runOps_left_le M' _ _ _ _ _ _ hx
-        have hkN := Func.runOps_left_le M _ _ _ _ _ _ hx₁
+        have hk'n := LeavesAtMost.callBody (fun g env os => Func.runOps_left_le M' _ g env os) _ _ hx
+        have hkN := LeavesAtMost.callBody (fun g env os => Func.runOps_left_le M _ g env os) _ _ hx₁
         rw [Nat.min_eq_left hk'n] at he
         have hm := ih k' (Nat.lt_succ_of_le (Nat.le_trans hk'n hc.le.1)) _ _ _ _ k hf hops'
           (henv.zip_append _ hvs) hk _ he

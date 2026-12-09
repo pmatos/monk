@@ -14,11 +14,11 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced run of ops on refined environments and states: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1517403471190731430")
+:::moduleDocs (fingerprint := "8967480080853714408")
 :::
 
-:::readable Koan.Func.traceOps_allowed (fingerprint := "1517403471190731430")
-*Theorem: traced runs of ops in step.* When every terminator and every op
+:::readable Koan.Func.traceOps_allowed (fingerprint := "8967480080853714408")
+*Theorem: traced runs of ops in step.* When every op
 with no callee of the module's functions, of the function $`f` and of
 $`os` is monotone in the traced layer, and so is the external-call rule at
 each of their other ops, then from environments

@@ -21,6 +21,12 @@ for returns, UB, each budget and divergence, under the human's ruling of
 2026-11-20 that each op has finitely many outcomes given the world's
 answers; that a dialect with no event meets their obligation and that
 hypothesis; and that every module bounds its chains of calls.
+
+The theorems that pair two traced runs call by call ask, for now, that the
+dialect's calls do the default at the places of a signature
+(`TraceHooksDefault`, or `MemHooksDefault` for those from what holds with
+memory); #53's stages 3b and 3d-2 remove that, and
+`docs/decisions/semantics-m1-call-hooks.md` lists it.
 -/
 
 namespace KoanTest.G0
@@ -91,7 +97,7 @@ theorem traceRuns_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Decidab
     [DialectValidation d] [TyRefinement d.Ty] [TyPointers d.Ty] [LawfulDialectMonotone d]
     [DialectTrace d] [LiftsMem d] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule)
-    (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
+    (hd : MemHooksDefault d) (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     {M : Module d} (hM : M.Valid) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
@@ -105,7 +111,7 @@ theorem traceRuns_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Decidab
     {f : Func d} (hf : f ∈ M.funcs) :
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy_of_bound lay ρ L μ ar hrefl htrans hM hg b hbound h hf
+  Func.traceRuns_replaceBody_isRefinedBy_of_bound lay ρ L μ ar hd hrefl htrans hM hg b hbound h hf
 
 /-- Congruence in the callee over traced runs, with no budget, for every
 function of a valid module of every dialect lawful in its monotonicity whose
@@ -117,7 +123,7 @@ theorem traceRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d
     [DialectValidation d] [TyRefinement d.Ty] [TyPointers d.Ty] [LawfulDialectMonotone d]
     [DialectTrace d] [LiftsMem d] [Inhabited (DialectTrace.Answer d)] {N : Type}
     [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
-    (μ : Nat → N) (ar : AddrRule)
+    (μ : Nat → N) (ar : AddrRule) (hd : MemHooksDefault d)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -132,17 +138,18 @@ theorem traceRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d
         (M.replaceBody g.name b) a)).atWorld w t →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar M a) s ∧ s ⊑ t :=
   FuncTraceRuns.isRefinedBy_iff_world.1
-    (Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L μ ar hrefl htrans hfin hM hg b h
+    (Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L μ ar hd hrefl htrans hfin hM hg b h
       hf)
 
 /-! # A dialect with events -/
 
 /-- Refined arguments over traced runs, for each return, for every function
-of a module of every dialect, events included, whose terminators and ops
-with no callee are monotone in the traced layer, wherever a run names its
+of a module of every dialect, events included, whose ops with no callee are
+monotone in the traced layer, wherever a run names its
 memories. -/
 theorem traceRuns_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
@@ -161,11 +168,12 @@ theorem traceRuns_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
   Func.traceRuns_ret_allowed lay ρ L μ ar htrans hmono hf ha h
 
 /-- Refined arguments over traced runs, for each UB, for every function of a
-module of every dialect, events included, whose terminators and ops with no
-callee are monotone in the traced layer, wherever a run names its
+module of every dialect, events included, whose ops with no callee are monotone
+in the traced layer, wherever a run names its
 memories. -/
 theorem traceRuns_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule)
     {M : Module d} {f : Func d}
@@ -183,10 +191,11 @@ theorem traceRuns_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
 
 /-- Refined arguments over traced runs, at each budget, for each path that
 runs out of fuel, for every function of a module of every dialect, events
-included, whose terminators and ops with no callee are monotone in the
+included, whose ops with no callee are monotone in the
 traced layer. -/
 theorem traceRuns_exhausted_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N)
     (L : RunItems) (μ : Nat → N) (ar : AddrRule) {M : Module d} {f : Func d}
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -261,12 +270,13 @@ theorem exists_callBound (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty] [Diale
   ⟨W, hp, fun os c hc => Nat.le_of_succ_le (h os c hc)⟩
 
 /-- Refined arguments over traced runs, divergence included, for every
-function of a module of every dialect, events included, whose terminators
-and ops with no callee are monotone in the traced layer and whose ops have
+function of a module of every dialect, events included, whose ops with no callee
+are monotone in the traced layer and whose ops have
 finitely many outcomes given the world's answers, wherever a run names its
 memories. -/
 theorem traceRuns_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
-    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [TyRefinement d.Ty]
+    [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+    [TraceHooksDefault d] [TyRefinement d.Ty]
     [TyPointers d.Ty] {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (μ : Nat → N) (ar : AddrRule)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →

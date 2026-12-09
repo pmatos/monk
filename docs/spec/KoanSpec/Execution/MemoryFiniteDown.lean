@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Divergence with ops of finitely many outcomes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13302701004499994669")
+:::moduleDocs (fingerprint := "12387289482177360466")
 :::
 
-:::readable Koan.Func.memOps_notExhausted_of_finite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "3437446828693796991")
+:::readable Koan.Func.memOps_notExhausted_of_finite (pin := Koan.OpsFinite) (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "16780479550986211680")
 *Theorem: a source that does not run out of fuel bounds its target.* Let
 the target module $`M'` run each call with memory as the source $`M` does,
 the ops of the dialect have finitely many outcomes, and every op of

@@ -49,6 +49,15 @@ instance Core.instDialectTrace : DialectTrace CoreDialect where
       leaveResult as t slot x := TraceM.liftMem (DialectDenote.leaveResult as t slot x)
       extCall := Core.traceExtCall ρ }
 
+/-- A call of the core does the default at the places of a signature in the
+traced layer: no slot, and each argument and result as it is. -/
+instance Core.traceHooksDefault : TraceHooksDefault CoreDialect where
+  traceAt lay ρ L := by
+    letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
+    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+    exact ⟨fun _ _ => TraceM.liftMem_pure _, fun _ _ _ => TraceM.liftMem_pure _,
+      fun _ _ _ _ => TraceM.liftMem_pure _⟩
+
 /-- Two calls give allocations the same handles after reaching from the
 arguments and earlier escapes. Handles are positions, so order matters. -/
 def ExtAgree.escaped {d : Dialect} [TyDenote d.Ty] [TyRefinement d.Ty] [TyPointers d.Ty]
@@ -86,8 +95,7 @@ theorem opFollowsMem (op : Op) : OpFollowsMem (d := CoreDialect) lay ρ L op := 
 
 /-- The two access rules and ordinary operations are monotone under the
 agreement for their own operands. -/
-theorem traceOpMonotone (op : Op) (hc : Koan.isTerminator (d := CoreDialect) op = true ∨
-    callee? (d := CoreDialect) op = none) :
+theorem traceOpMonotone (op : Op) (hc : callee? (d := CoreDialect) op = none) :
     letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
     OpTraceMonotone (B := DialectTrace.Acts CoreDialect) (σ := TraceState N (unitsOf lay))
       op (op.volatileAgree ρ) := by
@@ -160,7 +168,7 @@ theorem opsTraceFinite :
                                 cases rest with | cons p rest => cases rest; exact VolatileStep.finite _
     · exact FinitelyMany.liftMem ((hm.1 op hc args).2 hT)
     · rw [← (opLiftsMem lay ρ L op (Op.isVolatile_of_picked op hop) args).2.2 ok]
-      exact FinitelyMany.liftMem (hm.2 op hop ok args)
+      exact FinitelyMany.liftMem (hm.2.1 op hop ok args)
 
 /-- Refined arguments give refining observable runs when the entry guard
 can keep the two calls' escaped lists equal at each declaration and at each

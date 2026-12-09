@@ -5,7 +5,7 @@ import Koan.Execution.Calls
 
 A valid function's run has an outcome at every budget, when every function
 of its module is valid and runs within the module, and every op that runs
-by its own rule, a terminator or an op with no callee, is total, and so is
+by its own rule, an op with no callee, is total, and so is
 the rule of every op whose callee is picked (#48). The proof follows the
 one for no stuck path (`Koan.Execution.Calls`), by induction on the budget,
 and finds a way on at each step: an op's outcome, which totality gives, or
@@ -54,21 +54,22 @@ theorem Module.tail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     simp only [Func.enter_ok he hep hty', inTail_setM]
     refine HasPath.bind_ok (a := (e.body, _)) rfl ?_
     have hhp := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty')
+      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
     rwa [List.drop_zero] at hhp
   · cases hok
 
 /-- A run of a function of the module `M` has a path, from any op of any of
 its blocks on, with an environment that holds the values in scope there,
 when every function of `M` is valid and runs within `M`, every op of `M`
-that runs by its own rule, a terminator or an op with no callee, is total,
-and so is the rule of every op of `M` whose callee is picked. -/
+that runs by its own rule, an op with no callee, is total,
+and so are the rule of every op of `M` whose callee is picked and the
+dialect's hooks. -/
 theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     (hm : ∀ g ∈ M.funcs, g.InModule M)
     (ht : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body,
-      isTerminator o.op = true ∨ callee? o.op = none → OpTotal o.op)
+      callee? o.op = none → OpTotal o.op)
     (hpt : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body, callee? o.op = some .picked →
-      PickTotal o.op) (n : Nat) :
+      PickTotal o.op) (hk : HooksTotal d) (n : Nat) :
     ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d), i < b.body.length →
       env.Scoped f b.label i → HasPath (Func.runOps (m := SetM) M n f env (b.body.drop i)) := by
   induction n using Nat.strongRecOn with
@@ -89,7 +90,8 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     · rename_i hT
       rw [ite_eq_right (by simp [hlast hT])]
       split
-      · refine HasPath.bind_lift ((ht f hf b hb _ ho (.inl hT) args).2 hT) fun x hex => ?_
+      · rename_i hc
+        refine HasPath.bind_lift ((ht f hf b hb _ ho hc args).2 hT) fun x hex => ?_
         cases x with
         | ret => rw [ite_eq_left ((hm f hf).returns b hb _ ho hT args hex)]; exact HasPath.pure'
         | goto k =>
@@ -115,7 +117,7 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
       have hTf : isTerminator b.body[i].op = false := by simpa using hT
       split
       · rename_i hc
-        refine HasPath.bind_lift ((ht f hf b hb _ ho (.inr hc) args).1 hTf) fun rs _ => ?_
+        refine HasPath.bind_lift ((ht f hf b hb _ ho hc args).1 hTf) fun rs _ => ?_
         have hlen : (b.body[i].results.map (·.1)).length = rs.toDVals.length := by
           have h1 := congrArg List.length (HVector.toDVals_types rs)
           have h2 := congrArg List.length hrty
@@ -139,16 +141,19 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hem : e ∈ g.blocks := List.mem_of_mem_head? he
           have hty : args.toDVals.map (·.1) = g.params.map (·.2) :=
             (HVector.toDVals_types args).trans hgp.symm
-          rw [Func.callWith_setM_ok (Func.enter_ok he hep hty)]
-          have hhp := ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
-          rw [List.drop_zero] at hhp
+          rw [Func.callWith_ok (Func.enter_ok he hep hty)]
+          have hhp : HasPath (Func.callOps (m := SetM) M n g _ e.body) :=
+            HasPath.callBody hk fun vs ht => by
+              have h := ih n (by omega) g hgm e hem 0 _
+                (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+                (Env.scoped_params hvg he hep (ht.trans hty))
+              rwa [List.drop_zero] at h
           refine HasPath.bind hhp fun r hr => ?_
           match r, hr with
           | .fuelExhausted, _ => exact HasPath.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              (Func.runOps_returns M n g _ _ vs k hr).trans hgr
+              (ReturnsTypes.callBody (fun env => Func.runOps_returns M n g env _) vs k hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -180,16 +185,19 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           have hem : e ∈ g.blocks := List.mem_of_mem_head? he
           have hty : args.tail.toDVals.map (·.1) = g.params.map (·.2) := by
             rw [HVector.toDVals_types]; exact hgp.symm
-          rw [Func.callWith_setM_ok (Func.enter_ok he hep hty)]
-          have hhp := ih n (by omega) g hgm e hem 0 _
-            (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_entry hvg he hep hty)
-          rw [List.drop_zero] at hhp
+          rw [Func.callWith_ok (Func.enter_ok he hep hty)]
+          have hhp : HasPath (Func.callOps (m := SetM) M n g _ e.body) :=
+            HasPath.callBody hk fun vs ht => by
+              have h := ih n (by omega) g hgm e hem 0 _
+                (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+                (Env.scoped_params hvg he hep (ht.trans hty))
+              rwa [List.drop_zero] at h
           refine HasPath.bind hhp fun r hr => ?_
           match r, hr with
           | .fuelExhausted, _ => exact HasPath.pure'
           | .ret (vs, k), hr =>
             have hvs : vs.map (·.1) = returnTypes b.body[i].op :=
-              (Func.runOps_returns M n g _ _ vs k hr).trans hgr
+              (ReturnsTypes.callBody (fun env => Func.runOps_returns M n g env _) vs k hr).trans hgr
             have hlen : (b.body[i].results.map (·.1)).length = vs.length := by
               have h1 := congrArg List.length hvs
               have h2 := congrArg List.length hrty
@@ -206,14 +214,14 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
 /-- A run of a function of the module `M` has an outcome at every budget,
 on any argument vector, calls and recursion included, when every function
 of `M` is valid and runs within `M`, every op of `M` that runs by its own
-rule, a terminator or an op with no callee, is total, and so is the rule
+rule, an op with no callee, is total, and so is the rule
 of every op of `M` whose callee is picked. -/
 theorem Func.progress_of_inModule (hv : ∀ g ∈ M.funcs, g.Valid ctx)
     (hm : ∀ g ∈ M.funcs, g.InModule M)
     (ht : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body,
-      isTerminator o.op = true ∨ callee? o.op = none → OpTotal o.op)
+      callee? o.op = none → OpTotal o.op)
     (hpt : ∀ g ∈ M.funcs, ∀ b ∈ g.blocks, ∀ o ∈ b.body, callee? o.op = some .picked →
-      PickTotal o.op) {f : Func d}
+      PickTotal o.op) (hk : HooksTotal d) {f : Func d}
     (hf : f ∈ M.funcs) (args : HVector toType (f.params.map (·.2))) :
     Progress (f.runs M args) := by
   intro n
@@ -221,10 +229,16 @@ theorem Func.progress_of_inModule (hv : ∀ g ∈ M.funcs, g.Valid ctx)
   obtain ⟨e, he, hep⟩ := hvf.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
   have hpos := List.length_pos_iff.2 (hvf.blocksNonEmpty e hmem)
-  have hold := Env.scoped_params hvf he hep args
-  obtain ⟨ev, hev⟩ := Module.calls_hasPath hv hm ht hpt n f hf e hmem 0 _ hpos hold
-  have hns := Module.calls_noStuck hv hm n f hf e hmem 0 _ hpos hold
-  rw [List.drop_zero] at hev hns
+  have hold := fun {vs : List (DVal d)} (h : vs.map (·.1) = args.toDVals.map (·.1)) =>
+    Env.scoped_params hvf he hep (h.trans (HVector.toDVals_types args))
+  obtain ⟨ev, hev⟩ : HasPath (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    HasPath.callBody hk fun vs h => by
+      have h := Module.calls_hasPath hv hm ht hpt hk n f hf e hmem 0 _ hpos (hold h)
+      rwa [List.drop_zero] at h
+  have hns : NoStuck (Func.callOps (m := SetM) M n f args.toDVals e.body) :=
+    NoStuck.callBody fun vs h => by
+      have h := Module.calls_noStuck hv hm n f hf e hmem 0 _ hpos (hold h)
+      rwa [List.drop_zero] at h
   have hrun := (Func.run_run M f args n ev.dropLeft).2
     (.inl ⟨_, Func.enter_entry he hep args, ev, hev, rfl⟩)
   match ev, hev, hrun with

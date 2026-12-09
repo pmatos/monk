@@ -16,7 +16,7 @@ not a cell: a width change that the spec does not allow, a
 conversion from a format to itself, or a width for a row that
 passes no value.
 
-1713 cells, 1713 with a test:
+1717 cells, 1717 with a test:
 
-- [Differential tests](differential.md): 592 cells, 592 with a test.
-- [Interpreter-only tests](interpreter.md): 1121 cells, 1121 with a test.
+- [Differential tests](differential.md): 594 cells, 594 with a test.
+- [Interpreter-only tests](interpreter.md): 1123 cells, 1123 with a test.

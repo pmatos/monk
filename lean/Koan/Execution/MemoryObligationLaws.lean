@@ -223,7 +223,7 @@ attribute [local instance] DialectMemDenote.ofSetM in
 naming, whatever it declares: the obligation as `LawfulDialectEffects`
 states it. -/
 theorem DialectMemDenote.ofSetM_writesNot (op : d.Op) (_ : TypesValid op)
-    (_ : isTerminator op = true ∨ callee? op = none) {N : Type} [DecidableEq N] (lay : N →
+    (_ : callee? op = none) {N : Type} [DecidableEq N] (lay : N →
         MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (x : N) (_ : ¬ ((effects op).writes.map ρ).Has x)
         :
@@ -234,7 +234,7 @@ attribute [local instance] DialectMemDenote.ofSetM in
 /-- An op of a dialect whose ops touch no memory reads no memory, at every
 naming, whatever it declares. -/
 theorem DialectMemDenote.ofSetM_readsNot (op : d.Op) (_ : TypesValid op)
-    (_ : isTerminator op = true ∨ callee? op = none) {N : Type} [DecidableEq N] (lay : N →
+    (_ : callee? op = none) {N : Type} [DecidableEq N] (lay : N →
         MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (x : N) (_ : ¬ ((effects op).reads.map ρ).Has x) :
     OwnRuleHas lay ρ L (ReadsNot x) op :=
@@ -244,7 +244,7 @@ attribute [local instance] DialectMemDenote.ofSetM in
 /-- An op of a dialect whose ops touch no memory allocates in no memory, at
 every naming, whatever it declares. -/
 theorem DialectMemDenote.ofSetM_allocatesNot (op : d.Op) (_ : TypesValid op)
-    (_ : isTerminator op = true ∨ callee? op = none) {N : Type} [DecidableEq N] (lay : N →
+    (_ : callee? op = none) {N : Type} [DecidableEq N] (lay : N →
         MemLayout)
     (ρ : DialectEffects.Mem d → N) (L : RunItems) (x : N) (_ : ¬ ((effects op).allocates.map ρ).Has
         x) :

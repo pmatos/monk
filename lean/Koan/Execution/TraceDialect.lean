@@ -156,6 +156,11 @@ theorem Func.run_eraseSteps (M : Module d) (f : Func d)
       exact propext ⟨fun ⟨_, h, he⟩ => by cases (h : _ = _); exact he, fun h => ⟨_, rfl, h⟩⟩
     rw [htick, TraceM.pure_bind, TraceM.mapActs_mapActs]
     exact TraceM.mapActs_singleton x
+  have hhook : ∀ {α : Type} (x : TraceM (DialectTrace.Acts d) (TraceState N (unitsOf lay)) α),
+      TraceM.mapActs Step.acts (TraceM.mapActs (fun a => [.act a]) x) = x := by
+    intro α x
+    rw [TraceM.mapActs_mapActs]
+    exact TraceM.mapActs_singleton x
   have hmaps : (MonadMorphism.mapActs (TraceState N (unitsOf lay))
       (Step.acts (A := DialectTrace.Acts d))).MapsDenote (d := d) := by
     constructor
@@ -165,6 +170,12 @@ theorem Func.run_eraseSteps (M : Module d) (f : Func d)
       exact hstep (DialectDenote.exit (m := TraceM (DialectTrace.Acts d) _) op args)
     · intro op ok args
       exact hstep (DialectDenote.pick (m := TraceM (DialectTrace.Acts d) _) op ok args)
+    · intro as t
+      exact hhook (DialectDenote.resultSlot (m := TraceM (DialectTrace.Acts d) _) as t)
+    · intro as t x
+      exact hhook (DialectDenote.enterArg (m := TraceM (DialectTrace.Acts d) _) as t x)
+    · intro as t slot x
+      exact hhook (DialectDenote.leaveResult (m := TraceM (DialectTrace.Acts d) _) as t slot x)
   exact Func.run_map hmaps
     (fun g args rs =>
       hstep (DialectExtCall.extCall (m := TraceM (DialectTrace.Acts d) _) g args rs))

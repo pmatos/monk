@@ -223,10 +223,9 @@ variable [DialectSignature d] [DialectValidation d] {ctx : ModuleContext d} {f :
 /-- A run starts with the invariant at the entry block's first op: the
 parameters, bound to arguments of their types. -/
 theorem Env.scoped_params (hv : f.Valid ctx) {e : Block d} (he : f.blocks.head? = some e)
-    (hep : e.params = []) (args : HVector toType (f.params.map (·.2))) :
-    Env.Scoped ((f.params.map (·.1)).zip args.toDVals) f e.label 0 := by
-  have h := Env.scoped_bind (env := []) (f := f) (l := e.label) (i := 0) (ps := f.params)
-    (HVector.toDVals_types args)
+    (hep : e.params = []) {dvs : List (DVal d)} (ht : dvs.map (·.1) = f.params.map (·.2)) :
+    Env.Scoped ((f.params.map (·.1)).zip dvs) f e.label 0 := by
+  have h := Env.scoped_bind (env := []) (f := f) (l := e.label) (i := 0) (ps := f.params) ht
     (fun p hp => Func.typeOf_of_mem hv.namesUnique (List.mem_append_left _ hp))
     (fun x hx hnot => absurd (Func.mem_params_of_inScope hv he hep hx) hnot)
   simpa using h

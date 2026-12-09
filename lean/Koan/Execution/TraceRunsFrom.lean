@@ -36,14 +36,15 @@ def Func.traceRunsFrom (M : Module d) (f : Func d) :
 /-- A function's traced runs from a traced state truncate, with at most `W`
 steps of fuel between two steps of a path, for any `W` that exceeds the
 length of every chain of calls of the module by at least one. -/
-theorem Func.traceRunsFrom_truncates {W : Nat} (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W)
+theorem Func.traceRunsFrom_truncates [TraceHooksDefault d]
+    {W : Nat} (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W)
     (hpos : 0 < W) (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay)) :
     TRun.Truncates W (f.traceRunsFrom lay ρ L M p) := by
   letI := DialectTrace.stepAt (d := d) lay ρ L
   obtain ⟨a, s⟩ := p
   refine ⟨hpos, fun {n n' mt'} hle hx => ?_⟩
   obtain ⟨body, env, s₁, hen, h₁⟩ := Func.traceFrom_exhausted_iff.1 hx
-  obtain ⟨e₁, h₁', he₁⟩ := (TraceM.run_inFrame _ _ _).1 h₁
+  obtain ⟨e₁, h₁', he₁⟩ := (Func.traceCall_iff_default hen).1 h₁
   match e₁, h₁', he₁ with
   | .ok (.ok .fuelExhausted, _, _), h₁', he₁ =>
     cases he₁
@@ -52,7 +53,7 @@ theorem Func.traceRunsFrom_truncates {W : Nat} (hW : ∀ os c, M.CallChain os c 
       (DialectTrace.stepAt_oneStep lay ρ L) hW hpos n (n' - n) _ _ _ _ _ h₁'
       (TraceEnd.notStuck_ok _ _ _)
     refine ⟨t₀, Func.traceFrom_exhausted_iff.2 ⟨body, env, _, hen,
-      (TraceM.run_inFrame _ _ _).2 ⟨_, h, rfl⟩⟩, hp, ht₀, fun K hK => ?_⟩
+      (Func.traceCall_iff_default hen).2 ⟨_, h, rfl⟩⟩, hp, ht₀, fun K hK => ?_⟩
     rcases hb with rfl | ⟨c, hc, hn⟩
     · rfl
     obtain ⟨r, rfl⟩ := hp
@@ -69,7 +70,7 @@ theorem Func.traceRunsFrom_truncates {W : Nat} (hW : ∀ os c, M.CallChain os c 
 at each budget, given the world's answers, when every op that runs by its
 own rule has finitely many outcomes in the traced layer, given the world's
 answers. -/
-theorem Func.traceRunsFrom_finitelyMany
+theorem Func.traceRunsFrom_finitelyMany [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay)) :
@@ -90,7 +91,7 @@ theorem Func.traceRunsFrom_finitelyMany
     obtain ⟨_, _, _, hen', h₁⟩ := Func.traceFrom_exhausted_iff.1 hx
     rw [hen] at hen'
     cases hen'
-    obtain ⟨e₁, h₁', he₁⟩ := (TraceM.run_inFrame _ _ _).1 h₁
+    obtain ⟨e₁, h₁', he₁⟩ := (Func.traceCall_iff_default hen).1 h₁
     match e₁, h₁', he₁ with
     | .ok (.ok .fuelExhausted, _, _), h₁', he₁ =>
       cases he₁
@@ -104,9 +105,9 @@ variable [TyRefinement d.Ty]
 /-- At every budget, every path of a function's traced runs from a traced
 state, on arguments that refine others, that is not stuck is allowed in step
 by a path of its traced runs from a traced state that it refines, on those
-others, when every terminator and every op with no callee of the function and
+others, when every op with no callee of the function and
 of the module's functions is monotone in the traced layer. -/
-theorem Func.traceRunsFrom_path_allowed
+theorem Func.traceRunsFrom_path_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L

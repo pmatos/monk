@@ -71,7 +71,8 @@ variable (A) in
 /-- Every return of a traced run of ops is paced by `W`, when every path of
 every op shows exactly one step and `W` exceeds the length of every chain of
 calls of the module by at least two. -/
-theorem Func.traceOps_retPaced (hone : OpsOneStep d A (TraceState Mem unit)) {W : Nat}
+theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+    (hone : OpsOneStep d A (TraceState Mem unit)) {W : Nat}
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (n : Nat) :
     ∀ (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState Mem unit) e,
       Func.traceOps (Step A) M n f env os s e → TraceEnd.NotStuck e →
@@ -138,7 +139,7 @@ theorem Func.traceOps_retPaced (hone : OpsOneStep d A (TraceState Mem unit)) {W 
       | pickUB => trivial
       | pickExh => trivial
       | @callRet args sym _ _ n' t₀ _ g body genv vs k₁ tc s₁ e₂ _ _ _ hc hg hen hx _ _ h =>
-        obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inFrame _ _ _).1 hx
+        obtain ⟨e₁, h₁, he₁⟩ := (Func.traceCall_iff_default hen).1 hx
         rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
         · cases he₁
         simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁

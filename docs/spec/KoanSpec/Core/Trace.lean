@@ -14,19 +14,22 @@ when the Lean changes under it.
 
 #doc (Manual) "The core's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6692312137719130651")
+:::moduleDocs (fingerprint := "12154110980018769126")
 :::
 
 :::readable Koan.Core.extCall_progress (fingerprint := "13303384156116994220")
 *Theorem.* The core satisfies the traced progress obligation at every layout and naming. The world can return poison at each result type with no actions from every state, and the reply reader admits only the requested types.
 :::
 
-:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer (pin := Koan.Core.traceExtCall) (fingerprint := "11196266260389919371")
+:::readable Koan.Core.instDialectTrace Koan.Core.instInhabitedAnswer Koan.Core.traceHooksDefault (pin := Koan.Core.traceExtCall) (fingerprint := "17601019419070297120")
 *Semantics.* A volatile access checks its address and presents a request. Each ordinary op computes its result, exit or callee from the
 memories of the traced state, and so does what a call does at each place
 of a signature. A call to a declaration shows the symbol,
 arguments and reachable escaped memory to the world, then runs the world's
 memory actions and reads its reply. The default answer is empty.
+
+A call of the core does the default at the places of a signature in the
+traced layer: no slot, and each argument and result as it is.
 :::
 
 :::readable Koan.ExtAgree.escaped Koan.Core.traceAgree (fingerprint := "6245947457338353000")
@@ -37,7 +40,7 @@ handle that a world action or reply may use. A volatile store compares the
 grants from its stored value. Its destination alone grants no handle.
 :::
 
-:::readable Koan.Core.opLiftsMem Koan.Core.opFollowsMem Koan.Core.traceOpMonotone Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "2588723042032585541")
+:::readable Koan.Core.opLiftsMem Koan.Core.opFollowsMem Koan.Core.traceOpMonotone Koan.Core.traceOpsMonotone Koan.Core.opsTraceFinite (fingerprint := "8584336891743110967")
 *Theorems.* Ordinary core ops lift their memory rules, including their
 monotonicity and finiteness. At a declaration the source matches a target
 outcome when the selected calls agree on their ordered escapes. Fixing the

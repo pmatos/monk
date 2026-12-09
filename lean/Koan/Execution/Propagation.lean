@@ -36,7 +36,7 @@ type with no poison, never triggers either clause.
 An op whose callee is picked when it runs (#48) first runs the rule that
 picks it, which is a rule of its own: the lawful class asks that rule to be
 total and monotone (`PickTotal`, `PickMonotone`), as it asks the rules of
-terminators and of ops with no callee.
+ops with no callee.
 -/
 
 namespace Koan
@@ -121,8 +121,8 @@ below, with why it is needed.
 
 Totality and monotonicity look only at what runs: the meaning of an op that
 is not a terminator, and the exit of a terminator. So they cover only the
-ops that the interpreter runs by these rules: terminators, and ops with no
-callee. An op with a callee runs its callee, never a rule of its own (the
+ops that the interpreter runs by these rules, the ops with no callee; a
+tail call is a terminator with one. An op with a callee runs its callee, never a rule of its own (the
 call effect), so it has no rule at op level, and no op-level obligation:
 its meaning is its callee's run (ADR-2026-10-29-2006).
 
@@ -231,13 +231,36 @@ def PickMonotone (op : d.Op) : Prop :=
     ∀ args args' : HVector toType (sig op), args.Forall₂ TyRefinement.IsRefinedBy args' →
       SetM.IsRefinedBy Eq (DialectDenote.pick op ok args) (DialectDenote.pick op ok' args')
 
+/-- Each hook of the dialect has a way to end in the set monad, as an op
+that runs by its own rule does when it is total. -/
+structure HooksTotal (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectDenote d SetM] :
+    Prop where
+  resultSlot : ∀ (as : List Attr) (t : d.Ty), ∃ e, DialectDenote.resultSlot (m := SetM) as t e
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x : toType t),
+    ∃ e, DialectDenote.enterArg (m := SetM) as t x e
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x : toType t),
+    ∃ e, DialectDenote.leaveResult (m := SetM) as t slot x e
+
+/-- Monotonicity of the hooks: on a value that refines `x`, every way a
+callee may receive it as an argument, or a call give it as a result with a
+slot, is allowed by a way it may on `x`, with the same slot. -/
+structure HooksMonotone (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectDenote d SetM]
+    [TyRefinement d.Ty] : Prop where
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x x' : toType t), TyRefinement.IsRefinedBy x x' →
+    SetM.IsRefinedBy TyRefinement.IsRefinedBy (DialectDenote.enterArg (m := SetM) as t x)
+      (DialectDenote.enterArg (m := SetM) as t x')
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x x' : toType t),
+    TyRefinement.IsRefinedBy x x' →
+    SetM.IsRefinedBy TyRefinement.IsRefinedBy (DialectDenote.leaveResult (m := SetM) as t slot x)
+      (DialectDenote.leaveResult (m := SetM) as t slot x')
+
 /-- A dialect whose valid op instances meet the poison obligations: a
 poison value of a valid type is refined by every value of its type; every
 valid instance that propagates poison propagates it and returns a result
 on some defined operands; and every valid instance that runs by its own
-rule, a terminator or an op with no callee, is total and monotone; and
+rule, an op with no callee, is total and monotone; and
 every valid instance whose rule picks its callee picks it totally and
-monotonically. -/
+monotonically; and the dialect's hooks are total and monotone. -/
 class LawfulDialectPoison (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [TyRefinement d.Ty]
     [DialectSignature d] [DialectEffects d] [DialectDenote d SetM] [DialectCall d]
     [DialectValidation d] : Prop where
@@ -246,10 +269,12 @@ class LawfulDialectPoison (d : Dialect) [TyDenote d.Ty] [TyPoison d.Ty] [TyRefin
   propagates : ∀ op : d.Op, TypesValid op → poisonClass op = .propagates → PropagatesPoison op
   returnsOnDefined : ∀ op : d.Op, TypesValid op → poisonClass op = .propagates →
     ReturnsOnDefined op
-  total : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none → OpTotal op
-  monotone : ∀ op : d.Op, TypesValid op → isTerminator op = true ∨ callee? op = none →
+  total : ∀ op : d.Op, TypesValid op → callee? op = none → OpTotal op
+  monotone : ∀ op : d.Op, TypesValid op → callee? op = none →
     OpMonotone op
   pickTotal : ∀ op : d.Op, TypesValid op → callee? op = some .picked → PickTotal op
   pickMonotone : ∀ op : d.Op, TypesValid op → callee? op = some .picked → PickMonotone op
+  hooksTotal : HooksTotal d
+  hooksMonotone : HooksMonotone d
 
 end Koan

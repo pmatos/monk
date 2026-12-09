@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs, divergence included: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15354522672394612957")
+:::moduleDocs (fingerprint := "623213624418331814")
 :::
 
-:::readable Koan.Func.traceRuns_exhausted_iff Koan.Func.traceRuns_exhausted_iff_from Koan.Func.traceRuns_truncates Koan.Func.traceRuns_finitelyMany (fingerprint := "10946183052586908081")
+:::readable Koan.Func.traceRuns_exhausted_iff Koan.Func.traceRuns_exhausted_iff_from Koan.Func.traceRuns_truncates Koan.Func.traceRuns_finitelyMany (fingerprint := "16055184791288703429")
 *Theorems.* A path of a function's traced runs that runs out of fuel is a
 path of its entry block's ops, in a frame from the memories that hold
 $`L`'s starting allocations, with nothing escaped, that runs out of fuel after the same marked trace, and a
@@ -32,9 +32,9 @@ the world's answers, they have finitely many traces at each budget. Both hold be
 of the traced runs from a traced state.
 :::
 
-:::readable Koan.Func.traceRuns_isRefinedBy_of_args (fingerprint := "18410582645168958667")
+:::readable Koan.Func.traceRuns_isRefinedBy_of_args (fingerprint := "8785802591616082272")
 *Theorem: refined arguments over traced runs.* For a dialect whose ops
-show events, let every terminator and every op with no callee of $`f` and
+show events, let every op with no callee of $`f` and
 of the module's functions be unconditionally monotone in the traced layer,
 including the rule at each external call, every op and every
 external call have finitely many outcomes given the world's answers (the hypothesis the human

@@ -57,7 +57,7 @@ theorem sdiv_typesValid : TypesValid (d := CoreDialect) (.sdiv 8 false) := by
 theorem noOutcome_unlawful : ¬ @LawfulDialectPoison CoreDialect _ _ _ _ _ noOutcome _ _ := by
   intro h
   obtain ⟨_, he⟩ :=
-    (h.total (.add 1 {}) add_typesValid (.inr rfl) (.cons .poison (.cons .poison .nil))).1 rfl
+    (h.total (.add 1 {}) add_typesValid rfl (.cons .poison (.cons .poison .nil))).1 rfl
   exact he
 
 /-- Every op is immediate UB when an operand is poison, and returns some
@@ -125,7 +125,7 @@ theorem oldSDiv_not_monotone : ¬ @OpMonotone CoreDialect _ _ oldSDiv _ (.sdiv 8
 
 /-- So the obligations reject the rule. -/
 theorem oldSDiv_unlawful : ¬ @LawfulDialectPoison CoreDialect _ _ _ _ _ oldSDiv _ _ :=
-  fun h => oldSDiv_not_monotone (h.monotone _ sdiv_typesValid (.inr rfl))
+  fun h => oldSDiv_not_monotone (h.monotone _ sdiv_typesValid rfl)
 
 /-!
 # A semantics that is always UB

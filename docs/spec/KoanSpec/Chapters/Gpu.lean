@@ -48,6 +48,8 @@ module's kernels included, and the modes that `koan-ref run` walks.
 
 {includeReadable "." Koan.Gpu.WorkGroup "Work-group allocation" KoanSpec.Gpu.WorkGroup (level := 1)}
 
+{includeReadable "." Koan.Gpu.InModule "Runs within the module" KoanSpec.Gpu.InModule (level := 1)}
+
 {includeReadable "." Koan.Gpu.Runs "Runs of the core and gpu" KoanSpec.Gpu.Runs (level := 1)}
 
 {includeReadable "." Koan.Gpu.AddressLaws "Gpu addresses and declared allocations" KoanSpec.Gpu.AddressLaws (level := 1)}

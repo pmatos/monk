@@ -115,7 +115,8 @@ theorem run_projects (mod : Module CoreGpu) (access : CallbackWorld.Permissions 
 
 /-- The machine's tree is exactly the scripted world tree with callbacks and
 assembly, including assembly and calls from inside callbacks. -/
-theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked) (access : CallbackWorld.Permissions CoreGpu)
+    (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List W) :
     Gpu.AsmCallback.worldTree reader readAsm access oracle mod f args fuel script =
       entry reader readAsm oracle mod access f args fuel script := by
@@ -146,7 +147,7 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
       rw [dite_eq_right ha, dite_eq_left hv]
       simp only [ops, operations, withAssembly, dite_eq_right ha]
       rfl
-  have h := Machine.Callback.entry_eq ops agrees quiet mod response (operation reader mod access)
+  have h := Machine.Callback.entry_eq ops agrees quiet mod hU response (operation reader mod access)
     (operation_implements reader mod access) f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]
@@ -155,13 +156,14 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
 /-- Each machine path at a script has its trace, returned memory, fault or
 exhausted prefix in the observed callback runs with assembly at the same
 budget and oracle. Its acts consume the words of that script in order. -/
-theorem entry_admitted (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked) (access : CallbackWorld.Permissions CoreGpu)
+    (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (words : List W)
     {p : Gpu.WorldPath Gpu.AsmCallback.Phases (Gpu.RunEnd mod)}
     (h : (entry reader readAsm oracle mod access f args fuel words).toSet (.ok p)) :
     p.Admitted (Gpu.AsmCallback.observedRuns mod.layout.entry Gpu.memName mod.runItems oracle id access id
       mod f args fuel) ∧ p.Follows (Gpu.AsmCallback.Fits reader readAsm) words := by
-  rw [← entry_eq] at h
-  exact Gpu.AsmCallback.admitted reader readAsm access oracle mod f args fuel words h
+  rw [← entry_eq _ _ _ mod hU] at h
+  exact Gpu.AsmCallback.admitted reader readAsm access oracle mod hU f args fuel words h
 
 end KoanRef.AsmCallbackCalls

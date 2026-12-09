@@ -34,6 +34,7 @@ theorem Op.neverUB_all : (op : Op) → (Koan.effects (d := CoreDialect) op).mayU
         obtain ⟨_, h, _⟩ := (freeze_denote w a _).1 h
         cases h), fun h => nomatch h⟩
   | .br, _ | .ret _, _ => fun _ _ => ⟨fun h => (nomatch h), fun _ h => (by cases h)⟩
+  | .tailCall .., _ => fun _ _ => ⟨fun h => (nomatch h), fun _ h => h⟩
   | .call .., _ | .alloca .., _ | .fieldAddr .., _ | .globalAddr .., _ | .funcAddr .., _
   | .ptrFromInt .., _ | .asmBlock .., _ =>
     fun _ _ => ⟨fun _ h => h, fun h => nomatch h⟩
@@ -187,6 +188,7 @@ theorem Op.makesNoPoison_all : (op : Op) → (Koan.effects (d := CoreDialect) op
       exact not_any_of_ne fun h => nomatch h
   | .volatileStore .., _ => fun _ _ _ _ hr => nomatch hr
   | .call .., _ | .callIndirect .., _ | .alloca .., _ | .store .., _ | .storePtr .., _ | .storeFloat .., _
+  | .tailCall .., _ | .tailCallIndirect _, _
   | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _ | .globalAddr .., _ | .funcAddr .., _
   | .ptrExpose .., _ | .ptrFromInt .., _ | .asmBlock .., _ =>
     fun _ _ _ _ hr => hr.elim

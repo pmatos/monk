@@ -24,7 +24,7 @@ every-world runs over the combined rule at the same oracle and fuel. The
 script accounts for the whole trace. -/
 theorem admitted (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W)
     (access : CallbackWorld.Permissions CoreGpu) (oracle : Core.AsmOracle Nat)
-    (mod : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
+    (mod : Module CoreGpu) (hU : mod.Unmarked) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2))) (fuel : Nat)
     (script : List W) {p : WorldPath Phases (RunEnd mod)}
     (h : (worldTree reader readAsm access oracle mod f args fuel script).toSet (.ok p)) :
     p.Admitted (observedRuns mod.layout.entry memName mod.runItems oracle id access id mod f args fuel) ∧
@@ -36,7 +36,7 @@ theorem admitted (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W)
   let sr := CallbackWorld.scripted (ε := Core.Op) (w := unitsOf mod.layout.entry) reader surface access id
   let initial : Script.State Phases (TraceState Nat (unitsOf mod.layout.entry)) W :=
     ⟨TraceState.init (RunItems.start CoreGpu mod.layout.entry memName mod.runItems), script, []⟩
-  have sim := run_sound mod.layout.entry memName mod.runItems reader readAsm access oracle mod f args fuel
+  have sim := run_sound mod.layout.entry memName mod.runItems reader readAsm access oracle mod hU f args fuel
   have erased := congrArg ExceptT.run (CallbackRunsWith.erase mod.layout.entry id ops surface access mod f args fuel)
   change ((f.run (interaction := .ofResponses sr) mod args fuel).run.run initial).bind _ |>.toSet (.ok p) at h
   rw [ChoiceTree.toSet_bind] at h

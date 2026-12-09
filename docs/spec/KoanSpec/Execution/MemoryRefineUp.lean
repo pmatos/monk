@@ -14,12 +14,12 @@ the build fails when the Lean changes under it.
 
 #doc (Manual) "Returns and UB with memory, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18067340885108859886")
+:::moduleDocs (fingerprint := "17565127453039524426")
 :::
 
-:::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "17654350744234437821")
+:::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "13609783195118389838")
 *Definitions and theorems: ops monotone with memory.* A list of ops is
-monotone with memory when each of its ops that is a terminator or calls no
+monotone with memory when each of its ops that calls no
 function is
 {ref "The-koan-specification--Memory--Monotonicity-with-memory"}[monotone]
 in the semantics in the state layer, and each whose callee is picked has a
@@ -29,7 +29,7 @@ blocks, and a jump goes to the ops of one of its blocks, so they are
 monotone with memory too.
 :::
 
-:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "7870931172624136439")
+:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "17347414079002879460")
 *Theorem: a callee's return or UB, allowed.* In modules whose calls
 refine, a return or UB of a call's callee in the target, in its frame,
 entered on arguments and from memories that refine the source's, is
@@ -42,7 +42,7 @@ the caller's frame left, an empty frame entered on each return, which
 keeps refinement.
 :::
 
-:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "16928503423719078403")
+:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "2592958290480498876")
 *Theorem: every return and UB of the target with memory, allowed.* Let
 the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions, of $`f` and of $`o^*` that runs by

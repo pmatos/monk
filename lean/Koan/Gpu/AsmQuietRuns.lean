@@ -2,6 +2,7 @@ import Koan.Gpu.AsmRuns
 import Koan.Gpu.WorkGroup
 import Koan.Core.AsmOrdinaryRefine
 import Koan.Sum.MonotoneLaws
+import Koan.Sum.RunLaws
 
 /-! # The ordinary memory interpreter for an assembly-free mixed module
 
@@ -34,13 +35,15 @@ theorem ordinary_run_eq (M : Module CoreGpu) (f : Func CoreGpu)
   let small := ordinaryMemory.denoteAt lay ρ items
   let full := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ items
   apply @Func.run_map_of_no_reachable_op CoreGpu _ _ _ _ m m _ _ _ _ _ _ small full _ _
-    (MonadMorphism.identity m) M f opAssembly quiet _ _ _ _ _ args fuel
+    (MonadMorphism.identity m) M f opAssembly quiet _ _ _ _ _ _ args fuel
   · intro op h
     cases op with
     | inl op => cases op <;> first | exact fun _ => rfl | cases h
     | inr op => exact fun _ => rfl
   · exact fun _ _ _ => rfl
   · exact fun _ _ _ _ => rfl
+  · exact @MonadMorphism.MapsHooks.mk m m _ _ (MonadMorphism.identity m) CoreGpu _ _ small full
+      (fun _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ _ => rfl)
   · exact fun _ _ _ => rfl
   · exact ⟨fun _ => rfl, fun _ => rfl⟩
 
@@ -84,9 +87,20 @@ theorem ordinary_lawfulMonotone : letI := ordinaryMemory; LawfulDialectMonotone 
   letI := Core.ordinary_lawfulMonotone
   Dialect.sum.lawfulMonotone fun _ h => h
 
+/-- The sum's calls do the default at the places of a signature, wherever a
+run names its memories: neither the core nor `gpu` names a hook. -/
+theorem coreGpu_memHooksDefault : MemHooksDefault CoreGpu :=
+  Dialect.sum.memHooksDefault Core.memHooksDefault memHooksDefault
+
+/-- The restriction's calls do the default at the places of a signature, as
+the full interpreter's do. -/
+theorem ordinary_memHooksDefault : letI := ordinaryMemory; MemHooksDefault CoreGpu :=
+  letI := Core.ordinaryMemory
+  Dialect.sum.memHooksDefault Core.ordinary_memHooksDefault memHooksDefault
+
 /-- Every op of the sum that runs by its own rule is monotone with memory, at
 every width, valid or not. -/
-theorem ordinary_memMonotone (op : CoreGpu.Op) (own : isTerminator op = true ∨ callee? op = none) :
+theorem ordinary_memMonotone (op : CoreGpu.Op) (own : callee? op = none) :
     letI := ordinaryMemory; MemMonotone op := by
   letI := Core.ordinaryMemory
   intro N _ lay ρ items
