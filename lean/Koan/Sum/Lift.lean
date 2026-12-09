@@ -30,9 +30,11 @@ has:
   `e`'s own, `e`'s region kinds with their rules, and `e`'s kinds of item
   with its rule for them, through the same view;
 * `e`'s poison classes, effects, calls and semantics. An op of `e` takes its
-  operands moved down to `dep`'s types and its results move up to `big`'s,
-  and what a call does at a place of a signature is `e`'s at `e`'s own
-  types and nothing at `big`'s;
+  operands moved down to `dep`'s types and its results move up to `big`'s.
+  What a call does at a place of a signature is `e`'s at `e`'s own types
+  and nothing at `big`'s, which a sum gives `big`. The effects the lift
+  declares at a place are `e`'s at `e`'s own types and `big`'s at `big`'s,
+  in the lift's memories, so they never claim less than `big` does;
 * the memories of `big` and `e`'s own. A name of `e` for a memory of `dep`
   becomes that memory's name in `big`, by `μ`, and a name of one of `e`'s
   own stays as it is. So an op of `e` names each memory of `dep` as `big`
@@ -214,14 +216,16 @@ theorem liftMem_ofBase (μ : DialectEffects.Mem dep → DialectEffects.Mem big)
 
 /-- The memories of the lift are `big`'s and `e`'s own. An op of the lift
 has `e`'s poison class, and `e`'s effects with their memories mapped by the
-lift's memory map. Its numbered memories are `big`'s. -/
+lift's memory map. Its numbered memories are `big`'s. A place of `big`'s
+types has `big`'s effects and one of `e`'s own types `e`'s, mapped the same
+way. -/
 instance instDialectEffects {μ : DialectEffects.Mem dep → DialectEffects.Mem big} :
     DialectEffects (big.over (e.lift dep ι μ)) :=
   ⟨DialectEffects.Mem big ⊕ DialectMemOver.Own dep e, fun o => poisonClass (d := dep.over e) o,
     fun o => (effects (d := dep.over e) o).map (liftMem μ),
     fun n => (DialectEffects.numbered (d := big) n).map .inl,
     fun as t => match t with
-      | .inl _ => {}
+      | .inl t => (placeEffects (d := big) as t).map .inl
       | .inr t => (placeEffects (d := dep.over e) as (.inr t)).map (liftMem μ)⟩
 
 /-- The memories of the lift over `big` are `big`'s and `e`'s own. -/

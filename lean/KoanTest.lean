@@ -33,6 +33,7 @@ import KoanTest.Branch
 import KoanTest.Unreachable
 import KoanTest.Loops
 import KoanTest.Lex
+import KoanTest.LiftPlaces
 import KoanTest.Decode
 import KoanTest.Read
 import KoanTest.ReadDeep

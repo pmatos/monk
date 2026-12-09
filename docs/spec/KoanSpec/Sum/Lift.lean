@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13082064225744302676")
+:::moduleDocs (fingerprint := "6099290085378544407")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -78,7 +78,7 @@ so do $`e`'s kinds of item and an item of one of them.
 Each rule can be decided when $`B`'s and $`e`'s can.
 :::
 
-:::readable Koan.Dialect.lift.liftMem Koan.Dialect.lift.liftMem_ofBase Koan.Dialect.lift.instDialectEffects Koan.Dialect.lift.instDialectMemOver (fingerprint := "13249663308768159330")
+:::readable Koan.Dialect.lift.liftMem Koan.Dialect.lift.liftMem_ofBase Koan.Dialect.lift.instDialectEffects Koan.Dialect.lift.instDialectMemOver (fingerprint := "11414151826634307685")
 *Definition: the memories of the lift.* The memories of the lift over
 $`B` are $`B`'s and $`e`'s own, $`M_B + O_e`. The lift's memory map sends
 $`e`'s name for a memory $`x` of $`d` to $`\mu(x)`, and keeps $`e`'s own:
@@ -91,7 +91,9 @@ $`B \boxplus e{\uparrow}_\iota` (ADR-2026-11-09-2306). An op of the lift has
 $`e`'s
 {ref "The-koan-specification--Execution--Effect-sets"}[poison class and effects],
 with its memories renamed by $`\hat\mu`. Its numbered memories are
-$`B`'s.
+$`B`'s. At a place of a signature, the lift declares $`B`'s effects at one
+of $`B`'s types, in $`M_B`, and $`e`'s at one of $`e`'s own, renamed by
+$`\hat\mu`.
 :::
 
 :::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "3463027592036960172")

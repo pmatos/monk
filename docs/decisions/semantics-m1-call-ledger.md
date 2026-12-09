@@ -170,6 +170,32 @@ obligations are `LawfulDialectPlaces` and `PlacesIgnoreMemory`, with
 `.of_hooksDefault` and `.of_memHooksDefault`. **Done in this stage**,
 except where noted.
 
+What this stage adds and restates, beside the theorems below:
+
+- `DialectEffects.placeEffects`, `signatureEffectsOf` and
+  `Func.signatureEffects`. `SymbolTable.funcOwn` now joins a function's
+  signature effects with its ops' effects; `SymbolTable.Closed` gains a
+  `places` obligation; `SymbolTable.ReachesNoMemory` requires a function's
+  signature places to touch no memory too.
+- The new modules `Koan.Execution.PlaceEffects` (the class
+  `LawfulDialectPlaces` with `neverUB` and `noPoison` and
+  `.of_hooksDefault`/`.of_memHooksDefault`, the `signatureEffectsOf_head_*`
+  lemmas, `SlotsClean`, and the empty-declaration lemmas),
+  `Koan.Execution.PlaceRuns` (the place obligations at a whole signature:
+  the `signatureEffects_*` projections, `NoUB.of_pure`/`NoUB.bind`, and the
+  `_noUB`/`_clean` lemmas of `resultSlots`, `enterArgs` and
+  `leaveResults`), and `Koan.Execution.PlaceCalls` (`PlacesIgnoreMemory`
+  with `.of_memHooksDefault`, `IgnoresMemory.of_pure`/`.bind`, the
+  `_ignoresMemory` lemmas of the three place hooks, `Ev.mapRet_eq_self`,
+  and `Func.memCall_ignoresMemory`, `Func.memOps_returns`,
+  `Func.memCall_ub_body`, `Func.memCall_ret_places`).
+- `Koan.Execution.SummarySound` is split into
+  `Koan.Execution.SummarySoundOps` and `Koan.Execution.SummarySound`. The
+  moved helpers `Func.mem_allOps`, `Func.enter_ops`, `Operation.call?_of`,
+  `Module.memOps_notUB` and `Module.memOps_clean` live in
+  `SummarySoundOps`; `SummarySound` imports them for its four
+  `Module.summary_*` theorems.
+
 - `Module.memOps_notUB`, `Module.memOps_clean`, `Module.summary_neverUB`,
   `Module.summary_noPoison`, `Module.summary_neverUB_from`,
   `Module.summary_noPoison_from`: now take `(hp : LawfulDialectPlaces d N
