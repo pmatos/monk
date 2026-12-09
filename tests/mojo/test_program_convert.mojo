@@ -29,28 +29,31 @@ def as_int(w: UInt32, negative: Bool, magnitude: UInt128) -> String:
     return String(bits)
 
 
-def truncated(e: UInt32, m: UInt32, b: UInt128) -> Tuple[Bool, UInt128, Bool]:
-    """The sign, the magnitude truncated toward zero and whether the bits
-    `b` of `float<e,m>` are finite, which the test reads apart from the
+def truncated(
+    e: UInt32, m: UInt32, b: UInt128
+) -> Tuple[Bool, UInt128, Bool, Bool]:
+    """The sign, the magnitude truncated toward zero, whether the bits `b` of
+    `float<e,m>` are finite, and whether the magnitude is `2^128` or more,
+    which a `UInt128` does not hold, which the test reads apart from the
     generator."""
     var negative = (b >> UInt128(e + m)) & 1 == 1
     var biased = Int((b >> UInt128(m)) & ((UInt128(1) << UInt128(e)) - 1))
     var mantissa = b & ((UInt128(1) << UInt128(m)) - 1)
     if biased == (1 << Int(e)) - 1:
-        return (negative, UInt128(0), False)
+        return (negative, UInt128(0), False, False)
     if biased == 0:
-        return (negative, UInt128(0), True)
+        return (negative, UInt128(0), True, False)
     var significand = mantissa | (UInt128(1) << UInt128(m))
     var shift = biased - ((1 << Int(e - 1)) - 1) - Int(m)
     if shift >= 0:
         if shift > 127 or (
             shift > 0 and significand >> UInt128(128 - shift) != 0
         ):
-            return (negative, UInt128.max, True)
-        return (negative, significand << UInt128(shift), True)
+            return (negative, UInt128.max, True, True)
+        return (negative, significand << UInt128(shift), True, False)
     if -shift > 127:
-        return (negative, UInt128(0), True)
-    return (negative, significand >> UInt128(-shift), True)
+        return (negative, UInt128(0), True, False)
+    return (negative, significand >> UInt128(-shift), True, False)
 
 
 def has_fraction(e: UInt32, m: UInt32, b: UInt128) -> Bool:
@@ -68,14 +71,18 @@ def has_fraction(e: UInt32, m: UInt32, b: UInt128) -> Bool:
     return significand & ((UInt128(1) << UInt128(-shift)) - 1) != 0
 
 
-def fits(w: UInt32, signed: Bool, negative: Bool, magnitude: UInt128) -> Bool:
+def fits(
+    w: UInt32, signed: Bool, negative: Bool, magnitude: UInt128, exceeds: Bool
+) -> Bool:
     """Whether `iW`, read as signed or unsigned, holds the integer."""
-    if magnitude == 0:
+    if magnitude == 0 and not exceeds:
         return True
     if signed:
         var half = UInt128(1) << UInt128(w - 1)
+        if exceeds:
+            return False
         return magnitude <= half - 1 or (negative and magnitude == half)
-    if negative:
+    if negative or exceeds:
         return False
     return w == 128 or magnitude < UInt128(1) << UInt128(w)
 
@@ -86,6 +93,8 @@ def test_stated_results_are_those_of_the_argument_bits() raises:
     var values = 0
     var fractions = 0
     var near_i128 = 0
+    var edge_below = 0
+    var above_128 = 0
     for seed in range(SEEDS):
         var rng = Rng(UInt64(seed))
         var p = program(rng)
@@ -105,6 +114,9 @@ def test_stated_results_are_those_of_the_argument_bits() raises:
                     elif op.name == "fptoui":
                         unsigned = int_width(op.results[0].ty).value()
         assert_true(e != 0, String("seed ", seed, ": no @convert.to_int"))
+        var inf = ((UInt128(1) << UInt128(e)) - 1) << UInt128(m)
+        var at = convert.at_128(e, m)
+        var below_128 = at - 1 if at < inf else inf - 1
         var stated = 0
         for r in p.runs:
             if r.func != symbol or not r.expect:
@@ -112,13 +124,19 @@ def test_stated_results_are_those_of_the_argument_bits() raises:
             stated += 1
             var b = read_float(e, m, r.args[0]).value()
             var t = truncated(e, m, b)
-            assert_true(t[2])
-            if t[1] >> 126 != 0:
-                near_i128 += 1
+            if t[2]:
+                if t[1] >> 126 != 0:
+                    near_i128 += 1
+                if t[3]:
+                    above_128 += 1
+            else:
+                above_128 += 1
+            if unsigned == 128 and b == below_128:
+                edge_below += 1
             var expected = List[String]()
             for k in range(2):
                 var w = signed if k == 0 else unsigned
-                if fits(w, k == 0, t[0], t[1]):
+                if t[2] and fits(w, k == 0, t[0], t[1], t[3]):
                     expected.append(as_int(w, t[0], t[1]))
                     values += 1
                 else:
@@ -132,11 +150,17 @@ def test_stated_results_are_those_of_the_argument_bits() raises:
                         fractions += 1
                 case _:
                     raise Error("@convert.to_int must return")
-        assert_equal(stated, 1, String("seed ", seed))
+        assert_equal(
+            stated,
+            3 if unsigned == 128 else 1,
+            String("seed ", seed, ": stated runs"),
+        )
     assert_true(poison > SEEDS // 4, String(poison, " poison"))
     assert_true(values > SEEDS // 4, String(values, " values"))
     assert_true(fractions > SEEDS // 4, String(fractions, " fractions"))
     assert_true(near_i128 > 0, "no stated number near the ends of i128")
+    assert_true(edge_below > 0, "no stated float just below 2^128")
+    assert_true(above_128 > 0, "no stated float at or above 2^128")
 
 
 def test_conversions_reach_every_width_of_the_backend() raises:
@@ -168,6 +192,26 @@ def test_conversions_reach_every_width_of_the_backend() raises:
                 assert_true(not r.expect and not r.defined)
     for k in range(4):
         assert_equal(len(widths[k]), len(backend_widths()))
+
+
+def test_no_two_runs_share_a_function_and_its_arguments() raises:
+    """Every run of a program names a different call: the stated edge runs
+    keep their arguments out of the differential draws (seed 286 once ran
+    `@convert.to_int` twice, on the largest finite float and a literal)."""
+    for seed in range(500):
+        var rng = Rng(UInt64(seed))
+        var p = program(rng)
+        var keys = List[String]()
+        for r in p.runs:
+            var key = r.func
+            for a in r.args:
+                key += ":"
+                key += a
+            assert_true(
+                not (key in keys),
+                String("seed ", seed, ": ", r.func, " runs twice"),
+            )
+            keys.append(key^)
 
 
 def main() raises:
