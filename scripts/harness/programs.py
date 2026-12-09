@@ -5,13 +5,14 @@ Usage: programs.py --koan-ref KOAN_REF [--monk MONK] [--programs DIR]
                    [--texts DIR]...
 
 `--programs DIR` holds what the `koan_programs` example wrote: for each seed,
-`program-SEED.koan` and the runs to make of it, `program-SEED.toml`, and
-`program-SEED-world.koan`, which calls the world, with its runs. Both tools
-must accept and reprint each program, and `monk build` must build each one
-that has a run without `expect`. A run with `expect` must end that way on
-`koan-ref`, at its scripted world if it has one. Any other run is judged as a
-differential test, unless it is interpreter-only: `koan-ref`'s report on it
-holds UB or a run out of fuel, or it chooses past the budget.
+`program-SEED.koan` and the runs to make of it, `program-SEED.toml`,
+`program-SEED-world.koan`, which calls the world, with its runs, and
+`program-SEED-asm.koan`, whose inline assembly blocks the world answers, with
+its runs. Both tools must accept and reprint each program, and `monk build`
+must build each one that has a run without `expect`. A run with `expect` must
+end that way on `koan-ref`, at its scripted world if it has one. Any other run
+is judged as a differential test, unless it is interpreter-only: `koan-ref`'s
+report on it holds UB or a run out of fuel, or it chooses past the budget.
 
 Every file of each `--texts DIR` goes through `koan-ref fmt`, which must
 print its canonical form or report a parse error at a position (pmatos/funk#165).
@@ -46,7 +47,7 @@ MIN_RUNS_FOR_SHARE = 200
 
 PROGRAMS_CHECK = "generated programs"
 PARSE_ERROR_LINE = re.compile(r".*:\d+:\d+: parse error: ")
-SEED = re.compile(r"program-(\d+)(?:-world)?\.koan")
+SEED = re.compile(r"program-(\d+)(?:-(?:world|asm))?\.koan")
 SOUP_SEED = re.compile(r"soup-(\d+)\.koan")
 
 
@@ -78,6 +79,7 @@ class Tally:
     defined: int = 0
     planted: int = 0
     scripted: int = 0
+    assembly: int = 0
     interpreter_only: dict[str, int] = field(default_factory=dict)
     failed_seeds: set[str] = field(default_factory=set)
 
@@ -103,7 +105,13 @@ class Tally:
             f"{self.compared} of {self.differential_runs()} runs compared with native"
             f" code ({self.defined} built to stay defined), {self.planted} planted"
             f" runs ended as planted, {self.scripted} runs at a scripted world"
-            " ended as stated" + (f"; interpreter-only {reasons}" if reasons else "")
+            " ended as stated"
+            + (
+                f", {self.assembly} assembly runs ended as stated"
+                if self.assembly
+                else ""
+            )
+            + (f"; interpreter-only {reasons}" if reasons else "")
         )
 
     def too_few_compared(self) -> str | None:
@@ -185,7 +193,10 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
             if t.expect is not None:
                 if h.interpreter_only(koan, t) == PASSED:
                     if t.world:
-                        tally.scripted += 1
+                        if name.endswith("-asm.koan"):
+                            tally.assembly += 1
+                        else:
+                            tally.scripted += 1
                     else:
                         tally.planted += 1
                 continue
