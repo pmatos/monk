@@ -126,10 +126,14 @@ checks, `pre-commit` and `PR title`, are green.
    Mergify will not queue it; merge `main` in then, and the label goes away by
    itself.
 
-   `docs/adrs/INDEX.md` is generated, so never resolve a conflict in it by hand.
-   Resolve and stage every other conflict first. Then run
-   `python3 scripts/adr_index.py --write` and stage the result. Run earlier, the
-   script writes duplicate rows for an ADR that is still unmerged.
+   When the merge stops on conflicts, run `python3 scripts/merge_main.py
+   resolve`. It resolves conflicts that differ only in spec fingerprints,
+   writes the generated files again (the Lean import lists, the coverage
+   matrix and, once nothing else conflicts, `docs/adrs/INDEX.md`), and lists
+   what is left for you. Never resolve a generated file by hand. After the
+   spec builds, `python3 scripts/merge_main.py fingerprints LOG` repins the
+   stale fingerprints that its output names; read each listed block again.
+   See [docs/decisions/process-generated.md](docs/decisions/process-generated.md).
 5. Once the PR is reviewed and CI is green, mark it ready (`gh pr ready <N>`).
    Mergify then queues it by itself and squash merges it. A draft never enters
    the queue, so keep a PR a draft while it waits on another PR. Only Mergify
