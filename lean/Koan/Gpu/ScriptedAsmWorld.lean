@@ -5,12 +5,19 @@ import Koan.Gpu.ScriptedSound
 /-!
 # Assembly in the scripted world of a core and GPU run
 
-`koan-ref run --world` answers external calls and observable assembly from
-one ordered script, and unobservable assembly from the world's keyed rows.
-The acts are those of `Core.AsmMachine`: a call's act returns, and an
-assembly act either returns or reports the fault its block declares. Every
-path of the scripted tree is a path of `Gpu.asmRunAt` at the world's oracle,
-with the same trace, and consumes the whole script.
+The scripted world with assembly answers external calls and observable
+assembly from one ordered script, and unobservable assembly from the
+world's keyed rows. The acts are those of `Core.AsmMachine`: a call's act
+returns, and an assembly act either returns or reports the fault its block
+declares. Every path of the scripted tree is a path of `Gpu.asmRunAt` at the
+world's oracle, with the same trace, and consumes the whole script.
+
+`koan-ref run --world` runs the callback world with assembly instead
+(`Gpu.AsmCallback.worldTree`), which reads assembly answers with this
+file's `ReadAsm` and records calls with `callAct`. `worldAsmTree` stays: it
+is the scripted world whose paths `worldAsmTree_admitted` relates to
+`Gpu.asmRunAt`, the spec's run with assembly, and the callback runs do not
+restate that relation.
 -/
 
 namespace Koan.Gpu
