@@ -80,9 +80,10 @@ The ADR names each module of `koan-ref`'s command line, and
 `KOAN_REF_COMMAND_LINE` in `scripts/check_g0.py` holds the same list. The human
 ruled on 2026-12-07 (#197) that the modules that answer inline assembly from
 the scripted world, inside callbacks too, are on it: `RunWorldAsm`,
-`AsmKeyInput`, `AsmOperations`, `AsmCallbackRun` and `AsmCallbackWords`. A
-further module needs its own ruling. Rejected: moving their code into the
-files that were already exempt or into `lean/Koan/Gpu/`.
+`AsmKeyInput`, `AsmOperations`, `AsmCallbackRun` and `AsmCallbackWords`.
+#197's last PR removed `RunWorldAsm`, so the list holds the other four. A
+further module needs its own ruling. Rejected: moving their code into the files that were
+already exempt or into `lean/Koan/Gpu/`.
 
 CI keeps this line. `tests/mojo/test_g0.mojo` and `scripts/check_g0.py` fail
 on per-op code in generic code, a word of the second dialect, `gpu`, as much

@@ -21,6 +21,8 @@ import KoanTest.Bit
 import KoanTest.Bitwise
 import KoanTest.Branch
 import KoanTest.CallbackBound
+import KoanTest.CallbackFollow
+import KoanTest.CallbackGuard
 import KoanTest.CallbackObservations
 import KoanTest.CallbackReplace
 import KoanTest.CallbackVolatile
