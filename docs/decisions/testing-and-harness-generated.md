@@ -53,14 +53,15 @@ changes which program each seed means. Bounded recursion is at most 15 deep per
 function, and half of those recursions return their callee's results through a
 proper tail call (#54), which the native comparison checks on every seed. Half
 of those tail calls pick the callee through its `funcaddr` with
-`tail_call_indirect`, unless the function marks a result `sext` or `zext`,
-which waits on the pick rule of #248. A backend that swaps the first two
+`tail_call_indirect`, in a function that marks a result `sext` or `zext`
+too: a pick must match the caller's result markers (#248, #310), and the
+callee has the function's own type. A backend that swaps the first two
 arguments of a tail call when they share a register class is caught both
-ways (#47): on direct tail calls, in 2 runs of seed 11 among seeds 0-15; on
-picked ones, in 23 runs of 12 seeds of the 79 among 0-499 that pick, as
-wrong results, a signal or native code that does not end. Seeds 0-15 alone
-miss the picked one, since their picked recursions return nothing or
-results that the swapped arguments do not reach. Random
+ways (#47) among seeds 0-499, as wrong results, a signal or native code that
+does not end: on direct tail calls, in 63 runs of 28 seeds, none below
+seed 18; on picked ones, in 71 runs of 37 of the 160 seeds that pick, 54 of
+those runs in a function that marks a result, and in 2 runs of seed 11
+among seeds 0-15. Random
 functions recurse until they return or fuel stops them.
 So a run that returns very deep could outgrow the native stack although the
 code is right; if one appears, it is the stack's limit, not a miscompile

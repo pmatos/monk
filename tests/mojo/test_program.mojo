@@ -295,11 +295,13 @@ def recursion(name: String) -> Bool:
 
 def test_bounded_recursions_tail_call_directly_and_through_an_address() raises:
     """A bounded recursion's proper tail call names its callee, or picks it
-    through the callee's `funcaddr` with the function's own parameter types,
-    and only when the function marks no result (#248)."""
+    through the callee's `funcaddr` with the function's own parameter types;
+    either may mark a result, since the callee's markers are the function's
+    own (#248)."""
     var direct = 0
     var picked = 0
     var marked = 0
+    var marked_picks = 0
     var ps = programs()
     for seed in range(SEEDS):
         for f in funcs(ps[seed].module):
@@ -318,7 +320,7 @@ def test_bounded_recursions_tail_call_directly_and_through_an_address() raises:
                         marked += Int(marks_a_result(f))
                     elif o.name == "tail_call_indirect":
                         var at = String("seed ", seed, ": ", f.name)
-                        assert_false(marks_a_result(f), at)
+                        marked_picks += Int(marks_a_result(f))
                         assert_equal(o.operands[0], address, at)
                         var partner = f.name
                         if ".even" in f.name:
@@ -341,6 +343,9 @@ def test_bounded_recursions_tail_call_directly_and_through_an_address() raises:
     assert_true(direct >= 50, String(direct, " direct tail calls"))
     assert_true(picked >= 25, String(picked, " picked tail calls"))
     assert_true(marked >= 10, String(marked, " direct ones with markers"))
+    assert_true(
+        marked_picks >= 10, String(marked_picks, " picked ones with markers")
+    )
 
 
 def test_every_program_has_a_function_built_to_stay_defined() raises:
