@@ -184,17 +184,14 @@ rule. A successful response supplies the typed results, current memory and
 remaining script. On a fault it keeps the events already consumed. The machine
 resumes in the same activation, so the caller, nested calls and operations
 advance one cursor. The default selector leaves ordinary operations on the
-existing memory path. `koan-ref run --world` selects `asm` blocks
-(`KoanRef.withAssembly`) for an entry that reaches inline assembly, which
-the world answers ([koan-ref-run-end.md](koan-ref-run-end.md#assembly-responses));
-any other entry runs on the callback machine (`KoanRef.runWorldInput`). The
-machine's equivalence proof checks the selected response against the
-dialect's installed scripted rule. The callback machine
-selects the dialect's scripted operations, such as volatile accesses, but no
-`asm` block, inside a callback body as well as around it, and its proof
-checks them in the same way. An entry that reaches both inline assembly and
-a volatile access is refused, naming #197. A response may consume answers but
-never lengthens the script, which bounds the machine's recursion.
+existing memory path. `koan-ref run --world` installs assembly over the
+volatile handler (`KoanRef.withAssembly`): calls, callbacks, volatile accesses
+and observable `asm` blocks share the ordered script, including inside nested
+callbacks, while unobservable blocks use one keyed oracle for the whole run.
+The machine's equivalence proof checks each selected response against the
+dialect's installed scripted rule, and its admission proof checks the same
+oracle and nested trace. A response may consume answers but never lengthen the
+script, which bounds the machine's recursion.
 
 
 Rejected: bare JSON numbers. `i1` would read as booleans, and wide values lose
