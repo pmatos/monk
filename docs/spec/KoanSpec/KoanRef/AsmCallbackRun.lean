@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "The callback machine with assembly" =>
 
-:::moduleDocs (fingerprint := "16757135557472473163")
+:::moduleDocs (fingerprint := "6778103373607750194")
 :::
 
 :::readable KoanRef.AsmCallbackCalls.volatileOps KoanRef.AsmCallbackCalls.operations KoanRef.AsmCallbackCalls.operation (fingerprint := "3513324238917468304")
@@ -20,4 +20,11 @@ A volatile access and an assembly block each record only ordinary phases, so the
 
 :::readable KoanRef.AsmCallbackCalls.entry KoanRef.AsmCallbackCalls.operation_implements KoanRef.AsmCallbackCalls.entry_eq KoanRef.AsmCallbackCalls.entry_admitted (fingerprint := "12737127048833637288")
 The machine's tree runs a function of an unmarked module at a script, and observes each end as the world tree does. Reading a word at a call or a callback gives the same typed response, state and act as the semantic scripted world. So the machine's tree is exactly the scripted world tree with callbacks and assembly. Each of its paths has its trace, returned memory, fault or exhausted prefix in the observed callback runs with assembly, at the same budget and oracle, and consumes the words of its script in order.
+:::
+
+:::readable KoanRef.AsmCallbackCalls.asmCallbackAnswerJson KoanRef.AsmCallbackCalls.callbackFormat KoanRef.AsmCallbackCalls.callbackLeafFields KoanRef.AsmCallbackCalls.run (fingerprint := "3879359239782197270")
+The command-line runner formats an assembly-aware callback trace with the same
+event and answer fields as the ordinary world report. Its leaf fields include
+the callback path, nested assembly phases, returned values and seen units, so
+`--world` reports assembly inside callbacks without a second output protocol.
 :::

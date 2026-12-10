@@ -55,6 +55,22 @@ modules of seeds 0 to 15 that call through the address, on seeds 3, 4, 5,
 6, 8, 9, 10, 11, 12 and 14, then failed, as `monk verify` rejecting what
 `koan-ref validate` accepts, and nothing else did.
 
+On about half of the seeds that call through the address, the address
+comes from a global instead (#182, #217). `@world.table` holds two 8-byte
+slots, `const` or not, initialized with `addr(@world.reply)` and
+`addr(@world.reply, K)`, K from 1 to 64, in an order the seed chooses.
+`@world.exchange` loads the first slot through `globaladdr` and `ptradd`
+and calls it with `call_indirect`, then loads the second and returns it
+last, so each run also states `ptr(ID, K)`, ID being the declaration's id
+after the table and the definitions. The table is drawn after every other
+draw, so a seed without it writes the module and runs it had before.
+In a planted bug, monk's validation of initializers again named only
+globals and definitions, as before #217. Of seeds 0 to 499 and the
+regression seeds, the 127 world modules with the table, 3 of them among
+seeds 0 to 15 (seeds 9, 11 and 14, none `const`), then failed, as
+`monk verify` rejecting what `koan-ref validate` accepts, and nothing else
+did.
+
 Volatile accesses are world events (#50, #168), each answered at the
 script's cursor. On about half the seeds the store of the argument is
 volatile, and the script opens with its empty `answer`. On about half, a
@@ -84,4 +100,6 @@ argument: a pure block is answered by a keyed row, an `observable` one by
 the next ordered answer, and about half put a `may_ub` block first,
 answered by a target exception or, when the run returns, an empty answer.
 Each run states the values the blocks give. Every run is interpreter-only,
-since the backend rejects `asm`; `asm` inside a callback waits on #197.
+since the backend rejects `asm`. `koan-ref` runs `asm` inside a callback
+(#197), but no generated program puts one there yet; #47 tracks covering
+every M1 item.
