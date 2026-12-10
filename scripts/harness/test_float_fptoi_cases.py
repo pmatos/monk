@@ -105,6 +105,19 @@ class Tests(unittest.TestCase):
         # At i128, f32's largest finite value fits unsigned, not signed.
         self.assertEqual(cases.expected(f32, 128, True, 0x7F7FFFFF), "poison")
         self.assertNotEqual(cases.expected(f32, 128, False, 0x7F7FFFFF), "poison")
+        # 2^128 is a float of f64; the float below it truncates into the
+        # range read as signed, and 2^128 and the float above it are out.
+        f64 = Format(11, 52)
+        at = f64.round(Fraction(2**128))
+        u128 = cases.floats(f64, 128, False)
+        for b in (at - 1, at, at + 1):
+            self.assertIn(b, u128)
+        self.assertEqual(
+            cases.expected(f64, 128, False, at - 1),
+            "-37778931862957161709568",
+        )
+        self.assertEqual(cases.expected(f64, 128, False, at), "poison")
+        self.assertEqual(cases.expected(f64, 128, False, at + 1), "poison")
 
     def test_every_function_has_its_cases_and_poison(self):
         for module in cases.FILES:

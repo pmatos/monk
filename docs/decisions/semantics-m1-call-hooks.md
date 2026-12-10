@@ -129,8 +129,8 @@ beside its ops. The ops' half of summary soundness is now
 `Koan.Execution.SummarySoundOps`, with `Func.mem_allOps`,
 `Func.enter_ops`, `Operation.call?_of`, `Module.memOps_notUB` and
 `Module.memOps_clean`; `Koan.Execution.SummarySound` keeps the four
-`Module.summary_*` theorems. `PlaceEffects`, `PlaceRuns` and `PlaceCalls`
-are new modules.
+`Module.summary_*` theorems. Stage 3d-1 (#288) added the modules
+`PlaceEffects`, `PlaceRuns` and `PlaceCalls`.
 
 A lift declares `big`'s place effects at `big`'s types, in the lift's
 memories, and `e`'s at `e`'s own (`KoanTest/LiftPlaces.lean`). Its hooks at

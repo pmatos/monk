@@ -157,6 +157,7 @@ import KoanTest.CallbackReplace
 import KoanTest.AsmAccess
 import KoanTest.AsmGuarantees
 import KoanTest.AsmRelocated
+import KoanTest.AsmCallbacks
 
 /-!
 The Lean tests. Building this library runs their checks. This root module
