@@ -46,21 +46,6 @@ theorem kont_choose (w : Nat) (c : ChoiceKind) : ∀ (st : List (Frame d))
   | [], _ => rfl
   | _ :: st, _ => kont_choose w c st _
 
-/-- The callers of a tail call's callee go on as they would from the paths
-of its run in a frame of its own: each first leaves the frame it returns
-from, and leaving a frame after an empty one is entered is leaving it. A
-tail call pushes no frame (ADR-2026-11-09-1553). -/
-theorem kont_tail : ∀ (st : List (Frame d)) (x : Paths d ε (Memories N unit)),
-    kont M st (x.bind fun p => .pure (p.1, p.2.exit.enter)) = kont M st x
-  | [], x => by
-    show ChoiceTree.bind _ _ = ChoiceTree.bind _ _
-    rw [ChoiceTree.bind_assoc]
-    rfl
-  | fr :: st, x => by
-    show kont M st _ = kont M st _
-    rw [ChoiceTree.bind_assoc]
-    rfl
-
 end Proofs
 
 end KoanRef.Machine

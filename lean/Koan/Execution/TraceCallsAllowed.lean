@@ -12,7 +12,9 @@ call, among the ops of the source module's functions and of the function
 that runs. Then every
 return and every UB of the target's traced run of ops, from an environment
 and a traced state that refine the source's, is allowed by the source's run
-of the same ops at some budget, comparing acts. Calls, black boxes and
+of the same ops at some budget, comparing acts, and the traced states once
+the innermost frame is left (`TAllowedExit`): a tail call's callee keeps
+its frame, and a black box speaks of the traced state after it. Calls, black boxes and
 recursion are included. An external-call rule may be monotone only where
 two calls agree, so the two runs start from a pair of a guard
 (`Koan.Execution.TraceGuard`), and the source takes, at each step, the step
@@ -46,8 +48,9 @@ function at once and from every traced state:
   sum plus the steps the call takes before its callee's, plus one: with
   more fuel the callee returns with more steps left
   (`Koan.Execution.TraceAhead`), and the rest ends as it did.
-* A tail call's callee, in its caller's place, is allowed as a call's is,
-  at the entry that the guard's tail clause gives
+* A tail call's callee, in its caller's place, keeps its frame: the same
+  function is allowed by the induction from the entry that the guard's
+  tail clause gives, and a black box once that frame is left
   (`Koan.Execution.TraceTailAllowed`).
 -/
 
@@ -65,7 +68,8 @@ variable {agree : TraceAgree d (TraceState Mem unit)}
   {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 
 /-- Every return and UB of the target's traced run of ops is allowed by the
-source's at some budget, comparing acts, from environments and traced
+source's at some budget, comparing acts and the traced states once the
+innermost frame is left, from environments and traced
 states of which the target's refine the source's, paired in a guard `G`,
 when every call names the same function in both modules or a traced black
 box, and every op with no callee is monotone in the
@@ -82,7 +86,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
       TraceMonotoneOps (Step A) (TraceState Mem unit) os agree → env.IsRefinedBy env' → s ⊑ s' →
       G ⟨f, env, os, s⟩ ⟨f, env', os, s'⟩ →
       ∀ e', Func.traceOps (Step A) M' n f env' os s' e' →
-        TAllowed (fun N => Func.traceOps (Step A) M N f env os s) e' := by
+        TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e' := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro f env env' os s s' hf hops henv hS hGc e' he'
@@ -111,8 +115,8 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
       have early : ∀ {r : String} {t₀ : List (Step A)},
           Func.TStepPath M 0 f env o os s (.error (r, t₀)) →
           List.IsRefinedPrefix t₀ (TraceEnd.trace e') →
-          TAllowed (fun N => Func.traceOps (Step A) M N f env (o :: os) s) e' :=
-        fun h hle => TAllowed.of_someUB ⟨1, _, _, hub h, Step.actsOf_isRefinedPrefix hle⟩
+          TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) e' :=
+        fun h hle => TAllowedExit.of_someUB ⟨1, _, _, hub h, Step.actsOf_isRefinedPrefix hle⟩
       -- The target's step of its frame, which the source follows by a step the guard picks.
       have go : ∀ {c₁' : TCfg d Mem unit} {t' : List (Step A)} {F' m : Nat} {e₁'}, m < n + 1 →
           TCfg.Next A M' ⟨f, env', o :: os, s'⟩ c₁' t' F' → c₁'.f = f →
@@ -120,7 +124,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
           Func.traceOps (Step A) M' m c₁'.f c₁'.env c₁'.os c₁'.s e₁' →
           (∃ c₁ t F, TCfg.Next A M ⟨f, env, o :: os, s⟩ c₁ t F ∧ c₁.Matched c₁' ∧
             Step.actsOf t ⊑ Step.actsOf t') →
-          TAllowed (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e₁'.after t') := by
+          TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e₁'.after t') := by
         intro c₁' t' F' m e₁' hm hn' hf₁ hops₁ he₁ hsrc
         obtain ⟨⟨f₂, env₂, os₂, s₂⟩, t₂, F₂, hn₂, hm₂, ht₂, hG₂⟩ := hG.next hGc hn' hsrc
         rcases c₁' with ⟨f₁, env₁', os₁, s₁'⟩
@@ -148,7 +152,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
         · obtain ⟨rfl, ht, hs₀⟩ := hle
           exact .inr ⟨1, _, 0, t₀, s₀, (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
             (.ret hreg hargs hT hos he₀ hs hc), HVector.toDVals_isRefinedBy hr,
-            Step.actsOf_isRefinedBy ht, hs₀⟩
+            Step.actsOf_isRefinedBy ht, TraceState.IsRefinedBy.exit hs₀⟩
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
@@ -208,7 +212,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
           (fun hgm hbm env env' h t t' ht hGt e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ t t' hgm hbm h ht hGt e' he') hx
           trivial
-        refine TAllowed.of_someUB ⟨_, r, t₀ ++ mt,
+        refine TAllowedExit.of_someUB ⟨_, r, t₀ ++ mt,
           hub (.callUB hreg hargs hT (hc₀.at N) hg hen hN), ?_⟩
         rw [TraceEnd.trace_after, Step.actsOf_append, Step.actsOf_append]
         exact hle.append_left (Step.actsOf_isRefinedBy ht₀)
@@ -234,7 +238,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ t t' hgm hbm h ht hGt e' he') hx
           trivial
         rcases hm with ⟨N, r, mt, hN, hle⟩ | ⟨N₁, vs, k₁, tc, s₂, hx₁, hvs, htc, hs₂⟩
-        · refine TAllowed.of_someUB ⟨_, r, t₀ ++ mt,
+        · refine TAllowedExit.of_someUB ⟨_, r, t₀ ++ mt,
             hub (.callUB hreg hargs hT (hc₀.at N) hg hen hN), ?_⟩
           rw [TraceEnd.trace_after, TraceEnd.trace_after, Step.actsOf_append, Step.actsOf_append,
             Step.actsOf_append]
@@ -260,7 +264,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
           hG.ext hGc rfl rfl hargs hargs' hreg hT hc hg' hd' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
         obtain ⟨e₀, he₀, hle⟩ := hc₀.extMonotone hT hext cargs _ hcr s₁ _ hs₁ hag _ hx
         rcases e₀ with ⟨r₀, t'⟩ | ⟨_, _, _⟩
-        · refine TAllowed.of_someUB ⟨_, r₀, t₀ ++ t',
+        · refine TAllowedExit.of_someUB ⟨_, r₀, t₀ ++ t',
             hub (.extUB hreg hargs hT (hc₀.at 0) hg hd he₀), ?_⟩
           rw [TraceEnd.trace_after, Step.actsOf_append, Step.actsOf_append]
           exact (Step.actsOf_isRefinedPrefix hle).append_left (Step.actsOf_isRefinedBy ht₀)
@@ -277,7 +281,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
           hG.ext hGc rfl rfl hargs hargs' hreg hT hc hg' hd' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
         obtain ⟨e₀, he₀, hle⟩ := hc₀.extMonotone hT hext cargs _ hcr s₁ _ hs₁ hag _ hx
         rcases e₀ with ⟨r₀, t'⟩ | ⟨vs, t', s₀⟩
-        · refine TAllowed.of_someUB ⟨_, r₀, t₀ ++ t',
+        · refine TAllowedExit.of_someUB ⟨_, r₀, t₀ ++ t',
             hub (.extUB hreg hargs hT (hc₀.at 0) hg hd he₀), ?_⟩
           rw [TraceEnd.trace_after, TraceEnd.trace_after, Step.actsOf_append, Step.actsOf_append,
             Step.actsOf_append]

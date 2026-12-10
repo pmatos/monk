@@ -70,9 +70,7 @@ theorem frame {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x
 
 theorem tail {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x) : Tracks n p (inTail x) := by
   intro rev history s e path
-  obtain ⟨out,h,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
-  obtain ⟨z,hz,ok⟩ := hx rev history _ _ h
-  rcases out with _ | ⟨(_|_),_,_⟩ <;> exact ⟨z,hz,ok⟩
+  exact hx rev history _ _ ((TraceM.run_inTail _ _ _).1 path)
 
 end Tracks
 

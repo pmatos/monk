@@ -47,11 +47,13 @@ maps it to the choice of the traced layer, and it maps UB to UB for the
 same reason.
 :::
 
-:::readable Koan.MonadMorphism.traceMem_mapsFrame Koan.MonadMorphism.mapActs_mapsFrame (pin := Koan.instMonadFrameTraceMTraceState) (fingerprint := "14448915860571430320")
+:::readable Koan.MonadMorphism.traceMem_mapsFrame Koan.MonadMorphism.mapActs_mapsFrame (pin := Koan.instMonadFrameTraceMTraceState) (fingerprint := "3352008987234497339")
 *Definition: frames in the traced layer.* A frame enters a call on the
 memories before its computation, and leaves it after, freeing the call's
 stack allocations, which may have escaped. What escaped stays escaped, and
-the frame shows what its computation shows.
+the frame shows what its computation shows. A tail call's frame runs its
+computation with the caller's frame left and a fresh one entered, and keeps
+that frame, for the call that began the chain of tail calls to leave.
 
 *Theorem: the lift and mapping acts keep frames.* The image of a
 computation run as a call's frame is its image run as a call's frame. So,

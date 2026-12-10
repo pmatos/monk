@@ -164,7 +164,7 @@ theorem CCfg.Move.ub [HooksDefault d (TraceM (Step A) (TraceState N w))]
       (enter_iff respond (TraceEnd.notStuck_error _ _)).2 ⟨_, _, _, hen, h₁, rfl⟩, rfl⟩))
   | tail hreg hargs hT hos hc hg hgr hen =>
     exact ⟨_, (head_iff respond (TraceEnd.notStuck_error _ _)).2
-      (.tail hreg hargs hT hos (hc.at n) hg hgr hen ((TraceM.run_inTail _ _ _).2 ⟨_, h₁, rfl⟩))⟩
+      (.tail hreg hargs hT hos (hc.at n) hg hgr hen ((TraceM.run_inTail _ _ _).2 h₁))⟩
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g U k vs t hreg hargs hT hc hg hx hty hlen =>
     have hup := enter_up respond M n U g cargs.toDVals hU _ _ hx trivial
     have hrest := runOps_up (min (k + n) (U + n) - n) respond M hU n f _ os _ _ h₁ trivial

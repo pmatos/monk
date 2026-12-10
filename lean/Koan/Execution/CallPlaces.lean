@@ -24,12 +24,15 @@ signature (`DialectDenote.resultSlot`, `enterArg` and `leaveResult`, #53):
   block, in an environment that binds each parameter to it.
 * When the callee returns, each value it returns becomes, in order, the
   call's result, given its slot, and only then is the callee's frame left.
+  When the callee made tail calls, that frame is the last tail callee's,
+  which it kept (`docs/decisions/semantics-m1-call-ledger-tail.md`).
 
 None of this takes a step of fuel. A dialect that leaves the three
 operations at their defaults has the call it had before them
 (`Func.callBody_defaults`): no slot, and each argument and result as it
-is. A tail call does not start its callee here, so its callee's places do
-nothing until stage 3b of #53.
+is. A tail call does not start its callee here: its callee runs in the
+frame that replaces its caller's and keeps it, and the second PR of stage
+3b of #53 gives it its arguments through their places.
 
 A run theorem that is about calls reasons about `Func.callWith` and
 `Func.callBody` through the lemmas of its layer, not through their

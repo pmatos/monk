@@ -7,13 +7,13 @@ open KoanSpecSite
 
 #doc (Manual) "A tail call in the caller’s place" =>
 
-:::moduleDocs (fingerprint := "8565976905450855250")
+:::moduleDocs (fingerprint := "8757685730058065656")
 :::
 
-:::readable Koan.CallInteraction.enterEnd Koan.CallInteraction.enterEnd_notStuck Koan.CallInteraction.tail_iff_enter Koan.CallInteraction.enter_ok (fingerprint := "12851712879407010505")
-A tail call’s callee runs from the state with the caller’s frame left and a fresh one entered. Each path that does not hit UB ends with the callee’s frame left and an empty one entered. That is the callee’s ordinary dispatch from the state with the caller’s frame left, followed by entering an empty frame.
+:::readable Koan.CallInteraction.exitEnd Koan.CallInteraction.tail_enter Koan.CallInteraction.enter_ok (fingerprint := "12227483227364832933")
+A tail call’s callee runs from the state with the caller’s frame left and a fresh one entered, and keeps that frame: the call that began the chain of tail calls leaves it (#53’s stage 3b). With the default hooks, each path that does not get stuck, its callee’s frame then left, is a path of the callee’s ordinary dispatch from the state with the caller’s frame left.
 :::
 
-:::readable Koan.CallInteraction.TailSelected Koan.CallInteraction.TailSite Koan.CallInteraction.tail_allowed (fingerprint := "17542584378470434760")
-A source tail call that a target tail call selects names the same symbol, on arguments, after acts and from a state that the target’s refine. Its local contract compares the two callees’ dispatches from the states with the caller’s frame left. A source path that the contract gives becomes a path of the source caller, after the acts of the selection.
+:::readable Koan.CallInteraction.TailSelected Koan.CallInteraction.TailSite Koan.CallInteraction.tail_allowed (pin := Koan.TAllowedExit) (fingerprint := "4688697739658335457")
+A source tail call that a target tail call selects names the same symbol, on arguments, after acts and from a state that the target’s refine. Its local contract compares the two callees’ dispatches from the states with the caller’s frame left. A source path that the contract gives, of the target’s path with its callee’s frame left, becomes a path of the source caller, after the acts of the selection, that allows the target’s once the innermost frame is left (`TAllowedExit`).
 :::

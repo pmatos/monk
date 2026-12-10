@@ -56,13 +56,13 @@ leaving the frame
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
-:::readable Koan.Func.memTail (pin := Koan.MonadFrame) (fingerprint := "15303015595367250638")
+:::readable Koan.Func.memTail (pin := Koan.MonadFrame) (pin := Koan.instMonadFrameStateT) (fingerprint := "16060124383588770083")
 *Definition: a tail call's callee, with memory.*
 $`\mathrm{tail}_M(n, g, E, o^*) \mathbin{@} S` is the run of a proper tail
 call's callee in its caller's place (ADR-2026-11-09-1553): from
 $`\mathrm{enter}(\mathrm{exit}(S))`, the caller's frame left and a fresh
-one entered, and each return leaves the callee's frame and enters an empty
-one, for the caller's caller to leave.
+one entered, which the callee keeps when it returns, for the call that
+began the chain of tail calls to leave (#260).
 :::
 
 :::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "13141545004474634206")

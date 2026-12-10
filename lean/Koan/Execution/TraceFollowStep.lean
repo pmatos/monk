@@ -281,8 +281,14 @@ theorem TCfg.Follows.step [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
     | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
       obtain ⟨body, genv, hen, h⟩ := Func.traceFrom_ub_iff.1 hN
       rw [hcast] at hen h
-      refine .inl ⟨_, r, t₀ ++ mt, mk rfl (.tail hreg hargs hT hos' (hc₀.at N) hg hgr hen
-        ((Func.traceTail_iff_call hen).2 ⟨_, h, rfl⟩)) (TraceEnd.notStuck_error _ _), ?_⟩
+      obtain ⟨e, he, hee⟩ := Func.traceTail_of_call hen h
+      obtain rfl : e = .error (r, mt) := by
+        rcases e with ⟨_, _⟩ | ⟨_, _, _⟩
+        · cases hee
+          rfl
+        · cases hee
+      refine .inl ⟨_, r, t₀ ++ mt, mk rfl (.tail hreg hargs hT hos' (hc₀.at N) hg hgr hen he)
+        (TraceEnd.notStuck_error _ _), ?_⟩
       rw [Step.actsOf_append]
       refine Stream.ShowsRefined.cat (Step.actsOf_isRefinedBy ht₀) fun i a ha => ?_
       obtain ⟨b, hb, hab⟩ := hle i a (htr ▸ ha)
