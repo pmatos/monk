@@ -248,3 +248,29 @@ A callback that returns at the budget `U` is one move of `U + 1` steps
 (`CCfg.Move`). Rejected: one move from the caller for the whole exchange, as
 `TCfg.Move.ext` is for an atomic external call, which leaves no move into a
 callback that never returns.
+
+The following proof carries a guard: a set of pairs of configurations, the
+source's first (`CallInteraction.CCfg.Guard`). A pair of frames is guarded
+when they run the same ops of the same function from an environment and a
+traced state that the target's refines, and the frame guard that
+`CallbackWorld.Conditions` carries pairs them. A pair of waiting
+declarations is guarded when it is the same suspended call of the same
+declaration, with refining environments, at phases that the per-phase
+`gate` relates. The guard takes its parts from `Conditions`: the frame
+pairs are `G`'s, a request's and a return's pairs are the gate's, and an
+entry that `select`, `tailSelect` or `invites` selects starts a guarded
+pair through `Entry` (`CCfg.Guard.entry`, `Conditions.guard_wait`).
+Rejected: one guard for both kinds of configuration, which cannot say that
+a frame is matched with a waiting declaration.
+
+Following a frame's moves through callbacks uses two new objects
+(`CallInteraction.CCfg.Allows`, `CCfg.Follows`). A configuration _allows_ a
+stream when it hits UB after acts that the stream first shows, refined, or
+shows at every budget a stream that the stream refines. A _followed_ pair is
+a guarded pair whose frame runs ops with monotone rules where they have no
+callee. At a followed pair, a nonterminator's own rule and a terminator's
+exit are each followed by the source's rule, whose acts the target's refine
+and whose successor pair the guard holds; a source that hits UB first allows
+the target's stream (`CCfg.Guard.stepDenote`, `CCfg.Guard.stepGoto`).
+Rejected: one lemma for every move, which ties the frame cases to the calls
+engine.

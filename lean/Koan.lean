@@ -458,6 +458,8 @@ import Koan.Execution.CallbackMoveFinite
 import Koan.Execution.CallbackMoveSel
 import Koan.Execution.TraceGoodBranch
 import Koan.Execution.CallbackBranch
+import Koan.Execution.CallbackGuard
+import Koan.Execution.CallbackFollow
 import Koan.Execution.CallbackMoves
 import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackPace
