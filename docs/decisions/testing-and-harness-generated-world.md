@@ -112,4 +112,5 @@ the next ordered answer, and about half put a `may_ub` block first,
 answered by a target exception or, when the run returns, an empty answer.
 Each run states the values the blocks give. Every run is interpreter-only,
 since the backend rejects `asm`, so the harness builds none of this module's
-code; `asm` inside a callback waits on #197.
+code. `koan-ref` runs `asm` inside a callback (#197), but no generated program
+puts one there yet; #47 tracks covering every M1 item.
