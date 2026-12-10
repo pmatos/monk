@@ -22,8 +22,8 @@ keeps the effects of the monad below it, and adds two:
 * a frame enters a call before its computation and leaves it after, so a
   call's stack allocations are freed when it returns
   (ADR-2026-11-09-1548); a tail call's callee leaves the caller's frame
-  before it runs, in a frame of its own, and an empty frame is entered after
-  it, for the caller's frame to leave (ADR-2026-11-09-1553).
+  before it runs, in a frame of its own, which it keeps for the call that
+  began the chain to leave (ADR-2026-11-09-1553, #260).
 
 The external-call rule of the layer is the rule of the monad below, lifted:
 it keeps the memories. Over the set monad and the tree of choices it is UB,
@@ -83,11 +83,12 @@ theorem extCall_stateT_setM_eq {d : Dialect} [TyDenote d.Ty] (g : Name) (args : 
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 
 /-- A frame in the state layer enters a call before its computation and
-leaves the call after; a tail call's callee leaves the caller's frame,
-runs in a frame of its own, and enters an empty frame after it. -/
+leaves the call after; a tail call's callee leaves the caller's frame and
+runs in a frame of its own, which it keeps: the call that began the chain
+of tail calls leaves it, after its results' places have run. -/
 instance instMonadFrameStateT [Monad m] : MonadFrame (StateT (Memories Mem unit) m) :=
   ⟨fun x S => (fun r => (r.1, r.2.exit)) <$> x S.enter,
-   fun x S => (fun r => (r.1, r.2.exit.enter)) <$> x S.exit.enter⟩
+   fun x S => x S.exit.enter⟩
 
 /-- The memory effect in the state layer: the memory model's operations on
 the memories of the run. An access that faults is UB, with the reason of
@@ -143,7 +144,7 @@ theorem MonadMorphism.state_mapsFrame : (φ.state (Memories Mem unit)).MapsFrame
     exact φ.map_map _ (x S.enter)
   tail x := by
     funext S
-    exact φ.map_map _ (x S.exit.enter)
+    rfl
 
 /-- A morphism that keeps choice keeps it through the layer. -/
 theorem MonadMorphism.state_choose [MonadChoice m] [MonadChoice n]

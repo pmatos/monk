@@ -14,29 +14,19 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced tail call, allowed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4907374134759145045")
+:::moduleDocs (fingerprint := "8493701250456727542")
 :::
 
-:::readable Koan.Func.traceTail_iff_call (pin := Koan.Func.traceTail) (fingerprint := "15254896073678679371")
-*Theorem: a tail call's callee is a call's callee, moved.* A proper tail
-call's callee, in its caller's place, ends as a call of it from the traced
-state with the caller's frame left, an empty frame then entered on each
-return that does not hit UB (ADR-2026-11-09-1553).
-:::
-
-:::readable Koan.TAllowed.tailOfCall (pin := Koan.TAllowed) (fingerprint := "5508047444659748373")
-*Theorem: allowed as a call, allowed as a tail call.* A path allowed by a
-call of a callee from the traced state with its caller's frame left, an
-empty frame then entered, is allowed by the callee in its caller's place:
-entering a frame keeps refinement.
-:::
-
-:::readable Koan.Func.traceOps_tAllowed_tail (pin := Koan.TCfg.Guard) (fingerprint := "11868068801421190198")
+:::readable Koan.Func.traceOps_tAllowed_tail (pin := Koan.TCfg.Guard) (pin := Koan.TAllowedExit) (fingerprint := "14270085046441357613")
 *Theorem: every return and UB of a target's tail call, allowed.* Every
 return and UB of a proper tail call of the target is allowed by the
-source's run of the same op, from a pair of the guard $`G`, when every
-run of the target at a smaller budget is: either the source's rule that
-picks the callee hits UB first, or the source tail-calls the same symbol
-on arguments that the target's refine, which is the guard's tail clause,
-and its callee allows the target's.
+source's run of the same op, with traced states compared once the
+innermost frame is left, from a pair of the guard $`G`, when every run of
+the target at a smaller budget is: either the source's rule that picks the
+callee hits UB first, or the source tail-calls the same symbol on
+arguments that the target's refine, which is the guard's tail clause, and
+its callee allows the target's. The callee keeps the frame it enters in
+its caller's place (#53's stage 3b): the same function is allowed by the
+induction from the entry that the guard pairs, and a black box, which
+speaks of a whole call, once that frame is left.
 :::

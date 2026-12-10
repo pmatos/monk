@@ -46,18 +46,6 @@ theorem TraceEnd.Allows.exitFrame {γ γ' : Type} {r : γ → γ' → Prop} :
   | .error _, .error _, h => h
   | .ok _, .error _, h => h.elim
 
-/-- A tail call's leaving a frame and entering an empty one keeps a way of
-ending allowing another. -/
-theorem TraceEnd.Allows.exitEnter {γ γ' : Type} {r : γ → γ' → Prop} :
-    ∀ {e : TraceEnd B (TraceState Mem unit) γ} {e' : TraceEnd B (TraceState Mem unit) γ'},
-      TraceEnd.Allows r e e' →
-      TraceEnd.Allows r (e.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter }))
-        (e'.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter }))
-  | .ok _, .ok _, h => ⟨h.1, h.2.1, TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit h.2.2)⟩
-  | .error _, .ok _, h => h
-  | .error _, .error _, h => h
-  | .ok _, .error _, h => h.elim
-
 /-- UB after the acts `t` of an op, then the source's path ends there, allows
 every way the target goes on after acts refining `t`'s. -/
 theorem TraceEnd.Allows.ub_prefix {r : String} {t t' : List B}
@@ -104,12 +92,8 @@ theorem Func.traceTail_allowed {M : Module d} {n : Nat} {g : Func d} {genv genv'
     {e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : Func.traceTail B M n g genv' body s' e') (hne : TraceEnd.NotStuck e') :
     ∃ e, Func.traceTail B M n g genv body s e ∧ TraceEnd.Allows Result.InStep e e' := by
-  obtain ⟨e₁', he₁', rfl⟩ := (TraceM.run_inTail _ _ _).1 he'
-  have hne₁ : TraceEnd.NotStuck e₁' := by
-    rintro st t s₁ rfl
-    exact hne st t _ rfl
-  obtain ⟨e₁, he₁, hle⟩ := h e₁' he₁' hne₁
-  exact ⟨_, (TraceM.run_inTail _ _ _).2 ⟨e₁, he₁, rfl⟩, hle.exitEnter⟩
+  obtain ⟨e₁, he₁, hle⟩ := h e' ((TraceM.run_inTail _ _ _).1 he') hne
+  exact ⟨e₁, (TraceM.run_inTail _ _ _).2 he₁, hle⟩
 
 
 omit [DialectExtCall d (TraceM B (TraceState Mem unit))] in

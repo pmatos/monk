@@ -195,17 +195,16 @@ theorem Func.traceOps_silent [HooksDefault d (TraceM B (TraceState Mem unit))]
       | exitUB _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
       | ret _ _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
       | goto _ _ _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
-      | tail _ _ _ _ ht hg _ hen hx =>
+      | @tail _ _ _ _ _ _ _ _ _ _ e₂ _ _ _ _ ht hg _ hen hx =>
         cases ht with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
         have hno' : ∀ c, ¬ M.CallChain _ c := fun c hch =>
           hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)
-        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inTail _ _ _).1 hx
         have hne₂ : TraceEnd.NotStuck e₂ := by
           rintro st t s₂ rfl
           exact hne st t _ rfl
-        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) _ _ _ _ hno' e₂ h₂ hne₂
+        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) _ _ _ _ hno' _ ((TraceM.run_inTail _ _ _).1 hx) hne₂
         exact ⟨_, rfl⟩
       | tailPickUB _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
       | tailPickExh _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim

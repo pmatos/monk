@@ -5,9 +5,8 @@ import Koan.Execution.TracePaths
 
 A proper tail call runs its callee in its caller's place
 (ADR-2026-11-09-1553): in the traced layer, from the traced state with the
-caller's frame left and a fresh one entered, and each path that does not
-hit UB leaves the callee's frame and enters an empty one, for the caller's
-caller to leave (`Func.traceTail`). Like a call (`Func.TCallsAt`), a tail
+caller's frame left and a fresh one entered, which the callee keeps for
+the call that began the chain to leave (`Func.traceTail`). Like a call (`Func.TCallsAt`), a tail
 call calls one symbol on some arguments, with the steps it leaves
 (`Func.TTailsAt`): the callee that its op names, on its operands, from the
 traced state it starts from, or the symbol that its rule picks among the
@@ -26,12 +25,11 @@ variable {B α ε : Type}
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 
 /-- A tail call's callee, in the traced layer, runs from the traced state
-with the caller's frame left and a fresh one entered, and leaves its frame
-and enters an empty one on each path that does not hit UB. -/
+with the caller's frame left and a fresh one entered, and keeps that frame:
+the call that began the chain of tail calls leaves it. -/
 theorem TraceM.run_inTail (x : ExceptT ε (TraceM B (TraceState Mem unit)) α)
     (s : TraceState Mem unit) (e : TraceEnd B (TraceState Mem unit) (Except ε α)) :
-    (inTail x).run s e ↔ ∃ e', x.run { s with mem := s.mem.exit.enter } e' ∧
-      e = e'.map fun r => (r.1, r.2.1, { r.2.2 with mem := r.2.2.mem.exit.enter }) :=
+    (inTail x).run s e ↔ x.run { s with mem := s.mem.exit.enter } e :=
   Iff.rfl
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]

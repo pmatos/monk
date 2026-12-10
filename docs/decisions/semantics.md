@@ -20,6 +20,7 @@ this page and an ADR disagree, the page wins, and the ADR is fixed or deleted
 - semantics-m1-functions.md: the address of a function in M1;
 - semantics-m1-call-hooks.md: what a call does at its callee's signature;
 - semantics-m1-call-ledger.md: the ledger of the run theorems the call hooks change;
+- semantics-m1-call-ledger-tail.md: a tail call's frame and hooks, and the tail theorems' interim hypotheses;
 - semantics-m1-call-frame.md: the frame of an external call with a marked place;
 - semantics-m1-memory.md: M1's memory and its pointer ops;
 - semantics-m1-stack.md: stack allocation in M1;

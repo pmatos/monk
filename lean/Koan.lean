@@ -160,8 +160,10 @@ import Koan.Execution.MemoryFrameRuns
 import Koan.Execution.MemoryCalls
 import Koan.Execution.MemoryBlackBox
 import Koan.Execution.MemoryTailRefine
+import Koan.Execution.MemoryCalleeAllowed
 import Koan.Execution.MemoryRefineUp
 import Koan.Execution.MemoryRefineDown
+import Koan.Execution.MemoryCalleeBelow
 import Koan.Execution.MemoryRefineBelow
 import Koan.Execution.MemoryRefineRuns
 import Koan.Execution.MemoryReplace
@@ -264,6 +266,7 @@ import Koan.Execution.TraceFiniteRuns
 import Koan.Execution.TraceDiverge
 import Koan.Execution.TraceAhead
 import Koan.Execution.TraceBlackBox
+import Koan.Execution.TraceExitAllowed
 import Koan.Execution.TraceTailAllowed
 import Koan.Execution.TraceCallsAllowed
 import Koan.Execution.TraceRunsFrom

@@ -1,5 +1,5 @@
 import Koan.Execution.TraceMoves
-import Koan.Execution.TraceBlackBox
+import Koan.Execution.TraceExitAllowed
 
 /-!
 # Guards: the source path that a proof of refinement picks

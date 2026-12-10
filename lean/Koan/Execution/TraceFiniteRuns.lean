@@ -117,19 +117,11 @@ theorem ExceptStepFinite.inFrame {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (
   obtain ⟨rfl, rfl, rfl⟩ := he
   exact List.mem_map.2 ⟨_, hL _ _ _ he' hag, rfl⟩
 
-/-- A tail call's callee, in its caller's place, has its ops' outcomes, its
-frame left and an empty one entered. -/
+/-- A tail call's callee, in its caller's place, has its ops' outcomes: it
+keeps its frame. -/
 theorem ExceptStepFinite.inTail {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) α}
-    (h : ExceptStepFinite x) : ExceptStepFinite (inTail x) := fun s ans => by
-  obtain ⟨L, hL⟩ := h { s with mem := s.mem.exit.enter } ans
-  refine ⟨L.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter }),
-    fun a mt s' hx hag => ?_⟩
-  obtain ⟨e', he', he⟩ := (TraceM.run_inTail _ _ _).1 hx
-  rcases e' with ⟨_, _⟩ | ⟨y, t, s₁⟩
-  · cases he
-  simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl, rfl⟩ := he
-  exact List.mem_map.2 ⟨_, hL _ _ _ he' hag, rfl⟩
+    (h : ExceptStepFinite x) : ExceptStepFinite (inTail x) := fun s ans =>
+  h { s with mem := s.mem.exit.enter } ans
 
 /-- A relation that holds of the computations with finitely many outcomes,
 whatever its second side. -/

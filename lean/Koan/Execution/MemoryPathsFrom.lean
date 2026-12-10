@@ -168,8 +168,8 @@ abbrev Func.memCall (M : Module d) (n : Nat) (g : Func d) (args : List (DVal d))
 
 /-- The run with memory of a tail call's callee, from `S`, read in the set
 monad: its ops run from `S` with the caller's frame left and a fresh one
-entered, and each return leaves the callee's frame and enters an empty
-one, for the caller's caller to leave (ADR-2026-11-09-1553). -/
+entered, which the callee keeps when it returns, for the call that began
+the chain of tail calls to leave (ADR-2026-11-09-1553, #260). -/
 abbrev Func.memTail (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
     (body : List (Operation d)) (S : Memories Mem unit) :
     ExceptT Stuck SetM (Result ((List (DVal d) × Memories Mem unit) × Nat)) :=
