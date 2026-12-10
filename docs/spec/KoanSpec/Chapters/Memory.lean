@@ -131,9 +131,13 @@ world outside a run.
 
 {includeReadable "." Koan.Execution.MemoryTailRefine "A tail call's callee, refined with memory" KoanSpec.Execution.MemoryTailRefine (level := 1)}
 
+{includeReadable "." Koan.Execution.MemoryCalleeAllowed "A callee's return or UB with memory, allowed" KoanSpec.Execution.MemoryCalleeAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.MemoryRefineUp "Returns and UB with memory, followed back" KoanSpec.Execution.MemoryRefineUp (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryRefineDown "Running out of fuel with memory, followed back" KoanSpec.Execution.MemoryRefineDown (level := 1)}
+
+{includeReadable "." Koan.Execution.MemoryCalleeBelow "A callee's run out of fuel or return with memory, allowed below" KoanSpec.Execution.MemoryCalleeBelow (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryRefineBelow "Returns and running out of fuel with memory, allowed below" KoanSpec.Execution.MemoryRefineBelow (level := 1)}
 

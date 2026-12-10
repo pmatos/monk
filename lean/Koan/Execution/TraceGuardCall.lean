@@ -30,25 +30,25 @@ path after acts that refine the step's: the step, then the path. -/
 theorem TCfg.Next.tAllowed {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
     (h : TCfg.Next A M c c₁ t F) (ht : Step.actsOf t ⊑ Step.actsOf t')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (ha : TAllowed (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
-    TAllowed (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
+    (ha : TAllowedExit (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
+    TAllowedExit (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
   cases h with
   | denote hreg hargs hT hc hx hlen =>
-    refine TAllowed.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
+    refine TAllowedExit.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
     rw [TraceEnd.addLeft_zero, Nat.zero_add]
     exact (Func.tStepPath_iff hd.notStuck.after).2 (.denote hreg hargs hT hc hx hlen hx₁)
   | goto hreg hargs hT hos hx hj hc =>
-    refine TAllowed.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
+    refine TAllowedExit.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
     rw [TraceEnd.addLeft_zero, Nat.zero_add]
     exact (Func.tStepPath_iff hd.notStuck.after).2 (.goto hreg hargs hT hos hx hj hx₁ hc)
   | @ext _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ hreg hargs hT hc hg hd hx hty hlen =>
-    refine TAllowed.of_step (k := 0) (N₀ := δ) ht (fun N x hdn hx₁ => ?_) ha
+    refine TAllowedExit.of_step (k := 0) (N₀ := δ) ht (fun N x hdn hx₁ => ?_) ha
     rw [TraceEnd.addLeft_zero, ← TraceEnd.after_after, show δ + N + 1 = N + δ + 1 by omega]
     have hc' := hc.at N
     rw [Nat.sub_zero] at hc'
     exact (Func.tStepPath_iff hdn.notStuck.after.after).2 (.ext hreg hargs hT hc' hg hd hx hty hlen hx₁)
   | @ret _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ _ U k _ _ hreg hargs hT hc hg hen hx hty hlen =>
-    refine TAllowed.of_step (k := min k U) (N₀ := U + δ) ht (fun N x hdn hx₁ => ?_) ha
+    refine TAllowedExit.of_step (k := min k U) (N₀ := U + δ) ht (fun N x hdn hx₁ => ?_) ha
     have hcall := Func.traceCall_up N U hx trivial
     have hrest := Func.traceOps_up (min k U) N _ _ _ _ _ hx₁ hdn
     have hmin : min (k + N) (U + N) = N + min k U := by
@@ -96,8 +96,9 @@ theorem TCfg.Guard.call {M M' : Module d} (hG : TCfg.Guard A agree M M' G atCall
 
 /-- A return or UB of a call's callee in the target, in its frame, is
 allowed by the source's callee in its frame: the same function, by the
-induction `ih`, from the callee's entry paired in the guard `G`, or a black
-box. The induction is asked only of a function of the source module, whose
+induction `ih`, which compares traced states once the callee's frame is
+left, as the call leaves it, from the callee's entry paired in the guard
+`G`, or a black box. The induction is asked only of a function of the source module, whose
 ops are monotone, from the ops of its entry block. -/
 theorem TraceCallsRefined.callee_allowed [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
     {M M' : Module d}
@@ -116,7 +117,7 @@ theorem TraceCallsRefined.callee_allowed [HooksDefault d (TraceM (Step A) (Trace
       env.IsRefinedBy env' → ∀ (t t' : TraceState Mem unit), t ⊑ t' →
       G ⟨g₀, env, p'.1, t⟩ ⟨g₀, env', p'.1, t'⟩ →
       ∀ e', Func.traceOps (Step A) M' n g₀ env' p'.1 t' e' →
-        TAllowed (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
+        TAllowedExit (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : Func.traceCall (Step A) M' n g₀ args'.toDVals p'.1 s' e') (hd : e'.Done) :
     ∃ g p, M.func? sym = some g ∧ g.enter args.toDVals = .ok p ∧

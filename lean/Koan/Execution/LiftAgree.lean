@@ -7,9 +7,9 @@ import Koan.Memory.FrameLaws
 A run with memory of a dialect whose ops touch no memory keeps the
 memories it starts from (the next section). The frame effect is where
 that needs care: a call enters a frame and leaves it, which changes
-nothing, but a tail call's callee leaves its caller's frame and enters an
-empty one after it (ADR-2026-11-09-1553), which changes nothing only when
-the caller's frame holds no allocation. A run that allocates nothing
+nothing, but a tail call's callee leaves its caller's frame and enters a
+fresh one (ADR-2026-11-09-1553), which changes nothing only when the
+caller's frame holds no allocation. A run that allocates nothing
 starts each function with an empty frame, and keeps it so.
 
 So this section relates a computation of the interpreter in the state
@@ -109,9 +109,8 @@ theorem Agrees.inTail {x : ExceptT Stuck (StateT (Memories N unit) SetM) α}
     {y : ExceptT Stuck SetM α} (hx : Agrees Memories.Settled x y) :
     Agrees Memories.Settled (inTail x) (inTail y) := by
   intro S hS
-  show (fun r => (r.1, r.2.exit.enter)) <$> x.run.run S.exit.enter = _
+  show x.run.run S.exit.enter = _
   have hS' : S.exit.enter = S := hS
-  rw [hS', hx S hS, inTail_setM, Functor.map_map]
-  simp only [hS']
+  rw [hS', hx S hS, inTail_setM]
 
 end Koan

@@ -72,8 +72,7 @@ theorem frame {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up
 
 theorem tail {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up j x y) : Up j (inTail x) (inTail y) := by
   intro s e path done
-  obtain ⟨er,hr,rfl⟩ := (TraceM.run_inTail _ _ _).1 path
-  exact (TraceM.run_inTail _ _ _).2 ⟨_, h _ _ hr done.of_exitEnter, TraceEnd.addLeft_exitEnter _ _⟩
+  exact (TraceM.run_inTail _ _ _).2 (h _ _ ((TraceM.run_inTail _ _ _).1 path) done)
 
 theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
     [DialectDenote d (TraceM B (TraceState Mem unit))]

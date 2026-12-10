@@ -312,8 +312,10 @@ import KoanSpec.Execution.MemoryCalls
 import KoanSpec.Execution.MemoryBlackBox
 import KoanSpec.Execution.MemoryCallRefine
 import KoanSpec.Execution.MemoryTailRefine
+import KoanSpec.Execution.MemoryCalleeAllowed
 import KoanSpec.Execution.MemoryRefineUp
 import KoanSpec.Execution.MemoryRefineDown
+import KoanSpec.Execution.MemoryCalleeBelow
 import KoanSpec.Execution.MemoryRefineBelow
 import KoanSpec.Execution.MemoryRefineRuns
 import KoanSpec.Execution.MemoryReplace
@@ -374,6 +376,7 @@ import KoanSpec.Execution.TraceReplace
 import KoanSpec.Execution.TraceBranch
 import KoanSpec.Execution.TraceCallPace
 import KoanSpec.Execution.TraceMoves
+import KoanSpec.Execution.TraceExitAllowed
 import KoanSpec.Execution.TraceGuard
 import KoanSpec.Execution.TraceGuardCall
 import KoanSpec.Execution.TraceMoveCases

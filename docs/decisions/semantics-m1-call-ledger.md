@@ -16,7 +16,10 @@ SetM`, `HooksDefault d (StateT (Memories N u) SetM)` or `MemHooksDefault
 d` with memory, `TraceHooksDefault d` or `HooksDefault d (TraceM (Step A)
 σ)` in the traced layer. Its new form is its old form with that hypothesis;
 (e) marks one that instead accepts `∀ s, M.func? s = M'.func? s`. The stage
-named removes it, and the PR that closes #53 leaves none. Each shipped
+named removes it, and the PR that closes #53 leaves none but the tail
+theorems, which keep it by the human's ruling on #260 of 2026-12-09
+([semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md);
+#293 tracks removing it). Each shipped
 dialect discharges it: `Core.memHooksDefault`, `Gpu.memHooksDefault`,
 `Dialect.sum.memHooksDefault`, `Gpu.coreGpu_memHooksDefault`, the
 `ordinary_memHooksDefault` of the core and of gpu, `Core.traceHooksDefault`,
@@ -136,14 +139,20 @@ stage (3c-2) removes the entries below; a `_default` rename carries a
   `Func.run_followsMem` (`:218`) and
   `Func.traceObservable_of_internalMemEnd` (`:235`).
 
-### Removed by 3b: a tail call does not run the hooks yet
+### Kept by 3b: a black box speaks of whole calls
+
+Stage 3b runs a tail callee's `enterArg` and keeps its frame for the call
+that began the chain. These keep their hypothesis, by the human's ruling on
+#260, until a black box states its tail run (#293);
+[semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md) lists
+the inner theorems 3b restates.
 
 - `Func.runOps_allowed` (e), `CallsRefined.tailCallee_allowed` (e),
   `Func.runOps_allowedBelow` (e), `CallsRefined.tailCallee_allowedBelow`
   (e), `Func.runs_isRefinedBy_of_calls` (e),
   `Func.runs_replaceBody_isRefinedBy`,
   `Func.runs_replaceBody_isRefinedBy_of_lawful`.
-- `Func.memRuns_replaceBody_isRefinedBy_of_lawful`, `Func.memTail_eq_call`,
+- `Func.memRuns_replaceBody_isRefinedBy_of_lawful`, `Func.memCall_eq_tail`,
   `Func.memOps_allowed` (e), `MemCallsRefined.tail_callee_allowed` (e),
   `Func.memOps_allowedBelow` (e),
   `MemCallsRefined.tail_callee_allowedBelow` (e),
@@ -234,9 +243,9 @@ pairing. 3d-2 pairs them through `Func.callBody`.
   `CallbackWorld.completed_refines_self`.
 - The moves of a run with callbacks (#236): `CallInteraction.enter_up`,
   `CallInteraction.CCfg.up` and `CallInteraction.CCfg.Move.ub`.
-- With 3b as well: `Func.traceTail_iff_call`, `TAllowed.tailOfCall`,
+- With #293 as well: `Func.traceTail_of_call`, `TAllowedExit.tailOfCall`,
   `Func.traceOps_tAllowed_tail`, `Func.traceOps_cut_tail`,
-  `CallInteraction.tail_iff_enter`, `CallInteraction.tail_allowed`.
+  `CallInteraction.tail_enter`, `CallInteraction.tail_allowed`.
 
 - `traceRuns_replaceBody_isRefinedBy_of_traceFinite`
   (`KoanTest/G0/TraceCalleeDiverge.lean:91`) gains `TraceHooksDefault d`;

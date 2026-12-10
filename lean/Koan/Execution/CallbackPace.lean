@@ -140,8 +140,7 @@ theorem frame {n : Nat} {x : Budget (Step A) (TraceState Mem unit) (Result (V ×
 theorem tail {n : Nat} {x : Budget (Step A) (TraceState Mem unit) (Result (V × Nat))} (hx : Paced n x) :
     Paced n (inTail x) := by
   intro s e he
-  obtain ⟨er, hr, rfl⟩ := (TraceM.run_inTail _ _ _).1 he
-  exact (hx _ _ hr).map (fun s => { s with mem := s.mem.exit.enter })
+  exact hx _ _ ((TraceM.run_inTail _ _ _).1 he)
 
 theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
     [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
@@ -289,8 +288,7 @@ theorem program_paced [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone 
         exact (ih n (by omega) _ _ _ _ _ h).after (Nat.le_of_eq this)
       | tail _ _ _ _ ht _ _ _ h =>
         obtain ⟨hk, hkt⟩ := hone.tails ht
-        obtain ⟨er, hr, rfl⟩ := (TraceM.run_inTail _ _ _).1 h
-        exact (((ih _ (by omega) _ _ _ _ _ hr).map (fun s => { s with mem := s.mem.exit.enter })).after
+        exact ((ih _ (by omega) _ _ _ _ _ ((TraceM.run_inTail _ _ _).1 h)).after
           (Nat.le_refl _)).mono (Nat.le_succ_of_le (Nat.le_of_eq hkt))
       | tailFault => trivial
       | tailExhausted => trivial

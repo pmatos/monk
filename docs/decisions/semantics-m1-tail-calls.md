@@ -35,6 +35,9 @@ In the spec, frame depth is the length of the memories' stack of frames
 (`Memories.frames`). The frame effect has a tail form, `MonadFrame.tail`:
 it leaves the caller's frame, freeing its stack allocations, and enters the
 callee's, so the depth stays (`Memories.exit_enter_frames_length`). The
+callee keeps that frame, and the call that began the chain leaves it, as
+the human ruled on #260 on 2026-12-09
+([semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md)). The
 interpreter runs a tail call by it, at a call's steps. A
 tail call names, or picks, only a function of the module, never a
 declaration (human ruling of 2026-12-05 on #54, Q3 A). `koan-ref`'s machine runs a

@@ -161,7 +161,7 @@ theorem pauseAt_eq {select : d.Op → Bool}
     have hf := enter_fits g cargs
     rw [he] at hf
     obtain ⟨G, hG, hag⟩ := hf.ok
-    simp only [controlSem, tailAt_tail hg hr hG, scriptAt_tail, kont_scriptTail,
+    simp only [controlSem, tailAt_tail hg hr hG, scriptAt_tail,
       runOps_congr n g _ _ body (same_toEnv hag)]
     rfl
   | case41 n f s ts cargs S st g hg hr => simp only [controlSem, tailAt_results hg hr]; rfl

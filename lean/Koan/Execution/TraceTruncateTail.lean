@@ -9,7 +9,7 @@ of fuel after the rule's step.
 
 The tail-call case.
 A tail call (ADR-2026-11-09-1553) runs its callee in its caller's place:
-its callee's end, its frame left and an empty one entered, is its caller's.
+its callee's end is its caller's.
 A callee that its op names takes the call's step of fuel and goes on in its
 callee, one call further along the chain of its ops, so a cut of the
 callee's path is a cut of the tail call's one step of fuel later. A callee
@@ -83,8 +83,8 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
   have mk : ∀ {x}, TraceEnd.NotStuck x → Func.TStepPath M n f env o os s x →
       Func.traceOps (Step A) M (n + 1) f env (o :: os) s x :=
     fun hx h => (Func.tStepPath_iff hx).2 h
-  obtain ⟨e₂', h₂', rfl⟩ := (TraceM.run_inTail _ _ _).1 hx
-  have hne₂ : TraceEnd.NotStuck e₂' := by
+  have h₂' := (TraceM.run_inTail _ _ _).1 hx
+  have hne₂ : TraceEnd.NotStuck e₁' := by
     rintro st t s₂ rfl
     exact hne st (t₀ ++ t) _ rfl
   rcases ht.down (k := n) (j := j) with ⟨m, rfl, ht'⟩ | ⟨hn, hpc, hs⟩
@@ -95,16 +95,12 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
     refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.tailPickExh hreg hargs hT hos hpc hs rfl),
       TraceEnd.Cut.pickExh hpos (Module.callHead?_picked os hpc) ht₀
         (TraceEnd.NotStuck.of_after hne) hP ?_⟩
-    rintro vs k t s' he
-    rcases e₂' with _ | ⟨y, t₂, s₂⟩
-    · cases he
-    simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he
-    obtain ⟨rfl, rfl, -⟩ := he
+    rintro vs k t s' rfl
     exact (hpace _ _ _ _ _ _ h₂' hne₂).2.1
   have hm := ht'.le
   obtain ⟨e₂, h₂, hcut⟩ := ih m (by omega) j _ _ _ _ _ h₂' hne₂
   have hx' : Func.traceTail (Step A) M m g genv body s₁ _ :=
-    (TraceM.run_inTail _ _ _).2 ⟨e₂, h₂, rfl⟩
+    (TraceM.run_inTail _ _ _).2 h₂
   cases ht' with
   | fixed hc =>
     have hcut' := hcut.tail (Module.callHead?_call os hc hg hen)
