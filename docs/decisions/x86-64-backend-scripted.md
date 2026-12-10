@@ -37,6 +37,28 @@ With `--provenance`, each pointer value also carries an identity word, which
 the build passes to the observer's `__monk_prov_*` routines at each op,
 copy and call. `lower/provenance.mojo` documents them (#46).
 
+### Tail calls
+
+A proper tail call hands its caller's call packet to its callee (#54).
+Before it places the arguments, it calls `__monk_prov_end` and
+`__monk_prov_begin`, then `__monk_prov_arg` for each pointer it passes, at
+its index among the callee's parameters. The callee's `__monk_prov_in`
+reads them, and its return's `__monk_prov_out` fills the packet that the
+caller's caller, which opened the original, reads with
+`__monk_prov_result` and then ends. Every packet still ends once, and the
+observer needs no routine of its own for a tail call. A build that
+observes memory then calls `__monk_world_leave`, as a return does, so the
+caller's stack objects retire before the callee runs: the callee's frame
+has the same `%rbp`, and a tail call releases its caller's frame. The
+scripted harness worlds build with `--provenance`, so this is what lets a
+world program contain a tail call (`tests/koan/canonical/tail-call-world.koan`).
+
+Rejected: keeping the caller's packet and leaving the callee to read the
+caller's arguments, which numbers them by the caller's parameters and
+keeps a dropped argument alive; a new `__monk_prov_tail` routine, which
+does what the two existing calls do; and refusing the op in a scripted
+build, which kept tail calls out of every world test.
+
 ## Volatile memory access
 
 Ordinary compilation emits each target load or store once, including the two
