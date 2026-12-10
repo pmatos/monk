@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The callee of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "584425933316893530")
+:::moduleDocs (fingerprint := "17964457241780738222")
 :::
 
-:::readable Koan.Func.MemCallsAt.le Koan.Func.MemCallsAt.up Koan.Func.MemCallsAt.down Koan.Func.MemCallsAt.at Koan.Func.MemCallsAt.picked_of_lt Koan.Func.MemTailsAt.le Koan.Func.MemTailsAt.up Koan.Func.MemTailsAt.down Koan.Func.MemTailsAt.at Koan.Func.MemTailsAt.picked_of_lt (pin := Koan.Func.MemCallsAt) (fingerprint := "3287467830922803913")
+:::readable Koan.Func.MemCallsAt.le Koan.Func.MemCallsAt.up Koan.Func.MemCallsAt.down Koan.Func.MemCallsAt.at Koan.Func.MemCallsAt.picked_of_lt Koan.Func.MemTailsAt.le Koan.Func.MemTailsAt.up Koan.Func.MemTailsAt.down Koan.Func.MemTailsAt.at Koan.Func.MemTailsAt.picked_of_lt (pin := Koan.Func.MemCallsAt) (fingerprint := "5117860822726151925")
 *Theorems: the steps of a call, with memory.* As for the
 {ref "The-koan-specification--Execution--The-callee-of-a-call"}[call of an op]
 in the set monad, a call with memory leaves its callee $`n'` steps with

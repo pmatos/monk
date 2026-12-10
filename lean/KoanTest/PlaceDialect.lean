@@ -73,10 +73,11 @@ instance : DialectSignature PlaceDialect where
 
 /-- `toy.call` and `toy.call2` call a fixed symbol, and `toy.pcall` picks
 one. -/
-instance : DialectCall PlaceDialect := ⟨fun
-  | .call _ s | .call2 _ s => some (.fixed s)
-  | .pcall .. => some .picked
-  | _ => none⟩
+instance : DialectCall PlaceDialect where
+  callee?
+    | .call _ s | .call2 _ s => some (.fixed s)
+    | .pcall .. => some .picked
+    | _ => none
 
 /-- Whether the attributes hold the word `w`. -/
 def hasWord (w : String) : List Attr → Bool

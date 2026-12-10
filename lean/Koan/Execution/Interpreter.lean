@@ -32,8 +32,8 @@ runs the entry block op by op:
   frees its stack allocations, before the callee runs in a frame of its
   own. What the callee returns, the caller returns. A tail call whose callee is picked when it
   runs first runs its rule that picks, as a call does, and picks only a
-  function of the module of the caller's result types
-  (`Module.tailCallable`).
+  function of the module of the caller's result types whose markers agree
+  with the caller's (`Module.tailCallable`); any other pick is UB.
 * The interpreter runs only regions of the core's kind: a function's body.
   An op that owns regions of a dialect's kinds runs by its dialect's
   semantics, like any other op, and the interpreter does not enter them.
@@ -189,7 +189,7 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
         | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
       | some .picked => do
         let s ← ExceptT.lift
-          (DialectDenote.pick o.op (M.tailCallable (sig o.op).tail f.results) args)
+          (DialectDenote.pick o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args)
         match n with
         | 0 => pure .fuelExhausted
         | n + 1 =>

@@ -33,7 +33,7 @@ stream, from finitely many traced states: one callee when it names it, and
 one for each outcome of the rule that picks it otherwise.
 :::
 
-:::readable Koan.Func.TTailsAt.finite (pin := Koan.Func.TTailsAt) (fingerprint := "7612484503480839331")
+:::readable Koan.Func.TTailsAt.finite (pin := Koan.Func.TTailsAt) (fingerprint := "16281812073643964942")
 *Theorem: finitely many tail calls of an op.* Under the same hypothesis, a
 proper tail call calls, on its op's operands and from a traced state,
 finitely many symbols on finitely many arguments, after finitely many steps

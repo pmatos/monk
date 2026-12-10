@@ -15,7 +15,7 @@ changes under it.
 
 #doc (Manual) "Core signatures: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11445392190575879627")
+:::moduleDocs (fingerprint := "15106445046444471146")
 :::
 
 :::readable Koan.CoreDialect Koan.Core.i (fingerprint := "1557082874835606469")
@@ -104,6 +104,18 @@ the two tail calls, and
 $`\mathrm{nsucc}_{\mathrm{core}}(o)` is 1 for $`\mathsf{br}`, 2 for
 $`\mathsf{cond\_br}` and 0 otherwise. No core op owns a region:
 $`\mathrm{kinds}_{\mathrm{core}}(o)` is empty for every op.
+:::
+
+:::readable Koan.Core.marker? (fingerprint := "10706071995551031610")
+*Definition: the extension that a core signature place asks for.* The
+attributes of a parameter or a result ask for an extension when they are
+exactly the word `sext`, which gives $`\mathsf{some}\ \mathsf{true}`,
+extension by sign, or `zext`, which gives $`\mathsf{some}\ \mathsf{false}`,
+extension with zeros; any other attributes ask for none
+(ADR-2026-11-09-1547). The core dialect gives this as its
+$`\mathrm{extMarker?}`, at every type, so the pick of a tail call compares
+a picked function's markers with its caller's through it (#248, the human's
+ruling of 2026-12-09).
 :::
 
 :::readable Koan.Core.op (fingerprint := "17859070530812044268")

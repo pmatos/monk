@@ -165,7 +165,8 @@ instance : DialectEffects BitDialect :=
 instance : DialectMemOver CoreDialect BitExt := ⟨Empty, id, id, fun _ => rfl, fun _ => rfl⟩
 
 /-- No bit op calls a function. -/
-instance : DialectCall BitDialect := ⟨fun _ => none⟩
+instance : DialectCall BitDialect where
+  callee? _ := none
 
 /-- No bit op touches memory: at every naming of its memories, it runs by
 its rule in the set monad and keeps the memories. -/

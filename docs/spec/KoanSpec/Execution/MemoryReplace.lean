@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "4607109527350147426")
 :::
 
-:::readable Koan.Module.replaceBody_memCallsRefined (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (fingerprint := "13189807117532170538")
+:::readable Koan.Module.replaceBody_memCallsRefined (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (fingerprint := "5781100399217574263")
 *Theorem: the module with a new body runs each call as the module does.*
 In a module $`M` whose symbols are unique, let every op of its functions
 that runs by its own rule be monotone with memory, and the refinement of

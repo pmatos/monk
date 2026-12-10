@@ -188,14 +188,16 @@ theorem Conditions.tailSite (guards : Conditions lay names ρ items surface acce
     exact bodies g _ _ _ _ ⟨sym,hg⟩ (HVector.toDVals_isRefinedBy matchAt.2.1)
       (TraceState.IsRefinedBy.exit matchAt.2.2.2) accepted k target.le.1
 
-omit [TyDenote d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
+omit [TyDenote d.Ty] [DialectSignature d] [DialectEffects d] [DialectTrace d]
   [TyRefinement d.Ty] [TyPointers d.Ty] in
 /-- The target can tail-call each symbol that the source can. -/
-theorem Tables.tailCallable (tables : Tables access rename src tgt) (ts rs : List d.Ty) (x : Name)
-    (h : src.tailCallable ts rs x = true) : tgt.tailCallable ts rs x = true := by
+theorem Tables.tailCallable (tables : Tables access rename src tgt) (ts rs : List d.Ty)
+    (as : List (List Attr)) (x : Name)
+    (h : src.tailCallable ts rs as x = true) : tgt.tailCallable ts rs as x = true := by
   simp only [Module.tailCallable, tables.lookup] at h ⊢
   cases hx : src.func? x with
   | none => simp [hx] at h
-  | some g => simpa [hx, tables.params, tables.results] using h
+  | some g =>
+    simpa [hx, tables.params, tables.results, Func.resultAttrsAll, tables.resultAttrs] using h
 
 end Koan.CallbackWorld

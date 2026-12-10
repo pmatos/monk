@@ -115,7 +115,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
         obtain ⟨rs', hrs', hb⟩ := Option.bind_eq_some_iff.mp hb
         cases hb
         change M.symbols s = some t at ht
-        apply Module.tailCallable_of_symbols
+        apply Module.tailTyped_of_symbols
         rw [ht]
         obtain ⟨tp, tr⟩ := t
         change tp.mapM _ = _ at hps

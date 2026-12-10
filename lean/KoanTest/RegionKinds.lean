@@ -83,7 +83,8 @@ instance : DecidableDialectValidation RegionDialect where
   decValidFunc _ _ _ := inferInstanceAs (Decidable True)
   decValidRegion _ k _ _ r := inferInstanceAs (Decidable (k = "toy.graph" ∧ r.blocks.length = 1))
 
-instance : DialectCall RegionDialect := ⟨fun _ => none⟩
+instance : DialectCall RegionDialect where
+  callee? _ := none
 
 /-- The region dialect's semantics: its ops give no results. -/
 instance : DialectDenote RegionDialect Mix where

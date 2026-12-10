@@ -123,14 +123,14 @@ inductive Head (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operatio
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
       DialectDenote.pick (m := TraceM (Step A) (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.error (r, t)) →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.error (r, t)) →
       Head M n f env o os s (.error (r, t))
   | tailExhausted {args : HVector toType (sig o.op)} {sym : Name} {t : List (Step A)}
       {after : TraceState Mem unit} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked → n = 0 →
       DialectDenote.pick (m := TraceM (Step A) (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t, after)) →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.ok (sym, t, after)) →
       Head M n f env o os s (.ok (.ok .fuelExhausted, t, after))
   | denoteUB {args : HVector toType (sig o.op)} {r : String} {t : List (Step A)} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →

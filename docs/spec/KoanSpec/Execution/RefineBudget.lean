@@ -61,7 +61,7 @@ other: the places take no fuel, and each keeps the refinement or lets the
 source hit UB first.
 :::
 
-:::readable Koan.BlackBox.allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.BlackBox) (fingerprint := "11736136760752621311")
+:::readable Koan.BlackBox.allowedBelow (pin := Koan.AllowedBelow) (pin := Koan.BlackBox) (fingerprint := "8522630998913612022")
 *Theorem: a black box's source allows its target's path at a budget.* Let
 $`(g, g')` be a
 {ref "The-koan-specification--Execution--Calls-as-black-boxes"}[black box]

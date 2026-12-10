@@ -138,7 +138,8 @@ instance : DialectDenote ToyDialect SetM where
   pick _ _ _ := fun _ => False
 
 /-- No toy op calls a function. -/
-instance : DialectCall ToyDialect := ⟨fun _ => none⟩
+instance : DialectCall ToyDialect where
+  callee? _ := none
 
 /-- No toy op touches memory: at every naming of its memories, it runs by
 its rule in the set monad and keeps the memories. -/

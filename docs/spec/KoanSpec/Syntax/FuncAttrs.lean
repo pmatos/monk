@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A signature's attributes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4771159774121007260")
+:::moduleDocs (fingerprint := "8022416622200042311")
 :::
 
 :::readable Koan.padAttrs Koan.trimAttrs Koan.AttrsTrimmed Koan.Func.paramAttrsAll Koan.Func.resultAttrsAll (fingerprint := "17795808718378501734")
@@ -39,6 +39,18 @@ come after a type, as in the core's extension markers in
 `func @f(%c: i8 sext) -> i8 zext`. The dialect of each type says which it
 allows, and a function whose parameters end in `...` is not valid: only an
 external declaration may be variadic.
+:::
+
+:::readable Koan.markersAgree (fingerprint := "593137796163784228")
+*Definition: agreement of extension markers.* A signature place may ask
+for an extension, $`\mathsf{some}\ \mathsf{true}` to extend by sign or
+$`\mathsf{some}\ \mathsf{false}` with zeros, as the dialect's
+$`\mathrm{extMarker?}` reads it from its attributes; the core's `sext` and
+`zext` do. $`\mathrm{markersAgree}(a^*, b^*)` holds when every place that
+$`a^*` marks is marked the same way at the same place of $`b^*`; $`b^*`
+may mark a place that $`a^*` does not. A tail call's callee, direct or
+picked, marks its results as its caller does in this sense
+(ADR-2026-11-09-1553).
 :::
 
 :::readable Koan.Extern.func (fingerprint := "11601690487296667978")

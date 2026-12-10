@@ -238,7 +238,7 @@ theorem TCfg.Follows.step [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
     subst hf hos
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     rcases hcs.source hr hs (Module.tailCallable_of_calls hcalls.1
-        (fun _ _ bb => ⟨bb.params, bb.results⟩) _ _)
+        (fun _ _ bb => ⟨bb.params, bb.results, bb.resultAttrs⟩) _ _ _)
         (fun hpc => ((hops _ List.mem_cons_self).2.2 hpc).1) with
       ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩ | ⟨hpc, r, tp, hpu, htp⟩
     case inr =>

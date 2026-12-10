@@ -41,6 +41,7 @@ theorem Tables.self (M : Module d) : Tables access id M M where
   lookup _ := by simp
   params _ := rfl
   results _ := rfl
+  resultAttrs _ := rfl
   exported _ := rfl
   allocations _ := rfl
   promises _ _ _ := rfl

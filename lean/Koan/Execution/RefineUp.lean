@@ -259,7 +259,7 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
           | .ok (.error st), hx, _ => exact absurd rfl (hx st)) hm
       | tailPickUB hreg hargs' hT hos hpc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := hmo.2 hpc _ _ (hcalls.tailCallable _ _) args _ hr _ hx
+        obtain ⟨e₀, he₀, hle⟩ := hmo.2 hpc _ _ (hcalls.tailCallable _ _ _) args _ hr _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ =>
           exact Allowed.of_someUB ⟨1, r, hub (.tailPickUB hreg hargs hT hos hpc he₀)⟩ _

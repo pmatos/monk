@@ -31,9 +31,10 @@ Tier: direction; area: semantics
   - **Q3 A.** A direct tail call names a function of the module, never an
     external declaration; an indirect pick of a declaration is UB.
 
-  An indirect tail call states no result markers, so validation cannot
-  compare them with a picked callee's: the pick's marker rule is open (#248) and the
-  behavior is unchanged until the human rules on it.
+  An indirect tail call states no result markers, so its pick compares them:
+  it admits only a function that marks each result the caller marks, with
+  the same `sext` or `zext`, and a pick of any other function is UB. The
+  human ruled so on 2026-12-09 (#248, option C).
 - **The space promise.** The spec gives each run a frame depth, the number of
   calls that have not returned. A tail call replaces the caller's frame
   instead of adding one, so a chain of tail calls keeps the depth of its first
@@ -66,3 +67,7 @@ measure of space: fuel counts steps, and koan has no depth limit.
   names x86-64, so a module without one would get no check.
 - **Q3 B:** let a tail call name the same callees as `call`, declarations
   included, which puts the external-call protocol on the tail path.
+- **#248 A:** reject an indirect tail call in a function whose results are
+  marked, which refuses every such pick, even of a function that marks them.
+- **#248 B:** leave the pick's markers unchecked, which breaks the promise
+  that the caller's caller reads an extended result.

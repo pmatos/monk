@@ -14,7 +14,8 @@ value: its callee returns to its caller's caller (#54).
 This section gives, in order: the core dialect, the types of each op's
 operands and results, among them those that `asm`, the calls and the tail
 calls carry in their instances, the terminators and their successors with the
-signature that these make up, and a shorthand that the examples use to
+signature that these make up, the extension that a signature place's
+`sext` or `zext` marker asks for, and a shorthand that the examples use to
 write an op.
 -/
 
@@ -98,6 +99,12 @@ def Op.succCount : Op → Nat
   | .br => 1
   | .condBr => 2
   | _ => 0
+
+/-- The extension that a list of signature attributes asks for: `some true`
+for `sext`, `some false` for `zext`, and none. -/
+def marker? : List Attr → Option Bool
+  | [.word w] => if w == "sext" then some true else if w == "zext" then some false else none
+  | _ => none
 
 /-- A core op with no regions: its results, op instance, operands, location
 reference and successors. The examples and checks of this spec build their

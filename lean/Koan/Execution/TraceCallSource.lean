@@ -139,8 +139,8 @@ the target can tail-call each symbol that the source can. -/
 theorem Func.TTailsAt.source {M M' : Module d} {f : Func d} {o : Operation d}
     {args args' : HVector toType (sig o.op)} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {s s' : TraceState Mem unit} (hS : s ⊑ s')
-    (hok : ∀ x, M.tailCallable (sig o.op).tail f.results x = true →
-      M'.tailCallable (sig o.op).tail f.results x = true)
+    (hok : ∀ x, M.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true →
+      M'.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true)
     (hpm : callee? o.op = some .picked →
       OpTracePickMonotone (B := B) (σ := TraceState Mem unit) o.op)
     {n n' : Nat} {sym : Name} {ts : List d.Ty} {cargs' : HVector toType ts} {t₀' : List B}
@@ -150,7 +150,7 @@ theorem Func.TTailsAt.source {M M' : Module d} {f : Func d} {o : Operation d}
         cargs.Forall₂ TyRefinement.IsRefinedBy cargs' ∧ t₀ ⊑ t₀' ∧ s₁ ⊑ s₁') ∨
     (callee? o.op = some .picked ∧ ∃ (r : String) (t : List B),
       DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.error (r, t)) ∧
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.error (r, t)) ∧
       List.IsRefinedPrefix t t₀') := by
   cases h with
   | fixed hc => exact .inl ⟨args, [], s, .fixed hc, hr, trivial, hS⟩
