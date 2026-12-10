@@ -9,10 +9,13 @@ import KoanRef.ScriptStart
 /-!
 # Running and reporting a scripted world
 
-The command line instantiates the generic call-frame machine at the core
-and GPU sum. Its compiled tree is identical to `Gpu.worldTree`, so its
-scripted, sampled and exhaustive walks all see the same answers, events
-and end memories.
+The generic call-frame machine at the core and GPU sum, without assembly.
+Its compiled tree is identical to `Gpu.worldTree`, and with callbacks
+(`CallbackCalls`) to `Gpu.Callback.worldTree`, so its scripted, sampled
+and exhaustive walks all see the same answers, events and end memories.
+`koan-ref run --world` runs the machine with assembly instead
+(`AsmCallbackCalls`), which reuses this module's JSON of events, answers
+and values; the machines here keep their proofs and their tests.
 -/
 
 namespace KoanRef
@@ -278,6 +281,12 @@ def leafFields (mod : Module CoreGpu) (name : String) :
       | .error e => .stuck e
     (endFields (M := mod) (CallbackReport.render format projected) path).mapError (noRules name)
 
+/-- The report of the callback machine without assembly. `koan-ref run
+--world` runs `AsmCallbackCalls.run` instead. This one stays because the
+machine it reports, `entry`, is the one that `entry_eq` and `entry_admitted`
+prove against the callback world without assembly, and the tests of that
+machine (`KoanTest.Callbacks`, `CallbackObservations`, `CallbackReplace`)
+read its reports. -/
 def run (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw)
     (mode : Mode) (name : String) : RunReport :=

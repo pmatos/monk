@@ -121,7 +121,10 @@ checks, `pre-commit` and `PR title`, are green.
    `main`. Body: what changed and why, `Closes #N`.
 4. A PR need not be up to date with `main`: the Mergify queue tests it with
    the latest `main` before it merges (ADR-2026-10-28-0725). If it conflicts
-   with `main`, merge `main` into it.
+   with `main`, merge `main` into it. A ready PR that conflicts gets the label
+   `conflicts-with-main` and a comment from the `Conflicts` workflow, since
+   Mergify will not queue it; merge `main` in then, and the label goes away by
+   itself.
 
    `docs/adrs/INDEX.md` is generated, so never resolve a conflict in it by hand.
    Resolve and stage every other conflict first. Then run

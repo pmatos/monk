@@ -1,0 +1,52 @@
+extern @acquire() -> ptr {
+}
+
+extern @close(%p: ptr) {
+}
+
+func @fill(%p: ptr, %x: i8) -> ptr {
+^entry:
+  store nonatomic %x, %p @0
+  call @close %p @0
+  ret %p @0
+}
+
+func @hand() -> ptr {
+^entry:
+  %p: ptr = call @acquire @0
+  %x: i8 = const 7 @0
+  tail_call @fill %p, %x @0
+}
+
+func @local(%n: i64) -> ptr {
+^entry:
+  %slot: ptr = alloca stack i64 @0
+  store nonatomic %n, %slot @0
+  %f: ptr = funcaddr @hand @0
+  tail_call_indirect params() %f @0
+}
+
+extern @sort(%cb: ptr) {
+}
+
+func @peek(%q: ptr) -> i8 {
+^entry:
+  %v: i8 = load nonatomic %q @0
+  ret %v @0
+}
+
+func @probe(%q: ptr) -> i8 {
+^entry:
+  tail_call @peek %q @0
+}
+
+func @main() {
+^entry:
+  %cb: ptr = funcaddr @probe @0
+  call @sort %cb @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
