@@ -25,7 +25,7 @@ only functions like itself, and makes at most one call on each path through
 an iteration, which bounds its steps. Its runs must return defined values.
 """
 
-from monk_ir.dialects.core.types import int_type
+from monk_ir.dialects.core.types import int_type, ptr_type
 from monk_ir.generate.body import Body, Callee
 from monk_ir.generate.calls import call
 from monk_ir.generate.calls import signature as any_signature
@@ -33,7 +33,7 @@ from monk_ir.generate.define import define, value
 from monk_ir.generate.defined import binary, compare, const_int, defined
 from monk_ir.generate.draw import Widths, backend_widths, pick
 from monk_ir.generate.rng import Rng
-from monk_ir.generate.valid import start
+from monk_ir.generate.valid import marker, start
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Block, Def, Op
 from monk_ir.ir.location import LocRef
@@ -249,6 +249,14 @@ def diamond(
     return [Def(v, joined^)]
 
 
+def marks_a_result(me: Callee) -> Bool:
+    """Whether `me` marks one of its results `sext` or `zext`."""
+    for i in range(len(me.ty.results)):
+        if len(marker(me.ty.results[i], i + 1)) > 0:
+            return True
+    return False
+
+
 def recursion(
     mut rng: Rng,
     me: Callee,
@@ -288,11 +296,31 @@ def recursion(
     # results are the function's own, so it returns in the caller's frame
     # instead of the caller returning its call. The callee has the function's
     # own type, so it takes these arguments and its stack arguments fit the
-    # function's incoming area exactly.
+    # function's incoming area exactly. Half of those pick the callee through
+    # its `funcaddr`, unless the function marks a result (#248).
     if rng.one_in(2):
-        var tail = (
-            Op("tail_call", body.loc(rng)).attr(Attr.sym(callee)).operand(next)
-        )
+        var tail: Op
+        if rng.one_in(2) and not marks_a_result(me):
+            var loc = body.loc(rng)
+            var p = body.result_of(
+                rng, Op("funcaddr", loc).attr(Attr.sym(callee)), ptr_type(0)
+            )
+            _ = body.values.pop()
+            var params = List[Attr]()
+            for t in me.ty.params:
+                params.append(Attr.word(t.name))
+            tail = (
+                Op("tail_call_indirect", loc)
+                .attr(Attr.app("params", params))
+                .operand(p)
+                .operand(next)
+            )
+        else:
+            tail = (
+                Op("tail_call", body.loc(rng))
+                .attr(Attr.sym(callee))
+                .operand(next)
+            )
         for k in range(1, len(me.ty.params)):
             tail = tail^.operand(value(rng, body, me.ty.params[k]))
         var rec = body.take_block("rec", List[Def](), tail^)
