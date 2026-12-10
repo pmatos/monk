@@ -115,7 +115,7 @@ for one in one crlf-one; do
     runs 2 'koan-ref: @add3: the world'"'"'s script does not fit the run: the run takes no response, and the script answers 1' \
         --world "$tmp/$one.world" $c/add.koan @add3 1 2 3 || status=1
 done
-runs 2 "koan-ref: $tmp/bad.world: line 2: free x is not an answer, a callback or an action of the world" \
+runs 2 "koan-ref: $tmp/bad.world: line 2: free x is not an answer, a callback, a ub line or an action of the world" \
     --world "$tmp/bad.world" $c/add.koan @add3 1 2 3 || status=1
 rc=0
 "$koan_ref" run --world "$tmp/missing.world" $c/add.koan @add3 1 2 3 >"$tmp/run.out" 2>"$tmp/run.err" ||
@@ -290,6 +290,34 @@ private_trace="\"trace\":[{$private_event,\"callbacks\":[{$private_request,$priv
 fn_memory='"escaped":[{"memory":0,"alloc":0}],"memory":[{"memory":0,"alloc":0,"kind":"function","align":1,"size":0,"live":true,"units":[]}]'
 runs 0 "{\"kind\":\"return\",\"values\":[\"37\"],$private_trace,$fn_memory,\"choices\":0}" \
     --world "$tmp/escaped-cb.world" "$tmp/escaped-cb.koan" @main || status=1
+# An asm block inside a callback takes the next answer from the one cursor.
+cat >"$tmp/callback-asm.koan" <<'KOAN'
+extern @host() {
+}
+func export @cb() -> i8 {
+^entry:
+  %v: i8 = asm "host" "io" "" clobbers() effects(observable) @0
+  ret %v @0
+}
+func @main() -> i8 {
+^entry:
+  call @host @0
+  %v: i8 = const 1 @0
+  ret %v @0
+}
+locs {
+  @0 = unknown
+}
+KOAN
+cat >"$tmp/callback-asm.world" <<'WORLD'
+callback @cb
+answer 7
+answer
+WORLD
+cb_asm="{\"callee\":\"cb\",\"args\":[],\"actions\":[],\"trace\":[{\"event\":{\"kind\":\"asm\",\"target\":\"host\",\"template\":\"io\",\"constraints\":\"\",\"clobbers\":[],\"effects\":\"effects(observable)\",\"results\":[\"i8\"],\"args\":[],\"reads\":[]},\"answer\":{\"values\":[{\"type\":\"i8\",\"value\":\"7\"}],\"actions\":[]}}],\"returned\":{\"values\":[{\"type\":\"i8\",\"value\":\"7\"}],\"seen\":[]}}"
+runs 0 "{\"kind\":\"return\",\"values\":[\"1\"],\"trace\":[{\"event\":{\"kind\":\"call\",\"callee\":\"host\",\"args\":[],\"seen\":[]},\"callbacks\":[$cb_asm],\"answer\":{\"values\":[],\"actions\":[]}}],\"escaped\":[],\"memory\":[],\"choices\":0}" \
+    --world "$tmp/callback-asm.world" "$tmp/callback-asm.koan" @main || status=1
+
 # The memory an observer reaches is walked with no stack per allocation: a
 # chain of 10,000 work-group allocations, each holding a pointer into the
 # one before it, on a 256 KiB stack. The walk reaches them from the last.
