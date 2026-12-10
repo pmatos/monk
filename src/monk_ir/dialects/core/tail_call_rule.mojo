@@ -13,8 +13,9 @@ of `lean/Koan/Core/TailCallRule.lean`.
   the hidden result-area pointer first when the results go in memory; and
   a direct tail call's callee marks each result that the caller marks, with
   the same `sext` or `zext`. An indirect tail call states only parameter
-  types, so it checks their stack bytes and leaves the marking of a picked
-  callee to #54's open question.
+  types, so it checks their stack bytes; its pick admits only a function
+  that marks the caller's marked results, and any other pick is UB (the
+  human's ruling of 2026-12-09 on #248), which no validator can check.
 * Q3 A is the op rule: a direct tail call names a function of the module,
   never an external declaration.
 

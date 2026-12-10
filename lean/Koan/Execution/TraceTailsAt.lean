@@ -62,7 +62,7 @@ inductive Func.TTailsAt (M : Module d) (f : Func d) (o : Operation d)
   | picked {n : Nat} {sym : Name} {t : List B} {s₁ : TraceState Mem unit} :
       callee? o.op = some .picked →
       DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t, s₁)) →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.ok (sym, t, s₁)) →
       Func.TTailsAt M f o args s (n + 1) sym (sig o.op).tail args.tail n t s₁
 
 variable {M : Module d} {f : Func d} {o : Operation d} {args : HVector toType (sig o.op)}
@@ -96,7 +96,7 @@ theorem Func.TTailsAt.down {k j : Nat}
     (∃ n'', n' = n'' + j ∧ Func.TTailsAt M f o args s k sym ts cargs n'' t₀ s₁) ∨
       (k = 0 ∧ callee? o.op = some .picked ∧
         DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
-          (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t₀, s₁))) := by
+          (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.ok (sym, t₀, s₁))) := by
   generalize hm : k + j = m at h
   cases h with
   | fixed hc => exact .inl ⟨k, hm.symm, .fixed hc⟩
@@ -120,7 +120,7 @@ its callee. -/
 theorem Func.TTailsAt.picked_of_lt (h : Func.TTailsAt M f o args s n sym ts cargs n' t₀ s₁)
     (hlt : n' < n) : callee? o.op = some .picked ∧
       DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t₀, s₁)) := by
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.ok (sym, t₀, s₁)) := by
   cases h with
   | fixed => exact absurd hlt (Nat.lt_irrefl _)
   | picked hc hs => exact ⟨hc, hs⟩

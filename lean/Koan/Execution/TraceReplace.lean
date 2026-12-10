@@ -179,6 +179,7 @@ theorem Module.replaceBody_traceCallsRefined [TraceHooksDefault d]
       (M.replaceBody g.name b) g (g.replaceBody g.name b) atCall :=
     { params := rfl
       results := rfl
+      resultAttrs := rfl
       refines := fun a a' s s' ha hs entry => TBehaviour.isRefinedBy_trans
         (Act.isRefinedBy_trans htransE) hobs
         (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hfin hmono (hmono g hg) ha hs

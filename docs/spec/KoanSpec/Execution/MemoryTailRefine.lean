@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A tail call's callee, refined with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15458684861035506257")
+:::moduleDocs (fingerprint := "8519021072300274411")
 :::
 
 :::readable Koan.Func.memTail_eq_call (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "17639522956307477260")
@@ -35,16 +35,16 @@ refinement, a source that allows the path of the run, mapped by $`F`,
 allows the mapped one.
 :::
 
-:::readable Koan.MemCallsRefined.results Koan.MemCallsRefined.tailCallable (pin := Koan.MemCallsRefined) (fingerprint := "4026041714270875340")
+:::readable Koan.MemCallsRefined.results Koan.MemCallsRefined.tailCallable (pin := Koan.MemCallsRefined) (fingerprint := "18146467862628386480")
 *Theorems: the target runs each tail call as the source does.* When every
 call of the target is the same function as the source's or a black box
 with memory, the source's and the target's functions that a symbol names
 give results of the same types, so a tail call of either is stuck on the
-same callers; and the target can tail-call each symbol that the source
-can.
+same callers; and, as they have the same result attributes too, the target
+can tail-call each symbol that the source can.
 :::
 
-:::readable Koan.Func.MemTailsAt.source (pin := Koan.MemPickMonotone) (fingerprint := "6218543928803420228")
+:::readable Koan.Func.MemTailsAt.source (pin := Koan.MemPickMonotone) (fingerprint := "769964783186763682")
 *Theorem: a tail call of the target is a tail call of the source, with
 memory.* Let the operands $`v^*` refine $`v'^*` and the memories $`S`
 refine $`S'`, let the target tail-call each symbol that the source can,

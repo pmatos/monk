@@ -110,9 +110,9 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
     (hx : Func.traceTail (Step A) M' n' g' genv' body s₁' e) (hd : (e.after t₀').Done) :
     TAllowed (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e.after t₀') := by
   obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-  have hok : ∀ x, M.tailCallable (sig o.op).tail f.results x = true →
-      M'.tailCallable (sig o.op).tail f.results x = true :=
-    Module.tailCallable_of_calls hcalls.1 (fun _ _ bb => ⟨bb.params, bb.results⟩) _ _
+  have hok : ∀ x, M.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true →
+      M'.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true :=
+    Module.tailCallable_of_calls hcalls.1 (fun _ _ bb => ⟨bb.params, bb.results, bb.resultAttrs⟩) _ _ _
   rcases ht.source hr hS hok hpm with ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩ | ⟨hpc, r, t, hpu, htp⟩
   case inr =>
     refine TAllowed.of_someUB ⟨1, r, t, (Func.tStepPath_iff (TraceEnd.notStuck_error _ _)).2

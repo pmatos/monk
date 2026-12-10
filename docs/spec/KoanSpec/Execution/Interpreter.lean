@@ -15,10 +15,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The interpreter: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7644326888218773688")
+:::moduleDocs (fingerprint := "1631076137776593682")
 :::
 
-:::readable Koan.Func.runOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "9407777307486263434")
+:::readable Koan.Func.runOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "2154212295117027890")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -57,8 +57,10 @@ check that fails makes the path stuck:
    $`f`'s frame and enter one for $`g`, by the tail form of the frame
    effect. What $`g` returns, $`f` returns. When $`\mathrm{callee}(o)` is
    $`\mathsf{picked}`, run its rule
-   $`\mathrm{pick}_o(\mathrm{tailCallable}_M(t^*, \mathrm{res}(f)), v^*)`,
-   where $`t^*` is the operand types of $`o` but the first; on a symbol
+   $`\mathrm{pick}_o(\mathrm{tailCallable}_M(t^*, \mathrm{res}(f), \mathrm{resAttrs}(f)), v^*)`,
+   where $`t^*` is the operand types of $`o` but the first and
+   $`\mathrm{resAttrs}(f)` the attributes of $`f`'s results, so that a
+   pick of a function that does not mark them as $`f` does is UB; on a symbol
    $`s`, with no step left, run out of fuel, and with $`n = n' + 1`,
    tail-call $`s` on $`v^*` but its first value, as for a fixed symbol,
    with $`n'` steps.
@@ -127,7 +129,7 @@ that run
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "4448143561907562750")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "10172232575105992612")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
 fuel, the run {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[calls]

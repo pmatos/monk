@@ -112,10 +112,22 @@ option A, and each rejected alternative is on
   Rejected: B, the same callees as `call`.
 
 An indirect tail call states no result markers, so the validator cannot
-compare them with the picked callee's. That is open: the pre-existing
-behavior is unchanged, and the options (reject a function whose results are
-marked when it has an indirect tail call; leave the pick unchecked; compare
-the markers in the pick rule, a semantics change) are recorded on #248 for the human's ruling.
+compare them with the picked callee's: its pick does. `Module.tailCallable`,
+the test that the pick of `tail_call_indirect` is given, asks that the
+picked function mark each result that the caller marks, with the same
+`sext` or `zext`, as `markersAgree` says for a direct callee, and a pick of
+any other function is UB. The test is written for every dialect, so it
+reads each marker through the dialect's `DialectCall.extMarker?`, which the
+core gives as `Core.marker?` and which marks nothing by default (G0,
+ADR-2026-11-03-0600). The human ruled so on 2026-12-09
+([#248](https://github.com/pmatos/monk/issues/248), option C). A direct
+tail call's callee is fixed, so validation settles its markers, and what
+its run needs of the callee, `Module.tailTyped`, stays its types. The
+x86-64 backend checks nothing at run time for a pick, since a mismatched
+pick is UB. Rejected: A, reject an indirect tail call in a function whose
+results are marked, which refuses every such pick of a function that does
+mark them; B, leave the pick unchecked, which weakens the promise that
+the caller's caller reads an extended result.
 
 What is built: the interpreter's rule, `koan-ref`'s machine and these
 proofs, run on a test dialect in `lean/KoanTest`. The core's `tail_call

@@ -65,9 +65,10 @@ instance : DialectSignature PickDialect where
   succCount _ := 0
 
 /-- `toy.pcall` picks its callee when it runs; no other op calls. -/
-instance : DialectCall PickDialect := ⟨fun
-  | .pcall .. => some .picked
-  | _ => none⟩
+instance : DialectCall PickDialect where
+  callee?
+    | .pcall .. => some .picked
+    | _ => none
 
 /-- The symbol that the selector `t` picks in `table`, among those the run
 can call (`ok`), or UB. -/

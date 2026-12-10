@@ -104,7 +104,8 @@ instance : DialectDenote ProbeDialect SetM where
   pick _ _ _ := fun _ => False
 
 /-- No probe op calls a function. -/
-instance : DialectCall ProbeDialect := ⟨fun _ => none⟩
+instance : DialectCall ProbeDialect where
+  callee? _ := none
 
 /-- No probe op touches memory: at every naming of its memories, it runs by
 its rule in the set monad and keeps the memories. -/

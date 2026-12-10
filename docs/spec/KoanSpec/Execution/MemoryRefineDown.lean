@@ -38,7 +38,7 @@ frame from $`S'` by the source's in its frame from $`S`: leaving a frame
 keeps refinement of memories.
 :::
 
-:::readable Koan.MemBlackBox.allowedBelow Koan.MemCallsRefined.callee_allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (fingerprint := "16169723277952722561")
+:::readable Koan.MemBlackBox.allowedBelow Koan.MemCallsRefined.callee_allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (fingerprint := "3014620153734792448")
 *Theorems: a callee's path that runs out of fuel or returns, allowed below a
 budget.* A path of a black box's target in its frame, whose runs are
 bounded by $`\mathit{bound}`, that runs out of fuel

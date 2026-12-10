@@ -65,7 +65,7 @@ one entered, and each return leaves the callee's frame and enters an empty
 one, for the caller's caller to leave.
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "13141545004474634206")
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "2141486727598641404")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

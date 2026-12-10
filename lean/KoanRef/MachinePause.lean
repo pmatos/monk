@@ -65,7 +65,7 @@ inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
       (hT : isTerminator o.op = true) (hcal : callee? o.op = some .picked)
       (h : PopIn select M (.tpk n f args.tail
         ((DialectDenote.pick (m := StateT (Memories N u) (ChoiceTree ε)) o.op
-          (M.tailCallable (sig o.op).tail f.results) args).run S)) st) :
+          (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args).run S)) st) :
       PopIn select M (.ops (n + 1) f env (o :: os) S) st
   | ops_den {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
       {os : List (Operation d)} {S : Memories N u} {st : List (Frame d)}
@@ -139,7 +139,7 @@ def PickClosed (M : Module d) (P : Func d → Prop) : Prop :=
     callee? o.op = some .picked →
       ChoiceTree.Picks M P
         ((DialectDenote.pick (m := StateT (Memories N u) (ChoiceTree ε)) o.op
-          (M.tailCallable (sig o.op).tail f.results) args).run S)
+          (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args).run S)
 
 set_option maxHeartbeats 400000 in
 /-- In a chain of tail calls, a pause from a chain state keeps its stack and

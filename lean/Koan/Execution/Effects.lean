@@ -176,9 +176,18 @@ Nothing ties `callee?` to validation. The dialect's own validation rule
 for a call must check that its callee is a function of the module and
 that the types of its operands and results match the callee's signature,
 as the core rule for `call` does.
+
+A dialect also says which extension a signature place asks for with its
+attributes, `extMarker? t as` for a place of the type `t`: `some true` to
+extend by sign, `some false` with zeros, and `none` for no extension. The
+pick of a proper tail call admits only a function that marks the caller's
+marked results the same way (`Module.tailCallable`, the human's ruling of
+2026-12-09 on #248). A dialect whose signatures carry no such markers keeps
+the default, which marks nothing.
 -/
 class DialectCall (d : Dialect) where
   callee? : d.Op → Option Callee
-export DialectCall (callee?)
+  extMarker? : d.Ty → List Attr → Option Bool := fun _ _ => none
+export DialectCall (callee? extMarker?)
 
 end Koan

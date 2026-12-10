@@ -202,7 +202,7 @@ says how to read it.
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 3 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | `func` | returns no value | 51 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1643 | 1281 | 1738 | 1661 | 2492 | 544 | 471 |
+| `func` | returns one value |  | 2953 | 1645 | 1281 | 1738 | 1661 | 2492 | 544 | 471 |
 | `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 507 | 14 | 15 |
 
 ## Field addresses, with no index or by an index
@@ -221,7 +221,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 31 |
+| `funcaddr` | 33 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -243,4 +243,4 @@ says how to read it.
 | op | tests |
 | --- | --- |
 | `tail_call` | 8 |
-| `tail_call_indirect` | 2 |
+| `tail_call_indirect` | 4 |

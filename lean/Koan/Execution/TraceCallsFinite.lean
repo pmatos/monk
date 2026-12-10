@@ -86,7 +86,7 @@ theorem Func.TTailsAt.finite {f : Func d} (hfin : OpsStepFinite d E Ans (TraceSt
     | fixed hc' => rw [hc'] at hc; cases hc; exact List.mem_singleton_self _
     | picked hc' => rw [hc'] at hc; cases hc
   | picked =>
-    obtain ⟨L, hL⟩ := hfin.2.2 o.op hc (M.tailCallable (sig o.op).tail f.results) args s ans
+    obtain ⟨L, hL⟩ := hfin.2.2 o.op hc (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s ans
     refine ⟨L.map fun p => (1, p.2.1, p.2.2, p.1, args.tail.toDVals),
       fun δ sym ts cargs t₀ s₁ h hag => ?_⟩
     cases h with

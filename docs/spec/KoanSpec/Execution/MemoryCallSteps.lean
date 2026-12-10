@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6953949231990644824")
+:::moduleDocs (fingerprint := "14997672811650008680")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -57,7 +57,7 @@ A tail call's callee returns what its run returns, and values of the
 types $`ts'` are values of the types $`ts` when the two are the same.
 :::
 
-:::readable Koan.Func.MemInModule (fingerprint := "2735451504717665249")
+:::readable Koan.Func.MemInModule (fingerprint := "15794265548556590975")
 *Definition: a function that runs within a module, with memory.* The ops
 of a function $`f` _run within the module $`M` with memory_ when, for every
 op $`o` of every block of $`f`:
@@ -69,10 +69,11 @@ op $`o` of every block of $`f`:
   one that the module can call on the operands but the first, for the
   results of $`o`;
 * if $`o` is a terminator that calls the symbol $`s`, a proper tail call,
-  the module can tail-call $`s` on the operand types of the op, for the
-  result types of $`f`; and if its callee is picked, so every symbol that
-  $`\mathrm{pick}_o` may give from any memories, on any operands, on the
-  operands but the first;
+  $`\mathrm{tailTyped}_M` holds of $`s` on the operand types of the op, for
+  the result types of $`f`; and if its callee is picked, the module can
+  tail-call every symbol that $`\mathrm{pick}_o` may give from any memories,
+  on any operands, on the operands but the first, for the result types and
+  attributes of $`f`;
 * if $`o` is a terminator, whenever $`\mathrm{exit}_o` may end with
   $`\mathsf{goto}~i` from any memories, on any operands,
   $`i < \mathrm{nsucc}(o)`, and $`o` has no result types;
@@ -84,7 +85,7 @@ Here $`\mathrm{exit}_o` and $`\mathrm{pick}_o` are those of $`o` in the
 state layer.
 :::
 
-:::readable Koan.Func.InModuleAt Koan.Func.InModule.inModuleAt_of_tied Koan.Func.InModule.inModuleAt (pin := Koan.OpLiftsSetM) (fingerprint := "7128897709299961232")
+:::readable Koan.Func.InModuleAt Koan.Func.InModule.inModuleAt_of_tied Koan.Func.InModule.inModuleAt (pin := Koan.OpLiftsSetM) (fingerprint := "10469749796293800334")
 *Definition and theorems: running within a module, at a naming.* The ops of
 $`f` run within $`M` with memory _at the naming_ $`\rho`, with layout
 entries $`\ell`, when they run within it by the dialect's semantics with

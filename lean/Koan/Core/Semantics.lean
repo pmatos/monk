@@ -340,11 +340,15 @@ namespace Koan
 outcome where `Op.denote?` or `Op.exit?` gives none. -/
 instance : DialectDenote CoreDialect SetM := Core.denoteIn fun _ _ => False
 
-/-- Direct calls name their callee. Indirect calls select one at run time. -/
-instance : DialectCall CoreDialect := ⟨fun op => match op with
-  | .call f _ _ | .tailCall f _ => some (.fixed f)
-  | .callIndirect .. | .tailCallIndirect _ => some .picked
-  | _ => none⟩
+/-- Direct calls name their callee. Indirect calls select one at run time. A
+signature place asks for the extension that its `sext` or `zext` marker
+gives (`Core.marker?`). -/
+instance : DialectCall CoreDialect where
+  callee? op := match op with
+    | .call f _ _ | .tailCall f _ => some (.fixed f)
+    | .callIndirect .. | .tailCallIndirect _ => some .picked
+    | _ => none
+  extMarker? _ as := Core.marker? as
 
 /-- Only an indirect call, ordinary or tail, dispatches through the pick
 rule. -/

@@ -104,7 +104,7 @@ theorem listed_tails (hfin : Finite respond) (f : Func d) (o : Operation d)
       ∃ δ ts, ∃ cargs : HVector toType ts, Func.TTailsAt M f o args s δ κ.2.2.1 ts cargs 0 κ.1 κ.2.1 ∧
         κ.2.2.2 = cargs.toDVals ∧ Act.Agrees ans (Step.actsOf κ.1) := by
   by_cases hp : callee? o.op = some .picked
-  · obtain ⟨L, hL⟩ := hfin.pick o.op (M.tailCallable (sig o.op).tail f.results) args hp s ans
+  · obtain ⟨L, hL⟩ := hfin.pick o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args hp s ans
     refine ⟨L.map fun p => (p.2.1, p.2.2, p.1, args.tail.toDVals), ?_⟩
     rintro ⟨t₀, s₁, sym, vs⟩ ⟨δ, ts, cargs, hc, rfl, hag⟩
     cases hc with

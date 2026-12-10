@@ -101,6 +101,7 @@ of its runs with `bound` steps or more runs out of fuel. -/
 structure BlackBox (M M' : Module d) (bound : Nat) (g g' : Func d) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
   results : g'.results = g.results
+  resultAttrs : g'.resultAttrs = g.resultAttrs
   refines : ∀ a a' : HVector toType (g.params.map (·.2)), a.Forall₂ TyRefinement.IsRefinedBy a' →
     observable (g.runs M a) ⊑ observable (g'.runs M' (a'.cast params.symm))
   bounded : ∀ a' : HVector toType (g'.params.map (·.2)),
@@ -134,8 +135,8 @@ theorem CallsRefined.results {M M' : Module d} {bound : Nat} (hc : CallsRefined 
 
 /-- The target module can tail-call each symbol that the source can. -/
 theorem CallsRefined.tailCallable {M M' : Module d} {bound : Nat} (hc : CallsRefined M M' bound) :
-    ∀ ts rs s, M.tailCallable ts rs s = true → M'.tailCallable ts rs s = true :=
-  Module.tailCallable_of_calls hc.1 fun _ _ bb => ⟨bb.params, bb.results⟩
+    ∀ ts rs as s, M.tailCallable ts rs as s = true → M'.tailCallable ts rs as s = true :=
+  Module.tailCallable_of_calls hc.1 fun _ _ bb => ⟨bb.params, bb.results, bb.resultAttrs⟩
 
 /-- The way a path ends, with `k` more steps left if it returns. -/
 def Ev.addLeft (k : Nat) :

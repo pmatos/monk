@@ -240,12 +240,12 @@ structure Func.MemInModule (M : Module d) (f : Func d) : Prop where
         (M.callable (sig o.op).tail (returnTypes o.op)) args S (.ok (s, S')) →
           M.callable (sig o.op).tail (returnTypes o.op) s = true
   tails : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → ∀ s,
-    callee? o.op = some (.fixed s) → M.tailCallable (sig o.op) f.results s = true
+    callee? o.op = some (.fixed s) → M.tailTyped (sig o.op) f.results s = true
   tailPicks : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true →
     callee? o.op = some .picked → ∀ args S s S',
       DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S')) →
-          M.tailCallable (sig o.op).tail f.results s = true
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ok (s, S')) →
+          M.tailCallable (sig o.op).tail f.results f.resultAttrsAll s = true
   jumps : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → ∀ args S i S',
     DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args S (.ok (.goto i, S')) →
       i < succCount o.op ∧ returnTypes o.op = []
@@ -304,8 +304,8 @@ theorem Func.InModule.inModuleAt_of_tied [DialectDenote d SetM] {f : Func d}
     (htp : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → callee? o.op = some .picked →
         ∀ args S s S', DialectDenote.pick (m := StateT (Memories N (unitsOf lay)) SetM) o.op
-          (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S')) →
-            M.tailCallable (sig o.op).tail f.results s = true) :
+          (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ok (s, S')) →
+            M.tailCallable (sig o.op).tail f.results f.resultAttrsAll s = true) :
     f.InModuleAt lay ρ L M := by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   have ex : ∀ {op : d.Op} (hlo : OpExitLiftsSetM op) {args : HVector toType (sig op)}

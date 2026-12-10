@@ -78,10 +78,10 @@ theorem Module.callable_iff_valid [DecidableEq d.Ty] (M : Module d) (s : Name)
 
 /-- A symbol that the table gives a function's type is a function of the
 module that a tail call of that type can reach. -/
-theorem Module.tailCallable_of_symbols [DecidableEq d.Ty] {M : Module d} {s : Name}
-    {ts rs : List d.Ty} (h : M.symbols s = some ⟨ts, rs⟩) : M.tailCallable ts rs s = true := by
+theorem Module.tailTyped_of_symbols [DecidableEq d.Ty] {M : Module d} {s : Name}
+    {ts rs : List d.Ty} (h : M.symbols s = some ⟨ts, rs⟩) : M.tailTyped ts rs s = true := by
   obtain ⟨g, hg, -, hp, hr⟩ := Module.func?_of_symbols h
-  simp [Module.tailCallable, hg, hp, hr]
+  simp [Module.tailTyped, hg, hp, hr]
 
 variable [TyDenote d.Ty]
 

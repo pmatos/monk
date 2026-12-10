@@ -1,5 +1,6 @@
 import Koan.Execution.Callback
 import Koan.Validation.Scope
+import Koan.Syntax.FuncAttrs
 
 /-!
 # Environments, jumps and entering a function
@@ -92,16 +93,51 @@ def Module.callable (M : Module d) (ts rs : List d.Ty) (s : Name) : Bool :=
   | some g => g.params.map (·.2) == ts && g.results == rs
   | none => M.declares s ts rs
 
-/-- The module `M` can tail-call the symbol `s` on arguments of the types
-`ts` from a function whose results are of the types `rs`: `s` names a
-function of `M` that takes `ts` and gives `rs`. A tail call's callee is a
-function of the module, whose frame takes the caller's place
-(ADR-2026-11-09-1553). The rule of a tail call whose callee is picked is
-given this test. -/
-def Module.tailCallable (M : Module d) (ts rs : List d.Ty) (s : Name) : Bool :=
+/-- The symbol `s` names a function of the module `M` that takes `ts` and
+gives `rs`: what a direct tail call from a function whose results are of
+the types `rs` needs at run time. A tail call's callee is a function of the
+module, whose frame takes the caller's place (ADR-2026-11-09-1553). A
+direct tail call's callee also marks the caller's marked results, which
+validation checks (`Core.calleeMarkersOk`). -/
+def Module.tailTyped (M : Module d) (ts rs : List d.Ty) (s : Name) : Bool :=
   match M.func? s with
   | some g => g.params.map (·.2) == ts && g.results == rs
   | none => false
+
+/-- The extension marker that the dialect gives each place of a signature,
+of the types `ts` with the attributes `as`. -/
+def extMarkers (ts : List d.Ty) (as : List (List Attr)) : List (Option Bool) :=
+  List.zipWith extMarker? ts as
+
+/-- The module `M` can tail-call the symbol `s` on arguments of the types
+`ts` from a function whose results are of the types `rs`, with the result
+attributes `as`: `s` names a function of `M` that takes `ts`, gives `rs`,
+and marks each result that `as` marks with the same extension marker
+(`extMarker?`, the core's `sext` and `zext`). The rule of a tail call whose
+callee is picked is given this test, so a pick of a function whose markers
+disagree with the caller's is UB: the human ruled so on 2026-12-09 (#248,
+option C). -/
+def Module.tailCallable (M : Module d) (ts rs : List d.Ty) (as : List (List Attr))
+    (s : Name) : Bool :=
+  match M.func? s with
+  | some g => g.params.map (·.2) == ts && g.results == rs &&
+      markersAgree (extMarkers rs as) (extMarkers g.results g.resultAttrsAll)
+  | none => false
+
+omit [DialectSignature d] [TyDenote d.Ty] in
+/-- A symbol that the module can tail-call names a function of the types
+that the call needs. -/
+theorem Module.tailTyped_of_tailCallable {M : Module d} {ts rs : List d.Ty}
+    {as : List (List Attr)} {s : Name} (h : M.tailCallable ts rs as s = true) :
+    M.tailTyped ts rs s = true := by
+  unfold Module.tailCallable at h
+  unfold Module.tailTyped
+  cases hg : M.func? s with
+  | none => rw [hg] at h; cases h
+  | some g =>
+    rw [hg] at h
+    simp only [Bool.and_eq_true] at h ⊢
+    exact h.1
 
 omit [DialectSignature d] [DialectCall d] in
 omit [TyDenote d.Ty] [DecidableEq d.Ty] in
@@ -123,25 +159,30 @@ theorem Module.results_of_calls {M M' : Module d} {P : Func d → Func d → Pro
     cases hg'
     exact hp _ _ hP
 
-omit [DialectSignature d] [DialectCall d] in
+omit [DialectSignature d] in
 omit [TyDenote d.Ty] in
 /-- The target module can tail-call each symbol that the source can, when
 each symbol names the same function in both, or functions in both whose
-parameter and result types agree. -/
+parameter types, result types and result attributes agree. -/
 theorem Module.tailCallable_of_calls {M M' : Module d} {P : Func d → Func d → Prop}
     (h : ∀ s, M'.func? s = M.func? s ∨
       ∃ g g', M.func? s = some g ∧ M'.func? s = some g' ∧ P g g')
-    (hp : ∀ g g', P g g' → g'.params.map (·.2) = g.params.map (·.2) ∧ g'.results = g.results)
-    (ts rs : List d.Ty) (s : Name) (hs : M.tailCallable ts rs s = true) :
-    M'.tailCallable ts rs s = true := by
+    (hp : ∀ g g', P g g' → g'.params.map (·.2) = g.params.map (·.2) ∧
+      g'.results = g.results ∧ g'.resultAttrs = g.resultAttrs)
+    (ts rs : List d.Ty) (as : List (List Attr)) (s : Name) (hs : M.tailCallable ts rs as s = true) :
+    M'.tailCallable ts rs as s = true := by
   unfold Module.tailCallable at hs ⊢
   rcases h s with he | ⟨g, g', hg, hg', hP⟩
   · rw [he]
     exact hs
   · rw [hg] at hs
     rw [hg']
+    obtain ⟨hpp, hpr, hpa⟩ := hp _ _ hP
+    have hall : g'.resultAttrsAll = g.resultAttrsAll := by
+      simp only [Func.resultAttrsAll, hpr, hpa]
     simp only [Bool.and_eq_true, beq_iff_eq] at hs ⊢
-    exact ⟨(hp _ _ hP).1.trans hs.1, (hp _ _ hP).2.trans hs.2⟩
+    rw [hall, hpr]
+    exact ⟨⟨hpp.trans hs.1.1, hs.1.2⟩, hs.2⟩
 
 /-- The environment that binds each parameter of `f` to its argument. -/
 abbrev Func.bindParams (f : Func d) (args : List (DVal d)) : Env d :=

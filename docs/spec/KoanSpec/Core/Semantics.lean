@@ -120,7 +120,7 @@ tree of choices and the state layer use the same tables, or tables with
 memory, with their own $`z`.
 :::
 
-:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "5342941297730699963")
+:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "848553017566171456")
 *Definition: the core ops that touch memory.* $`\mathsf{alloca}`, which
 allocates, $`\mathsf{load}`, which reads, and $`\mathsf{store}`, which
 writes, an integer, a pointer or a float (`loadPtr`, `storePtr`,
@@ -176,7 +176,10 @@ $`\mathsf{fixed}~f` for $`\mathsf{call}~f : t^* \to r^*` and for
 $`\mathsf{tail\_call}~f : t^*`, a picked callee for `call_indirect` and
 `tail_call_indirect`, and none for other operations. The two tail calls are
 terminators: the interpreter runs their callee in their caller's place, never
-an exit of their own, so they have no rule here either.
+an exit of their own, so they have no rule here either. A signature place
+marked `sext` asks for the extension by sign and one marked `zext` for the
+extension with zeros ($`\mathrm{extMarker?}`), which a picked tail call's
+callee must agree with.
 
 An op with no rule has no outcome. That is not a stand-in meaning: the
 {ref "The-koan-specification--Execution--Poison-classes"}[totality obligation]
