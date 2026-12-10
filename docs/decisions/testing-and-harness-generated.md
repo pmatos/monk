@@ -184,7 +184,9 @@ fresh seeds from a first seed of its own, in two parallel jobs, and
 `koan-fuzz` in a third, so that each job stays under its 300-minute limit
 once the world modules are judged against native code. The human ruled so
 on 2026-12-09 (#47, option A); rejected: one job of 5,000 seeds, which
-halves the fresh seeds a night. In monk,
+halves the fresh seeds a night. The third job for `koan-fuzz` the human
+ruled on 2026-12-10 (#308); rejected: `koan-fuzz` after one of the seed
+jobs, which brings that job too close to its limit. In monk,
 [#15](https://github.com/pmatos/monk/issues/15) brought back `koan-random`,
 `koan-random-nightly` and the nightly workflow, and
 [#16](https://github.com/pmatos/monk/issues/16) brought back `koan-fuzz`.
