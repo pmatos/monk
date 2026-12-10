@@ -66,7 +66,7 @@ assembly instruction additionally compares its typed request, readable
 allocations and write capabilities.
 :::
 
-:::readable Koan.Core.inModuleAt_of_inModule Koan.Core.inModuleAt_of_valid (pin := Koan.Core.inModule_of_valid) (pin := Koan.Func.InModule.inModuleAt_of_tied) (fingerprint := "6991374568916351934")
+:::readable Koan.Core.inModuleAt_of_inModule Koan.Core.inModuleAt_of_valid (pin := Koan.Core.inModule_of_valid) (pin := Koan.Func.InModule.inModuleAt_of_tied) (fingerprint := "17857788261643645456")
 *Theorems: a core function that runs within a module runs within it with
 memory.* For every core module $`M`, every core function $`f` that
 {ref "The-koan-specification--Execution--Core-functions-with-calls"}[runs within M],

@@ -62,6 +62,7 @@ theorem Tables.replaceBody (access : Permissions d) (M : Module d) (name : Name)
   lookup := Module.func?_replaceBody M name body
   params _ := rfl
   results _ := rfl
+  resultAttrs _ := rfl
   exported := link
   allocations := funcId_replaceBody M name body
   promises _ _ _ := by simp [noCallback, Module.externs_replaceBody]

@@ -99,7 +99,8 @@ instance : DialectSignature OutDialect where
     | .ret => true
   succCount _ := 0
 
-instance : DialectCall OutDialect := ⟨fun _ => none⟩
+instance : DialectCall OutDialect where
+  callee? _ := none
 
 /-- The out dialect has no memory. -/
 instance : DialectEffects OutDialect :=

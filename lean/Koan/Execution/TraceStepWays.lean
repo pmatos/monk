@@ -174,14 +174,14 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
       DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.error (r, t)) →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.error (r, t)) →
       Func.TStepPath M n f env o os s (.error (r, t))
   | tailPickExh {args : HVector toType (sig o.op)} {sym : Name} {t : List B}
       {s₁ : TraceState Mem unit} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
       DialectDenote.pick (m := TraceM B (TraceState Mem unit)) o.op
-        (M.tailCallable (sig o.op).tail f.results) args s (.ok (sym, t, s₁)) → n = 0 →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args s (.ok (sym, t, s₁)) → n = 0 →
       Func.TStepPath M n f env o os s (.ok (.ok .fuelExhausted, t, s₁))
   | denoteUB {args : HVector toType (sig o.op)} {r : String} {t : List B} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →

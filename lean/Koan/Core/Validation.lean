@@ -31,7 +31,7 @@ select a definition or an external declaration, and the check against its
 signature occur when the call executes. A direct tail call names a function
 of the module, never an external declaration, that takes its operands and
 gives its caller's results. An indirect tail call has no rule here: it
-checks its target when it executes (#54).
+checks its target's types and result markers when it executes (#54, #248).
 The general rules of the previous sections already
 check every op's operand and result types against its signature, so these
 are all the rules of the core dialect. It has no rule over a whole function.
@@ -197,7 +197,8 @@ The core rules of an op beyond its signature.
   human's ruling of 2026-12-05 on #54, Q3 A), whose parameter types are its
   operand types and whose result types are the caller's
   (ADR-2026-11-09-1553). An indirect tail call has no rule: its pick admits
-  only such a function, and any other target is UB.
+  only such a function that also marks each result the caller marks, and
+  any other target is UB (the human's ruling of 2026-12-09 on #248).
 * `zext` and `sext` strictly widen, from `iM` to `iN` with `M < N`, and
   `trunc` strictly narrows, with `N < M`. A width change to the same width
   is not an op: the value itself is.

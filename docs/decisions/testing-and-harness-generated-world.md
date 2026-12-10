@@ -110,7 +110,21 @@ Each seed also writes `program-SEED-asm.koan` and its sidecar
 argument: a pure block is answered by a keyed row, an `observable` one by
 the next ordered answer, and about half put a `may_ub` block first,
 answered by a target exception or, when the run returns, an empty answer.
-Each run states the values the blocks give. Every run is interpreter-only,
-since the backend rejects `asm`, so the harness builds none of this module's
-code. `koan-ref` runs `asm` inside a callback (#197), but no generated program
-puts one there yet; #47 tracks covering every M1 item.
+Each run states the values the blocks give.
+
+On about half the seeds, drawn after every other draw so that the other
+seeds keep their module and runs, `@asm.entry` then calls the external
+`@asm.ask` on two stack bytes, and the world calls back the exported
+`@asm.back` before it answers (#197). The callback runs a keyed and an
+observable block beside a volatile store, and on about half of those
+seeds after a volatile load, so the callback's blocks and accesses take
+their answers from the run's one ordered cursor and its keyed row from the
+run's one table. The run states the reply and both bytes, which the
+callback writes, as well. Every run is interpreter-only, since the backend
+rejects `asm`, so the harness builds none of this module's code.
+In a planted bug, `koan-ref` lost the keyed rows that follow the first
+callback request, as a callback that did not share the run's table would.
+The 311 runs of seeds 0 to 499 that call back, in 195 seeds, then failed
+as a script that does not fit, with no keyed answer for the callback's
+block, and nothing else did; among seeds 0 to 15, those are the 7 runs of
+seeds 6, 11, 12 and 13.

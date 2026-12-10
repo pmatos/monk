@@ -68,7 +68,7 @@ def Cur.TailChainOps (M : Module d) (P : Func d → Prop) (f : Func d)
       callee? o.op = some .picked →
         ChoiceTree.Picks M P
           ((DialectDenote.pick (m := StateT (Memories N u) (ChoiceTree ε)) o.op
-            (M.tailCallable (sig o.op).tail f.results) args).run S))
+            (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args).run S))
 
 /-- A state of the machine runs a chain of tail calls: it runs a function
 that `P` holds of, from ops of which none is a call that is not a tail call

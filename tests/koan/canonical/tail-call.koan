@@ -166,6 +166,36 @@ func @plainz(%a: i32) -> i8 {
   tail_call @markzg %a @0
 }
 
+func @pickmark(%a: i32) -> i8 sext {
+^entry:
+  %p: ptr = funcaddr @markg @0
+  tail_call_indirect params(i32) %p, %a @0
+}
+
+func @unmarkedg(%a: i32) -> i8 {
+^entry:
+  %b: i8 = trunc %a @0
+  ret %b @0
+}
+
+func @pickmore(%a: i32) -> i8 {
+^entry:
+  %p: ptr = funcaddr @markg @0
+  tail_call_indirect params(i32) %p, %a @0
+}
+
+func @pickzext(%a: i32) -> i8 sext {
+^entry:
+  %p: ptr = funcaddr @markzg @0
+  tail_call_indirect params(i32) %p, %a @0
+}
+
+func @pickplain(%a: i32) -> i8 sext {
+^entry:
+  %p: ptr = funcaddr @unmarkedg @0
+  tail_call_indirect params(i32) %p, %a @0
+}
+
 locs {
   @0 = unknown
 }

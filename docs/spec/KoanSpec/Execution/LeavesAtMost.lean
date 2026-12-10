@@ -58,7 +58,7 @@ These are the pieces from which the interpreter builds a run of ops, so
 the bound can be followed through a run step by step.
 :::
 
-:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "4520494525961814196")
+:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "11845012176442777518")
 *Theorem: a run gives back at most the fuel it was given.* For every module
 $`M`, budget $`n`, function $`f`, environment $`E` and list of ops
 $`o^*`, the run $`\mathrm{run}_M(n, f, E, o^*)` leaves at most $`n` steps.

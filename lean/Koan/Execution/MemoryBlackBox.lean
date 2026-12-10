@@ -153,6 +153,7 @@ end with included. -/
 structure MemBlackBox (M M' : Module d) (g g' : Func d) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
   results : g'.results = g.results
+  resultAttrs : g'.resultAttrs = g.resultAttrs
   refines : ∀ (a a' : HVector toType (g.params.map (·.2))) (S S' : Memories Mem unit),
     a.Forall₂ TyRefinement.IsRefinedBy a' → S ⊑ S' →
       observable (g.memRunsFrom M (a, S)) ⊑ observable (g'.memRunsFrom M' (a'.cast params.symm, S'))
