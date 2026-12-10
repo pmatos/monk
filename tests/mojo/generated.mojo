@@ -1,6 +1,7 @@
-"""Helpers of the tests of the generators: a module's own functions, and the
+"""Helpers of the tests of the generators: a module's own functions, the
 blocks and ops of a function, at the top or at any depth (funk's
-`Module::funcs` and the walks of its tests)."""
+`Module::funcs` and the walks of its tests), and whether a function is a
+bounded recursion."""
 
 from monk_ir.ir.body import BLOCK, OP, Block, Op
 from monk_ir.ir.module import Func, Module
@@ -44,3 +45,8 @@ def all_ops(f: Func) -> List[Op]:
         if p.kind == OP:
             out.append(f.body.op_at(p))
     return out^
+
+
+def recursion(name: String) -> Bool:
+    """Whether `name` is a bounded recursion's: `.self`, `.even` or `.odd`."""
+    return ".self" in name or ".even" in name or ".odd" in name
