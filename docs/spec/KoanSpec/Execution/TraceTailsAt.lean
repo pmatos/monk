@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced tail call and its callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7581934519212059216")
+:::moduleDocs (fingerprint := "4097799646228536971")
 :::
 
 :::readable Koan.TraceM.run_inTail (pin := Koan.MonadFrame) (fingerprint := "2422743192088526314")
@@ -30,7 +30,7 @@ callee's ops in the traced layer, from the traced state $`s`, in its
 caller's place.
 :::
 
-:::readable Koan.Func.TTailsAt Koan.Func.TTailsAt.le Koan.Func.TTailsAt.up Koan.Func.TTailsAt.down Koan.Func.TTailsAt.at Koan.Func.TTailsAt.picked_of_lt (fingerprint := "4532082073563792481")
+:::readable Koan.Func.TTailsAt Koan.Func.TTailsAt.le Koan.Func.TTailsAt.up Koan.Func.TTailsAt.down Koan.Func.TTailsAt.at Koan.Func.TTailsAt.picked_of_lt (fingerprint := "995032363131759050")
 *Definition and theorems: the call that a traced tail call makes.* The
 tail call $`o` of $`f`, on its operands, from the traced state $`s`, with
 $`n` steps left after its own, calls the symbol $`s'` on the arguments

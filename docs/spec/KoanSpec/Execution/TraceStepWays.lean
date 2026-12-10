@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a traced step goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12636817559295753958")
+:::moduleDocs (fingerprint := "5118957938737238838")
 :::
 
 :::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "2945015668266853136")
@@ -49,7 +49,7 @@ every budget that leaves it $`m` steps; and a call that leaves fewer steps
 than its op picks its callee.
 :::
 
-:::readable Koan.Func.TStepPath (fingerprint := "17620907783810922594")
+:::readable Koan.Func.TStepPath (fingerprint := "12419114419058449362")
 *Definition: the ways a step goes on.* A path of the traced run of
 $`o :: os` with $`n + 1` steps, from $`s`, that is not stuck goes on in
 one of fifteen ways, each from $`s`:

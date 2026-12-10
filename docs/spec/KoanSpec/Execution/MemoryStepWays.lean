@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a step with memory goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2848120373396475286")
+:::moduleDocs (fingerprint := "18249860223704224386")
 :::
 
-:::readable Koan.Func.MemCallsAt Koan.Func.MemTailsAt (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (fingerprint := "532487786263030351")
+:::readable Koan.Func.MemCallsAt Koan.Func.MemTailsAt (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (fingerprint := "6393253898102618432")
 *Definition: the callee of a call, and of a tail call, with memory.* The
 op $`o`, on the operands $`\vec{v}`, from the memories $`S`, with $`n`
 steps left after its own, calls the symbol $`s` on the arguments
@@ -28,11 +28,11 @@ $`\mathrm{pick}_o(\mathrm{callable}_M(\ldots), \vec{v})(S)` picks, on
 $`\vec{v}` but its first value, with $`n = n' + 1`, from the memories
 $`S_1` the rule ends with (#48). A tail call of the function $`f` is the
 same, but a picked callee is one of the functions that $`M` can tail-call
-from $`f`, $`\mathrm{tailCallable}_M(\ldots, \mathrm{res}(f))`
+from $`f`, $`\mathrm{tailCallable}_M(\ldots, \mathrm{res}(f), \mathrm{resAttrs}(f))`
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "1280270378547558296")
+:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "3968849366786581083")
 *Definition: the ways a step with memory goes on.* A path of
 $`\mathrm{ops}_M(n + 1, f, E, o~o^*) \mathbin{@} S` goes on by its first
 op $`o` in one of these ways. In each, $`o` owns no region of the core's

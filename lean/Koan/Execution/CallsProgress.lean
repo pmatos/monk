@@ -28,7 +28,7 @@ theorem Module.tail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     (ih : ∀ m < N + 1, ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d),
       i < b.body.length → env.Scoped f b.label i →
         HasPath (Func.runOps (m := SetM) M m f env (b.body.drop i)))
-    {ts rs : List d.Ty} {s : Name} (hok : M.tailCallable ts rs s = true)
+    {ts rs : List d.Ty} {s : Name} (hok : M.tailTyped ts rs s = true)
     {us : List d.Ty} (args : HVector toType us) (hty : args.toDVals.map (·.1) = ts) {n : Nat}
     (hn : n ≤ N) :
     HasPath (match M.func? s with
@@ -39,7 +39,7 @@ theorem Module.tail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck SetM (Result (List (DVal d) × Nat))) := by
-  unfold Module.tailCallable at hok
+  unfold Module.tailTyped at hok
   split at hok
   · rename_i g hg
     simp only [Bool.and_eq_true, beq_iff_eq] at hok
@@ -111,7 +111,7 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         cases n with
         | zero => exact HasPath.pure'
         | succ n =>
-        exact Module.tail_hasPath hv ih ((hm f hf).tailPicks b hb _ ho hT heq args s hs)
+        exact Module.tail_hasPath hv ih (Module.tailTyped_of_tailCallable ((hm f hf).tailPicks b hb _ ho hT heq args s hs))
           args.tail (HVector.toDVals_types _) (Nat.le_succ n)
     · rename_i hT
       have hTf : isTerminator b.body[i].op = false := by simpa using hT

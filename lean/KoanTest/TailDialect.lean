@@ -72,10 +72,11 @@ instance : DialectSignature TailDialect where
     | _ => 0
 
 /-- `toy.call` and `toy.tcall` name their callee, `toy.ptcall` picks it. -/
-instance : DialectCall TailDialect := ⟨fun
-  | .call _ s | .tcall _ s => some (.fixed s)
-  | .ptcall .. => some .picked
-  | _ => none⟩
+instance : DialectCall TailDialect where
+  callee?
+    | .call _ s | .tcall _ s => some (.fixed s)
+    | .ptcall .. => some .picked
+    | _ => none
 
 /-- The symbol that the selector `t` picks in `table`, among those the run
 can call (`ok`), or UB. -/

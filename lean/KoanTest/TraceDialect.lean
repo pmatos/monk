@@ -31,7 +31,8 @@ instance : DialectSignature EmitDialect where
     | .ret => true
   succCount _ := 0
 
-instance : DialectCall EmitDialect := ⟨fun _ => none⟩
+instance : DialectCall EmitDialect where
+  callee? _ := none
 
 /-- The emit dialect has no memory. -/
 instance : DialectEffects EmitDialect :=

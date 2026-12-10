@@ -15,8 +15,8 @@ for a call:
 * a tail call whose callee is picked calls the symbol that its rule picks
   on its operands but the first, after one more step. Its rule is given the
   test of the symbols the module can tail-call from the caller, the
-  functions of the module that take those operands and give the caller's
-  result types (`Module.tailCallable`).
+  functions of the module that take those operands, give the caller's
+  result types and mark them as the caller does (`Module.tailCallable`).
 
 When the operands of a tail call that picks its callee refine others, and
 the target module can tail-call each symbol that the source can, a
@@ -43,7 +43,7 @@ inductive Func.TailsAt (M : Module d) (f : Func d) (o : Operation d)
   | fixed {n : Nat} {s : Name} : callee? o.op = some (.fixed s) →
       Func.TailsAt M f o args n s (sig o.op) args n
   | picked {n : Nat} {s : Name} : callee? o.op = some .picked →
-      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args (.ok s) →
+      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args (.ok s) →
       Func.TailsAt M f o args (n + 1) s (sig o.op).tail args.tail n
 
 variable {M : Module d} {f : Func d} {o : Operation d} {args : HVector toType (sig o.op)}
@@ -70,7 +70,7 @@ callee is picked and its op leaves no step for the call. -/
 theorem Func.TailsAt.down {k j : Nat} (h : Func.TailsAt M f o args (k + j) s ts cargs n') :
     (∃ n'', n' = n'' + j ∧ Func.TailsAt M f o args k s ts cargs n'') ∨
       (k = 0 ∧ callee? o.op = some .picked ∧
-        DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args
+        DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args
           (.ok s)) := by
   generalize hm : k + j = m at h
   cases h with
@@ -92,7 +92,7 @@ theorem Func.TailsAt.at (h : Func.TailsAt M f o args n s ts cargs n') (m : Nat) 
 its callee. -/
 theorem Func.TailsAt.picked_of_lt (h : Func.TailsAt M f o args n s ts cargs n') (hlt : n' < n) :
     callee? o.op = some .picked ∧
-      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args
+      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args
         (.ok s) := by
   cases h with
   | fixed _ => exact absurd hlt (Nat.lt_irrefl _)
@@ -114,18 +114,18 @@ callee hits UB. It asks that the rule be monotone, and that the target can
 tail-call each symbol that the source can. -/
 theorem Func.TailsAt.source {M M' : Module d} {f : Func d} {o : Operation d}
     {args args' : HVector toType (sig o.op)} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
-    (hok : ∀ ts rs s, M.tailCallable ts rs s = true → M'.tailCallable ts rs s = true)
+    (hok : ∀ ts rs as s, M.tailCallable ts rs as s = true → M'.tailCallable ts rs as s = true)
     (hpm : callee? o.op = some .picked → PickMonotone o.op)
     {n n' : Nat} {s : Name} {ts : List d.Ty} {cargs' : HVector toType ts}
     (h : Func.TailsAt M' f o args' n s ts cargs' n') :
     (∃ cargs : HVector toType ts, Func.TailsAt M f o args n s ts cargs n' ∧
       cargs.Forall₂ TyRefinement.IsRefinedBy cargs') ∨
     (callee? o.op = some .picked ∧ ∃ r, DialectDenote.pick (m := SetM) o.op
-      (M.tailCallable (sig o.op).tail f.results) args (.ub r)) := by
+      (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args (.ub r)) := by
   cases h with
   | fixed hc => exact .inl ⟨args, .fixed hc, hr⟩
   | picked hc hs =>
-    obtain ⟨e, he, hle⟩ := hpm hc _ _ (hok _ _) args args' hr _ hs
+    obtain ⟨e, he, hle⟩ := hpm hc _ _ (hok _ _ _) args args' hr _ hs
     match e, he, hle with
     | .ok _, he, rfl => exact .inl ⟨args.tail, .picked hc he, hr.tail⟩
     | .ub r, he, _ => exact .inr ⟨hc, r, he⟩

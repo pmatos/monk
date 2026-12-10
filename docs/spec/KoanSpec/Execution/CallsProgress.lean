@@ -14,10 +14,10 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "A path at every budget, with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7991947648925755304")
+:::moduleDocs (fingerprint := "13189381449742835197")
 :::
 
-:::readable Koan.Module.calls_hasPath Koan.Module.tail_hasPath (pin := Koan.HasPath) (fingerprint := "11680234601887007314")
+:::readable Koan.Module.calls_hasPath Koan.Module.tail_hasPath (pin := Koan.HasPath) (fingerprint := "14885134741379965475")
 *Theorem: in a module whose functions are all valid and run within it,
 the run from any op of any of its functions has a path when every op that
 runs by its own rule is total.* Let every function of the module $`M` be

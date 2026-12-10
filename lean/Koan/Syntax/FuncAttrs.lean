@@ -41,6 +41,18 @@ def Func.paramAttrsAll (f : Func d) : List (List Attr) := padAttrs f.params.leng
 def Func.resultAttrsAll (f : Func d) : List (List Attr) :=
   padAttrs f.results.length f.resultAttrs
 
+/--
+Whether every extension marker of the caller's results, `some true` to
+extend by sign and `some false` with zeros, appears on the callee's result
+at the same place, with the same extension. A callee may mark a result that
+the caller does not: the caller's caller then reads an unmarked result.
+-/
+def markersAgree : List (Option Bool) → List (Option Bool) → Bool
+  | [], _ => true
+  | none :: as, bs => markersAgree as bs.tail
+  | some m :: as, bs =>
+    (match bs with | b :: _ => b == some m | [] => false) && markersAgree as bs.tail
+
 /-- The function whose header an external declaration writes: its symbol
 and its signature, with a body of no blocks. -/
 def Extern.func (e : Extern d) : Func d :=

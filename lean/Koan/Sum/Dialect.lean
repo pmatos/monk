@@ -366,12 +366,16 @@ instance instDialectEffects [DialectEffects base] [h₂ : DialectEffects (base.o
     | as, .inl t => (placeEffects (d := base) as t).map DialectMemOver.ofBase
     | as, .inr t => placeEffects (d := base.over e) as (.inr t)
 
-/-- An op of the sum calls the function that it calls on its side. -/
+/-- An op of the sum calls the function that it calls on its side. A
+signature place asks for the extension that the side of its type gives. -/
 instance instDialectCall [DialectCall base] [DialectCall (base.over e)] :
     DialectCall (base ⊞ e) where
   callee?
     | .inl o => callee? o
     | .inr o => callee? (d := base.over e) o
+  extMarker?
+    | .inl t, as => extMarker? t as
+    | .inr t, as => extMarker? (d := base.over e) (.inr t) as
 
 /-- An op of the sum runs by its side's rule. An op of the base takes its
 operands as values of the base's types, and its results become values of

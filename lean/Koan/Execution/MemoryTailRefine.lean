@@ -20,8 +20,9 @@ callee's frame is left, which the call that began the chain does. Besides:
   memories that refine the source's, is a tail call of the source to the
   same symbol on arguments that the target's refine, from memories that the
   target's refine, or the source's rule that picks the callee hits UB;
-* a black box takes the same arguments and gives the same results in both
-  modules, so the target can tail-call each symbol that the source can.
+* a black box takes the same arguments and gives the same results, with
+  the same result attributes, in both modules, so the target can tail-call
+  each symbol that the source can.
 -/
 
 namespace Koan
@@ -225,8 +226,8 @@ theorem MemCallsRefined.results {M M' : Module d} (hc : MemCallsRefined Mem unit
 
 /-- The target module can tail-call each symbol that the source can. -/
 theorem MemCallsRefined.tailCallable {M M' : Module d} (hc : MemCallsRefined Mem unit M M') :
-    ∀ ts rs s, M.tailCallable ts rs s = true → M'.tailCallable ts rs s = true :=
-  Module.tailCallable_of_calls hc.1 fun _ _ bb => ⟨bb.params, bb.results⟩
+    ∀ ts rs as s, M.tailCallable ts rs as s = true → M'.tailCallable ts rs as s = true :=
+  Module.tailCallable_of_calls hc.1 fun _ _ bb => ⟨bb.params, bb.results, bb.resultAttrs⟩
 
 /-- A tail call of the target, on operands that refine the source's, from
 memories that refine the source's, is a tail call of the source to the
@@ -237,7 +238,7 @@ tail-call each symbol that the source can. -/
 theorem Func.MemTailsAt.source {M M' : Module d} {f : Func d} {o : Operation d}
     {args args' : HVector toType (sig o.op)} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {S S' : Memories Mem unit} (hS : S ⊑ S')
-    (hok : ∀ ts rs s, M.tailCallable ts rs s = true → M'.tailCallable ts rs s = true)
+    (hok : ∀ ts rs as s, M.tailCallable ts rs as s = true → M'.tailCallable ts rs as s = true)
     (hpm : callee? o.op = some .picked → OpMemPickMonotone (σ := Memories Mem unit) o.op)
     {n n' : Nat} {s : Name} {ts : List d.Ty} {cargs' : HVector toType ts}
     {S₁' : Memories Mem unit} (h : Func.MemTailsAt M' f o args' S' n s ts cargs' n' S₁') :
@@ -245,11 +246,11 @@ theorem Func.MemTailsAt.source {M M' : Module d} {f : Func d} {o : Operation d}
       Func.MemTailsAt M f o args S n s ts cargs n' S₁ ∧
         cargs.Forall₂ TyRefinement.IsRefinedBy cargs' ∧ S₁ ⊑ S₁') ∨
     (callee? o.op = some .picked ∧ ∃ r, DialectDenote.pick (m := StateT (Memories Mem unit) SetM)
-      o.op (M.tailCallable (sig o.op).tail f.results) args S (.ub r)) := by
+      o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ub r)) := by
   cases h with
   | fixed hc => exact .inl ⟨args, S, .fixed hc, hr, hS⟩
   | picked hc hs =>
-    obtain ⟨e, he, hle⟩ := hpm hc _ _ (hok _ _) args args' hr S S' hS _ hs
+    obtain ⟨e, he, hle⟩ := hpm hc _ _ (hok _ _ _) args args' hr S S' hS _ hs
     match e, he, hle with
     | .ok (_, S₁), he, ⟨rfl, hS₁⟩ => exact .inl ⟨args.tail, S₁, .picked hc he, hr.tail, hS₁⟩
     | .ub r, he, _ => exact .inr ⟨hc, r, he⟩

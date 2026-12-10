@@ -77,6 +77,18 @@ func @fitsret(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> i128, i12
   tail_call @sretg %a, %b, %c, %d, %e, %f @0
 }
 
+func @pickmark(%a: i32) -> i8 sext {
+^entry:
+  %p: ptr = funcaddr @markg @0
+  tail_call_indirect params(i32) %p, %a @0
+}
+
+func @pickmore(%a: i32) -> i8 {
+^entry:
+  %p: ptr = funcaddr @markg @0
+  tail_call_indirect params(i32) %p, %a @0
+}
+
 locs {
   @0 = unknown
 }

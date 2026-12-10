@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The parts of a run: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16461289250633123875")
+:::moduleDocs (fingerprint := "14692406648758553287")
 :::
 
 :::readable Koan.HVector.toDVals (pin := Koan.DVal) (fingerprint := "10407659912564991267")
@@ -156,19 +156,30 @@ symbol that names no function, or one of another signature, as the
 human's ruling of 2026-11-19 on #48 asks.
 :::
 
-:::readable Koan.Module.tailCallable (pin := Koan.Module.func?) (fingerprint := "14630526930651798641")
-*Definition: the symbols a tail call can call.* For types $`t^*` and
-$`r^*`, the module $`M` can tail-call the symbol $`s` on arguments of the
-types $`t^*` from a function whose result types are $`r^*`,
-$`\mathrm{tailCallable}_M(t^*, r^*)(s)`, when $`s` names a function of
-$`M` whose parameter types are $`t^*` and whose result types are $`r^*`.
-Unlike $`\mathrm{callable}`, a declaration never qualifies: a tail call's
-callee is a function of the module, whose frame takes its caller's place
-(ADR-2026-11-09-1553). The run gives this test to the rule of a tail call
-whose callee is picked when it runs.
+:::readable Koan.extMarkers Koan.Module.tailTyped Koan.Module.tailCallable Koan.Module.tailTyped_of_tailCallable (pin := Koan.Module.func?) (pin := Koan.markersAgree) (pin := Koan.DialectCall) (fingerprint := "7946685911885145796")
+*Definitions: the symbols a tail call can call.* For types $`t^*` and
+$`r^*`, $`\mathrm{tailTyped}_M(t^*, r^*)(s)` holds when $`s` names a
+function of $`M` whose parameter types are $`t^*` and whose result types
+are $`r^*`. Unlike $`\mathrm{callable}`, a declaration never qualifies: a
+tail call's callee is a function of the module, whose frame takes its
+caller's place (ADR-2026-11-09-1553). This is what a direct tail call's
+run needs of its callee; validation checks its markers.
+
+The extension markers of the places of a signature of the types $`t^*`
+with the attributes $`A`, $`\mathrm{extMarkers}(t^*, A)`, are what the
+dialect's $`\mathrm{extMarker?}` gives each place: for the core, its `sext`
+or `zext`. With the attributes $`A` of the caller's results too, the
+module $`M` can tail-call $`s`, $`\mathrm{tailCallable}_M(t^*, r^*, A)(s)`,
+when $`\mathrm{tailTyped}_M(t^*, r^*)(s)` holds and the function $`g` that
+$`s` names marks each result that $`A` marks, with the same marker:
+$`\mathrm{markersAgree}(\mathrm{extMarkers}(r^*, A), \mathrm{extMarkers}(\mathrm{res}(g), \mathrm{resAttrs}(g)))`. The run
+gives this test to the rule of a tail call whose callee is picked when it
+runs, so a pick of a function whose markers disagree with the caller's is
+UB: the human ruled so on 2026-12-09 (#248, option C). A symbol that
+$`M` can tail-call is one of the types a tail call needs.
 :::
 
-:::readable Koan.Module.results_of_calls Koan.Module.tailCallable_of_calls (fingerprint := "14475730144931083084")
+:::readable Koan.Module.results_of_calls Koan.Module.tailCallable_of_calls (fingerprint := "4993394331355805339")
 *Theorem: two modules agree on the results of their functions.* Take
 modules $`M` and $`M'` such that, for each symbol $`s`, either
 $`\mathrm{lookup}_{M'}(s) = \mathrm{lookup}_M(s)`, or both are functions
@@ -178,8 +189,9 @@ then names functions of the same result types, so a tail call of it is
 stuck in one module exactly when it is stuck in the other.
 
 *Theorem: the target can tail-call what the source can.* When the relation
-keeps parameter and result types too, $`M'` can tail-call each symbol that
-$`M` can tail-call, for the same types: a rule that picks a tail call's
+keeps parameter types, result types and result attributes too, $`M'` can
+tail-call each symbol that $`M` can tail-call, for the same types and
+attributes: a rule that picks a tail call's
 callee in both modules is given tests that agree on the symbols it picks
 in the source.
 :::

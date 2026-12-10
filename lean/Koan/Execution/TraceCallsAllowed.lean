@@ -171,7 +171,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
       | tailPickUB hreg hargs' hT hos hpc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hpick hpc).1 _ _
-          (Module.tailCallable_of_calls hcalls.1 (fun _ _ bb => ⟨bb.params, bb.results⟩) _ _) args _
+          (Module.tailCallable_of_calls hcalls.1 (fun _ _ bb => ⟨bb.params, bb.results, bb.resultAttrs⟩) _ _ _) args _
           hr s s' hS _ hx
         rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
         · exact early (.tailPickUB hreg hargs hT hos hpc he₀) hle

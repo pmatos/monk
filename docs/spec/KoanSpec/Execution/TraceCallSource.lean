@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced call of the target, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17094590204088842574")
+:::moduleDocs (fingerprint := "15467496646245493245")
 :::
 
 :::readable Koan.Func.TCallsAt.source Koan.Func.TCallsAt.extMonotone (pin := Koan.Func.TCallsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "4804680660873803862")
@@ -54,7 +54,7 @@ same way when the callee's run of ops from a traced state with its
 caller's frame left and a fresh one entered is (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.TTailsAt.source (pin := Koan.Func.TTailsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "16450356482793040891")
+:::readable Koan.Func.TTailsAt.source (pin := Koan.Func.TTailsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "9448108210243983209")
 *Theorem: a traced tail call of the target is one of the source.* Under
 the hypotheses of the theorem on calls, with the target able to tail-call
 each symbol that the source can, a tail call of the op in the target is a

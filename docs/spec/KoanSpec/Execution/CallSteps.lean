@@ -14,7 +14,7 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What a call step needs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1718195824911659380")
+:::moduleDocs (fingerprint := "14236761286956863187")
 :::
 
 :::readable Koan.HasPath.bind (pin := Koan.HasPath) (fingerprint := "8354061845829692564")
@@ -62,11 +62,12 @@ the functions of $`M`, and $`\mathrm{type}(g)` the types of the parameters
 and results of $`g`.
 :::
 
-:::readable Koan.Module.tailCallable_of_symbols (fingerprint := "13517665666770402156")
+:::readable Koan.Module.tailTyped_of_symbols (fingerprint := "9982621582800899523")
 *Theorem: a tail call of the table's type can reach its callee.* If the
 symbol table of $`M` gives $`s` the function type $`t^* \to r^*`, then
-$`s` is a function of $`M` that a tail call passing $`t^*` from a caller
-whose results are $`r^*` can reach.
+$`\mathrm{tailTyped}_M(t^*, r^*)(s)`: $`s` is a function of $`M` that a
+direct tail call passing $`t^*` from a caller whose results are $`r^*` can
+reach.
 :::
 
 :::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret Koan.ReturnsTypes.of_eq Koan.ReturnsTypes.callBody (fingerprint := "12971711429763570")
