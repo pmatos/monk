@@ -25,11 +25,11 @@ The interpreter runs every function in a frame of its own, so that a
 call's stack allocations are freed when it returns (ADR-2026-11-09-1548).
 
 It can also run $`x` as a proper tail call, $`\mathrm{tail}(x)`: it
-leaves the current call's frame before $`x`, entering a frame for the
-callee, and does the same after $`x`, which the enclosing
-$`\mathrm{frame}` then leaves. So the callee runs at its caller's depth,
-and a chain of tail calls keeps the depth of its first caller
-(ADR-2026-11-09-1553).
+leaves the current call's frame before $`x` and enters a frame for the
+callee, which keeps it when $`x` returns; the enclosing $`\mathrm{frame}`
+of the call that began the chain of tail calls then leaves it (#260). So
+the callee runs at its caller's depth, and a chain of tail calls keeps the
+depth of its first caller (ADR-2026-11-09-1553).
 :::
 
 :::readable Koan.inFrame Koan.inFrame_setM (pin := Koan.instMonadFrameSetM) (fingerprint := "16621919861912063984")

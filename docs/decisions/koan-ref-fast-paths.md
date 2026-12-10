@@ -111,9 +111,9 @@ For every dialect, each is proved to give what `ChoiceTree.script`,
 modes that `koan-ref run` calls (pmatos/funk#212), and the first three over the
 core's own, `Core.scripted`, `Core.exhaustive` and `Core.sampled`, and over
 `Gpu.scriptedEnd`, `Gpu.exhaustiveEnd`, `Gpu.exhaustiveNaNEnd` and
-`Gpu.sampledEnd`, which see each return at its end. For `--world` without `asm`, `KoanRef.CallbackCalls.entry_eq`
-proves that the machine computes the callback-aware scripted tree
-`Gpu.Callback.worldTree`: it suspends at declarations, runs requested
+`Gpu.sampledEnd`, which see each return at its end. For `--world`, `KoanRef.AsmCallbackCalls.entry_eq`
+proves that the machine computes the callback-aware scripted tree with
+assembly, `Gpu.AsmCallback.worldTree`: it suspends at declarations, runs requested
 callbacks in its own frames, and resumes with the typed answer and updated
 memories. The same choice walkers traverse that tree. `koan-ref run` reports fuel exhaustion
 at any budget. Its frames and environments are on the heap, so a deep

@@ -61,7 +61,8 @@ ops, the call:
 5. when the run returns the values $`v^*` with $`k` steps left, gives the
    call's results for $`v^*`, with the slots of step 1, and returns them
    with the $`k` steps; when it runs out of fuel, so does the call;
-6. leaves the callee's frame.
+6. leaves the callee's frame, or, when the callee made tail calls, the
+   frame of the last of them, which kept it.
 
 A slot is made in the frame where the call starts. The run of a function
 and a callback that a world makes start where no koan function has a frame,

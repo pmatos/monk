@@ -281,9 +281,13 @@ The reference machine (`lean/KoanRef`) has its own call and return steps.
 
 The command line's rules discharge it as instances: `Core.memTreeHooks`
 and `Gpu.memTreeHooks` in the tree, and `Gpu.scriptHooks`,
-`Gpu.Callback.scriptHooks` and `Gpu.asmScriptHooks` in the scripted
-worlds. So the `@[csimp]` theorems of `KoanRef/Run.lean`,
-`RunWorld.lean` and `RunWorldAsm.lean` keep their statements.
+`Gpu.Callback.scriptHooks`, `Gpu.AsmCallback.scriptHooks` and
+`Gpu.asmScriptHooks` in the scripted worlds; `koan-ref run --world` runs
+the one of `Gpu.AsmCallback`, and `Gpu.asmScriptHooks` serves only
+`Gpu.worldAsmTree`. So the `@[csimp]` theorems of `KoanRef/Run.lean` and
+`RunWorld.lean` keep their statements. The one that used
+`Gpu.asmScriptHooks` was in `RunWorldAsm.lean`, removed with that module by
+#197's last PR.
 
 ### The test dialects
 
