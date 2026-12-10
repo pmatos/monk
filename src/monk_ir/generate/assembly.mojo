@@ -15,9 +15,9 @@ the result width, the repeat, the faulting block, which runs fault and the
 values.
 
 The backend does not lower `asm`, so every run states its end and runs on
-`koan-ref` alone. A run that reaches inline assembly cannot also reach a
-callback or a volatile access until #197, so these blocks have a module of
-their own.
+`koan-ref` alone. `koan-ref` runs inline assembly beside callbacks and
+volatile accesses (#197), but no generated program combines them yet (#47),
+so these blocks have a module of their own.
 """
 
 from monk_ir.dialects.core.types import int_type
