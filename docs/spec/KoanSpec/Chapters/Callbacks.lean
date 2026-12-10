@@ -139,3 +139,13 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackFollowWait "The source's step at a guarded waiting pair" KoanSpec.Execution.CallbackFollowWait (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFollowAllows "The source allows every stream that the target shows" KoanSpec.Execution.CallbackFollowAllows (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackDiverges "Divergence through callbacks refines" KoanSpec.Execution.CallbackDiverges (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackDivergesSelf "A module compared with itself through a divergence" KoanSpec.Execution.CallbackDivergesSelf (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackReplaceBody "Replacing a body refines every outcome through callbacks" KoanSpec.Execution.CallbackReplaceBody (level := 1)}
+
+{includeReadable "." Koan.Core.CallbackRefines "Replacing a core body refines every outcome through callbacks" KoanSpec.Core.CallbackRefines (level := 1)}
+
+{includeReadable "." Koan.Gpu.CallbackRefines "Replacing a core and GPU body refines every outcome through callbacks" KoanSpec.Gpu.CallbackRefines (level := 1)}

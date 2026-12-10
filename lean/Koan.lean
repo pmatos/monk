@@ -43,6 +43,7 @@ import Koan.Core.BranchLaws
 import Koan.Core.Call
 import Koan.Core.CallFree
 import Koan.Core.CallRefine
+import Koan.Core.CallbackRefines
 import Koan.Core.CallbackRules
 import Koan.Core.Check
 import Koan.Core.Compare
@@ -184,6 +185,8 @@ import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackCutExchange
 import Koan.Execution.CallbackCutRet
 import Koan.Execution.CallbackDispatches
+import Koan.Execution.CallbackDiverges
+import Koan.Execution.CallbackDivergesSelf
 import Koan.Execution.CallbackExchanges
 import Koan.Execution.CallbackFinite
 import Koan.Execution.CallbackFirst
@@ -211,6 +214,7 @@ import Koan.Execution.CallbackObservedEnds
 import Koan.Execution.CallbackPace
 import Koan.Execution.CallbackRecording
 import Koan.Execution.CallbackRefine
+import Koan.Execution.CallbackReplaceBody
 import Koan.Execution.CallbackRequests
 import Koan.Execution.CallbackRuns
 import Koan.Execution.CallbackRunsWith
@@ -407,6 +411,7 @@ import Koan.Gpu.AsmCallbackRun
 import Koan.Gpu.AsmCallbackRuns
 import Koan.Gpu.AsmQuietRuns
 import Koan.Gpu.AsmRuns
+import Koan.Gpu.CallbackRefines
 import Koan.Gpu.CallbackRules
 import Koan.Gpu.CallbackRun
 import Koan.Gpu.Effects
