@@ -79,5 +79,6 @@ $`M`:
 * the core rule of $`\mathsf{tail\_call}~g : t^*` requires a function of
   the module that takes $`t^*` and returns the result types of $`f`, so a
   named tail call meets the tail-call requirements of running within
-  $`M`; an indirect tail call admits only such a function when it picks.
+  $`M`; an indirect tail call admits only such a function, which also
+  marks each result that $`f` marks, when it picks.
 :::

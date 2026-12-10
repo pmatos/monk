@@ -67,3 +67,7 @@ measure of space: fuel counts steps, and koan has no depth limit.
   names x86-64, so a module without one would get no check.
 - **Q3 B:** let a tail call name the same callees as `call`, declarations
   included, which puts the external-call protocol on the tail path.
+- **#248 A:** reject an indirect tail call in a function whose results are
+  marked, which refuses every such pick, even of a function that marks them.
+- **#248 B:** leave the pick's markers unchecked, which breaks the promise
+  that the caller's caller reads an extended result.
