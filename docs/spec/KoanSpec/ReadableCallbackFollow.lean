@@ -2,6 +2,8 @@ import KoanSpec.Execution.CallbackMoveFinite
 import KoanSpec.Execution.CallbackMoveSel
 import KoanSpec.Execution.TraceGoodBranch
 import KoanSpec.Execution.CallbackBranch
+import KoanSpec.Execution.CallbackGuard
+import KoanSpec.Execution.CallbackFollow
 
 /-!
 The readable documents of the proof that a source follows a target's run
