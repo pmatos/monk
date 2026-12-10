@@ -6,8 +6,9 @@ The proof that `KoanRef.Machine` computes the spec's tree of a run with memory
 `docs/decisions/koan-ref-memory.md#the-machine-carries-the-memories`):
 `Machine.advance_tree` says that where the machine stops stands for the spec's
 tree of the state it starts from. A tail call's callee runs with the stack
-of callers of its caller, as the spec's tree has it, since each caller
-first leaves the frame it returns from (`Machine.kont_tail`). Each case of `advance` is one case of
+of callers of its caller, in the frame it enters in its caller's place, as
+the spec's tree has it: the caller that began the chain of tail calls
+leaves that frame (#53's stage 3b). Each case of `advance` is one case of
 `Func.runOps`'s definition (`KoanRef.Steps`), on the spec environment of the
 state's bindings (`Bindings.toEnv`). A step of the machine may leave bindings
 whose spec environment is another list, since a lookup may move `young` into
@@ -266,7 +267,7 @@ theorem advance_tree [HooksDefault d SM] {R : Type} (fin : List (DVal d) → Mem
     obtain ⟨G, hG, hag⟩ := hf.ok
     show endWith fin <$> kont M st (runAt (Func.runOps M n g genv.toEnv body) S.exit.enter) =
       endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
-    rw [tailAt_tail hg hr hG, runAt_inTail, kont_tail, runOps_congr n g _ _ body (same_toEnv hag)]
+    rw [tailAt_tail hg hr hG, runAt_inTail, runOps_congr n g _ _ body (same_toEnv hag)]
   | case41 n f s ts cargs S st g hg hr =>
     show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
     rw [tailAt_results hg hr]

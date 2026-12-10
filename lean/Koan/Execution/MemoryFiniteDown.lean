@@ -224,9 +224,10 @@ theorem Func.memOps_notExhausted_of_finite {M M' : Module d}
                   vs'.map (·.1) = returnTypes o.op ∧ (o.results.map (·.1)).length = vs'.length
                 case neg => exact ⟨0, fun hx hty hl => absurd ⟨hx, hty, hl⟩ hall⟩
                 obtain ⟨hx, hty', hlen'⟩ := hall
-                obtain ⟨g, p, hg, hen, hal⟩ := hcalls.callee_allowed hmono hh hg' hcr hS₁ hen'
+                obtain ⟨F, hF⟩ := MemTailCase.of_or hd
+                obtain ⟨g, p, hg, hen, hal⟩ := hcalls.callee_allowed hF hmono hh hg' hcr hS₁ hen'
                   (fun hgm hbm env env' h T T' hT e' he' =>
-                    Func.memOps_allowed hmono hh hd hcalls _ g₀ env env' _ T T' hgm hbm h hT e' he')
+                    Func.memOps_allowed hmono hh hF hcalls _ g₀ env env' _ T T' hgm hbm h hT e' he')
                   hx (fun _ h => nomatch h) (fun h => nomatch h)
                 rcases hal with ⟨_, _, h⟩ | ⟨N₁, ⟨vs, T⟩, k, h₁, hvs, hT₁⟩
                 · exact (callUB hg hen h).elim

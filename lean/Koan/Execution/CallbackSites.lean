@@ -5,7 +5,7 @@ import Koan.Execution.CallbackTails
 /-!
 # Selecting a call in the caller’s frame
 
-A guarded source call selects the target’s symbol, refining operands and a matching state. The proof then composes the selected callee and the remaining caller, retaining the prefix of any prior undefined behavior. A guarded tail call likewise selects its callee and compares the two callees in the caller's place.
+A guarded source call selects the target’s symbol, refining operands and a matching state. The proof then composes the selected callee and the remaining caller, retaining the prefix of any prior undefined behavior. A guarded tail call likewise selects its callee and compares the two callees in the caller's place, once the innermost frame is left.
 -/
 
 namespace Koan.CallInteraction
@@ -48,14 +48,14 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
       TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run before) out)
     (follow : ∀ (c c' : TCfg d N w), c.Matched c' → G c c' → c'.f = f → c'.os = os →
       ∀ m, m ≤ k → ∀ out, (program respond tgt m c'.f c'.env c'.os).run c'.s out →
-      TAllowed (fun j => (program respond src j c.f c.env c.os).run c.s) out)
+      TAllowedExit (fun j => (program respond src j c.f c.env c.os).run c.s) out)
     (done : e'.Done) (path : Following respond tgt k f env' o os sym ts vals'.toDVals before' e') :
-    TAllowed (fun m => (program respond src m f env (o::os)).run s) (e'.after u') := by
+    TAllowedExit (fun m => (program respond src m f env (o::os)).run s) (e'.after u') := by
   cases path with
   | fault h => exact someUB_selected respond region operands nonterm sel tr (localCall _ h)
   | @returns vs' k' v' after' next' rest ret ty bound next =>
     rcases localCall _ ret with ub | ⟨m,vs,left,v,after,returned,values,trace,state⟩
-    · apply Koan.TAllowed.of_someUB
+    · apply Koan.TAllowedExit.of_someUB
       obtain ⟨j,r,trace,path,refines⟩ := someUB_selected (f := f) (os := os) respond region operands nonterm sel tr ub
       refine ⟨j,r,trace,path,?_⟩
       rw [TraceEnd.trace_after,TraceEnd.trace_after,← List.append_assoc,Step.actsOf_append]
@@ -120,17 +120,17 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
       (program respond tgt m c'.f c'.env c'.os).run c'.s out →
-      TAllowed (fun j => (program respond src j c.f c.env c.os).run c.s) out)
+      TAllowedExit (fun j => (program respond src j c.f c.env c.os).run c.s) out)
     (hd : e'.Done) (path : Head respond tgt n f env' o os s' e') :
-    TAllowed (fun m => (program respond src m f env (o::os)).run s) e' := by
+    TAllowedExit (fun m => (program respond src m f env (o::os)).run s) e' := by
   have early : ∀ {r : String} {u : List (Step A)}, Head respond src 0 f env o os s (.error (r,u)) →
-      List.IsRefinedPrefix u e'.trace → TAllowed (fun m => (program respond src m f env (o::os)).run s) e' :=
-    fun h hp => Koan.TAllowed.of_someUB ⟨1,_,_,(head_iff respond (TraceEnd.notStuck_error _ _)).2 h,Step.actsOf_isRefinedPrefix hp⟩
+      List.IsRefinedPrefix u e'.trace → TAllowedExit (fun m => (program respond src m f env (o::os)).run s) e' :=
+    fun h hp => Koan.TAllowedExit.of_someUB ⟨1,_,_,(head_iff respond (TraceEnd.notStuck_error _ _)).2 h,Step.actsOf_isRefinedPrefix hp⟩
   have go : ∀ {c' : TCfg d N w} {u' : List (Step A)} {F'} {q},
       Next respond tgt ⟨f,env',o::os,s'⟩ c' u' F' → c'.f = f → (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) →
       (program respond tgt n c'.f c'.env c'.os).run c'.s q →
       (∃ c u F, Next respond src ⟨f,env,o::os,s⟩ c u F ∧ c.Matched c' ∧ Step.actsOf u ⊑ Step.actsOf u') →
-      TAllowed (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
+      TAllowedExit (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
     fun edge fn block tail candidate => Gnext.advance respond src tgt G hU hGc edge candidate
       (fun c hm hg => follow c _ hm hg fn block n (Nat.le_refl _) _ tail)
   cases path with
@@ -148,7 +148,7 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     · obtain ⟨rfl, ht, hs₀⟩ := hle
       exact .inr ⟨1, _, 0, t₀, s₀, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2
         (.ret hreg hargs hT hos hc he₀ hs), HVector.toDVals_isRefinedBy hr,
-        Step.actsOf_isRefinedBy ht, hs₀⟩
+        Step.actsOf_isRefinedBy ht, TraceState.IsRefinedBy.exit hs₀⟩
   | goto hreg hargs' hT hos hc hx hj he =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
@@ -166,8 +166,8 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     rcases ht'.source hr hS (tailAdmit _ _) hpick with candidate | ⟨picked, r, u, h, pre⟩
     · obtain ⟨vs, u, before, g, ⟨sel, -, tr, -⟩, hg, hgr, allowed⟩ :=
         tailSite args _ hargs hargs' hreg hT _ _ _ _ _ _ ht' _ hg' hgr' candidate
-      obtain ⟨e₀, h₀, rfl⟩ := (tail_iff_enter respond hen' hd.of_after.notStuck).1 hx
-      exact tail_allowed respond hreg hargs hT hos sel hg hgr (Step.actsOf_isRefinedBy tr) (allowed e₀ h₀)
+      exact tail_allowed respond hreg hargs hT hos sel hg hgr (Step.actsOf_isRefinedBy tr)
+        (allowed _ (tail_enter respond hen' hd.of_after.notStuck hx))
     · apply early (.tailFault hreg hargs hT hos picked h)
       rw [TraceEnd.trace_after]
       exact pre.append_right _
@@ -260,7 +260,7 @@ theorem entry_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
       env.IsRefinedBy env' → {s with mem := s.mem.enter} ⊑ {t with mem := t.mem.enter} →
       G ⟨g,env,ops,{s with mem := s.mem.enter}⟩ ⟨g,env',ops,{t with mem := t.mem.enter}⟩ →
       ∀ e, (program respond tgt n g env' ops).run {t with mem := t.mem.enter} e →
-        TAllowed (fun k => (program respond src k g env ops).run {s with mem := s.mem.enter}) e)
+        TAllowedExit (fun k => (program respond src k g env ops).run {s with mem := s.mem.enter}) e)
     {out : CompletedEnd d (Step A) (TraceState N w)} (path : (enter respond tgt n g vs').run t out) :
     TAllowed (fun k => (enter respond src k g vs).run s) out := by
   by_cases completed : out.Done
@@ -278,7 +278,7 @@ theorem entry_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
   · rcases allowed with early | ⟨k,vs₀,i,u,l,ret,v,p,st⟩
     · exact .inl (ub early)
     · exact .inr ⟨k,vs₀,i,u,_,(enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨ops,env,_,hen,ret,rfl⟩,
-        v,p,TraceState.IsRefinedBy.exit st⟩
+        v,p,st⟩
   · trivial
 
 end Koan.CallInteraction

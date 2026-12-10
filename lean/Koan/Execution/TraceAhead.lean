@@ -88,25 +88,6 @@ theorem TraceEnd.Done.of_exit :
   | .ok (.ok (.ret _), _, _), _ | .error _, _ => trivial
   | .ok (.ok .fuelExhausted, _, _), h | .ok (.error _, _, _), h => h.elim
 
-/-- Adding steps left commutes with a tail call's leaving a frame and
-entering an empty one. -/
-theorem TraceEnd.addLeft_exitEnter (j : Nat) :
-    ∀ e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (V × Nat))),
-      TraceEnd.addLeft j (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit.enter } :
-          TraceState Mem unit))) =
-        (e.addLeft j).map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter })
-  | .ok (.ok (.ret _), _, _) | .ok (.ok .fuelExhausted, _, _) | .ok (.error _, _, _)
-  | .error _ => rfl
-
-/-- A way of ending done once a tail call's callee leaves its frame and
-enters an empty one is done before. -/
-theorem TraceEnd.Done.of_exitEnter :
-    ∀ {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (V × Nat)))},
-      TraceEnd.Done (V := V) (e.map fun p => (p.1, p.2.1, ({ p.2.2 with
-        mem := p.2.2.mem.exit.enter } : TraceState Mem unit))) → e.Done
-  | .ok (.ok (.ret _), _, _), _ | .error _, _ => trivial
-  | .ok (.ok .fuelExhausted, _, _), h | .ok (.error _, _, _), h => h.elim
-
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
   [DialectExtCall d (TraceM B (TraceState Mem unit))] {M : Module d}
@@ -171,10 +152,8 @@ theorem Func.traceOps_up (j n : Nat) :
           n' ≤ n → Func.traceTail B M n' g genv body s₁ e₁ → e₁.Done →
           Func.traceTail B M (n' + j) g genv body s₁ (e₁.addLeft j) := by
         intro n' g genv body s₁ e₁ hn' h₁ hd₁
-        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inTail _ _ _).1 h₁
-        rw [TraceEnd.addLeft_exitEnter]
         exact (TraceM.run_inTail _ _ _).2
-          ⟨_, ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ h₂ hd₁.of_exitEnter, rfl⟩
+          (ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ ((TraceM.run_inTail _ _ _).1 h₁) hd₁)
       cases (Func.tStepPath_iff hne).1 he with
       | exitUB hreg hargs hT hos hx hc =>
         exact mk (TraceEnd.notStuck_error _ _) (.exitUB hreg hargs hT hos hx hc)

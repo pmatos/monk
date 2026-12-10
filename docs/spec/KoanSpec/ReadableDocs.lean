@@ -239,6 +239,8 @@ import KoanSpec.Execution.MemoryCallPath
 import KoanSpec.Execution.MemoryCallPlaces
 import KoanSpec.Execution.MemoryCallRefine
 import KoanSpec.Execution.MemoryCallSteps
+import KoanSpec.Execution.MemoryCalleeAllowed
+import KoanSpec.Execution.MemoryCalleeBelow
 import KoanSpec.Execution.MemoryCalls
 import KoanSpec.Execution.MemoryCallsAt
 import KoanSpec.Execution.MemoryChoiceLaws
@@ -341,6 +343,7 @@ import KoanSpec.Execution.TraceDialect
 import KoanSpec.Execution.TraceDiverge
 import KoanSpec.Execution.TraceEscape
 import KoanSpec.Execution.TraceEscapeLaws
+import KoanSpec.Execution.TraceExitAllowed
 import KoanSpec.Execution.TraceFinite
 import KoanSpec.Execution.TraceFiniteRuns
 import KoanSpec.Execution.TraceFollow

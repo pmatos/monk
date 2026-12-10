@@ -239,6 +239,8 @@ import Koan.Execution.MemoryCallPath
 import Koan.Execution.MemoryCallPlaces
 import Koan.Execution.MemoryCallRefine
 import Koan.Execution.MemoryCallSteps
+import Koan.Execution.MemoryCalleeAllowed
+import Koan.Execution.MemoryCalleeBelow
 import Koan.Execution.MemoryCalls
 import Koan.Execution.MemoryCallsAt
 import Koan.Execution.MemoryChoiceLaws
@@ -342,6 +344,7 @@ import Koan.Execution.TraceDialect
 import Koan.Execution.TraceDiverge
 import Koan.Execution.TraceEscape
 import Koan.Execution.TraceEscapeLaws
+import Koan.Execution.TraceExitAllowed
 import Koan.Execution.TraceFinite
 import Koan.Execution.TraceFiniteRuns
 import Koan.Execution.TraceFollow

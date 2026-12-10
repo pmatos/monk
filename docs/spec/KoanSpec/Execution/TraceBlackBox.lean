@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Two modules in the traced layer, compared call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14682875055756670822")
+:::moduleDocs (fingerprint := "15030840572358759450")
 :::
 
 :::readable Koan.TraceEnd.withState Koan.Step.actsOf_append (fingerprint := "1818581789064780131")
@@ -53,14 +53,6 @@ A path that the rest of a run allows is allowed by the whole after acts
 that refine the target's first ones, when each way the rest ends at $`N`,
 done, is a way the whole ends at $`N_0 + N + 1` after the marked trace
 $`t`, with $`k` more steps left on a return.
-:::
-
-:::readable Koan.Func.traceCall_tAllowed (fingerprint := "9598767418639679191")
-*Theorem: leaving a frame keeps what is allowed.* When each path of the
-target callee's ops, from $`s'` with a frame entered, is allowed by the
-source's, from $`s` with a frame entered, each path of the target callee in
-its frame from $`s'` is allowed by the source's in its frame from $`s`:
-leaving a frame keeps refinement of traced states.
 :::
 
 :::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "12941986744907254854")

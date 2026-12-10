@@ -225,39 +225,4 @@ theorem MemBlackBox.allowedBelow {M M' : Module d} {bound : Nat} {g g' : Func d}
   | .ub r, _, _, hub => exact absurd rfl (hub r)
   | .ok (.error st), _, hne, _ => exact absurd rfl (hne st)
 
-/-- A path of a call's callee in the target, in its frame, that runs out of
-fuel or returns is allowed at `N₀` by the source's callee in its frame: the
-same function, by the induction `ih`, or a black box whose target's runs
-are bounded by `bound`. -/
-theorem MemCallsRefined.callee_allowedBelow {M M' : Module d} {bound : Nat}
-    (hc : MemCallsRefined Mem unit M M') (hbnd : MemCallsBounded Mem unit M M' bound)
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
-    {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
-    {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
-    {S S' : Memories Mem unit} (hS : S ⊑ S') {p' : List (Operation d) × Env d}
-    (hen' : g₀.enter args'.toDVals = .ok p') {n N₀ : Nat}
-    (hn : bound + (bound + 1) * (N₀ + 1) ≤ n)
-    (ih : g₀.MemOpsMonotone Mem unit → MemMonotoneOps Mem unit p'.1 → ∀ (env env' : Env d),
-      env.IsRefinedBy env' → ∀ (T T' : Memories Mem unit), T ⊑ T' →
-      ∀ e', (Func.memOps M' n g₀ env' p'.1 T').run e' →
-        MemAllowedBelow (bound + 1) (fun N => Func.memOps M N g₀ env p'.1 T) N₀ e')
-    {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memCall M' n g₀ args'.toDVals p'.1 S').run e')
-    (hne : Ev.NotStuck e') (hub : ∀ r, e' ≠ .ub r) :
-    ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      MemAllowedBelow (bound + 1) (fun N => Func.memCall M N g args.toDVals p.1 S) N₀ e' := by
-  by_cases hsame : M'.func? s = M.func? s
-  · obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
-    have hg : M.func? s = some g₀ := hsame ▸ hg'
-    have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowedBelow hh
-      (HVector.toDVals_isRefinedBy hr) hS (ih hf (hf.enter hen')) he'⟩
-  rcases hc.1 s with h | ⟨g, g', hg, hg'', bb⟩
-  · exact absurd h hsame
-  have hbdd := hbnd s g₀ hg' hsame
-  rw [hg''] at hg'
-  cases hg'
-  obtain ⟨p, hen, hm⟩ := bb.allowedBelow hbdd hr hS hn hen' he' hne hub
-  exact ⟨g, p, hg, hen, hm⟩
-
 end Koan

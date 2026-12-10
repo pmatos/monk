@@ -14,11 +14,14 @@ never asks for the frame effect: it is the interpreter's hook.
 A proper tail call runs its callee in its caller's place
 (ADR-2026-11-09-1553). The effect's second operation, `tail x`, runs `x` so:
 it leaves the frame of the call that runs, which frees the stack
-allocations that the call made, runs `x` in a frame of its own, and then
-enters a fresh, empty frame, which the frame of the caller's call leaves in
-its turn. While `x` runs, its frame stands where the caller's stood, so a
-chain of tail calls keeps the frame depth of its first caller, the number
-of calls that have not returned (`Koan.Memory.Frames`).
+allocations that the call made, and runs `x` in a frame of its own, which
+it keeps. The frame of the call that began the chain of tail calls is left
+by that call, after the places of its results have run on what the last
+callee returns, so that a result's place still sees the last callee's
+stack allocations (#53's stage 3b, ruled on #260). While `x` runs, its
+frame stands where the caller's stood, so a chain of tail calls keeps the
+frame depth of its first caller, the number of calls that have not
+returned (`Koan.Memory.Frames`).
 
 A monad with no memory has frames all the same: running a call in a frame
 is then running the call, and so is running a tail call's callee. The set monad is such a monad, and so is the tree of choices, so
