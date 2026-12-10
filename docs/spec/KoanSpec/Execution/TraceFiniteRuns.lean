@@ -28,8 +28,7 @@ many outcomes, run by the interpreter, has finitely many. A sequence of
 computations with finitely many has finitely many, the second given the
 rest of the stream after the first's acts. A run in a call's frame has its
 ops' outcomes, its frame left.
-So does a tail call's callee, in its caller's place, its frame left and an
-empty one entered. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call]
+So does a tail call's callee, in its caller's place. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call]
 has finitely many outcomes when its callee's bodies do.
 :::
 

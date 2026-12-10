@@ -83,7 +83,7 @@ theorem Module.memTail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
       (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
       S.exit.enter
     rw [List.drop_zero] at h
-    exact NoStuck.map _ h
+    exact h
   · cases hok
 /-- No path of a run with memory of a function of the module `M` is stuck,
 from any op of any of its blocks on, with an environment that holds the

@@ -6,16 +6,17 @@ import Koan.Execution.TraceCallSource
 
 The tail-call case of `Func.traceOps_tAllowed`
 (`Koan.Execution.TraceCallsAllowed`). A tail call (ADR-2026-11-09-1553)
-runs its callee in its caller's place: from the traced state with its
-caller's frame left and a fresh one entered, each path leaving the callee's
-frame and entering an empty one. That is a call from the traced state with
-the caller's frame left, each path then entering an empty frame
-(`Func.traceTail_iff_call`), so a tail call's callee is allowed as a call's
-is (`TraceCallsRefined.callee_allowed`): the same function, by the
-induction, from the entry that the guard pairs, or a black box, at the
+runs its callee in its caller's place, from the traced state with its
+caller's frame left and a fresh one entered, and the callee keeps that
+frame (#53's stage 3b). The same function in both modules is allowed by
+the induction, from the entry that the guard's tail clause pairs, with
+traced states compared once the innermost frame is left. A black box
+speaks only of whole calls: with the default hooks, a call of the callee
+from the traced state with the caller's frame left runs the same ops from
+the same entry and leaves the callee's frame. So the black box, at the
 entry condition that the guard's tail clause gives with the caller's frame
-left (`TCfg.Guard.tailCall`). Entering an empty frame keeps refinement
-(`TAllowed.tailOfCall`).
+left, allows the tail call's callee once its frame is left
+(`TAllowedExit.tailOfCall`).
 -/
 
 namespace Koan
@@ -30,49 +31,6 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
 /-- A way of ending of the traced layer of marked traces. -/
 local notation "End" =>
   TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))
-
-omit [HRefinement A A] [TyRefinement d.Ty] in
-/-- A tail call's callee, in its caller's place, ends as a call of it from
-the traced state with the caller's frame left, an empty frame then entered. -/
-theorem Func.traceTail_iff_call [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {genv : Env d}
-    {body : List (Operation d)} (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
-    {e : End} :
-    Func.traceTail (Step A) M n g genv body s e ↔
-      ∃ e₀, Func.traceCall (Step A) M n g args body { s with mem := s.mem.exit } e₀ ∧
-        e = e₀.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.enter }) := by
-  constructor
-  · intro h
-    obtain ⟨e₁, h₁, rfl⟩ := (TraceM.run_inTail _ _ _).1 h
-    refine ⟨_, (Func.traceCall_iff_default hen).2 ⟨e₁, h₁, rfl⟩, ?_⟩
-    rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
-  · rintro ⟨e₀, h₀, rfl⟩
-    obtain ⟨e₁, h₁, rfl⟩ := (Func.traceCall_iff_default hen).1 h₀
-    refine (TraceM.run_inTail _ _ _).2 ⟨e₁, h₁, ?_⟩
-    rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
-
-/-- A path allowed by a call of a callee from the traced state with its
-caller's frame left, an empty frame then entered, is allowed by the callee
-in its caller's place: entering a frame keeps refinement. -/
-theorem TAllowed.tailOfCall [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M : Module d} {g : Func d} {args : List (DVal d)} {genv : Env d} {body : List (Operation d)}
-    (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit} {e₀ : End}
-    (h : TAllowed (fun N => Func.traceCall (Step A) M N g args body { s with mem := s.mem.exit })
-      e₀) :
-    TAllowed (fun N => Func.traceTail (Step A) M N g genv body s)
-      (e₀.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.enter })) := by
-  have ub : ∀ {mt'}, TSomeUB (fun N => Func.traceCall (Step A) M N g args body
-      { s with mem := s.mem.exit }) mt' →
-      TSomeUB (fun N => Func.traceTail (Step A) M N g genv body s) mt' :=
-    fun ⟨N, r, mt, hN, hle⟩ => ⟨N, r, mt, (Func.traceTail_iff_call hen).2 ⟨_, hN, rfl⟩, hle⟩
-  rcases e₀ with ⟨_, _⟩ | ⟨_ | (⟨_, _⟩ | _), _, _⟩
-  · exact ub h
-  · trivial
-  · rcases h with hu | ⟨N, v, k, mt, s₁, hN, hv, hmt, hs⟩
-    · exact .inl (ub hu)
-    · exact .inr ⟨N, v, k, mt, _, (Func.traceTail_iff_call hen).2 ⟨_, hN, rfl⟩, hv, hmt,
-        TraceState.IsRefinedBy.enter hs⟩
-  · trivial
 
 variable {agree : TraceAgree d (TraceState Mem unit)}
   {G : TCfg d Mem unit → TCfg d Mem unit → Prop}
@@ -94,7 +52,7 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
       TraceMonotoneOps (Step A) (TraceState Mem unit) os agree → env.IsRefinedBy env' → s ⊑ s' →
       G ⟨f, env, os, s⟩ ⟨f, env', os, s'⟩ →
       ∀ e', Func.traceOps (Step A) M' m f env' os s' e' →
-        TAllowed (fun N => Func.traceOps (Step A) M N f env os s) e')
+        TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e')
     {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s s' : TraceState Mem unit}
     (hpm : callee? o.op = some .picked →
@@ -108,14 +66,14 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
     (ht : Func.TTailsAt M' f o args' s' n sym ts cargs' n' t₀' s₁') (hg' : M'.func? sym = some g')
     (hgr' : g'.results = f.results) (hen' : g'.enter cargs'.toDVals = .ok (body, genv'))
     (hx : Func.traceTail (Step A) M' n' g' genv' body s₁' e) (hd : (e.after t₀').Done) :
-    TAllowed (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e.after t₀') := by
+    TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e.after t₀') := by
   obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
   have hok : ∀ x, M.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true →
       M'.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true :=
     Module.tailCallable_of_calls hcalls.1 (fun _ _ bb => ⟨bb.params, bb.results, bb.resultAttrs⟩) _ _ _
   rcases ht.source hr hS hok hpm with ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩ | ⟨hpc, r, t, hpu, htp⟩
   case inr =>
-    refine TAllowed.of_someUB ⟨1, r, t, (Func.tStepPath_iff (TraceEnd.notStuck_error _ _)).2
+    refine TAllowedExit.of_someUB ⟨1, r, t, (Func.tStepPath_iff (TraceEnd.notStuck_error _ _)).2
       (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu), Step.actsOf_isRefinedPrefix ?_⟩
     rw [TraceEnd.trace_after]
     exact htp.append_right _
@@ -127,21 +85,30 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
     hG.tail hGc rfl rfl hargs hargs' hreg hT ht hg hg' hen' ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁⟩
   have hgr : g.results = f.results :=
     (Module.results_of_calls hcalls.1 (fun _ _ bb => bb.results) hg hg').symm.trans hgr'
-  obtain ⟨e₀, he₀, rfl⟩ := (Func.traceTail_iff_call hen').1 hx
-  have hd₀ : e₀.Done := by
-    have := hd.of_after
-    rcases e₀ with ⟨_, _⟩ | ⟨_ | (_ | _), _, _⟩ <;> first | trivial | exact this.elim
-  obtain ⟨g₂, p, hg₂, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr
-    (TraceState.IsRefinedBy.exit hs₁) (p' := (_, _)) hen'
-    (fun heq => hsame (Option.some.inj (hg.symm.trans (heq ▸ hg'))))
-    (fun g₃ hg₃ hne => by
+  have hm : ∃ g₂ p, M.func? sym = some g₂ ∧ g₂.enter cargs.toDVals = .ok p ∧
+      TAllowedExit (fun N => Func.traceTail (Step A) M N g₂ p.2 p.1 s₁) e := by
+    by_cases heq : g = g'
+    · subst heq
+      obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
+      have hf := hmono g (List.mem_of_find?_eq_some hg)
+      exact ⟨g, (body, genv), hg, hen, ih _ (Nat.lt_succ_of_le ht.le.1) _ _ _ _ _ _ hf
+        (hf.enter hen') hgenv (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs₁))
+        (hsame rfl genv hen) e hx⟩
+    · obtain ⟨g₃, g₄, hg₃, hg₄, bb⟩ := (hcalls.1 sym).resolve_left fun h =>
+        heq (Option.some.inj (hg.symm.trans (h ▸ hg')))
       cases Option.some.inj (hg.symm.trans hg₃)
-      exact hbox hne)
-    (fun hgm hbm env env' h t t' ht' hGt e' he' =>
-      ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ t t' hgm hbm h ht' hGt e' he') he₀ hd₀
+      cases Option.some.inj (hg'.symm.trans hg₄)
+      have hd₀ : TraceEnd.Done (e.map fun p => (p.1, p.2.1,
+          ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit))) := by
+        have := hd.of_after
+        rcases e with ⟨_, _⟩ | ⟨_ | (_ | _), _, _⟩ <;> first | trivial | exact this.elim
+      obtain ⟨⟨body₂, genv₂⟩, hen, hm⟩ := bb.allowed hcr (TraceState.IsRefinedBy.exit hs₁)
+        (hbox heq) hen' ((Func.traceCall_iff_default hen').2 ⟨e, hx, rfl⟩) hd₀
+      exact ⟨g, (body₂, genv₂), hg, hen, TAllowedExit.tailOfCall hen hm⟩
+  obtain ⟨g₂, p, hg₂, hen, hm⟩ := hm
   cases Option.some.inj (hg.symm.trans hg₂)
-  refine TAllowed.of_step (k := 0) (N₀ := n - n') (Step.actsOf_isRefinedBy ht₀)
-    (fun N x hdx hx₁ => ?_) (hm.tailOfCall hen)
+  refine TAllowedExit.of_step (k := 0) (N₀ := n - n') (Step.actsOf_isRefinedBy ht₀)
+    (fun N x hdx hx₁ => ?_) hm
   rw [TraceEnd.addLeft_zero, show n - n' + N + 1 = N + (n - n') + 1 by omega]
   exact (Func.tStepPath_iff hdx.notStuck.after).2
     (.tail hreg hargs hT hos (hc₀.at N) hg hgr hen hx₁)

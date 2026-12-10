@@ -38,9 +38,10 @@ theorem traceOps_up {B : Type} (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
   Func.traceOps_up j n f env os s e h hd
 
 /-- For every dialect, every return and UB of the target's traced run of ops
-is allowed by the source's at some budget, comparing acts, when every call
-names the same function in both modules or a traced black box, from a pair
-of configurations of a guard. -/
+is allowed by the source's at some budget, comparing acts and the traced
+states once the innermost frame is left, when every call names the same
+function in both modules or a traced black box, from a pair of
+configurations of a guard. -/
 theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d.Ty]
     [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [TyRefinement d.Ty] {Mem : Type}
     {unit : Mem → Nat} [DecidableEq Mem] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
@@ -56,7 +57,7 @@ theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d
     (hs : s ⊑ s') (hGc : G ⟨f, env, os, s⟩ ⟨f, env', os, s'⟩)
     (e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat))))
     (he' : Func.traceOps (Step A) M' n f env' os s' e') :
-    TAllowed (fun N => Func.traceOps (Step A) M N f env os s) e' :=
+    TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e' :=
   Func.traceOps_tAllowed hmono hcalls hG n f env env' os s s' hf hops henv hs hGc e' he'
 
 /-- For every function of every dialect whose ops show events, are monotone

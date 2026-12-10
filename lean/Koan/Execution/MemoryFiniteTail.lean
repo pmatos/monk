@@ -33,15 +33,6 @@ theorem Func.memTail_exhausted_iff :
     (Func.memTail M n g genv body S).run (.ok (.ok .fuelExhausted)) ↔
       (Func.memOps M n g genv body S.exit.enter).run (.ok (.ok .fuelExhausted)) := by
   rw [Func.memTail_eq]
-  constructor
-  · intro h
-    rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-    · match r, hr, he with
-      | .fuelExhausted, hr, _ => exact hr
-      | .ret _, _, he => cases he
-    · cases he
-    · cases he
-  · exact fun h => (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)
 
 end
 
@@ -49,8 +40,9 @@ end
 source's, from memories that refine the source's, has a budget at which it
 does not run out of fuel, when the source's callee never hits UB and does
 not run out of fuel at `N`, and the run of the same function at `N` has
-such a budget (`ih`). A tail call does not run the hooks yet (#53), so a
-tail call of a black box asks for the default hooks. -/
+such a budget (`ih`). A black box speaks of whole calls, so a tail call of
+one asks for the default hooks, under which a call is the tail call's
+callee with its frame then left (#260, #293). -/
 theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
     (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
@@ -76,9 +68,7 @@ theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
     obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
     have hgf := hmono g₀ (List.mem_of_find?_eq_some hg)
     obtain ⟨n₁, h₁⟩ := ih g₀ genv p'.2 p'.1 _ _ hgf (hgf.enter hen') hgenv hS₁.exit.enter
-      (fun ⟨_, r, h⟩ => tailUB (p := (p'.1, genv)) hg hen (by
-        rw [Func.memTail_eq]
-        exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))))
+      (fun ⟨_, r, h⟩ => tailUB (p := (p'.1, genv)) hg hen (by rw [Func.memTail_eq]; exact h))
       (fun h => tailExh (p := (p'.1, genv)) hg hen (Func.memTail_exhausted_iff.2 h))
     exact ⟨n₁, fun h => h₁ (Func.memTail_exhausted_iff.1 h)⟩
   rcases hcalls.1 s with h | ⟨g, g', hg, hg'', bb⟩
@@ -89,19 +79,23 @@ theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
   cases hg'
   obtain ⟨n₁, h₁⟩ := bb.notExhausted (N := N) hcr hS₁.exit hen'
     (fun {p _ r} hen h => tailUB (p := p) hg hen (by
-      rw [Func.memTail_eq_call hd M _ hen]
-      exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))))
+      rw [Func.memCall_eq_tail hd M _ hen] at h
+      rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
+      · cases he
+      · cases he
+      · cases he
+        exact hu))
     (fun {p} hen h => tailExh (p := p) hg hen (by
-      rw [Func.memTail_eq_call hd M _ hen]
-      exact (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)))
+      rw [Func.memCall_eq_tail hd M _ hen] at h
+      rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
+      · match r, hr, he with
+        | .fuelExhausted, hr, _ => exact hr
+        | .ret _, _, he => cases he
+      · cases he
+      · cases he))
   refine ⟨n₁, fun h => h₁ ?_⟩
-  rw [Func.memTail_eq_call hd M' _ hen'] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-  · match r, hr, he with
-    | .fuelExhausted, hr, _ => exact hr
-    | .ret _, _, he => cases he
-  · cases he
-  · cases he
+  rw [Func.memCall_eq_tail hd M' _ hen']
+  exact (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)
 
 /-- A path of a tail call of `f`, with `n` steps for its callee, to the
 symbol `s` on the arguments `dvs`, from the memories `S₁`, that runs out of

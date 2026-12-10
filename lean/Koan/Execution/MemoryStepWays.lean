@@ -19,8 +19,8 @@ from given memories (the section on how a run with memory ends):
   on, with the steps that the callee leaves, from the memories that the
   callee's return ends with. A tail call runs its callee in its caller's
   place: from the memories with the caller's frame left and a fresh one
-  entered; each return leaves the callee's frame and enters an empty one,
-  and ends the caller's run (ADR-2026-11-09-1553).
+  entered, which the callee keeps; each return ends the caller's run
+  (ADR-2026-11-09-1553).
 * A run with no fuel runs out of fuel, and a block with no op left is
   stuck.
 

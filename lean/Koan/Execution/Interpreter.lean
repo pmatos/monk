@@ -63,7 +63,9 @@ runs the entry block op by op:
   function that the run starts with alike: the run enters a frame before
   the function's first op and leaves it when the function returns, so that
   the stack allocations of a call are freed when it returns
-  (ADR-2026-11-09-1548, the section on the frame effect). In a monad with
+  (ADR-2026-11-09-1548, the section on the frame effect). A tail callee
+  takes its caller's place: its frame replaces its caller's, and the call
+  that began the chain leaves it. In a monad with
   no memory, such as the set monad, a frame changes nothing.
 
 Every op takes one step of fuel, the terminator and the call included, and

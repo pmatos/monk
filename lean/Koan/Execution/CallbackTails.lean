@@ -1,15 +1,19 @@
 import Koan.Execution.CallbackInstructions
 import Koan.Execution.TraceCallPath
+import Koan.Execution.TraceExitAllowed
 
 /-!
 # A tail call in the caller's place
 
 A tail call runs its callee from the state with the caller's frame left
-and a fresh one entered, and each path that does not hit UB leaves the
-callee's frame and enters an empty one (ADR-2026-11-09-1553). That is the
-callee's dispatch from the state with the caller's frame left, followed by
-entering an empty frame. A guarded tail call therefore needs only a local
-contract on that dispatch, as a call does.
+and a fresh one entered, and the callee keeps that frame: the call that
+began the chain of tail calls leaves it (ADR-2026-11-09-1553; #53's stage
+3b, ruled on #260 on 2026-12-09). With the default hooks, leaving the
+callee's frame on each path gives a path of the callee's dispatch from the
+state with the caller's frame left. A guarded tail call therefore needs
+only a local contract on that dispatch, as a call does, and the caller is
+then allowed with traced states compared once the innermost frame is left
+(`TAllowedExit`).
 -/
 
 namespace Koan.CallInteraction
@@ -20,44 +24,26 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {A N : Type} [DecidableEq N] {w : N → Nat} [DialectDenote d (TraceM (Step A) (TraceState N w))]
   (respond : Respond d (TraceM (Step A) (TraceState N w)))
 
-/-- Entering an empty frame on every path's final state. -/
-abbrev enterEnd (e : CompletedEnd d (Step A) (TraceState N w)) : CompletedEnd d (Step A) (TraceState N w) :=
-  e.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.enter })
+/-- Leaving the innermost frame on every path's final state. -/
+abbrev exitEnd (e : CompletedEnd d (Step A) (TraceState N w)) : CompletedEnd d (Step A) (TraceState N w) :=
+  e.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit })
 
-omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DecidableEq N]
-  [DialectDenote d (TraceM (Step A) (TraceState N w))] in
-theorem enterEnd_notStuck {e : CompletedEnd d (Step A) (TraceState N w)} (h : (enterEnd e).NotStuck) :
-    e.NotStuck := by
-  rcases e with ⟨_, _⟩ | ⟨_ | _, _, _⟩
-  · exact TraceEnd.notStuck_error _ _
-  · exact (h _ _ _ rfl).elim
-  · exact TraceEnd.notStuck_ok _ _ _
-
-/-- A tail call's callee in its caller's place ends as the callee's
-dispatch from the state with the caller's frame left, then an empty frame. -/
-theorem tail_iff_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)}
-    {body : List (Operation d)} {genv : Env d} (entered : g.enter vs = .ok (body, genv))
-    {s : TraceState N w} {e : CompletedEnd d (Step A) (TraceState N w)} (h : e.NotStuck) :
-    (inTail (program respond M k g genv body)).run s e ↔
-      ∃ e₀, (enter respond M k g vs).run { s with mem := s.mem.exit } e₀ ∧ e = enterEnd e₀ := by
-  constructor
-  · intro path
-    obtain ⟨e₁, h₁, rfl⟩ := (TraceM.run_inTail _ _ _).1 path
-    have ne : TraceEnd.NotStuck (e₁.map fun r => (r.1, r.2.1,
-        ({ r.2.2 with mem := r.2.2.mem.exit } : TraceState N w))) := by
-      rcases e₁ with ⟨_, _⟩ | ⟨_ | _, _, _⟩
-      · exact TraceEnd.notStuck_error _ _
-      · exact (h _ _ _ rfl).elim
-      · exact TraceEnd.notStuck_ok _ _ _
-    refine ⟨_, (Func.callWith_traceRun ne).2 ⟨_, entered, (Func.callBody_traceRun_default entered).2 ⟨e₁, h₁, rfl⟩⟩, ?_⟩
-    rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
-  · rintro ⟨e₀, h₀, rfl⟩
-    obtain ⟨⟨body', genv'⟩, hen, h₀⟩ := (Func.callWith_traceRun (enterEnd_notStuck h)).1 h₀
-    rw [entered] at hen
-    cases hen
-    obtain ⟨e₁, h₁, rfl⟩ := (Func.callBody_traceRun_default entered).1 h₀
-    refine (TraceM.run_inTail _ _ _).2 ⟨e₁, h₁, ?_⟩
-    rcases e₁ with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rfl
+/-- A tail call's callee in its caller's place, its frame then left, is a
+path of the callee's dispatch from the state with the caller's frame
+left. -/
+theorem tail_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : Module d} {k : Nat}
+    {g : Func d} {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
+    (entered : g.enter vs = .ok (body, genv)) {s : TraceState N w}
+    {e : CompletedEnd d (Step A) (TraceState N w)} (h : e.NotStuck)
+    (path : (inTail (program respond M k g genv body)).run s e) :
+    (enter respond M k g vs).run { s with mem := s.mem.exit } (exitEnd e) := by
+  have ne : (exitEnd e).NotStuck := by
+    rcases e with ⟨_, _⟩ | ⟨_ | _, _, _⟩
+    · exact TraceEnd.notStuck_error _ _
+    · exact (h _ _ _ rfl).elim
+    · exact TraceEnd.notStuck_ok _ _ _
+  exact (Func.callWith_traceRun ne).2 ⟨_, entered,
+    (Func.callBody_traceRun_default entered).2 ⟨e, (TraceM.run_inTail _ _ _).1 path, rfl⟩⟩
 
 /-- A dispatch that does not get stuck enters its function. -/
 theorem enter_ok {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
@@ -93,9 +79,9 @@ def TailSite (src tgt : Module d) (n : Nat) (f : Func d) (env env' : Env d) (o :
       ∀ out, (enter respond tgt k g' vs'.toDVals).run { before' with mem := before'.mem.exit } out →
         TAllowed (fun m => (enter respond src m g vs.toDVals).run { before with mem := before.mem.exit }) out
 
-/-- A source tail call allows each target path that its callee's dispatch
-allows, from the state with the caller's frame left, after acts that refine
-the target's. -/
+/-- A source tail call allows each target path whose callee's frame, left,
+its callee's dispatch allows, from the state with the caller's frame left,
+after acts that refine the target's, once the innermost frame is left. -/
 theorem tail_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
     {M : Module d} {n k : Nat} {f g : Func d} {env : Env d} {o : Operation d}
     {os : List (Operation d)} {args : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty}
@@ -104,26 +90,40 @@ theorem tail_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
     (term : isTerminator o.op = true) (empty : os = [])
     (sel : Func.TTailsAt M f o args s n sym ts vs k u before) (found : M.func? sym = some g)
     (results : g.results = f.results) (refines : Step.actsOf u ⊑ Step.actsOf u')
-    {e₀ : CompletedEnd d (Step A) (TraceState N w)}
-    (allowed : TAllowed (fun m => (enter respond M m g vs.toDVals).run { before with mem := before.mem.exit }) e₀) :
-    TAllowed (fun m => (program respond M m f env (o :: os)).run s) ((enterEnd e₀).after u') := by
-  let c := fun m (x : CompletedEnd d (Step A) (TraceState N w)) =>
-    ∃ x₀, (enter respond M m g vs.toDVals).run { before with mem := before.mem.exit } x₀ ∧ x = enterEnd x₀
-  refine Koan.TAllowed.of_step (N₀ := n - k) (k := 0) (c := c) refines (fun m x done hx => ?_) ?_
-  · obtain ⟨x₀, h₀, rfl⟩ := hx
-    obtain ⟨body, genv, hen⟩ := enter_ok respond (enterEnd_notStuck done.notStuck) h₀
-    have ht := (tail_iff_enter respond hen done.notStuck).2 ⟨x₀, h₀, rfl⟩
+    {e : CompletedEnd d (Step A) (TraceState N w)}
+    (allowed : TAllowed (fun m => (enter respond M m g vs.toDVals).run { before with mem := before.mem.exit })
+      (exitEnd e)) :
+    TAllowedExit (fun m => (program respond M m f env (o :: os)).run s) (e.after u') := by
+  let c := fun m (x : CompletedEnd d (Step A) (TraceState N w)) => ∃ body genv,
+    g.enter vs.toDVals = .ok (body, genv) ∧ (inTail (program respond M m g genv body)).run before x
+  refine Koan.TAllowedExit.of_step (N₀ := n - k) (k := 0) (c := c) refines (fun m x done hx => ?_) ?_
+  · obtain ⟨body, genv, hen, ht⟩ := hx
     rw [TraceEnd.addLeft_zero, show n - k + m + 1 = m + (n - k) + 1 by omega]
     exact (head_iff respond done.notStuck.after).2 (.tail region operands term empty (sel.at m) found results hen ht)
-  · have ub : ∀ {mt'}, TSomeUB (fun m => (enter respond M m g vs.toDVals).run
-        { before with mem := before.mem.exit }) mt' → TSomeUB c mt' :=
-      by rintro mt' ⟨m, r, mt, h, pre⟩; exact ⟨m, r, mt, ⟨_, h, rfl⟩, pre⟩
-    rcases e₀ with ⟨_, _⟩ | ⟨_ | (⟨_, _⟩ | _), _, _⟩
+  · have source : ∀ {m x₀}, (enter respond M m g vs.toDVals).run { before with mem := before.mem.exit } x₀ →
+        x₀.NotStuck → ∃ x, c m x ∧ x₀ = exitEnd x := by
+      intro m x₀ h ne
+      obtain ⟨⟨body, genv⟩, hen, h₁⟩ := (Func.callWith_traceRun ne).1 h
+      obtain ⟨x, hx, rfl⟩ := (Func.callBody_traceRun_default hen).1 h₁
+      exact ⟨x, ⟨body, genv, hen, (TraceM.run_inTail _ _ _).2 hx⟩, rfl⟩
+    have ub : ∀ {mt'}, TSomeUB (fun m => (enter respond M m g vs.toDVals).run
+        { before with mem := before.mem.exit }) mt' → TSomeUB c mt' := by
+      rintro mt' ⟨m, r, mt, h, pre⟩
+      obtain ⟨x, hx, hxe⟩ := source h (TraceEnd.notStuck_error _ _)
+      rcases x with ⟨_, _⟩ | ⟨_, _, _⟩
+      · cases hxe
+        exact ⟨m, _, _, hx, pre⟩
+      · cases hxe
+    rcases e with ⟨_, _⟩ | ⟨_ | (⟨_, _⟩ | _), _, _⟩
     · exact ub allowed
     · trivial
     · rcases allowed with early | ⟨m, v, i, mt, s₁, h, hv, hmt, hs⟩
       · exact .inl (ub early)
-      · exact .inr ⟨m, v, i, mt, _, ⟨_, h, rfl⟩, hv, hmt, TraceState.IsRefinedBy.enter hs⟩
+      obtain ⟨x, hx, hxe⟩ := source h (TraceEnd.notStuck_ok _ _ _)
+      rcases x with ⟨_, _⟩ | ⟨_, _, s₂⟩
+      · cases hxe
+      · cases hxe
+        exact .inr ⟨m, _, _, _, s₂, hx, hv, hmt, hs⟩
     · trivial
 
 end Koan.CallInteraction

@@ -212,43 +212,12 @@ theorem TAllowed.of_step {k N₀ : Nat} {t t' : List (Step A)} (ht : Step.actsOf
 
 end
 
-/-! # A call's frame -/
-
 section
 
 variable [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
-
-/-- A path of a callee in the target's frame, done, is allowed by the
-source's callee in its frame, from traced states of which the target's
-refines the source's, when the hooks are the defaults and each path of the
-target's callee's ops from the traced state with a frame entered is allowed
-by the source's: leaving a frame keeps refinement. -/
-theorem Func.traceCall_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M M' : Module d} {n : Nat} {g g' : Func d} {args args' : List (DVal d)} {genv genv' : Env d}
-    {body body' : List (Operation d)} {s s' : TraceState Mem unit}
-    (hen : g.enter args = .ok (body, genv)) (hen' : g'.enter args' = .ok (body', genv'))
-    (h : ∀ e₀, Func.traceOps (Step A) M' n g' genv' body' { s' with mem := s'.mem.enter } e₀ →
-      TAllowed (fun N => Func.traceOps (Step A) M N g genv body { s with mem := s.mem.enter }) e₀)
-    {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall (Step A) M' n g' args' body' s' e') :
-    TAllowed (fun N => Func.traceCall (Step A) M N g args body s) e' := by
-  have ub : ∀ {mt'}, TSomeUB (fun N => Func.traceOps (Step A) M N g genv body
-      { s with mem := s.mem.enter }) mt' →
-      TSomeUB (fun N => Func.traceCall (Step A) M N g args body s) mt' :=
-    fun ⟨N, r, mt, hN, hle⟩ => ⟨N, r, mt, (Func.traceCall_iff_default hen).2 ⟨_, hN, rfl⟩, hle⟩
-  obtain ⟨e₀, h₀, rfl⟩ := (Func.traceCall_iff_default hen').1 he'
-  have ha := h e₀ h₀
-  rcases e₀ with ⟨_, _⟩ | ⟨_ | (⟨_, _⟩ | _), _, _⟩
-  · exact ub ha
-  · trivial
-  · rcases ha with hu | ⟨N, v, k, mt, s₁, hN, hv, hmt, hs⟩
-    · exact .inl (ub hu)
-    · exact .inr ⟨N, v, k, mt, _, (Func.traceCall_iff_default hen).2 ⟨_, hN, rfl⟩, hv, hmt,
-        TraceState.IsRefinedBy.exit hs⟩
-  · trivial
 
 /-! # Traced black boxes -/
 

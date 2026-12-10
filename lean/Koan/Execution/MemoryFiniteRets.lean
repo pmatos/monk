@@ -158,7 +158,7 @@ theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d
               | ok p =>
               obtain ⟨LC, hLC⟩ : FinitelyManyRets (Func.memTail M (n - t.2.2.1) g p.2 p.1 t.2.2.2) := by
                 rw [Func.memTail_eq]
-                exact (ih _ (Nat.lt_succ_of_le hn') g p.2 p.1 t.2.2.2.exit.enter).mapVal _
+                exact ih _ (Nat.lt_succ_of_le hn') g p.2 p.1 t.2.2.2.exit.enter
               refine ⟨LC, fun b ⟨g', p', hg', hen', hx⟩ => ?_⟩
               cases hg'
               rw [hen] at hen'

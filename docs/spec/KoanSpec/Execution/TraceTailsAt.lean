@@ -14,15 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced tail call and its callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11734174601075814507")
+:::moduleDocs (fingerprint := "4097799646228536971")
 :::
 
-:::readable Koan.TraceM.run_inTail (pin := Koan.MonadFrame) (fingerprint := "16180020752133881290")
+:::readable Koan.TraceM.run_inTail (pin := Koan.MonadFrame) (fingerprint := "2422743192088526314")
 *Theorem: a tail call's frame in the traced layer.* A proper tail call's
 callee, in the traced layer, runs from the traced state with the caller's
-frame left and a fresh one entered, and on each path that does not hit UB
-it leaves its frame and enters an empty one, for the caller's caller to
-leave (ADR-2026-11-09-1553).
+frame left and a fresh one entered, and keeps that frame for the call that
+began the chain to leave (ADR-2026-11-09-1553, #260).
 :::
 
 :::readable Koan.Func.traceTail (fingerprint := "10850070055477497955")

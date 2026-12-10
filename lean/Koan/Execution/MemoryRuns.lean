@@ -24,7 +24,7 @@ the monad below: each op runs by its rule and keeps the memories. That is a
 monad morphism, Lean's `StateT.lift`. A run that allocates nothing keeps
 the memories it starts from, frames included: a call that allocates
 nothing frees nothing when it returns, and a tail call's callee leaves an
-empty frame and enters another (the section on computations that keep the
+empty frame and enters a fresh one (the section on computations that keep the
 memories). A dialect whose semantics
 with memory is that lift, at every naming, _lifts the set monad_: this ties
 its semantics in the set monad to its semantics with memory. The run with

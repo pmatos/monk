@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "State and paths of a scripted world" =>
 
-:::moduleDocs (fingerprint := "6910549900677414879")
+:::moduleDocs (fingerprint := "10388157510320706972")
 :::
 
 :::readable Koan.Script.State Koan.Script.Fault Koan.Script.M Koan.Script.packResult (fingerprint := "13042899187855940000")
@@ -28,7 +28,7 @@ An ordinary memory operation runs on the memories of the current path. A returne
 A tree that returns at once lifts to a scripted step that returns at once.
 :::
 
-:::readable Koan.Script.scriptFrame Koan.Script.Sound.frame Koan.Script.Sound.tail (fingerprint := "10139650728523512061")
+:::readable Koan.Script.scriptFrame Koan.Script.Sound.frame Koan.Script.Sound.tail (fingerprint := "15635327988625747086")
 Entering and leaving a call frame updates the memories while carrying the current script and all earlier acts. Running the body between those frame operations preserves its simulation by the traced semantics.
 A tail call's frame, which takes its caller's place, preserves the
 simulation too.

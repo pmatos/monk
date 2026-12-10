@@ -70,9 +70,12 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
   have up : ∀ {p' : List (Operation d) × Env d}, f.enter a'.toDVals = .ok p' →
       ∀ n e', (Func.memCall M' n f a'.toDVals p'.1 S').run e' →
         MemAllowed (fun N => Func.memCall M N f a.toDVals p'.1 S) e' :=
-    fun hen' n _ he' => Func.memCall_allowed hh (HVector.toDVals_isRefinedBy ha) hS
-      (fun _ _ henv _ _ hT e₀ he₀ =>
-        Func.memOps_allowed hmono hh hd hcalls n f _ _ _ _ _ hf (hf.enter hen') henv hT e₀ he₀) he'
+    fun hen' n _ he' => by
+      obtain ⟨F, hF⟩ := MemTailCase.of_or hd
+      obtain ⟨genv, hen, hgenv⟩ := start hen'
+      exact Func.memCall_allowedOut hF hh (HVector.toDVals_isRefinedBy ha) hen hen' hgenv hS
+        (fun _ _ henv _ _ hT e₀ he₀ =>
+          Func.memOps_allowed hmono hh hF hcalls n f _ _ _ _ _ hf (hf.enter hen') henv hT e₀ he₀) he'
   intro t hnx ht
   match t, ht with
   | .ret (vs', T'), ⟨n, hn⟩ =>
@@ -133,9 +136,10 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
       (fun _ h => nomatch h)).1 (ht ((bound + 1) * (N + 1)))
     match e', he', hx with
     | .ok (.ok .fuelExhausted), he', _ =>
-      obtain ⟨genv, hen, -⟩ := start hen'
-      have hm := Func.memCall_allowedBelow hh (HVector.toDVals_isRefinedBy ha) hS
-        (fun _ _ henv _ _ hT e₀ he₀ => Func.memOps_allowedBelow hmono hh hd hcalls hbnd _
+      obtain ⟨genv, hen, hgenv⟩ := start hen'
+      obtain ⟨F, hF⟩ := MemTailCase.of_or hd
+      have hm := Func.memCall_allowedBelowOut hF hh (HVector.toDVals_isRefinedBy ha) hen hen' hgenv hS
+        (fun _ _ henv _ _ hT e₀ he₀ => Func.memOps_allowedBelow hmono hh hF hcalls hbnd _
           f _ _ _ _ _ N hf (hf.enter hen') henv hT (Nat.le_refl _) e₀ he₀) he'
       rcases hm with h | ⟨N', r, h⟩
       · exact back (e := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) hen h

@@ -179,12 +179,7 @@ theorem inTail {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
     (h : MemReturnsTypes ts x) : MemReturnsTypes ts (Koan.inTail x) := by
   intro S vs k S' hk
   rw [fromState_inTail] at hk
-  rcases (SetM.run_map _ _ _).1 hk with ⟨p, hp, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-  · obtain ⟨r, S''⟩ := p
-    cases he
-    exact h _ vs k S'' hp
-  · cases he
-  · cases he
+  exact h _ vs k S' hk
 
 /-- A computation that returns values of the types `ts'` returns values of
 the types `ts`, when they are the same. -/
