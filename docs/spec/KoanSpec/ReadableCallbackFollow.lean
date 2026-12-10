@@ -17,6 +17,11 @@ import KoanSpec.Execution.CallbackFollowFrame
 import KoanSpec.Execution.CallbackFollowStep
 import KoanSpec.Execution.CallbackFollowWait
 import KoanSpec.Execution.CallbackFollowAllows
+import KoanSpec.Execution.CallbackDiverges
+import KoanSpec.Execution.CallbackDivergesSelf
+import KoanSpec.Execution.CallbackReplaceBody
+import KoanSpec.Core.CallbackRefines
+import KoanSpec.Gpu.CallbackRefines
 
 /-!
 The readable documents of the proof that a source follows a target's run

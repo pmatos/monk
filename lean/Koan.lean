@@ -473,6 +473,11 @@ import Koan.Execution.CallbackFollowFrame
 import Koan.Execution.CallbackFollowStep
 import Koan.Execution.CallbackFollowWait
 import Koan.Execution.CallbackFollowAllows
+import Koan.Execution.CallbackDiverges
+import Koan.Execution.CallbackDivergesSelf
+import Koan.Execution.CallbackReplaceBody
+import Koan.Core.CallbackRefines
+import Koan.Gpu.CallbackRefines
 import Koan.Execution.CallbackMoves
 import Koan.Execution.CallbackCut
 import Koan.Execution.CallbackPace
