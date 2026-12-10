@@ -34,6 +34,7 @@ from monk_ir.generate.defined import binary, compare, const_int, defined
 from monk_ir.generate.draw import Widths, backend_widths, pick
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.valid import marker, start
+from monk_ir.generate.wellformed.func_addr import type_attr
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Block, Def, Op
 from monk_ir.ir.location import LocRef
@@ -307,8 +308,8 @@ def recursion(
             )
             _ = body.values.pop()
             var params = List[Attr]()
-            for t in me.ty.params:
-                params.append(Attr.word(t.name))
+            for param in me.ty.params:
+                params.append(type_attr(param))
             tail = (
                 Op("tail_call_indirect", loc)
                 .attr(Attr.app("params", params))
