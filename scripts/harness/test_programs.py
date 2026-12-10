@@ -89,14 +89,14 @@ class WorldModule(unittest.TestCase):
     def test_an_assembly_module_names_its_seed(self):
         self.assertEqual(programs.SEED.fullmatch("program-7-asm.koan").group(1), "7")
 
-    def check(self, world_builder, judgement=PASSED):
+    def check(self, world_builder, judgement=PASSED, stated=PASSED):
         """Checks a world module whose one run states its result, and returns
         the harness, the tally and the native judge's mock."""
         harness = mock.Mock(monk="monk", koan_ref="koan-ref")
         harness.world_builder = world_builder
         harness.report = Report(io.StringIO())
         harness.accepted.return_value = True
-        harness.interpreter_only.return_value = programs.PASSED
+        harness.interpreter_only.return_value = stated
         harness.images.return_value = {"answer": "an image"}
         tally, errors = programs.Tally(), []
         judged = differential.Evaluation(Judgement(judgement), "a detail")
@@ -131,6 +131,12 @@ class WorldModule(unittest.TestCase):
         harness, tally, _ = self.check("builder", FAILED)
         self.assertEqual((tally.scripted, tally.world_compared), (1, 0))
         self.assertEqual(harness.report.counts[FAILED], 1)
+
+    def test_a_world_run_that_koan_ref_does_not_end_as_stated_is_not_judged(self):
+        _, tally, evaluate = self.check("builder", stated=FAILED)
+        evaluate.assert_not_called()
+        self.assertEqual((tally.scripted, tally.world_compared), (0, 0))
+        self.assertEqual(tally.world_unjudged, {})
 
     def test_without_the_world_builder_no_run_is_built(self):
         harness, tally, evaluate = self.check(None)

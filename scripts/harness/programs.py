@@ -244,8 +244,8 @@ def check_program(h: Harness, koan: Path, tally: Tally, errors: list[str]):
                     tally.planted += stated
                 elif assembly:
                     tally.assembly += stated
-                else:
-                    tally.scripted += stated
+                elif stated:
+                    tally.scripted += 1
                     judge_world(h, koan, t, (types, params), images, unbuilt, tally)
                 continue
             r = run_generated(
