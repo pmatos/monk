@@ -162,25 +162,6 @@ def callbackHead (tail : List Char) : Except String (Name × List String) := do
   unless rest.1.head?.all Char.isWhitespace do throw "expected whitespace after the callback symbol"
   return (name, words (String.ofList rest.1))
 
-def read (text : String) : Except String (List Raw) := go (text.splitOn "\n") 1 []
-where
-  go : List String → Nat → List Raw → Except String (List Raw)
-    | [], _, acc => .ok (acc.reverse.map fun a => { a with body.acts := a.body.acts.reverse })
-    | line :: ls, n, acc =>
-      match words line with
-      | [] => go ls (n + 1) acc
-      | first :: rest =>
-        if first.startsWith "#" then go ls (n + 1) acc
-        else if first == "answer" then go ls (n + 1) (⟨none, ⟨rest, []⟩⟩ :: acc)
-        else if first == "callback" then do
-          let tail := (line.toList.dropWhile Char.isWhitespace).drop "callback".length
-          let (name, values) ← (callbackHead tail).mapError (fun e => s!"line {n}: {e}")
-          go ls (n + 1) (⟨some name, ⟨values, []⟩⟩ :: acc)
-        else match worldActWords (first :: rest), acc with
-          | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
-          | some _, [] => throw s!"line {n}: an action of the world comes before any response"
-          | none, _ => throw s!"line {n}: {shown line} is not an answer, a callback or an action of the world"
-
 end CallbackCalls
 
 /-- One ordered line of a scripted world: an answer with its actions, a
@@ -231,13 +212,23 @@ where
             go ls (n + 1) (.callback { a with body.acts := act :: a.body.acts } :: acc)
           | some _, .fault _ :: _ => .error s!"line {n}: a ub line has no actions of the world"
           | some _, [] => .error s!"line {n}: an action of the world comes before any response"
-          | none, _ => .error s!"line {n}: {shown l} is not an answer, a callback or an action of the world"
+          | none, _ => .error s!"line {n}: {shown l} is not an answer, a callback, a ub line or an action of the world"
 
 /-- The scripted world that a text spells: its keyed rows, wherever they
 are, and its ordered lines (`readWorldRows`). -/
 def readWorld (text : String) : Except String ScriptWorld := do
   let (keyed, ordered) ← AsmKeyInput.split text
   pure ⟨← readWorldRows ordered, keyed⟩
+
+/-- A script of answers and callback requests only, as `readWorld` reads
+it: a script with a `ub` line or a keyed row is refused. -/
+def CallbackCalls.read (text : String) : Except String (List CallbackCalls.Raw) := do
+  let world ← readWorld text
+  unless world.keyed.isEmpty do throw "a script of answers and callbacks has no keyed rows"
+  world.rows.mapM fun
+    | .answer a => pure ⟨none, a⟩
+    | .callback r => pure r
+    | .fault _ => throw "a script of answers and callbacks has no ub lines"
 
 /-- A pointer written with a world handle in the place of an allocation
 id, using the same spelling as `ptrText`. -/

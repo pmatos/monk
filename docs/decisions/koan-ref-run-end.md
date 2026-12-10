@@ -25,7 +25,7 @@ assembly consume one ordered cursor at every callback depth; assembly without
 `observable` reads one keyed row from the run-wide oracle.
 
 An entry walks the callback-aware tree (`Gpu.AsmCallback.worldTree`), also when
-the script holds no `callback` or `asm` line. Internal calls, ordinary
+the script holds no `callback`, `key` or `ub` line. Internal calls, ordinary
 operations and choices continue with the current memories and remaining
 responses. `KoanRef.AsmCallbackCalls.entry_eq` proves that the call-frame
 machine computes precisely this tree, and `entry_admitted` proves that every
@@ -33,7 +33,11 @@ reported return, undefined behaviour, stuck instruction or fuel limit has the
 same result and visible acts in the spec's observed callback runs with
 assembly at that fuel and the world's keyed oracle, and consumes the words of
 its script in order. `KoanRef.Machine.Callback.entry_tracksUB` proves that
-every program fault goes through this tracked path.
+every program fault goes through this tracked path. Before #197, an entry that
+reached inline assembly ran on `Gpu.worldAsmTree`, whose paths
+`Gpu.worldAsmTree_admitted` relates to `Gpu.asmRunAt`, the spec's run with
+assembly. No theorem yet relates the callback runs with assembly to
+`Gpu.asmRunAt` for a run that takes no callback; #303 tracks it.
 
 The human ruled on 2026-11-20 (pmatos/funk#466, Q1) that `koan-ref run` prints the end
 of a run only with `--world`, and the harness passes `--world` with the

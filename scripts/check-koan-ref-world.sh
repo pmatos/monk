@@ -115,7 +115,7 @@ for one in one crlf-one; do
     runs 2 'koan-ref: @add3: the world'"'"'s script does not fit the run: the run takes no response, and the script answers 1' \
         --world "$tmp/$one.world" $c/add.koan @add3 1 2 3 || status=1
 done
-runs 2 "koan-ref: $tmp/bad.world: line 2: free x is not an answer, a callback or an action of the world" \
+runs 2 "koan-ref: $tmp/bad.world: line 2: free x is not an answer, a callback, a ub line or an action of the world" \
     --world "$tmp/bad.world" $c/add.koan @add3 1 2 3 || status=1
 rc=0
 "$koan_ref" run --world "$tmp/missing.world" $c/add.koan @add3 1 2 3 >"$tmp/run.out" 2>"$tmp/run.err" ||

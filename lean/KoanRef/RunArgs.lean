@@ -202,7 +202,9 @@ def runWorldText [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
     (mode : Mode) (name : String) : RunReport :=
   let unread (what why : String) : RunReport := { err := s!"koan-ref: {what}: {why}", status := 2 }
   match world with
-  | .calls script => runWorld n f vs fuel ⟨script.map .callback, []⟩ mode name
+  | .calls script =>
+    let row (r : CallbackCalls.Raw) : WorldRow := if r.target.isSome then .callback r else .answer r.body
+    runWorld n f vs fuel ⟨script.map row, []⟩ mode name
   | .text what text =>
     match readWorld text with
     | .error why => unread what why

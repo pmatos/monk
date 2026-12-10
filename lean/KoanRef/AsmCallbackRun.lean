@@ -202,7 +202,7 @@ def callbackLeafFields [Gpu.WorkItem] (mod : Module CoreGpu) (name : String) :
   | .ok (.misfit msg) =>
     .error { err := s!"koan-ref: {name}: the world's script does not fit the run: {msg}", status := 2 }
   | .ok (.done how tr) => do
-    let some projected := CallbackTrace.project tr | throw { err := "orphan callback return", status := 1 }
+    let some projected := CallbackTrace.project tr | throw { err := s!"koan-ref: {name}: orphan callback return", status := 1 }
     let path := match how with
       | .ok o => PathEnd.outcome o
       | .error e => .stuck e
