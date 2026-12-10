@@ -88,8 +88,9 @@ one job did. On a pull request the Lean build starts from `main`'s
 output of the Mojo tests and the Lean build.
 
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage.
-`.github/workflows/nightly.yml` runs them daily and on request, and no pull
-request runs them (ADR-2026-11-08-2116). Pull requests run fixed seeds, so a
+`.github/workflows/nightly.yml` runs them daily and on request, the fresh
+seeds in two parallel jobs and the fuzzers in a third, and no pull request
+runs them (ADR-2026-11-08-2116). Pull requests run fixed seeds, so a
 local run of `koan-random` gives CI's result. In monk,
 [#15](https://github.com/pmatos/monk/issues/15) brought back the nightly
 workflow, and [#16](https://github.com/pmatos/monk/issues/16) brought back its

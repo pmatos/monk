@@ -86,11 +86,22 @@ to 15 with a volatile store, on seeds 0, 3, 4, 7, 10, 12 and 13, then
 failed, as `monk verify` rejecting what `koan-ref validate` accepts, and
 nothing else did.
 
-The module has no run compared with native code, and the harness builds
-none of its code. The harness judges native code at a scripted world since
-#199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),
-with stubs that replay the script and make its callbacks; running this
-module there is #47's next step.
+Each run is also judged against native code (#47), as a corpus test at a
+scripted world is
+([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)):
+the harness builds the module for the run's script and compares the trace
+and end with `koan-ref`'s, in a second report line, `native ...`. Without
+the test builder the runs stay on `koan-ref` alone, and the counts say so.
+The human accepted the CI time this costs on 2026-12-09 (#47, option A),
+and the nightly's fresh seeds run as two jobs of 5,000 each.
+In a planted bug, monk's scripted build called a declaration's address
+through the canonical stub, as before #223. The 10 runs of seeds 0 to 15
+that call a variadic declaration through its address, on seeds 3, 8, 9, 11
+and 12, then failed natively, and nothing else did. In another, monk's
+data emitter dropped the addend of a declaration's address in an
+initializer. The 6 runs of seeds 0 to 15 with `@world.table`, on seeds 9,
+11 and 14, then failed natively, as the moved pointer the run returned
+disagreeing with the machine's bytes, and nothing else did.
 
 ## Inline assembly
 
@@ -100,4 +111,5 @@ argument: a pure block is answered by a keyed row, an `observable` one by
 the next ordered answer, and about half put a `may_ub` block first,
 answered by a target exception or, when the run returns, an empty answer.
 Each run states the values the blocks give. Every run is interpreter-only,
-since the backend rejects `asm`; `asm` inside a callback waits on #197.
+since the backend rejects `asm`, so the harness builds none of this module's
+code; `asm` inside a callback waits on #197.

@@ -8,8 +8,10 @@ from pathlib import Path
 from unittest import mock
 
 import corpus
+import differential
 import programs
 import tools
+from refine import FAILED, PASSED, Judgement
 from report import Report
 
 
@@ -39,6 +41,11 @@ class Share(unittest.TestCase):
     def test_the_counts_name_the_assembly_runs(self):
         t = programs.Tally(assembly=6)
         self.assertIn("6 assembly runs ended as stated", t.show())
+
+    def test_the_counts_name_why_world_runs_are_not_built(self):
+        t = programs.Tally(scripted=4, world_compared=1, world_unjudged={"a reason": 3})
+        self.assertIn("1 of 4 runs at a scripted world compared", t.show())
+        self.assertIn("not built: 3: a reason", t.show())
 
 
 class Sidecar(unittest.TestCase):
@@ -82,26 +89,59 @@ class WorldModule(unittest.TestCase):
     def test_an_assembly_module_names_its_seed(self):
         self.assertEqual(programs.SEED.fullmatch("program-7-asm.koan").group(1), "7")
 
-    def test_a_program_whose_runs_all_have_expect_is_not_built(self):
+    def check(self, world_builder, judgement=PASSED):
+        """Checks a world module whose one run states its result, and returns
+        the harness, the tally and the native judge's mock."""
         harness = mock.Mock(monk="monk", koan_ref="koan-ref")
+        harness.world_builder = world_builder
         harness.report = Report(io.StringIO())
         harness.accepted.return_value = True
         harness.interpreter_only.return_value = programs.PASSED
+        harness.images.return_value = {"answer": "an image"}
         tally, errors = programs.Tally(), []
+        judged = differential.Evaluation(Judgement(judgement), "a detail")
         with tempfile.TemporaryDirectory() as d:
             koan = Path(d) / "program-3-world.koan"
             koan.write_text("func @f() {\n^entry:\n  ret @0\n}\n")
             koan.with_suffix(".toml").write_text(
                 'tests = [{ func = "@f", world = "answer", expect = [] }]'
             )
-            with mock.patch.object(tools, "run", return_value=tools.Ran(0, "", "")):
+            with (
+                mock.patch.object(tools, "run", return_value=tools.Ran(0, "", "")),
+                mock.patch.object(
+                    differential, "evaluate", return_value=judged
+                ) as evaluate,
+            ):
                 programs.check_program(harness, koan, tally, errors)
         self.assertEqual(errors, [])
+        return harness, tally, evaluate
+
+    def test_a_stated_world_run_is_judged_against_native_code(self):
+        harness, tally, evaluate = self.check("builder")
+        (module, _), _ = harness.images.call_args
+        built = [t for t in module.tests if t.expect is None]
+        self.assertEqual([(t.func, t.world) for t in built], [("@f", "answer")])
+        test, _, _, runs = evaluate.call_args.args
+        self.assertIsNone(test.expect)
+        self.assertEqual(runs.exe, "an image")
+        self.assertEqual((tally.scripted, tally.world_compared), (1, 1))
+        self.assertEqual(harness.report.counts[PASSED], 2 + 1)
+
+    def test_a_native_world_run_that_disagrees_fails(self):
+        harness, tally, _ = self.check("builder", FAILED)
+        self.assertEqual((tally.scripted, tally.world_compared), (1, 0))
+        self.assertEqual(harness.report.counts[FAILED], 1)
+
+    def test_without_the_world_builder_no_run_is_built(self):
+        harness, tally, evaluate = self.check(None)
+        evaluate.assert_not_called()
         harness.build.assert_not_called()
         self.assertEqual((tally.planted, tally.scripted, tally.assembly), (0, 1, 0))
+        self.assertEqual(tally.world_unjudged, {"the harness has no world builder": 1})
 
-    def test_an_assembly_module_counts_its_runs_apart(self):
+    def test_an_assembly_module_counts_its_runs_apart_and_is_not_built(self):
         harness = mock.Mock(monk="monk", koan_ref="koan-ref")
+        harness.world_builder = "builder"
         harness.report = Report(io.StringIO())
         harness.accepted.return_value = True
         harness.interpreter_only.return_value = programs.PASSED
@@ -112,11 +152,18 @@ class WorldModule(unittest.TestCase):
             koan.with_suffix(".toml").write_text(
                 'tests = [{ func = "@f", world = "answer", expect = [] }]'
             )
-            with mock.patch.object(tools, "run", return_value=tools.Ran(0, "", "")):
+            with (
+                mock.patch.object(tools, "run", return_value=tools.Ran(0, "", "")),
+                mock.patch.object(differential, "evaluate") as evaluate,
+            ):
                 programs.check_program(harness, koan, tally, errors)
         self.assertEqual(errors, [])
         harness.build.assert_not_called()
+        evaluate.assert_not_called()
+        (module, _), _ = harness.images.call_args
+        self.assertEqual([t for t in module.tests if t.expect is None], [])
         self.assertEqual((tally.planted, tally.scripted, tally.assembly), (0, 0, 1))
+        self.assertEqual(tally.world_compared, 0)
 
 
 class Fmt(unittest.TestCase):
