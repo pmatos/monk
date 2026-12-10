@@ -52,7 +52,8 @@ allowed below the ratio $`\mathit{bound} + 1` by the source's callee in
 its frame at $`N_0`: the same function, by the induction, or a black box
 whose runs are bounded by $`\mathit{bound}`. Such a path of a tail call's
 callee is allowed by the source's callee once the memories are mapped by
-$`F`: the same function from the memories with the caller's frame left
+$`F`, when the places are monotone with memory: the same function from the
+memories with the caller's frame left
 and a fresh one entered, or, with the default hooks, a black box once the
 callee's frame is left.
 :::

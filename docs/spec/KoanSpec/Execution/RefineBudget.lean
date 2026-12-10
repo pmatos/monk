@@ -112,10 +112,10 @@ ratio $`\beta + 1`.
 The same function is covered by the induction, and a black box by the
 previous theorem.
 
-The same holds of a tail call's callee. A tail call does not run the
-dialect's places of a signature yet, while a black box speaks of whole
-runs, which do: so the places do the default here, unless no symbol names a
-black box.
+The same holds of a tail call's callee. A tail call runs only the places
+of its arguments, while a black box speaks of whole calls: so the places do
+the default here, unless no symbol names a black box (the human's ruling on
+#260; #293 tracks a black box's tail run).
 A tail call's hop in the target is allowed below by the source's when the
 places are monotone and the callee's body is.
 :::

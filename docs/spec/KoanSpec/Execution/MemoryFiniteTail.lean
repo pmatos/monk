@@ -39,9 +39,11 @@ at $`N`, and the run of the same function at $`N` has such a budget: the
 same function by that hypothesis, and a
 {ref "The-koan-specification--Memory--Calls-as-black-boxes___-with-memory"}[black box]
 because its target cannot diverge where its source does not. A tail call
-does not run the dialect's places of a signature yet, so a tail call of a
-black box asks that the places do the default; a tail call of the same
-function in both modules does not.
+runs the places of its arguments in both modules, so it asks that the
+places be monotone with memory and have finitely many outcomes. A black box
+speaks of whole calls, so the places also do the default, unless the two
+modules name the same function at every symbol (the human's ruling on
+#260; #293 tracks a black box's tail run).
 :::
 
 :::readable Koan.Func.TailRunsOut Koan.Func.TailRunsOut.down (pin := Koan.Func.memTail) (fingerprint := "15606183733931643992")

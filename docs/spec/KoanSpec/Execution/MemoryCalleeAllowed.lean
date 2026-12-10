@@ -57,8 +57,9 @@ entered on arguments and from memories that refine the source's, is
 allowed by the source's callee in its frame: the same function, by the
 induction, or a black box. A return or UB of a tail call's callee in the
 target is allowed by the source's callee once the memories are mapped by
-$`F`: the same function, by the induction, from the memories with the
-caller's frame left and a fresh one entered, which keeps refinement; or,
+$`F`, when the places are monotone with memory: the same function, by the
+induction, from the memories with the caller's frame left and a fresh one
+entered, which keeps refinement; or,
 with the default hooks, a black box, whose call from the memories with the
 caller's frame left is the tail call's callee with its frame then left.
 The human ruled on #260 on 2026-12-09 that a tail call of a black box keeps

@@ -109,7 +109,9 @@ Restated by the second PR, which runs `enterArg` at each hop:
 - `StepPath.tail`, `MemStepPath.tail`, `TStepPath.tail` and the callbacks'
   `Head.tail` and `tail_enter` are over the hop. Each relation that a run of
   ops keeps has a `tailBody` lemma in place of its `inTail` one:
-  `Agrees`, `ExceptStepFinite`, `MemReturnsTypes`, `NoStuck`, `HasPath`,
-  `Script.Sound`, `FollowsMem`, and the callbacks' `Tracks`, `Up` and `Cut`.
+  `Agrees`, `Ahead`, `LeavesAtMost`, `ExceptStepFinite`, `ReturnsTypes`,
+  `MemReturnsTypes`, `NoStuck`, `HasPath`, `Script.Sound`, `FollowsMem`,
+  `MonadMorphism` (`except_tailBody`), and the callbacks' `Tracks`, `Up`
+  and `Cut`.
 - `KoanRef`'s `tailAt_tail` asks for the defaults, as `callAt_call` does,
   until #53's stage 3d-3 runs the hooks in the machine.
