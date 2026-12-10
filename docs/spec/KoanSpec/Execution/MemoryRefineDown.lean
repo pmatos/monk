@@ -38,7 +38,7 @@ frame from $`S'` by the source's in its frame from $`S`: leaving a frame
 keeps refinement of memories.
 :::
 
-:::readable Koan.MemBlackBox.allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsBounded) (fingerprint := "15340058051638375631")
+:::readable Koan.MemBlackBox.allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsBounded) (fingerprint := "3912773701829521154")
 *Theorem: a black box's path that runs out of fuel or returns, allowed
 below a budget.* A path of a black box's target in its frame, whose runs are
 bounded by $`\mathit{bound}`, that runs out of fuel

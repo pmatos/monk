@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The callee of a tail call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15530852783368731682")
+:::moduleDocs (fingerprint := "11218705287654074814")
 :::
 
-:::readable Koan.Func.TailsAt Koan.Func.TailsAt.le Koan.Func.TailsAt.up Koan.Func.TailsAt.down Koan.Func.TailsAt.at Koan.Func.TailsAt.picked_of_lt Koan.Func.TailsAt.callee (pin := Koan.Module.tailCallable) (fingerprint := "229849724906925530")
+:::readable Koan.Func.TailsAt Koan.Func.TailsAt.le Koan.Func.TailsAt.up Koan.Func.TailsAt.down Koan.Func.TailsAt.at Koan.Func.TailsAt.picked_of_lt Koan.Func.TailsAt.callee (pin := Koan.Module.tailCallable) (fingerprint := "13497430638735441686")
 *Definition: the callee of a tail call.* The terminator $`o` of the
 function $`f` of the module $`M`, on the operands $`v^*`, with $`n` steps
 left after its own, _tail-calls_ the symbol $`s` on the arguments $`a^*`
@@ -25,7 +25,7 @@ with $`n'` steps left for the callee, in one of two ways:
 
 $`\frac{\mathrm{callee}(o) = \mathsf{fixed}~s}{\mathrm{tails}_M(f, o, v^*, n) = (s, v^*, n)}
 \qquad
-\frac{\mathrm{callee}(o) = \mathsf{picked} \quad s \in \mathrm{pick}_o(\mathrm{tailCallable}_M(t^*, \mathrm{res}(f)), v^*)}{\mathrm{tails}_M(f, o, v^*, n + 1) = (s, \mathrm{tail}(v^*), n)}`
+\frac{\mathrm{callee}(o) = \mathsf{picked} \quad s \in \mathrm{pick}_o(\mathrm{tailCallable}_M(t^*, \mathrm{res}(f), \mathrm{resAttrs}(f)), v^*)}{\mathrm{tails}_M(f, o, v^*, n + 1) = (s, \mathrm{tail}(v^*), n)}`
 
 where $`t^*` is the operand types of $`o` but the first, and
 $`\mathrm{res}(f)` the result types of $`f`. It is the
@@ -43,7 +43,7 @@ its callee fewer steps than its op leaves picks its callee. And the callee
 of a tail call's op is named or picked.
 :::
 
-:::readable Koan.Func.TailsAt.source (pin := Koan.PickMonotone) (fingerprint := "7116532863464458225")
+:::readable Koan.Func.TailsAt.source (pin := Koan.PickMonotone) (fingerprint := "4275180175356210395")
 *Theorem: a tail call of the target is a tail call of the source.* Let
 the operands $`v^*` refine $`v'^*` position by position, let the module
 $`M'` tail-call each symbol that $`M` can tail-call, at the same types,

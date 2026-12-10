@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13082064225744302676")
+:::moduleDocs (fingerprint := "16408624202056449485")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -94,7 +94,7 @@ with its memories renamed by $`\hat\mu`. Its numbered memories are
 $`B`'s.
 :::
 
-:::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "3463027592036960172")
+:::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "14018591428683009017")
 *Definition: how an op of the lift runs.* An op of the lift calls what it
 calls in $`e`. It runs by $`e`'s rule on its
 operands moved down across $`\hat\iota`, and its results move up:

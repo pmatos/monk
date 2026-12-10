@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Progress with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10402498803425222525")
+:::moduleDocs (fingerprint := "7849724212959810980")
 :::
 
-:::readable Koan.Func.InModule (fingerprint := "1445585373354439256")
+:::readable Koan.Func.InModule (fingerprint := "322763345733317534")
 *Definition: a function that runs within a module.* The ops of a function
 $`f` _run within the module $`M`_ when, for every op $`o` of every block
 of $`f`:
@@ -30,12 +30,14 @@ of $`f`:
   symbol $`s` that takes the operands of $`o` but the first and gives its
   results;
 * if $`o` is a terminator that calls the symbol $`s`, a proper tail call
-  (ADR-2026-11-09-1553), the module can tail-call $`s` on the operand
-  types of the op: it has a function with the symbol $`s` that takes them
-  and gives the result types of $`f`;
+  (ADR-2026-11-09-1553), $`\mathrm{tailTyped}_M` holds of $`s` for the
+  operand types of the op: the module has a function with the symbol $`s`
+  that takes them and gives the result types of $`f`, whose markers
+  validation checks;
 * if $`o` is a terminator and its callee is picked, every symbol that
   $`\mathrm{pick}_o` may give, on any operands, is one the module can
-  tail-call on the operands of $`o` but the first;
+  tail-call on the operands of $`o` but the first, from $`f`'s result
+  types and attributes, so its markers agree with $`f`'s;
 * if $`o` is a terminator, whenever $`\mathrm{exit}_o` may end with
   $`\mathsf{goto}~i`, on any operands, $`i < \mathrm{nsucc}(o)`, and $`o`
   has no result types;
@@ -66,7 +68,7 @@ $`M`: it calls no function, so the rules for calls hold of none of its
 ops, and its terminators keep to the same two rules.
 :::
 
-:::readable Koan.Module.calls_noStuck Koan.Module.tail_noStuck (pin := Koan.NoStuck) (fingerprint := "3414227688441295669")
+:::readable Koan.Module.calls_noStuck Koan.Module.tail_noStuck (pin := Koan.NoStuck) (fingerprint := "9042390829283904210")
 *Theorem: in a module whose functions are all valid and run within it,
 the run from any op of any of its functions has no stuck path.* Let every
 function of the module $`M` be valid in a module context $`C` and run

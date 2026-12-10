@@ -33,7 +33,7 @@ theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
       i < b.body.length → env.Scoped f b.label i → ∀ S : Memories Mem unit,
         HasPath (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M m f env
           (b.body.drop i)) S))
-    {ts rs : List d.Ty} {s : Name} (hok : M.tailCallable ts rs s = true)
+    {ts rs : List d.Ty} {s : Name} (hok : M.tailTyped ts rs s = true)
     {us : List d.Ty} (args : HVector toType us) (hty : args.toDVals.map (·.1) = ts) {n : Nat}
     (hn : n ≤ N) (S : Memories Mem unit) :
     HasPath (fromState (match M.func? s with
@@ -44,7 +44,7 @@ theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (List (DVal d) × Nat))) S) := by
-  unfold Module.tailCallable at hok
+  unfold Module.tailTyped at hok
   split at hok
   · rename_i g hg
     try simp only [hg]
@@ -125,7 +125,7 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         | zero => rw [fromState_pure]; exact HasPath.pure'
         | succ n =>
         exact Module.memTail_hasPath hv ih
-          ((hm f hf).tailPicks b hb _ ho hT heq args S s S₁ (fromState_lift_ok hs)) args.tail
+          (Module.tailTyped_of_tailCallable ((hm f hf).tailPicks b hb _ ho hT heq args S s S₁ (fromState_lift_ok hs))) args.tail
           (HVector.toDVals_types _) (Nat.le_succ n) S₁
     · rename_i hT
       have hTf : isTerminator b.body[i].op = false := by simpa using hT

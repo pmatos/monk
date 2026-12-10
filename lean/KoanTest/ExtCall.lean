@@ -97,7 +97,10 @@ instance : DialectSignature XDialect where
     | _ => false
   succCount _ := 0
 
-instance : DialectCall XDialect := ⟨fun | .call s => some (.fixed s) | _ => none⟩
+instance : DialectCall XDialect where
+  callee?
+    | .call s => some (.fixed s)
+    | _ => none
 
 /-- The toy dialect has no memory. -/
 instance : DialectEffects XDialect :=
@@ -189,7 +192,10 @@ instance : DialectSignature YDialect where
     | _ => false
   succCount _ := 0
 
-instance : DialectCall YDialect := ⟨fun | .call s => some (.fixed s) | _ => none⟩
+instance : DialectCall YDialect where
+  callee?
+    | .call s => some (.fixed s)
+    | _ => none
 
 /-- The second toy dialect has no memory. -/
 instance : DialectEffects YDialect :=

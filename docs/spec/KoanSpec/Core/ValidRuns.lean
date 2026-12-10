@@ -55,7 +55,7 @@ they are the ops that the progress theorem for modules asks to be total,
 the ops that the interpreter runs by their own rule.
 :::
 
-:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "3889578549213103105")
+:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "5704654676137946831")
 *Theorem: every core function valid in the context of a module runs
 within that module.* Let $`M` be a core module, and $`f` a core function
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in the
@@ -79,5 +79,6 @@ $`M`:
 * the core rule of $`\mathsf{tail\_call}~g : t^*` requires a function of
   the module that takes $`t^*` and returns the result types of $`f`, so a
   named tail call meets the tail-call requirements of running within
-  $`M`; an indirect tail call admits only such a function when it picks.
+  $`M`; an indirect tail call admits only such a function, which also
+  marks each result that $`f` marks, when it picks.
 :::

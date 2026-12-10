@@ -1,6 +1,7 @@
 # The x86-64 backend lowers these tail calls, so the runs are differential:
 # @sum's 100,000 calls return the caller's result through no frame of their
-# own, @fit8 passes two stack arguments, @marks agrees on a sext result, and
+# own, @fit8 passes two stack arguments, @marks agrees on a sext result,
+# @pickmark and @pickmore pick a callee whose markers agree with theirs, and
 # @fiti128 and @fitsret take the paths where System V puts an i128 and the
 # result area in memory. The interpreter-only twin, tail-call.koan, holds the
 # must-accept cases the backend cannot build (i192 and f128) and the UB picks.
@@ -13,4 +14,6 @@ tests = [
   { func = "@marks", args = ["-1"] },
   { func = "@fiti128", args = ["1", "2", "3", "4", "5", "6", "-7"] },
   { func = "@fitsret", args = ["1", "2", "3", "4", "5", "6"] },
+  { func = "@pickmark", args = ["-1"] },
+  { func = "@pickmore", args = ["-1"] },
 ]

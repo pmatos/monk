@@ -1,8 +1,11 @@
 # The interpreter-only twin of tail-call-native.koan: it shares the defined
 # runs, which fill the interpreter cells, with the must-accept cases that
 # use an i192 or an f128 (which the backend does not lower) and the UB
-# picks. A tail call runs its callee in its caller's place, so @sum's
-# 100,000 calls return the caller's result through no frame of their own.
+# picks. @pickzext and @pickplain pick a function that does not mark the
+# caller's sext result as it does, which the human's ruling of 2026-12-09
+# on #248 makes UB. A tail call runs its callee in its caller's place, so
+# @sum's 100,000 calls return the caller's result through no frame of
+# their own.
 tests = [
   { func = "@sum", args = ["10", "0"], expect = ["55"] },
   { func = "@start", args = ["100000"], fuel = 2000000, expect = ["5000050000"] },
@@ -13,4 +16,8 @@ tests = [
   { func = "@keep", args = ["3"], expect = ["9"] },
   { func = "@fit8", args = ["7", "7", "7", "7", "7", "7", "7", "7"], expect = ["7"] },
   { func = "@marks", args = ["-1"], expect = ["-1"] },
+  { func = "@pickmark", args = ["-1"], expect = ["-1"] },
+  { func = "@pickmore", args = ["-1"], expect = ["-1"] },
+  { func = "@pickzext", args = ["-1"], expect = "ub" },
+  { func = "@pickplain", args = ["-1"], expect = "ub" },
 ]

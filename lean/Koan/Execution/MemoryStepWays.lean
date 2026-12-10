@@ -70,7 +70,7 @@ inductive Func.MemTailsAt (M : Module d) (f : Func d) (o : Operation d)
       Func.MemTailsAt M f o args S n s (sig o.op) args n S
   | picked {n : Nat} {s : Name} {S₁ : Memories Mem unit} : callee? o.op = some .picked →
       DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S₁)) →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ok (s, S₁)) →
       Func.MemTailsAt M f o args S (n + 1) s (sig o.op).tail args.tail n S₁
 
 /-- The ways a path of a run with memory of the ops `o :: os` of `f`, with
@@ -108,13 +108,13 @@ inductive Func.MemStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
       DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.tailCallable (sig o.op).tail f.results) args S (.ub r) →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ub r) →
       Func.MemStepPath M n f env o os S (.ub r)
   | tailPickExh {args : HVector toType (sig o.op)} {s : Name} {S₁ : Memories Mem unit} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
       DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S₁)) → n = 0 →
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ok (s, S₁)) → n = 0 →
       Func.MemStepPath M n f env o os S (.ok (.ok .fuelExhausted))
   | denoteUB {args : HVector toType (sig o.op)} {r : String} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →

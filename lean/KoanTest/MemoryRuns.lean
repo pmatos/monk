@@ -147,7 +147,8 @@ instance : DialectSignature AllocDialect where
     | .ret => true
   succCount _ := 0
 
-instance : DialectCall AllocDialect := ⟨fun _ => none⟩
+instance : DialectCall AllocDialect where
+  callee? _ := none
 
 /-- The alloc dialect has one memory, `()`; `alloc` declares that it
 allocates in it, and `ret` that it is a terminator. -/

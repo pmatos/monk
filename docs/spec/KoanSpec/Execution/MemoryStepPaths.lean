@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "6736036522190394405")
 :::
 
-:::readable Koan.Func.memStepPath_iff (pin := Koan.Func.MemStepPath) (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "18102291609743673822")
+:::readable Koan.Func.memStepPath_iff (pin := Koan.Func.MemStepPath) (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "11561275792421117977")
 *Theorem: the ways a step with memory goes on are its paths.* A path of
 $`\mathrm{ops}_M(n + 1, f, E, o~o^*) \mathbin{@} S` that is not stuck is
 exactly a path that the op $`o` goes on by, from $`S`, in one of the

@@ -146,6 +146,7 @@ theorem Func.runs_replaceBody_isRefinedBy {M : Module d}
   have bb : BlackBox M (M.replaceBody g.name b) bound g (g.replaceBody g.name b) :=
     { params := rfl
       results := rfl
+      resultAttrs := rfl
       refines := fun a a' ha => Behaviour.isRefinedBy_trans hobs
         (Func.runs_args_isRefinedBy M hmono hk g (hmono g hg) ha) (h a')
       bounded := hbound }

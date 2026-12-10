@@ -77,7 +77,7 @@ theorem inModule_of_valid {M : Module CoreDialect} {f : Func CoreDialect}
     have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     rw [hop] at hvalid ⊢
-    exact Module.tailCallable_of_symbols hvalid
+    exact Module.tailTyped_of_symbols hvalid
   tailPicks _ _ o _ _ hc args s picked := setPicked_callable o.op hc _ args s picked
   jumps _ _ o _ hT args _ h := Op.exit_goto o.op args hT h
   returns b hb o ho _ args h := by

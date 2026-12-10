@@ -208,7 +208,7 @@ theorem Func.MemTailsAt.cover (hfin : OpsFinite d Mem unit) (M : Module d) (f : 
       rw [hc'] at hc; cases hc; rw [Nat.sub_self]; exact List.mem_singleton_self _
     | picked hc' => rw [hc'] at hc; cases hc
   | picked =>
-    obtain ⟨L, hL⟩ := hfin.2.1 o.op hc (M.tailCallable (sig o.op).tail f.results) args S
+    obtain ⟨L, hL⟩ := hfin.2.1 o.op hc (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S
     refine ⟨L.map fun p => (p.1, args.tail.toDVals, 1, p.2), fun n s' ts cargs n' S₁ h => ?_⟩
     cases h with
     | fixed hc' => rw [hc'] at hc; cases hc
