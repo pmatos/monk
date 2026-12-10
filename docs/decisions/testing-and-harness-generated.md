@@ -170,7 +170,12 @@ Pull requests run fixed seeds, so that a local pass predicts a CI pass. Only a
 nightly workflow draws fresh ones. The human ruled this on 2026-11-08, in pmatos/funk#165
 (ADR-2026-11-08-2116, ADR-2026-11-05-1408).
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage, and
-`.github/workflows/nightly.yml` runs them. In monk,
+`.github/workflows/nightly.yml` runs them. It runs `koan-random-nightly`, 5,000
+fresh seeds from a first seed of its own, in two parallel jobs, and
+`koan-fuzz` in a third, so that each job stays under its 300-minute limit
+once the world modules are judged against native code. The human ruled so
+on 2026-12-09 (#47, option A); rejected: one job of 5,000 seeds, which
+halves the fresh seeds a night. In monk,
 [#15](https://github.com/pmatos/monk/issues/15) brought back `koan-random`,
 `koan-random-nightly` and the nightly workflow, and
 [#16](https://github.com/pmatos/monk/issues/16) brought back `koan-fuzz`.
