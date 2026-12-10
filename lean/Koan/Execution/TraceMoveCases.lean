@@ -131,15 +131,11 @@ theorem TCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
       obtain ⟨δ, hnδ, hδ, hc₀⟩ := normT hc
       obtain ⟨mt₁, he, rfl⟩ := after hE
       cases he
-      obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inTail _ _ _).1 hx
-      rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
-      · cases he₁
-      simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁
-      obtain ⟨rfl, rfl, -⟩ := he₁
+      have h₁ := (TraceM.run_inTail _ _ _).1 hx
       refine .inl ⟨_, _, _, δ + 1, .tail hreg hargs hT hos hc₀ hg hgr hen, by omega, by omega, ?_,
         rfl⟩
       rw [show n + 1 - (δ + 1) = n - δ by omega, hnδ, Nat.add_sub_cancel]
-      exact ⟨s₂, h₁⟩
+      exact ⟨_, h₁⟩
     | goto hreg hargs hT hos hx hj hr hc =>
       obtain ⟨mt₁, rfl, rfl⟩ := after hE
       exact .inl ⟨_, _, mt₁, 1, .goto hreg hargs hT hos hx hj hc, by omega, by omega,

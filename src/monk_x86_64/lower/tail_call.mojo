@@ -21,9 +21,14 @@ When the caller's results go in memory, it forwards the address of its
 own result area, which it received first, as the callee's first argument.
 A picked target is loaded into `%r11`, which carries no argument, before
 the frame goes. The stack figure records each tail edge as replacing the
-frame (`stack.mojo`). Provenance tracking is not carried across a tail
-call, whose callee never returns to the caller whose packet it would
-close.
+frame (`stack.mojo`).
+
+In a scripted build that tracks provenance, the caller's call packet is
+handed to the callee: the tail call ends it and begins the callee's in
+its place, with the tail call's pointer arguments, so the callee's `in`
+reads them and its `out` fills the packet that the caller's caller reads.
+A build that observes memory retires the caller's stack objects, as a
+return does, before the arguments are placed.
 """
 
 from monk_ir.dialects.core.call import matches_types
@@ -35,7 +40,9 @@ from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
 from monk_x86_64.abi.layout import layout
 from monk_x86_64.asm import Mem
+from monk_x86_64.lower import provenance
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
+from monk_x86_64.lower.observed_stack import leave
 from monk_x86_64.width import Class, MarkedInt
 
 
@@ -125,11 +132,8 @@ def reuse(
     callee, forwards the caller's result-area address when its results go
     in memory, and only then loads a picked target into `%r11`; finally it
     drops the frame and jumps to `jump`. The fit check runs before any
-    code is written."""
-    if cx.provenance:
-        raise Unlowered.why(
-            "the backend does not track pointer provenance across a tail call"
-        )
+    code is written, and the observer's calls before the arguments are
+    placed, since they clobber the argument registers."""
     var args = List[Arg](capacity=len(op.operands) + 1)
     var classes = List[Class](capacity=len(op.operands))
     for i in range(first, len(op.operands)):
@@ -155,6 +159,11 @@ def reuse(
                 cx.incoming,
             )
         )
+    if cx.provenance:
+        provenance.service(cx, "end")
+        provenance.argument_tags(cx, op.operands, first)
+    if cx.observe_memory:
+        leave(cx)
     try:
         _ = abi.forward(cx.asm, args)
     except e:

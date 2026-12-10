@@ -63,7 +63,7 @@ theorem Func.runOps_memLeft_le (M : Module d) (n : Nat) :
         | (rw [runFrom_exhausted]; exact LeavesAtMost.exhausted)
         | (rw [runFrom_ret]; exact LeavesAtMost.ret (by omega))
         | exact (ih _ (by omega) _ _ _ _).mono (by omega)
-        | (rw [runFrom_inTail]; exact ((ih _ (by omega) _ _ _ _).mapVal _).mono (by omega)))
+        | (rw [runFrom_inTail]; exact (ih _ (by omega) _ _ _ _).mono (by omega)))
 
 /-- A run of ops with memory with `j` more steps of fuel is ahead of the
 run with fewer, from the same memories, calls included. -/
@@ -91,7 +91,7 @@ theorem Func.runOps_memAhead (M : Module d) (n : Nat) :
            intro _ _ _ hk
            dsimp only)
         | exact ih _ (by omega) _ _ _ _ _
-        | (simp only [runFrom_inTail]; exact (ih _ (by omega) _ _ _ _ _).mapVal _)
+        | (simp only [runFrom_inTail]; exact ih _ (by omega) _ _ _ _ _)
         | (rw [Nat.min_eq_left hk, Nat.min_eq_left (Nat.add_le_add_right hk _)]
            exact ih _ (by omega) _ _ _ _ _)
         | (simp only [runFrom_stuck]; exact Ahead.of_stuck)

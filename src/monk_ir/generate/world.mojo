@@ -16,12 +16,19 @@ its volatile load when it has one. The seed chooses the reply's width, its
 extension marker, whether the declaration is variadic and takes one more
 argument, whether it is `nocallback`, whether the module exports
 `@world.bump` and its constant, whether the call goes through the
-declaration's address, which accesses are volatile, and the values.
+declaration's address and where it takes it, which accesses are volatile,
+and the values.
 
 On about half the seeds the call goes through the declaration's address
 (#48, #177): `funcaddr @world.reply`, then a `call_indirect` whose
 `params` and `results` are the call's types, which runs the external-call
-rule as the direct call does.
+rule as the direct call does. On about half of those, the address comes
+from the global `@world.table` instead (#182, #217): two 8-byte slots,
+`const` or not, whose initializer holds `addr(@world.reply)` and
+`addr(@world.reply, K)`, K from 1 to 64, in an order the seed chooses. The
+function loads the first through `globaladdr` and `ptradd` and calls it,
+then loads the second and returns it last, so each run also states the
+pointer K units past the declaration's start.
 
 Volatile accesses (#50, #168) are events that the world answers at the
 script's cursor. On about half the seeds the store of the argument is
@@ -33,10 +40,11 @@ export `@world.bump`, the callback's store is volatile, and its empty
 `answer` comes after the request's actions, before the reply.
 
 `koan-ref` runs it at its script, which must fit the run, and must return
-the stated values. The harness can judge native code at a scripted world
-since #199, but these runs state their results and run in `koan-ref` only,
-so the module is written apart from the seed's native program; comparing
-it with native code is #47's next step.
+the stated values. The harness also judges the module's scripted native
+build at each run's script against `koan-ref` (#199). The module is
+written apart from the seed's program because each of its runs needs a
+build for its own script, while `monk build` builds the seed's program
+once for all its runs.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type
@@ -51,7 +59,7 @@ from monk_ir.generate.rng import Rng
 from monk_ir.ir.attr import Attr
 from monk_ir.ir.body import Block, Def, Op
 from monk_ir.ir.extern_decl import Extern
-from monk_ir.ir.globals import EXPORTED
+from monk_ir.ir.globals import EXPORTED, AddrPiece, Global, InitPiece
 from monk_ir.ir.location import Location, LocRef
 from monk_ir.ir.module import Func, Item, Module
 from monk_ir.text.chars import print_symbol
@@ -59,6 +67,7 @@ from monk_ir.text.chars import print_symbol
 comptime FUNCTION = "world.exchange"
 comptime FOREIGN = "world.reply"
 comptime CALLBACK = "world.bump"
+comptime TABLE = "world.table"
 
 
 def access(var name: String, volatile: Bool, loc: LocRef) -> Op:
@@ -117,18 +126,78 @@ def declaration(
     return d^
 
 
+@fieldwise_init
+struct Table(Copyable, Movable):
+    """`@world.table`: whether it is `const`, whether the moved address
+    comes first, and how many units past `@world.reply`'s start it
+    points."""
+
+    var constant: Bool
+    var swapped: Bool
+    var moved: UInt64
+
+    def global_(self) -> Global:
+        """The global, with its two addresses in the table's order."""
+        var g = Global(TABLE, 0, 16, 8)
+        g.constant = self.constant
+        var plain = InitPiece.addr(AddrPiece(FOREIGN, 0))
+        var moved = InitPiece.addr(AddrPiece(FOREIGN, self.moved))
+        if self.swapped:
+            g.init.append(moved^)
+            g.init.append(plain^)
+        else:
+            g.init.append(plain^)
+            g.init.append(moved^)
+        return g^
+
+    def slot(self, plain: Bool, var name: String, loc: LocRef) -> List[Op]:
+        """Load the plain or the moved address from its slot into `%name`."""
+        var at = Int128(8) if plain == self.swapped else Int128(0)
+        var offset = String(name, ".at")
+        var slot = String(name, ".slot")
+        var ops = List[Op]()
+        ops.append(
+            Op("globaladdr", loc)
+            .attr(Attr.sym(TABLE))
+            .result(String(name, ".table"), ptr_type(0))
+        )
+        ops.append(
+            Op("const", loc).attr(Attr.int(at)).result(offset, int_type(64))
+        )
+        ops.append(
+            Op("ptradd", loc)
+            .operand(String(name, ".table"))
+            .operand(offset)
+            .result(slot, ptr_type(0))
+        )
+        ops.append(
+            access("load", False, loc).operand(slot).result(name^, ptr_type(0))
+        )
+        return ops^
+
+
 def call_site(
-    indirect: Bool, variadic: Bool, w: UInt32, loc: LocRef
+    indirect: Bool,
+    table: Optional[Table],
+    variadic: Bool,
+    w: UInt32,
+    loc: LocRef,
 ) -> List[Op]:
     """The call to `@world.reply` with the escaped pointer `%p` and
     `%input`, and `%input` again when the declaration is variadic: a direct
-    `call`, or a `call_indirect` through the declaration's `funcaddr`."""
+    `call`, or a `call_indirect` through the declaration's `funcaddr` or
+    through the address in `table`."""
     var ops = List[Op]()
     var call: Op
     if indirect:
-        ops.append(
-            Op("funcaddr", loc).attr(Attr.sym(FOREIGN)).result("f", ptr_type(0))
-        )
+        if table:
+            ops.extend(table.value().slot(True, "f", loc))
+        else:
+            ops.append(
+                Op("funcaddr", loc)
+                .attr(Attr.sym(FOREIGN))
+                .result("f", ptr_type(0))
+            )
         var params: List[Attr] = [
             Attr.word(ptr_type(0).name),
             Attr.word(int_type(8).name),
@@ -223,30 +292,52 @@ def world_program(mut rng: Rng) -> Program:
     var volatile_load = rng.one_in(2)
     var volatile_bump = bump != 0 and rng.one_in(2)
 
-    var runs = List[Run]()
-    var symbol = print_symbol(String(FUNCTION))
+    var scripts = List[String]()
+    var expected = List[List[String]]()
     for i in range(2):
         var script = String("answer\n") if volatile_store else String("")
         script += requests[i]
         if volatile_bump:
             script += "answer\n"
         script += answers[i]
-        var expected: List[String] = [replies[i], String(changes[i])]
+        var values: List[String] = [replies[i], String(changes[i])]
         if volatile_load:
             var seen = Int128(rng.below(256)) - 128
             while seen == changes[i]:
                 seen = Int128(rng.below(256)) - 128
             script += String("answer ", seen, "\n")
-            expected.append(String(seen))
+            values.append(String(seen))
+        scripts.append(script^)
+        expected.append(values^)
+    # Drawn after every other draw, so a seed without the table writes the
+    # module and runs it had before.
+    var table = Optional[Table](None)
+    if indirect and rng.one_in(2):
+        var constant = rng.one_in(2)
+        var swapped = rng.one_in(2)
+        table = Table(constant, swapped, 1 + rng.below(64))
+        module.items.append(Item.global_(table.value().global_()))
+        # The table is global 0 of memory 0, and the declaration's id comes
+        # after it and the definitions, `@world.bump` when it is exported and
+        # `@world.exchange`.
+        var id = 3 if bump != 0 else 2
+        for i in range(2):
+            expected[i].append(
+                String("ptr(", id, ", ", table.value().moved, ")")
+            )
+
+    var runs = List[Run]()
+    var symbol = print_symbol(String(FUNCTION))
+    for i in range(2):
         runs.append(
             Run(
                 symbol,
                 [String(inputs[i])],
                 SAFE_FUEL,
-                Expect.values(expected^),
+                Expect.values(expected[i].copy()),
                 False,
                 None,
-                script^,
+                scripts[i].copy(),
             )
         )
 
@@ -262,7 +353,7 @@ def world_program(mut rng: Rng) -> Program:
     e.ops.append(
         access("store", volatile_store, loc).operand("input").operand("p")
     )
-    e.ops.extend(call_site(indirect, variadic, w, loc))
+    e.ops.extend(call_site(indirect, table, variadic, w, loc))
     if volatile_load:
         e.ops.append(
             access("load", True, loc).operand("p").result("seen", int_type(8))
@@ -280,6 +371,10 @@ def world_program(mut rng: Rng) -> Program:
     if volatile_load:
         ret = ret^.operand("seen")
         f = f^.result(int_type(8))
+    if table:
+        e.ops.extend(table.value().slot(False, "moved", loc))
+        ret = ret^.operand("moved")
+        f = f^.result(ptr_type(0))
     e.ops.append(ret^)
     module = module^.func(f^.block(e^))
     return Program(module^, runs^)

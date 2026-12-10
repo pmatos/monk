@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Running out of fuel with memory, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13706180674153024749")
+:::moduleDocs (fingerprint := "870048270493067244")
 :::
 
 :::readable Koan.MemAllowedBelow Koan.MemAllowedBelow.of_someUB Koan.MemAllowedBelow.of_exhausted Koan.MemAllowedBelow.of_not Koan.MemAllowedBelow.of_step (pin := Koan.SomeUB) (fingerprint := "2599791834181681298")
@@ -38,9 +38,9 @@ frame from $`S'` by the source's in its frame from $`S`: leaving a frame
 keeps refinement of memories.
 :::
 
-:::readable Koan.MemBlackBox.allowedBelow Koan.MemCallsRefined.callee_allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (fingerprint := "16169723277952722561")
-*Theorems: a callee's path that runs out of fuel or returns, allowed below a
-budget.* A path of a black box's target in its frame, whose runs are
+:::readable Koan.MemBlackBox.allowedBelow (pin := Koan.MemBlackBox) (pin := Koan.MemCallsBounded) (fingerprint := "15340058051638375631")
+*Theorem: a black box's path that runs out of fuel or returns, allowed
+below a budget.* A path of a black box's target in its frame, whose runs are
 bounded by $`\mathit{bound}`, that runs out of fuel
 or returns, called on arguments and from memories that refine the
 source's, at a budget of at least
@@ -49,6 +49,5 @@ ratio $`\mathit{bound} + 1` by the source's callee in its frame at
 $`N_0`. If the target diverges there, the source diverges or hits UB; if
 not, the target returns within $`\mathit{bound}` steps, and the source,
 whose runs from given memories are fuel-monotone, runs out of fuel at
-$`N_0` or returns there what the black box allows. A callee that is the same
-function in both modules is covered by the induction.
+$`N_0` or returns there what the black box allows.
 :::

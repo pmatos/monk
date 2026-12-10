@@ -21,6 +21,7 @@ from monk_ir.generate.program import (
     sidecar_of,
 )
 from monk_ir.generate.rng import Rng
+from monk_ir.generate.wellformed.func_addr import type_attr
 from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.ir.int import Integer
 from monk_ir.ir.module import Func
@@ -113,8 +114,16 @@ def test_programs_take_only_the_types_that_the_backend_lowers() raises:
                 assert_true(lowered(t, f.name), String("seed ", seed, ": ", t))
             for o in top_ops(f):
                 for d in o.results:
+                    # A bounded recursion takes the address of its callee for
+                    # a picked tail call.
+                    var picked = (
+                        recursion(f.name)
+                        and o.name == "funcaddr"
+                        and d.ty == ptr_type(0)
+                    )
                     assert_true(
-                        lowered(d.ty, f.name), String("seed ", seed, ": ", d.ty)
+                        picked or lowered(d.ty, f.name),
+                        String("seed ", seed, ": ", d.ty),
                     )
 
 
@@ -268,6 +277,70 @@ def test_programs_hold_functions_that_iterate_and_end() raises:
     var ns: List[Int] = [loops, selves, pairs]
     for i in range(len(whats)):
         assert_true(ns[i] >= 50, String(ns[i], " of ", whats[i]))
+
+
+def marks_a_result(f: Func) -> Bool:
+    """Whether `f` marks one of its results `sext` or `zext`."""
+    for attrs in f.result_attrs:
+        for a in attrs:
+            if a.is_word("sext") or a.is_word("zext"):
+                return True
+    return False
+
+
+def recursion(name: String) -> Bool:
+    """Whether `name` is a bounded recursion's: `.self`, `.even` or `.odd`."""
+    return ".self" in name or ".even" in name or ".odd" in name
+
+
+def test_bounded_recursions_tail_call_directly_and_through_an_address() raises:
+    """A bounded recursion's proper tail call names its callee, or picks it
+    through the callee's `funcaddr` with the function's own parameter types,
+    and only when the function marks no result (#248)."""
+    var direct = 0
+    var picked = 0
+    var marked = 0
+    var ps = programs()
+    for seed in range(SEEDS):
+        for f in funcs(ps[seed].module):
+            if not recursion(f.name):
+                continue
+            for b in f.body.blocks:
+                # The `funcaddr` that a picked tail call uses is in its block.
+                var address = String("")
+                var target = String("")
+                for o in b.ops:
+                    if o.name == "funcaddr":
+                        address = o.results[0].name
+                        target = String(o.attrs[0].text())
+                    elif o.name == "tail_call":
+                        direct += 1
+                        marked += Int(marks_a_result(f))
+                    elif o.name == "tail_call_indirect":
+                        var at = String("seed ", seed, ": ", f.name)
+                        assert_false(marks_a_result(f), at)
+                        assert_equal(o.operands[0], address, at)
+                        var partner = f.name
+                        if ".even" in f.name:
+                            partner = f.name.replace(".even", ".odd")
+                        elif ".odd" in f.name:
+                            partner = f.name.replace(".odd", ".even")
+                        assert_equal(target, partner, at)
+                        var params = (
+                            o.attrs[0].app_args("params").value().copy()
+                        )
+                        assert_equal(len(params), len(f.params), at)
+                        for i in range(len(params)):
+                            assert_equal(
+                                params[i].text(),
+                                type_attr(f.params[i].ty).text(),
+                                at,
+                            )
+                        assert_equal(len(o.operands), len(f.params) + 1, at)
+                        picked += 1
+    assert_true(direct >= 50, String(direct, " direct tail calls"))
+    assert_true(picked >= 25, String(picked, " picked tail calls"))
+    assert_true(marked >= 10, String(marked, " direct ones with markers"))
 
 
 def test_every_program_has_a_function_built_to_stay_defined() raises:

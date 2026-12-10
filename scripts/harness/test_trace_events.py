@@ -153,6 +153,32 @@ class Traces(unittest.TestCase):
         suspended["callbacks"][0]["trace"][0]["event"]["callee"] = "other"
         self.assertIsNotNone(difference([suspended], [better], prefix=True))
 
+    def test_assembly_and_faults_are_valid_inside_callback_traces(self):
+        nested = deepcopy(ASM)
+        request = {
+            "callee": "cmp",
+            "actions": [],
+            "args": [val("4")],
+            "trace": [nested],
+            "returned": {"values": [val("7")], "seen": [[]]},
+        }
+        outer = {
+            **CALL,
+            "callbacks": [request],
+            "answer": {"values": [], "actions": []},
+        }
+        self.assertTrue(act(outer))
+        self.assertIsNone(difference([outer], [deepcopy(outer)]))
+        fault_request = {
+            **request,
+            "trace": [nested, FAULT],
+        }
+        del fault_request["returned"]
+        suspended = {**CALL, "callbacks": [fault_request]}
+        del suspended["answer"]
+        self.assertTrue(valid_trace([suspended], partial=True))
+        self.assertFalse(act(suspended))
+
     def test_malformed_observations_cannot_pass_even_against_poison(self):
         for bad in [
             val("256"),

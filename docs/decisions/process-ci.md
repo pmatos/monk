@@ -88,13 +88,34 @@ one job did. On a pull request the Lean build starts from `main`'s
 output of the Mojo tests and the Lean build.
 
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage.
-`.github/workflows/nightly.yml` runs them daily and on request, and no pull
-request runs them (ADR-2026-11-08-2116). Pull requests run fixed seeds, so a
+`.github/workflows/nightly.yml` runs them daily and on request, the fresh
+seeds in two parallel jobs and the fuzzers in a third, and no pull request
+runs them (ADR-2026-11-08-2116). Pull requests run fixed seeds, so a
 local run of `koan-random` gives CI's result. In monk,
 [#15](https://github.com/pmatos/monk/issues/15) brought back the nightly
 workflow, and [#16](https://github.com/pmatos/monk/issues/16) brought back its
 fuzzing, by AFL++ in QEMU mode in place of cargo-fuzz, which the human ruled
 on 2026-11-30 (#1).
+
+## Pull requests that conflict with main
+
+Mergify does not queue a ready pull request that conflicts with `main`, and
+says nothing about it until the pull request has been in the queue. So
+`.github/workflows/conflicts.yml` runs on every push to `main`, when a pull
+request is marked ready, and by hand. It asks GitHub whether each open ready
+pull request to `main` conflicts with it, and asks again every 10 seconds for
+up to 2 minutes while GitHub works that out. One that conflicts gets the label
+`conflicts-with-main` and one comment, which wakes the agent following it.
+That agent merges `main` in, as
+[process.md](process.md#how-a-change-reaches-main) says. When the conflict is
+gone, the workflow removes the label, so a later conflict gets a new comment.
+The workflow reads pull requests through the API and never checks out their
+code, so it alone holds write access to labels and comments.
+
+Before it, ready pull requests sat unqueued for three to five hours with no
+sign of why (#254, #259, #285). The human ruled this on 2026-12-09. Rejected:
+a comment from a Mergify `pull_request_rules` rule, since Mergify marks that
+action as being phased out.
 
 ## The smoke test before a push
 

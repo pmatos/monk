@@ -294,5 +294,8 @@ own moves through the exchange need not reach.
 replaced body's callers, divergence included. Besides
 `replaceBody_completed`'s hypotheses it takes the ops' finiteness, ruled on
 2026-11-20 (pmatos/funk#233), and that the world's recorded answer
-determines its choice, which König's lemma needs and which awaits the human's
-ruling on #51. The core discharges both (`Core.Callback.replaceBody_refines`).
+determines its choice, which König's lemma needs; the human ruled so on
+2026-12-10 (#51). The core and GPU instances discharge both
+(`Core.Callback.replaceBody_refines`, `Gpu.Callback.replaceBody_refines`).
+Rejected: a weaker König step that allows infinitely many responses per
+answer.

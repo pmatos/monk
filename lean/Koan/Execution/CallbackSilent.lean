@@ -75,12 +75,7 @@ theorem program_ret_pos (hone : OneStep respond) (n : Nat) :
       | tail _ _ _ _ hc _ _ _ hx =>
         obtain ⟨t₁, rfl, rfl⟩ := split hE
         have := (hone.tails hc).1
-        obtain ⟨e₁, h₁, he₁⟩ := (TraceM.run_inTail _ _ _).1 hx
-        rcases e₁ with ⟨_, _⟩ | ⟨y, t₂, s₂⟩
-        · cases he₁
-        simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁
-        obtain ⟨rfl, rfl, -⟩ := he₁
-        have := ih _ (by omega) _ _ _ _ _ _ _ _ h₁
+        have := ih _ (by omega) _ _ _ _ _ _ _ _ ((TraceM.run_inTail _ _ _).1 hx)
         rw [Step.ticks_append]
         omega
       | call _ _ _ _ hcall =>
@@ -224,12 +219,9 @@ theorem program_silent [HooksDefault d (TraceM (Step A) (TraceState N w))] (n : 
         cases ht with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-          obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inTail _ _ _).1 hx
-          have hne₂ : e₂.NotStuck := by
-            rintro st t s₂ rfl
-            exact hne st t _ rfl
           obtain ⟨s', rfl⟩ := ih n (by omega) _ _ _ _
-            (fun c hch => hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)) e₂ h₂ hne₂
+            (fun c hch => hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)) _
+            ((TraceM.run_inTail _ _ _).1 hx) (by rintro st t s₂ rfl; exact hne st t _ rfl)
           exact ⟨_, rfl⟩
       | @call args _ _ _ _ _ _ hcall =>
         cases hcall with

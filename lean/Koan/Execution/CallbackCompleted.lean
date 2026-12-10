@@ -6,7 +6,7 @@ import Koan.Execution.TraceShowsObs
 /-!
 # Completed paths across replacement
 
-Induction over the target budget follows ordinary operations, direct and indirect dispatch, tail calls, arbitrary reentry, and the rest of the caller. A matching source return may need another budget, and source undefined behavior may account for an earlier refined prefix.
+Induction over the target budget follows ordinary operations, direct and indirect dispatch, tail calls, arbitrary reentry, and the rest of the caller. A matching source return may need another budget, and source undefined behavior may account for an earlier refined prefix. A program's completed paths are compared once the innermost frame is left; a whole call leaves it.
 -/
 
 namespace Koan.CallbackWorld
@@ -51,7 +51,7 @@ theorem program_allowed [TraceHooksDefault d]
     let response := markedResponse (d := d) lay names surface access
     ∀ f, eligible f → ∀ os, Ordinary lay ρ items os → ∀ env env' s t, env.IsRefinedBy env' → s ⊑ t →
       G ⟨f,env,os,s⟩ ⟨f,env',os,t⟩ → ∀ out, (program response tgt fuel f env' os).run t out →
-      TAllowed (fun m => (program response src m f env os).run s) out := by
+      TAllowedExit (fun m => (program response src m f env os).run s) out := by
   letI := markedOps (d := d) lay ρ items
   let response := markedResponse (d := d) lay names surface access
   dsimp only

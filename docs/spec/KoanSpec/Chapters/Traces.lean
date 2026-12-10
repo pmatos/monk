@@ -99,6 +99,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceMoves "Configurations and their moves" KoanSpec.Execution.TraceMoves (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceExitAllowed "Allowed once the innermost frame is left" KoanSpec.Execution.TraceExitAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceGuard "Guards: the source path that a proof of refinement picks" KoanSpec.Execution.TraceGuard (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceGuardCall "Selecting the source call at callee entry" KoanSpec.Execution.TraceGuardCall (level := 1)}

@@ -55,6 +55,22 @@ modules of seeds 0 to 15 that call through the address, on seeds 3, 4, 5,
 6, 8, 9, 10, 11, 12 and 14, then failed, as `monk verify` rejecting what
 `koan-ref validate` accepts, and nothing else did.
 
+On about half of the seeds that call through the address, the address
+comes from a global instead (#182, #217). `@world.table` holds two 8-byte
+slots, `const` or not, initialized with `addr(@world.reply)` and
+`addr(@world.reply, K)`, K from 1 to 64, in an order the seed chooses.
+`@world.exchange` loads the first slot through `globaladdr` and `ptradd`
+and calls it with `call_indirect`, then loads the second and returns it
+last, so each run also states `ptr(ID, K)`, ID being the declaration's id
+after the table and the definitions. The table is drawn after every other
+draw, so a seed without it writes the module and runs it had before.
+In a planted bug, monk's validation of initializers again named only
+globals and definitions, as before #217. Of seeds 0 to 499 and the
+regression seeds, the 127 world modules with the table, 3 of them among
+seeds 0 to 15 (seeds 9, 11 and 14, none `const`), then failed, as
+`monk verify` rejecting what `koan-ref validate` accepts, and nothing else
+did.
+
 Volatile accesses are world events (#50, #168), each answered at the
 script's cursor. On about half the seeds the store of the argument is
 volatile, and the script opens with its empty `answer`. On about half, a
@@ -70,11 +86,22 @@ to 15 with a volatile store, on seeds 0, 3, 4, 7, 10, 12 and 13, then
 failed, as `monk verify` rejecting what `koan-ref validate` accepts, and
 nothing else did.
 
-The module has no run compared with native code, and the harness builds
-none of its code. The harness judges native code at a scripted world since
-#199 ([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)),
-with stubs that replay the script and make its callbacks; running this
-module there is #47's next step.
+Each run is also judged against native code (#47), as a corpus test at a
+scripted world is
+([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md)):
+the harness builds the module for the run's script and compares the trace
+and end with `koan-ref`'s, in a second report line, `native ...`. Without
+the test builder the runs stay on `koan-ref` alone, and the counts say so.
+The human accepted the CI time this costs on 2026-12-09 (#47, option A),
+and the nightly's fresh seeds run as two jobs of 5,000 each.
+In a planted bug, monk's scripted build called a declaration's address
+through the canonical stub, as before #223. The 10 runs of seeds 0 to 15
+that call a variadic declaration through its address, on seeds 3, 8, 9, 11
+and 12, then failed natively, and nothing else did. In another, monk's
+data emitter dropped the addend of a declaration's address in an
+initializer. The 6 runs of seeds 0 to 15 with `@world.table`, on seeds 9,
+11 and 14, then failed natively, as the moved pointer the run returned
+disagreeing with the machine's bytes, and nothing else did.
 
 ## Inline assembly
 
@@ -84,4 +111,6 @@ argument: a pure block is answered by a keyed row, an `observable` one by
 the next ordered answer, and about half put a `may_ub` block first,
 answered by a target exception or, when the run returns, an empty answer.
 Each run states the values the blocks give. Every run is interpreter-only,
-since the backend rejects `asm`; `asm` inside a callback waits on #197.
+since the backend rejects `asm`, so the harness builds none of this module's
+code. `koan-ref` runs `asm` inside a callback (#197), but no generated program
+puts one there yet; #47 tracks covering every M1 item.
