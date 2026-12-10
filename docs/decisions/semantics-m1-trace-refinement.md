@@ -274,3 +274,18 @@ and whose successor pair the guard holds; a source that hits UB first allows
 the target's stream (`CCfg.Guard.stepDenote`, `CCfg.Guard.stepGoto`).
 Rejected: one lemma for every move, which ties the frame cases to the calls
 engine.
+
+The source follows the target's whole branch, which is fixed before the
+source starts, so the source looks ahead (`CallbackWorld.Setting.allows`).
+An exchange that the branch finishes (a request, a `back` for each callback
+that returns, then `finish`; `CCfg.Answers`) is one call that returns, and
+the source follows it as a whole by the step that `Keeps` selects
+(`CCfg.Guard.stepReturned`), a chain of its own moves (`CCfg.Moves`). An
+exchange that the branch never finishes is followed move by move: the
+request at the gate, each `back` by `Conditions.resumes`, a callback by
+`invites`. A changed function that the target enters and never leaves is a
+black box (`BlackBoxes.allows_box`). Source steps are composed and the
+target's moves grouped into blocks (`TBranch.acts_isRefinedBy_blocks`).
+Rejected: carrying a call's origin through the branch to follow `finish`
+move by move, since `Keeps` picks a source continuation that the source's
+own moves through the exchange need not reach.
