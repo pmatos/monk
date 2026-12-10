@@ -262,6 +262,8 @@ def assembly_program(mut rng: Rng) -> Program:
         back_seen = String("turn.", rng.below(1000))
         for i in range(2):
             var v = Int64(inputs[i])
+            # The script names the stack bytes by their escape handle, 0:
+            # they are the first and only allocation the call lets escape.
             var script = String("callback ", print_symbol(String(CALLBACK)))
             script += " ptr(0, 0)\n"
             if volatile_load:
@@ -270,8 +272,10 @@ def assembly_program(mut rng: Rng) -> Program:
                     v = byte_value(rng)
                 script += String("answer ", v, "\n")
             var kb = byte_value(rng)
+            # Neither byte the first one holds before the store, so a lost
+            # store shows.
             var c = byte_value(rng)
-            while c == v:
+            while c == v or c == Int64(inputs[i]):
                 c = byte_value(rng)
             var r = byte_value(rng)
             script += key_row_of(back_pure, int_type(8).name, Int(v), kb)

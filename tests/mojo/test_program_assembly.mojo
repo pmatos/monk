@@ -127,8 +127,8 @@ def scripted(
     keyed value, the observable block's ordered answer, and the key's value
     again when the pure block runs twice. When the entry calls out, the
     reply, the callback's observable answer and its keyed value follow;
-    `volatile_read` says the callback's load is volatile and takes an answer. A run
-    that faults returns none."""
+    `volatile_read` says the callback's load is volatile and takes an
+    answer. A run that faults returns none."""
     var lines = script.split("\n")
     assert_equal(lines[len(lines) - 1], "")
     var at = 0
@@ -331,7 +331,7 @@ def test_callbacks_run_asm_beside_volatile_accesses() raises:
         var asks = 0
         for o in top_ops(outer):
             if o.name == "call":
-                assert_equal(String(o.attrs[0].text()), FOREIGN)
+                assert_equal(String(o.attrs[0].text()), FOREIGN, at)
                 asks += 1
         assert_equal(asks, 1, at)
         for r in p.runs:
@@ -351,6 +351,7 @@ def test_callbacks_run_asm_beside_volatile_accesses() raises:
             match r.expect.value():
                 case .values(vs):
                     assert_true(vs[len(vs) - 2] != v, at)
+                    assert_true(vs[len(vs) - 2] != r.args[0], at)
                 case _:
                     raise Error("a run that calls back must return")
     assert_true(calls >= SEEDS // 4 and calls < SEEDS, String(calls))
