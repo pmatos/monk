@@ -234,9 +234,8 @@ direct tail call to an external declaration is a diagnostic too, which the
 verifier reports first for a valid module. Each tail edge goes to the
 stack figure, which treats it as replacing the frame
 ([x86-64-backend-executable.md](x86-64-backend-executable.md#the-figure)).
-Provenance tracking does not cross a tail call: the callee never returns
-to the caller whose packet it would close, so a scripted build that tracks
-provenance reports the op as not lowered instead.
+A scripted build carries provenance across it
+([x86-64-backend-scripted.md](x86-64-backend-scripted.md#tail-calls)).
 
 Rejected: placing the arguments with the call emitter's pushes, which would
 grow the stack below the old frame and leave `%rsp` to be restored after a
