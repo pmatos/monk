@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "A call with memory, from given memories: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16359307069262622086")
+:::moduleDocs (fingerprint := "7249178840986941878")
 :::
 
-:::readable Koan.fromState_bind_result Koan.runFrom_bind_result Koan.runFrom_inFrame Koan.runFrom_inTail (pin := Koan.runFrom) (fingerprint := "10119782632112222305")
+:::readable Koan.fromState_bind_result Koan.runFrom_bind_result Koan.runFrom_inFrame Koan.runFrom_inTail (pin := Koan.runFrom) (fingerprint := "350754654983206449")
 *Theorems: sequences and frames, from given memories.* Read a computation
 of the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer]
@@ -33,8 +33,8 @@ from the memories $`S`.
   $`\mathrm{enter}(S)`, and each of its returns leaves the frame,
   $`\mathrm{exit}(S')`.
 * A tail call's callee, from $`S`, runs from
-  $`\mathrm{enter}(\mathrm{exit}(S))`, and leaves its own frame and enters
-  an empty one on each return.
+  $`\mathrm{enter}(\mathrm{exit}(S))`, and keeps that frame for the call
+  that began the chain to leave.
 :::
 
 :::readable Koan.LeavesAtMost.runFrom_callBody Koan.Ahead.runFrom_callBody Koan.Ahead.bindCallWith (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "1234191864076573469")

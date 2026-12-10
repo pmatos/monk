@@ -51,7 +51,16 @@ A false UB in a purely random function goes unnoticed. A second interpreter
 would cover it, and that is an open direction call. A change to the generator
 changes which program each seed means. Bounded recursion is at most 15 deep per
 function, and half of those recursions return their callee's results through a
-proper tail call (#54), which the native comparison checks on every seed. Random
+proper tail call (#54), which the native comparison checks on every seed. Half
+of those tail calls pick the callee through its `funcaddr` with
+`tail_call_indirect`, unless the function marks a result `sext` or `zext`,
+which waits on the pick rule of #248. A backend that swaps the first two
+arguments of a tail call when they share a register class is caught both
+ways (#47): on direct tail calls, in 2 runs of seed 11 among seeds 0-15; on
+picked ones, in 23 runs of 12 seeds of the 79 among 0-499 that pick, as
+wrong results, a signal or native code that does not end. Seeds 0-15 alone
+miss the picked one, since their picked recursions return nothing or
+results that the swapped arguments do not reach. Random
 functions recurse until they return or fuel stops them.
 So a run that returns very deep could outgrow the native stack although the
 code is right; if one appears, it is the stack's limit, not a miscompile
@@ -170,7 +179,12 @@ Pull requests run fixed seeds, so that a local pass predicts a CI pass. Only a
 nightly workflow draws fresh ones. The human ruled this on 2026-11-08, in pmatos/funk#165
 (ADR-2026-11-08-2116, ADR-2026-11-05-1408).
 `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage, and
-`.github/workflows/nightly.yml` runs them. In monk,
+`.github/workflows/nightly.yml` runs them. It runs `koan-random-nightly`, 5,000
+fresh seeds from a first seed of its own, in two parallel jobs, and
+`koan-fuzz` in a third, so that each job stays under its 300-minute limit
+once the world modules are judged against native code. The human ruled so
+on 2026-12-09 (#47, option A); rejected: one job of 5,000 seeds, which
+halves the fresh seeds a night. In monk,
 [#15](https://github.com/pmatos/monk/issues/15) brought back `koan-random`,
 `koan-random-nightly` and the nightly workflow, and
 [#16](https://github.com/pmatos/monk/issues/16) brought back `koan-fuzz`.

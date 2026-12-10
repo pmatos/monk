@@ -67,7 +67,7 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] [TyDenote d.Ty] [De
 omit [DialectEffects d] in
 /-- A tail call's callee ignores the memories, from settled ones, when the
 run of its ops does: leaving the caller's frame and entering a fresh one
-gives back settled memories. -/
+gives back settled memories, and the callee keeps that frame. -/
 theorem Func.memTail_ignoresMemory {n : Nat} {g : Func d} {genv : Env d}
     {body : List (Operation d)} {S T : Memories Mem unit} (hS : S.Settled) (hT : T.Settled)
     (hops : ∀ e, Ev.NotStuck e → (Func.memOps M n g genv body S).run e →
@@ -80,21 +80,7 @@ theorem Func.memTail_ignoresMemory {n : Nat} {g : Func d} {genv : Env d}
   have hT' : T.exit.enter = T := hT
   rw [Func.memTail_eq, hS'] at h
   rw [Func.memTail_eq, hT']
-  rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, rfl⟩ | ⟨st, -, rfl⟩ | ⟨r, hr, rfl⟩
-  · match a, ha with
-    | .ret ((vs, U), k), ha =>
-      obtain ⟨h1, h2⟩ := hops _ (Ev.notStuck_ok _) ha
-      simp only [Ev.mapRet, atMemSteps, Ev.ok.injEq, Except.ok.injEq, Result.ret.injEq,
-        Prod.mk.injEq, true_and, and_true] at h1
-      subst h1
-      refine ⟨by simp only [Result.mapVal, Ev.mapRet, atMemSteps, hS'], ?_⟩
-      refine (SetM.run_map _ _ _).2 (.inl ⟨_, h2, ?_⟩)
-      simp only [Result.mapVal, Ev.mapRet, atMemSteps, hT']
-    | .fuelExhausted, ha =>
-      exact ⟨rfl, (SetM.run_map _ _ _).2 (.inl ⟨_, (hops _ (Ev.notStuck_ok _) ha).2, rfl⟩)⟩
-  · exact absurd rfl (hne st)
-  · exact ⟨rfl, (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, (hops _ (Ev.notStuck_ub _) hr).2,
-      rfl⟩))⟩
+  exact hops e hne h
 
 /-- Every run with memory of ops of a function of `M` that reaches no
 memory ignores the memories, from any of its ops on, at any budget: each

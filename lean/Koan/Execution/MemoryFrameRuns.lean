@@ -84,13 +84,11 @@ theorem Func.memCall_ret_default (hd : HooksDefault d (StateT (Memories Mem unit
   · cases he
 
 /-- A tail call's callee is the run of its ops from the memories with the
-caller's frame left and a fresh one entered, each return leaving the
-callee's frame and entering an empty one. -/
+caller's frame left and a fresh one entered, which it keeps: the call that
+began the chain of tail calls leaves it. -/
 theorem Func.memTail_eq (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
     (body : List (Operation d)) (S : Memories Mem unit) :
-    Func.memTail M n g genv body S =
-      Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit.enter)) <$>
-        Func.memOps M n g genv body S.exit.enter :=
+    Func.memTail M n g genv body S = Func.memOps M n g genv body S.exit.enter :=
   runFrom_inTail _ S
 
 /-- A tail call's callee with `j` more steps of fuel is ahead of the one
@@ -99,7 +97,7 @@ theorem Func.memTail_ahead (M : Module d) (n j : Nat) (g : Func d) (genv : Env d
     (body : List (Operation d)) (S : Memories Mem unit) :
     Ahead j (Func.memTail M n g genv body S) (Func.memTail M (n + j) g genv body S) := by
   rw [Func.memTail_eq, Func.memTail_eq]
-  exact (Func.runOps_memAhead M n j g genv body S.exit.enter).mapVal _
+  exact Func.runOps_memAhead M n j g genv body S.exit.enter
 
 /-- A tail call's callee gives back at most the steps of fuel it was
 given. -/
@@ -107,7 +105,7 @@ theorem Func.memTail_left_le (M : Module d) (n : Nat) (g : Func d) (genv : Env d
     (body : List (Operation d)) (S : Memories Mem unit) :
     LeavesAtMost n (Func.memTail M n g genv body S) := by
   rw [Func.memTail_eq]
-  exact (Func.runOps_memLeft_le M n g genv body S.exit.enter).mapVal _
+  exact Func.runOps_memLeft_le M n g genv body S.exit.enter
 
 /-- A tail call's callee hits UB only where its ops hit UB, from the
 memories with the caller's frame left and a fresh one entered. -/
@@ -115,12 +113,7 @@ theorem Func.memTail_ub {M : Module d} {n : Nat} {g : Func d} {genv : Env d}
     {body : List (Operation d)} {S : Memories Mem unit} {r : String}
     (h : (Func.memTail M n g genv body S).run (.ub r)) :
     (Func.memOps M n g genv body S.exit.enter).run (.ub r) := by
-  rw [Func.memTail_eq] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
-  · cases he
-  · cases he
-  · cases he
-    exact hu
+  rwa [Func.memTail_eq] at h
 
 /-- A tail call's callee returns what its ops return, from the memories
 with the caller's frame left and a fresh one entered. -/
@@ -130,14 +123,7 @@ theorem Func.memTail_ret {M : Module d} {n : Nat} {g : Func d} {genv : Env d}
     (h : (Func.memTail M n g genv body S).run (.ok (.ok (.ret ((vs, S'), k))))) :
     ∃ T, (Func.memOps M n g genv body S.exit.enter).run (.ok (.ok (.ret ((vs, T), k)))) := by
   rw [Func.memTail_eq] at h
-  rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-  · match a, ha, he with
-    | .ret ((_, T), _), ha, he =>
-      cases he
-      exact ⟨T, ha⟩
-    | .fuelExhausted, _, he => cases he
-  · cases he
-  · cases he
+  exact ⟨S', h⟩
 
 /-- A run with memory that runs out of fuel with `j` more steps runs out of
 fuel with fewer, from the same memories: it takes the same path, and runs
@@ -172,13 +158,7 @@ theorem Func.memOps_exhausted_down (M : Module d) (n : Nat) :
             (Func.memTail M k' g genv body S₁).run (.ok (.ok .fuelExhausted)) :=
         fun hk' hx => by
           rw [Func.memTail_eq] at hx ⊢
-          rcases (SetM.run_map _ _ _).1 hx with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-          · match r, hr, he with
-            | .fuelExhausted, hr, _ =>
-              exact (SetM.run_map _ _ _).2 (.inl ⟨_, ih _ (Nat.lt_succ_of_le hk') j _ _ _ _ hr, rfl⟩)
-            | .ret _, _, he => cases he
-          · cases he
-          · cases he
+          exact ih _ (Nat.lt_succ_of_le hk') j _ _ _ _ hx
       cases (Func.memStepPath_iff hne).1 h with
       | goto hreg hargs hT hos hx hj h hc =>
         exact .goto hreg hargs hT hos hx hj (ih k (Nat.lt_succ_self k) j _ _ _ _ h) hc

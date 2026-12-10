@@ -142,10 +142,8 @@ theorem frame {j : Nat} {x y : Budget B (TraceState Mem unit) (Result (V × Nat)
 theorem tail {j : Nat} {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Cut j x y) :
     Cut j (inTail x) (inTail y) := by
   intro s e path hn
-  obtain ⟨er, hr, rfl⟩ := (TraceM.run_inTail _ _ _).1 path
-  obtain ⟨e', hx, hc⟩ := h _ _ hr (notStuck_of_map (fun s => { s with mem := s.mem.exit.enter }) hn)
-  exact ⟨_, (TraceM.run_inTail _ _ _).2 ⟨_, hx, rfl⟩,
-    hc.map (fun s => { s with mem := s.mem.exit.enter })⟩
+  obtain ⟨e', hx, hc⟩ := h _ _ ((TraceM.run_inTail _ _ _).1 path) hn
+  exact ⟨_, (TraceM.run_inTail _ _ _).2 hx, hc⟩
 
 theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
     [DialectDenote d (TraceM B (TraceState Mem unit))]

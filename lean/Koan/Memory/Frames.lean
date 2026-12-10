@@ -23,8 +23,8 @@ stack allocations that its call made, each by its memory and its id:
   an allocation of another kind is in no frame;
 * leaving a call frees every allocation of its frame, then pops it;
 * a proper tail call leaves its caller's frame, so frees its allocations,
-  before its callee runs in a frame of its own, and enters an empty frame
-  after it, for the caller's frame to leave (ADR-2026-11-09-1553).
+  before its callee runs in a frame of its own, which the callee keeps for
+  the call that began the chain to leave (ADR-2026-11-09-1553).
 
 The number of frames is the run's _frame depth_: the number of calls that
 have not returned. A tail call's callee runs at its caller's depth, so a

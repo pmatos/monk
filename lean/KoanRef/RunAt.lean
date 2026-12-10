@@ -63,6 +63,6 @@ theorem runAt_inFrame (x : ExceptT Stuck (StateT (Memories N unit) (ChoiceTree �
 
 theorem runAt_inTail (x : ExceptT Stuck (StateT (Memories N unit) (ChoiceTree ε)) α)
     (S : Memories N unit) :
-    runAt (inTail x) S = (runAt x S.exit.enter).bind fun p => .pure (p.1, p.2.exit.enter) := rfl
+    runAt (inTail x) S = runAt x S.exit.enter := rfl
 
 end KoanRef.Machine

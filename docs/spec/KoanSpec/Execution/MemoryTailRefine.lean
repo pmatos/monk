@@ -14,25 +14,44 @@ when the Lean changes under it.
 
 #doc (Manual) "A tail call's callee, refined with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15458684861035506257")
+:::moduleDocs (fingerprint := "2680131208026470729")
 :::
 
-:::readable Koan.Func.memTail_eq_call (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "17639522956307477260")
-*Theorem: a tail call's callee is a call's callee, moved.* When the
-dialect's places do the default, a proper tail call's callee from the
-memories $`S`, entered on $`w^*`, is the call of it on $`w^*` from
-$`\mathrm{exit}(S)`, the caller's frame left, each return
-$`((\vec{w}, T), k)` mapped to $`((\vec{w}, \mathrm{enter}(T)), k)`, an
-empty frame entered for the caller's frame to leave
-(ADR-2026-11-09-1553).
+:::readable Koan.Func.memCall_eq_tail (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "13305911186913690214")
+*Theorem: a call from the memories a tail call leaves is its callee.* When
+the dialect's places do the default, the call of a function on $`w^*` from
+$`\mathrm{exit}(S)`, the caller's frame left, is the tail call's callee
+from $`S`, entered on $`w^*`, each return $`((\vec{w}, T), k)` mapped to
+$`((\vec{w}, \mathrm{exit}(T)), k)`: the callee keeps the frame it
+enters in its caller's place, and the call leaves it (ADR-2026-11-09-1553;
+#53's stage 3b).
 :::
 
-:::readable Koan.MemAllowed.map_run (pin := Koan.MemAllowed) (fingerprint := "16845487431114703255")
-*Theorem: allowing a mapped run.* Map the returns of a run by $`F`. A
-path of the mapped run comes from a path of the run, which is not stuck,
-and does not run out of fuel when the path does not. When $`F` keeps
-refinement, a source that allows the path of the run, mapped by $`F`,
-allows the mapped one.
+:::readable Koan.outMem Koan.Ev.outMem Koan.MemAllowedOut (pin := Koan.SomeUB) (fingerprint := "5892771794222728289")
+*Definitions: allowed once the memories are mapped.* Mapping a return by
+$`F` maps its memories and keeps its values; a way of ending is mapped so
+on a return and kept otherwise. The source allows a target's path once the
+memories are mapped by $`F` as it allows it (the section on black boxes
+with memory), but with a return of memories $`S` allowing one of $`S'`
+when $`F(S) \sqsubseteq F(S')`.
+:::
+
+:::readable Koan.MemAllowedOut.of_someUB Koan.MemAllowedOut.of_not Koan.MemAllowedOut.of_step Koan.MemAllowedOut.id_iff (pin := Koan.MemAllowedOut) (fingerprint := "15164027229486265301")
+*Theorems: the ways to allow once the memories are mapped.* UB at some
+budget allows every path; a path that hits UB, is stuck or runs out of
+fuel is allowed by every source; a path allowed by the rest of a run is
+allowed by the whole, when each way that the rest ends is a way the whole
+ends; and with the identity, a source allows a path once the memories are
+mapped exactly when it allows it.
+:::
+
+:::readable Koan.run_outMem Koan.run_outMem_inv Koan.MemAllowedOut.of_map Koan.MemAllowedOut.to_map Koan.Ev.outMem_good (pin := Koan.MemAllowedOut) (pin := Koan.Ev.outMem) (fingerprint := "11766998915630256755")
+*Theorems: mapping the memories of a run.* Each path of a run, mapped, is
+a path of the run with its returns mapped by $`F`, and each path of that
+run is such a path, which is not stuck when the mapped one is not. A source
+allows a path once the memories are mapped by $`F` exactly when the source
+with its returns mapped by $`F` allows the mapped path. Mapping keeps a
+path that is not stuck and does not run out of fuel so.
 :::
 
 :::readable Koan.MemCallsRefined.results Koan.MemCallsRefined.tailCallable (pin := Koan.MemCallsRefined) (fingerprint := "4026041714270875340")

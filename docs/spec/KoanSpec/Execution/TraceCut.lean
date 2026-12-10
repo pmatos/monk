@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Truncated paths and cuts: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1303280311536257595")
+:::moduleDocs (fingerprint := "10674126900438447204")
 :::
 
 :::readable Koan.TraceEnd.Truncated Koan.TraceEnd.Cut (fingerprint := "1386531306168762017")
@@ -27,7 +27,7 @@ $`j` more steps when it is the same return, leaving $`j` fewer, if $`e'`
 returns and leaves at least $`j`; the same UB; or $`e'` truncated.
 :::
 
-:::readable Koan.TraceEnd.Truncated.after Koan.TraceEnd.Truncated.call Koan.TraceEnd.Cut.after_step Koan.TraceEnd.Truncated.picked Koan.TraceEnd.Cut.pickExh Koan.TraceEnd.Truncated.tail Koan.TraceEnd.Truncated.tailPicked Koan.TraceEnd.Cut.tail Koan.TraceEnd.Cut.tailPicked (fingerprint := "1792393919580052640")
+:::readable Koan.TraceEnd.Truncated.after Koan.TraceEnd.Truncated.call Koan.TraceEnd.Cut.after_step Koan.TraceEnd.Truncated.picked Koan.TraceEnd.Cut.pickExh Koan.TraceEnd.Truncated.tail Koan.TraceEnd.Truncated.tailPicked Koan.TraceEnd.Cut.tail Koan.TraceEnd.Cut.tailPicked (fingerprint := "14689872324008286367")
 *Theorems.* A truncated path, after the trace $`t`, is truncated, at a
 budget and from ops whose chain bound the fuel that $`t` took. A truncated
 path of a callee, its frame left, is a truncated path of the call one step
@@ -38,8 +38,8 @@ picked, its frame left, after the acts $`t_0` of the rule that picked it,
 is a truncated path of the call two steps of fuel later. A rule that
 picks a callee, with no step left for the call, runs out of fuel after
 $`t_0`, a cut of one step.
-A path of a tail call's callee truncated, its frame left and an empty one
-entered, is a path of the tail call truncated, one step of fuel later, or
+A path of a tail call's callee truncated is a path of the tail call
+truncated, one step of fuel later, or
 two after a rule that picked the callee, for any trace that the callee's
 starts, when either the trace is the callee's or its fuel was spent on its
 steps. A cut of such a path is a cut of the tail call, from ops that start

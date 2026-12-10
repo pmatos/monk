@@ -55,8 +55,11 @@ a lemma of their layer.
 
 A slot is made in the frame where the call starts. The run's first function
 and a callback have no caller's frame, so their slots live for the whole
-run (`Memories.record` records nothing outside a frame). A tail call
-skips the hooks until stage 3b.
+run (`Memories.record` records nothing outside a frame). A tail call's
+callee keeps the frame it enters, and the call that began the chain makes
+the slots, runs `leaveResult` in the final frame and leaves it; a tail call
+skips `enterArg` until stage 3b's second PR
+([semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md)).
 
 #53 builds this in stages. Stage 3a added the operations with their routing
 and lifting. Stages 3c-1 and 3c-2, which hold today, route every non-tail

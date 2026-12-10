@@ -107,18 +107,11 @@ theorem fromState_inFrame (x : ExceptT ε (StateT (Memories Mem unit) SetM) α)
   cases r <;> rfl
 
 /-- A tail call's callee, from `S`, runs from `S` with the caller's frame
-left and a fresh one entered, and leaves its own frame and enters an empty
-one on each path that ends with a result. -/
+left and a fresh one entered, and keeps that frame. -/
 theorem fromState_inTail (x : ExceptT ε (StateT (Memories Mem unit) SetM) α)
     (S : Memories Mem unit) :
-    fromState (inTail x) S = (fun p => (p.1, p.2.exit.enter)) <$> fromState x S.exit.enter := by
-  have h : (inTail x).run S = (fun r : Except ε α × Memories Mem unit => (r.1, r.2.exit.enter)) <$>
-    x.run S.exit.enter := rfl
-  apply ExceptT.ext
-  simp only [ExceptT.run_map, fromState, ExceptT.run_mk, h, Functor.map_map]
-  refine congrArg (· <$> x.run S.exit.enter) (funext fun p => ?_)
-  obtain ⟨r, S'⟩ := p
-  cases r <;> rfl
+    fromState (inTail x) S = fromState x S.exit.enter := rfl
+
 
 /-! # Runs of ops -/
 

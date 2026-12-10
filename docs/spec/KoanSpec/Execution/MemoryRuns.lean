@@ -137,7 +137,7 @@ $$`\mathrm{run}^{\mathrm{mem}}_{M,f}(\vec{v}, k)(S) = \mathrm{map}_{r \mapsto (r
 
 The run enters a frame, which settles the memories, so this is the
 previous theorem. A morphism does not give it: a tail call's callee leaves
-its caller's frame and enters an empty one, which keeps the memories only
+its caller's frame and enters a fresh one, which keeps the memories only
 when the caller's frame holds no allocation.
 :::
 

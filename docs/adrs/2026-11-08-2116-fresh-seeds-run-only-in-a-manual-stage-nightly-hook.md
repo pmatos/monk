@@ -17,9 +17,12 @@ mode, which the human ruled on 2026-11-30, in
 - `koan-random-nightly` and `koan-fuzz` are hooks of the `manual` stage in
   `.pre-commit-config.yaml`. `.github/workflows/nightly.yml` runs them with
   `--hook-stage manual`, daily and on request. No pull request runs them.
-- `koan-random-nightly` is `scripts/check-random-programs.sh --fresh 10000`, the
+- `koan-random-nightly` is `scripts/check-random-programs.sh --fresh 5000`, the
   script of `koan-random` with a larger budget and a new first seed, which it
-  prints.
+  prints. The nightly workflow runs it in two parallel jobs, 10,000 fresh
+  seeds in all, so that each job stays under its time limit once the world
+  modules are judged against native code (the human's ruling of 2026-12-09
+  on #47, option A), and runs `koan-fuzz` in a third job.
 - A failure prints the seeds to replay, as
   `scripts/check-random-programs.sh SEED...`, and fails the workflow. Nothing
   files an issue.

@@ -62,7 +62,7 @@ theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
       (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
       S.exit.enter
     rw [List.drop_zero] at h
-    exact HasPath.map _ h
+    exact h
   · cases hok
 
 /-- A run with memory of a function of the module `M` has a path, from any

@@ -8,8 +8,8 @@ with less: a path of the shorter run is the longer path _cut_
 (`TraceEnd.Cut`), the same return with fewer steps left, the same UB, or the
 longer path _truncated_ (`TraceEnd.Truncated`), out of fuel after a marked
 trace that starts the longer path's. This module gives the two relations and
-how they go on after an op, after a call's frame is left, after a tail
-call's callee leaves its frame and enters an empty one, and after the rule
+how they go on after an op, after a call's frame is left, through a tail
+call's callee, and after the rule
 that picks a callee (#48) shows its step.
 -/
 
@@ -135,9 +135,9 @@ theorem TraceEnd.Truncated.picked {m : Nat} {os body : List (Operation d)} {e : 
 
 omit [DecidableEq d.Ty] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] in
-omit [DialectSignature d] in
-/-- A path of a tail call's callee truncated, its frame left and an empty
-one entered, is a path of the tail call truncated, one step of fuel later,
+omit [DialectSignature d] [DecidableEq Mem] in
+/-- A path of a tail call's callee truncated is a path of the tail call
+truncated, one step of fuel later,
 for any trace that the callee's starts, when either the trace is the
 callee's or its fuel was spent on its steps. -/
 theorem TraceEnd.Truncated.tail {n : Nat} {os body : List (Operation d)} {e : End}
@@ -145,7 +145,7 @@ theorem TraceEnd.Truncated.tail {n : Nat} {os body : List (Operation d)} {e : En
     (ht : t <+: t')
     (hb : t = t' ∨ ∃ c, M.CallChain body c ∧ n + 1 ≤ W * Step.ticks t + c + 1) :
     TraceEnd.Truncated M W (n + 1) os
-      (e.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter })) t' := by
+      e t' := by
   obtain ⟨t₀, s₀, rfl, hp, ht₀, hb₀⟩ := h
   refine ⟨t₀, _, rfl, hp.trans ht, by omega, ?_⟩
   rcases hb₀ with rfl | ⟨c, hc, hn⟩
@@ -156,9 +156,9 @@ theorem TraceEnd.Truncated.tail {n : Nat} {os body : List (Operation d)} {e : En
 
 omit [DecidableEq d.Ty] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] in
-omit [DialectSignature d] in
-/-- A path of a tail call's callee truncated, its frame left and an empty
-one entered, after the step of the rule that picked the callee, is a path
+omit [DialectSignature d] [DecidableEq Mem] in
+/-- A path of a tail call's callee truncated, after the step of the rule
+that picked the callee, is a path
 of the tail call truncated, two steps of fuel later, the rule's and the
 call's, for any trace that the callee's starts, when either the trace is
 the callee's or its fuel was spent on its steps. -/
@@ -167,7 +167,7 @@ theorem TraceEnd.Truncated.tailPicked {m : Nat} {os body : List (Operation d)} {
     (h : e.Truncated M W m body t) (hos : M.callHead? os = none) (ht₀ : Step.ticks t₀ = 1)
     (ht : t <+: t') (hb : t = t' ∨ ∃ c, M.CallChain body c ∧ m ≤ W * Step.ticks t + c) :
     TraceEnd.Truncated M W (m + 2) os
-      (TraceEnd.after t₀ (e.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter })))
+      (TraceEnd.after t₀ e)
       (t₀ ++ t') := by
   obtain ⟨t₁, s₀, rfl, hp, ht₁, hb₁⟩ := h
   have bound : ∀ {c t₂}, M.CallChain body c → m ≤ W * Step.ticks t₂ + c →
@@ -186,38 +186,35 @@ theorem TraceEnd.Truncated.tailPicked {m : Nat} {os body : List (Operation d)} {
 
 omit [DecidableEq d.Ty] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] in
-omit [DialectSignature d] in
-/-- A cut of a path of a tail call's callee, its frame left and an empty one
-entered, is a cut of the tail call one step of fuel later, from ops that
-start a call of the callee's entry block. -/
+omit [DialectSignature d] [DecidableEq Mem] in
+/-- A cut of a path of a tail call's callee is a cut of the tail call one
+step of fuel later, from ops that start a call of the callee's entry
+block. -/
 theorem TraceEnd.Cut.tail {j n : Nat} {os body : List (Operation d)}
     (hs : M.callHead? os = some body) {e₁ : End} :
     ∀ {e₁' : End}, e₁.Cut M W j n body e₁' →
       TraceEnd.Cut M W j (n + 1) os
-        (e₁.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter }))
-        (e₁'.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter }))
-  | .ok (.ok (.ret _), _, _), .inl ⟨hj, he⟩ => .inl ⟨hj, by rw [he]; rfl⟩
+        e₁ e₁'
+  | .ok (.ok (.ret _), _, _), .inl ⟨hj, he⟩ => .inl ⟨hj, he⟩
   | .ok (.ok (.ret _), _, _), .inr ⟨hk, h⟩ => .inr ⟨hk, h.tail hs (List.prefix_refl _) (.inl rfl)⟩
   | .ok (.ok .fuelExhausted, _, _), h =>
     TraceEnd.Truncated.tail h hs (List.prefix_refl _) (.inl rfl)
-  | .error _, .inl he => .inl (by rw [he]; rfl)
+  | .error _, .inl he => .inl he
   | .error _, .inr h => .inr (h.tail hs (List.prefix_refl _) (.inl rfl))
   | .ok (.error _, _, _), h => h.elim
 
 omit [DecidableEq d.Ty] [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
     [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] in
-omit [DialectSignature d] in
-/-- A cut of a path of a tail call's callee, its frame left and an empty one
-entered, after the step of the rule that picked the callee, is a cut of the
+omit [DialectSignature d] [DecidableEq Mem] in
+/-- A cut of a path of a tail call's callee, after the step of the rule that
+picked the callee, is a cut of the
 tail call two steps of fuel later, from ops that start no call. -/
 theorem TraceEnd.Cut.tailPicked {j m : Nat} {os body : List (Operation d)}
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hos : M.callHead? os = none)
     {t₀ : List (Step A)} (ht₀ : Step.ticks t₀ = 1) {e₁ : End} :
     ∀ {e₁' : End}, e₁.Cut M W j m body e₁' →
       TraceEnd.Cut M W j (m + 2) os
-        (TraceEnd.after t₀ (e₁.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter })))
-        (TraceEnd.after t₀
-          (e₁'.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit.enter })))
+        (TraceEnd.after t₀ e₁) (TraceEnd.after t₀ e₁')
   | .ok (.ok (.ret _), _, _), .inl ⟨hj, he⟩ => .inl ⟨hj, by rw [he]; rfl⟩
   | .ok (.ok (.ret _), _, _), .inr ⟨hk, h⟩ =>
     .inr ⟨hk, h.tailPicked hW hos ht₀ (List.prefix_refl _) (.inl rfl)⟩
