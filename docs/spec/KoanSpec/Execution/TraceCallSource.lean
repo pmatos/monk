@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced call of the target, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12582669498649954857")
+:::moduleDocs (fingerprint := "17094590204088842574")
 :::
 
 :::readable Koan.Func.TCallsAt.source Koan.Func.TCallsAt.extMonotone (pin := Koan.Func.TCallsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "4804680660873803862")
@@ -34,13 +34,13 @@ for the types of each op that picks it, it is monotone under that
 agreement at the symbol and types of every call of the op.
 :::
 
-:::readable Koan.Result.InStep Koan.TraceEnd.Allows.exitFrame Koan.TraceEnd.Allows.exitEnter Koan.TraceEnd.Allows.ub_prefix (fingerprint := "12086396971805399299")
+:::readable Koan.Result.InStep Koan.TraceEnd.Allows.exitFrame Koan.TraceEnd.Allows.ub_prefix (fingerprint := "16701715939694165404")
 *Definition: in step.* What a source's run of ops ends with allows, in
 step, what the target's ends with when both return, the second values
 refining the first's, with the same steps left, or both run out of fuel.
 
-*Theorems.* Leaving a frame, and a tail call's leaving a frame and
-entering an empty one, keep one way of ending allowing another. UB after acts
+*Theorems.* Leaving a frame keeps one way of ending allowing another. UB
+after acts
 $`t` that are a refined prefix of $`t'` allows every way that the target
 ends after $`t'`.
 :::

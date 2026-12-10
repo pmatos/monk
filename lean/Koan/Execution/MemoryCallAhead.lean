@@ -70,16 +70,9 @@ theorem runFrom_inFrame (x : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Re
   cases r <;> rfl
 
 /-- A tail call's callee, from `S`, runs from `S` with the caller's frame
-left and a fresh one entered, and leaves its own frame and enters an empty
-one on each return. -/
+left and a fresh one entered, which it keeps. -/
 theorem runFrom_inTail (x : ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (α × Nat)))
-    (S : Memories Mem unit) :
-    runFrom (inTail x) S = Result.mapVal (fun p : α × Memories Mem unit => (p.1, p.2.exit.enter)) <$>
-      runFrom x S.exit.enter := by
-  simp only [runFrom, fromState_inTail, Functor.map_map]
-  refine congrArg (· <$> fromState x S.exit.enter) (funext fun p => ?_)
-  obtain ⟨r, S'⟩ := p
-  cases r <;> rfl
+    (S : Memories Mem unit) : runFrom (inTail x) S = runFrom x S.exit.enter := rfl
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)]
