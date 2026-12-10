@@ -112,7 +112,7 @@ theorem Func.MemTailsAt.down {k j : Nat}
     (∃ n'', n' = n'' + j ∧ Func.MemTailsAt M f o args S k s ts cargs n'' S₁) ∨
       (k = 0 ∧ callee? o.op = some .picked ∧
         DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-          (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S₁))) := by
+          (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ok (s, S₁))) := by
   generalize hm : k + j = m at h
   cases h with
   | fixed hc => exact .inl ⟨k, hm.symm, .fixed hc⟩
@@ -137,7 +137,7 @@ callee. -/
 theorem Func.MemTailsAt.picked_of_lt (h : Func.MemTailsAt M f o args S n s ts cargs n' S₁)
     (hlt : n' < n) : callee? o.op = some .picked ∧
       DialectDenote.pick (m := StateT (Memories Mem unit) SetM) o.op
-        (M.tailCallable (sig o.op).tail f.results) args S (.ok (s, S₁)) := by
+        (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S (.ok (s, S₁)) := by
   cases h with
   | fixed => exact absurd hlt (Nat.lt_irrefl _)
   | picked hc hs => exact ⟨hc, hs⟩

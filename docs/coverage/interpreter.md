@@ -227,7 +227,7 @@ says how to read it.
 | `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 9 | 1 | 4 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `func` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2571 | 1583 | 855 | 845 | 1016 | 1609 | 854 | 1087 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns one value |  | 2571 | 1583 | 859 | 845 | 1016 | 1609 | 854 | 1087 | 828 | 780 | 707 | 610 | 531 |
 | `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 50 | 7 | 8 | 8 | 10 | 7 |
 
 ## Ops of the gpu dialect in a dimension
@@ -269,7 +269,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 35 |
+| `funcaddr` | 39 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -297,4 +297,4 @@ says how to read it.
 | op | tests |
 | --- | --- |
 | `tail_call` | 6 |
-| `tail_call_indirect` | 3 |
+| `tail_call_indirect` | 7 |

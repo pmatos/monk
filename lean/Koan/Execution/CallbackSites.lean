@@ -115,7 +115,7 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     (hmo : callee? o.op = none → OpTraceMonotone (B := Step A) (σ := TraceState N w) o.op)
     (hpick : callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
     (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
-    (tailAdmit : ∀ ts rs x, src.tailCallable ts rs x = true → tgt.tailCallable ts rs x = true)
+    (tailAdmit : ∀ ts rs as x, src.tailCallable ts rs as x = true → tgt.tailCallable ts rs as x = true)
     (hU : src.Unmarked) (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
@@ -163,7 +163,7 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
           Step.actsOf_isRefinedBy ht⟩
   | tail hreg hargs' hT hos ht' hg' hgr' hen' hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    rcases ht'.source hr hS (tailAdmit _ _) hpick with candidate | ⟨picked, r, u, h, pre⟩
+    rcases ht'.source hr hS (tailAdmit _ _ _) hpick with candidate | ⟨picked, r, u, h, pre⟩
     · obtain ⟨vs, u, before, g, ⟨sel, -, tr, -⟩, hg, hgr, allowed⟩ :=
         tailSite args _ hargs hargs' hreg hT _ _ _ _ _ _ ht' _ hg' hgr' candidate
       exact tail_allowed respond hreg hargs hT hos sel hg hgr (Step.actsOf_isRefinedBy tr)
@@ -173,7 +173,7 @@ theorem frameStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
       exact pre.append_right _
   | tailFault hreg hargs' hT hos hc hx =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-    obtain ⟨z, hz, rel⟩ := hpick hc _ _ (tailAdmit _ _) args _ hr s s' hS _ hx
+    obtain ⟨z, hz, rel⟩ := hpick hc _ _ (tailAdmit _ _ _) args _ hr s s' hS _ hx
     rcases z with ⟨r, u⟩ | ⟨_, _, _⟩
     · exact early (.tailFault hreg hargs hT hos hc hz) rel
     · exact rel.elim

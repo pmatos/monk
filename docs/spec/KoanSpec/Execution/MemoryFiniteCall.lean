@@ -36,7 +36,7 @@ memories; each is allowed by the source's, which does not hit UB. So the
 largest of finitely many budgets, one for each, serves them all.
 :::
 
-:::readable Koan.MemBlackBox.notExhausted Koan.Func.memCall_notExhausted_of_finite (pin := Koan.MemBlackBox) (fingerprint := "10717841307614981772")
+:::readable Koan.MemBlackBox.notExhausted Koan.Func.memCall_notExhausted_of_finite (pin := Koan.MemBlackBox) (fingerprint := "17278213936634303701")
 *Theorems: a callee of the target has a budget.* Let the source's callee,
 called on $`w^*` from the memories $`S`, never hit UB and not run out of
 fuel at the budget $`N`, and let the target's call be on arguments that

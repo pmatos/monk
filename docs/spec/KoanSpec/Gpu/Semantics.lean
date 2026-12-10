@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The GPU dialect's rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14448339370265595216")
+:::moduleDocs (fingerprint := "1598961710763908381")
 :::
 
 :::readable Koan.Gpu.WorkItem Koan.Gpu.WorkItem.answer (fingerprint := "18276655317837670422")
@@ -62,7 +62,7 @@ written as a return. No op of `gpu` picks its callee, so the interpreter
 never asks which; it is written as the empty symbol.
 :::
 
-:::readable Koan.Gpu.allocRule Koan.Gpu.memDenoteIn Koan.Gpu.instDialectMemDenote Koan.Gpu.instDialectCall (pin := Koan.Core.allocaShape) (fingerprint := "3682209713497344320")
+:::readable Koan.Gpu.allocRule Koan.Gpu.memDenoteIn Koan.Gpu.instDialectMemDenote Koan.Gpu.instDialectCall (pin := Koan.Core.allocaShape) (fingerprint := "16841258577411947721")
 *Definition: the rules of `gpu` with memory, and its calls.* Where a run's
 memories have the layout entries $`\mathit{lay}` and the run names `gpu`'s
 memory $`x` as $`\rho(x)`, a question gives its results and keeps the

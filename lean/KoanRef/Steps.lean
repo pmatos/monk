@@ -258,7 +258,7 @@ theorem runOps_tailPick [LawfulMonad m] (h : o.ownsCoreRegion = false)
     (ha : env.operands (sig o.op) o.operands = .ok args) (hT : isTerminator o.op = true)
     (hos : (!os.isEmpty) = false) (hc : callee? o.op = some .picked) :
     Func.runOps (m := m) M (n + 1) f env (o :: os) =
-      ExceptT.lift (DialectDenote.pick o.op (M.tailCallable (sig o.op).tail f.results) args) >>=
+      ExceptT.lift (DialectDenote.pick o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args) >>=
         afterTailPick M n f args.tail := by
   rw [Func.runOps]
   simp only [h, ha, hT, hos, hc, Bool.false_eq_true, ↓reduceIte, liftExcept_ok_bind, stuck]

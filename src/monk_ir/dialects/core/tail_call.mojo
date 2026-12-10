@@ -15,8 +15,9 @@ summary as for `call`.
 first operand, as in `tail_call_indirect params(i32) %p, %x @0`. Its one
 attribute spells the types of its other operands. It has no rule beyond
 its text: the function that the pointer picks when it runs must take
-those types and return the caller's, or the tail call is UB. Its effects
-are may-UB and control.
+those types, return the caller's, and mark each result that the caller
+marks `sext` or `zext` the same way, or the tail call is UB (the human's
+ruling of 2026-12-09 on #248). Its effects are may-UB and control.
 """
 
 from monk_ir.dialects.core.call import call_target, callee, foreign

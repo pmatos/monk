@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effects and op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14855887389957861281")
+:::moduleDocs (fingerprint := "15101549820097509090")
 :::
 
 :::readable Koan.MonadChoice (fingerprint := "12027920047840264711")
@@ -125,7 +125,7 @@ symbol when the op runs, from its operands, as a call through a pointer
 does (#48), and the op passes its operands but the first to the callee.
 :::
 
-:::readable Koan.DialectCall (fingerprint := "11060951206005696493")
+:::readable Koan.DialectCall (fingerprint := "14770449791171627462")
 *Definition: the ops that call a function.* Each dialect says which of its
 ops call a function of the module: for an op $`o`, $`\mathrm{callee}(o)`
 is $`\mathsf{fixed}~s` when $`o` names the symbol $`s` of the function it
@@ -133,8 +133,9 @@ calls, $`\mathsf{picked}` when the rule $`\mathrm{pick}_o` picks the
 symbol when $`o` runs, from its operands (#48, the human's ruling of
 2026-11-19), or nothing when $`o` calls none. An op whose callee is picked
 passes its operands but the first to the callee. In the core dialect,
-$`\mathsf{call}~s` names $`s`, no other op calls a function, and no op
-picks its callee.
+$`\mathsf{call}~s` and $`\mathsf{tail\_call}~s` name $`s`,
+`call_indirect` and `tail_call_indirect` pick their callee, and no other op
+calls a function.
 
 The interpreter runs the callee with the fuel that the caller has left, as
 the call effect above explains. It asks for the callee only of an op that is
@@ -147,4 +148,13 @@ module, and that the types of its operands and results match the callee's
 signature, as the
 {ref "The-koan-specification--Validation--Core-rules"}[core rule] for
 $`\mathsf{call}` does.
+
+A dialect also says, with $`\mathrm{extMarker?}(t, A)`, which extension
+the attributes $`A` of a signature place of the type $`t` ask for:
+$`\mathsf{some}\ \mathsf{true}` to extend by sign,
+$`\mathsf{some}\ \mathsf{false}` with zeros, or none. The core's `sext`
+and `zext` do; a dialect whose signatures carry no such markers marks
+nothing. A tail call whose callee is picked admits only a function that
+marks its caller's marked results the same way (#248, the human's ruling of
+2026-12-09).
 :::

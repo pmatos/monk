@@ -127,7 +127,8 @@ instance instDialectMemDenote : DialectMemDenote GpuDialect := ⟨fun lay ρ _ =
 end
 
 /-- No op of `gpu` calls a function. -/
-instance instDialectCall : DialectCall GpuDialect := ⟨fun _ => none⟩
+instance instDialectCall : DialectCall GpuDialect where
+  callee? _ := none
 
 variable [WorkItem]
 

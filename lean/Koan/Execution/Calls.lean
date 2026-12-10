@@ -19,9 +19,9 @@ each fixed callee resolves to a definition or declaration of the right type.
   result types, as for a function that runs within itself, which runs
   within every module.
 * A terminator that calls is a proper tail call (ADR-2026-11-09-1553): it
-  names, or its rule picks, only symbols that the module can tail-call
-  (`Module.tailCallable`), functions of the module whose results are the
-  caller's.
+  names only functions of the module whose results are the caller's
+  (`Module.tailTyped`), and its rule picks only those whose result markers
+  also agree with the caller's (`Module.tailCallable`).
 
 Calls, recursion and mutual recursion are included: a run may call any
 function of the module, itself among them, as often as its fuel allows.
@@ -83,11 +83,11 @@ structure Func.InModule (M : Module d) (f : Func d) : Prop where
       DialectDenote.pick (m := SetM) o.op (M.callable (sig o.op).tail (returnTypes o.op)) args
         (.ok s) → M.callable (sig o.op).tail (returnTypes o.op) s = true
   tails : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → ∀ s,
-    callee? o.op = some (.fixed s) → M.tailCallable (sig o.op) f.results s = true
+    callee? o.op = some (.fixed s) → M.tailTyped (sig o.op) f.results s = true
   tailPicks : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true →
     callee? o.op = some .picked → ∀ args s,
-      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args
-        (.ok s) → M.tailCallable (sig o.op).tail f.results s = true
+      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args
+        (.ok s) → M.tailCallable (sig o.op).tail f.results f.resultAttrsAll s = true
   jumps : ∀ b ∈ f.blocks, ∀ o ∈ b.body, isTerminator o.op = true → ∀ args i,
     DialectDenote.exit (m := SetM) o.op args (.ok (.goto i)) →
       i < succCount o.op ∧ returnTypes o.op = []
@@ -113,7 +113,7 @@ theorem Module.tail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     (ih : ∀ m < N + 1, ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d),
       i < b.body.length → env.Scoped f b.label i →
         NoStuck (Func.runOps (m := SetM) M m f env (b.body.drop i)))
-    {ts rs : List d.Ty} {s : Name} (hok : M.tailCallable ts rs s = true)
+    {ts rs : List d.Ty} {s : Name} (hok : M.tailTyped ts rs s = true)
     {us : List d.Ty} (args : HVector toType us) (hty : args.toDVals.map (·.1) = ts) {n : Nat}
     (hn : n ≤ N) :
     NoStuck (match M.func? s with
@@ -124,7 +124,7 @@ theorem Module.tail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck SetM (Result (List (DVal d) × Nat))) := by
-  unfold Module.tailCallable at hok
+  unfold Module.tailTyped at hok
   split at hok
   · rename_i g hg
     simp only [Bool.and_eq_true, beq_iff_eq] at hok
@@ -191,7 +191,7 @@ theorem Module.calls_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         cases n with
         | zero => exact NoStuck.pure'
         | succ n =>
-        exact Module.tail_noStuck hv ih ((hm f hf).tailPicks b hb _ ho hT heq args' s hs)
+        exact Module.tail_noStuck hv ih (Module.tailTyped_of_tailCallable ((hm f hf).tailPicks b hb _ ho hT heq args' s hs))
           args'.tail (HVector.toDVals_types _) (Nat.le_succ n)
     · rename_i hT
       have hTf : isTerminator b.body[i].op = false := by simpa using hT

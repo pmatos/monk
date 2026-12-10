@@ -84,13 +84,13 @@ inductive Func.StepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o :
   | tailPickUB {args : HVector toType (sig o.op)} {r : String} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
-      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args
+      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args
         (.ub r) →
       Func.StepPath M n f env o os (.ub r)
   | tailPickExh {args : HVector toType (sig o.op)} {s : Name} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →
-      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results) args
+      DialectDenote.pick (m := SetM) o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args
         (.ok s) → n = 0 →
       Func.StepPath M n f env o os (.ok (.ok .fuelExhausted))
   | denoteUB {args : HVector toType (sig o.op)} {r : String} :

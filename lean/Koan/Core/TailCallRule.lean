@@ -16,9 +16,10 @@ ADR-2026-11-09-1553), as the human ruled them on 2026-12-05:
   caller's (Q2 A). The hidden result-area pointer counts first, as for a
   call;
 * a direct tail call's callee marks each result that the caller marks, with
-  the same `sext` or `zext` (Q2 A). The indirect form has no such check
-  yet: its pick resolves the callee at run time, which is #54's open
-  question on marking a picked callee. It checks the stack bytes of the
+  the same `sext` or `zext` (Q2 A). The indirect form states no markers:
+  its pick admits only a function whose markers agree with the caller's,
+  and any other pick is UB (`Module.tailCallable`, the human's ruling of
+  2026-12-09 on #248). It checks the stack bytes of the
   parameter types that it states, which the picked function must take.
 
 The rules are functions that return `Bool`, and `Func.TailValid` says that
@@ -94,25 +95,8 @@ rule of `src/monk_x86_64/abi/results.mojo`. -/
 def resultsInMemory (rs : List Ty) : Bool :=
   2 < (rs.map Ty.words).sum
 
-/-- The extension that a list of signature attributes asks for: `some true`
-for `sext`, `some false` for `zext`, and none. -/
-def marker? : List Attr → Option Bool
-  | [.word w] => if w == "sext" then some true else if w == "zext" then some false else none
-  | _ => none
-
 /-- The marker of each result. -/
 def markers (as : List (List Attr)) : List (Option Bool) := as.map marker?
-
-/--
-Whether every marker of the caller's results appears on the callee's result
-at the same place, with the same extension. A callee may mark a result that
-the caller does not: the caller's caller then reads an unmarked result.
--/
-def markersAgree : List (Option Bool) → List (Option Bool) → Bool
-  | [], _ => true
-  | none :: as, bs => markersAgree as bs.tail
-  | some m :: as, bs =>
-    (match bs with | b :: _ => b == some m | [] => false) && markersAgree as bs.tail
 
 /-- The core type that a host type is, when the view gives one. -/
 def hostType (v : DialectView CoreDialect host) (t : host.Ty) : Option Ty := v.ty t

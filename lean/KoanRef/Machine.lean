@@ -169,7 +169,7 @@ def pauseWith (select : d.Op → Bool) (M : Module d) (fin : List (DVal d) → N
           | some (.fixed s) => pauseWith select M fin (.tail n f s args S) st
           | some .picked =>
             pauseWith select M fin (.tpk n f args.tail ((DialectDenote.pick (m := SM) o.op
-              (M.tailCallable (sig o.op).tail f.results) args).run S)) st
+              (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args).run S)) st
       else match callee? o.op with
         | none =>
           if h : select o.op then .operation n f env o os args S st h

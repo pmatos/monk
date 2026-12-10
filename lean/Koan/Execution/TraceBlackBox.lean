@@ -231,6 +231,7 @@ structure TraceBlackBox (M M' : Module d) (g g' : Func d)
       fun _ => ExtAgree.always) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
   results : g'.results = g.results
+  resultAttrs : g'.resultAttrs = g.resultAttrs
   refines : ∀ (a a' : HVector toType (g.params.map (·.2))) (s s' : TraceState Mem unit),
     a.Forall₂ TyRefinement.IsRefinedBy a' → s ⊑ s' → atCall g a.toDVals s a'.toDVals s' →
       traceObservable (g.traceFrom (A := A) M (a, s)) ⊑

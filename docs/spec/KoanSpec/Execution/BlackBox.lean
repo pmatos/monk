@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Calls as black boxes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3850630344176638894")
+:::moduleDocs (fingerprint := "12070841095979943464")
 :::
 
 :::readable Koan.HVector.cast Koan.HVector.toDVals_cast Koan.HVector.forall₂_cast (fingerprint := "1762472306459042449")
@@ -51,14 +51,15 @@ the target. Running out of fuel is handled apart, in the section on
 {ref "The-koan-specification--Execution--Running-out-of-fuel___-followed-back"}[running out of fuel].
 :::
 
-:::readable Koan.BlackBox (fingerprint := "2362199831528184928")
+:::readable Koan.BlackBox (fingerprint := "6904870692127619201")
 *Definition: a black box.* Let $`M` be a source module and $`M'` a target
 module, $`g` a function run in $`M` and $`g'` one run in $`M'`, and
 $`\beta` a budget. The pair $`(g, g')` is a _black box_ with the bound $`\beta` when:
 
 * _same parameters_: the parameter types of $`g'` are those of $`g`;
-* _same results_: the result types of $`g'` are those of $`g`, so a proper
-  tail call (ADR-2026-11-09-1553) that may name one may name the other;
+* _same results_: the result types of $`g'` are those of $`g`, and so are
+  its result attributes, so a proper tail call (ADR-2026-11-09-1553) that
+  may name or pick one may name or pick the other;
 * _refines_: on all argument vectors $`a` and $`a'` of those types with
   $`a_i \sqsubseteq a'_i` for each $`i`, the
   {ref "The-koan-specification--Execution--Outcomes-and-behaviours"}[observable behaviour]
@@ -103,15 +104,15 @@ call of a black box is compared by the black box's facts. With no black
 box, $`M'` is $`M`, which is the case of refined arguments.
 :::
 
-:::readable Koan.CallsRefined.ext Koan.CallsRefined.results Koan.CallsRefined.tailCallable (pin := Koan.Module.func?_none_of_calls) (fingerprint := "1091900783619622866")
+:::readable Koan.CallsRefined.ext Koan.CallsRefined.results Koan.CallsRefined.tailCallable (pin := Koan.Module.func?_none_of_calls) (fingerprint := "4667085902901386045")
 *Theorem: a call to a declaration in the target is one in the source.*
 When $`M'` runs each call as $`M` does, a symbol that names no function of
 $`M'` and that $`M'` declares for the types $`\vec{t}` and $`\vec{r}`
 names no function of $`M`, and $`M` declares it for those types too: the
 call goes to the external-call rule in both.
-A symbol names, in both modules, functions of the same result types, so
-the target can tail-call each symbol that the source can
-(ADR-2026-11-09-1553).
+A symbol names, in both modules, functions of the same result types and
+result attributes, so the target can tail-call each symbol that the source
+can (ADR-2026-11-09-1553).
 :::
 
 :::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "4383320829707745096")
@@ -184,7 +185,7 @@ types against the parameters', and the black box gives $`g'` the
 parameter types of $`g`.
 :::
 
-:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "236604353446065920")
+:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "7573848979973812897")
 *Theorem: a black box's source allows what its target does.* Let
 $`(g, g')` be a black box from $`M` to $`M'`, and let the vectors of
 values $`a` and $`a'`, of the same types, satisfy $`a_i \sqsubseteq a'_i`

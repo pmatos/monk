@@ -41,7 +41,10 @@ instance : DialectSignature CallDialect where
     | .br => 1
     | _ => 0
 
-instance : DialectCall CallDialect := ⟨fun | .call s => some (.fixed s) | _ => none⟩
+instance : DialectCall CallDialect where
+  callee?
+    | .call s => some (.fixed s)
+    | _ => none
 
 /-- The call dialect has no memory. -/
 instance : DialectEffects CallDialect :=
