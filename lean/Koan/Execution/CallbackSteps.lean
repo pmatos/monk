@@ -80,7 +80,7 @@ theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + (δ - 0) + 1 := ⟨n - δ - 1, by omega⟩
       exact .inr (.inr ⟨m, by simp only [CCfg.pend]; omega, by omega, fun mt₁ ⟨s₂, h₁⟩ =>
         ⟨_, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2 (.tail hreg hargs hT hos (hc.at m) hg hgr hen
-          ((TraceM.run_inTail _ _ _).2 h₁))⟩⟩)
+          ((Func.tailBody_traceRun_default hen).2 h₁))⟩⟩)
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g U k vs t hreg hargs hT hc hg hx hty hlen =>
     have ht₀ := (hone.calls hc).2
     have ht : k + Step.ticks t ≤ U := enter_paced respond M hone hU U _ _ _ _ hx

@@ -72,7 +72,7 @@ theorem runOps_finite (respond : Respond d (Marked E A N u)) (rules : Finite res
         | apply ExceptStepFinite.pure
         | apply ExceptStepFinite.liftExcept
         | (apply ExceptStepFinite.callWith rules.hooks; intro _ _ _)
-        | apply ExceptStepFinite.inTail
+        | (apply ExceptStepFinite.tailBody rules.hooks; intro _ _ _)
         | apply ExceptStepFinite.bind; rotate_left; intro _
         | apply ExceptStepFinite.lift
         | apply rules.denote <;> first | assumption | simpa using ‹¬isTerminator o.op = true›

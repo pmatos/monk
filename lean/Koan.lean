@@ -168,6 +168,7 @@ import Koan.Execution.AddressObligations
 import Koan.Execution.Behaviour
 import Koan.Execution.BlackBox
 import Koan.Execution.CallPlaces
+import Koan.Execution.CallPlacesSet
 import Koan.Execution.CallRefine
 import Koan.Execution.CallRelation
 import Koan.Execution.CallSteps

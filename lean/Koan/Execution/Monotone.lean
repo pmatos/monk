@@ -186,6 +186,16 @@ theorem callBody {n : Nat} {run run' : Func d → Env d → List (Operation d) �
   simp only [inFrame_setM]
   exact bind fun _ _ => bindRun (h _ _ _) (hl _ _ _) rfl rfl fun _ _ _ => bind fun _ _ => ret
 
+omit [DialectCall d] [DecidableEq d.Ty] in
+/-- What a tail call does, whose callee's body with more fuel is ahead, is
+ahead: the places of its arguments take no fuel. -/
+theorem tailBody {run run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} (h : ∀ g env os, Ahead j (run g env os) (run' g env os)) :
+    Ahead j (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  rw [Func.tailBody_setM, Func.tailBody_setM]
+  exact bind fun _ _ => h _ _ _
+
 omit [DialectCall d] in
 /-- A call whose callee's body with more fuel is ahead is ahead. -/
 theorem callWith {n : Nat} {run run' : Func d → Env d → List (Operation d) →
@@ -225,6 +235,7 @@ theorem Func.runOps_ahead (M : Module d) (n : Nat) :
            intro _ _ hk
            dsimp only)
         | exact Ahead.exhausted
+        | exact Ahead.tailBody (fun _ _ _ => ih _ (by omega) _ _ _ _)
         | simp only [Nat.add_right_comm _ 1 j]
         | split
         | exact Ahead.of_stuck

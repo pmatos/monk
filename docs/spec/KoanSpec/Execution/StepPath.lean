@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A run of ops, one step at a time: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14692130175146117992")
+:::moduleDocs (fingerprint := "18154059839629304992")
 :::
 
-:::readable Koan.Func.StepPath (pin := Koan.Func.runOps) (pin := Koan.Func.TailsAt) (pin := Koan.Func.CallsAt) (fingerprint := "5598560301903641898")
+:::readable Koan.Func.StepPath (pin := Koan.Func.runOps) (pin := Koan.Func.TailsAt) (pin := Koan.Func.CallsAt) (fingerprint := "13943067870289619798")
 *Definition: the fourteen ways a step goes on.* Write
 $`\mathrm{run}_M(n, f, E, o^*)` for the
 {ref "The-koan-specification--Execution--The-interpreter"}[run of the ops]
@@ -45,10 +45,11 @@ tail call (ADR-2026-11-09-1553):
 4. it {ref "The-koan-specification--Execution--The-callee-of-a-tail-call"}[tail-calls]
    a symbol $`s` on arguments $`a^*` with $`n'` steps for the callee,
    $`g = \mathrm{lookup}_M(s)` is a function with the result types of
-   $`f`, entering it, $`\mathrm{enter}_g(a^*)`, starts at the ops $`p^*` in
-   the environment $`G`, and the path ends with an end $`e` of
-   $`\mathrm{run}_M(n', g, G, p^*)`: what the callee returns, $`f`
-   returns;
+   $`f`, entering it, $`\mathrm{enter}_g(a^*)`, starts at the ops $`p^*`,
+   and the path ends with an end $`e` of the tail call's hop on $`a^*`: in
+   the frame that replaces $`f`'s, each value of $`a^*` goes through its
+   parameter's place, and $`p^*` runs with $`n'` steps on what $`g`
+   receives. What the callee returns, $`f` returns;
 5. its callee is picked, and its rule
    $`\mathrm{pick}_o(\mathrm{tailCallable}_M(\ldots), v^*)` ends with
    $`\mathsf{ub}~r`, and so does the path;

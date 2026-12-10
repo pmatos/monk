@@ -146,14 +146,17 @@ theorem Func.traceOps_up (j n : Nat) :
           Func.traceCall B M (n' + j) g cargs body s₁ (e₁.addLeft j) :=
         fun hn' h₁ hd₁ => Func.traceCall_up_of
           (fun _ _ _ h hd => ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ h hd) h₁ hd₁
-      have tail : ∀ {n' : Nat} {g : Func d} {genv : Env d} {body : List (Operation d)}
+      have tail : ∀ {n' : Nat} {g : Func d} {cargs : List (DVal d)} {body : List (Operation d)}
           {s₁ : TraceState Mem unit}
           {e₁ : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))},
-          n' ≤ n → Func.traceTail B M n' g genv body s₁ e₁ → e₁.Done →
-          Func.traceTail B M (n' + j) g genv body s₁ (e₁.addLeft j) := by
-        intro n' g genv body s₁ e₁ hn' h₁ hd₁
-        exact (TraceM.run_inTail _ _ _).2
-          (ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ ((TraceM.run_inTail _ _ _).1 h₁) hd₁)
+          n' ≤ n → Func.traceTail B M n' g cargs body s₁ e₁ → e₁.Done →
+          Func.traceTail B M (n' + j) g cargs body s₁ (e₁.addLeft j) := by
+        intro n' g cargs body s₁ e₁ hn' h₁ hd₁
+        rcases Func.traceTail_iff.1 h₁ with ⟨r, t, he, rfl⟩ | ⟨a, t₁, s₂, e₂, he, hr, rfl⟩
+        · exact Func.traceTail_iff.2 (.inl ⟨r, t, he, rfl⟩)
+        · rw [TraceEnd.addLeft_after]
+          exact Func.traceTail_iff.2 (.inr ⟨a, t₁, s₂, _, he,
+            ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ hr hd₁.of_after, rfl⟩)
       cases (Func.tStepPath_iff hne).1 he with
       | exitUB hreg hargs hT hos hx hc =>
         exact mk (TraceEnd.notStuck_error _ _) (.exitUB hreg hargs hT hos hx hc)

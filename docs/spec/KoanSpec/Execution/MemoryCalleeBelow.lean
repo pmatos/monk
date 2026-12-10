@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A callee's run out of fuel or return with memory, allowed below: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12934794941576728799")
+:::moduleDocs (fingerprint := "16569765477616706403")
 :::
 
 :::readable Koan.MemAllowedBelowOut Koan.MemAllowedBelowOut.of_someUB Koan.MemAllowedBelowOut.of_exhausted Koan.MemAllowedBelowOut.of_not Koan.MemAllowedBelowOut.of_step Koan.MemAllowedBelowOut.id_iff (pin := Koan.MemAllowedBelow) (fingerprint := "14863264350711158288")
@@ -35,14 +35,16 @@ its returns mapped by $`F` allows the mapped path below. Mapping keeps a
 path that is not stuck and is not UB so.
 :::
 
-:::readable Koan.Func.memCall_allowedBelowOut (pin := Koan.MemAllowedBelowOut) (pin := Koan.MemTailCase) (fingerprint := "2474158860376071257")
+:::readable Koan.Func.memCall_allowedBelowOut Koan.Func.memTail_allowedBelowOut (pin := Koan.MemAllowedBelowOut) (pin := Koan.MemTailCase) (fingerprint := "11891039092112488843")
 *Theorem: a call, allowed below from its body.* A path of a call in the
 target that runs out of fuel or returns is allowed below by the call in the
 source when its body's is once the memories are mapped by $`F`, as for a
 return or UB.
+A tail call of the same function in both modules is allowed in the same
+way when the places are monotone with memory.
 :::
 
-:::readable Koan.MemCallsRefined.callee_allowedBelow Koan.MemCallsRefined.tail_callee_allowedBelow (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.MemAllowedBelowOut) (pin := Koan.MemTailCase) (fingerprint := "16789467584926847766")
+:::readable Koan.MemCallsRefined.callee_allowedBelow Koan.MemCallsRefined.tail_callee_allowedBelow (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.MemAllowedBelowOut) (pin := Koan.MemTailCase) (fingerprint := "17334522173117698892")
 *Theorems: a callee's path, followed down a budget.* A path of a call's
 callee in the target, in its frame, that runs out of fuel or returns, at a
 budget of at least $`\mathit{bound} + (\mathit{bound} + 1)(N_0 + 1)`, is

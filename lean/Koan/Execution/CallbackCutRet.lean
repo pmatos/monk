@@ -92,16 +92,16 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
           (fun h => .denote hreg hargs hT hc hx hlen h) hr
       | tail hreg hargs hT hos hc hg hgr hen hx =>
         obtain ⟨t₁, rfl, rfl⟩ := after_ret hE
-        have h₁ := (TraceM.run_inTail _ _ _).1 hx
+        have h₁ := (Func.tailBody_traceRun_default hen).1 hx
         rcases hc.down (k := n) (j := j) with ⟨m, rfl, hc'⟩ | ⟨hn, hpc, hs⟩
         · have hm := hone.tails hc'
           rcases ih m (by omega) _ _ _ _ _ _ _ _ _ h₁ with ⟨k', rfl, h'⟩ | ⟨t₃, s₃, hp, h', c, hch, hb⟩
           · exact .inl ⟨k', rfl, mk (TraceEnd.notStuck_ok _ _ _) (.tail hreg hargs hT hos hc' hg hgr hen
-              ((TraceM.run_inTail _ _ _).2 h'))⟩
+              ((Func.tailBody_traceRun_default hen).2 h'))⟩
           · have := hW _ _ hch
             refine .inr ⟨_ ++ t₃, _, (List.prefix_append_right_inj _).2 hp,
               mk (TraceEnd.notStuck_ok _ _ _) (.tail hreg hargs hT hos hc' hg hgr hen
-                ((TraceM.run_inTail _ _ _).2 h')), ?_⟩
+                ((Func.tailBody_traceRun_default hen).2 h')), ?_⟩
             dsimp only
             rw [Step.ticks_append, Nat.mul_add]
             cases hc' with

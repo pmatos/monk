@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Runs that touch no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10773363649195454294")
+:::moduleDocs (fingerprint := "11346799311783640343")
 :::
 
-:::readable Koan.Func.memTail_ignoresMemory (pin := Koan.Func.memTail) (fingerprint := "11240181636908958830")
+:::readable Koan.Func.memTail_ignoresMemory (pin := Koan.Func.memTail) (fingerprint := "5793970425666815703")
 *Theorem: a tail call's callee keeps memories that its ops ignore.* When
 the run of a callee's ops from settled memories ignores the memories, so
 does the tail call's: leaving the caller's frame and entering a fresh one

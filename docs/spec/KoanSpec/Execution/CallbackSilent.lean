@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Moves of a callback run that show no step" =>
 
-:::moduleDocs (fingerprint := "3337883647461881483")
+:::moduleDocs (fingerprint := "1876042354890093142")
 :::
 
-:::readable Koan.CallInteraction.program_ret_pos Koan.CallInteraction.enter_ret_pos (fingerprint := "13955979280529949283")
-When every op and every response of the world shows its step, a program that returns shows at least one step, its terminator’s. So does a function that is entered and returns.
+:::readable Koan.CallInteraction.program_ret_pos Koan.CallInteraction.enter_ret_pos (fingerprint := "14255582723975020450")
+When every op and every response of the world shows its step, and the places of a signature do the default, a program that returns shows at least one step, its terminator’s. So does a function that is entered and returns.
 :::
 
 :::readable Koan.CallInteraction.CCfg.ops Koan.CallInteraction.CCfg.Move.silent Koan.CallInteraction.CCfg.Move.silent_seq (fingerprint := "12597709033354399227")

@@ -95,12 +95,23 @@ theorem Func.runOps_map_reachable {M : Module d} {active : Func d → Prop}
           (φ.except Stuck).map (Func.runOps (m := m) M k' g genv dest.1) =
             Func.runOps (m := n) M k' g genv dest.1 :=
         ih k' lt g (h.callee member here lookup call) _ _ (nested enter)
+      have tailRun (k' : Nat) (lt : k' < k + 1) {g name} (lookup : M.func? name = some g)
+          (call : callee? o.op = some (.fixed name) ∨ callee? o.op = some .picked)
+          {args : List (DVal d)} {dest : List (Operation d) × Env d}
+          (enter : g.enter args = .ok dest) :
+          (φ.except Stuck).map
+              (Func.tailBody (fun g env os => Func.runOps (m := m) M k' g env os) g args dest.1) =
+            Func.tailBody (fun g env os => Func.runOps (m := n) M k' g env os) g args dest.1 := by
+        rw [φ.except_tailBody h.hooks frame, Func.tailBody, Func.tailBody]
+        simp only [callRun k' lt lookup call enter]
       have hx' : ∀ (g : Name) (args : List (DVal d)) (rs : List d.Ty),
           φ.map (DialectExtCall.extCall (m := m) g args rs) =
             DialectExtCall.extCall (m := n) g args rs := hx
       simp only [Func.runOps]
       all_goals repeat' first
         | (rw [jumpRun (by assumption)])
+        | (erw [tailRun _ (by omega) (by assumption)
+              (by first | exact .inl (by assumption) | exact .inr (by assumption)) (by assumption)])
         | (erw [callRun _ (by omega) (by assumption)
               (by first | exact .inl (by assumption) | exact .inr (by assumption)) (by assumption)])
         | (rw [(φ.except Stuck).map_bind]
@@ -112,8 +123,7 @@ theorem Func.runOps_map_reachable {M : Module d} {active : Func d → Prop}
         | (apply bind_congr; intro _)
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inTail frame,
-            h.denote member here, h.exit member here, h.pick member here, hx', afterTail]
+            φ.except_liftExcept, φ.except_lift, h.denote member here, h.exit member here, h.pick member here, hx', afterTail]
 
 /-- Frame entry and a return preserve the same reachable-operation correspondence. -/
 theorem Func.run_map_reachable {M : Module d} {active : Func d → Prop}

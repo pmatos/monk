@@ -95,7 +95,7 @@ theorem Func.memOps_allowedBelow {M M' : Module d}
         have hts := ht₀.at (N₀ - (n - n'))
         rw [Nat.sub_add_cancel hle] at hts
         have hbc := callee_budget ht.le hle hb
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tail_callee_allowedBelow hF hbnd hmono hg' hcr hS₁
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tail_callee_allowedBelow hF hbnd hmono hh hg' hcr hS₁
           (p' := (_, _)) hen' hbc (fun hgm hbm env env' h T T' hT e' he' =>
             ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ T T' _ hgm hbm h hT (by omega) e' he')
           hx hne hnub

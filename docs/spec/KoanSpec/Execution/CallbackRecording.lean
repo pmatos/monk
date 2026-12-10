@@ -7,14 +7,14 @@ open KoanSpecSite
 
 #doc (Manual) "Open callbacks during execution" =>
 
-:::moduleDocs (fingerprint := "8903673269900053858")
+:::moduleDocs (fingerprint := "7352379085390316725")
 :::
 
 :::readable Koan.CallbackTrace.RecordedM Koan.CallbackTrace.Post Koan.CallbackTrace.Tracks Koan.CallbackTrace.post_after (fingerprint := "11457565076204720273")
 An invariant follows the list of phases, recorded most recent first, from a given number of open callbacks. A normal result can constrain the new depth. A fault or stuck path retains the recorded prefix up to that point.
 :::
 
-:::readable Koan.CallbackTrace.Tracks.pure Koan.CallbackTrace.Tracks.liftExcept Koan.CallbackTrace.Tracks.bind Koan.CallbackTrace.Tracks.bindSame Koan.CallbackTrace.Tracks.frame Koan.CallbackTrace.Tracks.tail Koan.CallbackTrace.Tracks.callWith Koan.CallbackTrace.Keeps Koan.CallbackTrace.Keeps.bindRelation Koan.CallbackTrace.HooksKeep (fingerprint := "8741672310304059160")
+:::readable Koan.CallbackTrace.Tracks.pure Koan.CallbackTrace.Tracks.liftExcept Koan.CallbackTrace.Tracks.bind Koan.CallbackTrace.Tracks.bindSame Koan.CallbackTrace.Tracks.frame Koan.CallbackTrace.Tracks.tail Koan.CallbackTrace.Tracks.tailBody Koan.CallbackTrace.Tracks.callWith Koan.CallbackTrace.Keeps Koan.CallbackTrace.Keeps.bindRelation Koan.CallbackTrace.HooksKeep (fingerprint := "9311984837805019671")
 A pure result and a lifted syntax error leave the depth unchanged. Sequential evaluation starts with the first computation’s resulting depth and its recorded prefix. Entering and leaving local memory frames preserves the same phase history.
 So does a tail call's callee, run in its caller's place, and a
 {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] whose callee's
@@ -24,6 +24,8 @@ A computation _keeps the depth_ when, lifted, it leaves the depth of the
 pending callbacks as it is. Computations that keep it are kept by binds,
 and a dialect's places of a signature keep it when each place does; then a
 call keeps it when its callee's bodies do.
+A tail call's hop keeps it when its argument places and its callee's
+bodies do.
 :::
 
 :::readable Koan.CallbackTrace.returnedAt Koan.CallbackTrace.Tracks.bindResult (fingerprint := "12672387302464632689")

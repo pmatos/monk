@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a step with memory goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18249860223704224386")
+:::moduleDocs (fingerprint := "16345901607236357252")
 :::
 
 :::readable Koan.Func.MemCallsAt Koan.Func.MemTailsAt (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (fingerprint := "6393253898102618432")
@@ -32,7 +32,7 @@ from $`f`, $`\mathrm{tailCallable}_M(\ldots, \mathrm{res}(f), \mathrm{resAttrs}(
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "3968849366786581083")
+:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "297880212493074073")
 *Definition: the ways a step with memory goes on.* A path of
 $`\mathrm{ops}_M(n + 1, f, E, o~o^*) \mathbin{@} S` goes on by its first
 op $`o` in one of these ways. In each, $`o` owns no region of the core's
@@ -48,9 +48,10 @@ kind and its operands $`\vec{v}` are found in $`E`. Then:
   tail call (ADR-2026-11-09-1553): it tail-calls a symbol on arguments
   $`\vec{a}` with $`n'` steps, from the memories $`S_1`; the symbol names
   the function $`g` of $`M`, of $`f`'s result types, which the tail call
-  enters on $`\vec{a}`, and the path is a path of
-  $`\mathrm{tail}_M(n', g, E_g, b^*) \mathbin{@} S_1`, its callee's run in
-  $`f`'s place. Or its callee is picked and its rule hits UB, which the
+  enters on $`\vec{a}` at the ops $`b^*`, and the path is a path of
+  $`\mathrm{tail}_M(n', g, \vec{a}, b^*) \mathbin{@} S_1`: in $`f`'s
+  place, its callee receives $`\vec{a}` through their places and its ops
+  run on them. Or its callee is picked and its rule hits UB, which the
   path hits, or picks a symbol with no step left, $`n = 0`, and the path
   runs out of fuel;
 * $`o` calls no function, and $`\mathrm{denote}_o(\vec{v})(S)` hits UB,

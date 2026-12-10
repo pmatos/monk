@@ -6,11 +6,11 @@ import Koan.Execution.MemoryBlackBox
 A tail call runs its callee in its caller's place (ADR-2026-11-09-1553):
 from the memories with the caller's frame left and a fresh one entered,
 which the callee keeps; the call that began the chain of tail calls leaves
-it (#53's stage 3b). That is the run of the callee's ops from the memories
-with the caller's frame left and a fresh one entered (`Func.memTail_eq`).
-So a tail call's callee in the target is allowed by the source's as the
-callee's ops are, from the memories with the caller's frame left, which
-keeps refinement, as entering a frame does. With the default hooks, a call
+it (#53's stage 3b). There the callee receives its arguments through their
+places, and its ops run on them (`Func.memTail_iff`). So a tail call of the
+same function in the target is allowed by the source's as the callee's ops
+are, when the places are monotone with memory, from the memories with the
+caller's frame left, which keeps refinement, as entering a frame does. With the default hooks, a call
 from those memories is the tail call's callee with its frame then left
 (`Func.memCall_eq_tail`): a black box speaks of the memories after that
 frame is left, so a tail call of a black box is allowed only once the
@@ -42,9 +42,10 @@ theorem Func.memCall_eq_tail (hd : HooksDefault d (StateT (Memories Mem unit) Se
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
     Func.memCall M n g args body S.exit =
       Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) <$>
-        Func.memTail M n g genv body S := by
+        Func.memTail M n g args body S := by
+  rw [Func.memTail_eq_default hd M n hen]
   show runFrom (Func.callBody _ g args body) S.exit = _
-  rw [Func.memTail_eq, Func.callBody_defaults hd hen, runFrom_inFrame]
+  rw [Func.callBody_defaults hd hen, runFrom_inFrame]
 
 /-! # Allowed once the memories are mapped -/
 
@@ -119,6 +120,20 @@ theorem MemAllowedOut.of_step {k : Nat} (N₀ : Nat)
     · exact .inl ⟨_, r, hstep N (.ub r) (fun _ h => nomatch h) (fun h => nomatch h) h⟩
     · exact .inr ⟨_, vs, S, i + k, hstep N (.ok (.ok (.ret ((vs, S), i)))) (fun _ h => nomatch h)
         (fun h => nomatch h) h, hv, hS⟩
+
+omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
+  [DialectDenote d (StateT (Memories Mem unit) SetM)] in
+/-- A path allowed by one source is allowed by another that has each of the
+first's paths at the same budget. -/
+theorem MemAllowedOut.of_runs (hrun : ∀ N x, (c N).run x → (src N).run x) :
+    MemAllowedOut F c e → MemAllowedOut F src e := by
+  match e with
+  | .ok (.ok .fuelExhausted) | .ok (.error _) => exact fun _ => trivial
+  | .ub _ => exact fun ⟨N, r, h⟩ => ⟨N, r, hrun N _ h⟩
+  | .ok (.ok (.ret ((_, _), _))) =>
+    rintro (⟨N, r, h⟩ | ⟨N, vs, S, i, h, hv, hS⟩)
+    · exact .inl ⟨N, r, hrun N _ h⟩
+    · exact .inr ⟨N, vs, S, i, hrun N _ h, hv, hS⟩
 
 omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] in

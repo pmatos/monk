@@ -22,8 +22,8 @@ of the run from those. A call runs its callee from the memories with a new
 frame entered, which the induction covers, and leaves the frame on each
 path that returns, from which the caller goes on. A tail call runs its
 callee from the memories with the caller's frame left and a fresh one
-entered, which the induction covers too, and its callee's returns end the
-caller's run. `Koan.Execution.MemoryHasPath` gives progress.
+entered, on what the places of its parameters give it there, which the
+induction covers too, and its callee's returns end the caller's run. `Koan.Execution.MemoryHasPath` gives progress.
 
 Showing that no path is stuck needs nothing of the ops' semantics: an op
 that may end in many ways, from any memories, is never stuck in any of
@@ -60,8 +60,8 @@ theorem Module.memTail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     NoStuck (fromState (match M.func? s with
       | some g =>
         if g.results = rs then do
-          let (body, genv) ← liftExcept (g.enter args.toDVals)
-          inTail (Func.runOps M n g genv body)
+          let (body, _) ← liftExcept (g.enter args.toDVals)
+          Func.tailBody (fun g env os => Func.runOps M n g env os) g args.toDVals body
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (List (DVal d) × Nat))) S) := by
@@ -78,12 +78,10 @@ theorem Module.memTail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     have hem : e ∈ g.blocks := List.mem_of_mem_head? he
     have hty' : args.toDVals.map (·.1) = g.params.map (·.2) := hty.trans hgp.symm
     simp only [Func.enter_ok he hep hty', liftExcept_ok_bind]
-    rw [fromState_inTail]
-    have h := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
-      S.exit.enter
-    rw [List.drop_zero] at h
-    exact h
+    exact NoStuck.fromState_tailBody (fun args' S ha => by
+      have h := ih n (by omega) g hgm e hem 0 _ (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+        (Env.scoped_params hvg he hep (ha.trans hty')) S
+      rwa [List.drop_zero] at h) S
   · cases hok
 /-- No path of a run with memory of a function of the module `M` is stuck,
 from any op of any of its blocks on, with an environment that holds the

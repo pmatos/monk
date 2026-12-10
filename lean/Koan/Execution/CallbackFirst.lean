@@ -146,7 +146,7 @@ theorem CCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : 
         have hle := hc.le
         have hc₀ := hc.at 0
         rw [Nat.zero_add] at hc₀
-        have h₁ := (TraceM.run_inTail _ _ _).1 hx
+        have h₁ := (Func.tailBody_traceRun_default hen).1 hx
         refine .inl ⟨_, _, _, n - k + 1, .tail hreg hargs hT hos hc₀ hg hgr hen, by omega, by omega, ?_, rfl⟩
         rw [show n + 1 - (n - k + 1) = k by omega]
         exact ⟨_, h₁⟩

@@ -115,10 +115,10 @@ theorem Func.traceTail_of_call [HooksDefault d (TraceM (Step A) (TraceState Mem 
     {body : List (Operation d)} (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
     {e₀ : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (h : Func.traceCall (Step A) M n g args body { s with mem := s.mem.exit } e₀) :
-    ∃ e, Func.traceTail (Step A) M n g genv body s e ∧
+    ∃ e, Func.traceTail (Step A) M n g args body s e ∧
       e₀ = e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)) := by
   obtain ⟨e, he, rfl⟩ := (Func.traceCall_iff_default hen).1 h
-  exact ⟨e, (TraceM.run_inTail _ _ _).2 he, rfl⟩
+  exact ⟨e, (Func.traceTail_iff_default hen).2 he, rfl⟩
 
 /-- A path of a tail call's callee, whose callee's frame then left is a
 path that a call of it from the traced state with the caller's frame left
@@ -131,10 +131,10 @@ theorem TAllowedExit.tailOfCall [HooksDefault d (TraceM (Step A) (TraceState Mem
     {e : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (h : TAllowed (fun N => Func.traceCall (Step A) M N g args body { s with mem := s.mem.exit })
       (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))) :
-    TAllowedExit (fun N => Func.traceTail (Step A) M N g genv body s) e := by
+    TAllowedExit (fun N => Func.traceTail (Step A) M N g args body s) e := by
   have ub : ∀ {mt'}, TSomeUB (fun N => Func.traceCall (Step A) M N g args body
       { s with mem := s.mem.exit }) mt' →
-      TSomeUB (fun N => Func.traceTail (Step A) M N g genv body s) mt' := by
+      TSomeUB (fun N => Func.traceTail (Step A) M N g args body s) mt' := by
     rintro _ ⟨N, r, mt, hN, hle⟩
     obtain ⟨e₁, h₁, he₁⟩ := Func.traceTail_of_call hen hN
     rcases e₁ with ⟨r₁, mt₁⟩ | ⟨_, _, _⟩

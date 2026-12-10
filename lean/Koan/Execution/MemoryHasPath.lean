@@ -27,8 +27,10 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 /-- A tail call of a function that `M` can tail-call, with `n` steps for
 the callee, from any memories, has a path, when no run with memory of a
 function of `M` with at most `n` steps, from the entry of its body,
-lacks a path from any memories. -/
-theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
+lacks a path from any memories, and the hooks have an outcome from any
+memories. -/
+theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
+    (hk : HooksHaveOutcome (Memories Mem unit) d) {N : Nat}
     (ih : ∀ m < N + 1, ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d),
       i < b.body.length → env.Scoped f b.label i → ∀ S : Memories Mem unit,
         HasPath (fromState (Func.runOps (m := StateT (Memories Mem unit) SetM) M m f env
@@ -39,8 +41,8 @@ theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     HasPath (fromState (match M.func? s with
       | some g =>
         if g.results = rs then do
-          let (body, genv) ← liftExcept (g.enter args.toDVals)
-          inTail (Func.runOps M n g genv body)
+          let (body, _) ← liftExcept (g.enter args.toDVals)
+          Func.tailBody (fun g env os => Func.runOps M n g env os) g args.toDVals body
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (List (DVal d) × Nat))) S) := by
@@ -57,12 +59,10 @@ theorem Module.memTail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     have hem : e ∈ g.blocks := List.mem_of_mem_head? he
     have hty' : args.toDVals.map (·.1) = g.params.map (·.2) := hty.trans hgp.symm
     simp only [Func.enter_ok he hep hty', liftExcept_ok_bind]
-    rw [fromState_inTail]
-    have h := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
-      S.exit.enter
-    rw [List.drop_zero] at h
-    exact h
+    exact HasPath.fromState_tailBody hk (fun args' S ha => by
+      have h := ih n (by omega) g hgm e hem 0 _ (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+        (Env.scoped_params hvg he hep (ha.trans hty')) S
+      rwa [List.drop_zero] at h) S
   · cases hok
 
 /-- A run with memory of a function of the module `M` has a path, from any
@@ -116,7 +116,7 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
             (List.length_pos_iff.2 (hvf.blocksNonEmpty tgt htm)) hold' S'
           rwa [List.drop_zero] at hhp
       · rename_i s heq
-        exact Module.memTail_hasPath hv ih ((hm f hf).tails b hb _ ho hT s heq) args
+        exact Module.memTail_hasPath hv hk ih ((hm f hf).tails b hb _ ho hT s heq) args
           (HVector.toDVals_types args) (Nat.le_refl n) S
       · rename_i heq
         refine HasPath.fromState_bind (HasPath.fromState_lift (hpt f hf b hb _ ho heq _ args S))
@@ -124,7 +124,7 @@ theorem Module.calls_memHasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
         cases n with
         | zero => rw [fromState_pure]; exact HasPath.pure'
         | succ n =>
-        exact Module.memTail_hasPath hv ih
+        exact Module.memTail_hasPath hv hk ih
           (Module.tailTyped_of_tailCallable ((hm f hf).tailPicks b hb _ ho hT heq args S s S₁ (fromState_lift_ok hs))) args.tail
           (HVector.toDVals_types _) (Nat.le_succ n) S₁
     · rename_i hT

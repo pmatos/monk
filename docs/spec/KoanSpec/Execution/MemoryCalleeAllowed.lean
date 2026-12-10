@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A callee's return or UB with memory, allowed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11917976503261998775")
+:::moduleDocs (fingerprint := "14894455534722998165")
 :::
 
 :::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "13609783195118389838")
@@ -40,15 +40,17 @@ call's frame is left. Either interim hypothesis of a tail call gives such
 an $`F`, and each keeps refinement.
 :::
 
-:::readable Koan.Func.memCall_allowedOut (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (fingerprint := "15086744325942219037")
+:::readable Koan.Func.memCall_allowedOut Koan.Func.memTail_allowedOut (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (fingerprint := "10909526176039272455")
 *Theorem: a call, allowed from its body.* A return or UB of a call in the
 target is allowed by the call in the source when its body's is once the
 memories are mapped by $`F`. With the default hooks, the call's memories
 are its body's with the callee's frame left, which is $`F`; when $`F` is
 the identity, the call's places are monotone.
+A tail call of the same function in both modules is allowed in the same
+way when the places are monotone with memory.
 :::
 
-:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (fingerprint := "3542835293750153732")
+:::readable Koan.MemCallsRefined.callee_allowed Koan.MemCallsRefined.tail_callee_allowed (pin := Koan.MemCallsRefined) (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (fingerprint := "13450046715567691448")
 *Theorems: a callee's return or UB, allowed.* In modules whose calls
 refine, a return or UB of a call's callee in the target, in its frame,
 entered on arguments and from memories that refine the source's, is

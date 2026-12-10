@@ -26,8 +26,9 @@ op, so that the proofs need not unfold the interpreter:
   block, where the run goes on with one step less. With a callee, it is a
   proper tail call (ADR-2026-11-09-1553): it calls a function of the
   module with the caller's result types, and the path is a path of the
-  callee's run, with the steps the tail call leaves
-  (`Func.TailsAt`); or its rule that picks the callee hits UB, or picks a
+  tail call's hop, with the steps the tail call leaves (`Func.TailsAt`):
+  the callee receives its arguments through their places, and its body
+  runs on them; or its rule that picks the callee hits UB, or picks a
   symbol with no step left for the call, which runs out of fuel. Or the op
   runs by its own rule, which hits UB, or gives
   results that bind, and the run goes on with one step less; or it calls
@@ -80,7 +81,7 @@ inductive Func.StepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → Func.TailsAt M f o args n s ts cargs n' →
       M.func? s = some g → g.results = f.results → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.runOps (m := SetM) M n' g genv body).run e → Func.StepPath M n f env o os e
+      (Func.tailOps (m := SetM) M n' g cargs.toDVals body).run e → Func.StepPath M n f env o os e
   | tailPickUB {args : HVector toType (sig o.op)} {r : String} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →

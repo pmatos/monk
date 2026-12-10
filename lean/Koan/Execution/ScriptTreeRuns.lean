@@ -77,6 +77,21 @@ theorem callWith
   Func.callWith_related ⟨pureVal, fun h k => bind h k⟩ hooks (Q := fun x y => ExceptPath fits x y)
     ⟨pureExcept, fun h k => bindExcept h k⟩ check liftExceptT Sound.frame h g args
 
+omit [DecidableEq d.Ty] [DialectCall d] sx tx in
+/-- A tail call's hop preserves scripted paths when its hooks and its
+callee's bodies do. -/
+theorem tailBody
+    (hooks : HooksRelated d (m := M A (TraceState N w) W ε) (n := TraceM A (TraceState N w))
+      (Sound fits)) {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (M A (TraceState N w) W ε) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM A (TraceState N w)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, ExceptPath fits (run g env os) (run' g env os)) :
+    ExceptPath fits (Func.tailBody run g args body) (Func.tailBody run' g args body) :=
+  Func.tailBody_related ⟨pureVal, fun h k => bind h k⟩ hooks (Q := fun x y => ExceptPath fits x y)
+    ⟨pureExcept, fun h k => bindExcept h k⟩ liftExceptT (fun h => Sound.tail h) h g args body
+
 /-- Atomic declaration semantics and ordinary operation semantics for one world. -/
 structure Rules (fits : W → A → Prop) : Prop extends OpRules (d := d) (ε := ε) (w := w) fits where
   external : ∀ g args rs, Sound fits (DialectExtCall.extCall (d := d) (m := M A (TraceState N w) W ε) g args rs)
@@ -99,7 +114,7 @@ theorem runOps (rules : Rules (d := d) (A := A) (N := N) (W := W) (ε := ε) (w 
         | apply pureExcept
         | apply check
         | (apply Sound.callWith rules.hooks; intro _ _ _)
-        | apply Sound.tail
+        | (apply Sound.tailBody rules.hooks; intro _ _ _)
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply rules.denote

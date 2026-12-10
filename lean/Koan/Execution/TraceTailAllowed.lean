@@ -65,7 +65,7 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
     (hT : isTerminator o.op = true) (hos : os = [])
     (ht : Func.TTailsAt M' f o args' s' n sym ts cargs' n' t₀' s₁') (hg' : M'.func? sym = some g')
     (hgr' : g'.results = f.results) (hen' : g'.enter cargs'.toDVals = .ok (body, genv'))
-    (hx : Func.traceTail (Step A) M' n' g' genv' body s₁' e) (hd : (e.after t₀').Done) :
+    (hx : Func.traceTail (Step A) M' n' g' cargs'.toDVals body s₁' e) (hd : (e.after t₀').Done) :
     TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e.after t₀') := by
   obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
   have hok : ∀ x, M.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true →
@@ -86,14 +86,16 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
   have hgr : g.results = f.results :=
     (Module.results_of_calls hcalls.1 (fun _ _ bb => bb.results) hg hg').symm.trans hgr'
   have hm : ∃ g₂ p, M.func? sym = some g₂ ∧ g₂.enter cargs.toDVals = .ok p ∧
-      TAllowedExit (fun N => Func.traceTail (Step A) M N g₂ p.2 p.1 s₁) e := by
+      TAllowedExit (fun N => Func.traceTail (Step A) M N g₂ cargs.toDVals p.1 s₁) e := by
     by_cases heq : g = g'
     · subst heq
       obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
       have hf := hmono g (List.mem_of_find?_eq_some hg)
-      exact ⟨g, (body, genv), hg, hen, ih _ (Nat.lt_succ_of_le ht.le.1) _ _ _ _ _ _ hf
+      refine ⟨g, (body, genv), hg, hen, ?_⟩
+      rw [Func.traceTail_eq_default hen]
+      exact ih _ (Nat.lt_succ_of_le ht.le.1) _ _ _ _ _ _ hf
         (hf.enter hen') hgenv (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs₁))
-        (hsame rfl genv hen) e hx⟩
+        (hsame rfl genv hen) e ((Func.traceTail_iff_default hen').1 hx)
     · obtain ⟨g₃, g₄, hg₃, hg₄, bb⟩ := (hcalls.1 sym).resolve_left fun h =>
         heq (Option.some.inj (hg.symm.trans (h ▸ hg')))
       cases Option.some.inj (hg.symm.trans hg₃)
@@ -103,7 +105,8 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
         have := hd.of_after
         rcases e with ⟨_, _⟩ | ⟨_ | (_ | _), _, _⟩ <;> first | trivial | exact this.elim
       obtain ⟨⟨body₂, genv₂⟩, hen, hm⟩ := bb.allowed hcr (TraceState.IsRefinedBy.exit hs₁)
-        (hbox heq) hen' ((Func.traceCall_iff_default hen').2 ⟨e, hx, rfl⟩) hd₀
+        (hbox heq) hen' ((Func.traceCall_iff_default hen').2
+          ⟨e, (Func.traceTail_iff_default hen').1 hx, rfl⟩) hd₀
       exact ⟨g, (body₂, genv₂), hg, hen, TAllowedExit.tailOfCall hen hm⟩
   obtain ⟨g₂, p, hg₂, hen, hm⟩ := hm
   cases Option.some.inj (hg.symm.trans hg₂)

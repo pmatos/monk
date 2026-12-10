@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "A call with memory, from given memories: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7249178840986941878")
+:::moduleDocs (fingerprint := "10597371763592622716")
 :::
 
 :::readable Koan.fromState_bind_result Koan.runFrom_bind_result Koan.runFrom_inFrame Koan.runFrom_inTail (pin := Koan.runFrom) (fingerprint := "350754654983206449")
@@ -37,7 +37,7 @@ from the memories $`S`.
   that began the chain to leave.
 :::
 
-:::readable Koan.LeavesAtMost.runFrom_callBody Koan.Ahead.runFrom_callBody Koan.Ahead.bindCallWith (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "1234191864076573469")
+:::readable Koan.LeavesAtMost.runFrom_callBody Koan.Ahead.runFrom_callBody Koan.Ahead.bindCallWith Koan.LeavesAtMost.runFrom_tailBody Koan.Ahead.runFrom_tailBody (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "6430874054023757363")
 *Theorems: a call with more fuel is ahead.* Read what a call does once its
 callee is entered
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[the places of a signature, then the body])
@@ -57,4 +57,6 @@ from any memories.
   callee that runs out of fuel ends its caller so. This holds whether or
   not the callee can be entered: a call that cannot is stuck, and is ahead
   of itself.
+The same holds of a tail call's hop, run from the memories with its
+caller's frame left and a fresh one entered.
 :::

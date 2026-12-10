@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "A call whose places touch no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8537148332602784659")
+:::moduleDocs (fingerprint := "12692340481987072315")
 :::
 
 :::readable Koan.PlacesIgnoreMemory Koan.IgnoresMemory.of_pure Koan.IgnoresMemory.bind (pin := Koan.IgnoresMemory) (pin := Koan.DialectEffects.placeEffects) (fingerprint := "10157091439764175786")
@@ -40,20 +40,24 @@ keeps the memories: from any memories it ends with them, and from any
 others with those others.
 :::
 
-:::readable Koan.Func.memOps_returns Koan.Func.memCall_ub_body (pin := Koan.Func.memOps) (fingerprint := "16234706208697487768")
+:::readable Koan.Func.memOps_returns Koan.Func.memCall_ub_body Koan.Func.memTail_ub_body (pin := Koan.Func.memOps) (fingerprint := "5916703228237703679")
 *Theorems: a call returns the callee's results, and its UB comes from the
 callee's body.* A run with memory of a call's ops that returns returns the
 callee's results. When a call ends in UB under the obligations on the
 callee's places, the callee's own ops end in UB from some argument vector:
 the frame's hooks cannot be the cause.
+A tail call hits UB only in its argument places or where its callee's ops
+do, on lawful places.
 :::
 
-:::readable Koan.Func.memCall_ret_places (pin := Koan.Func.memCall) (pin := Koan.SlotsClean) (fingerprint := "7810742951537641607")
+:::readable Koan.Func.memCall_ret_places Koan.Func.memTail_ret_places (pin := Koan.Func.memCall) (pin := Koan.SlotsClean) (fingerprint := "15225821970888407076")
 *Theorem: the places of a call that returns.* A call that returns,
 decomposed into its place hooks: the result slots it made, the memories it
 ended with, the argument vector it gave, its body's memories, its results,
 and the memories it left. The slots and the results are clean, and the
 results are the callee's.
+A tail call returns what its callee's ops return, on the arguments its
+places give.
 :::
 
 :::readable Koan.PlacesIgnoreMemory.of_memHooksDefault (pin := Koan.PlacesIgnoreMemory) (pin := Koan.MemHooksDefault) (fingerprint := "5375486298500965574")

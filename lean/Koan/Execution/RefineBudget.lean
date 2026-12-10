@@ -226,6 +226,34 @@ theorem AllowedBelow.callOps (hm : HooksMonotone d) {B N₀ : Nat} {M M' : Modul
     · trivial
   · trivial
 
+/-- A tail call of `g` on arguments that refine others allows below what
+the tail call on those others does, as `AllowedBelow.callOps` says of a
+call: a tail call runs only the places of its arguments (#53's stage 3b). -/
+theorem AllowedBelow.tailOps (hm : HooksMonotone d) {B N₀ : Nat} {M M' : Module d} {n : Nat}
+    {g : Func d} {body : List (Operation d)} {args args' : List (DVal d)} (hr : args ⊑ args')
+    (ih : ∀ env env' : Env d, env.IsRefinedBy env' → ∀ e',
+      (Func.runOps (m := SetM) M' n g env' body).run e' →
+        AllowedBelow B (fun N => Func.runOps (m := SetM) M N g env body) N₀ e')
+    {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
+    (he' : (Func.tailOps (m := SetM) M' n g args' body).run e') :
+    AllowedBelow B (fun N => Func.tailOps (m := SetM) M N g args body) N₀ e' := by
+  have hsrc : ∀ N e, (Func.tailOps (m := SetM) M N g args body).run e ↔ _ := fun N e => by
+    simp only [Func.tailOps, Func.tailBody_setM]
+    exact Iff.rfl
+  simp only [Func.tailOps, Func.tailBody_setM] at he'
+  rcases run_lift_bind.1 he' with ⟨a', ha', he'⟩ | ⟨r, _, rfl⟩
+  · obtain ⟨e₀, he₀, hle⟩ := hm.enterArgs _ hr _ ha'
+    match e₀, he₀, hle with
+    | .ub r, he₀, _ =>
+      exact AllowedBelow.of_someUB ⟨0, r, (hsrc _ _).2 (run_lift_bind.2 (.inr ⟨r, he₀, rfl⟩))⟩ _
+    | .ok a, he₀, ha =>
+      have go : ∀ N x, (Func.runOps (m := SetM) M N g (g.bindParams a) body).run x →
+          (Func.tailOps (m := SetM) M N g args body).run x := fun N x hN =>
+        (hsrc _ _).2 (run_lift_bind.2 (.inl ⟨a, he₀, hN⟩))
+      exact AllowedBelow.of_step (fun x _ hx => go _ x hx) (fun ⟨N, r, hN⟩ => ⟨N, r, go _ _ hN⟩)
+        (ih _ _ (Env.isRefinedBy_bindParams g ha) _ he')
+  · trivial
+
 /-- A path of a call's callee in the target that runs out of fuel or
 returns is allowed at `N₀` by the source's callee: the same function, by
 the induction `ih`, or a black box. The induction is asked only of a
@@ -258,12 +286,13 @@ theorem CallsRefined.callee_allowedBelow {M M' : Module d} {bound : Nat}
 
 /-- A path of a tail call's callee in the target that runs out of fuel or
 returns is allowed at `N₀` by the source's callee, as
-`CallsRefined.callee_allowedBelow` says of a call. A tail call does not run
-the hooks yet (#53), so they are the defaults here, unless no call is a
-black box. -/
+`CallsRefined.callee_allowedBelow` says of a call. A tail call runs only
+the places of its arguments, while a black box speaks of whole calls: so
+the hooks are the defaults here, unless no call is a black box (#260, #293). -/
 theorem CallsRefined.tailCallee_allowedBelow {M M' : Module d} {bound : Nat}
-    (hc : CallsRefined M M' bound) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
-    (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
+    (hc : CallsRefined M M' bound) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) (hk : HooksMonotone d)
+    (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {s : Name} {g₀ : Func d}
+    (hg' : M'.func? s = some g₀) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {p' : List (Operation d) × Env d} (hen' : g₀.enter args'.toDVals = .ok p') {n N₀ : Nat}
     (hn : bound + (bound + 1) * (N₀ + 1) ≤ n)
@@ -271,15 +300,17 @@ theorem CallsRefined.tailCallee_allowedBelow {M M' : Module d} {bound : Nat}
       ∀ e', (Func.runOps (m := SetM) M' n g₀ env' p'.1).run e' →
         AllowedBelow (bound + 1) (fun N => Func.runOps (m := SetM) M N g₀ env p'.1) N₀ e')
     {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : (Func.runOps (m := SetM) M' n g₀ p'.2 p'.1).run e')
+    (he' : (Func.tailOps (m := SetM) M' n g₀ args'.toDVals p'.1).run e')
     (hne : Ev.NotStuck e') (hub : ∀ r, e' ≠ .ub r) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      AllowedBelow (bound + 1) (fun N => Func.runOps (m := SetM) M N g p.2 p.1) N₀ e' := by
+      AllowedBelow (bound + 1) (fun N => Func.tailOps (m := SetM) M N g args.toDVals p.1) N₀ e' := by
   have same : M.func? s = some g₀ → ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      AllowedBelow (bound + 1) (fun N => Func.runOps (m := SetM) M N g p.2 p.1) N₀ e' := fun hg => by
-    obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+      AllowedBelow (bound + 1) (fun N => Func.tailOps (m := SetM) M N g args.toDVals p.1) N₀ e' :=
+    fun hg => by
+    obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, ih hf (hf.enter hen') genv p'.2 hgenv e' he'⟩
+    exact ⟨g₀, (p'.1, genv), hg, hen,
+      AllowedBelow.tailOps hk (HVector.toDVals_isRefinedBy hr) (ih hf (hf.enter hen')) he'⟩
   rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
   · exact same (hsame ▸ hg')
   rcases hd with hd | hall
@@ -287,11 +318,13 @@ theorem CallsRefined.tailCallee_allowedBelow {M M' : Module d} {bound : Nat}
   · rw [hg''] at hg'
     cases hg'
     obtain ⟨⟨body, genv⟩, hen, hm⟩ := bb.allowedBelow hr hn hen'
-      (by rw [Func.callOps, Func.callBody_setM_default hd hen']; exact he') hne hub
+      (by rw [Func.callOps, Func.callBody_setM_default hd hen']
+          rw [Func.tailOps, Func.tailBody_setM_default hd hen'] at he'; exact he') hne hub
     refine ⟨g, (body, genv), hg, hen, ?_⟩
     have hsrc : (fun N => Func.callOps (m := SetM) M N g args.toDVals body) =
-        fun N => Func.runOps (m := SetM) M N g genv body :=
-      funext fun _ => Func.callBody_setM_default hd hen
+        fun N => Func.tailOps (m := SetM) M N g args.toDVals body :=
+      funext fun _ => (Func.callBody_setM_default hd hen).trans
+        (Func.tailBody_setM_default hd hen).symm
     rwa [hsrc] at hm
 
 end Koan

@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14997672811650008680")
+:::moduleDocs (fingerprint := "12776793990847662131")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -41,7 +41,7 @@ each result it ends with from $`S`, with the memories $`S'`, is one that
 $`c(S)` may end with.
 :::
 
-:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns Koan.MemReturnsTypes.inTail Koan.MemReturnsTypes.of_eq (fingerprint := "10748413171242745784")
+:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns Koan.MemReturnsTypes.inTail Koan.MemReturnsTypes.tailBody Koan.MemReturnsTypes.of_eq (fingerprint := "11435754442547544651")
 *Definition and theorems: a function returns values of its result types,
 with memory.* A run of ops $`x` _returns values of the types_ $`t^*` with
 memory when, from any memories, every return of $`x` returns values of the
@@ -55,6 +55,8 @@ the interpreter checks them before it returns, whatever the ops do to the
 memories.
 A tail call's callee returns what its run returns, and values of the
 types $`ts'` are values of the types $`ts` when the two are the same.
+A tail call's hop returns values of the types its callee's body returns on
+any arguments.
 :::
 
 :::readable Koan.Func.MemInModule (fingerprint := "15794265548556590975")

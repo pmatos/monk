@@ -145,6 +145,17 @@ theorem callBody {run : Func d → Env d → List (Operation d) →
       exact (leaveResults_types _ _ _ hw).trans (h _ vs _ hr)
     · cases he
 
+variable [DecidableEq d.Ty] [DialectSignature d] [DialectDenote d SetM] in
+omit [DecidableEq d.Ty] in
+/-- What a tail call does returns values of the types that its callee's
+body returns. -/
+theorem tailBody {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} (h : ∀ env, ReturnsTypes ts (run g env body)) :
+    ReturnsTypes ts (Func.tailBody run g args body) := by
+  rw [Func.tailBody_setM]
+  exact bind fun _ _ => h _
+
 end ReturnsTypes
 
 variable [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectDenote d SetM]
@@ -161,9 +172,11 @@ theorem Func.runOps_returns (M : Module d) (n : Nat) :
     | 0, _ => simp only [Func.runOps]; exact ReturnsTypes.exhausted
     | _ + 1, [] => simp only [Func.runOps]; exact ReturnsTypes.of_stuck
     | k + 1, o :: os =>
-      simp only [Func.runOps, inTail_setM]
+      simp only [Func.runOps]
       all_goals repeat' (first
         | (apply ReturnsTypes.bind; intro _ _)
+        | exact ReturnsTypes.of_eq (by assumption)
+            (ReturnsTypes.tailBody fun env => ih _ (by omega) _ env _)
         | split
         | exact ReturnsTypes.of_stuck
         | exact ReturnsTypes.exhausted

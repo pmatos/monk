@@ -286,9 +286,9 @@ theorem program_paced [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone 
       | goto _ _ _ _ _ hx _ h =>
         have := hone.exit _ _ _ _ hx
         exact (ih n (by omega) _ _ _ _ _ h).after (Nat.le_of_eq this)
-      | tail _ _ _ _ ht _ _ _ h =>
+      | tail _ _ _ _ ht _ _ hen h =>
         obtain ⟨hk, hkt⟩ := hone.tails ht
-        exact ((ih _ (by omega) _ _ _ _ _ ((TraceM.run_inTail _ _ _).1 h)).after
+        exact ((ih _ (by omega) _ _ _ _ _ ((Func.tailBody_traceRun_default hen).1 h)).after
           (Nat.le_refl _)).mono (Nat.le_succ_of_le (Nat.le_of_eq hkt))
       | tailFault => trivial
       | tailExhausted => trivial

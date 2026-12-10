@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "A run leaves at most its budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9373720427248047036")
+:::moduleDocs (fingerprint := "2790169779496651793")
 :::
 
 :::readable Koan.LeavesAtMost (fingerprint := "6138989882158174105")
@@ -33,7 +33,7 @@ with the smaller of those and its own; this bound shows that the callee
 never gives back more than it got.
 :::
 
-:::readable Koan.LeavesAtMost.bind Koan.LeavesAtMost.of_stuck Koan.LeavesAtMost.exhausted Koan.LeavesAtMost.ret Koan.LeavesAtMost.mono Koan.LeavesAtMost.callBody Koan.LeavesAtMost.callWith (fingerprint := "18328153796817910090")
+:::readable Koan.LeavesAtMost.bind Koan.LeavesAtMost.of_stuck Koan.LeavesAtMost.exhausted Koan.LeavesAtMost.ret Koan.LeavesAtMost.mono Koan.LeavesAtMost.callBody Koan.LeavesAtMost.callWith Koan.LeavesAtMost.tailBody (fingerprint := "3509044375002354071")
 *Theorem: leaving at most $`n` steps, piece by piece.* For every budget
 $`n`:
 
@@ -56,9 +56,10 @@ $`n`:
 
 These are the pieces from which the interpreter builds a run of ops, so
 the bound can be followed through a run step by step.
+So does a tail call's hop.
 :::
 
-:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "11845012176442777518")
+:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "14636353103648064170")
 *Theorem: a run gives back at most the fuel it was given.* For every module
 $`M`, budget $`n`, function $`f`, environment $`E` and list of ops
 $`o^*`, the run $`\mathrm{run}_M(n, f, E, o^*)` leaves at most $`n` steps.

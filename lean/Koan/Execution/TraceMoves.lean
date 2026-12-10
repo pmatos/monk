@@ -246,7 +246,7 @@ theorem TCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
     have hδ := hc.le
     refine one (by omega) (fun n₁ mt₁ ⟨s₂, h₁⟩ => ⟨_, (Func.tStepPath_iff
       (TraceEnd.notStuck_ok _ _ _)).2 (.tail hreg hargs hT hos (hc.at n₁) hg hgr hen
-        ((TraceM.run_inTail _ _ _).2 h₁))⟩) (fun hδ => ?_) (by omega)
+        ((Func.traceTail_iff_default hen).2 h₁))⟩) (fun hδ => ?_) (by omega)
     obtain ⟨hpc, hs⟩ := hc.picked_of_lt hδ
     exact ⟨_, ⟨_, (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
       (.tailPickExh hreg hargs hT hos hpc hs rfl)⟩, List.prefix_refl _⟩
@@ -306,7 +306,7 @@ theorem TCfg.Move.ub [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
     exact ⟨_, mk (.callUB hreg hargs hT (hc.at n) hg hen ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩))⟩
   | tail hreg hargs hT hos hc hg hgr hen =>
     exact ⟨_, mk (.tail hreg hargs hT hos (hc.at n) hg hgr hen
-      ((TraceM.run_inTail _ _ _).2 h₁))⟩
+      ((Func.traceTail_iff_default hen).2 h₁))⟩
   | @ret _ _ o os s s₁ s₂ args δ sym ts cargs t₀ g body genv U k vs t hreg hargs hT hc hg hen hx
       hty hlen =>
     have hup := Func.traceCall_up n U hx trivial

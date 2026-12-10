@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced call of the target, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15467496646245493245")
+:::moduleDocs (fingerprint := "10261910068931232098")
 :::
 
 :::readable Koan.Func.TCallsAt.source Koan.Func.TCallsAt.extMonotone (pin := Koan.Func.TCallsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "4804680660873803862")
@@ -45,7 +45,7 @@ $`t` that are a refined prefix of $`t'` allows every way that the target
 ends after $`t'`.
 :::
 
-:::readable Koan.Func.traceCall_allowed Koan.Func.traceTail_allowed (pin := Koan.Result.InStep) (fingerprint := "13086883102939847584")
+:::readable Koan.Func.traceCall_allowed Koan.Func.traceTail_allowed (pin := Koan.Result.InStep) (fingerprint := "9283471239375574851")
 *Theorems: a callee's end, allowed.* The way a call's callee ends, in its
 frame, in the target is allowed by a way it ends in the source, when the
 callee's run of ops from a traced state with a frame entered is. The way a

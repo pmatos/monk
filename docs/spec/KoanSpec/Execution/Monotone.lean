@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The runs of a function, and fuel monotonicity: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4178774840491256565")
+:::moduleDocs (fingerprint := "1065964013503630757")
 :::
 
 :::readable Koan.Func.runs (pin := Koan.Func.run) (fingerprint := "8243525359658981008")
@@ -68,7 +68,7 @@ through a call: a callee with $`j` more steps gives back $`j` more, and its
 caller goes on with $`j` more. Stuck paths play no part.
 :::
 
-:::readable Koan.Ahead.bind Koan.Ahead.bindRun Koan.Ahead.of_stuck Koan.Ahead.exhausted Koan.Ahead.ret Koan.Ahead.of_error Koan.Ahead.callWith Koan.Ahead.callBody (fingerprint := "9636221173206034113")
+:::readable Koan.Ahead.bind Koan.Ahead.bindRun Koan.Ahead.of_stuck Koan.Ahead.exhausted Koan.Ahead.ret Koan.Ahead.of_error Koan.Ahead.callWith Koan.Ahead.callBody Koan.Ahead.tailBody (fingerprint := "2372684169070571141")
 *Theorem: being ahead by $`j` steps, piece by piece.* For every $`j`:
 
 * $`x \mathbin{>\!\!>\!\!=} h` is ahead of $`x \mathbin{>\!\!>\!\!=} g` by $`j`
@@ -98,9 +98,10 @@ steps lets the caller go on with $`j` more.
 
 The last holds of what a call does once its callee is entered too: the
 places of a signature take no fuel.
+So does a tail call's hop.
 :::
 
-:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "9737612222545355684")
+:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "2320456116234737248")
 *Theorem: a run with $`j` more steps of fuel is ahead by $`j` steps.* For
 every module $`M`, budget $`n`, number $`j`, function $`f`, environment
 $`E` and list of ops $`o^*`, the run $`\mathrm{run}_M(n + j, f, E, o^*)`
