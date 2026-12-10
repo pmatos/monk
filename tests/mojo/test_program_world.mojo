@@ -1,6 +1,7 @@
 """Checks of the generated module that calls the world (#47): each seed's
 `@world.exchange` is valid and calls `@world.reply` once, directly or
-through its `funcaddr`, and the stated results of each run are those that
+through its address, taken with `funcaddr` or loaded from `@world.table`,
+and the stated results of each run are those that
 a reading of its script, of the callback's constant and of which accesses
 are volatile gives."""
 
@@ -13,9 +14,11 @@ from monk_ir.generate.world import (
     CALLBACK,
     FOREIGN,
     FUNCTION,
+    TABLE,
     world_program,
 )
 from monk_ir.ir.body import Op
+from monk_ir.ir.globals import Global
 from monk_ir.ir.module import Module
 from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_module
@@ -78,12 +81,16 @@ def volatiles(m: Module) raises -> Volatiles:
                 v.load = True
                 seen = o.results[0].name
                 seen_at = at
-            elif o.name == "load":
+            elif o.name == "load" and o.results[0].name == "changed":
                 plain_at = at
             elif o.name == "store" and is_volatile(o):
                 v.store = True
             elif o.name == "ret":
-                assert_equal(len(o.operands), 3 if v.load else 2)
+                var n = 3 if v.load else 2
+                if len(o.operands) == n + 1:
+                    assert_equal(o.operands[n], "moved")
+                else:
+                    assert_equal(len(o.operands), n)
                 assert_equal(len(f.results), len(o.operands))
                 if v.load:
                     assert_true(seen_at < plain_at)
@@ -166,7 +173,46 @@ def declaration_text(m: Module) -> String:
     return ""
 
 
+def table_global(m: Module) -> Optional[Global]:
+    """`m`'s global `@world.table`, when it has one."""
+    for item in m.items:
+        match item:
+            case .global_(g):
+                if g.name == TABLE:
+                    return g.copy()
+            case _:
+                pass
+    return None
+
+
+def table_of(m: Module, seed: Int) raises -> Optional[UInt64]:
+    """How far past `@world.reply`'s start the moved address of
+    `@world.table` points, when `m` has the table. The table holds the
+    declaration's address and the moved one, in either order."""
+    guard case .Some(g) = table_global(m) else:
+        return None
+    assert_equal(g.memory, 0, String("seed ", seed))
+    assert_equal(g.size, 16, String("seed ", seed))
+    assert_equal(g.align, 8)
+    assert_equal(len(g.init), 2)
+    var offsets = List[UInt64]()
+    for piece in g.init:
+        match piece:
+            case .addr(a):
+                assert_equal(a.sym, FOREIGN)
+                offsets.append(a.offset)
+            case _:
+                raise Error(String("seed ", seed, ": a table piece not addr"))
+    assert_true(offsets[0] == 0 or offsets[1] == 0, String("seed ", seed))
+    var moved = offsets[0] + offsets[1]
+    assert_true(moved >= 1 and moved <= 64, String("seed ", seed))
+    return moved
+
+
 def test_each_run_states_what_its_script_gives() raises:
+    var tables = 0
+    var constant_tables = 0
+    var swapped_tables = 0
     var variadic = 0
     var nocallback = 0
     var markers = 0
@@ -192,6 +238,16 @@ def test_each_run_states_what_its_script_gives() raises:
             markers += 1
         var calls = 0
         var bump = 0
+        var table = table_of(p.module, seed)
+        if table:
+            tables += 1
+            var g = table_global(p.module).value().copy()
+            constant_tables += Int(g.constant)
+            match g.init[0]:
+                case .addr(a):
+                    swapped_tables += Int(a.offset != 0)
+                case _:
+                    pass
         var vol = volatiles(p.module)
         volatile_stores += Int(vol.store)
         volatile_loads += Int(vol.load)
@@ -209,12 +265,37 @@ def test_each_run_states_what_its_script_gives() raises:
             if w not in widths:
                 widths.append(w)
             var address = String("")
+            var tabled = 0
             for o in top_ops(f):
                 if o.name == "call_indirect":
                     assert_true(address != "", String("seed ", seed))
                 if o.name == "funcaddr":
+                    assert_true(not table, String("seed ", seed))
                     assert_equal(o.attrs[0].text(), FOREIGN)
                     address = o.results[0].name
+                if o.name == "globaladdr":
+                    assert_true(Bool(table), String("seed ", seed))
+                    assert_equal(o.attrs[0].text(), TABLE)
+                    tabled += 1
+                if o.name == "load" and o.results[0].name == "f":
+                    address = o.results[0].name
+                if o.name == "const" and o.results[0].name.endswith(".at"):
+                    # The slot that each load reads holds the address it
+                    # names: the plain one for the call, the moved one for
+                    # the result.
+                    var g = table_global(p.module).value().copy()
+                    var at = atol(o.attrs[0].text())
+                    assert_true(at == 0 or at == 8, String("seed ", seed))
+                    var want = UInt64(0)
+                    if o.results[0].name == "moved.at":
+                        want = table.value()
+                    else:
+                        assert_equal(o.results[0].name, "f.at")
+                    match g.init[at // 8]:
+                        case .addr(a):
+                            assert_equal(a.offset, want, String("seed ", seed))
+                        case _:
+                            raise Error(String("seed ", seed))
                 if o.name == "call":
                     assert_equal(o.attrs[0].text(), FOREIGN)
                     calls += 1
@@ -234,14 +315,31 @@ def test_each_run_states_what_its_script_gives() raises:
                     assert_equal(results[0].text(), w)
                     indirect += 1
                     calls += 1
+            assert_equal(tabled, 2 if table else 0, String("seed ", seed))
         assert_equal(calls, 1, String("seed ", seed))
+        # The declaration's id follows the globals of memory 0 and the
+        # definitions, counted from the module.
+        var id = len(funcs(p.module))
+        for item in p.module.items:
+            match item:
+                case .global_(g):
+                    id += Int(g.memory == 0)
+                case _:
+                    pass
         assert_equal(len(p.runs), 2)
         assert_true(p.runs[0].args != p.runs[1].args)
         for r in p.runs:
             assert_equal(r.func, print_symbol(String(FUNCTION)))
             assert_true(not r.defined)
             match r.expect.value():
-                case .values(v):
+                case .values(stated):
+                    var v = stated.copy()
+                    if table:
+                        assert_equal(
+                            v.pop(),
+                            String("ptr(", id, ", ", table.value(), ")"),
+                            String("seed ", seed),
+                        )
                     assert_true(
                         v == scripted(r.world, atol(r.args[0]), bump, vol),
                         String("seed ", seed),
@@ -265,6 +363,9 @@ def test_each_run_states_what_its_script_gives() raises:
         volatile_loads,
     ]:
         assert_true(n >= SEEDS // 8 and n <= SEEDS - SEEDS // 8, String(n))
+    assert_true(tables >= SEEDS // 8 and tables < indirect, String(tables))
+    for n in [constant_tables, swapped_tables]:
+        assert_true(n >= SEEDS // 32 and n < tables, String(n))
     assert_equal(len(widths), 4)
     assert_true(primed >= SEEDS // 16, String(primed))
     assert_true(wrapped >= SEEDS // 16, String(wrapped))

@@ -101,3 +101,11 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackCutExchange "Cutting a returning exchange with the world" KoanSpec.Execution.CallbackCutExchange (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackCutRet "Cutting a callback run that returns" KoanSpec.Execution.CallbackCutRet (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackMoveFinite "Finitely many moves of a callback run" KoanSpec.Execution.CallbackMoveFinite (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackMoveSel "A move of a callback run that infinitely many paths take" KoanSpec.Execution.CallbackMoveSel (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceGoodBranch "A branch of runs that shows its stream" KoanSpec.Execution.TraceGoodBranch (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackBranch "The target's branch of moves, with callbacks" KoanSpec.Execution.CallbackBranch (level := 1)}

@@ -480,6 +480,7 @@ import KoanSpec.Execution.CallbackCompleted
 import KoanSpec.Execution.CallbackObservedEnds
 import KoanSpec.Execution.CallbackSelf
 import KoanSpec.Execution.CallbackCfg
+import KoanSpec.ReadableCallbackFollow
 import KoanSpec.Execution.CallbackMoves
 import KoanSpec.Execution.CallbackCut
 import KoanSpec.Execution.CallbackPace
