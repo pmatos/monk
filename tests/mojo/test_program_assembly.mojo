@@ -3,18 +3,21 @@
 observable block answered in order, and each run's stated results are what a
 reading of its script, its block's types and its wrapped values gives."""
 
-from std.testing import TestSuite, assert_equal, assert_true
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from monk_ir.dialects.in_tree import in_tree
 from monk_ir.generate.assembly import (
     ASM_STREAM,
+    CALLBACK,
     ENTRY,
     FAULT,
+    FOREIGN,
     TARGET,
     assembly_program,
 )
 from monk_ir.generate.rng import Rng
 from monk_ir.ir.body import Op
+from monk_ir.ir.globals import EXPORTED
 from monk_ir.ir.module import Func, Module
 from monk_ir.text.printer import print_module
 from monk_ir.verify.module import verify
@@ -51,11 +54,32 @@ def may_ub(o: Op) -> Bool:
 
 
 def entry(m: Module) raises -> Func:
-    """The module's `@asm.entry`."""
+    """The module's `@asm.entry`; its only other function is `@asm.back`."""
+    var found = Optional[Func](None)
     for f in funcs(m):
-        assert_equal(f.name, ENTRY)
-        return f.copy()
+        if f.name == ENTRY:
+            found = f.copy()
+        else:
+            assert_equal(f.name, CALLBACK)
+    if found:
+        return found.value().copy()
     raise Error("the assembly module has no entry function")
+
+
+def callback(m: Module) -> Optional[Func]:
+    """The module's `@asm.back`, when it has one."""
+    for f in funcs(m):
+        if f.name == CALLBACK:
+            return f.copy()
+    return None
+
+
+def volatile(o: Op) -> Bool:
+    """Whether the access `o` is `volatile`."""
+    for a in o.attrs:
+        if a.is_word("volatile"):
+            return True
+    return False
 
 
 def asm_ops(f: Func) -> List[Op]:
@@ -90,10 +114,21 @@ def keyed_value(line: String) raises -> Int:
     raise Error(String("a keyed row does not close its values: ", line))
 
 
-def scripted(script: String, twice: Bool, faults: Bool) raises -> List[String]:
+def answer(line: String) raises -> Int:
+    """The one value of the ordered answer `line`."""
+    assert_equal(String(line[byte=0:7]), "answer ")
+    return atol(line[byte=7:])
+
+
+def scripted(
+    script: String, twice: Bool, faults: Bool, calls: Bool, volatile_read: Bool
+) raises -> List[String]:
     """The values that a returning run at `script` gives: the pure block's
     keyed value, the observable block's ordered answer, and the key's value
-    again when the pure block runs twice. A run that faults returns none."""
+    again when the pure block runs twice. When the entry calls out, the
+    reply, the callback's observable answer and its keyed value follow;
+    `volatile_read` says the callback's load is volatile and takes an
+    answer. A run that faults returns none."""
     var lines = script.split("\n")
     assert_equal(lines[len(lines) - 1], "")
     var at = 0
@@ -109,14 +144,29 @@ def scripted(script: String, twice: Bool, faults: Bool) raises -> List[String]:
     assert_true(lines[at].startswith("key asm("), script)
     var key = String(lines[at])
     at += 1
-    assert_equal(String(lines[at][byte=0:7]), "answer ")
-    var seen = atol(lines[at][byte=7:])
+    var seen = answer(String(lines[at]))
     at += 1
-    assert_equal(at, len(lines) - 1, script)
     var value = keyed_value(key)
     var values: List[String] = [String(value), String(seen)]
     if twice:
         values.append(String(value))
+    if calls:
+        assert_equal(lines[at], "callback @asm.back ptr(0, 0)", script)
+        at += 1
+        if volatile_read:
+            _ = answer(String(lines[at]))
+            at += 1
+        assert_true(lines[at].startswith("key asm("), script)
+        var back_key = String(lines[at])
+        at += 1
+        var c = answer(String(lines[at]))
+        assert_equal(lines[at + 1], "answer", script)
+        var r = answer(String(lines[at + 2]))
+        at += 3
+        values.append(String(r))
+        values.append(String(c))
+        values.append(String(keyed_value(back_key)))
+    assert_equal(at, len(lines) - 1, script)
     return values^
 
 
@@ -162,6 +212,11 @@ def test_each_run_states_what_its_script_and_blocks_give() raises:
         assert_equal(seen, 1, String("seed ", seed))
         assert_true(pure == 1 or pure == 2, String("seed ", seed))
         var twice = pure == 2
+        var back = callback(p.module)
+        var calls = Bool(back)
+        var reads_volatile = calls and volatile(
+            back.value().body.blocks[0].ops[0]
+        )
         if twice:
             repeats += 1
         if ub > 0:
@@ -191,8 +246,12 @@ def test_each_run_states_what_its_script_and_blocks_give() raises:
                     assert_equal(r.world, String('ub "', FAULT, '"\n'))
                     ub_runs += 1
                 case .values(v):
-                    assert_equal(key_lines, 1, String("seed ", seed))
-                    var expected = scripted(r.world, twice, ub == 1)
+                    assert_equal(
+                        key_lines, 1 + Int(calls), String("seed ", seed)
+                    )
+                    var expected = scripted(
+                        r.world, twice, ub == 1, calls, reads_volatile
+                    )
                     if ub == 1 and r.world.startswith("answer\n"):
                         empty_answers += 1
                     assert_equal(v, expected, String("seed ", seed))
@@ -226,6 +285,78 @@ def test_each_run_states_what_its_script_and_blocks_give() raises:
     assert_true(faults >= SEEDS // 8, String(faults))
     assert_true(ub_runs >= SEEDS // 8, String(ub_runs))
     assert_true(empty_answers >= SEEDS // 16, String(empty_answers))
+
+
+def test_callbacks_run_asm_beside_volatile_accesses() raises:
+    """On about half the seeds the entry calls `@asm.ask`, which may call
+    back, and the world calls back `@asm.back`, whose keyed and observable
+    blocks run beside its volatile accesses; on half of those its load is
+    volatile too."""
+    var calls = 0
+    var reads = 0
+    var calling_runs = 0
+    for seed in range(SEEDS):
+        var rng = Rng(UInt64(seed) ^ ASM_STREAM)
+        var p = assembly_program(rng)
+        var back = callback(p.module)
+        if not back:
+            for r in p.runs:
+                assert_false(holds(r.world, "callback "), String("seed ", seed))
+            continue
+        calls += 1
+        var at = String("seed ", seed)
+        var f = back.value().copy()
+        assert_equal(f.linkage, EXPORTED, at)
+        var declared = False
+        for item in p.module.items:
+            if case .extern_(d) = item:
+                assert_equal(d.name, FOREIGN, at)
+                assert_false(d.nocallback, at)
+                declared = True
+        assert_true(declared, at)
+        var blocks = asm_ops(f)
+        assert_equal(len(blocks), 2, at)
+        assert_false(observable(blocks[0]), at)
+        assert_true(observable(blocks[1]), at)
+        var stores = 0
+        var volatile_stores = 0
+        for o in top_ops(f):
+            if o.name == "store":
+                stores += 1
+                volatile_stores += Int(volatile(o))
+        assert_equal((stores, volatile_stores), (2, 1), at)
+        var reads_volatile = volatile(f.body.blocks[0].ops[0])
+        reads += Int(reads_volatile)
+        var outer = entry(p.module)
+        var asks = 0
+        for o in top_ops(outer):
+            if o.name == "call":
+                assert_equal(String(o.attrs[0].text()), FOREIGN, at)
+                asks += 1
+        assert_equal(asks, 1, at)
+        for r in p.runs:
+            if not holds(r.world, "callback "):
+                assert_true(r.world.startswith("ub "), at)
+                continue
+            calling_runs += 1
+            var lines = r.world.split("\n")
+            var i = 0
+            while not lines[i].startswith("callback "):
+                i += 1
+            var v = r.args[0]
+            if reads_volatile:
+                v = String(lines[i + 1][byte=7:])
+                assert_true(v != r.args[0], at)
+            assert_true(holds(r.world, String("args(val(i8, ", v, "))")), at)
+            match r.expect.value():
+                case .values(vs):
+                    assert_true(vs[len(vs) - 2] != v, at)
+                    assert_true(vs[len(vs) - 2] != r.args[0], at)
+                case _:
+                    raise Error("a run that calls back must return")
+    assert_true(calls >= SEEDS // 4 and calls < SEEDS, String(calls))
+    assert_true(reads >= SEEDS // 16 and reads < calls, String(reads))
+    assert_true(calling_runs >= SEEDS // 4, String(calling_runs))
 
 
 def test_the_sidecar_spells_an_assembly_script() raises:
