@@ -93,6 +93,7 @@ import KoanTest.Lawful
 import KoanTest.LawfulRefine
 import KoanTest.Layout
 import KoanTest.Lex
+import KoanTest.LiftPlaces
 import KoanTest.Load
 import KoanTest.LocTable
 import KoanTest.Lookup
