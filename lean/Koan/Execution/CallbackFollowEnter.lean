@@ -205,7 +205,7 @@ theorem Conditions.stepTail [TraceHooksDefault d]
     | none => simp [tables.lookup, h] at hg'
     | some g => simp only [tables.lookup, h, Option.map_some, Option.some.injEq] at hg'; exact ⟨g, rfl, hg'⟩
   have hgr : g.results = f.results := (tables.results g).symm.trans hgr'
-  rcases sel'.source hr matched.s (Tables.tailCallable access tables _ _) hpick with candidate | ⟨picked, r, u, h, pre⟩
+  rcases sel'.source hr matched.s (Tables.tailCallable access tables _ _ _) hpick with candidate | ⟨picked, r, u, h, pre⟩
   · obtain ⟨vs, u, before, ⟨sel, hvs, tr, hbefore⟩, accepted⟩ :=
       guards.tailSelect hc.run_guarded hargs hargs' hreg hT sel' hg candidate
     have hvals := HVector.toDVals_isRefinedBy hvs
