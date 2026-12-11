@@ -60,7 +60,7 @@ After `git merge origin/main` stops on conflicts, run
 4. stages each file it resolved and lists the conflicts left. Those are real
    overlap, and the agent resolves them by hand.
 
-Then the agent builds the spec (`pre-commit run koan-spec --all-files`, or
+Then the agent builds the spec (`pre-commit run koan-spec --all-files --hook-stage manual`, or
 `scripts/build-spec.sh`). When it reports stale fingerprints, it runs
 `python3 scripts/merge_main.py fingerprints LOG` on the build's output, or
 pipes the output in. That sets each stale pin the build names, in its
