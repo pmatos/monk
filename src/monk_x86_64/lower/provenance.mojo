@@ -33,7 +33,7 @@ from monk_x86_64.width import PAIR
 def service(mut cx: Cx, name: String, scratch: UInt64 = 0):
     """Call the opt-in observer at the normal SysV alignment."""
     cx.asm.ins("call", String("__monk_prov_", name))
-    cx.stack.foreign_stack = max(cx.stack.foreign_stack, scratch + 8)
+    cx.stack.record_observer(scratch)
 
 
 def tag(cx: Cx, name: String) raises Unlowered -> Mem:

@@ -107,7 +107,7 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
             cx.asm.ins("movq", "(%rsp), %rdi")
             cx.asm.ins("addq", "$16, %rsp")
             provenance.service(cx, "copy_end")
-            cx.stack.foreign_stack = max(cx.stack.foreign_stack, UInt64(24))
+            cx.stack.record_observer(16)
 
 
 def load_length(mut cx: Cx, n: String) raises Unlowered:
