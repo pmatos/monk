@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monad morphisms: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5859982667688329676")
+:::moduleDocs (fingerprint := "11695165846930108919")
 :::
 
 :::readable Koan.MonadMorphism (fingerprint := "16971032302022782573")
@@ -83,7 +83,7 @@ any monad with these effects then means in $`n` what $`\varphi` makes of
 it in $`m`.
 :::
 
-:::readable Koan.MonadMorphism.MapsFrame Koan.MonadMorphism.except_inFrame Koan.MonadMorphism.except_inTail Koan.MonadMorphism.except_callWith Koan.MonadMorphism.except_callBody (pin := Koan.MonadFrame) (pin := Koan.inFrame) (fingerprint := "10206133872445986862")
+:::readable Koan.MonadMorphism.MapsFrame Koan.MonadMorphism.except_inFrame Koan.MonadMorphism.except_inTail Koan.MonadMorphism.except_callWith Koan.MonadMorphism.except_callBody Koan.MonadMorphism.except_tailBody (pin := Koan.MonadFrame) (pin := Koan.inFrame) (fingerprint := "13828617530442849285")
 *Definition: a translation that keeps frames.* Both monads run a call in
 a frame of their own, by their
 {ref "The-koan-specification--Execution--The-frame-effect"}[frame effect].
@@ -102,6 +102,7 @@ call whose callee's body is translated.
 So it maps what a call does once its callee is entered, when it keeps the
 places of a signature, to the same in the other monad, whose callee's body
 is translated.
+So does a tail call's hop.
 :::
 
 :::readable Koan.MonadMorphism.MapsDenote Koan.MonadMorphism.MapsHooks Koan.MonadMorphism.MapsDenote.hooks Koan.MonadMorphism.MapsHooks.resultSlots Koan.MonadMorphism.MapsHooks.enterArgs Koan.MonadMorphism.MapsHooks.leaveResults (pin := Koan.DialectDenote) (fingerprint := "13553633933890695551")

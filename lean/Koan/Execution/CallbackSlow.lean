@@ -145,7 +145,7 @@ theorem program_ret_le [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone
           rw [Step.ticks_append, Nat.mul_add, ht]; omega⟩
       | tail _ _ _ _ hc hg _ hen hx =>
         obtain ⟨t₁, rfl, rfl⟩ := after_ret hE
-        have h₁ := (TraceM.run_inTail _ _ _).1 hx
+        have h₁ := (Func.tailBody_traceRun_default hen).1 hx
         have hk := hone.tails hc
         obtain ⟨c, hch, hle⟩ := ih _ (by omega) _ _ _ _ _ _ _ _ h₁
         have := hW _ _ hch

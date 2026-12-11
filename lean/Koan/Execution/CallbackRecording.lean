@@ -116,6 +116,19 @@ theorem Tracks.callWith {N : Type} {units : N → Nat} [DecidableEq N] {d : Dial
     exact bindSame (hooks.leaveResults Keeps.bindRelation _ _ _ base) fun _ => Tracks.pure _ rfl
   · exact fun _ => Tracks.pure _ trivial
 
+theorem Tracks.tailBody {N : Type} {units : N → Nat} [DecidableEq N] {d : Dialect} [TyDenote d.Ty]
+    [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM (Phase E A R T) (TraceState N units))]
+    (hooks : HooksKeep (E := E) (A := A) (R := R) (T := T) (σ := TraceState N units) d) {n : Nat}
+    {p : Result (List (DVal d) × Nat) → Nat → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      RecordedM E A R T (TraceState N units) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Tracks n p (run g env os)) :
+    Tracks n p (Func.tailBody run g args body) := by
+  rw [Func.tailBody]
+  exact tail (bindSame (hooks.enterArgs Keeps.bindRelation _ _ n) fun _ => h _ _ _)
+
 end Koan.CallbackTrace
 
 namespace Koan.CallbackWorld
@@ -250,7 +263,7 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         | apply Tracks.bindSame (rules.denote _ _ _ (by simpa using ‹¬isTerminator o.op = true›) (by assumption)); intro _
         | apply Tracks.bindResult; rotate_left; intro _; rotate_left; intro _; exact Tracks.pure _ trivial; rotate_left
         | (apply Tracks.callWith rules.hooks; intro _ _ _)
-        | apply Tracks.tail
+        | (apply Tracks.tailBody rules.hooks; intro _ _ _)
         | exact ext _ (by omega) _ _ _ (.invoke _)
         | exact ih _ (by omega) _ _ _ _
         | split

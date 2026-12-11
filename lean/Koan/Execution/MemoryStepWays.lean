@@ -19,8 +19,9 @@ from given memories (the section on how a run with memory ends):
   on, with the steps that the callee leaves, from the memories that the
   callee's return ends with. A tail call runs its callee in its caller's
   place: from the memories with the caller's frame left and a fresh one
-  entered, which the callee keeps; each return ends the caller's run
-  (ADR-2026-11-09-1553).
+  entered, which the callee keeps, the callee receives its arguments
+  through their places and its ops run on them; each return ends the
+  caller's run (ADR-2026-11-09-1553, #53's stage 3b).
 * A run with no fuel runs out of fuel, and a block with no op left is
   stuck.
 
@@ -103,7 +104,7 @@ inductive Func.MemStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → Func.MemTailsAt M f o args S n s ts cargs n' S₁ →
       M.func? s = some g → g.results = f.results → g.enter cargs.toDVals = .ok (body, genv) →
-      (Func.memTail M n' g genv body S₁).run e → Func.MemStepPath M n f env o os S e
+      (Func.memTail M n' g cargs.toDVals body S₁).run e → Func.MemStepPath M n f env o os S e
   | tailPickUB {args : HVector toType (sig o.op)} {r : String} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →

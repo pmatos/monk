@@ -137,11 +137,12 @@ theorem CallsRefined.callee_allowed {M M' : Module d} {bound : Nat} (hc : CallsR
 
 /-- A return or UB of a tail call's callee in the target is allowed by the
 source's callee, as `CallsRefined.callee_allowed` says of a call. A tail
-call does not run the hooks yet (#53), while a black box speaks of whole
-runs, which do: so the hooks are the defaults here, unless no call is a
-black box. -/
+call runs only the places of its arguments (#53's stage 3b), while a black
+box speaks of whole calls: so the hooks are the defaults here, unless no
+call is a black box (the human's ruling on #260; #293 tracks a black box's
+tail run). -/
 theorem CallsRefined.tailCallee_allowed {M M' : Module d} {bound : Nat}
-    (hc : CallsRefined M M' bound) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
+    (hc : CallsRefined M M' bound) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) (hk : HooksMonotone d)
     (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {s : Name} {g₀ : Func d}
     (hg' : M'.func? s = some g₀)
     {ts : List d.Ty}
@@ -151,15 +152,16 @@ theorem CallsRefined.tailCallee_allowed {M M' : Module d} {bound : Nat}
       ∀ e', (Func.runOps (m := SetM) M' n g₀ env' p'.1).run e' →
         Allowed (fun N => Func.runOps (m := SetM) M N g₀ env p'.1) e')
     {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : (Func.runOps (m := SetM) M' n g₀ p'.2 p'.1).run e')
+    (he' : (Func.tailOps (m := SetM) M' n g₀ args'.toDVals p'.1).run e')
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      Allowed (fun N => Func.runOps (m := SetM) M N g p.2 p.1) e' := by
+      Allowed (fun N => Func.tailOps (m := SetM) M N g args.toDVals p.1) e' := by
   have same : M.func? s = some g₀ → ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      Allowed (fun N => Func.runOps (m := SetM) M N g p.2 p.1) e' := fun hg => by
-    obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+      Allowed (fun N => Func.tailOps (m := SetM) M N g args.toDVals p.1) e' := fun hg => by
+    obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, ih hf (hf.enter hen') genv p'.2 hgenv e' he'⟩
+    exact ⟨g₀, (p'.1, genv), hg, hen,
+      Allowed.tailOps hk (HVector.toDVals_isRefinedBy hr) (ih hf (hf.enter hen')) he'⟩
   rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
   · exact same (hsame ▸ hg')
   rcases hd with hd | hall
@@ -167,11 +169,13 @@ theorem CallsRefined.tailCallee_allowed {M M' : Module d} {bound : Nat}
   · rw [hg''] at hg'
     cases hg'
     obtain ⟨⟨body, genv⟩, hen, hm⟩ := bb.allowed hr hen'
-      (by rw [Func.callOps, Func.callBody_setM_default hd hen']; exact he') hne hexh
+      (by rw [Func.callOps, Func.callBody_setM_default hd hen']
+          rw [Func.tailOps, Func.tailBody_setM_default hd hen'] at he'; exact he') hne hexh
     refine ⟨g, (body, genv), hg, hen, ?_⟩
     have hsrc : (fun N => Func.callOps (m := SetM) M N g args.toDVals body) =
-        fun N => Func.runOps (m := SetM) M N g genv body :=
-      funext fun _ => Func.callBody_setM_default hd hen
+        fun N => Func.tailOps (m := SetM) M N g args.toDVals body :=
+      funext fun _ => (Func.callBody_setM_default hd hen).trans
+        (Func.tailBody_setM_default hd hen).symm
     rwa [hsrc] at hm
 
 /-- Every return and UB of the target's run of ops is allowed by the
@@ -245,7 +249,7 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
         obtain ⟨cargs, ht₀, hcr⟩ | ⟨hpc, r, hpu⟩ := ht.source hr hcalls.tailCallable hmo.2
         case inr =>
           exact Allowed.of_someUB ⟨1, r, hub (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu)⟩ _
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tailCallee_allowed hmono hd hg' hcr (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tailCallee_allowed hmono hk hd hg' hcr (p' := (_, _)) hen'
           (fun hgm hbm env env' h e' he' =>
             ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ hgm hbm h e' he') hx hne hexh
         have hgr := (hcalls.results hg hg').symm.trans hgr'

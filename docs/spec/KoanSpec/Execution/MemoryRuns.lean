@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1733443323995701120")
+:::moduleDocs (fingerprint := "6957888509482098436")
 :::
 
 :::readable Koan.MonadMorphism.liftState (fingerprint := "12108480238650828783")
@@ -110,7 +110,7 @@ tail call that reads the run's items to pick its callee meets it too
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.memOps_agrees Koan.Agrees.callWith Koan.Agrees.callBody (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "9577409143752494142")
+:::readable Koan.Func.memOps_agrees Koan.Agrees.callWith Koan.Agrees.callBody Koan.Agrees.tailBody (pin := Koan.Agrees) (pin := Koan.Memory.Memories.Settled) (fingerprint := "17304010093754254746")
 *Theorem: with no memory touched, a run of ops keeps the memories.* For a
 dialect whose semantics in the layer is its semantics in the set monad,
 lifted, the run with memory of the ops of every function
@@ -125,6 +125,7 @@ memories.
 So does what a call does once its callee is entered: in a dialect that
 lifts the set monad, the places of a signature run by their lifts and keep
 the memories.
+So does a tail call's hop.
 :::
 
 :::readable Koan.Func.memRun_eq (fingerprint := "12488564964125148524")

@@ -79,3 +79,40 @@ Restated by the first PR:
   `TraceEnd.Done.of_exitEnter` and `TraceEnd.Allows.exitEnter` are removed.
 - In `KoanRef`, `Machine.kont_tail`, `scriptTail` and `kont_scriptTail` are
   removed: the machine already runs a tail callee in the frame it enters.
+
+Restated by the second PR, which runs `enterArg` at each hop:
+
+- `Func.runOps` starts a tail call's callee through `Func.tailBody`: in
+  the frame that replaces its caller's, each argument becomes what the
+  callee receives, and its body runs on them (`CallPlaces.lean`).
+  `Func.tailOps` names that run of a module's function, and
+  `Func.tailBody_default` and `Func.tailBody_defaults` give back the old
+  tail call with the defaults. The set-monad lemmas of `CallPlaces.lean`
+  move to `CallPlacesSet.lean`.
+- `Func.memTail` and `Func.traceTail` take the call's arguments, not the
+  callee's entry environment. `Func.memTail_iff` and `Func.traceTail_iff`
+  split a tail call's run at its `enterArg`s; `Func.memTail_eq_default`,
+  `Func.traceTail_iff_default`, `Func.traceTail_eq_default` and
+  `Func.tailBody_traceRun_default` give it with the defaults.
+  `Func.memTail_eq`, `Func.memTail_ub`, `Func.memTail_ret` and
+  `Func.memTail_exhausted_iff` are replaced by `Func.memTail_ub_default`,
+  `Func.memTail_ret_default` and `Func.memTail_notExhausted_of_ops`.
+- New hypotheses: `HooksMonotone` on `CallsRefined.tailCallee_allowed`
+  and `.tailCallee_allowedBelow`; `HooksStateMonotone` on
+  `MemCallsRefined.tail_callee_allowed`, `.tail_callee_allowedBelow`,
+  `Func.memOps_notExhausted_tail` and `Func.memTail_notExhausted_of_finite`,
+  which also takes `HooksFinite`; `HooksTotal` on `Module.tail_hasPath`;
+  `HooksHaveOutcome` on `Module.memTail_hasPath`; `HooksDefault` on
+  `Func.traceTail_allowed` and the callbacks' `program_ret_pos`; and
+  the places' signature hypotheses on `Func.memTail_ignoresMemory`. The
+  same-functions case of each needs them, since the hop's `enterArg` now
+  runs in both modules.
+- `StepPath.tail`, `MemStepPath.tail`, `TStepPath.tail` and the callbacks'
+  `Head.tail` and `tail_enter` are over the hop. Each relation that a run of
+  ops keeps has a `tailBody` lemma in place of its `inTail` one:
+  `Agrees`, `Ahead`, `LeavesAtMost`, `ExceptStepFinite`, `ReturnsTypes`,
+  `MemReturnsTypes`, `NoStuck`, `HasPath`, `Script.Sound`, `FollowsMem`,
+  `MonadMorphism` (`except_tailBody`), and the callbacks' `Tracks`, `Up`
+  and `Cut`.
+- `KoanRef`'s `tailAt_tail` asks for the defaults, as `callAt_call` does,
+  until #53's stage 3d-3 runs the hooks in the machine.

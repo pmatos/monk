@@ -14,7 +14,7 @@ the build fails when the Lean changes under it.
 
 #doc (Manual) "Where a call starts its callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6801047698971041148")
+:::moduleDocs (fingerprint := "12894662728356700065")
 :::
 
 :::readable Koan.resultSlots Koan.enterArgs Koan.slotAt Koan.leaveResults (pin := Koan.DialectDenote) (fingerprint := "4462937725459005552")
@@ -43,7 +43,7 @@ have the types of the call's, and the call's results those of the values
 that the callee returns.
 :::
 
-:::readable Koan.Func.callBody (pin := Koan.Func.bindParams) (pin := Koan.inFrame) (fingerprint := "9258481406635515566")
+:::readable Koan.Func.callBody Koan.Func.tailBody (pin := Koan.Func.bindParams) (pin := Koan.inFrame) (fingerprint := "3833760731989002363")
 *Definition: what a call does once its callee is entered.* Let the
 callee $`g` have the parameter attributes $`\mathit{pa}^*`, the results
 $`r^*` with the attributes $`\mathit{ra}^*`, and the entry block $`o^*`,
@@ -68,6 +68,10 @@ A slot is made in the frame where the call starts. The run of a function
 and a callback that a world makes start where no koan function has a frame,
 so a slot made there lives as long as the run. None of the steps takes
 fuel.
+A tail call's hop, `Func.tailBody`, runs only the argument places: in the
+frame that replaces its caller's, each argument becomes what the callee
+receives, and the callee's body runs on them; the call that began the
+chain of tail calls holds the results' slots and gives its results (#260).
 :::
 
 :::readable Koan.Func.callWith (pin := Koan.Func.enter) (fingerprint := "920172959005781855")
@@ -96,7 +100,7 @@ by anything is that error. So a call followed by $`k` is the callee's entry,
 then what the call does once its callee is entered, then $`k`.
 :::
 
-:::readable Koan.HooksDefault Koan.HooksDefault.resultSlots_eq Koan.HooksDefault.enterArgs_eq Koan.HooksDefault.leaveResults_eq Koan.Func.callBody_defaults (fingerprint := "1618442949551114121")
+:::readable Koan.HooksDefault Koan.HooksDefault.resultSlots_eq Koan.HooksDefault.enterArgs_eq Koan.HooksDefault.leaveResults_eq Koan.Func.callBody_defaults Koan.Func.tailBody_default Koan.Func.tailBody_defaults (fingerprint := "16363315053262749441")
 *Definition and theorems: the defaults give the call that koan had before
 them.* A dialect's places do the _default_ in a way of computing when
 $`\mathrm{resultSlot}` makes no slot, and $`\mathrm{enterArg}` and
@@ -111,41 +115,7 @@ before it ran the places of a signature. Every dialect in the tree but a
 test dialect keeps the defaults, and the run theorems that cannot yet
 follow a hook ask for them; `docs/decisions/semantics-m1-call-hooks.md`
 lists each, with the stage of #53 that removes it.
-:::
-
-:::readable Koan.Func.callBody_setM Koan.Func.callBody_setM_default Koan.Func.callWith_run Koan.Func.callWith_bind_run (pin := Koan.Func.callBody) (fingerprint := "2316558386088454200")
-*Theorems: a call in the set monad.* In the
-{ref "The-koan-specification--Execution--Outcomes-and-behaviours"}[set monad]
-a frame changes nothing, so once its callee is entered a call makes its
-result slots, gives the callee its arguments, runs the body and gives the
-call's results, in that order; with the defaults, it is the run of the
-body. A call may end with $`e` exactly when its callee enters and what it
-does once its callee is entered may end with $`e`, or its callee does not
-enter and $`e` is that stuck path. A call followed by $`k` may end in a way
-$`e` that is not stuck exactly when its callee enters and what it does
-then, followed by $`k`, may end with $`e`.
-:::
-
-:::readable Koan.enterArgs_types Koan.leaveResults_types Koan.NoStuck.callBody Koan.Func.callBody_exhausted (fingerprint := "17622703321351234829")
-*Theorems: types, stuck paths and fuel.* In the set monad the arguments
-that a callee receives have the types of the call's, and the results that a
-call gives the types of the values its callee returns. So what a call does
-once its callee is entered has no
-{ref "The-koan-specification--Execution--Reading-a-run-path-by-path"}[stuck path]
-when its callee's body has none on any arguments of the call's types, since
-the places neither check a type nor are stuck. And a call runs out of fuel
-only where its callee's body does: when every run of one way of running a
-body that runs out of fuel is a run of another that does, every such run of
-the call by the first is one by the second.
-:::
-
-:::readable Koan.HooksTotal.resultSlots Koan.HooksTotal.enterArgs Koan.HooksTotal.leaveResults Koan.HooksTotal.of_default Koan.HasPath.callBody (pin := Koan.HooksTotal) (fingerprint := "12692696633055257428")
-*Theorems: a call has a path.* When a dialect's places are
-{ref "The-koan-specification--Execution--Fuel-and-progress"}[total], each
-of $`\mathrm{resultSlot}`, $`\mathrm{enterArg}` and $`\mathrm{leaveResult}`
-having some way to end on every input, making a call's slots, giving its
-callee its arguments and giving its results each have a way to end. The
-defaults are total. So what a call does once its callee is entered has a
-path when its places are total and its callee's body has a path on any
-arguments of the call's types.
+With the defaults, a tail call's hop is its callee's body run in a frame
+of its own, on its arguments as they are, so from its entry environment
+when it can be entered.
 :::

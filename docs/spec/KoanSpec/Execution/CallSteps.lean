@@ -14,7 +14,7 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What a call step needs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14236761286956863187")
+:::moduleDocs (fingerprint := "18038384064755056201")
 :::
 
 :::readable Koan.HasPath.bind (pin := Koan.HasPath) (fingerprint := "8354061845829692564")
@@ -70,7 +70,7 @@ direct tail call passing $`t^*` from a caller whose results are $`r^*` can
 reach.
 :::
 
-:::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret Koan.ReturnsTypes.of_eq Koan.ReturnsTypes.callBody (fingerprint := "12971711429763570")
+:::readable Koan.ReturnsTypes Koan.ReturnsTypes.bind Koan.ReturnsTypes.of_stuck Koan.ReturnsTypes.exhausted Koan.ReturnsTypes.ret Koan.ReturnsTypes.of_eq Koan.ReturnsTypes.callBody Koan.ReturnsTypes.tailBody (fingerprint := "3715347672382014740")
 *Definition: returning values of given types.* A computation $`s` of a run
 _returns values of the types_ $`t^*` when every path of $`s` that ends
 with a return returns values whose types are $`t^*`. Paths that are stuck,
@@ -93,6 +93,7 @@ types equal to them. And what a
 does once its callee is entered returns values of the types that its
 callee's body returns, on any environment: the results it gives have the
 types of the values the body returns.
+A tail call's hop returns values of the types its callee's body returns.
 :::
 
 :::readable Koan.Func.runOps_returns (fingerprint := "4874594205743220416")

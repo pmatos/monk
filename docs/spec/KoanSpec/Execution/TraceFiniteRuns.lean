@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Finitely many traces at one budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1999033962698202822")
+:::moduleDocs (fingerprint := "12799511867204623306")
 :::
 
-:::readable Koan.ExceptStepFinite Koan.ExceptStepFinite.pure Koan.ExceptStepFinite.liftExcept Koan.ExceptStepFinite.lift Koan.ExceptStepFinite.bind Koan.ExceptStepFinite.inFrame Koan.ExceptStepFinite.inTail Koan.ExceptStepFinite.callWith (fingerprint := "10091332214304144504")
+:::readable Koan.ExceptStepFinite Koan.ExceptStepFinite.pure Koan.ExceptStepFinite.liftExcept Koan.ExceptStepFinite.lift Koan.ExceptStepFinite.bind Koan.ExceptStepFinite.inFrame Koan.ExceptStepFinite.inTail Koan.ExceptStepFinite.tailBody Koan.ExceptStepFinite.callWith (fingerprint := "4397488596786864288")
 *Definition.* A computation of the interpreter in the traced layer of
 marked traces has finitely many outcomes when, from each state and for
 each answer stream, the values it may end with, with marked traces whose
@@ -30,6 +30,7 @@ rest of the stream after the first's acts. A run in a call's frame has its
 ops' outcomes, its frame left.
 So does a tail call's callee, in its caller's place. A {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call]
 has finitely many outcomes when its callee's bodies do.
+So does a tail call's hop, when its places do.
 :::
 
 :::readable Koan.Func.traceOps_finite Koan.HooksStepFinite Koan.ExceptStepFinite.bindRelation (fingerprint := "8359554584457215545")

@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "A tail call in the caller’s place" =>
 
-:::moduleDocs (fingerprint := "8757685730058065656")
+:::moduleDocs (fingerprint := "12683509363298092318")
 :::
 
-:::readable Koan.CallInteraction.exitEnd Koan.CallInteraction.tail_enter Koan.CallInteraction.enter_ok (fingerprint := "12227483227364832933")
-A tail call’s callee runs from the state with the caller’s frame left and a fresh one entered, and keeps that frame: the call that began the chain of tail calls leaves it (#53’s stage 3b). With the default hooks, each path that does not get stuck, its callee’s frame then left, is a path of the callee’s ordinary dispatch from the state with the caller’s frame left.
+:::readable Koan.CallInteraction.exitEnd Koan.CallInteraction.tail_enter Koan.CallInteraction.enter_ok (fingerprint := "8185501789816114331")
+A tail call’s callee runs from the state with the caller’s frame left and a fresh one entered, receives its arguments there through their places, and keeps that frame: the call that began the chain of tail calls leaves it (#53’s stage 3b). With the default hooks, each path that does not get stuck, its callee’s frame then left, is a path of the callee’s ordinary dispatch from the state with the caller’s frame left.
 :::
 
 :::readable Koan.CallInteraction.TailSelected Koan.CallInteraction.TailSite Koan.CallInteraction.tail_allowed (pin := Koan.TAllowedExit) (fingerprint := "4688697739658335457")

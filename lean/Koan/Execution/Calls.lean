@@ -45,8 +45,9 @@ call step needs gives its parts:
   result types, and _an op's results join the scope_;
 * the caller goes on with the steps that the callee leaves, fewer again
   than it had, so the induction covers the rest of its run;
-* a tail call's callee runs in its caller's place with fewer steps, so the
-  induction covers it too, and what it returns the caller returns.
+* a tail call's callee runs in its caller's place with fewer steps, on
+  what the places of its parameters give it, so the induction covers it
+  too, and what it returns the caller returns.
 
 Showing that no path is stuck needs nothing more of the ops' semantics.
 Progress needs each op that runs by its own rule, an op with no callee, to be
@@ -119,8 +120,8 @@ theorem Module.tail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     NoStuck (match M.func? s with
       | some g =>
         if g.results = rs then do
-          let (body, genv) ← liftExcept (g.enter args.toDVals)
-          inTail (Func.runOps M n g genv body)
+          let (body, _) ← liftExcept (g.enter args.toDVals)
+          Func.tailOps (m := SetM) M n g args.toDVals body
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck SetM (Result (List (DVal d) × Nat))) := by
@@ -136,11 +137,13 @@ theorem Module.tail_noStuck (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     obtain ⟨e, he, hep⟩ := hvg.entry
     have hem : e ∈ g.blocks := List.mem_of_mem_head? he
     have hty' : args.toDVals.map (·.1) = g.params.map (·.2) := hty.trans hgp.symm
-    simp only [Func.enter_ok he hep hty', inTail_setM]
+    simp only [Func.enter_ok he hep hty']
     refine NoStuck.bind NoStuck.liftExcept_ok fun p hp => ?_
     cases (run_liftExcept _ _).1 hp
-    have hns := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
+    refine NoStuck.tailBody fun args' hargs' => ?_
+    have hns := ih n (by omega) g hgm e hem 0 (g.bindParams args')
+      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+      (Env.scoped_params hvg he hep (hargs'.trans hty'))
     rwa [List.drop_zero] at hns
   · cases hok
 

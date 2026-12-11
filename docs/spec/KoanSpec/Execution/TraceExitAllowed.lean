@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Allowed once the innermost frame is left: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5226422682473149961")
+:::moduleDocs (fingerprint := "993528949855466958")
 :::
 
 :::readable Koan.TAllowedExit Koan.TAllowedExit.of_someUB Koan.TAllowedExit.of_step (pin := Koan.TAllowed) (pin := Koan.TSomeUB) (fingerprint := "5908196983224948146")
@@ -34,7 +34,7 @@ each path of the target callee in its frame from $`s'` is allowed by the
 source's in its frame from $`s`: the call leaves that frame.
 :::
 
-:::readable Koan.Func.traceTail_of_call Koan.TAllowedExit.tailOfCall (pin := Koan.Func.traceTail) (pin := Koan.TAllowedExit) (fingerprint := "1345162928667936891")
+:::readable Koan.Func.traceTail_of_call Koan.TAllowedExit.tailOfCall (pin := Koan.Func.traceTail) (pin := Koan.TAllowedExit) (fingerprint := "1207296079782357150")
 *Theorems: a call from the state a tail call leaves.* With the default
 hooks, each path of a call from the traced state with the caller's frame
 left is a path of the tail call's callee in its caller's place, with its

@@ -80,20 +80,23 @@ theorem Func.traceCall_allowed [HooksDefault d (TraceM B (TraceState Mem unit))]
   obtain ⟨e₁, he₁, hle⟩ := h e₁' he₁' hne₁
   exact ⟨_, (Func.traceCall_iff_default hen).2 ⟨e₁, he₁, rfl⟩, hle.exitFrame⟩
 
-/-- The way a tail call's callee ends, in its caller's place, in the target
-is allowed by a way it ends in the source, when the callee's run of ops from
-a traced state with its caller's frame left and a fresh one entered is. -/
-theorem Func.traceTail_allowed {M : Module d} {n : Nat} {g : Func d} {genv genv' : Env d}
-    {body : List (Operation d)} {s s' : TraceState Mem unit}
+/-- The way a tail call ends in the target is allowed by a way it ends in
+the source, when its callee's run of ops from a traced state with its
+caller's frame left and a fresh one entered is: with the default hooks, a
+tail call's callee receives its arguments as they are. -/
+theorem Func.traceTail_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
+    {n : Nat} {g : Func d} {args args' : List (DVal d)} {genv genv' : Env d}
+    {body : List (Operation d)} (hen : g.enter args = .ok (body, genv))
+    (hen' : g.enter args' = .ok (body, genv')) {s s' : TraceState Mem unit}
     (h : ∀ e', Func.traceOps B M n g genv' body { s' with mem := s'.mem.exit.enter } e' →
       TraceEnd.NotStuck e' →
       ∃ e, Func.traceOps B M n g genv body { s with mem := s.mem.exit.enter } e ∧
         TraceEnd.Allows Result.InStep e e')
     {e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceTail B M n g genv' body s' e') (hne : TraceEnd.NotStuck e') :
-    ∃ e, Func.traceTail B M n g genv body s e ∧ TraceEnd.Allows Result.InStep e e' := by
-  obtain ⟨e₁, he₁, hle⟩ := h e' ((TraceM.run_inTail _ _ _).1 he') hne
-  exact ⟨e₁, (TraceM.run_inTail _ _ _).2 he₁, hle⟩
+    (he' : Func.traceTail B M n g args' body s' e') (hne : TraceEnd.NotStuck e') :
+    ∃ e, Func.traceTail B M n g args body s e ∧ TraceEnd.Allows Result.InStep e e' := by
+  obtain ⟨e₁, he₁, hle⟩ := h e' ((Func.traceTail_iff_default hen').1 he') hne
+  exact ⟨e₁, (Func.traceTail_iff_default hen).2 he₁, hle⟩
 
 
 omit [DialectExtCall d (TraceM B (TraceState Mem unit))] in

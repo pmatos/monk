@@ -40,7 +40,8 @@ theorem Func.runOps_exhausted_down (M : Module d) (n : Nat) :
       | tail hreg hargs hT hos ht hg hgr hen hx =>
         rcases ht.down with ⟨n'', rfl, ht'⟩ | ⟨rfl, hpc, hs⟩
         · exact .tail hreg hargs hT hos ht' hg hgr hen
-            (ih n'' (Nat.lt_succ_of_le ht'.le.1) j _ _ _ hx)
+            (Func.tailBody_exhausted (fun env => ih n'' (Nat.lt_succ_of_le ht'.le.1) j _ env _)
+              hx)
         · exact .tailPickExh hreg hargs hT hos hpc hs rfl
       | tailPickExh hreg hargs hT hos hc hs hn =>
         exact .tailPickExh hreg hargs hT hos hc hs (by omega)

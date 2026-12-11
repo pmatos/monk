@@ -14,14 +14,17 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Runs that touch no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10773363649195454294")
+:::moduleDocs (fingerprint := "11346799311783640343")
 :::
 
-:::readable Koan.Func.memTail_ignoresMemory (pin := Koan.Func.memTail) (fingerprint := "11240181636908958830")
-*Theorem: a tail call's callee keeps memories that its ops ignore.* When
-the run of a callee's ops from settled memories ignores the memories, so
-does the tail call's: leaving the caller's frame and entering a fresh one
-gives back settled memories.
+:::readable Koan.Func.memTail_ignoresMemory (pin := Koan.Func.memTail) (fingerprint := "5793970425666815703")
+*Theorem: a tail call's callee keeps memories that its ops ignore.* Let
+the dialect's places keep the memories where they touch none, and let the
+callee's signature touch no memory. When the run of the callee's ops from
+settled memories ignores the memories, on whatever arguments the places
+give, so does the tail call's: leaving the caller's frame and entering a
+fresh one gives back settled memories, and the places of its arguments
+there ignore them.
 :::
 
 :::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (pin := Koan.PlacesIgnoreMemory) (fingerprint := "14551191230976095167")

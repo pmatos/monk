@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What a call does at a signature's places, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11023406692277321266")
+:::moduleDocs (fingerprint := "15795074070719670053")
 :::
 
 :::readable Koan.enterArgs_memTypes Koan.leaveResults_memTypes (fingerprint := "17541003201336261311")
@@ -57,7 +57,7 @@ results that it gives, on values that refine others, refine those it gives
 on the others, each with a state that refines the other's.
 :::
 
-:::readable Koan.NoStuck.fromState_callBody Koan.HasPath.fromState_callBody Koan.MemReturnsTypes.callBody (fingerprint := "2959217506282827723")
+:::readable Koan.NoStuck.fromState_callBody Koan.HasPath.fromState_callBody Koan.MemReturnsTypes.callBody Koan.NoStuck.fromState_tailBody Koan.HasPath.fromState_tailBody (fingerprint := "12690972105070694180")
 *Theorems: a call with memory, once its callee is entered.* Let a way of
 running a body be given, and read what a call does once its callee is
 entered
@@ -75,4 +75,5 @@ from given memories.
 * The call returns values of the types $`r^*` when the callee's body does,
   on any arguments: the results it gives have the types of the values the
   body returns.
+The same holds of a tail call's hop.
 :::

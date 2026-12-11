@@ -6,7 +6,8 @@ import Koan.Execution.TracePaths
 A proper tail call runs its callee in its caller's place
 (ADR-2026-11-09-1553): in the traced layer, from the traced state with the
 caller's frame left and a fresh one entered, which the callee keeps for
-the call that began the chain to leave (`Func.traceTail`). Like a call (`Func.TCallsAt`), a tail
+the call that began the chain to leave, once the callee receives its
+arguments through their places (`Func.traceTail`). Like a call (`Func.TCallsAt`), a tail
 call calls one symbol on some arguments, with the steps it leaves
 (`Func.TTailsAt`): the callee that its op names, on its operands, from the
 traced state it starts from, or the symbol that its rule picks among the
@@ -36,13 +37,71 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM B (TraceState Mem unit))]
   [DialectExtCall d (TraceM B (TraceState Mem unit))]
 
+omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] in
+/-- With the default hooks, the paths of what a tail call does once its
+callee is entered are those of its callee's body from the traced state with
+the caller's frame left and a fresh one entered. -/
+theorem Func.tailBody_traceRun_default [HooksDefault d (TraceM B (TraceState Mem unit))]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM B (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)} {genv : Env d}
+    (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
+    {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))} :
+    (Func.tailBody run g args body).run s e ↔
+      (run g genv body).run { s with mem := s.mem.exit.enter } e := by
+  rw [Func.tailBody_defaults inferInstance hen]
+  exact TraceM.run_inTail _ _ _
+
 variable (B) in
-/-- The run of a tail call's callee's ops in the traced layer, from the
-traced state `s`, in its caller's place. -/
-abbrev Func.traceTail (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
+/-- The run in the traced layer of a tail call of `g` on `args`, once its
+callee is entered at its entry block's ops `body`, from the traced state
+`s`, in its caller's place: from `s` with the caller's frame left and a
+fresh one entered, the callee receives its arguments through their places
+(#53's stage 3b), and its ops run on them in that frame, which it keeps. -/
+abbrev Func.traceTail (M : Module d) (n : Nat) (g : Func d) (args : List (DVal d))
     (body : List (Operation d)) (s : TraceState Mem unit) :
     Paths (TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))) :=
-  (inTail (Func.runOps (m := TraceM B (TraceState Mem unit)) M n g genv body)).run s
+  (Func.tailOps (m := TraceM B (TraceState Mem unit)) M n g args body).run s
+
+/-- The paths of a traced tail call, once its callee is entered: UB where
+its callee receives its arguments, from the traced state with the caller's
+frame left and a fresh one entered; or a path of its callee's ops on what
+it receives, after the acts of receiving it. -/
+theorem Func.traceTail_iff {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} {s : TraceState Mem unit}
+    {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))} :
+    Func.traceTail B M n g args body s e ↔
+      (∃ r t, enterArgs (m := TraceM B (TraceState Mem unit)) g.paramAttrsAll args
+        { s with mem := s.mem.exit.enter } (.error (r, t)) ∧ e = .error (r, t)) ∨
+      ∃ args' t₁ s₁ e₁, enterArgs (m := TraceM B (TraceState Mem unit)) g.paramAttrsAll args
+          { s with mem := s.mem.exit.enter } (.ok (args', t₁, s₁)) ∧
+        (Func.runOps (m := TraceM B (TraceState Mem unit)) M n g (g.bindParams args') body).run
+          s₁ e₁ ∧ e = e₁.after t₁ := by
+  show (Func.tailBody (m := TraceM B (TraceState Mem unit)) _ g args body).run s e ↔ _
+  rw [Func.tailBody, TraceM.run_inTail, TraceM.run_lift_bind, or_comm]
+
+/-- With the default hooks, the paths of a traced tail call, once its
+callee is entered, are those of its ops from the traced state with the
+caller's frame left and a fresh one entered. -/
+theorem Func.traceTail_iff_default [HooksDefault d (TraceM B (TraceState Mem unit))]
+    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
+    {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))} :
+    Func.traceTail B M n g args body s e ↔
+      (Func.runOps (m := TraceM B (TraceState Mem unit)) M n g genv body).run
+        { s with mem := s.mem.exit.enter } e :=
+  Func.tailBody_traceRun_default hen
+
+/-- With the default hooks, a traced tail call, once its callee is entered,
+is at every budget the run of its callee's ops from the traced state with
+the caller's frame left and a fresh one entered. -/
+theorem Func.traceTail_eq_default [HooksDefault d (TraceM B (TraceState Mem unit))]
+    {M : Module d} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) (s : TraceState Mem unit) :
+    (fun N => Func.traceTail B M N g args body s) = fun N =>
+      (Func.runOps (m := TraceM B (TraceState Mem unit)) M N g genv body).run
+        { s with mem := s.mem.exit.enter } :=
+  funext fun _ => funext fun _ => propext (Func.traceTail_iff_default hen)
 
 /-- The tail call `o` of the function `f`, on the operands `args`, from the
 traced state `s`, with `n` steps left after its own, calls the symbol `sym`

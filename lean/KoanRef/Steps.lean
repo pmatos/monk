@@ -185,8 +185,8 @@ def tailAt (M : Module d) (n : Nat) (f : Func d) (s : Name) {ts : List d.Ty}
   match M.func? s with
   | some g =>
     if g.results = f.results then do
-      let (body, genv) ← liftExcept (g.enter cargs.toDVals)
-      inTail (Func.runOps M n g genv body)
+      let (body, _) ← liftExcept (g.enter cargs.toDVals)
+      Func.tailBody (fun g env os => Func.runOps M n g env os) g cargs.toDVals body
     else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
   | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
 
@@ -342,11 +342,12 @@ theorem tailAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
     tailAt (m := m) M n f s cargs = liftExcept (.error e) := by
   simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_error_bind]
 
-theorem tailAt_tail [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
+theorem tailAt_tail [LawfulMonad m] [HooksDefault d m] {g : Func d} (hg : M.func? s = some g)
     (hr : g.results = f.results) {body : List (Operation d)} {genv : Env d}
     (he : g.enter cargs.toDVals = .ok (body, genv)) :
     tailAt (m := m) M n f s cargs = inTail (Func.runOps M n g genv body) := by
-  simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_ok_bind]
+  simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_ok_bind,
+    Func.tailBody_defaults (inferInstance : HooksDefault d m) he]
 
 end Equations
 

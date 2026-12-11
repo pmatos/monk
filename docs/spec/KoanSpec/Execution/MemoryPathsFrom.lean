@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Paths of a run with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10528028254634157237")
+:::moduleDocs (fingerprint := "12859056667209336653")
 :::
 
 :::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun Koan.Func.callWith_bind_runFrom (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "18428263457201386262")
@@ -56,16 +56,18 @@ leaving the frame
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
-:::readable Koan.Func.memTail (pin := Koan.MonadFrame) (pin := Koan.instMonadFrameStateT) (fingerprint := "16060124383588770083")
-*Definition: a tail call's callee, with memory.*
-$`\mathrm{tail}_M(n, g, E, o^*) \mathbin{@} S` is the run of a proper tail
-call's callee in its caller's place (ADR-2026-11-09-1553): from
-$`\mathrm{enter}(\mathrm{exit}(S))`, the caller's frame left and a fresh
-one entered, which the callee keeps when it returns, for the call that
-began the chain of tail calls to leave (#260).
+:::readable Koan.Func.memTail (pin := Koan.MonadFrame) (pin := Koan.instMonadFrameStateT) (pin := Koan.Func.tailBody) (fingerprint := "12884258921833760422")
+*Definition: a tail call, with memory.*
+$`\mathrm{tail}_M(n, g, w^*, o^*) \mathbin{@} S` is the run of a proper
+tail call of $`g` on the values $`w^*` in its caller's place
+(ADR-2026-11-09-1553): from $`\mathrm{enter}(\mathrm{exit}(S))`, the
+caller's frame left and a fresh one entered, the callee receives what each
+of $`w^*` becomes at its parameter's place, and its ops $`o^*` run on
+those values. The callee keeps that frame when it returns, for the call
+that began the chain of tail calls to leave (#260).
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "2141486727598641404")
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "4170682758265665584")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

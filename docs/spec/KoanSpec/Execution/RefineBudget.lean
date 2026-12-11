@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Budgets of a run that the source allows: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16776285532361401528")
+:::moduleDocs (fingerprint := "146345982816372301")
 :::
 
 :::readable Koan.AllowedBelow (pin := Koan.SomeUB) (fingerprint := "484835013689542770")
@@ -88,7 +88,7 @@ returns at $`N_0` what the black box allows, leaving at most $`N_0`
 steps, which keeps the ratio.
 :::
 
-:::readable Koan.CallsRefined.callee_allowedBelow Koan.CallsRefined.tailCallee_allowedBelow (pin := Koan.CallsRefined) (pin := Koan.AllowedBelow) (fingerprint := "5857343339166834802")
+:::readable Koan.CallsRefined.callee_allowedBelow Koan.CallsRefined.tailCallee_allowedBelow Koan.AllowedBelow.tailOps (pin := Koan.CallsRefined) (pin := Koan.AllowedBelow) (fingerprint := "11092326943752962411")
 *Theorem: the source's callee allows what the target's callee does, at a
 budget.* Let the target module $`M'` run each call as the source $`M`
 does, with the bound $`\beta`, each symbol naming the same function in
@@ -112,8 +112,10 @@ ratio $`\beta + 1`.
 The same function is covered by the induction, and a black box by the
 previous theorem.
 
-The same holds of a tail call's callee. A tail call does not run the
-dialect's places of a signature yet, while a black box speaks of whole
-runs, which do: so the places do the default here, unless no symbol names a
-black box.
+The same holds of a tail call's callee. A tail call runs only the places
+of its arguments, while a black box speaks of whole calls: so the places do
+the default here, unless no symbol names a black box (the human's ruling on
+#260; #293 tracks a black box's tail run).
+A tail call's hop in the target is allowed below by the source's when the
+places are monotone and the callee's body is.
 :::

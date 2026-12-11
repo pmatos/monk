@@ -131,7 +131,7 @@ theorem TCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
       obtain ⟨δ, hnδ, hδ, hc₀⟩ := normT hc
       obtain ⟨mt₁, he, rfl⟩ := after hE
       cases he
-      have h₁ := (TraceM.run_inTail _ _ _).1 hx
+      have h₁ := (Func.traceTail_iff_default hen).1 hx
       refine .inl ⟨_, _, _, δ + 1, .tail hreg hargs hT hos hc₀ hg hgr hen, by omega, by omega, ?_,
         rfl⟩
       rw [show n + 1 - (δ + 1) = n - δ by omega, hnδ, Nat.add_sub_cancel]
