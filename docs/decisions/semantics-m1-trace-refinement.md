@@ -289,3 +289,13 @@ target's moves grouped into blocks (`TBranch.acts_isRefinedBy_blocks`).
 Rejected: carrying a call's origin through the branch to follow `finish`
 move by move, since `Keeps` picks a source continuation that the source's
 own moves through the exchange need not reach.
+
+`CallbackWorld.replaceBody_refines` refines every observed outcome of a
+replaced body's callers, divergence included. Besides
+`replaceBody_completed`'s hypotheses it takes the ops' finiteness, ruled on
+2026-11-20 (pmatos/funk#233), and that the world's recorded answer
+determines its choice, which König's lemma needs; the human ruled so on
+2026-12-10 (#51). The core and GPU instances discharge both
+(`Core.Callback.replaceBody_refines`, `Gpu.Callback.replaceBody_refines`).
+Rejected: a weaker König step that allows infinitely many responses per
+answer.

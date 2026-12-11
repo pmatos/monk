@@ -43,6 +43,7 @@ import KoanSpec.Core.BranchLaws
 import KoanSpec.Core.Call
 import KoanSpec.Core.CallFree
 import KoanSpec.Core.CallRefine
+import KoanSpec.Core.CallbackRefines
 import KoanSpec.Core.CallbackRules
 import KoanSpec.Core.Check
 import KoanSpec.Core.Compare
@@ -184,6 +185,8 @@ import KoanSpec.Execution.CallbackCut
 import KoanSpec.Execution.CallbackCutExchange
 import KoanSpec.Execution.CallbackCutRet
 import KoanSpec.Execution.CallbackDispatches
+import KoanSpec.Execution.CallbackDiverges
+import KoanSpec.Execution.CallbackDivergesSelf
 import KoanSpec.Execution.CallbackExchanges
 import KoanSpec.Execution.CallbackFinite
 import KoanSpec.Execution.CallbackFirst
@@ -211,6 +214,7 @@ import KoanSpec.Execution.CallbackObservedEnds
 import KoanSpec.Execution.CallbackPace
 import KoanSpec.Execution.CallbackRecording
 import KoanSpec.Execution.CallbackRefine
+import KoanSpec.Execution.CallbackReplaceBody
 import KoanSpec.Execution.CallbackRequests
 import KoanSpec.Execution.CallbackRuns
 import KoanSpec.Execution.CallbackRunsWith
@@ -406,6 +410,7 @@ import KoanSpec.Gpu.AsmCallbackRun
 import KoanSpec.Gpu.AsmCallbackRuns
 import KoanSpec.Gpu.AsmQuietRuns
 import KoanSpec.Gpu.AsmRuns
+import KoanSpec.Gpu.CallbackRefines
 import KoanSpec.Gpu.CallbackRules
 import KoanSpec.Gpu.CallbackRun
 import KoanSpec.Gpu.Effects
