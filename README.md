@@ -230,14 +230,11 @@ A human sets the direction: the spec, the roadmap, and the calls only they can
 make. Agents do the rest: design, code, tests, docs, ADRs, reviews and pull
 requests. [`AGENTS.md`](AGENTS.md) gives the full rules.
 
-Before you work in a clone, install `pre-commit` 4.4.0 or later, `elan`, uv,
-GNU binutils on an x86-64 Linux host, valgrind, and Python 3.11 or later. Two
-checks need elan: `koan-spec` builds the spec, and `koan-ref-test` runs the
-Lean tests. The `mojo-*` checks need uv, which installs the pinned Mojo:
-`mojo-format`, `mojo-build` and `mojo-test` format, build and test the Mojo
-code, `mojo-placeholders` and `mojo-unsafe` check its words, and `mojo-probes`
-checks the pinned compiler. `mojo-test` builds native code, so it needs
-binutils, and `mojo-speed` needs valgrind to count monk's instructions. Then install the git hooks:
+Before you work in a clone, install `pre-commit` 4.4.0 or later, uv, and
+Python 3.11 or later. On x86-64 Linux, the fast native harness tests also
+need GCC, GNU binutils and glibc development files. uv installs the pinned
+Mojo for formatting. See [the slow suite prerequisites](AGENTS.md#hooks-and-checks)
+if you need to run an individual suite locally. Install the git hooks:
 
 ```sh
 ./scripts/ensure-hooks.sh   # install the pre-commit and commit-msg hooks

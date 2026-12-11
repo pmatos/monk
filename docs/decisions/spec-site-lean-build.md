@@ -92,20 +92,16 @@ LeanMLIR spike runs Lake outside both packages, and its report,
 
 The build needs `elan` on `PATH`, and the script adds `~/.elan/bin` when it is
 not there. `scripts/ensure-hooks.sh` warns when elan is missing and says how to
-install it. It does not fail. A commit that changes `src/` needs elan too,
-because the `koan-round-trip` hook then builds `lean/`
-([testing-and-harness.md](testing-and-harness.md#lean-tests-and-the-checks-of-koan-ref)).
+install it.
 
-The `koan-spec` hook runs the script when a file under `lean/` or `docs/spec/`
-changes, or the script itself. It also runs when a file
-in `docs/adrs/` changes, because the spec renders the ADRs
-([the ADR appendix](spec-site.md#the-adr-appendix-and-its-citations)). So
-committing an ADR renders the spec, which takes several minutes in a fresh
-clone or worktree.
+The `koan-spec` hook runs the script. It renders the spec, including the ADRs
+([the ADR appendix](spec-site.md#the-adr-appendix-and-its-citations)).
+Run `pre-commit run koan-spec --all-files --hook-stage manual` locally to
+check an edit. A fresh clone or worktree can take several minutes to build.
 
-The `lean` job of `ci.yml` runs `koan-spec` (ADR-2026-11-05-1408). It installs
-elan and the pinned toolchain, and it is the one job that saves the Verso
-build. CI caches the toolchain and
+The `lean` job of `ci.yml` selects the manual stage for `koan-spec`
+(ADR-2026-11-05-1408). It installs elan and the pinned toolchain, and it is
+the one job that saves the Verso build. CI caches the toolchain and
 `docs/spec/.lake/packages`, keyed on the toolchain file and the document's
 manifest. The cache is saved once Verso is built, even if
 a later hook fails. A cancelled run does not save it. On a pull request, CI

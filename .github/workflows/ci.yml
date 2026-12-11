@@ -190,9 +190,9 @@ jobs:
           restore-keys: ${{ env.KEY }}
           lookup-only: ${{ github.event_name != 'pull_request' }}
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run koan-spec --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run koan-spec --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run koan-ref-test --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run koan-ref-test --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Saved even when a hook fails, so the next run need not rebuild Verso,
       # but only once Verso is built and never from a cancelled run: a partial
       # cache would take the key. Only this job, which builds Verso, saves it.
@@ -236,15 +236,15 @@ jobs:
           as --version
           valgrind --version
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run mojo-probes --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run mojo-probes --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run mojo-format --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run mojo-build --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run mojo-build --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run mojo-test --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run mojo-test --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx --no-build pre-commit@4.6.2 run mojo-speed --all-files --verbose --show-diff-on-failure
+        run: uvx --no-build pre-commit@4.6.2 run mojo-speed --all-files --hook-stage manual --verbose --show-diff-on-failure
 
   # monk's programs against koan-ref: the round trip, the differential
   # harness and generated programs. Each hook builds lean/ and monk itself;
@@ -297,11 +297,11 @@ jobs:
           gcc --version
           make --version
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run koan-round-trip --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run koan-round-trip --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run koan-harness --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run koan-harness --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx --no-build pre-commit@4.6.2 run koan-random --all-files --verbose --show-diff-on-failure
+        run: uvx --no-build pre-commit@4.6.2 run koan-random --all-files --hook-stage manual --verbose --show-diff-on-failure
 
   # The required status check (ADR-2026-10-28-0725). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled
