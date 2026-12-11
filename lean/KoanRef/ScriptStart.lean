@@ -27,15 +27,18 @@ variable [DialectSignature d] [DecidableEq d.Ty] [DialectCall d] [DecidableEq N]
   [md : DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))]
   [sd : DialectDenote d (ScriptMonad A N W ε unit)] [DialectExtCall d (ScriptMonad A N W ε unit)]
 
-/-- The scripted machine from the entry of a function. Entering creates its
-ordinary frame before the first instruction and before the first event. -/
+/-- The scripted machine from the entry of a function: the slots of its
+results, then its ordinary frame, entered before its first instruction and
+before its first event. -/
 def scriptEntry (M : Module d) (respond : Respond d A N W unit) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (s : ScriptState A N W unit)
     (ops : OpHandler d A N W unit := .none) :
     ScriptTree d A N W ε unit :=
   match f.enter args.toDVals with
   | .error e => .pure (.ok (.error e), .ofState s)
-  | .ok (b, env) => scriptDrive M respond (.ops fuel f (Bindings.ofEnv env) b s.state.mem.enter) [] (.ofState s) ops
+  | .ok (b, _) => scriptDrive M respond (.slot none fuel f b args.toDVals
+      ((resultSlots (m := StateT (Memories N unit) (ChoiceTree ε)) f.resultAttrsAll f.results).run
+        s.state.mem)) [] (.ofState s) ops
 
 omit sd [DialectExtCall d (ScriptMonad A N W ε unit)] in
 /-- Entering a function preserves the guarantee that every UB carries its trace. -/
@@ -51,7 +54,7 @@ theorem scriptEntry_tracksUB (M : Module d) (respond : Respond d A N W unit)
 /-- The machine at entry gives exactly the reference interpreter's tree,
 including values and memories at returns, diagnostics, prior observations
 at UB or exhaustion, and the script cursor on every path. -/
-theorem scriptEntry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+theorem scriptEntry_eq (ops : OpHandler d A N W unit)
     (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Respond d A N W unit)
@@ -68,14 +71,16 @@ theorem scriptEntry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHan
     rfl
   | ok p =>
     obtain ⟨b, env⟩ := p
-    rw [callWith_ok_default he]
     dsimp only
-    rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem, Callback.controlSem,
-      runOps_congr fuel f _ env b (same_toEnv (agrees_ofEnv env))]
-    change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
-    rw [scriptAt_bind, scriptAt_frame]
-    congr 1
-    funext r t
+    rw [scriptDrive_eq ops hop quiet M respond hr, Cur.scriptSem, Callback.controlSem]
+    change _ = scriptAt (Func.callWith _ f args.toDVals >>= finish) s _
+    rw [callWith_ok_eq he, bind_assoc, scriptAt_bind, (quiet.resultSlots _ _).at_]
+    refine quietAt_congr _ _ fun slots mem => ?_
+    simp only [scriptAt_bind, scriptAt_frame]
+    congr 1; funext a t
+    congr 1; funext r t
+    show scriptAt _ t (fun r' t' => scriptAt (resume M none r') (scriptExit t') (Callback.kont M rootBottom [])) = _
+    congr 1; funext r t
     cases r with
     | ret p => cases p; rfl
     | fuelExhausted => rfl

@@ -19,11 +19,11 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] {N A W ε : Type} {u
 
 structure Suspended (d : Dialect) [TyDenote d.Ty] where
   frame : Frame d
-  callers : List (Frame d)
+  callers : List (Wait d)
   params : List d.Ty
 
 inductive Control (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (N ε : Type) (u : N → Nat) where
-  | program (cur : Cur d ε (Memories N u)) (callers : List (Frame d))
+  | program (cur : Cur d ε (Memories N u)) (callers : List (Wait d))
   | respond (outer : Suspended d) (boundary : CallBoundary d) (fuel : Nat) (mem : Memories N u)
 
 abbrev Response (d : Dialect) [TyDenote d.Ty] (A N W : Type) (u : N → Nat) :=
@@ -31,7 +31,7 @@ abbrev Response (d : Dialect) [TyDenote d.Ty] (A N W : Type) (u : N → Nat) :=
     Except String (Except String (CallResponse d) × A × TraceState N u)
 
 def Control.rank : Control d N ε u → Nat × Nat × Nat
-  | .program c _ => (1, c.order)
+  | .program c callers => (1, c.order callers)
   | .respond .. => (0, 0, 0)
 
 variable [DecidableEq N] [DecidableEq d.Ty] [DialectCall d]
@@ -81,8 +81,10 @@ def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N
         | .ok (.invoke target vs) =>
           match target.enter vs with
           | .error e => .pure (.ok (.error e), next)
-          | .ok (body, env) =>
-            drive mod handler (.program (.ops fuel target (Bindings.ofEnv env) body after.mem.enter) [])
+          | .ok (body, _) =>
+            drive mod handler (.program (.slot none fuel target body vs
+              ((resultSlots (m := StateT (Memories N u) (ChoiceTree ε)) target.resultAttrsAll
+                target.results).run after.mem)) [])
               next ((outer, fuel) :: suspended) ops
 termination_by (world.remaining.length, control.rank)
 decreasing_by
@@ -109,6 +111,8 @@ def entry (mod : Module d) (handler : Response d A N W u) (f : Func d)
     (ops : OpHandler d A N W u) : ScriptTree d A N W ε u :=
   match f.enter args.toDVals with
   | .error e => .pure (.ok (.error e), .ofState s)
-  | .ok (body, env) => drive mod handler (.program (.ops fuel f (Bindings.ofEnv env) body s.state.mem.enter) []) (.ofState s) [] ops
+  | .ok (body, _) => drive mod handler (.program (.slot none fuel f body args.toDVals
+      ((resultSlots (m := StateT (Memories N u) (ChoiceTree ε)) f.resultAttrsAll f.results).run
+        s.state.mem)) []) (.ofState s) [] ops
 
 end KoanRef.Machine.Callback

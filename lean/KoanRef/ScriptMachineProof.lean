@@ -28,7 +28,7 @@ omit md in
 /-- The machine's efficient rebinding of the SSA results resumes exactly
 where `Func.runOps` does after an external declaration. -/
 theorem scriptAt_afterExt (M : Module d) (fr : Frame d) (vs : List (DVal d))
-    (s : ScriptState A N W unit) (st : List (Frame d)) :
+    (s : ScriptState A N W unit) (st : List (Wait d)) :
     scriptAt (afterExt M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s vs) s (scriptKont (ε := ε) M st) =
       match fr.resume vs with
       | .error e => .pure (.ok (.error e), .ofState s)
@@ -60,12 +60,12 @@ theorem terminal_scriptSem {select : d.Op → Bool} (M : Module d) (world : Worl
 
 /-- The fast declaration loop and the scripted interpreter have the same
 choice tree from every machine state, including suspended callers. -/
-theorem scriptDrive_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+theorem scriptDrive_eq (ops : OpHandler d A N W unit)
     (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (respond : Respond d A N W unit)
     (hr : ∀ g args rs s, (DialectExtCall.extCall (d := d) (m := ScriptMonad A N W ε unit) g args rs).run s =
-      .pure (respond g args rs s)) (c : Cur d ε (Memories N unit)) (st : List (Frame d))
+      .pure (respond g args rs s)) (c : Cur d ε (Memories N unit)) (st : List (Wait d))
     (world : WorldCursor A N W) : scriptDrive M respond c st world ops = c.scriptSem M world st := by
   fun_induction scriptDrive M respond c st world ops with
   | case1 => rename_i c st world r hp; rw [← pause_scriptSem quiet, hp]; rfl

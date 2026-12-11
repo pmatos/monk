@@ -4,7 +4,7 @@ import KoanRef.MachineBound
 /-!
 The chain under `@outer` on `koan-toy`'s tail-call dialect (#222): `@countf`
 calls only by tail calls and tail-calls itself, so the chain it starts with
-`@outer`'s frame waiting is the one function. The bound across the run of
+`@outer`'s call waiting, and `@outer` itself below it, is the one function. The bound across the run of
 `@outer` is a theorem, in place of the `#guard` that counted 100 choices.
 -/
 
@@ -16,15 +16,19 @@ open Koan Memory KoanRef
 tail-calls itself. -/
 def countfChain (f : Func TailDialect) : Prop := f = countf
 
-theorem countfChain_noCall : ∀ f, countfChain f → Machine.Func.TailCallsOnly f := by
-  intro f hf b hb o ho hT
-  subst hf
-  have hblocks : countf.blocks =
+/-- Enumerate the ops of the three blocks of `@countf`, for the proofs of
+the chain's closure. -/
+theorem countf_blocks :
+    countf.blocks =
       [⟨"entry", [], [brz]⟩,
        ⟨"done", [], [mk [] (.ret 8) ["x"]]⟩,
        ⟨"rec", [], [mk [("c", int 1)] .flip [], mk [("y", int 8)] (.dec 8) ["x"],
          mk [] (.tcall 8 "countf") ["y"]]⟩] := rfl
-  rw [hblocks] at hb
+
+theorem countfChain_noCall : ∀ f, countfChain f → Machine.Func.TailCallsOnly f := by
+  intro f hf b hb o ho hT
+  subst hf
+  rw [countf_blocks] at hb
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl
   · simp only [List.mem_singleton] at ho
@@ -38,15 +42,6 @@ theorem countfChain_noCall : ∀ f, countfChain f → Machine.Func.TailCallsOnly
     · rfl
     · rfl
     · simp [mk, isTerminator] at hT
-
-/-- Enumerate the ops of the three blocks of `@countf`, for the proofs of
-the chain's closure. -/
-theorem countf_blocks :
-    countf.blocks =
-      [⟨"entry", [], [brz]⟩,
-       ⟨"done", [], [mk [] (.ret 8) ["x"]]⟩,
-       ⟨"rec", [], [mk [("c", int 1)] .flip [], mk [("y", int 8)] (.dec 8) ["x"],
-         mk [] (.tcall 8 "countf") ["y"]]⟩] := rfl
 
 /-- The chain under `@outer` is closed under named tail calls: `@countf`
 tail-calls only itself. -/
@@ -116,54 +111,63 @@ def outerRet : Operation TailDialect := mk [] (.ret 8) ["r"]
 
 theorem outer_blocks : outer.body.blocks = [⟨"entry", [], [outerCall, outerRet]⟩] := rfl
 
+/-- A return with only the run's first function waiting ends the path. -/
+theorem top_ret_leaf {R : Type} (fin : List (DVal TailDialect) → Nat →
+    Memories Unit (fun _ => 0) → R) {w0 : Machine.Wait TailDialect} (h0 : w0.caller = none)
+    {vs : List (DVal TailDialect)} {k : Nat} {S : Memories Unit (fun _ => 0)} :
+    ∃ l, Machine.pauseWith (ε := Empty) (fun _ => false) tailModule fin
+      (Machine.Cur.ret vs k S) [w0] = .stopped (.leaf l) := by
+  rw [Machine.pauseWith, leave_run, Machine.pauseWith]
+  simp only [h0]
+  rw [Machine.pauseWith]
+  exact ⟨_, rfl⟩
+
 /-- `@outer`'s continuation after its call returns at once: the machine
 stops at the end of the path. -/
 theorem outer_ret_leaf {R : Type} (fin : List (DVal TailDialect) → Nat →
-    Memories Unit (fun _ => 0) → R) {n : Nat} {env : Bindings TailDialect}
-    {S : Memories Unit (fun _ => 0)} :
+    Memories Unit (fun _ => 0) → R) {w0 : Machine.Wait TailDialect} (h0 : w0.caller = none)
+    {n : Nat} {env : Bindings TailDialect} {S : Memories Unit (fun _ => 0)} :
     ∃ l, Machine.pauseWith (ε := Empty) (fun _ => false) tailModule fin
-      (Machine.Cur.ops n outer env [outerRet] S) [] = .stopped (.leaf l) := by
+      (Machine.Cur.ops n outer env [outerRet] S) [w0] = .stopped (.leaf l) := by
   cases n with
   | zero => exact ⟨.ok (.ok .fuelExhausted), by unfold Machine.pauseWith; rfl⟩
   | succ n =>
-    unfold Machine.pauseWith
+    rw [Machine.pauseWith]
     simp only [outerRet, mk, Operation.ownsCoreRegion, List.any_nil, Bool.false_eq_true, ite_false]
     split
     · exact ⟨.ok (.error _), rfl⟩
     · rename_i args env' ha
-      simp only [DialectDenote.exit, Op.exit, StateT.run_pure]
-      unfold Machine.pauseWith
-      simp only [isTerminator, callee?]
-      unfold Machine.pauseWith
-      simp only [isTerminator, callee?, Bool.false_eq_true]
-      exact ⟨.ok (.ok (.ret (fin args.toDVals n S.exit))), rfl⟩
-/-- A stop under `@outer`'s frame keeps it: every choice goes on with the
-same frame waiting and a chain state. -/
-def pauseKeepsOuter (fr : Machine.Frame TailDialect) {R : Type} :
+      simp only [isTerminator, callee?, List.isEmpty_nil, Bool.not_true, Bool.false_eq_true,
+        ite_false, ite_true, DialectDenote.exit, Op.exit, StateT.run_pure]
+      change ∃ l, Machine.pauseWith _ _ _ (Machine.Cur.ex n outer env' _ args (.pure (Exit.ret, S))) [w0] = _
+      rw [Machine.pauseWith]
+      split
+      · exact top_ret_leaf fin h0
+      · exact ⟨_, rfl⟩
+
+/-- A stop under `@outer`'s call keeps it: every choice goes on with the
+same functions waiting, `w1` for the call and `w0` for `@outer` itself,
+and a chain state. -/
+def pauseKeepsOuter (w1 w0 : Machine.Wait TailDialect) {R : Type} :
     Machine.Pause TailDialect Empty (Memories Unit (fun _ => 0)) R (fun _ => false) → Prop
-  | .stopped (.choose _ _ k) => ∀ b, (k b).2 = [fr] ∧ (k b).1.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain
+  | .stopped (.choose _ _ k) => ∀ b, (k b).2 = [w1, w0] ∧ (k b).1.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain
   | .stopped (.leaf _) => True
   | .external .. => True
   | .operation .. => True
 
-/-- In the chain under `@outer`'s frame, every choice stops with exactly
-that frame waiting: the chain never pushes a frame, and its return into the
-frame runs `@outer`'s `ret`, which ends the path. -/
-theorem pauseWith_keepsOuter {fr : Machine.Frame TailDialect} {R : Type}
-    (fin : List (DVal TailDialect) → Nat → Memories Unit (fun _ => 0) → R)
-    (hf : fr.f = outer)
-    (hos : fr.os = [outerRet]) (c : Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)))
-    (stack : List (Machine.Frame TailDialect)) (hstack : stack = [fr])
+/-- In the chain under `@outer`'s call, every choice stops with exactly
+`@outer`'s call and `@outer` waiting: the chain never pushes, and its
+return into the call runs `@outer`'s `ret`, which ends the path. -/
+theorem pauseWith_keepsOuter {w1 w0 : Machine.Wait TailDialect} {fr : Machine.Frame TailDialect}
+    {R : Type} (fin : List (DVal TailDialect) → Nat → Memories Unit (fun _ => 0) → R)
+    (h1 : w1.caller = some fr) (hf : fr.f = outer) (hos : fr.os = [outerRet])
+    (h0 : w0.caller = none) (c : Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)))
+    (stack : List (Machine.Wait TailDialect)) (hstack : stack = [w1, w0])
     (hc : c.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain) :
-    pauseKeepsOuter fr (Machine.pauseWith (fun _ => false) tailModule fin c stack) := by
+    pauseKeepsOuter w1 w0 (Machine.pauseWith (fun _ => false) tailModule fin c stack) := by
   have hpick := countfChain_picks
   have hM := countfChain_chain
   fun_induction Machine.pauseWith (fun _ => false) tailModule fin c stack
-  case case1 => exact trivial
-  case case2 => exact trivial
-  case case3 => exact trivial
-  case case4 => exact trivial
-  case case5 => exact trivial
   case case6 n f env o os S st h args env' ha hT hos' hcal ih =>
     exact ih hstack hc.1
   case case7 n f env o os S st h args env' ha hT hos' s hcal ih =>
@@ -173,7 +177,6 @@ theorem pauseWith_keepsOuter {fr : Machine.Frame TailDialect} {R : Type}
   case case8 n f env o os S st h args env' ha hT hos' hcal ih =>
     refine ih hstack ⟨hc.1, ?_⟩
     exact hc.2.2.2 o (List.mem_cons_self ..) args S hcal
-  case case9 => exact trivial
   case case10 n f env o os S st h args env' ha hT hnt hquiet ih =>
     refine ih hstack ⟨hc.1, ?_, ?_, ?_⟩
     · intro o' ho'
@@ -190,22 +193,9 @@ theorem pauseWith_keepsOuter {fr : Machine.Frame TailDialect} {R : Type}
     have hnone := hc.2.1 o (List.mem_cons_self ..) (Bool.of_not_eq_true hT)
     rw [hnone] at hcal
     cases hcal
-  case case13 => exact trivial
-  case case14 => exact trivial
-  case case15 => exact trivial
-  case case16 => exact False.elim (show False from hc)
-  case case17 => exact trivial
-  case case18 => exact False.elim (show False from hc)
-  case case19 => exact False.elim (show False from hc)
-  case case20 => exact False.elim (show False from hc)
-  case case21 => exact False.elim (show False from hc)
   case case22 n f env o os st rs S env' hb ih => exact ih hstack hc
-  case case23 => exact trivial
-  case case24 => exact trivial
-  case case25 => exact trivial
   case case26 => exact fun _ => ⟨hstack, hc⟩
   case case27 _ _ _ _ _ _ _ h ih => exact ih hstack trivial
-  case case28 => exact trivial
   case case29 n f env o args st i S b env' hj ih =>
     refine ih hstack ⟨hc, ?_, ?_, ?_⟩
     · intro o' ho'
@@ -214,24 +204,20 @@ theorem pauseWith_keepsOuter {fr : Machine.Frame TailDialect} {R : Type}
       exact hM.fixed f hc b (Machine.jump_mem hj) o' ho' s' g' hT hcal hg
     · intro o' ho' args' S' hcal
       exact hpick f hc b (Machine.jump_mem hj) o' ho' args' S' hcal
-  case case30 => exact trivial
-  case case31 => exact trivial
-  case case32 => exact trivial
   case case33 => exact fun _ => ⟨hstack, hc⟩
-  case case34 => exact trivial
-  case case35 vs k S fr' st h env' hb ih =>
-    have hcons : fr' :: st = [fr] := hstack
-    have hfr : fr' = fr := (List.cons.inj hcons).1
-    have hst : st = [] := (List.cons.inj hcons).2
-    rw [hfr, hst, hf, hos]
-    obtain ⟨l, hl⟩ := outer_ret_leaf fin (n := min k fr.n) (env := env') (S := S.exit)
-    rw [hl]
-    exact trivial
-  case case36 => exact trivial
-  case case37 => exact trivial
-  case case38 => exact trivial
-  case case39 => exact trivial
-  case case40 n f s ts cargs S st g hg hr body genv he ih =>
+  case case35 vs k S w st ih =>
+    obtain ⟨rfl, rfl⟩ := List.cons.inj hstack
+    rw [leave_run, Machine.pauseWith]
+    simp only [h1]
+    split
+    · split
+      · rw [hf, hos]
+        obtain ⟨l, hl⟩ := outer_ret_leaf fin h0 (n := min k fr.n) (S := S.exit)
+        rw [hl]
+        exact trivial
+      · exact trivial
+    · exact trivial
+  case case38 n f s ts cargs S st g hg hr body genv he ih =>
     obtain ⟨b, hb, rfl⟩ := Machine.enter_mem he
     refine ih hstack ⟨hc.2 g hg, ?_, ?_, ?_⟩
     · intro o' ho'
@@ -240,31 +226,32 @@ theorem pauseWith_keepsOuter {fr : Machine.Frame TailDialect} {R : Type}
       exact hM.fixed g (hc.2 g hg) b hb o' ho' s' g' hT hcal hg'
     · intro o' ho' args' S' hcal
       exact hpick g (hc.2 g hg) b hb o' ho' args' S' hcal
-  case case41 => exact trivial
-  case case42 => exact trivial
-  case case43 f ts cargs st s S ih =>
+  case case41 f ts cargs st s S ih =>
     refine ih hstack ⟨hc.1, ?_⟩
     simpa [Machine.ChoiceTree.Picks, Machine.ChoiceTree.All] using hc.2
-  case case44 => exact trivial
-  case case45 => exact trivial
-  case case46 => exact fun b => ⟨hstack, hc.1, hc.2 b⟩
+  case case44 => exact fun b => ⟨hstack, hc.1, hc.2 b⟩
+  case case49 ih => exact ih hstack hc
+  case case52 => exact fun _ => ⟨hstack, hc⟩
+  all_goals first
+    | exact trivial
+    | exact False.elim (show False from hc)
 
-/-- A state of the chain under `@outer`'s frame: the frame waits for
-`@countf`, and the machine runs a chain state. -/
+/-- A state of the chain under `@outer`'s call: the call and `@outer` wait
+for `@countf`, and the machine runs a chain state. -/
 def OuterChain (q : Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-    List (Machine.Frame TailDialect)) : Prop :=
-  ∃ fr, q.2 = [fr] ∧ fr.f = outer ∧ fr.os = [outerRet] ∧
-    q.1.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain
+    List (Machine.Wait TailDialect)) : Prop :=
+  ∃ w1 w0 fr, q.2 = [w1, w0] ∧ w1.caller = some fr ∧ fr.f = outer ∧ fr.os = [outerRet] ∧
+    w0.caller = none ∧ q.1.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain
 
-/-- A stop under `@outer`'s frame that is a choice goes on with that frame
-waiting and a chain state. -/
-theorem pauseKeepsOuter.advance {fr : Machine.Frame TailDialect} {R : Type}
+/-- A stop under `@outer`'s call that is a choice goes on with the same
+functions waiting and a chain state. -/
+theorem pauseKeepsOuter.advance {w1 w0 : Machine.Wait TailDialect} {R : Type}
     {p : Machine.Pause TailDialect Empty (Memories Unit (fun _ => 0)) R (fun _ => false)}
-    (hk : pauseKeepsOuter fr p) {w : Nat} {kd : ChoiceKind}
+    (hk : pauseKeepsOuter w1 w0 p) {w : Nat} {kd : ChoiceKind}
     {k : BitVec w → Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-      List (Machine.Frame TailDialect)}
+      List (Machine.Wait TailDialect)}
     (hadv : p.withoutWorld = .choose w kd k) :
-    ∀ b, (k b).2 = [fr] ∧ (k b).1.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty)
+    ∀ b, (k b).2 = [w1, w0] ∧ (k b).1.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty)
       tailModule countfChain := by
   cases p with
   | stopped stop =>
@@ -275,19 +262,19 @@ theorem pauseKeepsOuter.advance {fr : Machine.Frame TailDialect} {R : Type}
   | operation n f env o os args state stack hsel => simp at hsel
 
 /-- The chain's state is closed under the machine's steps: a choice from a
-chain state under `@outer`'s frame keeps that frame. -/
+chain state under `@outer`'s call keeps that call and `@outer` waiting. -/
 theorem OuterChain.step {q : Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-    List (Machine.Frame TailDialect)} (hq : OuterChain q) {w : Nat} {kd : ChoiceKind}
+    List (Machine.Wait TailDialect)} (hq : OuterChain q) {w : Nat} {kd : ChoiceKind}
     {k : BitVec w → Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-      List (Machine.Frame TailDialect)}
+      List (Machine.Wait TailDialect)}
     (hadv : Machine.advance tailModule (fun vs _ => vs) q.1 q.2 = .choose w kd k) :
     ∀ b, OuterChain (k b) := by
-  obtain ⟨fr, hst, hf, hos, hc⟩ := hq
-  have hk := pauseWith_keepsOuter (fun vs _ _ => vs) hf hos q.1 q.2 hst hc
+  obtain ⟨w1, w0, fr, hst, h1, hf, hos, h0, hc⟩ := hq
+  have hk := pauseWith_keepsOuter (fun vs _ _ => vs) h1 hf hos h0 q.1 q.2 hst hc
   have := pauseKeepsOuter.advance hk hadv
   intro b
   obtain ⟨hst', hc'⟩ := this b
-  exact ⟨fr, hst', hf, hos, hc'⟩
+  exact ⟨w1, w0, fr, hst', h1, hf, hos, h0, hc'⟩
 
 /-- The body of `@outer` that a run enters is its one block. -/
 theorem outer_body {x : BitVec 8} {body : List (Operation TailDialect)} {env : Env TailDialect}
@@ -299,71 +286,80 @@ theorem outer_body {x : BitVec 8} {body : List (Operation TailDialect)} {env : E
   cases he
   exact (Prod.mk.inj hp).1
 
+/-- The state that a run of `@outer` on `%x = x` starts from. -/
+abbrev outerStart (x : BitVec 8) (fuel : Nat) (body : List (Operation TailDialect)) :
+    Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) :=
+  .slot none fuel outer body [⟨int 8, (.value x : toType (int 8))⟩]
+    ((resultSlots (m := StateT (Memories Unit (fun _ => 0)) (ChoiceTree Empty)) outer.resultAttrsAll
+      outer.results).run Memories.empty)
+
 /-- The pause that starts `@outer`: every choice it stops at runs the chain
-under the frame of `@outer`'s call. -/
+under `@outer`'s call. -/
 theorem outer_start_step {x : BitVec 8} {body : List (Operation TailDialect)}
     {env : Env TailDialect}
     (hen : outer.enter [⟨int 8, (.value x : toType (int 8))⟩] = .ok (body, env)) (fuel : Nat)
     {w : Nat} {kd : ChoiceKind}
     {k : BitVec w → Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-      List (Machine.Frame TailDialect)}
-    (hadv : Machine.advance tailModule (fun vs _ => vs)
-      (Machine.Cur.ops fuel outer (Bindings.ofEnv env) body Memories.empty.enter) [] = .choose w kd k) :
+      List (Machine.Wait TailDialect)}
+    (hadv : Machine.advance tailModule (fun vs _ => vs) (outerStart x fuel body) [] = .choose w kd k) :
     ∀ b, OuterChain (k b) := by
   have hbody := outer_body hen
+  obtain ⟨os0, hos0⟩ := slots_run outer.resultAttrsAll outer.results Memories.empty
+  unfold Machine.advance Machine.pause outerStart at hadv
+  rw [hos0, Machine.pauseWith_slot, args_run, Machine.pauseWith_arg, hbody] at hadv
   cases fuel with
   | zero =>
-    unfold Machine.advance Machine.pause Machine.pauseWith at hadv
+    rw [Machine.pauseWith] at hadv
     cases hadv
   | succ n =>
-    rw [hbody] at hadv
-    unfold Machine.advance Machine.pause Machine.pauseWith at hadv
+    rw [Machine.pauseWith] at hadv
     simp only [outerCall, mk, Operation.ownsCoreRegion, List.any_nil, Bool.false_eq_true,
       ite_false] at hadv
     split at hadv
     · cases hadv
     · rename_i args genv' ha
       simp [isTerminator, callee?] at hadv
-      unfold Machine.pauseWith at hadv
-      split at hadv
-      · cases hadv
-      · rename_i g hg
-        rw [show tailModule.func? "countf" = some countf from rfl] at hg
-        cases hg
-        split at hadv
-        · cases hadv
-        · rename_i bodyc genv he
-          obtain ⟨bb, hbb, hbodyc⟩ := Machine.enter_mem he
-          have hcs : (Machine.Cur.ops n countf genv bodyc
-              (Memories.empty.enter.enter : Memories Unit (fun _ => 0))).ChainState
-              (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain := by
-            refine ⟨rfl, ?_, ?_, ?_⟩
-            · intro o' ho'
-              rw [← hbodyc] at ho'
-              exact countfChain_chain.noCall countf rfl bb hbb o' ho'
-            · intro o' ho' s' g' hT hcal hg
-              rw [← hbodyc] at ho'
-              exact countfChain_chain.fixed countf rfl bb hbb o' ho' s' g' hT hcal hg
-            · intro o' ho' args' S' hcal
-              rw [← hbodyc] at ho'
-              exact countfChain_picks countf rfl bb hbb o' ho' args' S' hcal
-          have hk := pauseWith_keepsOuter (R := List (DVal TailDialect)) (fun vs _ _ => vs)
-            (fr := ⟨n, outer, genv', outerCall, [outerRet], "countf"⟩) rfl rfl _ [_] rfl hcs
-          intro b
-          obtain ⟨hst, hc⟩ := pauseKeepsOuter.advance hk hadv b
-          exact ⟨_, hst, rfl, rfl, hc⟩
+      cases he : Bindings.enter countf args with
+      | error e =>
+        rw [Machine.pauseWith] at hadv
+        simp only [show tailModule.func? "countf" = some countf from rfl, he] at hadv
+        cases hadv
+      | ok p =>
+        obtain ⟨bodyc, genv⟩ := p
+        obtain ⟨os1, hos1⟩ := slots_run countf.resultAttrsAll countf.results
+          (Memories.empty.enter : Memories Unit (fun _ => 0))
+        rw [Machine.pauseWith_call rfl he, hos1, Machine.pauseWith_slot, args_run,
+          Machine.pauseWith_arg] at hadv
+        obtain ⟨bb, hbb, hbodyc⟩ := Machine.enter_mem he
+        have hcs : (Machine.Cur.ops n countf (Bindings.ofEnv (countf.bindParams args.toDVals)) bodyc
+            (Memories.empty.enter.enter : Memories Unit (fun _ => 0))).ChainState
+            (N := Unit) (u := fun _ => 0) (ε := Empty) tailModule countfChain := by
+          refine ⟨rfl, ?_, ?_, ?_⟩
+          · intro o' ho'
+            rw [← hbodyc] at ho'
+            exact countfChain_chain.noCall countf rfl bb hbb o' ho'
+          · intro o' ho' s' g' hT hcal hg
+            rw [← hbodyc] at ho'
+            exact countfChain_chain.fixed countf rfl bb hbb o' ho' s' g' hT hcal hg
+          · intro o' ho' args' S' hcal
+            rw [← hbodyc] at ho'
+            exact countfChain_picks countf rfl bb hbb o' ho' args' S' hcal
+        have hk := pauseWith_keepsOuter (R := List (DVal TailDialect)) (fun vs _ _ => vs)
+          (w1 := ⟨some ⟨n, outer, genv', outerCall, [outerRet], "countf"⟩, countf.resultAttrsAll, os1⟩)
+          (w0 := ⟨none, outer.resultAttrsAll, os0⟩) rfl rfl rfl rfl _ _ rfl hcs
+        intro b
+        obtain ⟨hst, hc⟩ := pauseKeepsOuter.advance hk hadv b
+        exact ⟨_, _, _, hst, rfl, rfl, rfl, rfl, hc⟩
 
 /-- Every state that the machine reaches from the start of `@outer` is the
-start itself, or a chain state under the frame of its call. -/
+start itself, or a chain state under `@outer`'s call. -/
 theorem outer_reach {x : BitVec 8} {body : List (Operation TailDialect)}
     {env : Env TailDialect}
     (hen : outer.enter [⟨int 8, (.value x : toType (int 8))⟩] = .ok (body, env)) (fuel : Nat)
     {q : Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-      List (Machine.Frame TailDialect)}
-    (h : Machine.Reaches (ε := Empty) tailModule (fun vs _ => vs)
-      (Machine.Cur.ops fuel outer (Bindings.ofEnv env) body Memories.empty.enter, []) q) :
-    (q.1 = Machine.Cur.ops fuel outer (Bindings.ofEnv env) body Memories.empty.enter ∧
-      q.2 = ([] : List (Machine.Frame TailDialect))) ∨ OuterChain q := by
+      List (Machine.Wait TailDialect)}
+    (h : Machine.Reaches (ε := Empty) tailModule (fun vs _ => vs) (outerStart x fuel body, []) q) :
+    (q.1 = outerStart x fuel body ∧ q.2 = ([] : List (Machine.Wait TailDialect))) ∨ OuterChain q := by
   induction h with
   | refl => exact Or.inl ⟨rfl, rfl⟩
   | choose b _ hadv ih =>
@@ -374,21 +370,21 @@ theorem outer_reach {x : BitVec 8} {body : List (Operation TailDialect)}
     · exact Or.inr (OuterChain.step hc hadv b)
 
 /-- The space promise across the run of `@outer`: under its one call, the
-chain of tail calls of `@countf` keeps at most that one frame waiting, at
-every choice, whatever the fuel and whatever it chooses. -/
+chain of tail calls of `@countf` keeps at most that call and `@outer`
+itself waiting, and one caller, at every choice, whatever the fuel and
+whatever it chooses. -/
 theorem outer_waiting_le {x : BitVec 8} {body : List (Operation TailDialect)}
     {env : Env TailDialect}
     (hen : outer.enter [⟨int 8, (.value x : toType (int 8))⟩] = .ok (body, env)) (fuel : Nat)
     {q : Machine.Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-      List (Machine.Frame TailDialect)}
-    (h : Machine.Reaches (ε := Empty) tailModule (fun vs _ => vs)
-      (Machine.Cur.ops fuel outer (Bindings.ofEnv env) body Memories.empty.enter, []) q) :
-    q.2.length ≤ 1 := by
-  rcases outer_reach hen fuel h with ⟨-, hq2⟩ | ⟨fr, hst, -, -, -⟩
+      List (Machine.Wait TailDialect)}
+    (h : Machine.Reaches (ε := Empty) tailModule (fun vs _ => vs) (outerStart x fuel body, []) q) :
+    q.2.length ≤ 2 ∧ (q.2.filter (·.caller.isSome)).length ≤ 1 := by
+  rcases outer_reach hen fuel h with ⟨-, hq2⟩ | ⟨w1, w0, fr, hst, h1, -, -, h0, -⟩
   · rw [hq2]
     simp
   · rw [hst]
-    simp
+    simp [h1, h0]
 
 
 /-- The bound's chain hypothesis is load-bearing: `@deepf` calls itself with

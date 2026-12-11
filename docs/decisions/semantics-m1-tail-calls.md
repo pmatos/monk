@@ -48,8 +48,9 @@ Rejected: a tail call as a call and a return, which grows the stack.
 
 In every module, ordinary calls included, a tail call keeps the machine's
 stack of callers that wait, and only a call that is not a tail call pushes
-onto it: a call pushes its caller and nothing else
-(`Machine.pauseWith_call`), and a tail call, named or picked, runs its
+onto it: a call pushes one `Machine.Wait`, its caller with the call's result
+slots, and nothing else (`Machine.pauseWith_call`, `Machine.pauseWith_slot`),
+and a tail call, named or picked, runs its
 callee with the callers that wait as they were (`Machine.pauseWith_tail`,
 `Machine.pauseWith_tailPick`). So no tail call site ever waits, whatever
 the fuel (`Machine.reaches_ordinary`, `Machine.pauseWith_ordinary`). These

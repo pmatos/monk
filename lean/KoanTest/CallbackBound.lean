@@ -30,11 +30,11 @@ theorem callbackChain_operation_at_cursor {d : Dialect} [TyDenote d.Ty]
     {A N W ε : Type} [DecidableEq N] {u : N → Nat}
     [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))]
     {mod : Module d} {respond : Respond d A N W u} {handler : Response d A N W u}
-    {ops : OpHandler d A N W u} {P : Func d → Prop} {ws : List (Frame d)}
+    {ops : OpHandler d A N W u} {P : Func d → Prop} {ws : List (Wait d)}
     {saved : List (Suspended d × Nat)} {world : WorldCursor A N W}
-    {c : Cur d ε (Memories N u)} {st : List (Frame d)} {n : Nat} {f : Func d}
+    {c : Cur d ε (Memories N u)} {st : List (Wait d)} {n : Nat} {f : Func d}
     {env : Bindings d} {o : Operation d} {os : List (Operation d)}
-    {args : HVector toType (sig o.op)} {S : Memories N u} {stack : List (Frame d)}
+    {args : HVector toType (sig o.op)} {S : Memories N u} {stack : List (Wait d)}
     {selected : ops.select o.op = true}
     (h : CallbackChain (ε := ε) mod respond handler ops P ws saved world (.program c st))
     (hchain : c.ChainState (N := N) (u := u) (ε := ε) mod P)

@@ -4,7 +4,7 @@ import KoanTest.TailDialect
 /-!
 The cut of the space bound is necessary (#222). `@countf`'s chain returns
 into a caller that makes an ordinary call, and that caller's callee makes
-another: after the return, the machine's stack has two callers waiting where
+another: after the return, the machine's stack has two calls waiting where
 the chain started with one. `Pause.PopIn` names the return, so `ChainReaches`
 stops there; a relation without that premise would have to assume the stack
 that these states falsify.
@@ -40,6 +40,10 @@ def cutFrame : Frame TailDialect :=
   ⟨100, afterRet, Bindings.ofEnv [("x", cutVal)], cutCaller,
     [mk [("d", int 8)] (.call 8 "push2") ["x"], mk [] (.ret 8) ["r"]], "countf"⟩
 
+/- What waits for the chain: `@afterRet`'s call, with the slot of its one
+result, which the dialect's default hooks leave empty. -/
+def cutWait : Wait TailDialect := ⟨some cutFrame, countf.resultAttrsAll, [none]⟩
+
 /- The chain state at its return, with the cut's caller waiting. -/
 def cutState : Cur TailDialect Empty (Memories Unit (fun _ => 0)) :=
   .ret [cutVal] 100 (Memories.empty.enter)
@@ -47,8 +51,8 @@ def cutState : Cur TailDialect Empty (Memories Unit (fun _ => 0)) :=
 /- The return is a pop of the base frame: `Pause.PopIn` holds at the chain
 state with the cut's caller waiting. -/
 theorem cut_pops : Pause.PopIn (ε := Empty) (N := Unit) (u := fun _ => 0)
-    (fun _ => false) cutModule cutState [cutFrame] :=
-  Pause.PopIn.ret rfl rfl
+    (fun _ => false) cutModule cutState [cutWait] :=
+  Pause.PopIn.ret
 
 /- The chain state is a state the bound may start from. -/
 theorem cut_chain : cutState.ChainState (N := Unit) (u := fun _ => 0) (ε := Empty)
@@ -57,7 +61,7 @@ theorem cut_chain : cutState.ChainState (N := Unit) (u := fun _ => 0) (ε := Emp
 /- The actual step from the returning chain state stops at a choice of the
 chain's recursive branch, after the return and the two ordinary calls: two
 callers wait where one waited before. -/
-#guard (match Machine.advance cutModule (fun vs _ => vs) cutState [cutFrame] with
+#guard (match Machine.advance cutModule (fun vs _ => vs) cutState [cutWait] with
   | .choose _ _ k => (k 0).2.length == 2
   | .leaf _ => false)
 
@@ -65,11 +69,11 @@ callers wait where one waited before. -/
 return, whose stack differs from the chain's start. -/
 theorem cut_reaches {w : Nat} {kd : ChoiceKind}
     {k : BitVec w → Cur TailDialect Empty (Memories Unit (fun _ => 0)) ×
-      List (Frame TailDialect)}
-    (hadv : Machine.advance cutModule (fun vs _ => vs) cutState [cutFrame] =
+      List (Wait TailDialect)}
+    (hadv : Machine.advance cutModule (fun vs _ => vs) cutState [cutWait] =
       .choose w kd k) :
     Machine.Reaches (ε := Empty) cutModule (fun vs _ => vs)
-      (cutState, [cutFrame]) (k 0) :=
+      (cutState, [cutWait]) (k 0) :=
   Machine.Reaches.choose 0 (Machine.Reaches.refl _) hadv
 
 end KoanTest.Tail

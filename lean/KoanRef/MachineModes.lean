@@ -3,7 +3,8 @@ import KoanRef.RunModes
 /-!
 The modes of `KoanRef.RunModes` on the run of a function, from the state
 that it starts from, the memories `S₀` that hold the run's starting
-allocations with a frame entered: scripted, sampled and exhaustive mode by the machine,
+allocations, before the run's function enters its frame: scripted, sampled
+and exhaustive mode by the machine,
 each the spec's walk of the tree of the run with memory
 (`docs/decisions/koan-ref-fast-paths.md#running`). A return is seen by a
 function `fin` of its values and of the memories at its end: `koan-ref run`
@@ -41,19 +42,14 @@ theorem memTree_eq (f : Func d) (args : HVector toType (f.params.map (·.2))) (f
   rw [endWith_vals]
   rfl
 
-/-! The machine runs no hook at a call yet, so it agrees with the spec's run
-when the hooks are the defaults (#53's stage 3d-3 makes it run them). -/
-
-variable [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))]
-
 /-- The tree of a run with memory of a function, as the state that it
-starts from: the function's ops, from the memories `S₀` with a frame
-entered. -/
+starts from: the slots of its results, from the memories `S₀`, with no
+caller waiting. -/
 theorem run_tree (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     endTree (ε := ε) M S₀ fin f args fuel = match f.enter args.toDVals with
       | .error e => .pure (.error e)
-      | .ok (body, env) =>
-        tree M fin (.ops fuel f (Bindings.ofEnv env) body S₀.enter) [] := by
+      | .ok (body, _) => tree M fin (.slot none fuel f body args.toDVals
+          ((resultSlots (m := StateT Mems (ChoiceTree ε)) f.resultAttrsAll f.results).run S₀)) [] := by
   show endWith fin <$> runAt (f.run M args fuel) S₀ = _
   unfold Func.run
   cases hen : f.enter args.toDVals with
@@ -62,19 +58,15 @@ theorem run_tree (f : Func d) (args : HVector toType (f.params.map (·.2))) (fue
     rfl
   | ok p =>
     obtain ⟨body, env⟩ := p
-    rw [callWith_ok_default hen]
-    show endWith fin <$> runAt (inFrame (Func.runOps M fuel f env body) >>= _) S₀ =
-      endWith fin <$> kont M []
-        (runAt (Func.runOps M fuel f (Bindings.ofEnv env).toEnv body) S₀.enter)
-    rw [runOps_congr fuel f _ env body (same_toEnv (Bindings.agrees_ofEnv env)), runAt_bind,
-      runAt_inFrame, ChoiceTree.bind_assoc]
-    congr 1
+    rw [callWith_ok_eq hen, bind_assoc, runAt_lift_bind]
+    simp only [tree, kont, Cur.denote, resume, bind_pure, runAt_bind, ChoiceTree.bind_assoc]
+    rfl
 
-/-- The state that a run with memory of `f` starts from, when its entry
-fits its arguments. -/
-abbrev start (f : Func d) (fuel : Nat) (body : List (Operation d)) (env : Env d) :
-    Cur d ε Mems × List (Frame d) :=
-  (.ops fuel f (Bindings.ofEnv env) body S₀.enter, [])
+/-- The state that a run with memory of `f` on `args` starts from, when its
+entry block's ops are `body`. -/
+abbrev start (f : Func d) (fuel : Nat) (body : List (Operation d)) (args : List (DVal d)) :
+    Cur d ε Mems × List (Wait d) :=
+  (.slot none fuel f body args ((resultSlots (m := StateT Mems (ChoiceTree ε)) f.resultAttrsAll f.results).run S₀), [])
 
 /-! # The modes on a function's run -/
 
@@ -86,7 +78,7 @@ def scriptedWith {σ : Type} (read : (w : Nat) → σ → Option (BitVec w)) (f 
     Except (ChoiceTree.Misfit σ) (Leaf d ε R × Nat) :=
   match f.enter args.toDVals with
   | .error e => (ChoiceTree.pure (.error e) : ChoiceTree ε _).script read cs 0
-  | .ok (body, env) => scriptFrom (memoryWalker M fin) read (start S₀ f fuel body env) cs 0
+  | .ok (body, _) => scriptFrom (memoryWalker M fin) read (start S₀ f fuel body args.toDVals) cs 0
 
 /-- Scripted mode by the machine is the spec's `ChoiceTree.script` on the
 tree of the run with memory. -/
@@ -97,7 +89,7 @@ theorem scriptedWith_eq {σ : Type} (read : (w : Nat) → σ → Option (BitVec 
   rw [run_tree M S₀ fin f args fuel]
   cases f.enter args.toDVals with
   | error e => rfl
-  | ok p => exact scriptFrom_eq (memoryWalker M fin) read (start S₀ f fuel p.1 p.2) cs 0
+  | ok p => exact scriptFrom_eq (memoryWalker M fin) read (start S₀ f fuel p.1 args.toDVals) cs 0
 
 /-- Sampled mode on the run with memory of the function `f` of the module
 `M` on `args` with `fuel` steps, by the machine, each return seen by
@@ -107,7 +99,7 @@ def sampledWith {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) (f : Fu
     Leaf d ε R × List ChoiceTree.Chosen :=
   match f.enter args.toDVals with
   | .error e => (.ok (.error e), [])
-  | .ok (body, env) => sampleFrom (memoryWalker M fin) draw (start S₀ f fuel body env) g []
+  | .ok (body, _) => sampleFrom (memoryWalker M fin) draw (start S₀ f fuel body args.toDVals) g []
 
 /-- Sampled mode by the machine is the spec's `ChoiceTree.sample` on the
 tree of the run with memory. -/
@@ -127,8 +119,8 @@ def exhaustiveWith (f : Func d) (args : HVector toType (f.params.map (·.2))) (f
     Option (List (Leaf d ε R × Nat)) :=
   match f.enter args.toDVals with
   | .error e => some [(.ok (.error e), 0)]
-  | .ok (body, env) =>
-    exploreFrom (memoryWalker M fin) [.state (start S₀ f fuel body env) budget 0] []
+  | .ok (body, _) =>
+    exploreFrom (memoryWalker M fin) [.state (start S₀ f fuel body args.toDVals) budget 0] []
 
 /-- Exhaustive mode by the machine is the spec's `ChoiceTree.explore` on
 the tree of the run with memory. -/
@@ -140,11 +132,11 @@ theorem exhaustiveWith_eq (f : Func d) (args : HVector toType (f.params.map (·.
   cases f.enter args.toDVals with
   | error e => rfl
   | ok p =>
-    show exploreFrom (memoryWalker M fin) [.state (start S₀ f fuel p.1 p.2) budget 0] [] =
-      (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).explore budget
+    show exploreFrom (memoryWalker M fin) [.state (start S₀ f fuel p.1 args.toDVals) budget 0] [] =
+      (tree M fin (start (ε := ε) S₀ f fuel p.1 args.toDVals).1 []).explore budget
     rw [exploreFrom_eq (memoryWalker M fin), ChoiceTree.collect]
     simp only [explored, exploredState, memoryWalker]
-    cases (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).explore
+    cases (tree M fin (start (ε := ε) S₀ f fuel p.1 args.toDVals).1 []).explore
       budget <;> simp [ChoiceTree.collect, map_shift_zero]
 
 /-! # The modes that see a return as its values -/

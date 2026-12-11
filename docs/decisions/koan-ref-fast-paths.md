@@ -92,10 +92,9 @@ that an argument that is a long comment gets exit 2 on a 256 KiB stack (pmatos/f
 ## Running
 
 `KoanRef.Machine.advance` runs the steps of a run in a loop of tail calls. Its
-state is what the running function has left to do (`Cur`), plus one frame for
-each waiting caller. Each step is one case of `Func.runOps`'s definition and
-calls the same functions: the dialect's rules, `Env.operands`, `Env.bind`,
-`Func.jump` and `Func.enter`. `Machine.advance_tree` proves that where the
+state is what the running function has left to do (`Cur`), plus one `Wait`
+per awaited call, with its caller's frame and result slots. Each step is one
+case of `Func.runOps` or of a call's hooks, and calls the same functions. `Machine.advance_tree` proves that where the
 machine stops stands for the spec's tree of the state.
 
 `Machine.scriptedWith`, `Machine.exhaustiveWith` and `Machine.sampledWith`

@@ -117,6 +117,7 @@ import KoanTest.ParseWellFormed
 import KoanTest.PickDialect
 import KoanTest.PickMachine
 import KoanTest.PlaceDialect
+import KoanTest.PlaceMachine
 import KoanTest.PointerAccess
 import KoanTest.PointerOffset
 import KoanTest.PoisonOp

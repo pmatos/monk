@@ -56,7 +56,8 @@ def machineWorldTree [Gpu.WorkItem] {W : Type} (read : Gpu.ReadAnswer W) (mod : 
       (W := W) (ε := Core.Op) (unit := unitsOf mod.layout.entry) Gpu.opVolatile :=
     ⟨fun o h _ => by
       change dite (Gpu.opVolatile o = true) _ _ = _
-      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl⟩
+      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl,
+      fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   have eq := Machine.scriptEntry_eq (worldOperations read mod)
     (fun o h _ s => by
       change Gpu.opVolatile o = true at h
@@ -232,7 +233,8 @@ theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked)
       (W := Raw) (ε := Core.Op) (unit := unitsOf mod.layout.entry) Gpu.opVolatile :=
     ⟨fun o h _ => by
       change dite (Gpu.opVolatile o = true) _ _ = _
-      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl⟩
+      rw [dite_eq_right (by simp [h])], fun _ _ => rfl, fun _ _ _ => rfl,
+      fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   have h := Machine.Callback.entry_eq (operations mod)
     (fun o h _ s => by
       change Gpu.opVolatile o = true at h

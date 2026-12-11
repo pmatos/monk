@@ -114,5 +114,5 @@ Restated by the second PR, which runs `enterArg` at each hop:
   `MemReturnsTypes`, `NoStuck`, `HasPath`, `Script.Sound`, `FollowsMem`,
   `MonadMorphism` (`except_tailBody`), and the callbacks' `Tracks`, `Up`
   and `Cut`.
-- `KoanRef`'s `tailAt_tail` asks for the defaults, as `callAt_call` does,
-  until #53's stage 3d-3 runs the hooks in the machine.
+- `KoanRef`'s `tailAt_tail` asked for the defaults, as `callAt_call` did,
+  until #53's stage 3d-3 ran the hooks in the machine; neither asks now.

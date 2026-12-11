@@ -209,7 +209,6 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [
 
 local notation "Mems" => Memories N unit
 
-variable [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))]
 variable (S₀ : Memories N unit) {R : Type} (fin : List (DVal d) → Memories N unit → R)
 
 /-- The walk that tries a few NaNs on the run with memory of the function
@@ -220,8 +219,8 @@ def exhaustiveNaNWith (f : Func d) (args : HVector toType (f.params.map (·.2)))
     (fuel budget : Nat) (nans : List Nat) : Option (List (Leaf d ε R × Nat × Nat)) :=
   match f.enter args.toDVals with
   | .error e => some [(.ok (.error e), 0, 0)]
-  | .ok (body, env) =>
-    exploreNaNFrom (memoryWalker M fin) nans [.state (start S₀ f fuel body env) budget 0 0] []
+  | .ok (body, _) =>
+    exploreNaNFrom (memoryWalker M fin) nans [.state (start S₀ f fuel body args.toDVals) budget 0 0] []
 
 /-- The walk by the machine is the spec's `ChoiceTree.exploreNaN` on the
 tree of the run with memory. -/
@@ -234,12 +233,12 @@ theorem exhaustiveNaNWith_eq (f : Func d) (args : HVector toType (f.params.map (
   cases f.enter args.toDVals with
   | error e => rfl
   | ok p =>
-    show exploreNaNFrom (memoryWalker M fin) nans [.state (start S₀ f fuel p.1 p.2) budget 0 0] [] =
-      (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).exploreNaN nans
+    show exploreNaNFrom (memoryWalker M fin) nans [.state (start S₀ f fuel p.1 args.toDVals) budget 0 0] [] =
+      (tree M fin (start (ε := ε) S₀ f fuel p.1 args.toDVals).1 []).exploreNaN nans
         budget
     rw [exploreNaNFrom_eq (memoryWalker M fin), ChoiceTree.collect]
     simp only [nanExplored, nanState, memoryWalker]
-    cases (tree M fin (start (ε := ε) S₀ f fuel p.1 p.2).1 []).exploreNaN
+    cases (tree M fin (start (ε := ε) S₀ f fuel p.1 args.toDVals).1 []).exploreNaN
       nans budget <;> simp [ChoiceTree.collect, map_shiftNaN_zero]
 
 /-- The walk that tries a few NaNs on the run with memory of the function

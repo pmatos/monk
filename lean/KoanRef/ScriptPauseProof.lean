@@ -15,18 +15,62 @@ structure QuietRules (select : d.Op → Bool := fun _ => false) : Prop where
   denote : ∀ o, select o = false → ∀ args, sd.denote o args = Script.liftMem (md.denote o args)
   exit : ∀ o args, sd.exit o args = Script.liftMem (md.exit o args)
   pick : ∀ o good args, sd.pick o good args = Script.liftMem (md.pick o good args)
+  resultSlot : ∀ as t, sd.resultSlot as t = Script.liftMem (md.resultSlot as t)
+  enterArg : ∀ as t x, sd.enterArg as t x = Script.liftMem (md.enterArg as t x)
+  leaveResult : ∀ as t s x, sd.leaveResult as t s x = Script.liftMem (md.leaveResult as t s x)
+
+namespace QuietRules
+
+omit [DialectCall d] [DecidableEq N] [DialectExtCall d (ScriptMonad A N W ε unit)]
+
+variable {select : d.Op → Bool}
+  (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) select)
+include quiet
+
+omit [DecidableEq d.Ty] in
+/-- The slots of a call's results run as the memory tree does. -/
+theorem resultSlots : ∀ (as : List (List Attr)) (ts : List d.Ty),
+    QuietAs d (Koan.resultSlots (m := ScriptMonad A N W ε unit) as ts)
+      (Koan.resultSlots (m := StateT (Memories N unit) (ChoiceTree ε)) as ts)
+  | _ :: ass, _ :: ts => by
+    simp only [Koan.resultSlots, quiet.resultSlot]
+    exact (QuietAs.liftMem _).bind fun _ => (resultSlots ass ts).bind fun _ => QuietAs.pureVal _
+  | [], _ => QuietAs.pureVal _
+  | _ :: _, [] => QuietAs.pureVal _
+
+omit [DecidableEq d.Ty] in
+/-- What a callee receives for its arguments runs as the memory tree does. -/
+theorem enterArgs : ∀ (as : List (List Attr)) (vs : List (DVal d)),
+    QuietAs d (Koan.enterArgs (m := ScriptMonad A N W ε unit) as vs)
+      (Koan.enterArgs (m := StateT (Memories N unit) (ChoiceTree ε)) as vs)
+  | _ :: ass, ⟨_, _⟩ :: vs => by
+    simp only [Koan.enterArgs, quiet.enterArg]
+    exact (QuietAs.liftMem _).bind fun _ => (enterArgs ass vs).bind fun _ => QuietAs.pureVal _
+  | [], _ => QuietAs.pureVal _
+  | _ :: _, [] => QuietAs.pureVal _
+
+/-- A call's results run as the memory tree does. -/
+theorem leaveResults : ∀ (as : List (List Attr)) (slots : List (Option (DVal d))) (vs : List (DVal d)),
+    QuietAs d (Koan.leaveResults (m := ScriptMonad A N W ε unit) as slots vs)
+      (Koan.leaveResults (m := StateT (Memories N unit) (ChoiceTree ε)) as slots vs)
+  | _ :: ass, slots, ⟨_, _⟩ :: vs => by
+    simp only [Koan.leaveResults, quiet.leaveResult]
+    exact (QuietAs.liftMem _).bind fun _ => (leaveResults ass slots.tail vs).bind fun _ => QuietAs.pureVal _
+  | [], _, _ => QuietAs.pureVal _
+  | _ :: _, _, [] => QuietAs.pureVal _
+
+end QuietRules
 
 namespace Callback
 
-variable [interaction : CallInteraction d (ScriptMonad A N W ε unit)]
-  [HooksDefault d (ScriptMonad A N W ε unit)] {R : Type}
+variable [interaction : CallInteraction d (ScriptMonad A N W ε unit)] {R : Type}
 
 /-- Observe a pause relative to its enclosing continuation. The caller
 supplies the terminal result and the transfer at a declaration. A selected
 operation runs the dialect's installed scripted rule in the current frame. -/
 def pauseAt {select : d.Op → Bool} (M : Module d) (bottom : Bottom d A N W ε unit) (world : WorldCursor A N W)
     (returned : R → ScriptTree d A N W ε unit)
-    (external : Frame d → List (DVal d) → Memories N unit → List (Frame d) → ScriptTree d A N W ε unit) :
+    (external : Frame d → List (DVal d) → Memories N unit → List (Wait d) → ScriptTree d A N W ε unit) :
     Pause d ε (Memories N unit) R select → ScriptTree d A N W ε unit
   | .stopped (.leaf (.ub r)) => .pure (.error (.ub r), world)
   | .stopped (.leaf (.noOutcome e)) => .noOutcome e
@@ -49,13 +93,13 @@ theorem pauseAt_eq {select : d.Op → Bool}
     (M : Module d) (bottom : Bottom d A N W ε unit) (h : bottom.exhausts)
     (world : WorldCursor A N W) (fin : List (DVal d) → Nat → Memories N unit → R)
     (returned : R → ScriptTree d A N W ε unit)
-    (extRule : Frame d → List (DVal d) → Memories N unit → List (Frame d) → ScriptTree d A N W ε unit)
+    (extRule : Frame d → List (DVal d) → Memories N unit → List (Wait d) → ScriptTree d A N W ε unit)
     (ret : ∀ vs k mem, returned (fin vs k mem) = bottom (.ret (vs,k)) (world.atMem mem))
     (ext : ∀ n f env o os name {ts} (args : HVector toType ts) mem st,
       M.func? name = none → M.declares name ts (returnTypes o.op) = true →
       extRule ⟨n,f,env,o,os,name⟩ args.toDVals mem st =
         scriptAt (callAt M n f env.toEnv o os name args) (world.atMem mem) (kont M bottom st))
-    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) :
+    (c : Cur d ε (Memories N unit)) (st : List (Wait d)) :
     pauseAt M bottom world returned extRule (pauseWith select M fin c st) = controlSem M bottom world st c := by
   fun_induction pauseWith select M fin c st with
   | case1 f env os S st =>
@@ -113,9 +157,10 @@ theorem pauseAt_eq {select : d.Op → Bool}
     rw [ih]
     have hf := enter_fits g args
     rw [he] at hf
-    obtain ⟨G, hG, hag⟩ := hf.ok
-    simp only [controlSem, callAt_call hg hG, scriptAt_bind, scriptAt_frame,
-      runOps_congr n g _ _ body (same_toEnv hag)]
+    obtain ⟨G, hG, -⟩ := hf.ok
+    simp only [controlSem, callAt_call hg hG, scriptAt_bind, (quiet.resultSlots _ _).at_]
+    refine quietAt_congr _ _ fun slots mem => ?_
+    simp only [scriptAt_frame, scriptAt_bind]
     rfl
   | case17 f env o os args st s S => exact (kont_fuel h M st (world.atMem S)).symm
   | case18 _ _ _ _ _ _ _ _ _ ih => rw [ih]; rfl
@@ -142,32 +187,50 @@ theorem pauseAt_eq {select : d.Op → Bool}
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
     simp only [controlSem, quietAt, afterExit, hf.error, liftExcept_error_bind]; rfl
-  | case35 vs k S fr st h env' hb ih =>
+  | case35 vs k S w st ih =>
     rw [ih]
-    obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
-    simp only [controlSem, kont, afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
-      runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
+    simp only [controlSem, kont, leaveRet, scriptAt_bind, (quiet.leaveResults _ _ _).at_]
     rfl
-  | case36 vs k S fr st h e hb =>
-    simp only [controlSem, kont, afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]; rfl
-  | case37 vs k S fr st h => simp only [controlSem, kont, afterCall, ite_eq_right h]; rfl
-  | case38 n f s ts cargs S st hg => simp only [controlSem, tailAt_noFunc hg]; rfl
-  | case39 n f s ts cargs S st g hg hr e he =>
+  | case36 n f s ts cargs S st hg => simp only [controlSem, tailAt_noFunc hg]; rfl
+  | case37 n f s ts cargs S st g hg hr e he =>
     have hf := enter_fits g cargs
     rw [he] at hf
     simp only [controlSem, tailAt_enter hg hr hf.error]; rfl
-  | case40 n f s ts cargs S st g hg hr body genv he ih =>
+  | case38 n f s ts cargs S st g hg hr body genv he ih =>
     rw [ih]
     have hf := enter_fits g cargs
     rw [he] at hf
-    obtain ⟨G, hG, hag⟩ := hf.ok
-    simp only [controlSem, tailAt_tail hg hr hG, scriptAt_tail,
-      runOps_congr n g _ _ body (same_toEnv hag)]
+    obtain ⟨G, hG, -⟩ := hf.ok
+    simp only [controlSem, tailAt_tail hg hr hG, scriptAt_tail, scriptAt_bind,
+      (quiet.enterArgs _ _).at_]
     rfl
-  | case41 n f s ts cargs S st g hg hr => simp only [controlSem, tailAt_results hg hr]; rfl
-  | case42 f ts cargs st s S => exact (kont_fuel h M st (world.atMem S)).symm
-  | case43 _ _ _ _ _ _ _ ih => rw [ih]; rfl
-  | case44 | case45 | case46 => rfl
+  | case39 n f s ts cargs S st g hg hr => simp only [controlSem, tailAt_results hg hr]; rfl
+  | case40 f ts cargs st s S => exact (kont_fuel h M st (world.atMem S)).symm
+  | case41 _ _ _ _ _ _ _ ih => rw [ih]; rfl
+  | case45 caller n g body args st slots S ih =>
+    rw [ih]
+    simp only [controlSem, quietAt, (quiet.enterArgs _ _).at_]
+    rfl
+  | case49 n g body st args S ih =>
+    rw [ih]
+    simp only [controlSem, quietAt, runOps_congr n g _ _ body (same_toEnv (agrees_ofEnv _))]
+  | case53 w k st vs S hc ih =>
+    rw [ih]
+    simp only [controlSem, quietAt, hc, resume, scriptAt_pure]
+    rfl
+  | case54 w k st vs S fr hc h env' hb ih =>
+    rw [ih]
+    obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
+    simp only [controlSem, quietAt, hc, resume, afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
+      runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
+    rfl
+  | case55 w k st vs S fr hc h e hb =>
+    simp only [controlSem, quietAt, hc, resume, afterCall, ite_eq_left h, bind_error hb,
+      liftExcept_error_bind]; rfl
+  | case56 w k st vs S fr hc h =>
+    simp only [controlSem, quietAt, hc, resume, afterCall, ite_eq_right h]; rfl
+  | case42 | case43 | case44 | case46 | case47 | case48 | case50 | case51 | case52
+    | case57 | case58 | case59 => rfl
 
 end Callback
 
@@ -184,9 +247,9 @@ def Pause.scriptSem {select : d.Op → Bool} (M : Module d) (world : WorldCursor
 
 /-- Running ordinary instructions up to the next event or choice preserves the scripted tree,
 including the caller held at a selected operation. -/
-theorem pause_scriptSem [HooksDefault d (ScriptMonad A N W ε unit)] {select : d.Op → Bool}
+theorem pause_scriptSem {select : d.Op → Bool}
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) select)
-    (M : Module d) (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) :
+    (M : Module d) (c : Cur d ε (Memories N unit)) (st : List (Wait d)) (world : WorldCursor A N W) :
     (pauseWith select M (fun vs _ S => (vs, S)) c st).scriptSem M world = c.scriptSem M world st := by
   apply Callback.pauseAt_eq quiet M _ (fun _ => rfl) world _ _ _ (fun _ _ _ => rfl)
   intro n f env o os name ts args mem st hg hd

@@ -10,10 +10,12 @@ open KoanSpecSite
 :::moduleDocs (fingerprint := "13857408359206983826")
 :::
 
-:::readable KoanRef.Machine.Callback.Control.frames KoanRef.Machine.Callback.Suspended.frames KoanRef.Machine.Callback.space KoanRef.Machine.Callback.space_external KoanRef.Machine.Callback.space_finish KoanRef.Machine.Callback.space_invoke KoanRef.Machine.Callback.space_return KoanRef.Machine.Callback.space_program KoanRef.Machine.Callback.space_respond (fingerprint := "5831741332111774239")
-*Definition and theorem: the frames that wait across callbacks.* The space
-of the callback machine is the running program's callers, then for each
-suspended invocation its own frame and the callers below it. A declaration
+:::readable KoanRef.Machine.Callback.Wait.callers KoanRef.Machine.Callback.Control.frames KoanRef.Machine.Callback.Suspended.frames KoanRef.Machine.Callback.space KoanRef.Machine.Callback.space_external KoanRef.Machine.Callback.space_finish KoanRef.Machine.Callback.space_invoke KoanRef.Machine.Callback.space_return KoanRef.Machine.Callback.space_program KoanRef.Machine.Callback.space_respond (fingerprint := "5831741332111774239")
+*Definition and theorem: the frames that wait across callbacks.* The
+callers of the functions that wait are each one's caller, none for a
+function that no koan op called. The space of the callback machine is the
+running program's callers, then for each suspended invocation its own frame
+and the callers below it. A declaration
 that the world answers adds exactly its caller frame; a call that finishes
 removes it; a callback parks an invocation's frame and callers without
 changing the flat space; a program that returns into a suspension drops its

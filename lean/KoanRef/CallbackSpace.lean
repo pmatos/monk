@@ -11,9 +11,10 @@ declaration's answer. This module counts the frames of the callback machine
 of `KoanRef.CallbackMachine`, whose `suspended` list holds the callers of
 each declaration that a callback runs under.
 
-The measure is the flattened list of every frame that waits: the running
-program's callers, then for each suspended invocation its own frame and the
-callers that waited below it (`space`). The world's transitions act on it
+The measure is the flattened list of every caller that waits: the caller of
+each function that waits in the running program, none where a callback or
+the run's first function has no koan caller, then for each suspended
+invocation its own frame and the callers that waited below it (`space`). The world's transitions act on it
 exactly: a declaration adds its caller frame, a finished call removes it, a
 callback parks the invocation's frame and callers without changing the flat
 list, and a program that returns into a suspension drops its own callers
@@ -31,47 +32,50 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [
   {A N W ε : Type} [DecidableEq N] {u : N → Nat}
   [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))]
 
-/-- The frames that wait in a control: the running program's callers, or
-the suspended invocation's own frame and the callers below it. -/
-def Control.frames : Control d N ε u → List (Frame d)
-  | .program _ callers => callers
-  | .respond outer .. => outer.frame :: outer.callers
+/-- The callers of the functions that wait. -/
+def Wait.callers (st : List (Wait d)) : List (Option (Frame d)) := st.map (·.caller)
 
-/-- The frames that wait in the suspended invocations, the innermost first:
-each invocation's own frame and the callers below it. -/
-def Suspended.frames : List (Suspended d × Nat) → List (Frame d)
+/-- The callers that wait in a control: the running program's, or the
+suspended invocation's own frame and the callers below it. -/
+def Control.frames : Control d N ε u → List (Option (Frame d))
+  | .program _ callers => Wait.callers callers
+  | .respond outer .. => some outer.frame :: Wait.callers outer.callers
+
+/-- The callers that wait in the suspended invocations, the innermost
+first: each invocation's own frame and the callers below it. -/
+def Suspended.frames : List (Suspended d × Nat) → List (Option (Frame d))
   | [] => []
-  | (s, _) :: rest => s.frame :: s.callers ++ Suspended.frames rest
+  | (s, _) :: rest => some s.frame :: Wait.callers s.callers ++ Suspended.frames rest
 
-/-- The frames that the callback machine holds: the running program's
-waiting callers, then every suspended invocation's frame and its callers. -/
-def space (c : Control d N ε u) (saved : List (Suspended d × Nat)) : List (Frame d) :=
+/-- The callers that the callback machine holds: the running program's,
+then every suspended invocation's frame and its callers. -/
+def space (c : Control d N ε u) (saved : List (Suspended d × Nat)) : List (Option (Frame d)) :=
   Control.frames c ++ Suspended.frames saved
 
 omit [DecidableEq d.Ty] [DialectCall d] [DecidableEq N] [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))] in
 /-- The running program's frames are its callers. -/
-theorem space_program {c : Cur d ε (Memories N u)} {callers : List (Frame d)}
+theorem space_program {c : Cur d ε (Memories N u)} {callers : List (Wait d)}
     {saved : List (Suspended d × Nat)} :
     space (Control.program c callers : Control d N ε u) saved =
-      callers ++ Suspended.frames saved := rfl
+      Wait.callers callers ++ Suspended.frames saved := rfl
 
 omit [DecidableEq d.Ty] [DialectCall d] [DecidableEq N] [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))] in
 /-- A suspension holds its own frame above the callers below it. -/
 theorem space_respond {outer : Suspended d} {boundary : CallBoundary d} {fuel : Nat}
     {mem : Memories N u} {saved : List (Suspended d × Nat)} :
     space (ε := ε) (Control.respond (ε := ε) outer boundary fuel mem) saved =
-      outer.frame :: outer.callers ++ Suspended.frames saved := rfl
+      some outer.frame :: Wait.callers outer.callers ++ Suspended.frames saved := rfl
 
 omit [DecidableEq d.Ty] [DialectCall d] [DecidableEq N] [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))] in
 /-- A declaration that the world answers adds exactly its caller frame:
 the frame that the pause holds, then the program's callers that waited
 below it. -/
-theorem space_external {c : Cur d ε (Memories N u)} {callers stack : List (Frame d)}
+theorem space_external {c : Cur d ε (Memories N u)} {callers stack : List (Wait d)}
     {saved : List (Suspended d × Nat)} {fr : Frame d} {params : List d.Ty}
     {boundary : CallBoundary d} {fuel : Nat} {mem : Memories N u}
     (hstack : callers = stack) :
     space (ε := ε) (Control.respond (ε := ε) ⟨fr, stack, params⟩ boundary fuel mem) saved =
-      fr :: space (Control.program c callers) saved := by
+      some fr :: space (Control.program c callers) saved := by
   subst hstack
   rfl
 
@@ -82,9 +86,9 @@ the responder's space. -/
 theorem space_invoke {c : Cur d ε (Memories N u)} {outer : Suspended d} {fuel : Nat}
     {boundary : CallBoundary d} {mem : Memories N u}
     {saved : List (Suspended d × Nat)} :
-    space (Control.program c ([] : List (Frame d))) ((outer, fuel) :: saved) =
+    space (Control.program c ([] : List (Wait d))) ((outer, fuel) :: saved) =
       space (ε := ε) (Control.respond (ε := ε) outer boundary fuel mem) saved := by
-  simp [space, Control.frames, Suspended.frames]
+  simp [space, Control.frames, Suspended.frames, Wait.callers]
 
 omit [DecidableEq d.Ty] [DialectCall d] [DecidableEq N] [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))] in
 /-- A world answer that finishes a call removes exactly the invocation's
@@ -93,7 +97,7 @@ theorem space_finish {c : Cur d ε (Memories N u)} {outer : Suspended d} {fuel :
     {boundary : CallBoundary d} {mem : Memories N u}
     {saved : List (Suspended d × Nat)} :
     space (ε := ε) (Control.respond (ε := ε) outer boundary fuel mem) saved =
-      outer.frame :: space (Control.program c outer.callers) saved := by
+      some outer.frame :: space (Control.program c outer.callers) saved := by
   simp [space, Control.frames]
 
 omit [DecidableEq d.Ty] [DialectCall d] [DecidableEq N] [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))] in
@@ -104,7 +108,7 @@ theorem space_return {outer : Suspended d} {fuel : Nat}
     {more : List (Suspended d × Nat)} :
     space (ε := ε) (Control.respond (ε := ε) outer boundary fuel mem) more =
       Suspended.frames ((outer, fuel) :: more) := by
-  simp [space, Control.frames, Suspended.frames]
+  simp [space, Control.frames, Suspended.frames, Wait.callers]
 
 /-- A run of a chain of tail calls in a callback program, up to the first
 pause that returns: an internal choice or a selected operation, taken from a
@@ -113,23 +117,23 @@ suspended list unchanged. The program's stack is the one the run started
 with; it is not a premise of a step. -/
 inductive CallbackChain (mod : Module d) (respond : Respond d A N W u)
     (handler : Response d A N W u) (ops : OpHandler d A N W u) (P : Func d → Prop)
-    (ws : List (Frame d)) (saved : List (Suspended d × Nat)) :
+    (ws : List (Wait d)) (saved : List (Suspended d × Nat)) :
     WorldCursor A N W → Control d N ε u → Prop
   | start (world : WorldCursor A N W) {c : Cur d ε (Memories N u)}
       (hc : c.ChainState (N := N) (u := u) (ε := ε) mod P) :
       CallbackChain mod respond handler ops P ws saved world (.program c ws)
-  | choose (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Frame d))
+  | choose (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Wait d))
       {w : Nat} {kd : ChoiceKind}
-      {k : BitVec w → Cur d ε (Memories N u) × List (Frame d)} (b : BitVec w) :
+      {k : BitVec w → Cur d ε (Memories N u) × List (Wait d)} (b : BitVec w) :
       CallbackChain mod respond handler ops P ws saved world (.program c st) →
       c.ChainState (N := N) (u := u) (ε := ε) mod P →
       pauseWith ops.select mod (fun vs _ S => (vs, S)) c st = .stopped (.choose w kd k) →
       ¬ Pause.PopIn ops.select mod c st →
       CallbackChain mod respond handler ops P ws saved world (.program (k b).1 (k b).2)
-  | operation (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Frame d))
+  | operation (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Wait d))
       {n : Nat} {f : Func d}
       {env : Bindings d} {o : Operation d} {os : List (Operation d)}
-      {args : HVector toType (sig o.op)} {S : Memories N u} {stack : List (Frame d)}
+      {args : HVector toType (sig o.op)} {S : Memories N u} {stack : List (Wait d)}
       {selected : ops.select o.op = true} :
       CallbackChain mod respond handler ops P ws saved world (.program c st) →
       c.ChainState (N := N) (u := u) (ε := ε) mod P →
@@ -146,7 +150,7 @@ return, the program's stack is the chain's base stack. -/
 theorem callbackChain_stack {mod : Module d} {respond : Respond d A N W u}
     {handler : Response d A N W u} {ops : OpHandler d A N W u} {P : Func d → Prop}
     (hM : Module.TailChain mod P) (hpick : PickClosed (N := N) (u := u) (ε := ε) mod P)
-    {ws : List (Frame d)} {saved : List (Suspended d × Nat)}
+    {ws : List (Wait d)} {saved : List (Suspended d × Nat)}
     {world : WorldCursor A N W} {ctrl : Control d N ε u}
     (h : CallbackChain mod respond handler ops P ws saved world ctrl) :
     ∃ c st, ctrl = .program c st ∧ st = ws := by
@@ -172,7 +176,7 @@ return, the program runs a chain state. -/
 theorem callbackChain_chain {mod : Module d} {respond : Respond d A N W u}
     {handler : Response d A N W u} {ops : OpHandler d A N W u} {P : Func d → Prop}
     (hM : Module.TailChain mod P) (hpick : PickClosed (N := N) (u := u) (ε := ε) mod P)
-    {ws : List (Frame d)} {saved : List (Suspended d × Nat)}
+    {ws : List (Wait d)} {saved : List (Suspended d × Nat)}
     {world : WorldCursor A N W} {ctrl : Control d N ε u}
     (h : CallbackChain mod respond handler ops P ws saved world ctrl) :
     ∃ c st, ctrl = .program c st ∧ c.ChainState (N := N) (u := u) (ε := ε) mod P := by
@@ -199,12 +203,12 @@ that the suspended invocations hold. -/
 theorem callbackChain_space {mod : Module d} {respond : Respond d A N W u}
     {handler : Response d A N W u} {ops : OpHandler d A N W u} {P : Func d → Prop}
     (hM : Module.TailChain mod P) (hpick : PickClosed (N := N) (u := u) (ε := ε) mod P)
-    {ws : List (Frame d)} {saved : List (Suspended d × Nat)}
+    {ws : List (Wait d)} {saved : List (Suspended d × Nat)}
     {world : WorldCursor A N W} {ctrl : Control d N ε u}
     (h : CallbackChain mod respond handler ops P ws saved world ctrl) :
     ∃ c', ctrl = .program c' ws ∧
       c'.ChainState (N := N) (u := u) (ε := ε) mod P ∧
-      space ctrl saved = ws ++ Suspended.frames saved := by
+      space ctrl saved = Wait.callers ws ++ Suspended.frames saved := by
   obtain ⟨c, st, heq, hst⟩ := callbackChain_stack hM hpick h
   cases heq
   obtain ⟨c', st', heq', hc⟩ := callbackChain_chain hM hpick h

@@ -13,9 +13,8 @@ open KoanSpecSite
 :::readable KoanRef.Machine.Pause.PopIn KoanRef.Machine.Pause.KeepsChain KoanRef.Machine.pauseWith_keepsChain KoanRef.Machine.PickClosed (fingerprint := "14274987128890003434")
 *Theorem: a pause of a chain of tail calls keeps its stack unless it
 returns.* `PopIn` names the return independently of the stack that results:
-its `ret` rule is a `.ret` state whose caller waits, of the returned values'
-types, whose results bind, and the other rules follow the pause's recursion
-to it. `KeepsChain` says what a pause does when it does not return: a choice
+its `ret` rule is a `.ret` state with a function waiting, which the return
+pops, and the other rules follow the pause's recursion to it. `KeepsChain` says what a pause does when it does not return: a choice
 keeps the stack and a chain state, an operation keeps the stack below it and
 the chain. `pauseWith_keepsChain` proves that a pause from a chain state
 either does that or returns, so before the return no step of the pause
