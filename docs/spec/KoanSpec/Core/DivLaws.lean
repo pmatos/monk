@@ -141,7 +141,7 @@ position by position. It is the theorem on refined operands above, carried
 to the op rule.
 :::
 
-:::readable Koan.Core.sdiv_propagatesPoison Koan.Core.sdiv_returnsOnDefined Koan.Core.sdiv_total Koan.Core.sdiv_monotone Koan.Core.udiv_propagatesPoison Koan.Core.udiv_returnsOnDefined Koan.Core.udiv_total Koan.Core.udiv_monotone Koan.Core.srem_propagatesPoison Koan.Core.srem_returnsOnDefined Koan.Core.srem_total Koan.Core.srem_monotone Koan.Core.urem_propagatesPoison Koan.Core.urem_returnsOnDefined Koan.Core.urem_total Koan.Core.urem_monotone (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.sdivWith) (pin := Koan.Core.udivWith) (pin := Koan.Core.sremValues) (pin := Koan.Core.uremValues) (fingerprint := "8979460652173023896")
+:::readable Koan.Core.sdiv_propagatesPoison Koan.Core.sdiv_returnsOnDefined Koan.Core.sdiv_total Koan.Core.sdiv_monotone Koan.Core.udiv_propagatesPoison Koan.Core.udiv_returnsOnDefined Koan.Core.udiv_total Koan.Core.udiv_monotone Koan.Core.srem_propagatesPoison Koan.Core.srem_returnsOnDefined Koan.Core.srem_total Koan.Core.srem_monotone Koan.Core.urem_propagatesPoison Koan.Core.urem_returnsOnDefined Koan.Core.urem_total Koan.Core.urem_monotone (pin := Koan.PropagatesPoison) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.sdivWith) (pin := Koan.Core.udivWith) (pin := Koan.Core.sremValues) (pin := Koan.Core.uremValues) (fingerprint := "16651649319173600009")
 *Theorem: $`\mathsf{sdiv}`, $`\mathsf{udiv}`, $`\mathsf{srem}` and
 $`\mathsf{urem}` are lawful at every width above zero.* For every width
 $`w`, under koan's execution rules, each of $`\mathsf{sdiv}_w` and
@@ -159,7 +159,7 @@ $`\mathsf{exact}` changes only that result, poison in place of a quotient,
 so the theorems hold with it and without it.
 :::
 
-:::readable Koan.Core.div_zero_width (pin := Koan.ReturnsOnDefined) (pin := Koan.LawfulDialectPoison) (pin := Koan.Core.Ty.Valid) (fingerprint := "17616121874283787007")
+:::readable Koan.Core.div_zero_width (pin := Koan.ReturnsOnDefined) (pin := Koan.LawfulDialectPoison) (pin := Koan.Core.Ty.Valid) (fingerprint := "16309673938216474681")
 *Theorem: at width zero, no division returns a result on defined
 operands.* With or without $`\mathsf{exact}`, none of
 $`\mathsf{sdiv}_0`, $`\mathsf{udiv}_0`, $`\mathsf{srem}_0` and

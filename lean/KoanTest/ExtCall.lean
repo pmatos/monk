@@ -97,13 +97,16 @@ instance : DialectSignature XDialect where
     | _ => false
   succCount _ := 0
 
-instance : DialectCall XDialect := ⟨fun | .call s => some (.fixed s) | _ => none⟩
+instance : DialectCall XDialect where
+  callee?
+    | .call s => some (.fixed s)
+    | _ => none
 
 /-- The toy dialect has no memory. -/
 instance : DialectEffects XDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .ret => { control := true }
-    | _ => {}, fun _ => none⟩
+    | _ => {}, fun _ => none, fun _ _ => {}⟩
 
 /-- An external call shows the event `7`, takes any answer, and gives no
 result. -/
@@ -166,7 +169,7 @@ theorem xMain_ops (a : Nat) (s : TraceState Unit (unitsOf lay)) :
   have hp : Func.TStepPath (B := DialectTrace.Acts XDialect) xModule 0 xMain [] retOp [] s
       (.ok (.ok (.ret ((HVector.nil : HVector toType (sig (d := XDialect) XOp.ret)).toDVals, 0)),
         [], s)) :=
-    .ret rfl rfl rfl rfl rfl rfl
+    .ret rfl rfl rfl rfl rfl rfl rfl
   have hret : Func.traceOps (DialectTrace.Acts XDialect) xModule 1 xMain [] [retOp] s
       (.ok (.ok (.ret ([], 0)), [], s)) :=
     (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2 hp
@@ -189,13 +192,16 @@ instance : DialectSignature YDialect where
     | _ => false
   succCount _ := 0
 
-instance : DialectCall YDialect := ⟨fun | .call s => some (.fixed s) | _ => none⟩
+instance : DialectCall YDialect where
+  callee?
+    | .call s => some (.fixed s)
+    | _ => none
 
 /-- The second toy dialect has no memory. -/
 instance : DialectEffects YDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .ret => { control := true }
-    | _ => {}, fun _ => none⟩
+    | _ => {}, fun _ => none, fun _ _ => {}⟩
 
 /-- An external call gives a poison `i8`, whatever the call asked for. -/
 instance : DialectTrace YDialect where

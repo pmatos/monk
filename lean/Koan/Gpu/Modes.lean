@@ -25,8 +25,9 @@ work-item's answer, and `gpu.work_group_alloca` allocates for the whole
 run. Each side's semantics in the tree denotes its semantics with memory,
 so the sum's does (`Dialect.sum.mapsDenote`), and the theorems of
 exhaustive, scripted and sampled modes, and of the walk that tries a few
-NaNs, hold of the runs with memory of every function of the sum, at every
-work-item, on every argument vector, at every fuel budget.
+NaNs, hold of the runs with memory of every function of the sum from which
+no inline assembly is reachable (`Gpu.quiet_memRuns`), at every work-item,
+on every argument vector, at every fuel budget.
 -/
 
 namespace Koan.Gpu
@@ -62,6 +63,16 @@ op of `gpu` by its rule. -/
   letI := treeDenote lay ρ
   Dialect.sum.instDialectDenote
 
+/-- So does the semantics of the sum over the tree. -/
+instance memTreeHooks {N : Type} [DecidableEq N] (lay : N → MemLayout)
+    (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
+    @HooksDefault CoreGpu _ _ (StateT (Memories N (unitsOf lay)) (ChoiceTree Core.Op)) _
+      (memTreeDenote lay ρ L) :=
+  letI := Core.memTreeDenote lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L
+  letI := treeDenote lay ρ
+  Dialect.sum.hooksDefault (Core.memTreeHooks lay _ L)
+    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
 
 /-- The rules of `gpu` in the layer over the tree denote its semantics with
@@ -84,18 +95,22 @@ theorem treeMapsDenote (ρ : DialectEffects.Mem GpuDialect → N) (L : RunItems)
         exact congrArg _ (ChoiceTree.toSetMorphism.state_alloc (Mem := N) (unit := unitsOf lay) _ _ _ _))
     (fun _ _ => MonadMorphism.map_pure _ _)
     (fun _ _ _ => MonadMorphism.map_pure _ _)
+    (fun _ _ => MonadMorphism.map_pure _ _) (fun _ _ _ => MonadMorphism.map_pure _ _)
+    (fun _ _ _ _ => MonadMorphism.map_pure _ _)
 
 /-- The sum's semantics in the layer over the tree denotes its semantics with
 memory, wherever a run names the sum's memories, whatever their entries. -/
-theorem memMapsDenote (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
+theorem ordinary_memMapsDenote (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
+    letI := ordinaryMemory
     letI := memTreeDenote lay ρ L
     MemMapsDenote (d := CoreGpu) lay (ε := Core.Op) ρ L :=
+  letI := Core.ordinaryMemory
   @Dialect.sum.mapsDenote _ _ _ _ _ _ _ _ _ _ _
     (Core.memTreeDenote lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L)
     (DialectMemDenote.denoteAt (d := CoreDialect) lay
       (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L)
     (treeDenote lay ρ) (DialectMemDenote.denoteAt (d := GpuDialect) lay ρ L)
-    (Core.memMapsDenote lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L)
+    (Core.ordinary_memMapsDenote lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L)
     (treeMapsDenote lay ρ L)
 
 /-- The tree of a run with memory of the function `f` of the module `M` at
@@ -148,67 +163,77 @@ def sampled {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) (M : Module
 
 /-- Exhaustive mode, within its choice budget, gives exactly the outcomes
 of the run with memory at the fuel budget it runs with. -/
-theorem exhaustive_memOutcomes (M : Module CoreGpu) (f : Func CoreGpu)
+theorem exhaustive_memOutcomes (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat) {ls : List (Leaf × Nat)}
     (hx : exhaustive M f args fuel budget = some ls) (o : Outcome (List (DVal CoreGpu))) :
     Run.outcomes (f.memRuns M.layout.entry memName M.runItems M args fuel) o ↔
       ∃ p ∈ ls, p.1.pathEnd = .outcome o := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memExplore_outcomes M.layout.entry memName M.runItems (memMapsDenote M.layout.entry
+    Func.memExplore_outcomes M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry
         memName M.runItems) M f
       args fuel budget hx o)
   exact h
 
 /-- Exhaustive mode, within its choice budget, lists a stuck path exactly
 when the run with memory has one. -/
-theorem exhaustive_memStuck (M : Module CoreGpu) (f : Func CoreGpu)
+theorem exhaustive_memStuck (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat) {ls : List (Leaf × Nat)}
     (hx : exhaustive M f args fuel budget = some ls) :
     Run.IsStuck (f.memRuns M.layout.entry memName M.runItems M args fuel) ↔
       ∃ p ∈ ls, ∃ st, p.1.pathEnd = .stuck st := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memExplore_stuck M.layout.entry memName M.runItems (memMapsDenote M.layout.entry memName
+    Func.memExplore_stuck M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry memName
         M.runItems) M f args
       fuel budget hx)
   exact h
 
 /-- Each outcome that exhaustive mode lists when it tries a few NaNs is an
 outcome of the run with memory at the fuel budget it runs with. -/
-theorem exhaustiveNaN_memOutcomes (M : Module CoreGpu) (f : Func CoreGpu)
+theorem exhaustiveNaN_memOutcomes (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat) (nans : List Nat)
     {ls : List (Leaf × Nat × Nat)} (hx : exhaustiveNaN M f args fuel budget nans = some ls)
     {p : Leaf × Nat × Nat} (hp : p ∈ ls) {o : Outcome (List (DVal CoreGpu))}
     (ho : p.1.pathEnd = .outcome o) :
     Run.outcomes (f.memRuns M.layout.entry memName M.runItems M args fuel) o := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memExploreNaN_outcomes M.layout.entry memName M.runItems (memMapsDenote M.layout.entry
+    Func.memExploreNaN_outcomes M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry
         memName M.runItems) M f
       args fuel budget nans hx hp ho)
   exact h
 
 /-- A stuck path that exhaustive mode lists when it tries a few NaNs is a
 stuck path of the run with memory. -/
-theorem exhaustiveNaN_memStuck (M : Module CoreGpu) (f : Func CoreGpu)
+theorem exhaustiveNaN_memStuck (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat) (nans : List Nat)
     {ls : List (Leaf × Nat × Nat)} (hx : exhaustiveNaN M f args fuel budget nans = some ls)
     {p : Leaf × Nat × Nat} (hp : p ∈ ls) {st : Stuck} (hst : p.1.pathEnd = .stuck st) :
     Run.IsStuck (f.memRuns M.layout.entry memName M.runItems M args fuel) := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memExploreNaN_stuck M.layout.entry memName M.runItems (memMapsDenote M.layout.entry
+    Func.memExploreNaN_stuck M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry
         memName M.runItems) M f
       args fuel budget nans hx hp hst)
   exact h
 
 /-- When no path that it lists made a NaN choice, exhaustive mode that tries
 a few NaNs lists exactly the outcomes of the run with memory. -/
-theorem exhaustiveNaN_exact (M : Module CoreGpu) (f : Func CoreGpu)
+theorem exhaustiveNaN_exact (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false)
     (args : HVector toType (f.params.map (·.2))) (fuel budget : Nat) (nans : List Nat)
     {ls : List (Leaf × Nat × Nat)} (hx : exhaustiveNaN M f args fuel budget nans = some ls)
     (h0 : ∀ p ∈ ls, p.2.2 = 0) (o : Outcome (List (DVal CoreGpu))) :
     Run.outcomes (f.memRuns M.layout.entry memName M.runItems M args fuel) o ↔
       ∃ p ∈ ls, p.1.pathEnd = .outcome o := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memExploreNaN_exact M.layout.entry memName M.runItems (memMapsDenote M.layout.entry
+    Func.memExploreNaN_exact M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry
         memName M.runItems) M f
       args fuel budget nans hx h0 o)
   exact h
@@ -216,12 +241,14 @@ theorem exhaustiveNaN_exact (M : Module CoreGpu) (f : Func CoreGpu)
 /-- Scripted mode, on a choice sequence that fits, gives an outcome of the
 run with memory at the fuel budget it runs with. -/
 theorem scripted_memOutcomes {σ : Type} (read : (w : Nat) → σ → Option (BitVec w))
-    (M : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (cs : List σ) {l : Leaf} {c : Nat} (hs : scripted read M f args fuel cs = .ok (l, c))
     {o : Outcome (List (DVal CoreGpu))} (ho : l.pathEnd = .outcome o) :
     Run.outcomes (f.memRuns M.layout.entry memName M.runItems M args fuel) o := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memScript_outcomes M.layout.entry memName M.runItems (memMapsDenote M.layout.entry memName
+    Func.memScript_outcomes M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry memName
         M.runItems) read M f
       args fuel cs hs ho)
   exact h
@@ -229,12 +256,14 @@ theorem scripted_memOutcomes {σ : Type} (read : (w : Nat) → σ → Option (Bi
 /-- Scripted mode, on a choice sequence that fits, reports a stuck path
 only when the run with memory has one. -/
 theorem scripted_memStuck {σ : Type} (read : (w : Nat) → σ → Option (BitVec w))
-    (M : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (cs : List σ) {l : Leaf} {c : Nat} (hs : scripted read M f args fuel cs = .ok (l, c))
     {st : Stuck} (hst : l.pathEnd = .stuck st) :
     Run.IsStuck (f.memRuns M.layout.entry memName M.runItems M args fuel) := by
+  rw [← quiet_memRuns M.layout.entry memName M.runItems M f quiet]
+  letI := ordinaryMemory
   have h := (letI := memTreeDenote M.layout.entry memName M.runItems
-    Func.memScript_stuck M.layout.entry memName M.runItems (memMapsDenote M.layout.entry memName
+    Func.memScript_stuck M.layout.entry memName M.runItems (ordinary_memMapsDenote M.layout.entry memName
         M.runItems) read M f
       args fuel cs hs hst)
   exact h
@@ -252,19 +281,19 @@ theorem sampled_fits {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ) (M
 /-- Sampled mode gives an outcome of the run with memory at the fuel budget
 it runs with, whatever the generator. -/
 theorem sampled_memOutcomes {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ)
-    (M : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (g : γ) {o : Outcome (List (DVal CoreGpu))}
     (ho : (sampled draw M f args fuel g).1.pathEnd = .outcome o) :
     Run.outcomes (f.memRuns M.layout.entry memName M.runItems M args fuel) o :=
-  scripted_memOutcomes _ M f args fuel _ (sampled_fits draw M f args fuel g) ho
+  scripted_memOutcomes _ M f quiet args fuel _ (sampled_fits draw M f args fuel g) ho
 
 /-- Sampled mode reports a stuck path only when the run with memory has
 one. -/
 theorem sampled_memStuck {γ : Type} (draw : (w : Nat) → γ → BitVec w × γ)
-    (M : Module CoreGpu) (f : Func CoreGpu) (args : HVector toType (f.params.map (·.2)))
+    (M : Module CoreGpu) (f : Func CoreGpu) (quiet : M.table.reachesOp opAssembly f = false) (args : HVector toType (f.params.map (·.2)))
     (fuel : Nat) (g : γ) {st : Stuck}
     (hst : (sampled draw M f args fuel g).1.pathEnd = .stuck st) :
     Run.IsStuck (f.memRuns M.layout.entry memName M.runItems M args fuel) :=
-  scripted_memStuck _ M f args fuel _ (sampled_fits draw M f args fuel g) hst
+  scripted_memStuck _ M f quiet args fuel _ (sampled_fits draw M f args fuel g) hst
 
 end Koan.Gpu

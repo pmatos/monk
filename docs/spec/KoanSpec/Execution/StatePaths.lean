@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "How a run with memory ends: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5982784884494256314")
+:::moduleDocs (fingerprint := "11780603121343593812")
 :::
 
 :::readable Koan.fromState (fingerprint := "13716567921998459928")
@@ -28,7 +28,7 @@ ends with one, whatever memories it reached, and $`\mathsf{ub}~r` when it
 ends in UB.
 :::
 
-:::readable Koan.fromState_pure Koan.fromState_bind Koan.fromState_liftExcept Koan.fromState_lift Koan.fromState_inFrame (fingerprint := "17483338594023369810")
+:::readable Koan.fromState_pure Koan.fromState_bind Koan.fromState_liftExcept Koan.fromState_lift Koan.fromState_inFrame Koan.fromState_inTail (fingerprint := "11289095388388525068")
 *Theorems: how each piece of a run ends, from given memories.*
 
 * $`\mathrm{pure}(a) \mathbin{@} S = \mathrm{pure}(a, S)`.
@@ -44,6 +44,9 @@ ends in UB.
 So each proof that follows a run in the set monad step by step has its
 counterpart for a run with memory, each step from the memories that the
 step before it ended with.
+A tail call's callee, from $`S`, runs from $`S` with the caller's frame
+left and a fresh one entered, and keeps that frame for the call that began
+the chain to leave.
 :::
 
 :::readable Koan.Result.withState Koan.runFrom (fingerprint := "4420225788965888563")

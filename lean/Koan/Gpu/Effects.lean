@@ -31,7 +31,8 @@ def Op.effects : Op → Effects (DialectEffects.Mem CoreDialect ⊕ Empty)
 /-- Every op of `gpu` propagates poison. Its memories are the core's, each
 of its number, and none of its own. -/
 instance instDialectEffects : DialectEffects GpuDialect :=
-  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .propagates, Op.effects, fun n => some (.inl n)⟩
+  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .propagates, Op.effects, fun n => some (.inl n),
+    fun _ _ => {}⟩
 
 /-- `gpu` names the core's memories as the core does, and has none of its
 own. -/

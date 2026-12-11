@@ -80,6 +80,12 @@ theorem retOps_iff {M : Module CallDialect} {f : Func CallDialect} (hres : f.res
         cases (step_pure _ _ _).1 hx
         rfl
       | goto _ _ _ _ hx => cases (step_pure _ _ _).1 hx
+      | tail _ _ _ _ ht =>
+        cases ht with
+        | fixed hc => cases hc
+        | picked hc _ => cases hc
+      | tailPickUB _ _ _ _ hpc => cases hpc
+      | tailPickExh _ _ _ _ hpc => cases hpc
       | denoteUB _ _ hT => cases hT
       | denote _ _ hT => cases hT
       | callUB _ _ hT => cases hT
@@ -92,7 +98,7 @@ theorem retOps_iff {M : Module CallDialect} {f : Func CallDialect} (hres : f.res
   · rintro (⟨rfl, rfl⟩ | ⟨m, rfl, rfl⟩)
     · exact Func.traceOps_zero.2 rfl
     · exact (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-        (.ret (args := .nil) rfl rfl rfl rfl ((step_pure _ _ _).2 rfl) (by rw [hres]; rfl))
+        (.ret (args := .nil) rfl rfl rfl rfl ((step_pure _ _ _).2 rfl) (by rw [hres]; rfl) rfl)
 
 /-- The old `@g` returns at the budget `2` from every traced state, after its
 two steps, with no value, in that traced state. -/
@@ -111,7 +117,7 @@ theorem g_ret (s : St) :
         (e := .ok (.ok (.ret ([], 0)), [Step.tick], { s with mem := s.mem.enter })) rfl rfl rfl rfl
         ((step_pure _ _ _).2 rfl) rfl hret)
   refine Func.traceFrom_ret_iff.2 ⟨_, _, g_enter, 0, ?_⟩
-  exact (TraceM.run_inFrame _ _ _).2 ⟨_, hops, by cases s; rfl⟩
+  exact (Func.traceCall_iff_default g_enter).2 ⟨_, hops, by cases s; rfl⟩
 
 /-- The new `@g`'s block in its frame, from any traced state, returns after one
 step, with no value, in that traced state, or runs out of fuel at the budget
@@ -124,7 +130,7 @@ theorem g'_call {n : Nat} {s : St}
     (n = 0 ∧ ∃ s₁, e = .ok (.ok .fuelExhausted, [], s₁)) ∨
       ∃ m, n = m + 1 ∧ e = .ok (.ok (.ret ([], m)), [.tick], s) := by
   letI := stepSem
-  obtain ⟨e₁, h₁, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h
+  obtain ⟨e₁, h₁, rfl⟩ := (Func.traceCall_iff_default g'_enter).1 h
   have hne₁ : TraceEnd.NotStuck e₁ := by
     rintro st t s₁ rfl
     exact hne st t _ rfl

@@ -78,7 +78,7 @@ poison class through `DialectEffects`: `propagates` or `exception`
 (ADR-2026-10-29-2006). Rejected: propagation in prose only, as LLVM's reference
 states it. An op whose rules forget to propagate poison would go unnoticed.
 
-In the core dialect, 46 ops propagate and eleven are exceptions. The 46 are
+In the core dialect, 47 ops propagate and thirteen are exceptions. The 47 are
 `const`, the float constant and `poison`, which have no operands, `add`, `sub`
 and `mul`, the four divisions, the bitwise ops and shifts, `icmp`, the width
 changes, `fcmp`, the three ops of float arithmetic, the two bit casts, the
@@ -101,7 +101,11 @@ as some length, chosen, so that it is UB only where some length is, and
 as poison units (ADR-2026-11-18-2131; the human's ruling of 2026-11-19 on
 pmatos/funk#234), and `ptr_from_int` (`ptrFromInt`), which gives a poison pointer for
 a poison integer and counts the call as a defined integer does, so that
-memories that refine others keep counting as many calls (pmatos/funk#232).
+memories that refine others keep counting as many calls (pmatos/funk#232),
+and `asm`, whose every answer on a poison operand, whatever the world,
+has only poison results (`Core.asm_memPropagates`, ADR-2026-11-09-1552).
+Rejected for `asm`: class `exception`, which would let a world answer a
+poison operand with defined results that the Lean does not admit.
 `ptr_expose` (`ptrExpose`) is an exception: a poison pointer is immediate
 UB. It cannot propagate: exposing a defined pointer may give its allocation
 an address, refinement of memories compares addresses, so a poison result
@@ -115,6 +119,8 @@ exceptions with their own rules. `br`, `ret` and `call` are exceptions that pass
 values on as they are, to block arguments, the caller or the callee.
 `call_indirect` (`callIndirect`, #48) passes its arguments on as `call`
 does, and a poison callee pointer is immediate UB, as no function is picked.
+`tail_call` and `tail_call_indirect` (#54) are exceptions as `call` and
+`call_indirect` are.
 The volatile `load` and `store` (`volatileLoad`, `volatileStore`, #50) are
 exceptions too: without a world they stop at their distinct stand-in UB. With
 a world, a poison destination faults before any event, a valid store can
@@ -203,8 +209,13 @@ ask for those two alone, and would then ask for the poison clauses too.
 ### Ops with a callee
 
 Total and monotone cover only the ops that the interpreter runs by their own
-rule: terminators and ops with no callee
-(`isTerminator op = true ∨ callee? op = none`). A call's meaning is its callee's run, so `call` has no op-level rule
+rule: ops with no callee
+(`callee? op = none`). A tail call is a terminator with a callee: it runs its
+callee in its caller's place, never its own exit, so it is not among them (#54).
+Rejected: guarding with "a terminator or an op with no callee" and giving the
+tail calls an exit. None fits: UB breaks never-UB for `tail_call`, a return
+breaks the result types, and a jump needs a successor.
+A call's meaning is its callee's run, so `call` has no op-level rule
 (ADR-2026-10-29-2006). The human ruled this on 2026-11-02, on pmatos/funk#20. The
 hypotheses that ask every op to be total or monotone carry the same guard: those
 of the progress proof with calls (`Module.calls_hasPath`,

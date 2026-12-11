@@ -158,6 +158,16 @@ semantics-m1-trace.md.
   transitive (`Module.replaceBody_traceCallsRefined`). Rejected: ask the
   black box of the generic theorem directly, which leaves every caller to
   prove refined arguments from a traced state.
+- **Tail calls of a replaced callee.** A proper tail call (#54) of the
+  replaced callee is a black box too: the callee runs in its caller's place,
+  so its traced behaviour is its caller's from there on. Each black box asks
+  that the new callee have the old one's result types (`results` of
+  `BlackBox`, `MemBlackBox` and `TraceBlackBox`), so that a tail call of
+  either is stuck on the same callers. A call chain may end with a tail call
+  (`Module.callHead?`), and divergence follows it as a move of its own
+  (`TCfg.Move.tail`). Rejected: compare a tail call as a call and a return,
+  which leaves the caller's frame one step late and breaks the space
+  promise.
 - **Allowed at some budget, acts compared.** The old callee and the new one
   may take different numbers of steps, so a caller's two runs do not go in
   step. A path of the new module's run is allowed by one of the old module's
@@ -213,3 +223,79 @@ follows one source continuation through ordinary instructions and calls.
 At an external declaration it guards the first request and each callback
 return before the world acts again. Only callbacks that the world can
 actually enter need the changed function’s local contract.
+A tail call's guard gives the entry condition of the function it
+selects, at the states with the caller's frame left
+(`CallbackWorld.Conditions.tailSelect`), and its callee runs in the
+caller's place (ADR-2026-11-09-1553).
+
+The hypotheses of `completed_refines` can hold together in the
+degenerate case: with one module on both sides and no function renamed,
+equality guards every configuration, entry and phase
+(`CallbackWorld.completed_refines_self`). That instance still assumes
+reflexive refinement of values and acts, a monotone surface and
+`Ordinary` blocks, and its black boxes hold vacuously. It does not
+instantiate `replaceBody_completed`. A replaced body leaves the run items
+unchanged (`CallbackWorld.runItems_replaceBody`), so
+`replaceBody_completed` can take `items := M.runItems` for both modules.
+Export is kept only by hypothesis, because the permissions see the whole
+function.
+
+Divergence through callbacks (#51) follows a callback run move by move. A
+configuration is a frame that runs its ops, or a declaration that waits for
+the world's response with its caller's frame and call
+(`CallInteraction.CCfg`). A response is a move of its own and takes no fuel.
+A callback that returns at the budget `U` is one move of `U + 1` steps
+(`CCfg.Move`). Rejected: one move from the caller for the whole exchange, as
+`TCfg.Move.ext` is for an atomic external call, which leaves no move into a
+callback that never returns.
+
+The following proof carries a guard: a set of pairs of configurations, the
+source's first (`CallInteraction.CCfg.Guard`). A pair of frames is guarded
+when they run the same ops of the same function from an environment and a
+traced state that the target's refines, and the frame guard that
+`CallbackWorld.Conditions` carries pairs them. A pair of waiting
+declarations is guarded when it is the same suspended call of the same
+declaration, with refining environments, at phases that the per-phase
+`gate` relates. The guard takes its parts from `Conditions`: the frame
+pairs are `G`'s, a request's and a return's pairs are the gate's, and an
+entry that `select`, `tailSelect` or `invites` selects starts a guarded
+pair through `Entry` (`CCfg.Guard.entry`, `Conditions.guard_wait`).
+Rejected: one guard for both kinds of configuration, which cannot say that
+a frame is matched with a waiting declaration.
+
+Following a frame's moves through callbacks uses two new objects
+(`CallInteraction.CCfg.Allows`, `CCfg.Follows`). A configuration _allows_ a
+stream when it hits UB after acts that the stream first shows, refined, or
+shows at every budget a stream that the stream refines. A _followed_ pair is
+a guarded pair whose frame runs ops with monotone rules where they have no
+callee. At a followed pair, a nonterminator's own rule and a terminator's
+exit are each followed by the source's rule, whose acts the target's refine
+and whose successor pair the guard holds; a source that hits UB first allows
+the target's stream (`CCfg.Guard.stepDenote`, `CCfg.Guard.stepGoto`).
+Rejected: one lemma for every move, which ties the frame cases to the calls
+engine.
+
+The source follows the target's whole branch, which is fixed before the
+source starts, so the source looks ahead (`CallbackWorld.Setting.allows`).
+An exchange that the branch finishes (a request, a `back` for each callback
+that returns, then `finish`; `CCfg.Answers`) is one call that returns, and
+the source follows it as a whole by the step that `Keeps` selects
+(`CCfg.Guard.stepReturned`), a chain of its own moves (`CCfg.Moves`). An
+exchange that the branch never finishes is followed move by move: the
+request at the gate, each `back` by `Conditions.resumes`, a callback by
+`invites`. A changed function that the target enters and never leaves is a
+black box (`BlackBoxes.allows_box`). Source steps are composed and the
+target's moves grouped into blocks (`TBranch.acts_isRefinedBy_blocks`).
+Rejected: carrying a call's origin through the branch to follow `finish`
+move by move, since `Keeps` picks a source continuation that the source's
+own moves through the exchange need not reach.
+
+`CallbackWorld.replaceBody_refines` refines every observed outcome of a
+replaced body's callers, divergence included. Besides
+`replaceBody_completed`'s hypotheses it takes the ops' finiteness, ruled on
+2026-11-20 (pmatos/funk#233), and that the world's recorded answer
+determines its choice, which König's lemma needs; the human ruled so on
+2026-12-10 (#51). The core and GPU instances discharge both
+(`Core.Callback.replaceBody_refines`, `Gpu.Callback.replaceBody_refines`).
+Rejected: a weaker König step that allows infinitely many responses per
+answer.

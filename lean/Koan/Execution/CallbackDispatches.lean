@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackRequests
 import Koan.Execution.TraceStepWays
 
@@ -19,9 +20,8 @@ abbrev program (n : Nat) (f : Func d) (env : Env d) (os : List (Operation d)) : 
 
 /-- A dispatched program function enters its own frame. The same continuation
 also executes every function entered from a declared external call. -/
-def enter (n : Nat) (g : Func d) (args : List (DVal d)) : BodyResult d m := do
-  let (body, initial) ← liftExcept (g.enter args)
-  inFrame (program respond M n g initial body)
+def enter (n : Nat) (g : Func d) (args : List (DVal d)) : BodyResult d m :=
+  Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses respond) M n g env os) g args
 
 /-- Both direct and picked calls dispatch through the current module table.
 The callback-producing declaration gets the same program entry as an internal call. -/
@@ -30,7 +30,10 @@ def dispatch (n : Nat) (name : Name) (types : List d.Ty) (args : List (DVal d))
   match M.func? name with
   | some g => enter respond M n g args
   | none => if M.declares name types results then
-      exchange (respond M name types results) n (fun k _ => enter respond M k) n (Nat.le_refl _) (.invoke args)
+      CallInteraction.interactCall
+        (fun mod name params args results fuel enter =>
+          exchange (respond mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
+        M name types args results n (fun k _ => enter respond M k)
     else liftExcept (stuck s!"@{name} is not a function or a declaration of the call's types")
 
 def resume (n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os : List (Operation d))
@@ -55,10 +58,7 @@ theorem fixed {n : Nat} {f : Func d} {env : Env d} {o : Operation d} {os : List 
   simp only [program,Func.runOps,region,Bool.false_eq_true,ite_false,operands,ok,pure_bind,nonterm,callee]
   cases hg : M.func? name with
   | some g =>
-    simp only [dispatch,hg,enter,bind_assoc]
-    congr 1
-    funext p
-    rcases p with ⟨body,ge⟩
+    simp only [dispatch,hg,enter]
     congr 1
     funext out
     rcases out with ⟨vs,k⟩ | _
@@ -91,10 +91,7 @@ theorem picked {n : Nat} {f : Func d} {env : Env d} {o : Operation d} {os : List
   funext name
   cases hg : M.func? name with
   | some g =>
-    simp only [dispatch,hg,enter,bind_assoc]
-    congr 1
-    funext p
-    rcases p with ⟨body,ge⟩
+    simp only [dispatch,hg,enter]
     congr 1
     funext out
     rcases out with ⟨vs,k⟩ | _
@@ -122,18 +119,18 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM (Step A) (TraceState N w))]
   (respond : Respond d (TraceM (Step A) (TraceState N w))) (M : Module d)
 
-theorem dispatch_up (j n : Nat) (name : Name) (ts : List d.Ty) (vs : List (DVal d)) (rs : List d.Ty) :
+theorem dispatch_up (j n : Nat) (name : Name) (ts : List d.Ty) (vs : List (DVal d)) (rs : List d.Ty)
+    (hU : M.Unmarked) :
     Up j (dispatch respond M n name ts vs rs) (dispatch respond M (n+j) name ts vs rs) := by
   have body : ∀ i g args, Up j (enter respond M i g args) (enter respond M (i+j) g args) := by
     intro i g args
-    apply Up.bind
-    rintro ⟨ops,env⟩
-    exact Up.frame (runOps_up j respond M i g env ops)
+    exact Up.callWith fun g env ops => runOps_up j respond M hU i g env ops
   unfold dispatch
   split
   · apply body
   · split
-    · exact exchange_up j _ _ n (fun i _ g args => body i g args) n (Nat.le_refl _) _
+    · simp only [CallInteraction.interactCall_unmarked (m := TraceM (Step A) (TraceState N w)) hU]
+      exact exchange_up j _ _ n (fun i _ g args => body i g args) n (Nat.le_refl _) _
     · apply Up.stuck
 
 theorem resume_ret (n k : Nat) (f : Func d) (env next : Env d) (o : Operation d) (os : List (Operation d))

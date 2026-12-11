@@ -9,7 +9,8 @@ The terminator case of `Func.memOps_notExhausted_of_finite`
 monotone with memory, whose source run never hits UB and does not run out
 of fuel, has a budget at which the target's run, from an environment and
 memories that refine the source's, does not run out of fuel, when the run
-of each block it may jump to has one.
+of each block it may jump to has one. A terminator that calls a callee in
+its place is a tail call (`Koan.Execution.MemoryFiniteTail`).
 -/
 
 namespace Koan
@@ -23,9 +24,9 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
 /-- A terminator of the ops `o :: os` whose source run with memory never hits
 UB and does not run out of fuel at `N + 1` has a budget at which the
 target's run of the same ops does not run out of fuel, from an environment
-and memories that refine the source's, when its exits have finitely many
-outcomes and are monotone with memory, and the run at `N` of each block it
-may jump to has such a budget (`ih`). -/
+and memories that refine the source's, when it calls no callee, its exits
+have finitely many outcomes and are monotone with memory, and the run at
+`N` of each block it may jump to has such a budget (`ih`). -/
 theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem unit) {N : Nat}
     {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {S S' : Memories Mem unit} {args args' : HVector toType (sig o.op)}
@@ -34,6 +35,7 @@ theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem 
     (hargs : env.operands (sig o.op) o.operands = .ok args)
     (hargs' : env'.operands (sig o.op) o.operands = .ok args')
     (hr : args.Forall₂ TyRefinement.IsRefinedBy args') (hT : isTerminator o.op = true)
+    (hcs : callee? o.op = none)
     (hnu : ¬ SomeUB (fun N => Func.memOps M N f env (o :: os) S))
     (hnx : ¬ (Func.memOps M (N + 1) f env (o :: os) S).run (.ok (.ok .fuelExhausted)))
     (ih : ∀ (env env' : Env d) (os : List (Operation d)) (S S' : Memories Mem unit),
@@ -55,11 +57,13 @@ theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem 
     exact ⟨1, fun hx => by
         cases (Func.memStepPath_iff hexh).1 hx with
         | goto _ _ _ hos' => exact hos hos'
+        | tail _ _ _ hos' => exact hos hos'
+        | tailPickExh _ _ _ hos' => exact hos hos'
         | denote _ _ hT' => simp_all
         | pickExh _ _ hT' => simp_all
         | callExh _ _ hT' => simp_all
         | callRet _ _ hT' => simp_all⟩
-  obtain ⟨LE, hLE⟩ := (hfin.1 o.op (.inl hT) args').2 hT S'
+  obtain ⟨LE, hLE⟩ := (hfin.1 o.op hcs args').2 hT S'
   obtain ⟨m, hm⟩ := List.exists_budget (L := LE)
     (Q := fun p m => DialectDenote.exit (m := StateT (Memories Mem unit) SetM) o.op args' S'
       (.ok p) → ∀ i blk env₁', p.1 = .goto i → f.jump env' o.succs i = .ok (blk, env₁') →
@@ -75,16 +79,17 @@ theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem 
         cases hj : f.jump env' o.succs i with
         | error _ => exact ⟨0, fun _ _ _ _ hi h => by cases hi; simp_all⟩
         | ok q =>
-          obtain ⟨e₀, he₀, hle⟩ := ((hops o List.mem_cons_self).1 (.inl hT) args args' hr).2 hT S S' hS _ hp
+          obtain ⟨e₀, he₀, hle⟩ :=
+            ((hops o List.mem_cons_self).1 hcs args args' hr).2 hT S S' hS _ hp
           match e₀, he₀, hle with
           | .ub r, he₀, _ => exact absurd ⟨1, r, src (fun _ h => nomatch h)
-              (.exitUB hreg hargs hT hos he₀)⟩ hnu
+              (.exitUB hreg hargs hT hos he₀ hcs)⟩ hnu
           | .ok (_, S₁), he₀, ⟨rfl, hS₁⟩ =>
             obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
             obtain ⟨m, hm⟩ := ih env₁ q.2 q.1.body S₁ S₁' (hf.jump hj₁) henv₁ hS₁
               (fun ⟨N', r, h⟩ => hnu ⟨N' + 1, r, src (fun _ h => nomatch h)
-                (.goto hreg hargs hT hos he₀ hj₁ h)⟩)
-              (fun h => hnx (src hexh (.goto hreg hargs hT hos he₀ hj₁ h)))
+                (.goto hreg hargs hT hos he₀ hj₁ h hcs)⟩)
+              (fun h => hnx (src hexh (.goto hreg hargs hT hos he₀ hj₁ h hcs)))
             refine ⟨m, fun _ i' blk env₁' hi h => ?_⟩
             cases hi
             rw [hj] at h
@@ -95,6 +100,8 @@ theorem Func.memOps_notExhausted_exit {M M' : Module d} (hfin : OpsFinite d Mem 
   | goto _ hargs'' _ _ hx hj h =>
     cases same hargs''
     exact hm _ (hLE _ hx) hx _ _ _ rfl hj h
+  | tail _ _ _ _ ht => cases ht <;> simp_all
+  | tailPickExh _ _ _ _ hc => simp_all
   | pickExh _ _ hT' => simp_all
   | denote _ _ hT' => simp_all
   | callExh _ _ hT' => simp_all

@@ -3,7 +3,12 @@
 # fresh seeds, and the fuzzers. Each is a hook of the
 # manual stage, so that every check stays in .pre-commit-config.yaml. A
 # failure fails this workflow and prints the seed to replay, or keeps the
-# input that crashed a fuzzer as an artifact; nothing files an issue.
+# input that crashed a fuzzer as an artifact; nothing files an issue. The
+# fresh seeds run as two parallel jobs of 5,000 each, which each draw their
+# own first seed, so that each stays under the job's time limit once the
+# world modules are also judged against native code: the human's ruling of
+# 2026-12-09 on #47 (option A). The fuzzers run in a job of their own, and
+# the kernel's replay runs in the first fresh-seeds job.
 name: Nightly
 
 on:
@@ -19,9 +24,13 @@ env:
 
 jobs:
   long-checks:
-    name: Long checks
+    name: Long checks (${{ matrix.part }})
     runs-on: ubuntu-26.04
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [fresh seeds 1, fresh seeds 2, fuzzers]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,23 +73,25 @@ jobs:
       # scripts/harness/afl.py builds AFL++ and its QEMU backend into
       # ~/.cache/monk/afl, at the commits it pins.
       - name: Restore AFL++
+        if: ${{ matrix.part == 'fuzzers' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/monk/afl
           key: afl-${{ runner.os }}-${{ hashFiles('scripts/harness/afl.py') }}
       - name: Install what AFL++'s QEMU mode builds with
+        if: ${{ matrix.part == 'fuzzers' }}
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             libglib2.0-dev ninja-build pkg-config python3-venv
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part == 'fresh seeds 1' }}
         run: uvx --no-build pre-commit@4.6.2 run koan-kernel-replay --all-files --hook-stage manual --verbose
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part != 'fuzzers' }}
         run: uvx --no-build pre-commit@4.6.2 run koan-random-nightly --all-files --hook-stage manual --verbose
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part == 'fuzzers' }}
         run: uvx --no-build pre-commit@4.6.2 run koan-fuzz --all-files --hook-stage manual --verbose
       - name: Keep what crashed the fuzzers
-        if: ${{ failure() }}
+        if: ${{ failure() && matrix.part == 'fuzzers' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-artifacts

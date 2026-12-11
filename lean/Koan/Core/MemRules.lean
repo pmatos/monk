@@ -1,4 +1,5 @@
-import Koan.Core.IndirectCallLaws
+import Koan.Core.AsmPrimitive
+import Koan.Core.RuleMaps
 import Koan.Core.FloatArithLaws
 import Koan.Core.FloatOfIntLaws
 import Koan.Core.FloatConvertLaws
@@ -16,13 +17,8 @@ import Koan.Execution.MemoryRuns
 /-!
 # The core's rules with memory
 
-The core's rules are written once, for any monad with the effects they ask
-for (the section on the core dialect's semantics). A monad morphism that
-keeps choice and UB maps each rule in one monad to the same rule in the
-other: `freeze`'s choice to a choice, a division's UB to UB, a result to
-the same result. So the core's semantics in one monad maps to its
-semantics in the other, op by op, wherever the two give an op with no rule
-the same image.
+The core's semantics in one monad maps to its semantics in another, op by
+op (`Koan.Core.RuleMaps`).
 
 With memory, the core's rules are written for a monad that also has the
 memory effect, over the memories of a run, whose layout entries are `lay`,
@@ -51,114 +47,20 @@ there, as in the set monad.
 Lifting a computation of the set monad into the state layer keeps choice
 and UB, so it maps each rule in the set monad to the same rule with memory.
 So each core op but `alloca`, the loads and stores, `fieldAddr`,
-`globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` is tied: it runs with memory by its rule in the set monad
+`globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
+`ptrFromInt`, `asmBlock` and the indirect calls, tail or not, whose picks
+read the functions' addresses among the run's items, is tied: it runs with memory by its rule in the set monad
 and keeps the memories. Each obligation with memory of a tied op follows from
-its own tie and its obligation in the set monad, and `alloca`, the loads
-and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`
-and `ptrFromInt` meet each by their own proofs (the sections on the stack
+its own tie and its obligation in the set monad, and the untied ops but
+`asmBlock` meet each by their own proofs (the sections on the stack
 allocation, load, store, pointer load, pointer store, float load, float
 store, field address, global address, copy and move, fill, and pointers
-as integers obligations). No theorem asks that the whole core dialect lift the set monad.
+as integers obligations). `asmBlock` runs by `Koan.Core.AsmPrimitive`.
+The exit of every core op is tied, an indirect tail call's included.
+No theorem asks that the whole core dialect lift the set monad.
 -/
 
 namespace Koan.Core
-
-/-! # The rules in another monad -/
-
-section
-
-variable {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ] [MonadChoice ν] [MonadUB μ]
-  [MonadUB ν] (φ : MonadMorphism μ ν) (hk : φ.KeepsChoiceUB)
-include hk
-
-/-- A morphism that keeps choice and UB maps `freeze`'s rule in `μ` to its
-rule in `ν`. -/
-theorem freezeValue_map {w : Nat} (a : PoisonOr (BitVec w)) :
-    φ.map (freezeValue (m := μ) a) = freezeValue a := by
-  cases a with
-  | value _ => exact φ.map_pure _
-  | poison => exact φ.map_bind_pure (hk.choose w) _
-
-/-- Such a morphism maps a rule made by `ruleOfEv`, such as a division's, in
-`μ` to the same rule in `ν`. -/
-theorem ruleOfEv_map {w : Nat}
-    (g : PoisonOr (BitVec w) → PoisonOr (BitVec w) → Ev (PoisonOr (BitVec w)))
-    (args : HVector toType [i w, i w]) : φ.map (ruleOfEv (m := μ) g args) = ruleOfEv g args := by
-  match args with
-  | .cons a (.cons b .nil) =>
-    simp only [ruleOfEv]
-    cases g a b
-    · exact φ.map_pure _
-    · exact hk.ub _
-
-/-- Such a morphism maps a terminator's rule made by `exitOfEv`, such as
-`cond_br`'s, in `μ` to the same rule in `ν`. -/
-theorem exitOfEv_map (e : Ev Exit) : φ.map (exitOfEv (m := μ) e) = exitOfEv e := by
-  cases e
-  · exact φ.map_pure _
-  · exact hk.ub _
-
-/-- A morphism that keeps choice and UB maps the core's semantics in `μ` to
-its semantics in `ν`, op by op, when it maps what an op with no rule does
-in `μ` to what it does in `ν`. -/
-theorem denoteIn_mapsDenote (zm : {α : Type} → Op → μ α) (zn : {α : Type} → Op → ν α)
-    (hz : ∀ {α : Type} (op : Op), φ.map (zm op : μ α) = zn op) :
-    letI := denoteIn @zm
-    letI := denoteIn @zn
-    φ.MapsDenote (d := CoreDialect) :=
-  letI := denoteIn @zm
-  letI := denoteIn @zn
-  { denote := fun
-      | .add _ _, .cons _ (.cons _ .nil) | .sub _ _, .cons _ (.cons _ .nil)
-      | .mul _ _, .cons _ (.cons _ .nil) | .and _, .cons _ (.cons _ .nil)
-      | .or _, .cons _ (.cons _ .nil) | .xor _, .cons _ (.cons _ .nil)
-      | .shl _, .cons _ (.cons _ .nil) | .lshr _, .cons _ (.cons _ .nil)
-      | .ashr _, .cons _ (.cons _ .nil) | .zext .., .cons _ .nil | .sext .., .cons _ .nil
-      | .trunc .., .cons _ .nil | .toBits .., .cons _ .nil | .ofBits .., .cons _ .nil
-      | .fptosi .., .cons _ .nil | .fptoui .., .cons _ .nil
-      | .icmp .., .cons _ (.cons _ .nil)
-      | .fcmp .., .cons _ (.cons _ .nil) | .select _, .cons _ (.cons _ (.cons _ .nil))
-      | .ptradd .., .cons _ (.cons _ .nil) | .const .., _ | .fconst .., _ | .poison _, _ =>
-        φ.map_pure _
-      | .volatileLoad .., _ | .volatileStore .., _ => hk.ub _
-      | .freeze _, .cons a .nil => φ.map_bind_pure (freezeValue_map φ hk a) _
-      | .fbin o fl _ _, .cons a (.cons b .nil) => φ.map_bind_pure (fbinValues_map φ hk o fl a b) _
-      | .funary o fl _ _, .cons a .nil => φ.map_bind_pure (funaryValue_map φ hk o fl a) _
-      | .fma fl _ _ _, .cons a (.cons b (.cons c .nil)) =>
-        φ.map_bind_pure (fmaValues_map φ hk fl a b c) _
-      | .sitofp _ _ e m, .cons a .nil => φ.map_bind_pure (intToFloat_map φ hk e m true a) _
-      | .uitofp _ _ e m, .cons a .nil => φ.map_bind_pure (intToFloat_map φ hk e m false a) _
-      | .fpext e m e' m', .cons a .nil | .fptrunc _ e m e' m', .cons a .nil =>
-        φ.map_bind_pure (convertFloat_map φ hk e m e' m' a) _
-      | .sdiv _ x, args => ruleOfEv_map φ hk (sdivWith x) args
-      | .udiv _ x, args => ruleOfEv_map φ hk (udivWith x) args
-      | .srem _, args => ruleOfEv_map φ hk sremValues args
-      | .urem _, args => ruleOfEv_map φ hk uremValues args
-      | .br, _ | .condBr, _ | .ret _, _ | .unreachable, _ | .callIndirect .., _ | .call .., _ | .alloca .., _
-      | .load .., _ | .store .., _ | .loadPtr .., _ | .storePtr .., _ | .loadFloat .., _
-      | .storeFloat .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
-      | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
-      | .funcAddr .., _ => hz _
-    exit := fun
-      | .br, _ | .ret _, _ => φ.map_pure _
-      | .condBr, .cons c .nil => exitOfEv_map φ hk (condBrExit c)
-      | .unreachable, _ => exitOfEv_map φ hk unreachableExit
-      | .const .., _ | .add .., _ | .sub .., _ | .mul .., _ | .sdiv .., _ | .udiv .., _
-      | .srem _, _ | .urem _, _ | .and _, _ | .or _, _ | .xor _, _ | .shl _, _ | .lshr _, _
-      | .ashr _, _ | .icmp .., _ | .select _, _ | .zext .., _ | .sext .., _ | .trunc .., _
-      | .freeze _, _ | .poison _, _ | .callIndirect .., _ | .call .., _ | .fconst .., _
-      | .fcmp .., _ | .fbin .., _ | .funary .., _ | .fma .., _ | .toBits .., _ | .ofBits .., _
-      | .sitofp .., _ | .uitofp .., _ | .fpext .., _ | .fptrunc .., _
-      | .volatileLoad .., _ | .volatileStore .., _
-      | .ptradd .., _ | .alloca .., _ | .load .., _ | .store .., _ | .loadPtr .., _
-      | .storePtr .., _ | .loadFloat .., _ | .storeFloat .., _ | .fptosi .., _
-      | .fptoui .., _ | .memCopy .., _ | .memSet .., _ | .fieldAddr .., _
-      | .ptrExpose .., _ | .ptrFromInt .., _ | .globalAddr .., _
-      | .funcAddr .., _ => hz _
-    pick := pickIn_map φ hk .empty @zm @zn @hz }
-
-end
 
 /-! # The rules with memory -/
 
@@ -176,7 +78,7 @@ by its rule, under the policy and resolver that `L` gives;
 `fieldAddr` moves its pointer to the field of the layout that `L` gives;
 `globalAddr` gives the address of the global that `L` places;
 every other op's rule is its rule in `Op.denote?`. -/
-def Op.memDenote? (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
+def Op.memDenote? [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] :
     (op : Op) → Option (HVector toType (Koan.sig (d := CoreDialect) op) →
       m (HVector toType (Koan.returnTypes (d := CoreDialect) op)))
@@ -202,8 +104,8 @@ def Op.memDenote? (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
   | .ptrFromInt n w => some fun
     | .cons i .nil => ptrFromIntRule lay ρ L n w i
   | .fieldAddr s i _ w => some fun args => pure (fieldAddrResult (L.layout? s) i w args)
-  | .globalAddr s _ => some fun _ => pure (globalAddrResult (L.global? s))
-  | .funcAddr s _ => some fun _ => pure (funcAddrResult (L.func? s))
+  | .globalAddr s _ => some fun _ => pure (globalAddrResult (L.globalAt ρ s))
+  | .funcAddr s _ => some fun _ => pure (funcAddrResult (L.funcAt ρ s))
   | op => op.denote? (m := m)
 
 /-- The rule of each core terminator, with memory: its rule in `Op.exit?`,
@@ -215,10 +117,11 @@ def Op.memExit? (lay : N → MemLayout) (_ : Mem → N) [MonadMemory N (unitsOf 
 /-- The core's semantics in a monad with memory, where a run's memories have
 the entries `lay`, the run names the core's memories by `ρ` and gives each
 op the items `L`: each op's rule with memory, and `z p` for an op `p` that
-has none. -/
-@[reducible] def memDenoteIn (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
+has none. An indirect call looks its callee up by the placed ids that
+`funcaddr` gives (`RunItems.placeFunctions`). -/
+@[reducible] def memDenoteIn [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] (z : {α : Type} → Op → m α) : DialectDenote CoreDialect m :=
-  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z L
+  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z (L.placeFunctions ρ)
 
 /-- A morphism that keeps choice, UB, loads and stores maps the rule of a
 copy or a move in the one monad to the same rule in the other. -/
@@ -263,7 +166,7 @@ Lifting through the state layer keeps allocation, loads, stores, exposing
 and turning integers back into pointers (`MonadMorphism.state_alloc`,
 `MonadMorphism.state_load`, `MonadMorphism.state_store`,
 `MonadMorphism.state_expose`, `MonadMorphism.state_fromAddr`). -/
-theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ]
+theorem memDenoteIn_mapsDenote [DecidableEq N] {μ ν : Type → Type} [Monad μ] [Monad ν] [MonadChoice μ]
     [MonadChoice ν] [MonadUB μ] [MonadUB ν] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) μ] [MonadMemory N (unitsOf lay) ν] (φ : MonadMorphism μ ν)
     (hk : φ.KeepsChoiceUB)
@@ -337,14 +240,20 @@ theorem memDenoteIn_mapsDenote {μ ν : Type → Type} [Monad μ] [Monad ν] [Mo
         exact @MonadMorphism.MapsDenote.denote μ ν _ _ φ CoreDialect _ _ (denoteIn @zm)
           (denoteIn @zn) h _ args)
     (@MonadMorphism.MapsDenote.exit μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
-    (pickIn_map φ hk L @zm @zn @hz)
+    (pickIn_map φ hk (L.placeFunctions ρ) @zm @zn @hz)
+    (@MonadMorphism.MapsDenote.resultSlot μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
+    (@MonadMorphism.MapsDenote.enterArg μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
+    (@MonadMorphism.MapsDenote.leaveResult μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
 
 /-- The core's semantics with memory: in the state layer over the set monad,
-each op runs by its rule with memory, and an op with no rule has no
-outcome, as in the set monad. -/
+each op runs by its rule with memory, assembly by the projection of every
+world (`Koan.Core.AsmPrimitive`), and an op with no rule has no outcome. -/
 @[instance_reducible] def memDenoteAt [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N)
     (L : RunItems) : DialectDenote CoreDialect (StateT (Memory.Memories N (unitsOf lay)) SetM) :=
-  memDenoteIn lay ρ L fun _ _ _ => False
+  let base := memDenoteIn lay ρ L fun _ _ _ => False
+  { base with denote op args := match op, args with
+      | .asmBlock b ts rs, args => asmMemoryStep ρ b ts rs args
+      | op, args => base.denote op args }
 
 end
 
@@ -361,7 +270,7 @@ namespace Core
 
 /-- Each core op that touches no memory and reads no item of the run, every
 core op but `alloca`, the loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`,
-`memCopy`, `memSet`, `ptrExpose` and `ptrFromInt`, runs
+the indirect calls, `memCopy`, `memSet`, `ptrExpose`, `ptrFromInt` and `asmBlock`, runs
 with memory by its rule in the set monad and keeps the memories, at every
 layout, naming and record of items. Lifting into the layer keeps choice and
 UB, and maps an op with no rule to one with no outcome. -/
@@ -376,9 +285,21 @@ theorem Op.liftsSetM (op : Op) (hm : op.touchesMemory = false) (hi : op.readsIte
   obtain ⟨hd, he, hp⟩ := h
   cases op with
   | alloca | load | store | loadPtr | storePtr | loadFloat | storeFloat | memCopy | memSet
-  | ptrExpose | ptrFromInt => cases hm
-  | fieldAddr | globalAddr | funcAddr | callIndirect => cases hi
+  | ptrExpose | ptrFromInt | asmBlock => cases hm
+  | fieldAddr | globalAddr | funcAddr | callIndirect | tailCallIndirect => cases hi
   | _ => exact ⟨(hd _ args).symm, (he _ args).symm, fun ok => (hp _ ok args).symm⟩
+
+/-- The exit of every core op is tied: the terminators run by their rule in
+the set monad, and every other op, the tail calls among them, has no exit. -/
+theorem Op.exitLiftsSetM (op : Op) : OpExitLiftsSetM (d := CoreDialect) op := by
+  intro N _ lay ρ L args
+  have h := denoteIn_mapsDenote (MonadMorphism.liftState SetM (Memory.Memories N (unitsOf lay)))
+    (MonadMorphism.liftState_keeps _ fun r f => SetM.ub_bind r f) (fun _ _ => False)
+    (fun _ _ _ => False) fun _ => by
+      funext S e
+      exact propext ⟨fun h => by rcases h with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h, False.elim⟩
+  obtain ⟨_, he, _⟩ := h
+  exact (he _ args).symm
 
 end Core
 

@@ -1,4 +1,5 @@
 import Koan.Text.Lex
+import KoanRef.AsmKeyInput
 import KoanRef.Run
 
 /-!
@@ -142,25 +143,92 @@ def worldActWords : List String → Option WorldAct
   | ["free", h] => do pure (.free (← natWord h))
   | _ => none
 
-/-- The scripted world that a text spells, one line at a time: `answer`
+namespace CallbackCalls
+open Koan
+
+/-- An answer or a named callback request, plus its argument words and
+ordered world actions. Only the name uses the Koan symbol grammar. -/
+structure Raw where
+  target : Option Name
+  body : WorldAnswer
+  deriving DecidableEq, Repr
+
+/-- Only the leading symbol uses Koan lexical quoting. The remaining
+arguments use the existing typed world-value reader, including ptr(H, O). -/
+def callbackHead (tail : List Char) : Except String (Name × List String) := do
+  let '@' :: rest := tail.dropWhile Char.isWhitespace | throw "expected a callback symbol beginning with @"
+  let (token, rest, _) ← (Text.lexAt rest ⟨0, 0⟩).mapError (·.reason)
+  let .sym name := token | throw "expected a callback symbol, found a location reference"
+  unless rest.1.head?.all Char.isWhitespace do throw "expected whitespace after the callback symbol"
+  return (name, words (String.ofList rest.1))
+
+end CallbackCalls
+
+/-- One ordered line of a scripted world: an answer with its actions, a
+callback request with its actions, or `ub "reason"`, a fault that only
+assembly declaring `may_ub` accepts. -/
+inductive WorldRow where
+  | answer (a : WorldAnswer)
+  | callback (a : CallbackCalls.Raw)
+  | fault (reason : String)
+  deriving DecidableEq, Repr
+
+/-- A scripted world: its ordered lines, and the keyed rows that answer
+assembly without `observable` (`AsmKeyInput`). -/
+structure ScriptWorld where
+  rows : List WorldRow
+  keyed : List (Core.AsmEntry Nat) := []
+
+/-- The ordered lines that a text spells, one line at a time: `answer`
 then the results of the next event's answer, each spelled as a value;
-then that answer's actions on escaped memory, one per line, in order. A
-line that is blank, or whose first word starts with `#`, says nothing. It
-reads the lines in a loop of tail calls, so it takes no stack per line. -/
-def readWorld (text : String) : Except String (List WorldAnswer) :=
+then that answer's actions on escaped memory, one per line, in order;
+`callback`, a function's symbol and its arguments, then the request's
+actions; or `ub` and a quoted reason. A line that is blank, or whose first word starts
+with `#`, says nothing. It reads the lines in a loop of tail calls, so it
+takes no stack per line. -/
+def readWorldRows (text : String) : Except String (List WorldRow) :=
   go (text.splitOn "\n") 1 []
 where
-  go : List String → Nat → List WorldAnswer → Except String (List WorldAnswer)
-    | [], _, acc => .ok (acc.reverse.map fun a => { a with acts := a.acts.reverse })
+  go : List String → Nat → List WorldRow → Except String (List WorldRow)
+    | [], _, acc => .ok (acc.reverse.map fun
+        | .answer a => .answer { a with acts := a.acts.reverse }
+        | .callback a => .callback { a with body.acts := a.body.acts.reverse }
+        | .fault r => .fault r)
     | l :: ls, n, acc => match words l, acc with
       | [], _ => go ls (n + 1) acc
       | w :: ws, acc =>
         if w.startsWith "#" then go ls (n + 1) acc
-        else if w == "answer" then go ls (n + 1) (⟨ws, []⟩ :: acc)
+        else if w == "answer" then go ls (n + 1) (.answer ⟨ws, []⟩ :: acc)
+        else if w == "ub" then do
+          let reason ← (AsmKeyInput.orderedUB l).mapError (s!"line {n}: " ++ ·)
+          go ls (n + 1) (.fault reason :: acc)
+        else if w == "callback" then do
+          let tail := (l.toList.dropWhile Char.isWhitespace).drop "callback".length
+          let (name, values) ← (CallbackCalls.callbackHead tail).mapError (s!"line {n}: " ++ ·)
+          go ls (n + 1) (.callback ⟨some name, ⟨values, []⟩⟩ :: acc)
         else match worldActWords (w :: ws), acc with
-          | some act, a :: acc => go ls (n + 1) ({ a with acts := act :: a.acts } :: acc)
-          | some _, [] => .error s!"line {n}: an action of the world comes before any answer"
-          | none, _ => .error s!"line {n}: {shown l} is not an answer or an action of the world"
+          | some act, .answer a :: acc => go ls (n + 1) (.answer { a with acts := act :: a.acts } :: acc)
+          | some act, .callback a :: acc =>
+            go ls (n + 1) (.callback { a with body.acts := act :: a.body.acts } :: acc)
+          | some _, .fault _ :: _ => .error s!"line {n}: a ub line has no actions of the world"
+          | some _, [] => .error s!"line {n}: an action of the world comes before any response"
+          | none, _ => .error s!"line {n}: {shown l} is not an answer, a callback, a ub line or an action of the world"
+
+/-- The scripted world that a text spells: its keyed rows, wherever they
+are, and its ordered lines (`readWorldRows`). -/
+def readWorld (text : String) : Except String ScriptWorld := do
+  let (keyed, ordered) ← AsmKeyInput.split text
+  pure ⟨← readWorldRows ordered, keyed⟩
+
+/-- A script of answers and callback requests only, as `readWorld` reads
+it: a script with a `ub` line or a keyed row is refused. -/
+def CallbackCalls.read (text : String) : Except String (List CallbackCalls.Raw) := do
+  let world ← readWorld text
+  unless world.keyed.isEmpty do throw "a script of answers and callbacks has no keyed rows"
+  world.rows.mapM fun
+    | .answer a => pure ⟨none, a⟩
+    | .callback r => pure r
+    | .fault _ => throw "a script of answers and callbacks has no ub lines"
 
 /-- A pointer written with a world handle in the place of an allocation
 id, using the same spelling as `ptrText`. -/
@@ -209,42 +277,3 @@ def typedAnswer : Gpu.ReadAnswer WorldAnswer := fun ts ans => do
   pure (← readWorldValues ts (resultWords ans.results), ans.acts)
 
 end KoanRef
-
-namespace KoanRef.CallbackCalls
-open Koan
-
-/-- An answer or a named callback request, plus its argument words and
-ordered world actions. Only the name uses the Koan symbol grammar. -/
-structure Raw where
-  target : Option Name
-  body : WorldAnswer
-
-/-- Only the leading symbol uses Koan lexical quoting. The remaining
-arguments use the existing typed world-value reader, including ptr(H, O). -/
-def callbackHead (tail : List Char) : Except String (Name × List String) := do
-  let '@' :: rest := tail.dropWhile Char.isWhitespace | throw "expected a callback symbol beginning with @"
-  let (token, rest, _) ← (Text.lexAt rest ⟨0, 0⟩).mapError (·.reason)
-  let .sym name := token | throw "expected a callback symbol, found a location reference"
-  unless rest.1.head?.all Char.isWhitespace do throw "expected whitespace after the callback symbol"
-  return (name, words (String.ofList rest.1))
-
-def read (text : String) : Except String (List Raw) := go (text.splitOn "\n") 1 []
-where
-  go : List String → Nat → List Raw → Except String (List Raw)
-    | [], _, acc => .ok (acc.reverse.map fun a => { a with body.acts := a.body.acts.reverse })
-    | line :: ls, n, acc =>
-      match words line with
-      | [] => go ls (n + 1) acc
-      | first :: rest =>
-        if first.startsWith "#" then go ls (n + 1) acc
-        else if first == "answer" then go ls (n + 1) (⟨none, ⟨rest, []⟩⟩ :: acc)
-        else if first == "callback" then do
-          let tail := (line.toList.dropWhile Char.isWhitespace).drop "callback".length
-          let (name, values) ← (callbackHead tail).mapError (fun e => s!"line {n}: {e}")
-          go ls (n + 1) (⟨some name, ⟨values, []⟩⟩ :: acc)
-        else match worldActWords (first :: rest), acc with
-          | some act, a :: acc => go ls (n + 1) ({a with body.acts := act :: a.body.acts} :: acc)
-          | some _, [] => throw s!"line {n}: an action of the world comes before any response"
-          | none, _ => throw s!"line {n}: {shown line} is not an answer, a callback or an action of the world"
-
-end KoanRef.CallbackCalls

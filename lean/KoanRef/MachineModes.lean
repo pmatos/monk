@@ -41,6 +41,11 @@ theorem memTree_eq (f : Func d) (args : HVector toType (f.params.map (·.2))) (f
   rw [endWith_vals]
   rfl
 
+/-! The machine runs no hook at a call yet, so it agrees with the spec's run
+when the hooks are the defaults (#53's stage 3d-3 makes it run them). -/
+
+variable [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))]
+
 /-- The tree of a run with memory of a function, as the state that it
 starts from: the function's ops, from the memories `S₀` with a frame
 entered. -/
@@ -51,14 +56,17 @@ theorem run_tree (f : Func d) (args : HVector toType (f.params.map (·.2))) (fue
         tree M fin (.ops fuel f (Bindings.ofEnv env) body S₀.enter) [] := by
   show endWith fin <$> runAt (f.run M args fuel) S₀ = _
   unfold Func.run
-  rw [runAt_bind]
-  cases f.enter args.toDVals with
-  | error e => rfl
+  cases hen : f.enter args.toDVals with
+  | error e =>
+    rw [Func.callWith_error hen, runAt_bind]
+    rfl
   | ok p =>
-    show endWith fin <$> runAt (inFrame (Func.runOps M fuel f p.2 p.1) >>= _) S₀ =
+    obtain ⟨body, env⟩ := p
+    rw [callWith_ok_default hen]
+    show endWith fin <$> runAt (inFrame (Func.runOps M fuel f env body) >>= _) S₀ =
       endWith fin <$> kont M []
-        (runAt (Func.runOps M fuel f (Bindings.ofEnv p.2).toEnv p.1) S₀.enter)
-    rw [runOps_congr fuel f _ p.2 p.1 (same_toEnv (Bindings.agrees_ofEnv p.2)), runAt_bind,
+        (runAt (Func.runOps M fuel f (Bindings.ofEnv env).toEnv body) S₀.enter)
+    rw [runOps_congr fuel f _ env body (same_toEnv (Bindings.agrees_ofEnv env)), runAt_bind,
       runAt_inFrame, ChoiceTree.bind_assoc]
     congr 1
 

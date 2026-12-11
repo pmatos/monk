@@ -1,4 +1,5 @@
 import Koan.Execution.TraceStepPaths
+import Koan.Execution.TraceCallPath
 
 /-!
 # More fuel, in the traced layer
@@ -14,7 +15,7 @@ the same environment and traced state,
 
 The proof follows the ways a step goes on, by strong induction on the
 budget. A call's callee returns with `j` more steps left, so the caller goes
-on with `j` more steps too. The theorems with memory say the same of runs
+on with `j` more steps too; a tail call's callee's return is its caller's. The theorems with memory say the same of runs
 with memory (`Koan.Execution.MemoryMonotone`). Congruence in the callee over
 traced runs needs it: the source's callee may return at one budget and the
 rest of the source's run end at another, and the whole ends at their sum.
@@ -91,6 +92,31 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM B (TraceState Mem unit))]
   [DialectExtCall d (TraceM B (TraceState Mem unit))] {M : Module d}
 
+/-- Each return of a traced call, once its callee is entered, is a return
+of the call with `j` more steps of fuel, leaving `j` more, and each UB is UB
+there too, when the same holds of its callee's ops: what a call does at the
+places of a signature takes no fuel. -/
+theorem Func.traceCall_up_of {j n : Nat} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} {s : TraceState Mem unit}
+    {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
+    (hup : ∀ env (s₂ : TraceState Mem unit)
+      (e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))),
+      Func.traceOps B M n g env body s₂ e → e.Done →
+        Func.traceOps B M (n + j) g env body s₂ (e.addLeft j))
+    (h : Func.traceCall B M n g args body s e) (hd : e.Done) :
+    Func.traceCall B M (n + j) g args body s (e.addLeft j) := by
+  cases Func.traceCall_iff.1 h with
+  | slotUB hs => exact Func.traceCall_iff.2 (.slotUB hs)
+  | enterUB hs he => exact Func.traceCall_iff.2 (.enterUB hs he)
+  | @body _ _ _ _ _ _ e hs he hr hne =>
+    match e, hr, hne, hd with
+    | .error _, hr, hne, _ => exact Func.traceCall_iff.2 (.body hs he (hup _ _ _ hr trivial) hne)
+    | .ok (.ok (.ret p), t, s'), _, hne, _ => exact absurd rfl (hne p t s')
+    | .ok (.ok .fuelExhausted, _, _), _, _, hd => exact hd.elim
+    | .ok (.error _, _, _), _, _, hd => exact hd.elim
+  | leaveUB hs he hr hc => exact Func.traceCall_iff.2 (.leaveUB hs he (hup _ _ _ hr trivial) hc)
+  | ret hs he hr hc => exact Func.traceCall_iff.2 (.ret hs he (hup _ _ _ hr trivial) hc)
+
 /-- Each return of a traced run of ops is a return of the run with `j` more
 steps of fuel, from the same environment and traced state, that leaves `j`
 more steps, after the same acts and in the same traced state; each UB is UB
@@ -113,26 +139,41 @@ theorem Func.traceOps_up (j n : Nat) :
       have mk : ∀ {x}, TraceEnd.NotStuck x → Func.TStepPath M (n + j) f env o os s x →
           Func.traceOps B M (n + j + 1) f env (o :: os) s x :=
         fun hx h => (Func.tStepPath_iff hx).2 h
-      have call : ∀ {n' : Nat} {g : Func d} {genv : Env d} {body : List (Operation d)}
+      have call : ∀ {n' : Nat} {g : Func d} {cargs : List (DVal d)} {body : List (Operation d)}
           {s₁ : TraceState Mem unit}
           {e₁ : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))},
-          n' ≤ n → Func.traceCall B M n' g genv body s₁ e₁ → e₁.Done →
-          Func.traceCall B M (n' + j) g genv body s₁ (e₁.addLeft j) := by
-        intro n' g genv body s₁ e₁ hn' h₁ hd₁
-        obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h₁
-        rw [TraceEnd.addLeft_exit]
-        exact (TraceM.run_inFrame _ _ _).2
-          ⟨_, ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ h₂ hd₁.of_exit, rfl⟩
+          n' ≤ n → Func.traceCall B M n' g cargs body s₁ e₁ → e₁.Done →
+          Func.traceCall B M (n' + j) g cargs body s₁ (e₁.addLeft j) :=
+        fun hn' h₁ hd₁ => Func.traceCall_up_of
+          (fun _ _ _ h hd => ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ h hd) h₁ hd₁
+      have tail : ∀ {n' : Nat} {g : Func d} {cargs : List (DVal d)} {body : List (Operation d)}
+          {s₁ : TraceState Mem unit}
+          {e₁ : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))},
+          n' ≤ n → Func.traceTail B M n' g cargs body s₁ e₁ → e₁.Done →
+          Func.traceTail B M (n' + j) g cargs body s₁ (e₁.addLeft j) := by
+        intro n' g cargs body s₁ e₁ hn' h₁ hd₁
+        rcases Func.traceTail_iff.1 h₁ with ⟨r, t, he, rfl⟩ | ⟨a, t₁, s₂, e₂, he, hr, rfl⟩
+        · exact Func.traceTail_iff.2 (.inl ⟨r, t, he, rfl⟩)
+        · rw [TraceEnd.addLeft_after]
+          exact Func.traceTail_iff.2 (.inr ⟨a, t₁, s₂, _, he,
+            ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ hr hd₁.of_after, rfl⟩)
       cases (Func.tStepPath_iff hne).1 he with
-      | exitUB hreg hargs hT hos hx =>
-        exact mk (TraceEnd.notStuck_error _ _) (.exitUB hreg hargs hT hos hx)
-      | ret hreg hargs hT hos hx hs =>
-        exact mk (TraceEnd.notStuck_ok _ _ _) (.ret hreg hargs hT hos hx hs)
-      | goto hreg hargs hT hos hx hj h =>
+      | exitUB hreg hargs hT hos hx hc =>
+        exact mk (TraceEnd.notStuck_error _ _) (.exitUB hreg hargs hT hos hx hc)
+      | ret hreg hargs hT hos hx hs hc =>
+        exact mk (TraceEnd.notStuck_ok _ _ _) (.ret hreg hargs hT hos hx hs hc)
+      | goto hreg hargs hT hos hx hj h hc =>
         rw [TraceEnd.addLeft_after]
         have h₁ := ihn _ _ _ _ _ h hd.of_after
         exact mk ((hd.of_after.addLeft j).notStuck.after)
-          (.goto hreg hargs hT hos hx hj h₁)
+          (.goto hreg hargs hT hos hx hj h₁ hc)
+      | tail hreg hargs hT hos ht hg hgr hen hx =>
+        rw [TraceEnd.addLeft_after]
+        exact mk ((hd.of_after.addLeft j).notStuck.after)
+          (.tail hreg hargs hT hos (ht.up j) hg hgr hen (tail ht.le.1 hx hd.of_after))
+      | tailPickUB hreg hargs hT hos hc hx =>
+        exact mk (TraceEnd.notStuck_error _ _) (.tailPickUB hreg hargs hT hos hc hx)
+      | tailPickExh _ _ _ _ _ _ _ => exact hd.elim
       | denoteUB hreg hargs hT hc hx =>
         exact mk (TraceEnd.notStuck_error _ _) (.denoteUB hreg hargs hT hc hx)
       | denote hreg hargs hT hc hx hlen h =>
@@ -162,14 +203,14 @@ theorem Func.traceOps_up (j n : Nat) :
       | pickUB hreg hargs hT hc hx =>
         exact mk (TraceEnd.notStuck_error _ _) (.pickUB hreg hargs hT hc hx)
 
-/-- Each return of a callee's ops in a call's frame is a return of its ops
-with `j` more steps of fuel, leaving `j` more; each UB is UB there too. -/
-theorem Func.traceCall_up (j n : Nat) {g : Func d} {genv : Env d} {body : List (Operation d)}
-    {s : TraceState Mem unit} {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (h : Func.traceCall B M n g genv body s e) (hd : e.Done) :
-    Func.traceCall B M (n + j) g genv body s (e.addLeft j) := by
-  obtain ⟨e₂, h₂, rfl⟩ := (TraceM.run_inFrame _ _ _).1 h
-  rw [TraceEnd.addLeft_exit]
-  exact (TraceM.run_inFrame _ _ _).2 ⟨_, Func.traceOps_up j n _ _ _ _ _ h₂ hd.of_exit, rfl⟩
+/-- Each return of a traced call, once its callee is entered, is a return
+of the call with `j` more steps of fuel, leaving `j` more; each UB is UB
+there too. -/
+theorem Func.traceCall_up (j n : Nat) {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} {s : TraceState Mem unit}
+    {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
+    (h : Func.traceCall B M n g args body s e) (hd : e.Done) :
+    Func.traceCall B M (n + j) g args body s (e.addLeft j) :=
+  Func.traceCall_up_of (fun _ _ _ h hd => Func.traceOps_up j n _ _ _ _ _ h hd) h hd
 
 end Koan

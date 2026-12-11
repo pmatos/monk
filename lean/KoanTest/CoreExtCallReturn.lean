@@ -15,6 +15,8 @@ private abbrev S := TraceState Nat w
 private abbrev lay : Nat → MemLayout := fun _ => MemLayout.default
 local instance : DialectRun CoreDialect (TraceM (Step A) S) :=
   DialectTrace.stepAt (d := CoreDialect) lay id RunItems.empty
+local instance : HooksDefault CoreDialect (TraceM (Step A) S) :=
+  TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
 
 private abbrev P := Ty.ptr 0
 private abbrev args : HVector (toType (Ty := Ty)) [P, P] :=
@@ -50,9 +52,10 @@ private theorem resumes {name : Name} (p : ⟦P⟧)
   have run : Func.traceOps (Step A) (mod name) 1 (pick name) env [ret] s
       (.ok (.ok (.ret ([⟨P, p⟩], 0)), [.tick], s)) :=
     (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
-      (.ret (o := ret) (args := .cons p .nil) rfl read rfl rfl hx rfl)
-  have framed : Func.traceCall (Step A) (mod name) 1 (pick name) env [ret] q4
-      (.ok (.ok (.ret ([⟨P, p⟩], 0)), [.tick], q4)) := ⟨_, run, rfl⟩
+      (.ret (o := ret) (args := .cons p .nil) rfl read rfl rfl hx rfl rfl)
+  have framed : Func.traceCall (Step A) (mod name) 1 (pick name) args.toDVals [ret] q4
+      (.ok (.ok (.ret ([⟨P, p⟩], 0)), [.tick], q4)) :=
+    (Func.traceCall_iff_default (genv := env) rfl).2 ⟨_, run, rfl⟩
   exact .ret (o := call) (args := args) rfl rfl rfl (.fixed rfl) rfl rfl framed rfl rfl
 
 private abbrev live : ⟦P⟧ := .value ⟨some 0, 0⟩
@@ -114,9 +117,9 @@ private theorem old_path {e n} (path : Func.TStepPath (mod "absent") n (pick "ab
   | _ => contradiction
 
 private theorem old_returns {U k vs t u}
-    (h : Func.traceCall (Step A) (mod "absent") U (pick "absent") env [oldRet] q4
+    (h : Func.traceCall (Step A) (mod "absent") U (pick "absent") args.toDVals [oldRet] q4
       (.ok (.ok (.ret (vs, k)), t, u))) : vs = oldResult ∧ u = q4 := by
-  obtain ⟨e, run, ends⟩ := h
+  obtain ⟨e, run, ends⟩ := (Func.traceCall_iff_default (genv := env) rfl).1 h
   cases e with
   | error => cases ends
   | ok x =>

@@ -1,5 +1,6 @@
 import Koan.Gpu.TraceExtCall
 import Koan.Sum.TraceOperation
+import Koan.Gpu.AsmQuietRuns
 
 /-!
 # Guarded refinement over CoreGpu traces
@@ -8,10 +9,16 @@ At each work-item, ordinary GPU and core operations lift their memory rules.
 The sum injects each volatile request from the core. Declaration calls compare
 ordered lists of escaped allocations, and volatile stores compare the grants
 from their stored values. The guard follows a matching source path through direct calls,
-recursion, and replacement in a nested table.
+recursion, and replacement in a nested table. As in the core's traces,
+the core's memory rules here are its ordinary projection, in which inline
+assembly has no computation.
 -/
 
 namespace Koan.Gpu
+
+/-- Fixed-alphabet traces use the ordinary projection of the core, as the
+core's own traces do. -/
+local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
 
 variable [WorkItem]
 
@@ -100,12 +107,12 @@ theorem nonterminator_of_volatile (op : CoreGpu.Op) (h : opVolatile op = true) :
 
 /-- Refinement of a volatile core operation carries over to the sum under
 the same grant agreement, with injected values and acts. -/
-theorem traceOpMonotone (op : CoreGpu.Op) (hc : isTerminator op = true ∨ callee? op = none) :
+theorem traceOpMonotone (op : CoreGpu.Op) (hc : callee? op = none) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     OpTraceMonotone (B := DialectTrace.Acts CoreGpu) (σ := TraceState N (unitsOf lay))
       op ((traceAgree lay ρ).operation op) := by
   cases quiet : opVolatile op
-  · have hm := OpTraceMonotone.ofLift lay ρ L (opLiftsMem lay ρ L op quiet) (memMonotone_all op hc lay ρ L)
+  · have hm := OpTraceMonotone.ofLift lay ρ L (opLiftsMem lay ρ L op quiet) (ordinary_memMonotone op hc lay ρ L)
     intro xs ys h
     exact ⟨fun ht s t hs _ => (hm xs ys h).1 ht s t hs trivial, (hm xs ys h).2⟩
   · have hn := nonterminator_of_volatile op quiet
@@ -137,8 +144,8 @@ theorem traceOpsMonotone (g : Func CoreGpu) :
     letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
     g.TraceOpsMonotone (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay)) (traceAgree lay ρ) :=
   fun _ _ o _ => ⟨traceOpMonotone lay ρ L o.op, fun _ g _ => extCall_monotone lay ρ L g _ _,
-    fun _ hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (opVolatile_of_picked o.op hc))
-      (memPickMonotone_all o.op hc lay ρ L), fun g => extCall_monotone lay ρ L g _ _⟩⟩
+    fun hc => ⟨OpTracePickMonotone.ofLift lay ρ L (opLiftsMem lay ρ L o.op (opVolatile_of_picked o.op hc))
+      (ordinary_memPickMonotone o.op hc lay ρ L), fun _ g => extCall_monotone lay ρ L g _ _⟩⟩
 
 /-- At fixed world answers every operation has finitely many outcomes. -/
 theorem opsTraceFinite :
@@ -147,11 +154,11 @@ theorem opsTraceFinite :
       (TraceState N (unitsOf lay)) := by
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
   letI := DialectTrace.traceAt (d := CoreGpu) lay ρ L
-  have hm := opsFinite lay ρ L
+  have hm := ordinary_opsFinite lay ρ L
   refine ⟨fun op hc args => ?_, extCall_finite lay ρ L, fun op hop ok args => ?_⟩
   rotate_left
   · rw [← (opLiftsMem lay ρ L op (opVolatile_of_picked op hop) args).2.2 ok]
-    exact FinitelyMany.liftMem (hm.2 op hop ok args)
+    exact FinitelyMany.liftMem (hm.2.1 op hop ok args)
   cases quiet : opVolatile op
   · rw [← (opLiftsMem lay ρ L op quiet args).1, ← (opLiftsMem lay ρ L op quiet args).2.1]
     exact ⟨fun ht => FinitelyMany.liftMem ((hm.1 op hc args).1 ht),

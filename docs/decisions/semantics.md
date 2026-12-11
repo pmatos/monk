@@ -15,8 +15,13 @@ this page and an ADR disagree, the page wins, and the ADR is fixed or deleted
 - semantics-floats.md: floating point;
 - semantics-floats-conversions.md: the conversions of floats;
 - semantics-m1-design.md: the M1 design, most of it not built yet;
+- semantics-m1-tail-calls.md: proper tail calls in M1 and their space promise, partly built;
 - semantics-m1-globals.md: M1's globals and the allocations a run starts with;
 - semantics-m1-functions.md: the address of a function in M1;
+- semantics-m1-call-hooks.md: what a call does at its callee's signature;
+- semantics-m1-call-ledger.md: the ledger of the run theorems the call hooks change;
+- semantics-m1-call-ledger-tail.md: a tail call's frame and hooks, and the tail theorems' interim hypotheses;
+- semantics-m1-call-frame.md: the frame of an external call with a marked place;
 - semantics-m1-memory.md: M1's memory and its pointer ops;
 - semantics-m1-stack.md: stack allocation in M1;
 - semantics-m1-memory-access.md: aligned accesses, loads and stores in M1;
@@ -71,6 +76,15 @@ or runs one dialect's programs may name its ops. That code is the dialect's own
 files, the x86-64 backend and the command lines of `monk` and `koan-ref`. It is
 also the tests and the corpus. The grammar's own words, such as `func`, are not
 per-op code (ADR-2026-11-03-0600).
+
+The ADR names each module of `koan-ref`'s command line, and
+`KOAN_REF_COMMAND_LINE` in `scripts/check_g0.py` holds the same list. The human
+ruled on 2026-12-07 (#197) that the modules that answer inline assembly from
+the scripted world, inside callbacks too, are on it: `RunWorldAsm`,
+`AsmKeyInput`, `AsmOperations`, `AsmCallbackRun` and `AsmCallbackWords`.
+#197's last PR removed `RunWorldAsm`, so the list holds the other four. A
+further module needs its own ruling. Rejected: moving their code into the files that were
+already exempt or into `lean/Koan/Gpu/`.
 
 CI keeps this line. `tests/mojo/test_g0.mojo` and `scripts/check_g0.py` fail
 on per-op code in generic code, a word of the second dialect, `gpu`, as much

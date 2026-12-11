@@ -61,6 +61,30 @@ theorem tyAttr_bare (t : Ty) : (tyAttr (d := CoreDialect) t).dialects = [] := by
     | none => simp [tyAttr, Ty.attr, hn, Attr.dialects, Attr.dialectsAll, wordDialect]
   | ptr n => cases n <;> simp [tyAttr, Ty.attr, Attr.dialects, Attr.dialectsAll, wordDialect]
 
+/-- A list of attributes, each of which names no dialect, names none. -/
+theorem attrsMap_bare {α : Type} (f : α → Attr) (h : ∀ a, (f a).dialects = []) :
+    ∀ (as : List α), Attr.dialectsAll (as.map f) = []
+  | [] => rfl
+  | a :: as => by simp [Attr.dialectsAll, h, attrsMap_bare f h as]
+
+/-- The memories that an assembly effect names are integers, and name no
+dialect. -/
+theorem asmMemories_bare (ms : MemSet AsmMemory) :
+    Attr.dialectsAll (AsmEffect.memoryArgs ms) = [] := by
+  cases ms with
+  | every => rfl
+  | these ms => exact attrsMap_bare (fun m : AsmMemory => .int (.ofNat m.val)) (fun _ => rfl) ms
+
+/-- An assembly effect's attribute names no dialect. -/
+theorem asmEffect_bare (e : AsmEffect) : e.attr.dialects = [] := by
+  cases e <;> simp [AsmEffect.attr, Attr.dialects, asmMemories_bare, wordDialect]
+
+/-- The attribute of an assembly block's effects names no dialect. -/
+theorem asmEffects_bare (es : AsmEffects) : es.attr.dialects = [] := by
+  cases es with
+  | all => rfl
+  | explicit terms => simp [AsmEffects.attr, Attr.dialects, attrsMap_bare _ asmEffect_bare, wordDialect]
+
 /-- No word of a core op's attributes names a dialect. -/
 theorem opAttrs_bare (o : Op) : Attr.dialectsAll (opAttrs (d := CoreDialect) o) = [] := by
   have hp (p : Pred) : wordDialect p.name = none := by
@@ -108,7 +132,19 @@ theorem opAttrs_bare (o : Op) : Attr.dialectsAll (opAttrs (d := CoreDialect) o) 
         simp only [tyAttr] at hx
         simp [Attr.dialectsAll, hx, ih]
     simp [opAttrs, Op.attrs, indirectCallAttrs, Attr.dialectsAll, Attr.dialects, wordDialect, bare]
-  | call => simp [opAttrs, Op.attrs, Attr.dialectsAll, Attr.dialects]
+  | call | tailCall => simp [opAttrs, Op.attrs, Attr.dialectsAll, Attr.dialects]
+  | tailCallIndirect ts =>
+    have bare (xs : List Ty) : Attr.dialectsAll (xs.map Ty.attr) = [] := by
+      induction xs with
+      | nil => rfl
+      | cons x xs ih =>
+        have hx := tyAttr_bare x
+        simp only [tyAttr] at hx
+        simp [Attr.dialectsAll, hx, ih]
+    simp [opAttrs, Op.attrs, tailCallAttrs, Attr.dialectsAll, Attr.dialects, wordDialect, bare]
+  | asmBlock b _ _ =>
+    simp [opAttrs, Op.attrs, AsmBlock.attrs, Attr.dialectsAll, Attr.dialects, wordDialect,
+      attrsMap_bare Attr.str (fun _ => rfl), asmEffects_bare]
   | alloca k t c a =>
     have hk : '.' ∉ k.word.toList := by cases k <;> decide
     have ht := tyAttr_bare t

@@ -1,5 +1,7 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Callback
 import Koan.Execution.TraceAhead
+import Koan.Execution.TraceTailsAt
 
 /-!
 # Replaying a callback at a larger budget
@@ -68,6 +70,32 @@ theorem frame {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up
   obtain ⟨er,hr,rfl⟩ := (TraceM.run_inFrame _ _ _).1 path
   exact (TraceM.run_inFrame _ _ _).2 ⟨_, h _ _ hr done.of_exit, TraceEnd.addLeft_exit _ _⟩
 
+theorem tail {x y : Budget B (TraceState Mem unit) (Result (V × Nat))} (h : Up j x y) : Up j (inTail x) (inTail y) := by
+  intro s e path done
+  exact (TraceM.run_inTail _ _ _).2 (h _ _ ((TraceM.run_inTail _ _ _).1 path) done)
+
+theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))]
+    {run run' : Func d → Env d → List (Operation d) →
+      Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, Up j (run g env os) (run' g env os)) :
+    Up j (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  refine bind fun ⟨_, _⟩ => ?_
+  dsimp only
+  rw [Func.callBody, Func.callBody]
+  exact bind fun _ => frame (bind fun _ => bindResult (h _ _ _) (fun _ _ => bind fun _ => ret _ _ _) rfl)
+
+theorem tailBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))]
+    {run run' : Func d → Env d → List (Operation d) →
+      Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Up j (run g env os) (run' g env os)) :
+    Up j (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  rw [Func.tailBody, Func.tailBody]
+  exact tail (bind fun _ => h _ _ _)
+
 end Up
 
 variable {d : Dialect} [TyDenote d.Ty]
@@ -113,7 +141,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {Mem B : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
 
-theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (fuel : Nat) :
+theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
+    (hU : mod.Unmarked) (fuel : Nat) :
     ∀ f env os, Up j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses respond) mod (fuel+j) f env os) := by
   induction fuel using Nat.strongRecOn with
@@ -129,28 +158,28 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         subst b
         exact ih a (by omega) _ _ _
       have ext (m m' : Nat) (hm : m ≤ n) (equal : m' = m+j) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
-          let enter := fun k (target : Func d) vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses respond) mod k target env body)
+          let enter := fun k (target : Func d) vs =>
+            Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses respond) mod k g env os)
+              target vs
           Up j (exchange (respond mod g ts rs) m (fun k _ => enter k) m (Nat.le_refl _) phase)
             (exchange (respond mod g ts rs) m' (fun k _ => enter k) m' (Nat.le_refl _) phase) := by
         dsimp only
         rw [equal]
         apply exchange_up j _ _ m (fun k hk target vs => ?_) m (by omega)
-        apply Up.bind
-        rintro ⟨body,env⟩
-        exact Up.frame (ih k (by omega) _ _ _)
+        exact Up.callWith fun _ _ _ => ih k (by omega) _ _ _
       rw [show n + 1 + j = (n+j)+1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
-      simp only [ofResponses]
+      simp only [ofResponses, CallInteraction.interactCall_unmarked (m := TraceM B (TraceState Mem unit)) hU]
       all_goals repeat' first
         | apply Up.exhausted
         | apply Up.stuck
         | apply Up.ret
-        | apply Up.frame
+        | (apply Up.callWith; intro _ _ _)
+        | (apply Up.tailBody; intro _ _ _)
         | apply Up.bind; intro _
         | apply Up.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
+        | apply frame_up <;> omega
         | apply ext <;> omega
         | apply descend <;> omega
         | exfalso; omega

@@ -21,7 +21,14 @@ stack allocations that its call made, each by its memory and its id:
 * entering a call pushes an empty frame;
 * allocating on the stack records the allocation in the innermost frame, and
   an allocation of another kind is in no frame;
-* leaving a call frees every allocation of its frame, then pops it.
+* leaving a call frees every allocation of its frame, then pops it;
+* a proper tail call leaves its caller's frame, so frees its allocations,
+  before its callee runs in a frame of its own, which the callee keeps for
+  the call that began the chain to leave (ADR-2026-11-09-1553).
+
+The number of frames is the run's _frame depth_: the number of calls that
+have not returned. A tail call's callee runs at its caller's depth, so a
+chain of tail calls keeps the depth of its first caller.
 
 The interpreter enters a frame when it starts to run a function and leaves it
 when the function returns (the section on the memory effect), so each call's
@@ -96,9 +103,12 @@ def set (S : Memories Mem unit) (x : Mem) (m : Memory (unit x)) : Memories Mem u
 
 /-- Records the stack allocation `a` of the memory `x` in the innermost
 frame. Outside every call there is no frame, and nothing is recorded, so
-such an allocation would never be freed. A run never allocates outside a
-call: the interpreter runs the function that a run starts with in a frame
-of its own, as it runs every callee. -/
+such an allocation is never freed. An op never allocates outside a call:
+the interpreter runs the function that a run starts with in a frame of its
+own, as it runs every callee. Only a result's slot does, when the call that
+makes it is the run's first: the slot is made in the caller's frame, before
+the callee's, and the run's first function has no caller, so the slot
+lives for the whole run (#53). -/
 def record (S : Memories Mem unit) (x : Mem) (a : AllocId) : Memories Mem unit :=
   match S.frames with
   | [] => S

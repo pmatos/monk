@@ -14,17 +14,18 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "A path at every budget, with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1350865706565536850")
+:::moduleDocs (fingerprint := "1531131798451875717")
 :::
 
-:::readable Koan.Module.calls_hasPath (pin := Koan.HasPath) (fingerprint := "1762284199762333189")
+:::readable Koan.Module.calls_hasPath Koan.Module.tail_hasPath (pin := Koan.HasPath) (fingerprint := "107153688930785867")
 *Theorem: in a module whose functions are all valid and run within it,
 the run from any op of any of its functions has a path when every op that
 runs by its own rule is total.* Let every function of the module $`M` be
 valid in a module context $`C` and run within $`M`, and let every op of
-every block of every function of $`M` that is a terminator or calls no
+every block of every function of $`M` that calls no
 function be {ref "The-koan-specification--Execution--Poison-classes"}[total],
-and the rule of every op that picks its callee be total too. Take any
+the rule of every op that picks its callee be total too, and the
+dialect's places of a signature be total. Take any
 budget $`n`, function $`f` of $`M`, block $`b` of $`\mathrm{blocks}(f)`,
 index $`i` less than the number of ops of $`b`, and environment $`E` that
 holds every value in scope at the op at index $`i` of $`b`. Let $`o^*` be
@@ -39,14 +40,18 @@ runs its rule, which has an outcome since it is total; with no step left,
 the path runs out of fuel there, and otherwise the call goes on as a call
 of the symbol it picks. A callee that ends with UB or out of fuel ends its
 caller so, and that is a way to end.
+A proper tail call of a function that the module can tail-call has a
+path when the dialect's places are total and every run of a function of
+the module with at most as many steps as its callee has has one from the
+entry of its body, on any values of its parameter types.
 :::
 
-:::readable Koan.Func.progress_of_inModule (pin := Koan.Progress) (fingerprint := "7644755086574716677")
+:::readable Koan.Func.progress_of_inModule (pin := Koan.Progress) (fingerprint := "965006909115254624")
 *Theorem: every function of a module whose functions are all valid and
 run within it has progress when every op that runs by its own rule is
 total, calls and recursion included.* Let every function of the module
 $`M` be valid in a module context $`C` and run within $`M`, let every op
-of every block of every function of $`M` that is a terminator or calls no
+of every block of every function of $`M` that calls no
 function be total, and so the rule of every op that picks its callee. For
 every function $`f` of $`M` and every vector $`v^*` of values of its
 parameter types, $`\mathrm{runs}_M(f)(v^*)` has

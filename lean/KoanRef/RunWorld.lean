@@ -9,10 +9,13 @@ import KoanRef.ScriptStart
 /-!
 # Running and reporting a scripted world
 
-The command line instantiates the generic call-frame machine at the core
-and GPU sum. Its compiled tree is identical to `Gpu.worldTree`, so its
-scripted, sampled and exhaustive walks all see the same answers, events
-and end memories.
+The generic call-frame machine at the core and GPU sum, without assembly.
+Its compiled tree is identical to `Gpu.worldTree`, and with callbacks
+(`CallbackCalls`) to `Gpu.Callback.worldTree`, so its scripted, sampled
+and exhaustive walks all see the same answers, events and end memories.
+`koan-ref run --world` runs the machine with assembly instead
+(`AsmCallbackCalls`), which reuses this module's JSON of events, answers
+and values; the machines here keep their proofs and their tests.
 -/
 
 namespace KoanRef
@@ -21,8 +24,8 @@ open Koan Memory
 
 /-- Observe the world cursor and, on return, the final memories delivered
 by the stack machine. -/
-def machineWorldEnd [Gpu.WorkItem] {W : Type} (mod : Module CoreGpu) (total : Nat)
-    (r : Machine.ScriptFinish CoreGpu Gpu.ScriptActs Nat W (unitsOf mod.layout.entry)) :=
+def machineWorldEnd [Gpu.WorkItem] {A W : Type} (mod : Module CoreGpu) (total : Nat)
+    (r : Machine.ScriptFinish CoreGpu A Nat W (unitsOf mod.layout.entry)) :=
   Gpu.worldEndParts mod total r.2.remaining r.2.revActs r.2.escaped r.1
 
 /-- The selected volatile operation shares the declaration's scripted state
@@ -103,9 +106,21 @@ def worldActJson : WorldAct → String
       ("size", toString n), ("align", toString (2 ^ k))]
   | .free h => jsonObject [("kind", jsonString "free"), ("handle", toString h)]
 
+/-- An observable assembly request: the complete instruction and the typed
+values visible to its world, each readable block paired with its handle. -/
+def asmRequestJson (e : Core.AsmRequest) : String :=
+  let reads := (e.handles.zip e.seen).map fun (handle, units) =>
+    jsonObject [("handle", toString handle), ("units", jsonArray (units.map (jsonString ∘ worldUnitText)))]
+  jsonObject [("kind", jsonString "asm"), ("target", jsonString e.block.target),
+    ("template", jsonString e.block.template), ("constraints", jsonString e.block.constraints),
+    ("clobbers", jsonArray (e.block.clobbers.map jsonString)), ("effects", jsonString e.block.decl.attr.print),
+    ("results", jsonArray (e.results.map (jsonString ∘ tyText))), ("args", jsonArray (e.args.map worldValueJson)),
+    ("reads", jsonArray reads)]
+
 /-- The public event, including the typed values and escaped memory of
 a call. Other operational events use the same event object on the wire. -/
 def worldEventJson [Gpu.WorkItem] : DialectTrace.Event CoreGpu → String
+  | .inl (.asm request) => asmRequestJson request
   | .inl (.call callee args seen) => jsonObject [("kind", jsonString "call"), ("callee", jsonString callee),
       ("args", jsonArray (args.map worldValueJson)),
       ("seen", jsonArray (seen.map fun us => jsonArray (us.map (jsonString ∘ worldUnitText))))]
@@ -120,35 +135,6 @@ def worldAnswerJson [Gpu.WorkItem] : DialectTrace.Answer CoreGpu → String
   | .inl (reply, actions) => jsonObject [("values", jsonArray (reply.map worldValueJson)),
       ("actions", jsonArray (actions.map worldActJson))]
   | .inr _ => jsonObject []
-
-/-- One observed event and final answer, through the ordinary world wire format. -/
-def traceActJson [Gpu.WorkItem] (a : Gpu.ScriptActs) : String :=
-  jsonObject [("event", worldEventJson a.event), ("answer", worldAnswerJson a.answer)]
-
-/-- Format a scripted path in the established run schema. An ill-fitting
-script is an argument error in every choice mode. -/
-def worldLeafFields [Gpu.WorkItem] (mod : Module CoreGpu) (name : String) :
-    LeafFields (ChoiceTree.Leaf Core.Op (Gpu.WorldPath Gpu.ScriptActs (Gpu.RunEnd mod)))
-  | .noOutcome op => .error (noRules name op)
-  | .ub r => (endFields (M := mod) "[]" (.outcome (.ub r))).mapError (noRules name)
-  | .ok (.misfit msg) => .error { err := s!"koan-ref: {name}: the world's script does not fit the run: {msg}", status := 2 }
-  | .ok (.done how tr) => do
-    let path := match how with
-      | .ok o => PathEnd.outcome o
-      | .error e => .stuck e
-    (endFields (M := mod) (jsonArray (tr.map traceActJson)) path).mapError (noRules name)
-
-/-- All four choice modes consume the same scripted world on every path. -/
-def worldRun [Gpu.WorkItem] (mod : Module CoreGpu) (f : Func CoreGpu)
-    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List WorldAnswer)
-    (mode : Mode) (name : String) : RunReport :=
-  let tree := Gpu.worldTree typedAnswer mod f args fuel script
-  let fields := worldLeafFields mod name
-  match mode with
-  | .scripted cs => scriptedLeafReport fields name (Machine.scriptFrom Machine.Walker.ofTree constOf tree cs 0)
-  | .exhaustive b => exhaustiveLeafReport fields b (Machine.exploreTree tree b)
-  | .exhaustiveNaN b nans => exhaustiveNaNLeafReport fields b (Machine.exploreNaNTree tree nans b)
-  | .sampled s => sampledLeafReport fields (Machine.sampleTree tree draw ⟨s.toUInt64⟩)
 
 end KoanRef
 
@@ -233,7 +219,8 @@ theorem run_projects (mod : Module CoreGpu) (access : CallbackWorld.Permissions 
 
 /-- The four CLI walkers share the exact tree of the mathematical scripted
 function, including calls from inside callbacks. -/
-theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked)
+    (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw) :
     Gpu.Callback.worldTree reader access mod f args fuel script = entry mod access f args fuel script := by
   letI := Gpu.memTreeDenote mod.layout.entry Gpu.memName mod.runItems
@@ -252,7 +239,7 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
       change (dite (Gpu.opVolatile o = true) _ _ :
         Gpu.Callback.Scripted (W := Raw) (unitsOf mod.layout.entry) (HVector toType (returnTypes o))).run s = _
       rw [dite_eq_left h]
-      rfl) quiet mod response (operation mod access) (operation_implements mod access)
+      rfl) quiet mod hU response (operation mod access) (operation_implements mod access)
     f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]
@@ -261,13 +248,14 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
 /-- Each interpreter path at a supplied callback script has its original
 trace, returned memory or exhausted prefix in the relational semantics at
 the same budget. Its acts consume the typed words of that script in order. -/
-theorem entry_admitted (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
+theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked)
+    (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (words : List Raw)
     {p : Gpu.WorldPath Gpu.Callback.Phases (Gpu.RunEnd mod)} (h : (entry mod access f args fuel words).toSet (.ok p)) :
     p.Admitted (CallbackWorld.observedRuns mod.layout.entry id Gpu.memName mod.runItems
       Gpu.Callback.surface access id mod f args fuel) ∧ p.Follows (reader.Fits Gpu.Callback.surface) words := by
-  rw [← entry_eq] at h
-  exact Gpu.Callback.admitted reader access mod f args fuel words h
+  rw [← entry_eq mod hU] at h
+  exact Gpu.Callback.admitted reader access mod hU f args fuel words h
 
 def valuesJson (values : List (DVal CoreGpu)) :=
   jsonArray (values.map fun v => worldValueJson (Gpu.coreVal v))
@@ -293,6 +281,12 @@ def leafFields (mod : Module CoreGpu) (name : String) :
       | .error e => .stuck e
     (endFields (M := mod) (CallbackReport.render format projected) path).mapError (noRules name)
 
+/-- The report of the callback machine without assembly. `koan-ref run
+--world` runs `AsmCallbackCalls.run` instead. This one stays because the
+machine it reports, `entry`, is the one that `entry_eq` and `entry_admitted`
+prove against the callback world without assembly, and the tests of that
+machine (`KoanTest.Callbacks`, `CallbackObservations`, `CallbackReplace`)
+read its reports. -/
 def run (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw)
     (mode : Mode) (name : String) : RunReport :=

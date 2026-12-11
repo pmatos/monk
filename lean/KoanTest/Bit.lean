@@ -158,13 +158,15 @@ instance : DialectDenote BitDialect SetM where
 result on a defined operand and is never UB. The bit dialect has no memory
 of its own: its memories are the core's. -/
 instance : DialectEffects BitDialect :=
-  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .propagates, fun _ => {}, fun _ => none⟩
+  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .propagates, fun _ => {}, fun _ => none,
+    fun _ _ => {}⟩
 
 /-- The bit dialect's memories are the core's, and none of its own. -/
 instance : DialectMemOver CoreDialect BitExt := ⟨Empty, id, id, fun _ => rfl, fun _ => rfl⟩
 
 /-- No bit op calls a function. -/
-instance : DialectCall BitDialect := ⟨fun _ => none⟩
+instance : DialectCall BitDialect where
+  callee? _ := none
 
 /-- No bit op touches memory: at every naming of its memories, it runs by
 its rule in the set monad and keeps the memories. -/
@@ -291,6 +293,12 @@ instance lawful : LawfulDialectPoison BitDialect where
   monotone o _ _ := monotone o
   pickTotal _ _ h := nomatch h
   pickMonotone _ _ h := nomatch h
+  hooksTotal := HooksTotal.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
+  hooksMonotone := HooksMonotone.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
 
 /-- The bit dialect is lawful in its effects: both ops are never UB, give a
 defined result on a defined operand, are not terminators, and touch no

@@ -169,5 +169,66 @@ void __monk_world_end(void) {
     assert_equal(empty.stderr, "end\n")
 
 
+comptime ADDRESSES = """extern @count(%x: i8 sext) -> i64 {
+}
+extern @vsum(%n: i32, ...) -> i64 {
+}
+extern @twice(%x: i64) -> i64 {
+}
+func export @test(%x: i64) -> i64 {
+^entry:
+  %c: ptr = funcaddr @count @0
+  %b: i8 = const 5 @0
+  %u: i64 = call_indirect params(i8) results(i64) %c, %b @0
+  %v: ptr = funcaddr @vsum @0
+  %n: i32 = const 2 @0
+  %w: i64 = call_indirect params(i32, i64) results(i64) %v, %n, %u @0
+  %t: ptr = funcaddr @twice @0
+  %r: i64 = call_indirect params(i64) results(i64) %t, %w @0
+  ret %r @0
+}
+locs {
+  @0 = unknown
+}
+"""
+
+comptime ADDRESS_OBSERVER = """#include <stdlib.h>
+static long counted;
+long __monk_world_call_636f756e74(signed char x) { counted++; return x * 10; }
+long __monk_world_call_7673756d_v693634(int n, long x) {
+    return counted * 1000 + n * 100 + x;
+}
+void __monk_world_addr_7673756d(void) { abort(); }
+long __monk_world_call_7477696365(long x) { return 2 * x + 1; }
+"""
+
+
+def test_calls_through_declaration_addresses_reach_the_stubs() raises:
+    var m = parse_ok(ADDRESSES)
+    var dir = fresh_dir("scripted-addresses")
+    var c_path = String(dir, "/observer.c")
+    var observer = String(dir, "/observer.o")
+    var exe = String(dir, "/run")
+    write_file(c_path, ADDRESS_OBSERVER)
+    run_tool(
+        "gcc", ["gcc", "-O0", "-c", c_path, "-o", observer], String(dir, "/gcc")
+    )
+    try:
+        _ = build(m, exe, True, observer)
+    except err:
+        raise Error(why(err))
+    var undefined = undefined_symbols(read_file(String(exe, ".o")))
+    var hosts: List[String] = ["count", "vsum", "twice"]
+    for host in hosts:
+        assert_false(host in undefined, host)
+    # The marked @count runs once, through its stub; @vsum through the stub
+    # of its site's extra i64, never its canonical address; @twice through
+    # the address that the pointer holds.
+    var ran = run(exe, ["@test", "4"])
+    assert_equal(ran.stderr, "")
+    assert_equal(ran.status, 0)
+    assert_equal(ran.stdout, '{"values":["2501"]}\n')
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

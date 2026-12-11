@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Two modules in the traced layer, compared call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15212677822384123888")
+:::moduleDocs (fingerprint := "14059733024101332390")
 :::
 
 :::readable Koan.TraceEnd.withState Koan.Step.actsOf_append (fingerprint := "1818581789064780131")
@@ -26,7 +26,7 @@ $`s` becomes $`\mathsf{ret}~(\vec{w}, s)`.
 those of $`m'`.
 :::
 
-:::readable Koan.Func.traceFrom Koan.Func.traceFrom_ret_iff Koan.Func.traceFrom_ub_iff Koan.Func.traceFrom_exhausted_iff (fingerprint := "1704088236675140527")
+:::readable Koan.Func.traceFrom Koan.Func.traceFrom_ret_iff Koan.Func.traceFrom_ub_iff Koan.Func.traceFrom_exhausted_iff (fingerprint := "18283179009145969190")
 *Definition: traced runs from a given traced state.* The traced runs of
 $`f` in $`M` from given traced states run $`f` on each argument vector from
 each traced state $`s`, in a traced layer of marked traces, at each budget,
@@ -55,19 +55,11 @@ done, is a way the whole ends at $`N_0 + N + 1` after the marked trace
 $`t`, with $`k` more steps left on a return.
 :::
 
-:::readable Koan.Func.traceCall_tAllowed (fingerprint := "11845240206496056948")
-*Theorem: leaving a frame keeps what is allowed.* When each path of the
-target callee's ops, from $`s'` with a frame entered, is allowed by the
-source's, from $`s` with a frame entered, each path of the target callee in
-its frame from $`s'` is allowed by the source's in its frame from $`s`:
-leaving a frame keeps refinement of traced states.
-:::
-
-:::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "5834344312597478962")
+:::readable Koan.TraceBlackBox Koan.TraceCallsRefined (fingerprint := "14048790308637783242")
 *Definitions: traced black boxes, and modules whose calls refine in the
 traced layer.* A _traced black box_ is a function $`g` of the source module
 $`M` and a function $`g'` of the target module $`M'` with the same
-parameter types, such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'`
+parameter types, result types and result attributes, such that, on arguments $`\vec{v} \sqsubseteq \vec{v}'`
 meeting the old callee's entry condition, and from traced states $`s \sqsubseteq s'`,
 
 $$`\mathrm{traceObservable}(g_M(\vec{v}, s)) \sqsubseteq \mathrm{traceObservable}(g'_{M'}(\vec{v}', s'))`
@@ -88,7 +80,7 @@ the types of a call names no function of $`M`, and $`M` declares it for
 those types too: both run it by the same external-call rule.
 :::
 
-:::readable Koan.TraceBlackBox.sig Koan.TraceBlackBox.allowed (fingerprint := "5267481530359718192")
+:::readable Koan.TraceBlackBox.sig Koan.TraceBlackBox.allowed (fingerprint := "16492256219616113588")
 *Theorems: a black-box call, allowed.* A call that enters a black box's
 target passes arguments of the parameter types of its source. A return or
 UB of the target in its frame, called on arguments and from a traced state

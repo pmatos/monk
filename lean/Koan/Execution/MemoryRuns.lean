@@ -1,6 +1,7 @@
 import Koan.Execution.RunStart
 import Koan.Memory.FrameLaws
 import Koan.Execution.Lawful
+import Koan.Execution.LiftAgree
 
 /-!
 # Runs with memory
@@ -20,8 +21,11 @@ in the set monad.
 
 A dialect whose ops touch no memory runs in the state layer by its rules in
 the monad below: each op runs by its rule and keeps the memories. That is a
-monad morphism, Lean's `StateT.lift`, which keeps frames, since a call that
-allocates nothing frees nothing when it returns. A dialect whose semantics
+monad morphism, Lean's `StateT.lift`. A run that allocates nothing keeps
+the memories it starts from, frames included: a call that allocates
+nothing frees nothing when it returns, and a tail call's callee leaves an
+empty frame and enters a fresh one (the section on computations that keep the
+memories). A dialect whose semantics
 with memory is that lift, at every naming, _lifts the set monad_: this ties
 its semantics in the set monad to its semantics with memory. The run with
 memory of a function of such a dialect is then its run in the set monad,
@@ -35,12 +39,15 @@ read no item of the run are tied, in the sense below
 
 The tie also holds of one op: an op is _tied_ when it runs with memory by
 its rule in the set monad and keeps the memories. A dialect lifts the set
-monad exactly when every op is tied, so a dialect can tie each op on its
+monad exactly when every op is tied and what its calls do at the places
+of a signature touches no memory, so a dialect can tie each op on its
 own, and an op that touches memory can sit beside tied ones. Lifting keeps
 choice, and UB, which ends a path in the set monad whatever follows it, so
 it maps a rule written once for any monad with those effects to the same
 rule in the layer: the core dialect ties those ops so. A dialect that lifts
 the set monad lifts the rule of each op whose callee is picked (#48) too.
+The exit of one op can be tied alone: a tail call that reads the run's
+items to pick its callee is not tied, but its exit is (#54).
 -/
 
 namespace Koan
@@ -98,24 +105,6 @@ theorem SetM.ub_bind {α β : Type} (r : String) (f : α → SetM β) :
   · rintro rfl
     exact .inr ⟨r, rfl, rfl⟩
 
-section
-
-variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
-
-/-- Lifting into the layer keeps frames, when a frame of the monad below is
-the computation itself: entering a call and leaving it at once changes no
-memory. -/
-theorem MonadMorphism.liftState_mapsFrame [MonadFrame m]
-    (hid : ∀ {α : Type} (x : m α), MonadFrame.frame x = x) :
-    (MonadMorphism.liftState m (Memories Mem unit)).MapsFrame := by
-  intro α x
-  funext S
-  show StateT.lift (MonadFrame.frame x) S =
-    (fun r => (r.1, r.2.exit)) <$> StateT.lift x S.enter
-  simp [hid, StateT.lift, Memories.exit_enter]
-
-end
-
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d]
 
 /-- A dialect's semantics in a monad with no memory, in the state layer over
@@ -125,6 +114,9 @@ it: each op runs by its rule and keeps the state. -/
   denote op args := StateT.lift (DialectDenote.denote op args)
   exit op args := StateT.lift (DialectDenote.exit op args)
   pick op ok args := StateT.lift (DialectDenote.pick op ok args)
+  resultSlot as t := StateT.lift (DialectDenote.resultSlot as t)
+  enterArg as t x := StateT.lift (DialectDenote.enterArg as t x)
+  leaveResult as t slot x := StateT.lift (DialectDenote.leaveResult as t slot x)
 
 attribute [local instance] DialectDenote.liftState
 
@@ -132,7 +124,8 @@ attribute [local instance] DialectDenote.liftState
 semantics. -/
 theorem DialectDenote.liftState_mapsDenote (σ : Type) [DialectDenote d m] :
     (MonadMorphism.liftState m σ).MapsDenote (d := d) (n := StateT σ m) :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl,
+    fun _ _ _ _ => rfl⟩
 
 omit [DialectSignature d] in
 /-- Lifting into the layer maps the external-call rule to its lift. -/
@@ -142,12 +135,15 @@ theorem MonadMorphism.liftState_mapsExtCall (σ : Type) [DialectExtCall d m] :
 
 omit [Monad m] [LawfulMonad m] in
 /-- Two semantics of a dialect in one monad are the same when each op means
-the same in both, each terminator goes to the same places, and each op
-picks its callee alike. -/
+the same in both, each terminator goes to the same places, each op picks
+its callee alike, and a call does the same at each place of a signature. -/
 theorem DialectDenote.ext {a b : DialectDenote d m}
     (hd : ∀ op args, a.denote op args = b.denote op args)
     (he : ∀ op args, a.exit op args = b.exit op args)
-    (hp : ∀ op ok args, a.pick op ok args = b.pick op ok args) : a = b := by
+    (hp : ∀ op ok args, a.pick op ok args = b.pick op ok args)
+    (hs : ∀ as t, a.resultSlot as t = b.resultSlot as t)
+    (hn : ∀ as t x, a.enterArg as t x = b.enterArg as t x)
+    (hl : ∀ as t s x, a.leaveResult as t s x = b.leaveResult as t s x) : a = b := by
   cases a
   cases b
   congr
@@ -157,6 +153,12 @@ theorem DialectDenote.ext {a b : DialectDenote d m}
     exact he op args
   · funext op ok args
     exact hp op ok args
+  · funext as t
+    exact hs as t
+  · funext as t x
+    exact hn as t x
+  · funext as t s x
+    exact hl as t s x
 
 /-- A dialect's semantics with memory lifts its semantics in the set monad:
 wherever a run names its memories, each op runs by its rule in the set
@@ -190,16 +192,56 @@ def OpLiftsSetM (op : d.Op) : Prop :=
         ∀ ok, DialectDenote.pick (m := StateT (Memories N (unitsOf lay)) SetM) op ok args =
           StateT.lift (DialectDenote.pick (m := SetM) op ok args)
 
+/-- The exit of the op is tied: wherever a run names the dialect's
+memories, it goes where it goes in the set monad and keeps the memories. A
+tied op's exit is tied; so is a tail call's whose rule that picks its
+callee reads the run's items. -/
+def OpExitLiftsSetM (op : d.Op) : Prop :=
+  ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems),
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    ∀ args : HVector toType (sig op),
+      DialectDenote.exit (m := StateT (Memories N (unitsOf lay)) SetM) op args =
+        StateT.lift (DialectDenote.exit (m := SetM) op args)
+
+/-- A tied op's exit is tied. -/
+theorem OpLiftsSetM.exit {op : d.Op} (h : OpLiftsSetM op) : OpExitLiftsSetM op :=
+  fun lay ρ L args => (h lay ρ L args).2.1
+
+variable (d) in
+/-- What a call does at the places of a signature touches no memory:
+wherever a run names the dialect's memories, the slot of a result, the
+argument a callee receives and the result a call gives are each their
+computation in the set monad, keeping the memories. -/
+def HooksLiftSetM : Prop :=
+  ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems),
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    (∀ as t, DialectDenote.resultSlot (d := d) (m := StateT (Memories N (unitsOf lay)) SetM) as t =
+        StateT.lift (DialectDenote.resultSlot (d := d) (m := SetM) as t)) ∧
+      (∀ as t x, DialectDenote.enterArg (d := d) (m := StateT (Memories N (unitsOf lay)) SetM) as t x =
+        StateT.lift (DialectDenote.enterArg (d := d) (m := SetM) as t x)) ∧
+      ∀ as t s x, DialectDenote.leaveResult (d := d) (m := StateT (Memories N (unitsOf lay)) SetM)
+        as t s x = StateT.lift (DialectDenote.leaveResult (d := d) (m := SetM) as t s x)
+
 /-- In a dialect that lifts the set monad, every op is tied. -/
 theorem LiftsSetM.opLifts [LiftsSetM d] (op : d.Op) : OpLiftsSetM op := by
   intro N _ lay ρ L args
   rw [LiftsSetM.lifts lay ρ L]
   exact ⟨rfl, rfl, fun _ => rfl⟩
 
-/-- A dialect whose every op is tied lifts the set monad. -/
-theorem LiftsSetM.ofOpLifts (h : ∀ op : d.Op, OpLiftsSetM op) : LiftsSetM d :=
+/-- In a dialect that lifts the set monad, calls touch no memory at the
+places of a signature. -/
+theorem LiftsSetM.hooksLift [LiftsSetM d] : HooksLiftSetM d := by
+  intro N _ lay ρ L
+  rw [LiftsSetM.lifts lay ρ L]
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
+/-- A dialect whose every op is tied, and whose calls touch no memory at
+the places of a signature, lifts the set monad. -/
+theorem LiftsSetM.ofOpLifts (h : ∀ op : d.Op, OpLiftsSetM op) (hh : HooksLiftSetM d) :
+    LiftsSetM d :=
   ⟨fun lay ρ L => DialectDenote.ext (fun op args => (h op lay ρ L args).1)
-    (fun op args => (h op lay ρ L args).2.1) (fun op ok args => (h op lay ρ L args).2.2 ok)⟩
+    (fun op args => (h op lay ρ L args).2.1) (fun op ok args => (h op lay ρ L args).2.2 ok)
+    (hh lay ρ L).1 (hh lay ρ L).2.1 (hh lay ρ L).2.2⟩
 
 end
 
@@ -207,16 +249,99 @@ end
 
 variable [DecidableEq d.Ty] [DialectCall d] {N : Type} [DecidableEq N] (unit : N → Nat)
 
+omit [DialectCall d] in
+/-- A call's body with memory agrees with the body in the set monad when
+the callee's bodies agree from settled memories: what the call does at the
+places of a signature runs by its lift and keeps the memories. -/
+theorem Agrees.callBody [DialectDenote d SetM] {P : Memories N unit → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
+    Agrees P (Func.callBody run g args body) (Func.callBody run' g args body) := by
+  have hl := (DialectDenote.liftState_mapsDenote (d := d) (m := SetM) (Memories N unit)).hooks
+  rw [Func.callBody, Func.callBody, ← hl.resultSlots]
+  refine Agrees.bind (Agrees.lift _) fun slots => Agrees.inFrame ?_
+  rw [← hl.enterArgs]
+  refine Agrees.bind (Agrees.lift _) fun args' => Agrees.bind (h _ _ _) fun r => ?_
+  rcases r with ⟨vs, k⟩ | _
+  · show Agrees _ (ExceptT.lift (leaveResults _ _ _) >>= _) (ExceptT.lift (leaveResults _ _ _) >>= _)
+    rw [← hl.leaveResults]
+    exact Agrees.bind (Agrees.lift _) fun _ => Agrees.pure _
+  · exact Agrees.pure _
+
+omit [DialectCall d] [DecidableEq d.Ty] in
+/-- What a tail call does with memory agrees, from settled memories, with
+what it does in the set monad, when the callee's bodies agree from settled
+memories. -/
+theorem Agrees.tailBody [DialectDenote d SetM]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
+    Agrees Memories.Settled (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  have hl := (DialectDenote.liftState_mapsDenote (d := d) (m := SetM) (Memories N unit)).hooks
+  rw [Func.tailBody, Func.tailBody, ← hl.enterArgs]
+  exact Agrees.inTail (Agrees.bind (Agrees.lift _) fun _ => h _ _ _)
+
+omit [DialectCall d] in
+/-- A call with memory agrees with the call in the set monad when the
+callee's bodies agree from settled memories. -/
+theorem Agrees.callWith [DialectDenote d SetM] {P : Memories N unit → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)}
+    (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
+    Agrees P (Func.callWith run g args) (Func.callWith run' g args) := by
+  rw [Func.callWith, Func.callWith]
+  exact Agrees.bind (Agrees.ofExcept _) fun _ => Agrees.callBody unit h
+
+/-- The run with memory of ops of a dialect whose ops touch no memory
+agrees with their run in the set monad, from settled memories: inside a
+call, with no allocation in the innermost frame. -/
+theorem Func.memOps_agrees [DialectDenote d SetM] (M : Module d) (n : Nat) :
+    ∀ (f : Func d) (env : Env d) (os : List (Operation d)),
+      Agrees (unit := unit) Memories.Settled
+        (Func.runOps (m := StateT (Memories N unit) SetM) M n f env os)
+        (Func.runOps (m := SetM) M n f env os) := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro f env os
+    match n, os with
+    | 0, _ => simp only [Func.runOps]; exact Agrees.pure _
+    | _ + 1, [] => simp only [Func.runOps]; exact Agrees.ofExcept _
+    | k + 1, o :: os =>
+      simp only [Func.runOps]
+      all_goals repeat' (first
+        | exact Agrees.pure _
+        | exact Agrees.ofExcept _
+        | exact Agrees.lift _
+        | exact ih _ (by omega) _ _ _
+        | (apply Agrees.callWith; exact fun _ _ _ => ih _ (by omega) _ _ _)
+        | (apply Agrees.tailBody; exact fun _ _ _ => ih _ (by omega) _ _ _)
+        | refine Agrees.bind ?_ fun _ => ?_
+        | contradiction
+        | split)
+
 /-- The run with memory of a function of a dialect whose ops touch no
 memory is its run in the set monad: it keeps the memories it starts with. -/
 theorem Func.memRun_eq [DialectDenote d SetM] (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (S : Memories N unit) :
     (f.run M (m := StateT (Memories N unit) SetM) args fuel).run S =
       (fun r => (r, S)) <$> (f.run M (m := SetM) args fuel).run := by
-  rw [← Func.run_map (DialectDenote.liftState_mapsDenote (Memories N unit))
-    (MonadMorphism.liftState_mapsExtCall (Memories N unit))
-    (MonadMorphism.liftState_mapsFrame (fun _ => rfl)) M f args fuel]
-  simp [MonadMorphism.except, MonadMorphism.liftState, StateT.lift, ExceptT.run, ExceptT.mk]
+  have h : Agrees (unit := unit) (fun _ => True) (f.run M (m := StateT (Memories N unit) SetM) args fuel)
+      (f.run M (m := SetM) args fuel) := by
+    simp only [Func.run]
+    all_goals repeat' (first
+      | exact Agrees.pure _
+      | exact Agrees.ofExcept _
+      | (apply Agrees.callWith; exact fun _ _ _ => Func.memOps_agrees unit M fuel _ _ _)
+      | refine Agrees.bind ?_ fun _ => ?_
+      | split)
+  exact h S trivial
 
 variable [DialectEffects d] [DialectMemDenote d] (lay : N → MemLayout)
   (ρ : DialectEffects.Mem d → N) (L : RunItems)
@@ -260,6 +385,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_lawful
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
+    (hd : HooksDefault d SetM)
     (hM : M.Valid) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
     (hfin : ∃ L : List (HVector toType (g.params.map (·.2))), ∀ a, a ∈ L)
     (h : g.memRuns lay ρ L M ⊑
@@ -267,6 +393,6 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_lawful
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) := by
   rw [Func.memRuns_eq, Func.memRuns_eq] at h ⊢
-  exact Func.runs_replaceBody_isRefinedBy_of_lawful hrefl htrans hM hg b hfin h hf
+  exact Func.runs_replaceBody_isRefinedBy_of_lawful hrefl htrans hd hM hg b hfin h hf
 
 end Koan

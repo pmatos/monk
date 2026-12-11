@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Runs from given memories: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8387019545134816129")
+:::moduleDocs (fingerprint := "2217101578724303417")
 :::
 
 :::readable Koan.Result.withMem Koan.Result.finish_id_run (pin := Koan.Result.finish) (pin := Koan.Ev.dropLeft) (fingerprint := "6920327483227784948")
@@ -24,18 +24,7 @@ return, and shows none when it runs out of fuel. A path of a run of ops,
 finished, is a path of the run without the steps it leaves.
 :::
 
-:::readable Koan.Func.memCall_eq Koan.Func.memCall_ahead Koan.Func.memCall_left_le Koan.Func.memOps_exhausted_down (pin := Koan.Ahead) (pin := Koan.LeavesAtMost) (fingerprint := "2043625446729837880")
-*Theorems: a run in a call's frame, at every budget.* A run in a call's
-frame from $`S` is the run of its ops from $`\mathrm{enter}(S)`, each
-return $`((\vec{w}, T), k)` leaving the frame as
-$`((\vec{w}, \mathrm{exit}(T)), k)`. So, as the run of its ops, it gives
-back at most the fuel it was given, and with $`j` more steps of fuel it is
-ahead of the run with fewer. A run with memory that runs out of fuel with
-$`j` more steps runs out of fuel with fewer, from the same memories: it
-takes the same path, and runs out sooner.
-:::
-
-:::readable Koan.Func.memRunsFrom Koan.Func.memRunsFrom_enter Koan.Func.memRunsFrom_run (pin := Koan.Func.run) (fingerprint := "4735426226280157718")
+:::readable Koan.Func.memRunsFrom Koan.Func.memRunsFrom_enter Koan.Func.memRunsFrom_run (pin := Koan.Func.run) (fingerprint := "8206850989852160117")
 *Definition and theorems: the runs of a function from given memories.* The
 runs of $`f` of $`M` from given memories are its runs with memory, on each
 argument vector $`\vec{v}` and from each memories $`S`, at each budget, each
@@ -43,10 +32,10 @@ return carrying the values it returns and the memories it ends with:
 
 $$`\mathrm{runs}^S_{M,f}(\vec{v}, S)(k) = \mathrm{run}_{M,f}(\vec{v}, k) \mathbin{@} S`
 
-When $`f` starts on $`\vec{v}` at its entry block's ops $`b^*` in the
-environment $`E`, its run from $`S` is
-$`\mathrm{call}_M(k, f, E, b^*) \mathbin{@} S`, finished: a call's run in its
-frame, without the steps it leaves. When $`f` does not start, every path
+When $`f` starts on $`\vec{v}` at its entry block's ops $`b^*`, its run
+from $`S` is $`\mathrm{call}_M(k, f, \vec{v}, b^*) \mathbin{@} S`,
+finished: a call's run once its callee is entered, without the steps it
+leaves. When $`f` does not start, every path
 is stuck.
 :::
 

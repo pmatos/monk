@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core dialect in text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11715385818787875899")
+:::moduleDocs (fingerprint := "14369749360939656898")
 :::
 
 :::readable Koan.Core.Pred.name Koan.Core.Pred.all (pin := Koan.Core.Pred) (fingerprint := "11562097944248627795")
@@ -36,12 +36,12 @@ of $`\mathsf{fcmp}` is written as its name, as LLVM writes it: `oeq`,
 and the parser looks a name up in that list to read a predicate back.
 :::
 
-:::readable Koan.Core.Op.name (pin := Koan.Core.Op) (fingerprint := "14696752383191726816")
+:::readable Koan.Core.Op.name (pin := Koan.Core.Op) (fingerprint := "1794909860250629580")
 *Definition: the name of a core op instance.* $`\mathrm{opname}(o)` is
 the name of the op of $`o`, whatever its widths and attributes:
 $`\mathrm{opname}(\mathsf{add}_{32}~\mathsf{nsw})` is `add`. Each of the
-54 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core ops] is
-written with the name it has in the op set, except seventeen. The field
+60 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core ops] is
+written with the name it has in the op set, except twenty-three. The field
 address, which the Lean spells `fieldAddr`, is written `fieldaddr`, and
 the address of a global, which the Lean spells `globalAddr`, is written
 `globaladdr`, and the address of a function, which the Lean spells
@@ -60,14 +60,19 @@ an integer are: the type of the value tells them apart. The copy or move,
 which the Lean spells `memCopy`, is written `memcpy` for a copy and
 `memmove` for a move, the fill, which the Lean spells `memSet`, is
 written `memset`, and `ptrExpose` and `ptrFromInt` are written
-`ptr_expose` and `ptr_from_int`.
+`ptr_expose` and `ptr_from_int`. The volatile load and store, which the
+Lean spells `volatileLoad` and `volatileStore`, are written `load` and
+`store`, the assembly block, `asmBlock`, is written `asm`, and the
+indirect call and the two tail calls, `callIndirect`, `tailCall` and
+`tailCallIndirect`, are written `call_indirect`, `tail_call` and
+`tail_call_indirect`.
 :::
 
-:::readable Koan.Core.WrapFlags.attrs Koan.Core.constAttr Koan.Core.Op.attrs (pin := Koan.Core.Op) (pin := Koan.Core.WrapFlags) (pin := Koan.Core.floatLit) (fingerprint := "7298400196450222008")
+:::readable Koan.Core.WrapFlags.attrs Koan.Core.constAttr Koan.Core.Op.attrs (pin := Koan.Core.Op) (pin := Koan.Core.WrapFlags) (pin := Koan.Core.floatLit) (fingerprint := "16674979009459075709")
 *Definition: the attributes of a core op instance.* The attributes
 $`\mathrm{opattrs}(o)` of a core op instance $`o` are:
 
-$$`\begin{aligned} \mathrm{opattrs}(\mathsf{const}_N~c) &= \mathrm{constattr}_N(c) \\ \mathrm{opattrs}(\mathsf{const}_{e,m}~v) &= \mathrm{floatlit}_{e,m}(v) \\ \mathrm{opattrs}(\mathsf{icmp}_N~p) &= \mathrm{name}(p) \\ \mathrm{opattrs}(\mathsf{fcmp}_{e,m}~\phi~p) &= \mathrm{fmf}(\phi)~\mathrm{name}(p) \\ \mathrm{opattrs}(\mathsf{fma}_{e,m}~\phi~r) &= \mathrm{fmf}(\phi)~\mathtt{round}(r) \\ \mathrm{opattrs}(\mathsf{sitofp}_{N,e,m}~r) = \mathrm{opattrs}(\mathsf{uitofp}_{N,e,m}~r) &= \mathtt{round}(r) \\ \mathrm{opattrs}(\mathsf{fptrunc}_{e,m,e',m'}~r) &= \mathtt{round}(r) \\ \mathrm{opattrs}(\mathit{fbin}_{e,m}~o~\phi) = \mathrm{opattrs}(\mathit{funary}_{e,m}~o~\phi) &= \mathrm{fmf}(\phi)~\mathrm{attrs}(o) \\ \mathrm{opattrs}(\mathsf{add}_N~\mathit{fl}) &= \mathrm{flags}(\mathit{fl}) \\ \mathrm{opattrs}(\mathsf{sdiv}_N~\mathit{ex}) &= \mathrm{exact}(\mathit{ex}) \\ \mathrm{opattrs}(\mathsf{call}~f : t^* \to r^*) &= \mathsf{sym}~f \\ \mathrm{opattrs}(\mathsf{fieldaddr}_N~s~j) = \mathrm{opattrs}(\mathsf{fieldaddr}_{N,W}~s~j) &= \mathsf{sym}~s~j \\ \mathrm{opattrs}(\mathsf{globaladdr}_N~s) &= \mathsf{sym}~s \\ \mathrm{opattrs}(\mathsf{funcaddr}_N~f) &= \mathsf{sym}~f \\ \mathrm{opattrs}(\mathsf{alloca}_N~k~t~c~a) &= \mathrm{allocaattrs}(k, t, c, a) \\ \mathrm{opattrs}(\mathsf{load}_N~o~W~a) = \mathrm{opattrs}(\mathsf{store}_N~o~W~a) &= \mathrm{loadattrs}(o, a) \\ \mathrm{opattrs}(\mathsf{load}_N~o~\mathsf{ptr}\langle M \rangle~a) = \mathrm{opattrs}(\mathsf{store}_N~o~\mathsf{ptr}\langle M \rangle~a) &= \mathrm{loadattrs}(o, a) \\ \mathrm{opattrs}(\mathsf{load}_N~o~\mathsf{float}\langle e,m \rangle~a) = \mathrm{opattrs}(\mathsf{store}_N~o~\mathsf{float}\langle e,m \rangle~a) &= \mathrm{loadattrs}(o, a) \\ \mathrm{opattrs}(\mathsf{memcpy}_N~o~W) = \mathrm{opattrs}(\mathsf{memmove}_N~o~W) = \mathrm{opattrs}(\mathsf{memset}_N~o~V~W) &= \mathrm{loadattrs}(o, \mathrm{none}) \\ \mathrm{opattrs}(o) &= \epsilon \quad \text{otherwise} \end{aligned}`
+$$`\begin{aligned} \mathrm{opattrs}(\mathsf{const}_N~c) &= \mathrm{constattr}_N(c) \\ \mathrm{opattrs}(\mathsf{const}_{e,m}~v) &= \mathrm{floatlit}_{e,m}(v) \\ \mathrm{opattrs}(\mathsf{icmp}_N~p) &= \mathrm{name}(p) \\ \mathrm{opattrs}(\mathsf{fcmp}_{e,m}~\phi~p) &= \mathrm{fmf}(\phi)~\mathrm{name}(p) \\ \mathrm{opattrs}(\mathsf{fma}_{e,m}~\phi~r) &= \mathrm{fmf}(\phi)~\mathtt{round}(r) \\ \mathrm{opattrs}(\mathsf{sitofp}_{N,e,m}~r) = \mathrm{opattrs}(\mathsf{uitofp}_{N,e,m}~r) &= \mathtt{round}(r) \\ \mathrm{opattrs}(\mathsf{fptrunc}_{e,m,e',m'}~r) &= \mathtt{round}(r) \\ \mathrm{opattrs}(\mathit{fbin}_{e,m}~o~\phi) = \mathrm{opattrs}(\mathit{funary}_{e,m}~o~\phi) &= \mathrm{fmf}(\phi)~\mathrm{attrs}(o) \\ \mathrm{opattrs}(\mathsf{add}_N~\mathit{fl}) &= \mathrm{flags}(\mathit{fl}) \\ \mathrm{opattrs}(\mathsf{sdiv}_N~\mathit{ex}) &= \mathrm{exact}(\mathit{ex}) \\ \mathrm{opattrs}(\mathsf{call}~f : t^* \to r^*) = \mathrm{opattrs}(\mathsf{tail\_call}~f : t^*) &= \mathsf{sym}~f \\ \mathrm{opattrs}(\mathsf{fieldaddr}_N~s~j) = \mathrm{opattrs}(\mathsf{fieldaddr}_{N,W}~s~j) &= \mathsf{sym}~s~j \\ \mathrm{opattrs}(\mathsf{globaladdr}_N~s) &= \mathsf{sym}~s \\ \mathrm{opattrs}(\mathsf{funcaddr}_N~f) &= \mathsf{sym}~f \\ \mathrm{opattrs}(\mathsf{alloca}_N~k~t~c~a) &= \mathrm{allocaattrs}(k, t, c, a) \\ \mathrm{opattrs}(\mathsf{load}_N~o~W~a) = \mathrm{opattrs}(\mathsf{store}_N~o~W~a) &= \mathrm{loadattrs}(o, a) \\ \mathrm{opattrs}(\mathsf{load}_N~o~\mathsf{ptr}\langle M \rangle~a) = \mathrm{opattrs}(\mathsf{store}_N~o~\mathsf{ptr}\langle M \rangle~a) &= \mathrm{loadattrs}(o, a) \\ \mathrm{opattrs}(\mathsf{load}_N~o~\mathsf{float}\langle e,m \rangle~a) = \mathrm{opattrs}(\mathsf{store}_N~o~\mathsf{float}\langle e,m \rangle~a) &= \mathrm{loadattrs}(o, a) \\ \mathrm{opattrs}(\mathsf{memcpy}_N~o~W) = \mathrm{opattrs}(\mathsf{memmove}_N~o~W) = \mathrm{opattrs}(\mathsf{memset}_N~o~V~W) &= \mathrm{loadattrs}(o, \mathrm{none}) \\ \mathrm{opattrs}(o) &= \epsilon \quad \text{otherwise} \end{aligned}`
 
 and the same for $`\mathsf{sub}` and $`\mathsf{mul}` as for
 $`\mathsf{add}`, and for $`\mathsf{udiv}` as for $`\mathsf{sdiv}`. Here:
@@ -110,11 +115,16 @@ $`\mathsf{add}`, and for $`\mathsf{udiv}` as for $`\mathsf{sdiv}`. Here:
   {ref "The-koan-specification--Text-format--Float-arithmetic-in-text"}[fast-math flags]
   that $`\phi` sets, in their fixed order.
 
+The indirect call writes `params(...)` and `results(...)`, the types of its
+operands after the pointer and of its results, and the indirect tail call
+writes `params(...)` alone, since it binds nothing. An assembly block
+writes the attributes of its block.
+
 An op's widths are not among its attributes: they are the widths of the
 types written where its operands and results are defined.
 :::
 
-:::readable Koan.Core.decodeWrap Koan.Core.decodeExact Koan.Core.binWidth Koan.Core.bare Koan.Core.decodeCast Koan.Core.decodePtrAdd Koan.Core.plainBinOps Koan.Core.decodeFcmpWith Koan.Core.decodeFcmp Koan.Core.Op.decode (pin := Koan.Core.Op) (pin := Koan.Text.decodeOps) (pin := Koan.Core.decodeFloatLit) (fingerprint := "1120456814739203956")
+:::readable Koan.Core.decodeWrap Koan.Core.decodeExact Koan.Core.binWidth Koan.Core.bare Koan.Core.decodeCast Koan.Core.decodePtrAdd Koan.Core.plainBinOps Koan.Core.decodeFcmpWith Koan.Core.decodeFcmp Koan.Core.Op.decode (pin := Koan.Core.Op) (pin := Koan.Text.decodeOps) (pin := Koan.Core.decodeFloatLit) (fingerprint := "4246268260596297535")
 *Definition: reading a core op instance back.*
 $`\mathrm{decodeop}(n, a^*, t^*, r^*)` is the core op instance with the
 name $`n` and the attributes $`a^*`, whose operands have the types $`t^*`
@@ -213,6 +223,12 @@ $`\mathsf{i}W` are integer types.
 * `call_indirect`: the attributes `params(...)` and `results(...)` state the call signature. A pointer in memory zero precedes the arguments. Each stated type must match its operand or definition.
 * `call`: from the one attribute $`\mathsf{sym}~f`, at any operand types
   $`t^*` and result types $`r^*`, it is $`\mathsf{call}~f : t^* \to r^*`.
+* `tail_call`: from the one attribute $`\mathsf{sym}~f`, at any operand
+  types $`t^*` and no results, it is the tail call
+  $`\mathsf{tail\_call}~f : t^*`.
+* `tail_call_indirect`: the attribute `params(...)` states the parameter
+  types $`t^*`. A pointer in memory zero precedes the arguments, each of the
+  type that it states, and it has no results.
 * `alloca`: from no operands and the one result type
   $`\mathsf{ptr}\langle N \rangle`, it is the allocation in memory $`N`
   that its attributes give, as the section on

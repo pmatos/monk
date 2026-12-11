@@ -48,7 +48,8 @@ def afterResponse (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε
 /-- One step of the relational exchange applied to an executable script.
 Entering a callback here runs its ordinary body and, on return, asks the
 same invocation for its next response. -/
-theorem ask_at (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)) (outer : Suspended d)
+theorem ask_at [HooksDefault d (ScriptMonad A N W ε unit)] (M : Module d)
+    (respond : Koan.Respond d (ScriptMonad A N W ε unit)) (outer : Suspended d)
     (fuel : Nat) (saved : List (Suspended d × Nat)) (boundary : CallBoundary d) (s : ScriptState A N W unit) :
     scriptAt (ask M respond outer fuel boundary >>= finish M outer.frame) s
       (kont M (suspendedKont M respond saved) outer.callers) =
@@ -67,10 +68,10 @@ theorem ask_at (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε un
     dsimp only [afterResponse]
     unfold body
     cases he : target.enter vs with
-    | error e => rw [liftExcept_error_bind]; rfl
+    | error e => rw [Func.callWith_error he]; rfl
     | ok p =>
       obtain ⟨ops,env⟩ := p
-      rw [liftExcept_ok_bind, scriptAt_frame]
+      rw [callWith_ok_default he, scriptAt_frame]
       simp only [controlSem]
       rw [runOps_congr fuel target _ env ops (same_toEnv (agrees_ofEnv env))]
       cases fuel with

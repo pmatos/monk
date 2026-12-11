@@ -85,7 +85,7 @@ return is one. -/
 theorem Func.traceFrom_ret_iff {vs : List (DVal d)} {s₁ : TraceState Mem unit} :
     f.traceFrom M (a, s) n (.ok (.ok (.ret (vs, s₁)), mt)) ↔
       ∃ body env, f.enter a.toDVals = .ok (body, env) ∧
-        ∃ k, Func.traceCall (Step A) M n f env body s (.ok (.ok (.ret (vs, k)), mt, s₁)) := by
+        ∃ k, Func.traceCall (Step A) M n f a.toDVals body s (.ok (.ok (.ret (vs, k)), mt, s₁)) := by
   constructor
   · rintro ⟨e, he, ho⟩
     match e, he, ho with
@@ -108,7 +108,7 @@ block's ops in its frame, after the same acts; and each such UB is one. -/
 theorem Func.traceFrom_ub_iff {r : String} :
     f.traceFrom M (a, s) n (.error (r, mt)) ↔
       ∃ body env, f.enter a.toDVals = .ok (body, env) ∧
-        Func.traceCall (Step A) M n f env body s (.error (r, mt)) := by
+        Func.traceCall (Step A) M n f a.toDVals body s (.error (r, mt)) := by
   constructor
   · rintro ⟨e, he, ho⟩
     match e, he, ho with
@@ -132,7 +132,7 @@ after the same marked trace; and each such path is one. -/
 theorem Func.traceFrom_exhausted_iff :
     f.traceFrom M (a, s) n (.ok (.ok .fuelExhausted, mt)) ↔
       ∃ body env s₁, f.enter a.toDVals = .ok (body, env) ∧
-        Func.traceCall (Step A) M n f env body s (.ok (.ok .fuelExhausted, mt, s₁)) := by
+        Func.traceCall (Step A) M n f a.toDVals body s (.ok (.ok .fuelExhausted, mt, s₁)) := by
   constructor
   · rintro ⟨e, he, ho⟩
     match e, he, ho with
@@ -212,8 +212,6 @@ theorem TAllowed.of_step {k N₀ : Nat} {t t' : List (Step A)} (ht : Step.actsOf
 
 end
 
-/-! # A call's frame -/
-
 section
 
 variable [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
@@ -221,44 +219,19 @@ variable [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
 
-/-- A path of a callee in the target's frame, done, is allowed by the
-source's callee in its frame, from traced states of which the target's
-refines the source's, when each path of the target's callee's ops from the
-traced state with a frame entered is allowed by the source's: leaving a
-frame keeps refinement. -/
-theorem Func.traceCall_tAllowed {M M' : Module d} {n : Nat} {g g' : Func d} {genv genv' : Env d}
-    {body body' : List (Operation d)} {s s' : TraceState Mem unit}
-    (h : ∀ e₀, Func.traceOps (Step A) M' n g' genv' body' { s' with mem := s'.mem.enter } e₀ →
-      TAllowed (fun N => Func.traceOps (Step A) M N g genv body { s with mem := s.mem.enter }) e₀)
-    {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall (Step A) M' n g' genv' body' s' e') :
-    TAllowed (fun N => Func.traceCall (Step A) M N g genv body s) e' := by
-  have ub : ∀ {mt'}, TSomeUB (fun N => Func.traceOps (Step A) M N g genv body
-      { s with mem := s.mem.enter }) mt' →
-      TSomeUB (fun N => Func.traceCall (Step A) M N g genv body s) mt' :=
-    fun ⟨N, r, mt, hN, hle⟩ => ⟨N, r, mt, (TraceM.run_inFrame _ _ _).2 ⟨_, hN, rfl⟩, hle⟩
-  obtain ⟨e₀, h₀, rfl⟩ := (TraceM.run_inFrame _ _ _).1 he'
-  have ha := h e₀ h₀
-  rcases e₀ with ⟨_, _⟩ | ⟨_ | (⟨_, _⟩ | _), _, _⟩
-  · exact ub ha
-  · trivial
-  · rcases ha with hu | ⟨N, v, k, mt, s₁, hN, hv, hmt, hs⟩
-    · exact .inl (ub hu)
-    · exact .inr ⟨N, v, k, mt, _, (TraceM.run_inFrame _ _ _).2 ⟨_, hN, rfl⟩, hv, hmt,
-        TraceState.IsRefinedBy.exit hs⟩
-  · trivial
-
 /-! # Traced black boxes -/
 
 /-- A traced black box: the function `g` of the source module `M`, whose
 calls the target module `M'` runs as calls of `g'`. Their parameters have
-the same types; on arguments that refine others, from traced states that
+the same types, and so do their results (ADR-2026-11-09-1553); on arguments that refine others, from traced states that
 refine others and meet the old function's entry condition, the traced behaviour of `g'` refines that of `g`, the traced
 states they end in included. -/
 structure TraceBlackBox (M M' : Module d) (g g' : Func d)
     (atCall : Func d → CallInputRel d (TraceState Mem unit) :=
       fun _ => ExtAgree.always) : Prop where
   params : g'.params.map (·.2) = g.params.map (·.2)
+  results : g'.results = g.results
+  resultAttrs : g'.resultAttrs = g.resultAttrs
   refines : ∀ (a a' : HVector toType (g.params.map (·.2))) (s s' : TraceState Mem unit),
     a.Forall₂ TyRefinement.IsRefinedBy a' → s ⊑ s' → atCall g a.toDVals s a'.toDVals s' →
       traceObservable (g.traceFrom (A := A) M (a, s)) ⊑
@@ -309,9 +282,9 @@ theorem TraceBlackBox.allowed {M M' : Module d} {g g' : Func d}
     (entry : atCall g args.toDVals s args'.toDVals s') {n : Nat} {p' : List (Operation d) × Env d}
     (hen' : g'.enter args'.toDVals = .ok p')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall (Step A) M' n g' p'.2 p'.1 s' e') (hd : e'.Done) :
+    (he' : Func.traceCall (Step A) M' n g' args'.toDVals p'.1 s' e') (hd : e'.Done) :
     ∃ p, g.enter args.toDVals = .ok p ∧
-      TAllowed (fun N => Func.traceCall (Step A) M N g p.2 p.1 s) e' := by
+      TAllowed (fun N => Func.traceCall (Step A) M N g args.toDVals p.1 s) e' := by
   have hsig := bb.sig hen'
   have href := bb.refines _ _ s s' (HVector.forall₂_cast hsig hr) hs (by simpa only [HVector.toDVals_cast] using entry)
   have hcast : ((args.cast hsig) : HVector toType _).toDVals = args.toDVals := HVector.toDVals_cast _ _
@@ -323,19 +296,20 @@ theorem TraceBlackBox.allowed {M M' : Module d} {g g' : Func d}
   have ub : ∀ {tr r mt'}, traceObservable (g.traceFrom (A := A) M (args.cast hsig, s)) (.ub tr r) →
       (∀ (i : Nat) (a : A), tr[i]? = some a → ∃ b, (Step.actsOf mt')[i]? = some b ∧ a ⊑ b) →
       ∃ p, g.enter args.toDVals = .ok p ∧
-        TSomeUB (fun N => Func.traceCall (Step A) M N g p.2 p.1 s) mt' := by
+        TSomeUB (fun N => Func.traceCall (Step A) M N g args.toDVals p.1 s) mt' := by
     rintro tr r mt' ⟨N, mt, hN, rfl⟩ hsh
     obtain ⟨body, env, hen, h⟩ := Func.traceFrom_ub_iff.1 hN
-    exact ⟨(body, env), hcast ▸ hen, N, r, mt, h, List.isRefinedPrefix_of_getElem? hsh⟩
+    exact ⟨(body, env), hcast ▸ hen, N, r, mt, by rw [← hcast]; exact h,
+      List.isRefinedPrefix_of_getElem? hsh⟩
   rcases e' with ⟨r', mt'⟩ | ⟨_ | (⟨vs', k'⟩ | _), mt', s₁'⟩
   · obtain ⟨t, ht, hle⟩ := href (.ub (Step.actsOf mt') r')
-      ⟨n, mt', Func.traceFrom_ub_iff.2 ⟨_, _, hen'', he'⟩, rfl⟩
+      ⟨n, mt', Func.traceFrom_ub_iff.2 ⟨_, _, hen'', by rw [hcast']; exact he'⟩, rfl⟩
     match t, ht, hle with
     | .ub tr r, ht, hle => exact ub ht fun i a ha => hle i a ha
     | .ret _ _, _, hle | .diverge _, _, hle | .reacts _, _, hle => exact (hle : False).elim
   · exact hd.elim
   · obtain ⟨t, ht, hle⟩ := href (.ret (Step.actsOf mt') (vs', s₁'))
-      ⟨n, mt', Func.traceFrom_ret_iff.2 ⟨_, _, hen'', k', he'⟩, rfl⟩
+      ⟨n, mt', Func.traceFrom_ret_iff.2 ⟨_, _, hen'', k', by rw [hcast']; exact he'⟩, rfl⟩
     match t, ht, hle with
     | .ub tr r, ht, hle =>
       obtain ⟨p, hp, hu⟩ := ub (mt' := mt') ht fun i a ha => hle i a ha
@@ -344,7 +318,8 @@ theorem TraceBlackBox.allowed {M M' : Module d} {g g' : Func d}
       obtain ⟨N, mt, hN, htr⟩ := ht
       obtain ⟨body, env, hen, k, h⟩ := Func.traceFrom_ret_iff.1 hN
       subst htr
-      exact ⟨(body, env), hcast ▸ hen, .inr ⟨N, vs, k, mt, s₁, h, hle.2.1, hle.1, hle.2.2⟩⟩
+      exact ⟨(body, env), hcast ▸ hen,
+        .inr ⟨N, vs, k, mt, s₁, by rw [← hcast]; exact h, hle.2.1, hle.1, hle.2.2⟩⟩
     | .diverge _, _, hle | .reacts _, _, hle => exact (hle : False).elim
   · exact hd.elim
 

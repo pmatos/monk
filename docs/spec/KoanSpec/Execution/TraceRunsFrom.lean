@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14461846253028777272")
+:::moduleDocs (fingerprint := "8609524115412686549")
 :::
 
-:::readable Koan.Func.traceRunsFrom Koan.Func.traceRunsFrom_truncates Koan.Func.traceRunsFrom_finitelyMany (fingerprint := "1839898195255563374")
+:::readable Koan.Func.traceRunsFrom Koan.Func.traceRunsFrom_truncates Koan.Func.traceRunsFrom_finitelyMany (fingerprint := "6461395438324724559")
 *Definition: a function's traced runs from a traced state.* At $`\ell`,
 $`\rho` and $`L`, the traced runs of $`f` in $`M` from given traced states
 run $`f` on each argument vector from each traced state, each op that runs
@@ -25,7 +25,7 @@ has finitely many outcomes given the world's answers, they
 have finitely many traces at each budget.
 :::
 
-:::readable Koan.Func.traceRunsFrom_path_allowed (fingerprint := "15206143386612041029")
+:::readable Koan.Func.traceRunsFrom_path_allowed (fingerprint := "7028594982970865449")
 *Theorem.* For a dialect whose operations and external calls are unconditionally
 monotone, run one function in one module from two pairs of arguments and
 traced states ordered by refinement. Each target path that returns, exhausts

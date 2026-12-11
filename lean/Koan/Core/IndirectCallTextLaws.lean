@@ -46,4 +46,28 @@ theorem indirectCallAttrs_writable (ts rs : List Ty) : Attr.AllWritable (indirec
     | cons x xs ih => exact ⟨Ty.attr_writable x, ih⟩
   exact ⟨⟨by decide, wr ts⟩, ⟨by decide, wr rs⟩, trivial⟩
 
+theorem decodeTailCallIndirect_attrs (ts : List Ty) :
+    decodeTailCallIndirect (tailCallAttrs ts) (.ptr 0 :: ts) [] = some (.tailCallIndirect ts) := by
+  simp [decodeTailCallIndirect, tailCallAttrs, matchesCallTypes_iff]
+
+theorem decodeTailCallIndirect_eq {as : List Attr} {ts rs : List Ty} {o : Op}
+    (h : decodeTailCallIndirect as ts rs = some o) :
+    ∃ ps, o = .tailCallIndirect ps ∧ as = tailCallAttrs ps ∧ ts = .ptr 0 :: ps ∧ rs = [] := by
+  unfold decodeTailCallIndirect at h
+  split at h
+  · split at h
+    · rename_i hps
+      rw [matchesCallTypes_iff] at hps
+      cases h
+      exact ⟨_, rfl, by simp [tailCallAttrs, hps], rfl, rfl⟩
+    · cases h
+  · cases h
+
+theorem tailCallAttrs_writable (ts : List Ty) : Attr.AllWritable (tailCallAttrs ts) := by
+  have wr (xs : List Ty) : Attr.AllWritable (xs.map Ty.attr) := by
+    induction xs with
+    | nil => trivial
+    | cons x xs ih => exact ⟨Ty.attr_writable x, ih⟩
+  exact ⟨⟨by decide, wr ts⟩, trivial⟩
+
 end Koan.Core

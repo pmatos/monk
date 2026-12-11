@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A dialect's traced runs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10165249114450693113")
+:::moduleDocs (fingerprint := "4641662572163852394")
 :::
 
 :::readable Koan.DialectTrace Koan.DialectTrace.Acts (pin := Koan.instHRefinementEvent) (fingerprint := "1296627053479014848")
@@ -29,7 +29,7 @@ too, by which a call to a declaration runs, and the world answers it. Its acts a
 with their answers.
 :::
 
-:::readable Koan.TraceM.tick Koan.DialectTrace.stepAt (fingerprint := "13624527164848201775")
+:::readable Koan.TraceM.tick Koan.DialectTrace.stepAt (fingerprint := "12625317175048386110")
 *Definition: marking the steps.* A step shows $`[\mathsf{tick}]` and
 changes nothing else. In the traced layer of marked traces, each op that
 runs by the dialect's rule, a terminator among them, shows a step, then
@@ -37,9 +37,11 @@ runs by that rule, each act of its traces an act of the marked trace; so
 does a call to a declaration, by the dialect's external-call rule, and so
 does the rule of an op that picks its callee, before its call. A call to a
 function shows no step of its own: the ops of its callee show theirs.
+What a call does at a place of a signature shows no step either, and each
+act of its traces is an act of the marked trace.
 :::
 
-:::readable Koan.TraceState.endOf Koan.Func.traceRuns Koan.Func.observedRuns Koan.Func.run_eraseSteps (pin := Koan.TraceState.init) (fingerprint := "6118876657983035432")
+:::readable Koan.TraceState.endOf Koan.Func.traceRuns Koan.Func.observedRuns Koan.Func.run_eraseSteps (pin := Koan.TraceState.init) (fingerprint := "14726905590889850338")
 *Definition: the traced runs of a function.* Where a run names the
 dialect's memory $`x` as $`\rho(x)`, whose layout entry is
 $`\ell(\rho(x))`, and gives each op the items $`L`, the traced run of the
@@ -50,7 +52,7 @@ $`(\mathrm{start}(L), [])`: the memories that hold $`L`'s starting
 allocations, with nothing escaped. An observer sees the acts of the trace and, at a return of the
 values $`\vec{v}'` in the traced state $`(S, E)`, the
 {ref "The-koan-specification--Traces--The-end-of-a-return"}[end of the return]
-$`\langle \vec{v}', S, E\rangle`, which names the memory numbered $`n` as
+$`\langle \vec{v}', S, E, G\rangle`, where $`G` binds each exported symbol of $`L` to its allocation. The end names the memory numbered $`n` as
 $`\mu(n)` and compares addresses by the rule $`r`. The caller gives
 $`\mu`, which should name the memory numbered $`n` as $`\rho` names the
 dialect's memory of that number: for the core, whose memories are their
@@ -68,7 +70,7 @@ the dialect's rules alone, by the interpreter's morphism theorem: the image
 of a step followed by an op's rule is the rule.
 :::
 
-:::readable Koan.LiftsMem Koan.Func.memEndRuns Koan.Func.traceRuns_noActs Koan.Func.traceObservable_traceRuns (fingerprint := "14681257901657056431")
+:::readable Koan.LiftsMem Koan.Func.memEndRuns Koan.Func.traceRuns_noActs Koan.Func.traceObservable_traceRuns (fingerprint := "6405539117969517815")
 *Definition: a dialect whose ops show no event.* A dialect's semantics in
 the traced layer lifts its semantics with memory when, at every naming of
 its memories and all items a run gives each op, the lift onto the memories
@@ -78,7 +80,7 @@ external-call rule there. The runs with memory of a function, each return seen
 at its end, are its
 {ref "The-koan-specification--Memory--Runs-with-memory"}[runs with memory]
 whose returns of $`\vec{v}` with the memories $`S` are seen as
-$`\langle \vec{v}, S, []\rangle`, from the same memories
+$`\langle \vec{v}, S, [], G\rangle`, from the same memories
 $`\mathrm{start}(L)`.
 
 *Theorem: with no event, traced runs are runs with memory.* The traced runs
@@ -86,7 +88,8 @@ of a function of such a dialect show no act, let nothing escape, and end as
 its runs with memory, each return seen at its end: erasing their steps
 gives the lift of those runs. So its traced observable behaviour is its
 observable behaviour with memory, each return seen at its end, each outcome
-with an empty trace. When it returns no pointer and nothing escaped, the
+with an empty trace. When neither end exports a global, it returns no pointer
+and nothing escaped, the
 {ref "The-koan-specification--Traces--Laws-of-the-end-of-a-return"}[end of its return]
 is refined exactly when its returned values are and nothing escaped in the
 other, so a dialect whose traced semantics lifts its semantics with memory,

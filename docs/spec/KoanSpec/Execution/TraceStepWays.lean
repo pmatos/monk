@@ -14,15 +14,20 @@ when the Lean changes under it.
 
 #doc (Manual) "The ways a traced step goes on: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9405146708979745643")
+:::moduleDocs (fingerprint := "12502377355016985025")
 :::
 
-:::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "13697847494301810981")
+:::readable Koan.TraceM.run_inFrame Koan.Func.traceOps Koan.Func.traceCall (fingerprint := "2945015668266853136")
 *Definition: traced runs of ops.* The traced run of the ops $`os` of $`f`
 in the environment $`\varepsilon`, with $`n` steps of fuel, from the traced
 state $`s`, is the interpreter's run in the traced layer, read from
-$`s`. A callee runs in a frame: from $`s` with a new frame entered, and
-each path that does not hit UB leaves the frame.
+$`s`. A computation in a frame runs from $`s` with a new frame entered,
+and each path that does not hit UB leaves the frame. A traced call of $`g`
+on the values $`w^*`, once $`g` is entered at the ops $`o^*` of its entry
+block, makes the slots of its results from $`s`, then, in a frame, gives
+$`g` its arguments for $`w^*`, runs $`o^*` on them, and on each return gives
+the call's results
+({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
 :::readable Koan.Func.TCallsAt Koan.Func.TCallsAt.le Koan.Func.TCallsAt.up Koan.Func.TCallsAt.down Koan.Func.TCallsAt.at Koan.Func.TCallsAt.picked_of_lt (pin := Koan.Module.callable) (fingerprint := "8094290605856669980")
@@ -44,15 +49,22 @@ every budget that leaves it $`m` steps; and a call that leaves fewer steps
 than its op picks its callee.
 :::
 
-:::readable Koan.Func.TStepPath (fingerprint := "132191069940714550")
+:::readable Koan.Func.TStepPath (fingerprint := "7105632040166721509")
 *Definition: the ways a step goes on.* A path of the traced run of
 $`o :: os` with $`n + 1` steps, from $`s`, that is not stuck goes on in
-one of twelve ways, each from $`s`:
+one of fifteen ways, each from $`s`:
 
 * a terminator's exit hits UB after the acts $`t`; or returns, after $`t`,
   in $`s'`, giving its operands back with $`n` steps left; or goes to a
   block, after $`t`, from $`s'`, whose run with $`n` steps ends the path
-  after $`t`;
+  after $`t`; a terminator that calls is a proper tail call
+  (ADR-2026-11-09-1553), and does neither;
+* a proper tail call calls a function of the module whose results are the
+  caller's, on arguments with $`n'` steps, from $`s_1`, after $`t_0`, and
+  its callee, in its caller's place, ends the path after $`t_0`; or its
+  callee is picked, and its rule hits UB after $`t`, or picks a symbol
+  after $`t` in $`s_1` with no step left, $`n = 0`, and the path runs out
+  of fuel after $`t`, in $`s_1`;
 * an op with no callee hits UB after $`t`, or gives results after $`t`,
   in $`s'`, from which the rest of the block runs with $`n` steps, after
   $`t`;

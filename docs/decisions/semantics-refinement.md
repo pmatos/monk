@@ -82,7 +82,7 @@ exists to check the design.
 
 The refinement engine asks monotonicity only of the ops a run can reach. Those
 are the ops of the source module's functions and of the function that runs:
-`Func.OpsMonotone f` says that every terminator and every op with no callee of
+`Func.OpsMonotone f` says that every op with no callee of
 `f` is monotone. `Func.runs_isRefinedBy_of_calls`, `Func.runs_args_isRefinedBy`
 and `Func.runs_replaceBody_isRefinedBy` take it over the source module, and the
 first two take it for the function that runs. `Func.Valid.opsMonotone` gives it
@@ -91,9 +91,10 @@ for a valid function from monotonicity at valid op instances alone, in
 refinement theorems for valid modules from the class alone, as the test dialect
 `CoreProbe` does in `lean/KoanTest/LawfulRefine.lean`. `Core.args_isRefinedBy`,
 now over runs with memory, keeps its hypotheses through each core op's own
-monotonicity (`Core.Op.monotone_all`, tied into `Core.Op.memMonotone_all`):
+monotonicity (`Core.Op.monotone_all`, tied into `Core.Op.ordinaryMonotone`):
 every core function's ops are monotone, valid or not. So `Core.args_isRefinedBy`
-holds for every function of every core module, valid or not. Congruence in the
+holds for every function of every core module that reaches no `asm`, valid
+or not (`Core.ordinary_memRuns_eq`). Congruence in the
 callee with memory goes through the lawful class (`LawfulDialectMonotone`), so
 the core's congruence asks for a valid module, as it did before. The human ruled on 2026-11-05 (pmatos/funk#99) to do this before M1 adds memory.
 Rejected: asking monotonicity at valid op instances in the engine, with a valid
@@ -152,7 +153,7 @@ to the memories (`Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite`, in
 `Func.memOps_notExhausted_of_finite`, in
 `lean/Koan/Execution/MemoryFiniteDown.lean`). The argument is by budgets and
 needs no infinite path. Every core op has finitely many outcomes
-(`Core.opsFinite`): an op that touches no memory and reads no item of the
+(`Core.ordinary_opsFinite`): an op that touches no memory and reads no item of the
 run is the set of its rule in the tree of choices, whose choices of _w_
 bits have 2 to the power _w_ options. The ops that have their own rules with memory, the ones
 `Core.Op.memCases` names (semantics-effects.md#soundness), count by them:
@@ -185,7 +186,7 @@ are `Func.runs_replaceBody_isRefinedBy`, `Func.runs_replaceBody_isRefinedBy_of_l
 `Func.memRuns_replaceBody_isRefinedBy_of_lawful`,
 `Func.memRuns_replaceBody_isRefinedBy_of_finite` and
 `Func.memRuns_replaceBody_isRefinedBy_of_memRuns`. No dialect of koan needs
-them today: the core dialect, its only one, has `Core.opsFinite`, and its
+them today: the core dialect, its only one, has `Core.ordinary_opsFinite`, and its
 congruence uses neither. Each serves a future dialect whose ops do not
 branch finitely, as `CoreProbe` in `lean/KoanTest/LawfulRefine.lean` tests,
 which has no proof of `OpsFinite`. Rejected: dropping them, which would leave
@@ -213,8 +214,8 @@ provenance, and this order builds on both. Rejected: letting poison refine a
 unit of bits, or bits a fragment, so that a target could lose a stored value or
 a pointer's provenance that the source keeps.
 
-A dialect lawful in its monotonicity (`LawfulDialectMonotone`) has each valid
-terminator and each valid op with no callee monotone over its semantics with
+A dialect lawful in its monotonicity (`LawfulDialectMonotone`) has each valid op
+with no callee monotone over its semantics with
 memory, at every naming and from memories that refine others (`MemMonotone`;
 ADR-2026-11-09-1541). It is a class of its own, as `LawfulDialectTotal` is
 (semantics-interpreter.md). A dialect that lifts the set monad and is lawful

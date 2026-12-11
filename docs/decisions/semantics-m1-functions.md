@@ -105,20 +105,31 @@ decodes, and validation rejects it.
   does: `RunItems.func?` gives each callable symbol's allocation id,
   filled by `callableId?` (`lean/Koan/Execution/FunctionAddresses.lean`).
   Definitions keep the ids they had before declarations had addresses,
-  and the declarations follow them, in the table's order. The pointer
-  has that allocation as its provenance and offset 0. A record that gives no allocation for `@f`, or an op whose
-  result is not of memory 0, gives the pointer with no provenance at
-  offset 0, so the op is never UB and never gives poison for every
-  record, and its laws hold with no hypothesis on the record. Validation
+  and the declarations follow them, in the table's order. The op places
+  that id in the run memory (`RunItems.funcAt`, as `StartAlloc.placedId`
+  places globals), and the pointer has the placed allocation as its
+  provenance and offset 0. An indirect call maps a placed id back
+  through `RunItems.placeFunctions`. A record that gives no allocation
+  for `@f`, or an op whose result is not of memory 0, gives the pointer
+  with no provenance at offset 0, so the op is never UB and never gives
+  poison for every record, and its laws hold with no hypothesis on the
+  record. Validation
   and the run read a table's functions alike (`RunItems.ofTable_func`),
   and two symbols get different allocations (`RunItems.ofTable_func_ne`).
 - **Effects.** Pure. Poison class: propagates, with no operand.
 
 monk's IR registers the op (`src/monk_ir/dialects/core/func_addr.mojo`)
-with the same effects and checks, and its well-formed generator writes it.
-The native backend uses RIP-relative address materialization.
+with the same effects and checks, and its well-formed generator writes it,
+of a definition, of the module's external declaration, three times in
+four with a `call_indirect` through it, or of a symbol that names none
+(`generate/wellformed/func_addr.mojo`, #182).
+The native backend uses RIP-relative address materialization for a
+definition and loads a declaration's address from its GOT entry
+([the ABI](x86-64-backend-abi.md#indirect-calls-to-external-declarations)).
 The differential harness checks addresses against the linked bases of the
-module's own functions.
+module's own functions and of its declarations: a canonical PLT entry, or
+the stub in a scripted test build
+([the harness](testing-and-harness.md#native-runs-report-memory)).
 
 ## Calling through a pointer
 
@@ -144,9 +155,14 @@ x86-64, the caller places arguments and reserves any result area according
 to the site signature, loads the saved function pointer into a register
 and issues an indirect call. A caller extends a marked argument
 ([the ABI](x86-64-backend-abi.md#calls-between-monk-functions)), so the
-site first compares the pointer with each definition of its types that
-marks a parameter and calls a match with those extensions. Stack sizing
-includes each compatible function in the module. The corpus checks two
-different targets through a single table load, a call with no results, a
-call returning three values, and a marked and an unmarked target of one
-signature.
+site first compares the pointer with each definition or declaration of
+its types that marks a parameter and calls a match with those extensions;
+the other targets take one call that sets `%al` when a variadic
+declaration is among them, and each declaration among the targets counts
+as a call into C for the stack bound. Stack sizing includes each
+compatible function in the module. The corpus checks two different targets
+through a single table load, a call with no results, a call returning
+three values, and a marked and an unmarked target of one signature.
+`tests/mojo/test_x86_64_it_indirect_foreign.mojo` calls libc's `abs` and
+`printf` through their addresses, and has a C host pass two marked
+declarations' addresses to one site.

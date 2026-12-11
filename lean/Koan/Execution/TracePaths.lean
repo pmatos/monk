@@ -1,4 +1,5 @@
 import Koan.Execution.TraceObligations
+import Koan.Execution.CallPlaces
 
 /-!
 # Paths of the interpreter in the traced layer
@@ -171,5 +172,30 @@ theorem run_stuck {st : Stuck} {s : σ} {e : TraceEnd B σ (Except Stuck α)} (h
 
 end TraceM
 
+/-- A path of a call, then `k`, in the traced layer, that is not stuck goes
+through the callee's entry, and does what the call does once it is
+entered. -/
+theorem Func.callWith_bind_traceRun {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (TraceM B σ)] [MonadFrame (TraceM B σ)]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM B σ) (Result (List (DVal d) × Nat))} {g : Func d}
+    {args : List (DVal d)} {k : Result (List (DVal d) × Nat) → ExceptT Stuck (TraceM B σ) β}
+    {s : σ} {e : TraceEnd B σ (Except Stuck β)} (hne : TraceEnd.NotStuck e) :
+    (Func.callWith run g args >>= k).run s e ↔
+      ∃ p, g.enter args = .ok p ∧ (Func.callBody run g args p.1 >>= k).run s e := by
+  rw [Func.callWith_bind, TraceM.run_liftExcept_bind hne]
+
+/-- A path of a call in the traced layer that is not stuck goes through the
+callee's entry, and does what the call does once it is entered. -/
+theorem Func.callWith_traceRun {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (TraceM B σ)] [MonadFrame (TraceM B σ)]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM B σ) (Result (List (DVal d) × Nat))} {g : Func d}
+    {args : List (DVal d)} {s : σ} {e : TraceEnd B σ (Except Stuck (Result (List (DVal d) × Nat)))}
+    (hne : TraceEnd.NotStuck e) :
+    (Func.callWith run g args).run s e ↔
+      ∃ p, g.enter args = .ok p ∧ (Func.callBody run g args p.1).run s e := by
+  rw [← bind_pure (Func.callWith run g args), Func.callWith_bind_traceRun hne]
+  simp only [bind_pure]
 
 end Koan

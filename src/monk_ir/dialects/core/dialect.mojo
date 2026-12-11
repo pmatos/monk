@@ -24,7 +24,8 @@ floats. pmatos/funk#236 adds the field address `fieldaddr`, #49 the address of a
 global `globaladdr`, and #48 the address of a function `funcaddr`. pmatos/funk#234
 adds the copy `memcpy`, the move `memmove` and the fill `memset`, and pmatos/funk#232
 `ptr_expose` and `ptr_from_int`, which turn pointers into integers and
-back. A later family adds a file and a line here.
+back. #54 adds the proper tail calls `tail_call` and `tail_call_indirect`.
+A later family adds a file and a line here.
 """
 
 
@@ -45,6 +46,7 @@ from monk_ir.dialects.core import (
     freeze,
     func_addr,
     global_addr,
+    inline_asm,
     int_to_float,
     load,
     memcopy,
@@ -52,10 +54,13 @@ from monk_ir.dialects.core import (
     pointer,
     ptr_int,
     store,
+    tail_call,
+    tail_call_rule,
     width,
 )
 from monk_ir.dialects.core.types import core_types
 from monk_ir.registry.registry import CORE, Dialect, Registry
+from monk_ir.registry.spec import FuncSpec
 from monk_sys.panic import panic
 
 comptime NAME = CORE
@@ -94,7 +99,11 @@ def dialect() -> Dialect:
         .op(control.ret())
         .op(control.unreachable())
         .op(call.call())
+        .op(inline_asm.asm_op())
         .op(call.indirect())
+        .op(tail_call.tail_call())
+        .op(tail_call.indirect())
+        .func_rule(FuncSpec(tail_call_rule.check))
         .op(bitcast.bitcast())
         .op(int_to_float.sitofp())
         .op(int_to_float.uitofp())

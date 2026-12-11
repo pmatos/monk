@@ -67,6 +67,27 @@ dialect needs.
 The interpreter gives an op only values of its operand types: it checks
 each operand's type before it calls `denote` or `exit`, and the path is
 stuck when one does not match, which validation rules out.
+
+The dialect also says what a call does at each place of its callee's
+signature, by the place's type and its attributes, which may be none, such
+as an aggregate that passes by value (ADR-2026-11-09-1550). It says so
+place by place, so that a sum of dialects routes each place to the dialect
+of its type:
+
+* `resultSlot as t` runs in the caller's frame before the callee's frame
+  is entered, for a result of the type `t` with the attributes `as`, and
+  gives the memory the call fills for it, if any;
+* `enterArg as t x` runs in the callee's frame before its first op, for the
+  argument `x` of a parameter of the type `t` with the attributes `as`, and
+  gives the value the callee receives;
+* `leaveResult as t slot x` runs in the callee's frame before it is left,
+  for the value `x` that the callee returns for a result of the type `t`
+  with the attributes `as`, and gives the call's result.
+
+Each keeps the type of its place, so the interpreter's checks of a call's
+types hold after it as before. Each does nothing by default, so a dialect
+that leaves them out keeps its
+runs: no slot, and the argument and the result as they are.
 -/
 class DialectDenote (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
     (m : Type → Type) where
@@ -78,6 +99,19 @@ class DialectDenote (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
   declaration, with the symbol `s` that takes the values the call passes
   and gives the call's results (#48). -/
   pick : (op : d.Op) → (Name → Bool) → HVector toType (sig op) → m Name
+  /-- The memory that a call fills for a result of the type `t` with the
+  attributes `as`, made in the caller's frame: none by default. -/
+  resultSlot : (as : List Attr) → (t : d.Ty) → m (Option (toType t)) := by
+    exact fun _ _ => pure none
+  /-- What the callee receives for the argument `x` of a parameter of the
+  type `t` with the attributes `as`: `x` by default. -/
+  enterArg : (as : List Attr) → (t : d.Ty) → toType t → m (toType t) := by
+    exact fun _ _ x => pure x
+  /-- The call's result for the value `x` that the callee returns for a
+  result of the type `t` with the attributes `as`, given its slot: `x` by
+  default. -/
+  leaveResult : (as : List Attr) → (t : d.Ty) → Option (toType t) → toType t → m (toType t) := by
+    exact fun _ _ _ x => pure x
 
 /-!
 # The call effect
@@ -134,16 +168,26 @@ inductive Callee where
 The ops of a dialect that call a function of the module: `callee? op` is
 `op`'s callee, a symbol it names or one its rule picks, and `none` for an
 op that calls none. The interpreter runs the callee with the fuel that the
-caller has left. It asks `callee?` only of an op that is not a terminator: a
-terminator runs through `exit`, whatever `callee?` says of it.
+caller has left. A terminator with a callee is a proper tail call: the
+caller's frame is left, its callee runs in a fresh frame in the caller's
+place, and returns in the caller's place (ADR-2026-11-09-1553). A terminator with no callee runs through `exit`.
 
 Nothing ties `callee?` to validation. The dialect's own validation rule
 for a call must check that its callee is a function of the module and
 that the types of its operands and results match the callee's signature,
 as the core rule for `call` does.
+
+A dialect also says which extension a signature place asks for with its
+attributes, `extMarker? t as` for a place of the type `t`: `some true` to
+extend by sign, `some false` with zeros, and `none` for no extension. The
+pick of a proper tail call admits only a function that marks the caller's
+marked results the same way (`Module.tailCallable`, the human's ruling of
+2026-12-09 on #248). A dialect whose signatures carry no such markers keeps
+the default, which marks nothing.
 -/
 class DialectCall (d : Dialect) where
   callee? : d.Op → Option Callee
-export DialectCall (callee?)
+  extMarker? : d.Ty → List Attr → Option Bool := fun _ _ => none
+export DialectCall (callee? extMarker?)
 
 end Koan

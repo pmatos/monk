@@ -8,7 +8,7 @@ import Koan.Core.OpEffects
 
 Every core op has a class (ADR-2026-10-29-2006).
 
-Forty-six ops propagate poison: `const`, the float constant `fconst`,
+Forty-seven ops propagate poison: `const`, the float constant `fconst`,
 `poison`, `add`, `sub`, `mul`, `sdiv`, `udiv`, `srem`, `urem`, `and`, `or`,
 `xor`, `shl`, `lshr`, `ashr`, `icmp`, `fcmp`, `zext`, `sext`, `trunc`, the
 three ops of float arithmetic: `fbin` (`fadd`, `fsub`, `fmul`, `fdiv`,
@@ -32,7 +32,9 @@ length is. The fill of units `memSet` is as `memCopy` in its pointer and
 its length, and writes the poison units of a poison value, as `store`
 does. `ptrFromInt` gives a poison pointer for a poison integer, and
 counts the call as a defined integer does, so memories that refine others
-keep counting as many calls.
+keep counting as many calls. Inline assembly `asmBlock` propagates too: on
+a poison operand each answer the world may give has only poison results
+(`Core.asm_memPropagates`).
 `const`, `fconst`, `poison`, `globalAddr`, `funcAddr` and `alloca` have
 no operands,
 so they propagate poison whatever their semantics. `poison` meets the
@@ -46,7 +48,7 @@ divisor, and propagate a poison dividend, but for one case: `sdiv` and
 allows both kinds of UB, because a defined value in place of the poison
 would be UB too: a zero divisor, or a dividend that is the signed minimum.
 
-Eleven ops are exceptions, each with its own rule:
+Thirteen ops are exceptions, each with its own rule:
 
 * `ptrExpose`: a poison pointer is immediate UB. It cannot propagate
   poison: exposing a defined pointer may give its allocation an address,
@@ -62,6 +64,9 @@ Eleven ops are exceptions, each with its own rule:
   operands pass on to the callee as they are, as `call`'s do.
 * `br`, `ret` and `call` pass values on as they are, poison included: to
   block arguments, to the caller, or to the callee and back.
+* `tailCall` and `tailCallIndirect` are exceptions as `call` and
+  `callIndirect` are: they pass their operands on to the callee, which
+  returns to their caller's caller (ADR-2026-11-09-1553).
 * `unreachable` has no operands, and reaching it is immediate UB.
 * `volatileLoad` and `volatileStore`: the world-free semantics stops on
   either at its distinct stand-in UB. With a world, a poison destination
@@ -84,7 +89,7 @@ of the exceptions. `call` has no op-level obligation, as below.
 with the fuel budget that the caller has left (ADR-2026-10-29-2009): the
 callee of `call @g` is `@g`. The set monad has no module and no such
 effect, so `call` has no rule there, and no op-level obligation: the
-obligations ask totality and monotonicity only of terminators and of ops
+obligations ask totality and monotonicity only of ops
 with no callee (ADR-2026-10-29-2006). Their counterparts for calls hold at
 function level (the section on refinement through core calls): a call on
 arguments that refine others refines the call on those others, and
@@ -113,8 +118,9 @@ def Op.poisonClass : Op → PoisonClass
   | .toBits .. | .ofBits .. | .sitofp .. | .uitofp .. | .fpext .. | .fptrunc .. | .ptradd ..
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. | .fptosi .. | .fptoui .. | .alloca .. | .load .. | .store ..
   | .loadPtr .. | .storePtr .. | .loadFloat .. | .storeFloat .. | .memCopy .. | .memSet ..
-  | .ptrFromInt .. => .propagates
-  | .volatileLoad .. | .volatileStore .. | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _ | .unreachable | .call .. | .callIndirect .. => .exception
+  | .ptrFromInt .. | .asmBlock .. => .propagates
+  | .volatileLoad .. | .volatileStore .. | .ptrExpose .. | .select _ | .freeze _ | .br | .condBr | .ret _
+  | .unreachable | .call .. | .callIndirect .. | .tailCall .. | .tailCallIndirect _ => .exception
 
 /-- A core value is poison when it is the poison of its type: `iN`, a
 float type or a pointer type. -/
@@ -130,13 +136,16 @@ namespace Koan
 /-- The core dialect's effect class: each op's poison class, and its
 effects from the section on the effects of the core ops. Its memories are
 named by their numbers in the data layout. -/
-instance : DialectEffects CoreDialect := ⟨Core.Mem, Core.Op.poisonClass, Core.Op.effects, some⟩
+instance : DialectEffects CoreDialect :=
+  ⟨Core.Mem, Core.Op.poisonClass, Core.Op.effects, some, fun _ _ => {}⟩
 
 instance : TyPoison Core.Ty := ⟨Core.Ty.IsPoison⟩
 
 -- The exceptions among one instance of every core op.
 #guard (Core.samples.filter (Core.Op.poisonClass · == .exception)).map Core.Op.name ==
-  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call", "call_indirect", "load", "store",
+  ["select", "freeze", "br", "cond_br", "ret", "ret", "unreachable", "call",
+  "call_indirect", "tail_call",
+  "tail_call_indirect", "load", "store",
   "load", "ptr_expose", "ptr_expose", "ptr_expose"]
 
 /-- A poison core value is refined by every value of its type. -/

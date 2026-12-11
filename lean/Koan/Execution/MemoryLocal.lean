@@ -1,4 +1,4 @@
-import Koan.Execution.MemoryProgress
+import Koan.Execution.MemoryHasPath
 
 /-!
 # Progress and no stuck path with memory, without calls
@@ -52,7 +52,7 @@ theorem Func.local_memNoStuck (hv : f.Valid ctx)
     rw [ite_eq_right (by simp [hreg]), hargs, liftExcept_ok_bind]
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hn b hb _ ho]
       refine NoStuck.fromState_bind (NoStuck.fromState_lift _ _) fun x S' hx => ?_
       have hex := fromState_lift_ok hx
       cases x with
@@ -105,7 +105,7 @@ theorem Func.local_memHasPath (hv : f.Valid ctx)
     rw [ite_eq_right (by simp [hreg]), hargs, liftExcept_ok_bind]
     split
     · rename_i hT
-      rw [ite_eq_right (by simp [hlast hT])]
+      rw [ite_eq_right (by simp [hlast hT]), hn b hb _ ho]
       refine HasPath.fromState_bind
         (HasPath.fromState_lift ((ht b hb _ ho args).2 hT S)) fun x S' hx => ?_
       have hex := fromState_lift_ok hx
@@ -157,10 +157,12 @@ theorem Func.memNeverStuck_of_local (hv : f.Valid ctx)
   intro n ⟨st, h⟩
   obtain ⟨e, he, hep⟩ := hv.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
-  have hns := Func.local_memNoStuck hv hn hm n e hmem 0 _
-    (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem)) (Env.scoped_params hv he hep args)
-    (RunItems.start d lay ρ L).enter
-  rw [List.drop_zero] at hns
+  have hns := NoStuck.fromState_callBody (run := fun g env os => Func.runOps M n g env os)
+    (args := args.toDVals) (body := e.body) (fun args' S ha => by
+      have := Func.local_memNoStuck hv hn hm n e hmem 0 _
+        (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem))
+        (Env.scoped_params hv he hep (ha.trans (HVector.toDVals_types args))) S
+      simpa only [List.drop_zero] using this) (RunItems.start d lay ρ L)
   rw [Func.memRuns_enter lay ρ L M f args n (Func.enter_entry he hep args)] at h
   exact NoStuck.finish _ (NoStuck.map Result.withState hns) st h
 
@@ -176,12 +178,15 @@ theorem Func.memProgress_of_local [LawfulDialectTotal d] (hv : f.Valid ctx)
   intro n
   obtain ⟨e, he, hep⟩ := hv.entry
   have hmem : e ∈ f.blocks := List.mem_of_mem_head? he
-  have hhp := Func.local_memHasPath hv hn hm
-    (fun _ hb o ho => LawfulDialectTotal.total o.op (hv.typesValid hb ho) (.inr (hn _ hb o ho))
-      lay ρ L)
-    n e hmem 0 _ (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem))
-    (Env.scoped_params hv he hep args) (RunItems.start d lay ρ L).enter
-  rw [List.drop_zero] at hhp
+  have hhp := HasPath.fromState_callBody (run := fun g env os => Func.runOps M n g env os)
+    (args := args.toDVals) (body := e.body) (LawfulDialectTotal.hooksTotal lay ρ L)
+    (fun args' S ha => by
+      have := Func.local_memHasPath hv hn hm
+        (fun _ hb o ho => LawfulDialectTotal.total o.op (hv.typesValid hb ho) (hn _ hb o ho)
+          lay ρ L)
+        n e hmem 0 _ (List.length_pos_iff.2 (hv.blocksNonEmpty e hmem))
+        (Env.scoped_params hv he hep (ha.trans (HVector.toDVals_types args))) S
+      simpa only [List.drop_zero] using this) (RunItems.start d lay ρ L)
   obtain ⟨ev, hev⟩ := HasPath.finish Prod.fst (HasPath.map Result.withState hhp)
   replace hev : f.memRuns lay ρ L M args n ev := by
     rw [Func.memRuns_enter lay ρ L M f args n (Func.enter_entry he hep args)]

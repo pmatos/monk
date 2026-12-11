@@ -73,7 +73,24 @@ made by earlier calls. -/
         ExceptT.mk fun s => .pure (consumeVolatile lay names read o h args s)
       else Script.liftMem (mem.denote o args)
     exit := fun o args => Script.liftMem (mem.exit o args)
-    pick := fun o good args => Script.liftMem (mem.pick o good args) }
+    pick := fun o good args => Script.liftMem (mem.pick o good args)
+    resultSlot := fun as t => Script.liftMem (mem.resultSlot as t)
+    enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
+    leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
+
+/-- The scripted rules do the default at the places of a signature, as the
+rules over the tree do. -/
+instance scriptHooks (read : ReadAnswer W) :
+    @HooksDefault CoreGpu _ _ (Scripted (W := W) (unitsOf lay)) _ (scriptDenote lay names items read) :=
+  letI := memTreeDenote lay names items
+  letI := scriptDenote lay names items read
+  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
+      (Script.liftMem_pure _),
+    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
+      (Script.liftMem_pure _),
+    fun as t s x =>
+      (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
+        (Script.liftMem_pure _)⟩
 
 /-- The real executable rules supply every hypothesis of the generic
 function simulation, including declarations and indirect calls. -/
@@ -86,8 +103,8 @@ theorem scriptRules (read : ReadAnswer W) :
   letI := scriptDenote lay names items read
   letI : DialectExtCall CoreGpu (Scripted (W := W) (unitsOf lay)) := ⟨scriptCall lay names read⟩
   letI := memTreeDenote lay names items
-  letI := DialectMemDenote.denoteAt (d := CoreGpu) lay names items
-  have mapped := memMapsDenote lay names items
+  letI := ordinaryMemory.denoteAt lay names items
+  have mapped := ordinary_memMapsDenote lay names items
   refine ⟨?_, scriptCall_sound lay names items read⟩
   constructor
   · intro o args
@@ -105,6 +122,8 @@ theorem scriptRules (read : ReadAnswer W) :
   · intro o good args
     rw [← (opExitPickLift lay names items o args).2 good, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
+  · exact Script.Sound.hooks_of_default (scriptHooks lay names items read)
+      (TraceHooksDefault.traceAt lay names items)
 
 end Koan.Gpu
 
@@ -138,7 +157,8 @@ def worldEndParts {A : Type} (mod : Module CoreGpu) (total : Nat) (remaining : L
       | .error (.misfit msg) => .misfit msg
       | .ok (.error e) => .done (.error e) tr
       | .ok (.ok .fuelExhausted) => .done (.ok .fuelExhausted) tr
-      | .ok (.ok (.ret (vs, mem))) => .done (.ok (.ret ⟨vs, mem, escaped⟩)) tr
+      | .ok (.ok (.ret (vs, mem))) =>
+        .done (.ok (.ret ⟨vs, mem, escaped, mod.runItems.globalRoots CoreGpu memName⟩)) tr
 
 /-- Observe the stateful interpreter at its final cursor. -/
 def worldEnd {A : Type} (mod : Module CoreGpu) (total : Nat)

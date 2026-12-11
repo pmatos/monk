@@ -10,7 +10,8 @@ its arguments still choose how long it runs:
 - a loop counts up to the bound, passing accumulators round as block
   arguments, and may branch to a join inside its body;
 - a recursion, of one function or of two that call each other, goes down
-  from the bound to 0, so it is at most 15 deep.
+  from the bound to 0, so it is at most 15 deep; half of them return their
+  callee's results through a proper tail call (#54).
 
 Most of their ops keep values defined and feed what they return
 (`defined`), so that a wrong result in native code shows as a wrong value:
@@ -24,7 +25,7 @@ only functions like itself, and makes at most one call on each path through
 an iteration, which bounds its steps. Its runs must return defined values.
 """
 
-from monk_ir.dialects.core.types import int_type
+from monk_ir.dialects.core.types import int_type, ptr_type
 from monk_ir.generate.body import Body, Callee
 from monk_ir.generate.calls import call
 from monk_ir.generate.calls import signature as any_signature
@@ -33,6 +34,7 @@ from monk_ir.generate.defined import binary, compare, const_int, defined
 from monk_ir.generate.draw import Widths, backend_widths, pick
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.valid import start
+from monk_ir.generate.wellformed.func_addr import type_attr
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Block, Def, Op
 from monk_ir.ir.location import LocRef
@@ -283,6 +285,40 @@ def recursion(
     body.values = after_entry^
     var one = const_int(rng, body, 1, t)
     var next = binary(rng, body, "sub", d, one, t)
+    # Half of these recursions are proper tail calls (#54): the callee's
+    # results are the function's own, so it returns in the caller's frame
+    # instead of the caller returning its call. The callee has the function's
+    # own type, so it takes these arguments and its stack arguments fit the
+    # function's incoming area exactly. Half of those pick the callee through
+    # its `funcaddr`. A pick must match the caller's result markers (#248),
+    # and the callee's type, the function's own, gives it the same ones.
+    if rng.one_in(2):
+        var tail: Op
+        if rng.one_in(2):
+            var loc = body.loc(rng)
+            var p = body.result_of(
+                rng, Op("funcaddr", loc).attr(Attr.sym(callee)), ptr_type(0)
+            )
+            _ = body.values.pop()
+            var params = List[Attr]()
+            for param in me.ty.params:
+                params.append(type_attr(param))
+            tail = (
+                Op("tail_call_indirect", loc)
+                .attr(Attr.app("params", params))
+                .operand(p)
+                .operand(next)
+            )
+        else:
+            tail = (
+                Op("tail_call", body.loc(rng))
+                .attr(Attr.sym(callee))
+                .operand(next)
+            )
+        for k in range(1, len(me.ty.params)):
+            tail = tail^.operand(value(rng, body, me.ty.params[k]))
+        var rec = body.take_block("rec", List[Def](), tail^)
+        return f^.block(entry^).block(base^).block(rec^)
     var op = Op("call", body.loc(rng)).attr(Attr.sym(callee)).operand(next)
     for k in range(1, len(me.ty.params)):
         var a = value(rng, body, me.ty.params[k])

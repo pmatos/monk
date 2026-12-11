@@ -39,6 +39,12 @@ input_file effectCases where
   path := ".." / "tests" / "dialects" / "effects.cases"
   text := true
 
+/-- The cases of `asm` that the effect tests share with the Mojo tests, which
+`KoanTest.EffectCases` includes. -/
+input_file effectAsmCases where
+  path := ".." / "tests" / "dialects" / "effects-asm.cases"
+  text := true
+
 /-- The cases of `gpu`'s effects, which `KoanTest.EffectCases` includes after
 `effects.cases`. -/
 input_file effectGpuCases where
@@ -88,7 +94,7 @@ input_file gpuCases where
 /-- The Lean tests: building them runs their checks. -/
 @[default_target]
 lean_lib KoanTest where
-  needs := #[`@/useOnceCases, `@/effectCases, `@/effectGpuCases, `@/effectSummaryCases, `@/dialectSetCases,
+  needs := #[`@/useOnceCases, `@/effectCases, `@/effectAsmCases, `@/effectGpuCases, `@/effectSummaryCases, `@/dialectSetCases,
     `@/nestedModulesCases, `@/regionKindsCases, `@/itemKindsCases, `@/floatTextCases,
     `@/gpuCases]
 

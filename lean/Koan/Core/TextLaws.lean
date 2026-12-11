@@ -85,6 +85,7 @@ theorem Op.decode_encode (o : Op) : Op.decode o.name o.attrs o.sig o.returnTypes
     simpa [Op.name, Op.attrs, Op.returnTypes, Op.decode] using decodeFieldAddr_attrs s j n w
   | globalAddr s n =>
     simpa [Op.name, Op.attrs, Op.returnTypes, Op.decode] using decodeGlobalAddr_attrs s n
+  | asmBlock b ts rs => simp [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode]
   | funcAddr s n =>
     simpa [Op.name, Op.attrs, Op.returnTypes, Op.decode] using decodeFuncAddr_attrs s n
   | alloca k t c a n =>
@@ -102,6 +103,7 @@ theorem Op.decode_encode (o : Op) : Op.decode o.name o.attrs o.sig o.returnTypes
     cases k <;> simpa [Op.name, CopyKind.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using
       decodeMemCopy_loadAttrs _ o w n
   | callIndirect ts rs => exact decodeIndirectCall_attrs ts rs
+  | tailCallIndirect ts => exact decodeTailCallIndirect_attrs ts
   | memSet o v w n =>
     simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeMemSet_loadAttrs o v w n
   | fptosi e m n | fptoui e m n =>
@@ -228,6 +230,11 @@ theorem Op.encode_decode {n : String} {as : List Attr} {ts rs : List Ty} {o : Op
     · cases h
   · obtain ⟨_, rfl, rfl, rfl⟩ := decodeIndirectCall_eq h
     exact ⟨rfl, rfl, rfl, rfl⟩
+  · -- tail_call
+    split at h <;> cases h
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  · obtain ⟨_, rfl, rfl, rfl, rfl⟩ := decodeTailCallIndirect_eq h
+    exact ⟨rfl, rfl, rfl, rfl⟩
   · -- call
     split at h <;> cases h
     exact ⟨rfl, rfl, rfl, rfl⟩
@@ -240,6 +247,8 @@ theorem Op.encode_decode {n : String} {as : List Attr} {ts rs : List Ty} {o : Op
   · exact decodeIntToFloat_eq (signed := false) h -- uitofp
   · exact decodeFpext_eq h -- fpext
   · exact decodeFptrunc_eq h -- fptrunc
+  · obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp h -- asm
+    exact ⟨rfl, AsmBlock.attrs_of_read hb, rfl, rfl⟩
   · exact decodePtrAdd_eq h -- ptradd
   · obtain ⟨_, _, _, _, rfl, ha, hs, hr⟩ := decodeFieldAddr_eq h -- fieldaddr
     exact ⟨rfl, ha, hs, hr⟩
@@ -328,7 +337,9 @@ theorem Op.attrs_writable (o : Op) : Attr.AllWritable o.attrs := by
       simp [Op.attrs, WrapFlags.attrs, Attr.AllWritable, Attr.Writable] <;> decide
   | sdiv _ e | udiv _ e =>
     cases e <;> simp [Op.attrs, Attr.AllWritable, Attr.Writable] <;> decide
+  | asmBlock b _ _ => exact b.attrs_writable
   | callIndirect ts rs => exact indirectCallAttrs_writable ts rs
+  | tailCallIndirect ts => exact tailCallAttrs_writable ts
   | call => exact ⟨trivial, trivial⟩
   | fieldAddr => exact ⟨trivial, trivial, trivial⟩
   | globalAddr => exact ⟨trivial, trivial⟩

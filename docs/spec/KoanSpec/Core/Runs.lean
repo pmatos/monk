@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The tracer subset: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5234137375603409803")
+:::moduleDocs (fingerprint := "4475617720788026798")
 :::
 
-:::readable Koan.Core.Op.InTracer Koan.Core.InTracer (fingerprint := "18306455789666215736")
+:::readable Koan.Core.Op.InTracer Koan.Core.InTracer (fingerprint := "6060599210285317609")
 *Definition: the tracer subset.* An op is in the _tracer subset_ when it
 is $`\mathsf{const}_N~c`, $`\mathsf{add}_N` with neither
 $`\mathsf{nuw}` nor $`\mathsf{nsw}`, or $`\mathsf{ret}~t^*`, for any
@@ -30,7 +30,7 @@ x86-64 backend. They were the first ops given execution rules, and the
 first for which the three obligations were proved.
 :::
 
-:::readable Koan.Core.straight_of_tracer (pin := Koan.Func.Straight) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.isTerminator) (pin := Koan.Core.Op.exit?) (pin := Koan.Core.retExit) (pin := Koan.Core.Op.sig) (fingerprint := "11340911819232634339")
+:::readable Koan.Core.straight_of_tracer (pin := Koan.Func.Straight) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.isTerminator) (pin := Koan.Core.Op.exit?) (pin := Koan.Core.retExit) (pin := Koan.Core.Op.sig) (fingerprint := "6796381237978658310")
 *Theorem: a valid function of the tracer subset runs straight.* Let $`f`
 be a core function that is
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in a

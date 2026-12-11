@@ -1,4 +1,5 @@
-import KoanRef.RunWorld
+import KoanRef.AsmCallbackRun
+import KoanRef.AsmCallbackWords
 
 /-!
 The command line of `koan-ref run`
@@ -27,10 +28,11 @@ next argument as its value. An argument such as `-5` is not an option.
   hexadecimal digits, separated by commas, with no spaces; the empty text gives none.
 * `--seed S`: sampled mode instead of scripted mode: each choice is drawn
   from a generator seeded with S, from 0 to 2^64 - 1.
-* `--world WORLD`: the scripted world that the file WORLD holds
-  (`KoanRef.CallbackCalls.read`), with answers, callbacks and actions: the run reports the trace of each path and, at a
-  return, what escaped and the memory an observer reaches
-  (`docs/decisions/koan-ref-run-end.md`).
+* `--world WORLD`: the scripted world that the file WORLD holds: the run
+  reports the trace of each path and, at a return, what escaped and the
+  memory an observer reaches (`docs/decisions/koan-ref-run-end.md`). Every
+  answer, callback, volatile access and observable assembly block shares one
+  ordered cursor, and unobservable assembly uses one keyed table.
 * `--work-item-id X,Y,Z`, `--work-group-id X,Y,Z`, `--work-group-size X,Y,Z`
   and `--num-work-groups X,Y,Z`: the work-item that the run runs, the input
   that the ops of `gpu` read (`Gpu.WorkItem`), each a number in each of the
@@ -172,14 +174,50 @@ where
 
 /-! # What `koan-ref run` reports on a file -/
 
+/-- A scripted world as `run` is given it: an already-read callback script,
+or the text of a file, `what`, that `readWorld` reads when the run starts. -/
+inductive WorldInput where
+  | calls (script : List CallbackCalls.Raw)
+  | text (what text : String)
+
+/-- Convert ordered world rows to the words shared by calls, callbacks,
+volatile accesses and observable assembly. -/
+def worldWords (world : ScriptWorld) : List AsmCallbackCalls.Word :=
+  world.rows.map fun
+    | .answer a => .response ⟨none, a⟩
+    | .callback a => .response a
+    | .fault reason => .fault reason
+
+/-- Run one world with one ordered cursor and one keyed assembly oracle. -/
+def runWorld [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
+    (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : ScriptWorld)
+    (mode : Mode) (name : String) : RunReport :=
+  let access : CallbackWorld.Permissions CoreGpu := ⟨fun f => f.linkage == .exported, (·.nocallback)⟩
+  AsmCallbackCalls.run AsmCallbackCalls.reader AsmCallbackCalls.readAsm access
+    (.ofTable world.keyed) n f vs fuel (worldWords world) mode name
+
+/-- Run the entry `f` at a world supplied either as callback rows or text. -/
+def runWorldText [Gpu.WorkItem] (n : Module CoreGpu) (f : Func CoreGpu)
+    (vs : HVector toType (f.params.map (·.2))) (fuel : Nat) (world : WorldInput)
+    (mode : Mode) (name : String) : RunReport :=
+  let unread (what why : String) : RunReport := { err := s!"koan-ref: {what}: {why}", status := 2 }
+  match world with
+  | .calls script =>
+    let row (r : CallbackCalls.Raw) : WorldRow := if r.target.isSome then .callback r else .answer r.body
+    runWorld n f vs fuel ⟨script.map row, []⟩ mode name
+  | .text what text =>
+    match readWorld text with
+    | .error why => unread what why
+    | .ok world => runWorld n f vs fuel world mode name
+
 /-- What `koan-ref run` reports on the bytes of `file`: it runs the function
 that `func` names, a function of the module or a kernel of one of its
 nested modules (`findFunc`), as the work-item `w`, on the arguments `args`,
 with `fuel` steps, in the mode `mode`, and with the scripted world `world`
 when it is given one. -/
-def runBytesWithWorld (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
+def runBytesWithInput (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
     (args : List String) (mode : Mode := .scripted []) (w : Gpu.WorkItem := .single)
-    (world : Option (List CallbackCalls.Raw) := none) : RunReport :=
+    (world : Option WorldInput := none) : RunReport :=
   letI := w
   match parseBytes (d := CoreGpu) bytes with
   | .error e => { err := s!"{file}:{e.pos.line}:{e.pos.col}: parse error: {e.reason}", status := 1 }
@@ -203,8 +241,13 @@ def runBytesWithWorld (file : String) (bytes : ByteArray) (fuel : Nat) (func : S
           exhaustiveNaNReport name b (Gpu.exhaustiveNaN n f vs fuel b nans)
         | .ok vs, .sampled s, none =>
           sampledReport name (Gpu.sampled draw n f vs fuel ⟨s.toUInt64⟩)
-        | .ok vs, mode, some script =>
-          CallbackCalls.run n ⟨fun f => f.linkage == .exported, (·.nocallback)⟩ f vs fuel script mode name
+        | .ok vs, mode, some script => runWorldText n f vs fuel script mode name
+
+/-- `runBytesWithInput` with a script already read for the callback machine. -/
+def runBytesWithWorld (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)
+    (args : List String) (mode : Mode := .scripted []) (w : Gpu.WorkItem := .single)
+    (world : Option (List CallbackCalls.Raw) := none) : RunReport :=
+  runBytesWithInput file bytes fuel func args mode w (world.map .calls)
 
 /-- Execute a program with an answer-only script supplied directly by a caller. -/
 def runBytes (file : String) (bytes : ByteArray) (fuel : Nat) (func : String)

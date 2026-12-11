@@ -134,6 +134,11 @@ def memoryTree (s : State A (TraceState N w) W) : ChoiceTree ε (α × Memories 
 def liftMem (x : StateT (Memories N w) (ChoiceTree ε) α) : M A (TraceState N w) W ε α :=
   ExceptT.mk fun s => memoryTree s (x s.state.mem)
 
+/-- A tree that returns at once lifts to a scripted step that returns at
+once. -/
+theorem liftMem_pure (a : α) :
+    liftMem (A := A) (W := W) (pure a : StateT (Memories N w) (ChoiceTree ε) α) = pure a := rfl
+
 /-- Every path of the lifted tree either gives an ordinary memory result
 or reports that operation's original UB. -/
 theorem memoryTree_path (s : State A (TraceState N w) W) (t : ChoiceTree ε (α × Memories N w)) :
@@ -171,6 +176,7 @@ script position and observations. -/
 instance scriptFrame [DecidableEq N] : MonadFrame (M A (TraceState N w) W ε) where
   frame x := ExceptT.mk fun s => (fun (r, t) => (r, { t with state.mem := t.state.mem.exit })) <$>
     x.run { s with state.mem := s.state.mem.enter }
+  tail x := ExceptT.mk fun s => x.run { s with state.mem := s.state.mem.exit.enter }
 
 /-- A function frame preserves the simulation. -/
 theorem Sound.frame [DecidableEq N] {x : M A (TraceState N w) W ε α}
@@ -193,5 +199,23 @@ theorem Sound.frame [DecidableEq N] {x : M A (TraceState N w) W ε α}
         obtain ⟨tr, hrec, hrun⟩ := hy
         exact ⟨tr, ⟨hrec.revActs, hrec.consumed⟩, ⟨_, hrun, rfl⟩⟩
   · cases he
+
+/-- A tail call's frame, which takes its caller's place, preserves the
+simulation. -/
+theorem Sound.tail [DecidableEq N] {x : M A (TraceState N w) W ε α}
+    {y : TraceM A (TraceState N w) α} (h : Sound fits x y) :
+    Sound fits (MonadFrame.tail x) (MonadFrame.tail y) := by
+  intro s res out hx
+  have hy := h _ _ _ hx
+  cases res with
+  | ok a =>
+    obtain ⟨tr, hrec, hrun⟩ := hy
+    exact ⟨tr, ⟨hrec.revActs, hrec.consumed⟩, hrun⟩
+  | error err =>
+    cases err with
+    | misfit why => trivial
+    | ub r =>
+      obtain ⟨tr, hrec, hrun⟩ := hy
+      exact ⟨tr, ⟨hrec.revActs, hrec.consumed⟩, hrun⟩
 
 end Koan.Script

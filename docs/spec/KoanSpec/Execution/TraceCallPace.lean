@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A callee's return, paced: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12325278549472109646")
+:::moduleDocs (fingerprint := "13673694082007033397")
 :::
 
-:::readable Koan.Func.traceCall_retPaced Koan.Func.traceCall_retPaced_le Koan.Func.traceCall_cut_ret (fingerprint := "1625256682760203266")
+:::readable Koan.Func.traceCall_retPaced Koan.Func.traceCall_retPaced_le Koan.Func.traceCall_cut_ret (fingerprint := "12482563356406436833")
 *Theorems: a callee's return.* When every path of every op and
 of every external call shows exactly one
 step, a return of a callee's ops in its frame with $`k` steps left after the

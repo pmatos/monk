@@ -78,7 +78,8 @@ theorem h_ub (s : St) :
       { s with mem := s.mem.enter } (.error ("ub", [.tick])) :=
     (Func.tStepPath_iff (TraceEnd.notStuck_error _ _)).2
       (.denoteUB (args := .nil) rfl rfl rfl rfl (step_ub _))
-  exact Func.traceFrom_ub_iff.2 ⟨_, _, rfl, (TraceM.run_inFrame _ _ _).2 ⟨_, hops, rfl⟩⟩
+  exact Func.traceFrom_ub_iff.2 ⟨_, _, rfl,
+    (Func.traceCall_iff_default (genv := []) rfl).2 ⟨_, hops, rfl⟩⟩
 
 /-- The old `@h` is refined by the new one, from every traced state: its UB
 after no act allows whatever the new one does. -/
@@ -120,7 +121,7 @@ theorem caller_moves (s : St) (i : Nat) :
     exact .enter (args := .nil) (o := mkOp (.call "h")) rfl rfl rfl (.fixed rfl) new_h rfl
   | succ i =>
     exact .goto (args := .nil) (i := 0) (env₁ := []) (b := ⟨"loop", [], [brLoop]⟩) rfl rfl rfl rfl
-      ((step_pure _ _ _).2 rfl) rfl
+      ((step_pure _ _ _).2 rfl) rfl rfl
 
 /-- `@caller` in the new module diverges silently after no act. -/
 theorem caller_diverges :

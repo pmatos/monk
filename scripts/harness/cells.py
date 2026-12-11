@@ -74,11 +74,17 @@ has neither operands nor attributes, is a cell at each width of its result
   integer, at the side's address widths, on both sides, since the
   backend lowers them as moves in a memory of 64-bit pointers
   (`address_cells.py`, pmatos/funk#232).
+- Inline assembly `asm` is one cell, on the interpreter-only side, since
+  the backend rejects it (`asm_cells.py`, #52).
+- `tail_call` and `tail_call_indirect` are one cell each, on the
+  interpreter-only side until the backend lowers them (`tail_cells.py`,
+  #54).
 """
 
 from typing import Any
 
 from address_cells import ADDRESS_OPS, address_cell, addresses_table
+from asm_cells import ASM, asm_cell, asm_table
 from cell_types import Cell, CellError, Row, Table
 from conversion_cells import (
     CONVERSIONS,
@@ -120,6 +126,7 @@ from pointer_cells import (
     pointer_cell,
 )
 from refine import bits_of
+from tail_cells import TAIL_OPS, tail_cell, tail_table
 
 DIFFERENTIAL = (1, 8, 16, 32, 64, 128)
 INTERPRETER = (1, 7, 8, 16, 32, 33, 64, 128)
@@ -227,6 +234,8 @@ OPS = (
     FIELD_ADDR,
     GLOBAL_ADDR,
     FUNC_ADDR,
+    ASM,
+    *TAIL_OPS,
     *(op for op, _ in VALUES if op != "func"),
 )
 
@@ -246,6 +255,8 @@ def catalog(
     addresses: tuple[int, ...] = (),
     global_addrs: bool = False,
     func_addrs: bool = False,
+    assembly: bool = False,
+    tail_calls: bool = False,
 ) -> tuple[Table, ...]:
     """One side's taxonomy, expanded once for enumeration and display.
 
@@ -399,6 +410,10 @@ def catalog(
         tables.append(copies_table(tuple(map(ty, offsets))))
     if addresses:
         tables.append(addresses_table(tuple(map(ty, addresses))))
+    if assembly:
+        tables.append(asm_table())
+    if tail_calls:
+        tables.append(tail_table())
     return tuple(tables)
 
 
@@ -470,6 +485,10 @@ def of_op(op: Op) -> set[Cell]:
         return {item_address(op)}
     if op.name in MEM_OPS:
         return {copy_cell(op)}
+    if op.name == ASM:
+        return {asm_cell(op)}
+    if op.name in TAIL_OPS:
+        return {tail_cell(op)}
     if op.name in ADDRESS_OPS:
         return {address_cell(op)}
     if op.name in GPU_OPS:

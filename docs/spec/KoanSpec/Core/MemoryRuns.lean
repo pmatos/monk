@@ -14,12 +14,11 @@ when the Lean changes under it.
 
 #doc (Manual) "Core functions with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11748732710112595600")
+:::moduleDocs (fingerprint := "12042557299202642546")
 :::
 
-:::readable Koan.Core.lawfulDialectTotal (fingerprint := "1404480222598160849")
-*Theorem: the core dialect is lawful in its totality.* Each core
-terminator and each core op with no callee is
+:::readable Koan.Core.lawfulDialectTotal Koan.Core.memHooksDefault (fingerprint := "2728854085728796195")
+*Theorem: the core dialect is lawful in its totality.* Each core op with no callee is
 {ref "The-koan-specification--Memory--Totality-with-memory"}[total with memory],
 at every layout and naming: it is total in the set monad, and it is
 {ref "The-koan-specification--Memory--The-core___s-rules-with-memory"}[tied],
@@ -34,17 +33,13 @@ or $`\mathsf{ptr\_from\_int}`, total with memory by its own rule
 {ref "The-koan-specification--Memory--Copy-and-move-obligations"}[copy and move obligations],
 {ref "The-koan-specification--Memory--Fill-obligations"}[fill obligations],
 {ref "The-koan-specification--Memory--Pointers-as-integers-obligations"}[pointers as integers obligations]).
+
+A call of the core does the default at the places of a signature, wherever
+a run names the core's memories: no slot, and each argument and result as
+it is. So its places are total with memory. The copies of $`\mathsf{byval}`
+and $`\mathsf{sret}` (#53) will replace this.
 :::
 
-:::readable Koan.Core.lawfulDialectMonotone (fingerprint := "9153824246946104280")
-*Theorem: the core dialect is lawful in its monotonicity.* Each core
-terminator and each core op with no callee is
-{ref "The-koan-specification--Memory--Monotonicity-with-memory"}[monotone with memory],
-at every layout and naming: it is monotone in the set monad, and it is
-tied, or it is $`\mathsf{alloca}`, a load, a store, $`\mathsf{fieldaddr}`,
-$`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, a copy, a move, a fill, $`\mathsf{ptr\_expose}`
-or $`\mathsf{ptr\_from\_int}`, monotone by its own rule.
-:::
 
 :::readable Koan.Core.lawfulDialectMemPoison (fingerprint := "1311094158278838893")
 *Theorem: the core dialect is lawful in its poison with memory.* Each valid
@@ -59,46 +54,26 @@ poison value of each valid core type is refined by every value of the
 type.
 :::
 
-:::readable Koan.Core.funcRuns (pin := Koan.Func.memRuns) (fingerprint := "7576779046936492152")
-*Definition: the runs of a function of a core module.* For a core module
-$`M` and a core function $`f`, the runs of $`f` are its
-{ref "The-koan-specification--Memory--Runs-with-memory"}[runs with memory]
-at the module's layout, where the core's memory $`x` is the module's memory
-$`x`: on each vector $`v^*` of values of its parameter types, poison
-included, and at each budget $`n`, the run of the interpreter in the state
-layer over the set monad, from the memories that hold the globals of the
-module's own table, with $`n` steps of fuel,
-by the core's semantics with memory, with each memory's entry in the
-module's data layout and the items of the module's own table
-({ref "The-koan-specification--Memory--The-items-a-run-gives-each-op"}[items]).
-An observer sees what it returns. They are the
-{ref "The-koan-specification--Execution--Core-values"}[runs of a core function]
-whose observations are the lists of values returned, and the runs that the
-modes report. The equivalence experiment of #62 and congruence in the
-callee are about them.
+:::readable Koan.Core.funcRuns Koan.Core.funcRuns_of_no_reachable_assembly (pin := Koan.Func.memRuns) (fingerprint := "2207412202742225757")
+A core function starts in the memory initialized by its own symbol table. At a given fuel budget, an entry that can reach assembly ranges over all admissible worlds, choosing a consistent keyed oracle for the complete run. An entry that cannot reach assembly has exactly its ordinary memory runs. To observe divergence, the complete-world semantics chooses the world before considering all budgets.
 :::
 
-:::readable Koan.Core.Op.liftsSetM_of_terminator Koan.Core.Op.memMonotone_all (pin := Koan.Core.Op.liftsSetM) (pin := Koan.Core.Op.monotone_all) (fingerprint := "8356724793560635066")
-*Theorems: every core terminator is tied, and every core op that runs by
-its own rule is monotone with memory.* Each core terminator touches no
-memory and reads no item, so it is
-{ref "The-koan-specification--Memory--The-core___s-rules-with-memory"}[tied].
-Each core terminator and each core op with no callee, at every width, valid
-or not, is
-{ref "The-koan-specification--Memory--Monotonicity-with-memory"}[monotone with memory],
-at every layout and naming: it is monotone in the set monad and tied, or
-it is $`\mathsf{alloca}`, a load, a store, $`\mathsf{fieldaddr}`,
-$`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, a copy, a move, a fill, $`\mathsf{ptr\_expose}`
-or $`\mathsf{ptr\_from\_int}`, monotone by its own rule. These are what the
-theorems below ask of the core's ops.
+:::readable Koan.Core.Op.liftsSetM_of_terminator Koan.Core.Op.memMonotone_of_noAssembly (pin := Koan.Core.Op.liftsSetM) (pin := Koan.Core.Op.monotone_all) (fingerprint := "5954938367454074982")
+Core terminators that run by their own rule, those with no callee, lift
+their set rules into the memory interpreter. Each ordinary
+operation without a callee is monotone in its operands and memory. A reachable
+assembly instruction additionally compares its typed request, readable
+allocations and write capabilities.
 :::
 
-:::readable Koan.Core.inModuleAt_of_inModule Koan.Core.inModuleAt_of_valid (pin := Koan.Core.inModule_of_valid) (pin := Koan.Func.InModule.inModuleAt_of_tied) (fingerprint := "17864147374914868706")
+:::readable Koan.Core.inModuleAt_of_inModule Koan.Core.inModuleAt_of_valid (pin := Koan.Core.inModule_of_valid) (pin := Koan.Func.InModule.inModuleAt_of_tied) (fingerprint := "17857788261643645456")
 *Theorems: a core function that runs within a module runs within it with
 memory.* For every core module $`M`, every core function $`f` that
 {ref "The-koan-specification--Execution--Core-functions-with-calls"}[runs within M],
 and every layout and naming of the core's memories, $`f` runs within $`M`
-with memory, since each of its terminators is tied. So does every core
+with memory, since the exit of every core op is tied, and a tail call that
+picks its callee picks, with memory, only a function that the module can
+call in its place. So does every core
 function {ref "The-koan-specification--Validation--The-general-rules"}[valid]
 in the context of $`M`.
 :::

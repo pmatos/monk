@@ -1,4 +1,4 @@
-import Koan.Core.EffectLaws
+import Koan.Core.AsmQuietRuns
 import Koan.Execution.MemoryModes
 
 /-!
@@ -39,13 +39,23 @@ its path with no outcome. -/
     DialectDenote CoreDialect (StateT (Memories N (unitsOf lay)) (ChoiceTree Op)) :=
   memDenoteIn lay ρ L fun op _ => ChoiceTree.noOutcome op
 
+/-- The core's semantics over the tree does the default at the places of a
+signature: no slot, and each argument and result as it is. -/
+instance memTreeHooks {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N)
+    (L : RunItems) :
+    @HooksDefault CoreDialect _ _ (StateT (Memories N (unitsOf lay)) (ChoiceTree Op)) _
+      (memTreeDenote lay ρ L) :=
+  letI := memTreeDenote lay ρ L
+  ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
 
 /-- The core's semantics in the layer over the tree of choices denotes its
 semantics with memory, wherever a run names the core's memories, whatever
 their entries, whatever the items it gives: `toSet` through the layer keeps
 choice and UB, op by op. -/
-theorem memMapsDenote (ρ : DialectEffects.Mem CoreDialect → N) (L : RunItems) :
+theorem ordinary_memMapsDenote (ρ : DialectEffects.Mem CoreDialect → N) (L : RunItems) :
+    letI := ordinaryMemory
     letI := memTreeDenote lay ρ L
     MemMapsDenote (d := CoreDialect) lay (ε := Op) ρ L :=
   memDenoteIn_mapsDenote lay ρ L (ChoiceTree.toSetState Op _) (ChoiceTree.toSetState_keeps Op _)
@@ -55,5 +65,18 @@ theorem memMapsDenote (ρ : DialectEffects.Mem CoreDialect → N) (L : RunItems)
     (fun x g P p => ChoiceTree.toSetMorphism.state_expose ChoiceTree.toSet_keeps.ub x g P p)
     (fun x k P i => ChoiceTree.toSetMorphism.state_fromAddr x k P i)
     (fun op _ => ChoiceTree.noOutcome op) (fun _ _ _ => False) fun _ => rfl
+
+/-- Exhaustive finite trees denote the full memory semantics of an entry
+whose own instructions and reachable callees contain no assembly. -/
+theorem memTree_toSet_of_no_reachable_assembly (ρ : Mem → N) (items : RunItems)
+    (M : Module CoreDialect) (f : Func CoreDialect) (quiet : reachesAssembly M.table f = false)
+    (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
+    letI := memTreeDenote lay ρ items
+    (f.memTree (ε := Op) (unitsOf lay) (RunItems.start CoreDialect lay ρ items) M args fuel).toSet =
+      f.memRuns lay ρ items M args fuel := by
+  rw [← ordinary_memRuns_eq lay ρ items M f quiet args fuel]
+  letI := ordinaryMemory
+  letI := memTreeDenote lay ρ items
+  exact Func.memTree_toSet lay ρ items (ordinary_memMapsDenote lay ρ items) M f args fuel
 
 end Koan.Core

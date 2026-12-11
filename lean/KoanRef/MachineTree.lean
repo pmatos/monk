@@ -1,11 +1,14 @@
-import KoanRef.Machine
+import KoanRef.MachineKont
 
 /-!
 The proof that `KoanRef.Machine` computes the spec's tree of a run with memory
 (`docs/decisions/koan-ref-fast-paths.md#running`,
 `docs/decisions/koan-ref-memory.md#the-machine-carries-the-memories`):
 `Machine.advance_tree` says that where the machine stops stands for the spec's
-tree of the state it starts from. Each case of `advance` is one case of
+tree of the state it starts from. A tail call's callee runs with the stack
+of callers of its caller, in the frame it enters in its caller's place, as
+the spec's tree has it: the caller that began the chain of tail calls
+leaves that frame (#53's stage 3b). Each case of `advance` is one case of
 `Func.runOps`'s definition (`KoanRef.Steps`), on the spec environment of the
 state's bindings (`Bindings.toEnv`). A step of the machine may leave bindings
 whose spec environment is another list, since a lookup may move `young` into
@@ -74,7 +77,7 @@ theorem afterCall_same {n : Nat} {f : Func d} {e₁ e₂ : Env d} (h : Same e₁
 
 /-- What the machine gives where it stops stands for the spec's tree of the
 rest of the run. -/
-theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
+theorem advance_tree [HooksDefault d SM] {R : Type} (fin : List (DVal d) → Memories N unit → R)
     (c : Cur d ε (Memories N unit)) (st : List (Frame d)) :
     (advance M fin c st).tree M fin = tree M fin c st := by
   unfold advance pause
@@ -96,15 +99,27 @@ theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
     show _ = endWith fin <$> kont M st (runAt (Func.runOps M (n + 1) f env.toEnv (o :: os)) S)
     rw [runOps_follows (Bool.of_not_eq_true h) (args_ok ha).1 hT hos]
     exact (kont_error M fin st _ S).symm
-  | case6 n f env o os S st h args env' ha hT hos ih =>
+  | case6 n f env o os S st h args env' ha hT hos hc ih =>
     rw [ih]
     show endWith fin <$> kont M st (ChoiceTree.bind _ fun p : Exit × Memories N unit =>
         runAt (afterExit M n f env'.toEnv o args p.1) p.2) =
       endWith fin <$> kont M st (runAt (Func.runOps M (n + 1) f env.toEnv (o :: os)) S)
-    rw [runOps_exit (Bool.of_not_eq_true h) (args_ok ha).1 hT (Bool.of_not_eq_true hos),
+    rw [runOps_exit (Bool.of_not_eq_true h) (args_ok ha).1 hT (Bool.of_not_eq_true hos) hc,
       runAt_lift_bind, afterExit_same (args_ok ha).2]
-  | case7 => contradiction
-  | case8 n f env o os S st h args env' ha hT hc _ ih =>
+  | case7 n f env o os S st h args env' ha hT hos s hc ih =>
+    rw [ih]
+    show endWith fin <$> kont M st (runAt (tailAt M n f s args) S) =
+      endWith fin <$> kont M st (runAt (Func.runOps M (n + 1) f env.toEnv (o :: os)) S)
+    rw [runOps_tail (Bool.of_not_eq_true h) (args_ok ha).1 hT (Bool.of_not_eq_true hos) hc]
+  | case8 n f env o os S st h args env' ha hT hos hc ih =>
+    rw [ih]
+    show endWith fin <$> kont M st (ChoiceTree.bind _ fun p : Name × Memories N unit =>
+        runAt (afterTailPick M n f args.tail p.1) p.2) =
+      endWith fin <$> kont M st (runAt (Func.runOps M (n + 1) f env.toEnv (o :: os)) S)
+    rw [runOps_tailPick (Bool.of_not_eq_true h) (args_ok ha).1 hT (Bool.of_not_eq_true hos) hc,
+      runAt_lift_bind]
+  | case9 => contradiction
+  | case10 n f env o os S st h args env' ha hT hc _ ih =>
     rw [ih]
     show endWith fin <$> kont M st
         (ChoiceTree.bind _ fun p : HVector toType (returnTypes o.op) × Memories N unit =>
@@ -112,13 +127,13 @@ theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
       endWith fin <$> kont M st (runAt (Func.runOps M (n + 1) f env.toEnv (o :: os)) S)
     rw [runOps_denote (Bool.of_not_eq_true h) (args_ok ha).1 (Bool.of_not_eq_true hT) hc,
       runAt_lift_bind, afterDenote_same (args_ok ha).2]
-  | case9 n f env o os S st h args env' ha hT s hc ih =>
+  | case11 n f env o os S st h args env' ha hT s hc ih =>
     rw [ih]
     show endWith fin <$> kont M st (runAt (callAt M n f env'.toEnv o os s args) S) =
       endWith fin <$> kont M st (runAt (Func.runOps M (n + 1) f env.toEnv (o :: os)) S)
     rw [runOps_fixed (Bool.of_not_eq_true h) (args_ok ha).1 (Bool.of_not_eq_true hT) hc,
       callAt_congr (fun j _ => runOps_congr j) f (args_ok ha).2]
-  | case10 n f env o os S st h args env' ha hT hc ih =>
+  | case12 n f env o os S st h args env' ha hT hc ih =>
     rw [ih]
     show endWith fin <$> kont M st (ChoiceTree.bind _ fun p : Name × Memories N unit =>
         runAt (afterPick M n f env'.toEnv o os args p.1) p.2) =
@@ -128,22 +143,22 @@ theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
     congr 2
     exact congrArg _ (funext fun p => by
       rw [afterPick_congr (fun j _ => runOps_congr j) f (args_ok ha).2])
-  | case11 n f env o os s ts cargs S st hg hd =>
+  | case13 n f env o os s ts cargs S st hg hd =>
     show _ = endWith fin <$> kont M st (runAt (callAt M n f env.toEnv o os s cargs) S)
     rw [callAt_ext hg hd, runAt_lift_bind]
     show _ = endWith fin <$> kont M st (.ub extCallUB)
     rw [kont_ub]; rfl
-  | case12 n f env o os s ts cargs S st hg hd =>
+  | case14 n f env o os s ts cargs S st hg hd =>
     show _ = endWith fin <$> kont M st (runAt (callAt M n f env.toEnv o os s cargs) S)
     rw [callAt_noFunc hg (Bool.of_not_eq_true hd)]
     exact (kont_error M fin st _ S).symm
-  | case13 n f env o os s ts cargs S st g hg e he =>
+  | case15 n f env o os s ts cargs S st g hg e he =>
     show _ = endWith fin <$> kont M st (runAt (callAt M n f env.toEnv o os s cargs) S)
     have hf := enter_fits g cargs
     rw [he] at hf
     rw [callAt_enter hg hf.error]
     exact (kont_error M fin st _ S).symm
-  | case14 n f env o os s ts cargs S st g hg body genv he ih =>
+  | case16 n f env o os s ts cargs S st g hg body genv he ih =>
     rw [ih]
     have hf := enter_fits g cargs
     rw [he] at hf
@@ -154,48 +169,48 @@ theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
     rw [callAt_call hg hG, runAt_bind, runAt_inFrame, ChoiceTree.bind_assoc,
       runOps_congr n g _ _ body (same_toEnv hag)]
     rfl
-  | case15 f env o os args st s S =>
+  | case17 f env o os args st s S =>
     show _ = endWith fin <$> kont M st (runAt (afterPick M 0 f env.toEnv o os args s) S)
     exact (kont_fuel M fin st S).symm
-  | case16 n f env o os args st s S ih =>
+  | case18 n f env o os args st s S ih =>
     rw [ih]
     rfl
-  | case17 n f env o os args st r =>
+  | case19 n f env o os args st r =>
     show _ = endWith fin <$> kont M st (.ub r)
     rw [kont_ub]; rfl
-  | case18 n f env o os args st e =>
+  | case20 n f env o os args st e =>
     show _ = endWith fin <$> kont M st (.noOutcome e)
     rw [kont_noOutcome]; rfl
-  | case19 n f env o os args st w c k =>
+  | case21 n f env o os args st w c k =>
     show _ = endWith fin <$> kont M st (.choose w c fun b => _)
     rw [kont_choose]; rfl
-  | case20 n f env o os st rs S env' hb ih =>
+  | case22 n f env o os st rs S env' hb ih =>
     rw [ih]
     obtain ⟨hE, hag⟩ := bindResults_ok (agrees_toEnv env) hb
     show endWith fin <$> kont M st (runAt (Func.runOps M n f env'.toEnv os) S) =
       endWith fin <$> kont M st (runAt (afterDenote M n f env.toEnv o os rs) S)
     rw [afterDenote, hE, liftExcept_ok_bind, runOps_congr n f _ _ os (same_toEnv hag)]
-  | case21 n f env o os st rs S e hb =>
+  | case23 n f env o os st rs S e hb =>
     show _ = endWith fin <$> kont M st (runAt (afterDenote M n f env.toEnv o os rs) S)
     rw [afterDenote, bindResults_error hb, liftExcept_error_bind]
     exact (kont_error M fin st _ S).symm
-  | case22 n f env o os st r =>
+  | case24 n f env o os st r =>
     show _ = endWith fin <$> kont M st (.ub r)
     rw [kont_ub]; rfl
-  | case23 n f env o os st e =>
+  | case25 n f env o os st e =>
     show _ = endWith fin <$> kont M st (.noOutcome e)
     rw [kont_noOutcome]; rfl
-  | case24 n f env o os st w c k =>
+  | case26 n f env o os st w c k =>
     show _ = endWith fin <$> kont M st (.choose w c fun b => _)
     rw [kont_choose]; rfl
-  | case25 n f env o args st S h ih =>
+  | case27 n f env o args st S h ih =>
     rw [ih]
     show _ = endWith fin <$> kont M st (runAt (afterExit M n f env.toEnv o args .ret) S)
     rw [afterExit, ite_eq_left h]; rfl
-  | case26 n f env o args st S h =>
+  | case28 n f env o args st S h =>
     show _ = endWith fin <$> kont M st (runAt (afterExit M n f env.toEnv o args .ret) S)
     rw [afterExit, ite_eq_right h]; exact (kont_error M fin st _ S).symm
-  | case27 n f env o args st i S b env' hj ih =>
+  | case29 n f env o args st i S b env' hj ih =>
     rw [ih]
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
@@ -203,22 +218,22 @@ theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
     show endWith fin <$> kont M st (runAt (Func.runOps M n f env'.toEnv b.body) S) =
       endWith fin <$> kont M st (runAt (afterExit M n f env.toEnv o args (.goto i)) S)
     rw [afterExit, hE, liftExcept_ok_bind, runOps_congr n f _ _ b.body (same_toEnv hag)]
-  | case28 n f env o args st i S e hj =>
+  | case30 n f env o args st i S e hj =>
     have hf := jump_fits (agrees_toEnv env) f o.succs i
     rw [hj] at hf
     show _ = endWith fin <$> kont M st (runAt (afterExit M n f env.toEnv o args (.goto i)) S)
     rw [afterExit, hf.error, liftExcept_error_bind]; exact (kont_error M fin st _ S).symm
-  | case29 n f env o args st r =>
+  | case31 n f env o args st r =>
     show _ = endWith fin <$> kont M st (.ub r)
     rw [kont_ub]; rfl
-  | case30 n f env o args st e =>
+  | case32 n f env o args st e =>
     show _ = endWith fin <$> kont M st (.noOutcome e)
     rw [kont_noOutcome]; rfl
-  | case31 n f env o args st w c k =>
+  | case33 n f env o args st w c k =>
     show _ = endWith fin <$> kont M st (.choose w c fun b => _)
     rw [kont_choose]; rfl
-  | case32 vs k S => rfl
-  | case33 vs k S fr st h env' hb ih =>
+  | case34 vs k S => rfl
+  | case35 vs k S fr st h env' hb ih =>
     rw [ih]
     obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
     show endWith fin <$> kont M st (runAt (Func.runOps M (min k fr.n) fr.f env'.toEnv fr.os) S.exit) =
@@ -226,14 +241,51 @@ theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
         (.ret (vs, k))) S.exit)
     rw [afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
       runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
-  | case34 vs k S fr st h e hb =>
+  | case36 vs k S fr st h e hb =>
     show _ = endWith fin <$> kont M st (runAt (afterCall M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s
       (.ret (vs, k))) S.exit)
     rw [afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]
     exact (kont_error M fin st _ _).symm
-  | case35 vs k S fr st h =>
+  | case37 vs k S fr st h =>
     show _ = endWith fin <$> kont M st (runAt (afterCall M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s
       (.ret (vs, k))) S.exit)
     rw [afterCall, ite_eq_right h]; exact (kont_error M fin st _ _).symm
+  | case38 n f s ts cargs S st hg =>
+    show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
+    rw [tailAt_noFunc hg]
+    exact (kont_error M fin st _ S).symm
+  | case39 n f s ts cargs S st g hg hr e he =>
+    show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
+    have hf := enter_fits g cargs
+    rw [he] at hf
+    rw [tailAt_enter hg hr hf.error]
+    exact (kont_error M fin st _ S).symm
+  | case40 n f s ts cargs S st g hg hr body genv he ih =>
+    rw [ih]
+    have hf := enter_fits g cargs
+    rw [he] at hf
+    obtain ⟨G, hG, hag⟩ := hf.ok
+    show endWith fin <$> kont M st (runAt (Func.runOps M n g genv.toEnv body) S.exit.enter) =
+      endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
+    rw [tailAt_tail hg hr hG, runAt_inTail, runOps_congr n g _ _ body (same_toEnv hag)]
+  | case41 n f s ts cargs S st g hg hr =>
+    show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
+    rw [tailAt_results hg hr]
+    exact (kont_error M fin st _ S).symm
+  | case42 f ts cargs st s S =>
+    show _ = endWith fin <$> kont M st (runAt (afterTailPick M 0 f cargs s) S)
+    exact (kont_fuel M fin st S).symm
+  | case43 n f ts cargs st s S ih =>
+    rw [ih]
+    rfl
+  | case44 n f ts cargs st r =>
+    show _ = endWith fin <$> kont M st (.ub r)
+    rw [kont_ub]; rfl
+  | case45 n f ts cargs st e =>
+    show _ = endWith fin <$> kont M st (.noOutcome e)
+    rw [kont_noOutcome]; rfl
+  | case46 n f ts cargs st w c k =>
+    show _ = endWith fin <$> kont M st (.choose w c fun b => _)
+    rw [kont_choose]; rfl
 
 end KoanRef.Machine

@@ -99,13 +99,14 @@ instance : DialectSignature OutDialect where
     | .ret => true
   succCount _ := 0
 
-instance : DialectCall OutDialect := ⟨fun _ => none⟩
+instance : DialectCall OutDialect where
+  callee? _ := none
 
 /-- The out dialect has no memory. -/
 instance : DialectEffects OutDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .out => {}
-    | .ret => { control := true }, fun _ => none⟩
+    | .ret => { control := true }, fun _ => none, fun _ _ => {}⟩
 
 /-- An `i8` value of the core. -/
 abbrev I8 : Type := ⟦(Core.Ty.int 8 : Core.Ty)⟧
@@ -129,6 +130,12 @@ instance : DialectTrace OutDialect where
         | .ret, _ => pure .ret
       pick := fun _ _ _ => MonadUB.ub "no out op picks its callee"
       extCall := fun _ _ _ => MonadUB.ub extCallUB }
+
+/-- The out dialect names no hook, so its calls do the default. -/
+instance : TraceHooksDefault OutDialect where
+  traceAt lay ρ L := by
+    letI := DialectTrace.traceAt (d := OutDialect) lay ρ L
+    exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
 
 /-- In its traced semantics, `out` shows its operand with any answer, and
 keeps the traced state. -/
@@ -228,7 +235,7 @@ theorem out_traceOpsMonotone (g : Func OutDialect)
   letI := DialectTrace.traceAt (d := OutDialect) lay Empty.elim RunItems.empty
   fun _ _ o _ => ⟨fun _ => out_monotone o.op,
     fun _ _ _ => ExtTraceMonotone.of_ub (fun _ _ _ => rfl) _ _ _,
-    fun _ h => by revert h; cases o.op <;> intro h <;> cases h⟩
+    fun h => by revert h; cases o.op <;> intro h <;> cases h⟩
 
 /-- Refined operands: `outMain` run on poison is refined by `outMain` run on
 the value `5`, at every outcome, divergence included. The source shows the

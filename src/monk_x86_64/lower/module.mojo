@@ -33,7 +33,7 @@ globals follow its code and helpers as data, and `globaladdr` takes a
 global's address relative to `%rip` (`globals.mojo`).
 """
 
-from std.collections import Dict
+from std.collections import Dict, Set
 from std.memory import ArcPointer
 
 from monk_ir.dialects.core.types import PTR_KIND, core_type
@@ -45,7 +45,7 @@ from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_op
 from monk_ir.verify.diagnostic import Diagnostic
 
-from monk_x86_64.abi.abi import Arg, receive, symbol
+from monk_x86_64.abi.abi import Arg, incoming_stack, receive, symbol
 from monk_x86_64.asm import NO_EXEC_STACK, Asm
 from monk_x86_64.frame import Frame, prologue
 from monk_x86_64.lower import globals, helpers, provenance
@@ -57,7 +57,7 @@ from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.scripted import Items, ScriptedCalls, provenance_items
 from monk_x86_64.lower.stack import Function, Need, needs
-from monk_x86_64.width import class_of
+from monk_x86_64.width import Class, class_of
 
 
 @fieldwise_init
@@ -116,6 +116,9 @@ def module(
     var items: Optional[Items] = None
     if tracked:
         items = provenance_items(m)
+    var taken = Set[String]()
+    if scripted:
+        taken = address_taken(m)
     asm.directive(".text")
     for i in range(len(all)):
         var lowered = func(
@@ -128,6 +131,7 @@ def module(
             scripted,
             observe_memory or tracked,
             items,
+            taken,
         )
         if lowered:
             var l = lowered.take()
@@ -136,7 +140,7 @@ def module(
                 used[k] = used[k] or l.used[k]
             functions.append(l.facts.copy())
     helpers.append(asm, used)
-    globals.data(m, asm, out)
+    globals.data(m, asm, out, scripted)
     asm.raw(NO_EXEC_STACK)
     if len(out) > 0:
         raise out^
@@ -161,6 +165,7 @@ def func(
     scripted: Bool = False,
     observe_memory: Bool = False,
     items: Optional[Items] = None,
+    taken: Set[String] = Set[String](),
 ) -> Optional[FuncCode]:
     """The code of the `i`-th function, `f`, and the size of its frame, or
     `None` when it has a part that the backend cannot lower, which goes to
@@ -179,7 +184,16 @@ def func(
     stack.frame = frame.size()
     var calls: Optional[ScriptedCalls] = None
     if scripted:
-        calls = ScriptedCalls(f)
+        calls = ScriptedCalls(f, taken)
+    # The area above the return address that the caller of `f` made for its
+    # stack arguments: a proper tail call may write its own there and no
+    # further.
+    var param_classes = List[Class](capacity=len(f.params))
+    for d in f.params:
+        param_classes.append(class_of(d.ty))
+    var incoming_area = Int32(
+        incoming_stack(param_classes, Bool(frame.results_address()))
+    )
     var cx = Cx(
         i,
         frame^,
@@ -189,6 +203,8 @@ def func(
         layout.copy(),
         places,
         looping(f),
+        f.results.copy(),
+        incoming_area,
         calls^,
         observe_memory,
         items,
@@ -308,6 +324,4 @@ def block(i: Int, f: Func, mut cx: Cx, bi: Int, mut out: List[Diagnostic]):
                     pass
             continue
         if helpers.mark(op, cx.helpers):
-            cx.stack.helper_stack = max(
-                cx.stack.helper_stack, helpers.helper_stack()
-            )
+            cx.stack.helper_stack = helpers.helper_stack()

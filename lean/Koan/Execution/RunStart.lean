@@ -32,7 +32,10 @@ its memories a module's data layout numbers (`DialectEffects.numbered`):
 the core's memory `n` is the memory numbered `n`, and a sum's are its
 base's. An allocation in a memory the dialect does not number is left out,
 so a dialect with no numbered memory starts from empty memories, as every
-run did before globals and functions' allocations.
+run did before globals and functions' allocations. When several numbers name
+the same memory, all starts placed in it count towards each id. The addresses
+of globals and functions, including pointer fragments in initialized memory,
+use those placed ids (`StartAlloc.placedId`).
 
 Every run of the spec starts so: the runs with memory, the runs that see
 the end of each return and the traced runs, under every address policy.
@@ -49,9 +52,13 @@ variable {N : Type} [DecidableEq N] {unit : N → Nat}
 
 /-- The block that the starting allocation `a` gives in a memory of `u`-bit
 units: live, with no address yet, of `a`'s kind, alignment, constness and
-units. -/
-def StartAlloc.block (a : StartAlloc) (u : Nat) : Memory.Block u :=
-  ⟨a.kind, a.align, a.units u, true, none, a.const⟩
+units. A pointer in its initializer keeps its numbered memory and offset,
+with its allocation id translated to the one at placement. -/
+def StartAlloc.block (a : StartAlloc) (u : Nat) (place : Nat → AllocId → AllocId) : Memory.Block u :=
+  let us := (a.units u).map fun
+    | .frag n p i => .frag n { p with prov := p.prov.map (place n) } i
+    | other => other
+  ⟨a.kind, a.align, us, true, none, a.const⟩
 
 /-- The memories with the block `b` added to the memory `x`, as its next
 allocation. -/
@@ -65,7 +72,7 @@ out. -/
 def Memory.Memories.ofStarts (unit : N → Nat) (ν : Nat → Option N) (as : List StartAlloc) :
     Memories N unit :=
   as.foldl (fun S a => match ν a.mem with
-    | some x => S.place x (a.block (unit x))
+    | some x => S.place x (a.block (unit x) (StartAlloc.placedId ν as))
     | none => S) Memories.empty
 
 /-- The memories a run of the dialect `d` starts with, where a run names
@@ -79,13 +86,25 @@ def RunItems.start (d : Dialect) [DialectEffects d] (lay : N → MemLayout)
 theorem Memory.Memories.place_frames (S : Memories N unit) (x : N) (b : Memory.Block (unit x)) :
     (S.place x b).frames = S.frames := rfl
 
+/-- The exported symbols of the run's table, each bound to the allocation
+that `globalAddr` resolves. As in `start`, omit memory numbers with no
+corresponding memory in this dialect. -/
+def RunItems.globalRoots (d : Dialect) [DialectEffects d] (ρ : DialectEffects.Mem d → N)
+    (L : RunItems) : List (Name × N × Memory.AllocId) :=
+  let ν := fun n => (DialectEffects.numbered (d := d) n).map ρ
+  L.exports.filterMap fun name => do
+    let (n, a) ← L.globalAt ν name
+    let x ← ν n
+    return (name, x, a)
+
 /-- The starting memories are outside every call: they have no frame. -/
 theorem Memory.Memories.ofStarts_frames (ν : Nat → Option N) (as : List StartAlloc) :
     (Memories.ofStarts unit ν as).frames = [] := by
   unfold Memories.ofStarts
+  generalize StartAlloc.placedId ν as = place
   suffices ∀ (S : Memories N unit), S.frames = [] →
       (as.foldl (fun S a => match ν a.mem with
-        | some x => S.place x (a.block (unit x))
+        | some x => S.place x (a.block (unit x) place)
         | none => S) S).frames = [] from this _ rfl
   induction as with
   | nil => exact fun _ h => h

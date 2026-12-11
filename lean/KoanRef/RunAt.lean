@@ -1,4 +1,4 @@
-import KoanRef.Steps
+import KoanRef.StepsCongr
 
 /-!
 `KoanRef.Machine` runs the spec's interpreter in the state layer over the
@@ -8,7 +8,9 @@ how the path ends and the memories at its end. `runAt` names that tree, and
 the lemmas below say what `pure`, a failed check, `bind`, a lifted
 computation and a call's frame give from given memories. A frame enters the
 call before its computation and leaves it after, so the machine enters a
-frame where it starts a callee and leaves it where the callee returns.
+frame where it starts a callee and leaves it where the callee returns; a
+tail call leaves its caller's frame and enters its callee's, before and
+after its callee's computation.
 -/
 
 namespace KoanRef.Machine
@@ -58,5 +60,9 @@ variable {N : Type} [DecidableEq N] {unit : N → Nat}
 theorem runAt_inFrame (x : ExceptT Stuck (StateT (Memories N unit) (ChoiceTree ε)) α)
     (S : Memories N unit) :
     runAt (inFrame x) S = (runAt x S.enter).bind fun p => .pure (p.1, p.2.exit) := rfl
+
+theorem runAt_inTail (x : ExceptT Stuck (StateT (Memories N unit) (ChoiceTree ε)) α)
+    (S : Memories N unit) :
+    runAt (inTail x) S = runAt x S.exit.enter := rfl
 
 end KoanRef.Machine

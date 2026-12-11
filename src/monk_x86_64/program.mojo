@@ -65,7 +65,9 @@ def compile(
     each pointer's identity to its observer (`lower/provenance.mojo`)."""
     var lowered = lower.module(m, scripted, observer_end, provenance)
     var bindings = String()
-    var entry = generate(m, lowered.needs, bindings, observer_end, provenance)
+    var entry = generate(
+        m, lowered.needs, bindings, observer_end, provenance, scripted
+    )
     return Program(lowered.text.copy(), entry^, bindings^)
 
 

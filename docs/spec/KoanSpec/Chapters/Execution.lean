@@ -12,7 +12,10 @@ set_option pp.rawOnError true
 The chapter on execution of the koan specification, which `KoanSpec.lean`
 includes as its third chapter. It is a document of its own so that
 `KoanSpec.lean` keeps within the file-size budget (ADR-2026-10-28-0724).
-Each section renders one module of `lean/Koan`.
+Each section renders one module of `lean/Koan`, but for the sections on the
+space promise, which render `KoanRef.MachineSpace`, `KoanRef.MachineChain`,
+`KoanRef.MachinePause`, `KoanRef.MachineBound`, `KoanRef.ScriptSpace` and
+`KoanRef.CallbackSpace` from `lean/KoanRef`.
 -/
 
 #doc (Manual) "Execution" =>
@@ -48,6 +51,19 @@ Each section renders one module of `lean/Koan`.
 {includeReadable "." Koan.Core.Unlawful "Semantics the obligations reject" KoanSpec.Core.Unlawful (level := 1)}
 
 {includeReadable "." Koan.Execution.ExtCall "The external-call rule" KoanSpec.Execution.ExtCall (level := 1)}
+
+{includeReadable "." Koan.Execution.RunParts "The parts of a run" KoanSpec.Execution.RunParts (level := 1)}
+
+{includeReadable "." Koan.Execution.CallPlaces "Where a call starts its callee" KoanSpec.Execution.CallPlaces (level := 1)}
+
+{includeReadable "." Koan.Execution.CallPlacesSet "Where a call starts its callee, in the set monad" KoanSpec.Execution.CallPlacesSet (level := 1)}
+
+{includeReadable "." Koan.Execution.ExternalCallPlaces "The frame of a marked external call" KoanSpec.Execution.ExternalCallPlaces (level := 1)}
+
+
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
+
+{includeReadable "." Koan.Execution.CallRelation "Relating two calls place by place" KoanSpec.Execution.CallRelation (level := 1)}
 
 {includeReadable "." Koan.Execution.Interpreter "The interpreter" KoanSpec.Execution.Interpreter (level := 1)}
 
@@ -139,7 +155,11 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Execution.SetRuns "Reading a run path by path" KoanSpec.Execution.SetRuns (level := 1)}
 
+{includeReadable "." Koan.Execution.LeavesAtMost "A run leaves at most its budget" KoanSpec.Execution.LeavesAtMost (level := 1)}
+
 {includeReadable "." Koan.Execution.Monotone "The runs of a function, and fuel monotonicity" KoanSpec.Execution.Monotone (level := 1)}
+
+{includeReadable "." Koan.Execution.ResultMap "Mapping what a run returns" KoanSpec.Execution.ResultMap (level := 1)}
 
 {includeReadable "." Koan.Execution.Environment "The environment of a run" KoanSpec.Execution.Environment (level := 1)}
 
@@ -163,15 +183,35 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Execution.CallsAt "The callee of a call" KoanSpec.Execution.CallsAt (level := 1)}
 
+{includeReadable "." Koan.Execution.TailsAt "The callee of a tail call" KoanSpec.Execution.TailsAt (level := 1)}
+
+{includeReadable "." Koan.Execution.StepPath "A run of ops, one step at a time" KoanSpec.Execution.StepPath (level := 1)}
+
 {includeReadable "." Koan.Execution.RunPaths "The ways a step goes on" KoanSpec.Execution.RunPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.FuelDown "A run that runs out of fuel, with less fuel" KoanSpec.Execution.FuelDown (level := 1)}
 
 {includeReadable "." Koan.Execution.EnvRefine "Refined environments" KoanSpec.Execution.EnvRefine (level := 1)}
 
+{includeReadable "." KoanRef.MachineSpace "Frame depth and the space promise" KoanSpec.KoanRef.MachineSpace (level := 1)}
+
+{includeReadable "." KoanRef.MachineChain "A chain of tail calls" KoanSpec.KoanRef.MachineChain (level := 1)}
+
+{includeReadable "." KoanRef.MachinePause "The pause of a chain of tail calls" KoanSpec.KoanRef.MachinePause (level := 1)}
+
+{includeReadable "." KoanRef.MachineBound "A whole run under one call that is not a tail call" KoanSpec.KoanRef.MachineBound (level := 1)}
+
+{includeReadable "." KoanRef.ScriptSpace "A chain of tail calls with a world" KoanSpec.KoanRef.ScriptSpace (level := 1)}
+
+{includeReadable "." KoanRef.CallbackSpace "A chain of tail calls under callbacks" KoanSpec.KoanRef.CallbackSpace (level := 1)}
+
 {includeReadable "." Koan.Execution.BlackBox "Calls as black boxes" KoanSpec.Execution.BlackBox (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineUp "Returns and UB, followed back" KoanSpec.Execution.RefineUp (level := 1)}
+
+{includeReadable "." Koan.Execution.CallRefine "A call with hooks, refined" KoanSpec.Execution.CallRefine (level := 1)}
+
+{includeReadable "." Koan.Execution.RefineBudget "Budgets of a run that the source allows" KoanSpec.Execution.RefineBudget (level := 1)}
 
 {includeReadable "." Koan.Execution.RefineDown "Running out of fuel, followed back" KoanSpec.Execution.RefineDown (level := 1)}
 
@@ -187,6 +227,8 @@ Each section renders one module of `lean/Koan`.
 
 {includeReadable "." Koan.Core.Lawful "The core dialect's poison obligations" KoanSpec.Core.Lawful (level := 1)}
 
+{includeReadable "." Koan.Core.ScalarEffectLaws "Scalar effect obligations" KoanSpec.Core.ScalarEffectLaws (level := 1)}
+
 {includeReadable "." Koan.Core.EffectLaws "The core dialect's effect obligations" KoanSpec.Core.EffectLaws (level := 1)}
 
 {includeReadable "." Koan.Core.EffectUnlawful "A declaration that the obligations reject" KoanSpec.Core.EffectUnlawful (level := 1)}
@@ -200,5 +242,7 @@ Each section renders one module of `lean/Koan`.
 {includeReadable "." Koan.Execution.SummaryFixpoint "The summary is the least fixpoint" KoanSpec.Execution.SummaryFixpoint (level := 1)}
 
 {includeReadable "." Koan.Execution.SummaryClean "Values with no poison" KoanSpec.Execution.SummaryClean (level := 1)}
+
+{includeReadable "." Koan.Execution.SummarySoundOps "The ops leave out what a summary leaves out" KoanSpec.Execution.SummarySoundOps (level := 1)}
 
 {includeReadable "." Koan.Execution.SummarySound "Function summaries are sound" KoanSpec.Execution.SummarySound (level := 1)}

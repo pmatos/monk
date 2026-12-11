@@ -6,52 +6,20 @@ open Verso.Genre Manual
 open KoanSpecSite
 
 /-!
-The readable blocks of the section on the ways a step with memory goes on,
-which renders `Koan.Execution.MemoryStepPaths` (ADR-2026-11-05-2012). Each
+The readable blocks of the section on a run of ops with memory, one step
+at a time, which renders `Koan.Execution.MemoryStepPaths` (ADR-2026-11-05-2012). Each
 block explains declarations of that module and pins their fingerprint; the
 build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "The ways a step with memory goes on: readable blocks" =>
+#doc (Manual) "A run of ops with memory, one step at a time: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7642134987075286505")
+:::moduleDocs (fingerprint := "6736036522190394405")
 :::
 
-:::readable Koan.Func.MemCallsAt Koan.Func.MemStepPath Koan.Func.memStepPath_iff (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "14361422760726173199")
-*Definition and theorem: the ways a step with memory goes on.* A path of
+:::readable Koan.Func.memStepPath_iff (pin := Koan.Func.MemStepPath) (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "1560098594416053467")
+*Theorem: the ways a step with memory goes on are its paths.* A path of
 $`\mathrm{ops}_M(n + 1, f, E, o~o^*) \mathbin{@} S` that is not stuck is
-exactly a path that the op $`o` goes on by, from $`S`. In each, $`o` owns
-no region of the core's kind and its operands $`\vec{v}` are found in
-$`E`. Then:
-
-* $`o` is a terminator, the last op of its block, and
-  $`\mathrm{exit}_o(\vec{v})(S)` hits UB, which the path hits; or returns
-  with the memories $`S'`, and the path returns $`((\vec{v}, S'), n)` when
-  $`o`'s operands are of $`f`'s result types; or goes to the successor
-  $`i` with the memories $`S'`, and the path goes on by the jump's block,
-  from $`S'`, with $`n` steps;
-* $`o` calls no function, and $`\mathrm{denote}_o(\vec{v})(S)` hits UB,
-  which the path hits, or gives results $`\vec{r}` with the memories
-  $`S'`, which bind, and the path goes on from $`S'` with $`n` steps;
-* $`o` calls a symbol on arguments $`\vec{a}` with $`n'` steps, from the
-  memories $`S_1`: the symbol it names, on $`\vec{v}`, with $`n' = n`,
-  from $`S_1 = S`; or, when its callee is picked, the symbol its rule
-  $`\mathrm{pick}_o(\vec{v})(S)` picks, on $`\vec{v}` but its first
-  value, with $`n = n' + 1`, from the memories $`S_1` the rule ends with
-  (#48). Then the symbol names the function $`g` of $`M`, which the call
-  enters on $`\vec{a}`, and
-  $`\mathrm{call}_M(n', g, E_g, b^*) \mathbin{@} S_1` hits UB or runs out
-  of fuel, which the path does; or returns $`((\vec{w}, T), k)`, of the
-  call's result types, which bind, and the path goes on from $`T` with
-  $`\min(k, n')` steps; or the symbol names no function of $`M`, $`M`
-  declares it for the types of $`\vec{a}` and the results of $`o`, and the
-  external-call rule, UB with memory, ends the path in UB;
-* $`o`'s callee is picked and its rule hits UB, which the path hits, or
-  picks a symbol with no step left, $`n = 0`, and the path runs out of
-  fuel.
-
-This mirrors
-{ref "The-koan-specification--Execution--The-ways-a-step-goes-on"}[the ways a step goes on]
-in the set monad, each step from the memories that the step before it
-ended with.
+exactly a path that the op $`o` goes on by, from $`S`, in one of the
+{ref "The-koan-specification--Memory--The-ways-a-step-with-memory-goes-on"}[ways a step with memory goes on].
 :::

@@ -41,9 +41,30 @@ def Func.paramAttrsAll (f : Func d) : List (List Attr) := padAttrs f.params.leng
 def Func.resultAttrsAll (f : Func d) : List (List Attr) :=
   padAttrs f.results.length f.resultAttrs
 
+/--
+Whether every extension marker of the caller's results, `some true` to
+extend by sign and `some false` with zeros, appears on the callee's result
+at the same place, with the same extension. A callee may mark a result that
+the caller does not: the caller's caller then reads an unmarked result.
+-/
+def markersAgree : List (Option Bool) → List (Option Bool) → Bool
+  | [], _ => true
+  | none :: as, bs => markersAgree as bs.tail
+  | some m :: as, bs =>
+    (match bs with | b :: _ => b == some m | [] => false) && markersAgree as bs.tail
+
 /-- The function whose header an external declaration writes: its symbol
 and its signature, with a body of no blocks. -/
 def Extern.func (e : Extern d) : Func d :=
   ⟨e.name, e.params, e.results, ⟨none, []⟩, e.paramAttrs, e.resultAttrs, e.variadic, .internal⟩
+
+/-- A signature is _marked_ when a place of it carries an attribute. The
+call hooks of #53 act on such a place; a signature that carries none runs
+as it did before the hooks. -/
+def Func.marked (f : Func d) : Bool :=
+  (f.paramAttrs ++ f.resultAttrs).any fun as => !as.isEmpty
+
+/-- An external declaration is marked when its signature is. -/
+def Extern.marked (e : Extern d) : Bool := e.func.marked
 
 end Koan

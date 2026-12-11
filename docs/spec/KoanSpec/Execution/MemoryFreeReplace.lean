@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a callee that touches no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13087511302570327717")
+:::moduleDocs (fingerprint := "997671786691735758")
 :::
 
-:::readable Koan.Func.memRunsFrom_ret_iff Koan.Func.memRunsFrom_ub_iff Koan.Func.memRunsFrom_exhausted_iff_memRuns (pin := Koan.Func.memRuns) (fingerprint := "15738976741686250034")
+:::readable Koan.Func.memRunsFrom_ret_iff Koan.Func.memRunsFrom_ub_iff Koan.Func.memRunsFrom_exhausted_iff_memRuns (pin := Koan.Func.memRuns) (fingerprint := "13449767310913626759")
 *Theorems: runs from given memories are runs with memory.* Let the ops of
 the dialect ignore the memories where they touch none, at a layout and
 naming of its memories, and let $`f` reach no memory. Then
@@ -28,7 +28,7 @@ returns $`\vec{w}`, and hits UB, or runs out of fuel, exactly when its run
 with memory does.
 :::
 
-:::readable Koan.Func.memRunsFrom_isRefinedBy_of_memRuns (fingerprint := "14555325897018656910")
+:::readable Koan.Func.memRunsFrom_isRefinedBy_of_memRuns (fingerprint := "3605022350616764625")
 *Theorem: refinement with memory is refinement from given memories, for
 functions that touch no memory.* When $`f` in $`M` and $`f` with a new
 body in $`M'` both reach no memory, and the second refines
@@ -37,7 +37,7 @@ they end with included: from $`S`, both end with $`S`, which refines
 itself.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_finite Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns (pin := Koan.LawfulDialectMonotone) (fingerprint := "16144146964225856471")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_finite Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns (pin := Koan.LawfulDialectMonotone) (fingerprint := "816034509900019005")
 *Theorems: congruence in the callee, with no budget, for a callee that
 touches no memory.* For a dialect lawful in its monotonicity, whose values'
 refinement is reflexive and transitive, at a layout and naming at which its
@@ -65,7 +65,7 @@ vectors. These theorems ask no finitely many
 outcomes, so they stay for a dialect whose ops may have infinitely many.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (pin := Koan.OpsFinite) (fingerprint := "5582451752073917659")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (pin := Koan.OpsFinite) (fingerprint := "17442800872186272496")
 *Theorem: congruence in the callee, with memory, for a callee that touches
 no memory, with ops of finitely many outcomes.* For a dialect lawful in its
 monotonicity, whose values' refinement is reflexive and transitive, at a

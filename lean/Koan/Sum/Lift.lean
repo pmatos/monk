@@ -30,7 +30,11 @@ has:
   `e`'s own, `e`'s region kinds with their rules, and `e`'s kinds of item
   with its rule for them, through the same view;
 * `e`'s poison classes, effects, calls and semantics. An op of `e` takes its
-  operands moved down to `dep`'s types and its results move up to `big`'s;
+  operands moved down to `dep`'s types and its results move up to `big`'s.
+  What a call does at a place of a signature is `e`'s at `e`'s own types
+  and nothing at `big`'s, which a sum gives `big`. The effects the lift
+  declares at a place are `e`'s at `e`'s own types and `big`'s at `big`'s,
+  in the lift's memories, so they never claim less than `big` does;
 * the memories of `big` and `e`'s own. A name of `e` for a memory of `dep`
   becomes that memory's name in `big`, by `μ`, and a name of one of `e`'s
   own stays as it is. So an op of `e` names each memory of `dep` as `big`
@@ -212,12 +216,17 @@ theorem liftMem_ofBase (μ : DialectEffects.Mem dep → DialectEffects.Mem big)
 
 /-- The memories of the lift are `big`'s and `e`'s own. An op of the lift
 has `e`'s poison class, and `e`'s effects with their memories mapped by the
-lift's memory map. Its numbered memories are `big`'s. -/
+lift's memory map. Its numbered memories are `big`'s. A place of `big`'s
+types has `big`'s effects and one of `e`'s own types `e`'s, mapped the same
+way. -/
 instance instDialectEffects {μ : DialectEffects.Mem dep → DialectEffects.Mem big} :
     DialectEffects (big.over (e.lift dep ι μ)) :=
   ⟨DialectEffects.Mem big ⊕ DialectMemOver.Own dep e, fun o => poisonClass (d := dep.over e) o,
     fun o => (effects (d := dep.over e) o).map (liftMem μ),
-    fun n => (DialectEffects.numbered (d := big) n).map .inl⟩
+    fun n => (DialectEffects.numbered (d := big) n).map .inl,
+    fun as t => match t with
+      | .inl t => (placeEffects (d := big) as t).map .inl
+      | .inr t => (placeEffects (d := dep.over e) as (.inr t)).map (liftMem μ)⟩
 
 /-- The memories of the lift over `big` are `big`'s and `e`'s own. -/
 instance instDialectMemOver {μ : DialectEffects.Mem dep → DialectEffects.Mem big} :
@@ -226,18 +235,34 @@ instance instDialectMemOver {μ : DialectEffects.Mem dep → DialectEffects.Mem 
 
 end
 
-/-- An op of the lift calls what it calls in `e`. -/
-instance instDialectCall [DialectCall (dep.over e)] : DialectCall (big.over (e.lift dep ι μ)) :=
-  ⟨fun o => callee? (d := dep.over e) o⟩
+/-- An op of the lift calls what it calls in `e`. A signature place of one
+of `e`'s own types asks for the extension that `e` gives; the sum gives a
+place of `big`'s types to `big`, so the lift marks none of them. -/
+instance instDialectCall [DialectCall (dep.over e)] : DialectCall (big.over (e.lift dep ι μ)) where
+  callee? o := callee? (d := dep.over e) o
+  extMarker?
+    | .inl _, _ => none
+    | .inr t, as => extMarker? (d := dep.over e) (.inr t) as
 
 /-- An op of the lift runs by `e`'s rule: it takes its operands moved down
-to `dep`'s types, and its results move up to `big`'s. -/
-instance instDialectDenote [DialectSignature (dep.over e)] {m : Type → Type} [Functor m]
+to `dep`'s types, and its results move up to `big`'s. A place of a
+callee's signature of one of `e`'s own types goes to `e`'s rule, and one of
+`big`'s types, which a sum gives `big`, does nothing here. -/
+instance instDialectDenote [DialectSignature (dep.over e)] {m : Type → Type} [Monad m]
     [DialectDenote (dep.over e) m] : DialectDenote (big.over (e.lift dep ι μ)) m where
   denote o args := HVector.up (incl e ι μ) <$>
     DialectDenote.denote (d := dep.over e) o (HVector.down (incl e ι μ) args)
   exit o args := DialectDenote.exit (d := dep.over e) o (HVector.down (incl e ι μ) args)
   pick o ok args := DialectDenote.pick (d := dep.over e) o ok (HVector.down (incl e ι μ) args)
+  resultSlot
+    | _, .inl _ => pure none
+    | as, .inr t => DialectDenote.resultSlot (d := dep.over e) as (.inr t)
+  enterArg
+    | _, .inl _, x => pure x
+    | as, .inr t, x => DialectDenote.enterArg (d := dep.over e) as (.inr t) x
+  leaveResult
+    | _, .inl _, _, x => pure x
+    | as, .inr t, slot, x => DialectDenote.leaveResult (d := dep.over e) as (.inr t) slot x
 
 /-! # Text -/
 

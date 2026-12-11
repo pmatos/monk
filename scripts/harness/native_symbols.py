@@ -3,7 +3,7 @@
 import os
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -66,6 +66,35 @@ def symbols(path: Path, include=KOAN_SYMBOL.fullmatch):
     return rows
 
 
+def dynamic_imports(path: Path) -> dict[str, int]:
+    """Each function that the executable imports from a shared library and
+    whose address it takes, at the canonical PLT entry that `ld` gave it: the
+    nonzero value of its undefined dynamic symbol. Every reference to the
+    function, a GOT load included, resolves to that entry. A function that is
+    only called keeps the value 0 and has no address here."""
+    output = subprocess.check_output(
+        ["readelf", "-W", "--dyn-syms", "--", str(path)],
+        env={**os.environ, "LC_ALL": "C"},
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="backslashreplace",
+        timeout=120,
+    )
+    found = {}
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) < 8 or not fields[0].endswith(":"):
+            continue
+        _, value, _, kind, _, _, section, name = fields[:8]
+        if kind != "FUNC" or section != "UND" or not int(value, 16):
+            continue
+        name = name.split("@")[0]
+        if found.get(name, int(value, 16)) != int(value, 16):
+            raise ValueError(f"{path} has multiple PLT entries for {name}")
+        found[name] = int(value, 16)
+    return found
+
+
 @dataclass
 class Executable:
     """One successful build. Every test of the module shares its symbol lookup."""
@@ -74,7 +103,9 @@ class Executable:
 
     @cached_property
     def module_symbols(self):
-        return symbols(Path(str(self.path) + ".o"))
+        """The module object's symbols that are words: its koan symbols and
+        the C symbols of its external declarations."""
+        return symbols(Path(str(self.path) + ".o"), WORD.fullmatch)
 
     @cached_property
     def linked_symbols(self):
@@ -86,7 +117,11 @@ class Executable:
 
     def linked(self, select, kind):
         """Actual linked addresses for symbols selected from the module object."""
-        names = {name for name, _, *fields in self.module_symbols if select(*fields)}
+        names = {
+            name
+            for name, _, *fields in self.module_symbols
+            if KOAN_SYMBOL.fullmatch(name) and select(*fields)
+        }
         found = {}
         if names:
             for name, address, *fields in self.linked_symbols:
@@ -100,9 +135,46 @@ class Executable:
                 raise ValueError(f"{self.path} has no definition for {name}")
         return found
 
+    def declarations(self) -> dict[str, int]:
+        """The module's external declarations that have a linked address:
+        the module object's undefined C symbols that the executable imports
+        and takes the address of (`dynamic_imports`). The entry object of
+        `monk build` holds an absolute `.quad` of each of them, which gives
+        each one a canonical PLT entry
+        (docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations).
+        A function that the executable defines itself, even one that the
+        module only calls, is at that definition. The private `__funk` and
+        `__monk` symbols, the runtime's and the scripted build's stubs, are
+        not declarations' C symbols."""
+        undefined = {
+            name
+            for name, _, binding, _, section in self.module_symbols
+            if binding == "U"
+            and section == "*UND*"
+            and not name.startswith(("__funk", "__monk"))
+        }
+        if not undefined:
+            return {}
+        found = {
+            name: address
+            for name, address in dynamic_imports(self.path).items()
+            if name in undefined
+        }
+        missing = undefined - found.keys()
+        if missing:
+            defined = {}
+            for name, address, _, kind, section in symbols(self.path, WORD.fullmatch):
+                if name not in missing or (kind, section) != ("FUNC", ".text"):
+                    continue
+                if defined.setdefault(name, address) != address:
+                    raise ValueError(f"{self.path} defines {name} twice")
+            found.update(defined)
+        return found
+
     @cached_property
     def functions(self) -> tuple[Function, ...] | str:
-        """Every module function at its linked base, or why it cannot be observed."""
+        """Every module function and every external declaration that has a
+        linked address (`declarations`), or why they cannot be observed."""
         try:
             linked = self.linked(
                 lambda b, k, s: b in ("t", "T") and k == "FUNC" and s == ".text",
@@ -110,8 +182,48 @@ class Executable:
             )
             if not linked:
                 raise ValueError("the module object defines no koan function")
+            for name, address in self.declarations().items():
+                if name in linked:
+                    raise ValueError(f"{self.path} defines and imports {name}")
+                linked[name] = address
             if len(set(linked.values())) != len(linked):
                 raise ValueError(f"{self.path} shares a base between module functions")
             return tuple(Function(name, address) for name, address in linked.items())
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             return f"cannot read native function bases: {error}"
+
+    @cached_property
+    def exported(self):
+        """Public Koan data definitions, independent of the reference's exports."""
+        try:
+            return self.linked(
+                lambda b, k, s: k == "OBJECT" and b in ("B", "D", "R"), "object"
+            )
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            return f"cannot read native exported globals: {error}"
+
+    def globals(self, report):
+        """Join public ELF symbols to the live allocations printed by the executable."""
+        exported = self.exported
+        if isinstance(exported, str):
+            return exported
+        if not exported:
+            return report
+        seen = set()
+        globals_ = []
+        for g in report:
+            try:
+                symbol = link_name(g.name)
+            except ValueError as error:
+                return str(error)
+            if symbol in exported:
+                if symbol in seen or exported[symbol] != g.address:
+                    return (
+                        f"native memory report disagrees with exported symbol {g.name}"
+                    )
+                seen.add(symbol)
+                g = replace(g, exported=True)
+            globals_.append(g)
+        for missing in sorted(exported.keys() - seen):
+            return f"native memory report omits exported symbol {missing}"
+        return tuple(globals_)

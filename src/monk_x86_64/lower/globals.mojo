@@ -1,6 +1,7 @@
-"""Globals and their addresses: the data of a module's globals and
-`globaladdr` (`dialects/core/global_addr.mojo` in `monk_ir`;
-`docs/decisions/x86-64-backend-lowering-memory.md#globals`).
+"""Globals and addresses: the data of a module's globals, `globaladdr`
+(`dialects/core/global_addr.mojo` in `monk_ir`;
+`docs/decisions/x86-64-backend-lowering-memory.md#globals`) and
+`funcaddr` (`dialects/core/func_addr.mojo`).
 
 Each global of the module's own table is a symbol of the object file,
 as a function is, with `abi.symbol`'s spelling: global when the global
@@ -8,11 +9,22 @@ is `export`, local otherwise. A constant global goes to `.rodata`, so a
 store to it faults, a global whose initializer gives only zeros to
 `.bss`, and any other to `.data`, aligned to its alignment. Its
 initializer's units are bytes. An `addr(@s, K)` piece for a global or
-defined function emits the relocation `.quad s+K`. Its addend wraps at
-64 bits as `ptradd` does, and the units past the initializer are zeros
-(#49 Q1). A nested module's globals are left out with its functions.
+defined function emits the relocation `.quad s+K`, and one for an
+external declaration names the declaration's C symbol instead (the
+human's ruling of 2026-12-05 on #182), as `funcaddr` does. Its addend
+wraps at 64 bits as `ptradd` does, and the units past the initializer
+are zeros (#49 Q1). A nested module's globals are left out with its
+functions.
 
-`globaladdr @g` is `leaq g(%rip)`. Validation makes `@g` a global of the
+`globaladdr @g` is `leaq g(%rip)`, as is `funcaddr @f` of a definition.
+`funcaddr @f` of an external declaration loads `f@GOTPCREL(%rip)` by its C
+symbol
+(`docs/decisions/x86-64-backend-abi.md#indirect-calls-to-external-declarations`).
+A scripted test build sends a declaration's direct calls to the
+observer's stubs, so `funcaddr` of a declaration, and an initializer's
+address of one, give the stub's address there, or a variadic
+declaration's canonical trap (`lower/scripted.mojo`, #178).
+Validation makes `@g` a global of the
 op's own table, of the result's memory, and the driver reports the
 result where it is defined unless the backend realises that memory, so
 every global that an op names is placed here.
@@ -36,14 +48,16 @@ reports an empty list.
 from monk_ir.ir.attr import SYM
 from monk_ir.ir.body import Op
 from monk_ir.ir.globals import EXPORTED, Global, InitPiece
-from monk_ir.ir.module import Module
+from monk_ir.ir.module import Module, SymbolTable
 from monk_ir.text.chars import print_symbol
 from monk_ir.verify.diagnostic import Diagnostic
 
-from monk_x86_64.abi.abi import symbol
+from monk_x86_64.abi.abi import c_symbol, symbol
 from monk_x86_64.asm import Asm, Reg
+from monk_x86_64.lower.call import declared_symbol, unnamed
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered
 from monk_x86_64.lower.realise import realised
+from monk_x86_64.lower.scripted import stub_address
 
 comptime LIMIT: UInt64 = 1 << 30
 """The most bytes that a module's globals take, their padding included."""
@@ -53,15 +67,16 @@ comptime PER_LINE = 16
 
 
 def lowering(name: String) -> Optional[Lower]:
-    """Both address operations materialize the assembly symbol of their item."""
+    """`globaladdr` and `funcaddr`, which `symbol_addr` lowers."""
     if name == "globaladdr" or name == "funcaddr":
         return symbol_addr
     return None
 
 
 def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
-    """Materialize a data or code address relative to the instruction pointer.
-    """
+    """The address of a global or a definition, relative to `%rip`, or of
+    an external declaration, from its GOT entry or, in a scripted build,
+    its stub."""
     if (
         len(op.attrs) != 1
         or op.attrs[0].kind() != SYM
@@ -71,24 +86,35 @@ def symbol_addr(mut cx: Cx, op: Op) raises Unlowered:
         raise Unlowered.why(
             String(op.name, " takes a symbol and defines a pointer")
         )
-    var target = cx.callees[].get(op.attrs[0].text())
-    if op.name == "funcaddr" and (not target or not target.value().index):
-        raise Unlowered.why(
-            String(
-                "the backend cannot take the address of external declaration ",
-                print_symbol(op.attrs[0].text()),
-            )
-        )
+    var name = op.attrs[0].text()
     ref p = op.results[0]
     _ = cx.width(p.name)
-    cx.asm.ins("leaq", String(symbol(op.attrs[0].text()), "(%rip), %rax"))
+    var target = cx.callees[].get(name)
+    if op.name == "funcaddr" and not target:
+        raise Unlowered.why(
+            String(
+                "funcaddr names no definition or external declaration ",
+                print_symbol(name),
+            )
+        )
+    if op.name == "funcaddr" and not target.value().index and cx.scripted:
+        var stub = stub_address(name, target.value().variadic)
+        cx.asm.ins("leaq", String(stub, "(%rip), %rax"))
+    elif op.name == "funcaddr" and not target.value().index:
+        cx.asm.ins(
+            "movq", String(declared_symbol(name), "@GOTPCREL(%rip), %rax")
+        )
+    else:
+        cx.asm.ins("leaq", String(symbol(name), "(%rip), %rax"))
     cx.store(p.name, Reg.Rax)
 
 
-def data(m: Module, mut asm: Asm, mut out: List[Diagnostic]):
+def data(
+    m: Module, mut asm: Asm, mut out: List[Diagnostic], scripted: Bool = False
+):
     """Appends the data of each global of `m`'s own table to `asm`, in the
     table's order, or reports at the global each one that the backend
-    cannot place."""
+    cannot place, in a scripted test build when `scripted` holds."""
     var table = m.symbols()
     var total: UInt64 = 0
     var placed = List[Global]()
@@ -104,7 +130,11 @@ def data(m: Module, mut asm: Asm, mut out: List[Diagnostic]):
                             if target:
                                 memory = target.value().memory
                             elif a.sym not in table.funcs:
-                                continue
+                                if a.sym not in table.externs:
+                                    continue
+                                if not scripted and not c_symbol(a.sym):
+                                    if not why:
+                                        why = unnamed(a.sym)
                             var e = memory_why(m, memory)
                             if e and not why:
                                 why = String(
@@ -148,7 +178,7 @@ def data(m: Module, mut asm: Asm, mut out: List[Diagnostic]):
                     )
                 else:
                     total = taken.value()
-                    global_(asm, g)
+                    global_(asm, g, table, scripted)
                     placed.append(g.copy())
             case _:
                 pass
@@ -257,8 +287,27 @@ def all_zero(g: Global) -> Bool:
     return True
 
 
-def global_(mut asm: Asm, g: Global):
-    """The data of `g`, which the backend can place."""
+def target_symbol(table: SymbolTable, name: String, scripted: Bool) -> String:
+    """The symbol that an initializer's address of `name` refers to: a
+    global's or a defined function's own, or a declaration's C symbol, or
+    in a scripted build the declaration's `stub_address`."""
+    if name in table.globals or name in table.funcs:
+        return symbol(name)
+    if scripted:
+        var variadic = False
+        var found = table.externs.get(name)
+        if found and len(found.value()) > 0:
+            variadic = found.value()[0].variadic
+        return stub_address(name, variadic)
+    var c = c_symbol(name)
+    if c:
+        return c.value()
+    return symbol(name)
+
+
+def global_(mut asm: Asm, g: Global, table: SymbolTable, scripted: Bool):
+    """The data of `g`, which the backend can place, as an item of
+    `table`."""
     var sym = symbol(g.name)
     asm.comment(String("global ", print_symbol(g.name)))
     var zero = all_zero(g)
@@ -278,15 +327,18 @@ def global_(mut asm: Asm, g: Global):
     var placed: UInt64 = 0
     if not zero or g.constant:
         for piece in g.init:
-            placed += emit(asm, piece)
+            placed += emit(asm, piece, table, scripted)
     # `as` warns on a count of 0, and a build fails on any warning.
     if g.size > placed:
         asm.directive(String(".zero\t", g.size - placed))
     asm.directive(String(".size\t", sym, ", ", g.size))
 
 
-def emit(mut asm: Asm, piece: InitPiece) -> UInt64:
-    """Writes `piece` and returns how many bytes it takes."""
+def emit(
+    mut asm: Asm, piece: InitPiece, table: SymbolTable, scripted: Bool
+) -> UInt64:
+    """Writes `piece`, an initializer's piece of a global of `table`, and
+    returns how many bytes it takes."""
     match piece:
         case .units(us):
             var line = String()
@@ -304,5 +356,12 @@ def emit(mut asm: Asm, piece: InitPiece) -> UInt64:
             asm.directive(String(".zero\t", n))
             return n
         case .addr(a):
-            asm.directive(String(".quad\t", symbol(a.sym), "+", a.offset))
+            asm.directive(
+                String(
+                    ".quad\t",
+                    target_symbol(table, a.sym, scripted),
+                    "+",
+                    a.offset,
+                )
+            )
             return 8

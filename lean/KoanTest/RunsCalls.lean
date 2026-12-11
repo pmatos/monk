@@ -113,7 +113,7 @@ theorem factFn_valid : factFn.Valid recModule.context where
     rcases hb with rfl | rfl | rfl <;> simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- `@even` is valid in its module: its `call` names `@odd` at its type. -/
@@ -136,7 +136,7 @@ theorem evenFn_valid : evenFn.Valid recModule.context where
     rcases hb with rfl | rfl | rfl <;> simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- `@odd` is valid in its module: its `call` names `@even` at its type. -/
@@ -159,7 +159,7 @@ theorem oddFn_valid : oddFn.Valid recModule.context where
     rcases hb with rfl | rfl | rfl <;> simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module of `@fact`, `@even` and `@odd` is valid. -/

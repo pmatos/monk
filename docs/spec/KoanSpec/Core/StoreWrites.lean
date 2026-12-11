@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "A store declared without a write: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8749302520473923921")
+:::moduleDocs (fingerprint := "516137442908916134")
 :::
 
-:::readable Koan.Core.Unlawful.storeNoWrite Koan.Core.Unlawful.store_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "14627654672724597152")
+:::readable Koan.Core.Unlawful.storeNoWrite Koan.Core.Unlawful.store_typesValid (pin := Koan.Core.Op.effects) (fingerprint := "4892388744362829205")
 *Definition: a declaration without a write.* The declaration gives every
 core op its
 {ref "The-koan-specification--Execution--Core-effects"}[effects],
@@ -35,7 +35,7 @@ load declared without a read whose one allocation holds 0, gives $`S_1`,
 the same memories with that unit holding 1.
 :::
 
-:::readable Koan.Core.Unlawful.storeNoWrite_unlawful (pin := Koan.LawfulDialectEffects) (fingerprint := "14097593051350654354")
+:::readable Koan.Core.Unlawful.storeNoWrite_unlawful (pin := Koan.LawfulDialectEffects) (fingerprint := "11602132241264633277")
 *Theorem: the obligations reject the declaration.* Over the core's own
 {ref "The-koan-specification--Memory--The-core___s-rules-with-memory"}[semantics with memory],
 the declaration above is not lawful in its effects. The obligation on an

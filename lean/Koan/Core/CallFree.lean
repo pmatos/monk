@@ -46,9 +46,9 @@ valid module.
 
 namespace Koan.Core
 
-/-- The op is a `call`. -/
+/-- The op is a call: `call`, `call_indirect` or one of the tail calls. -/
 def Op.isCall : Op → Bool
-  | .call .. | .callIndirect .. => true
+  | .call .. | .callIndirect .. | .tailCall .. | .tailCallIndirect _ => true
   | _ => false
 
 /-- No op of the function is a `call`. -/
@@ -107,10 +107,11 @@ theorem Op.total : (op : Op) → op.isCall = false → op.touchesMemory = false 
   | .volatileLoad .., _, _, _ | .volatileStore .., _, _, _ =>
     fun _ => ⟨fun _ => ⟨.ub volatileAccessUB, rfl⟩, fun h => nomatch h⟩
   | .unreachable, _, _, _ => unreachable_total
-  | .call .., h, _, _ | .callIndirect .., h, _, _ => nomatch h
+  | .call .., h, _, _ | .callIndirect .., h, _, _ | .tailCall .., h, _, _
+  | .tailCallIndirect _, h, _, _ => nomatch h
   | .alloca .., _, h, _ | .load .., _, h, _ | .store .., _, h, _ | .loadPtr .., _, h, _
   | .storePtr .., _, h, _ | .loadFloat .., _, h, _ | .storeFloat .., _, h, _
-  | .memCopy .., _, h, _ | .memSet .., _, h, _ => nomatch h
+  | .memCopy .., _, h, _ | .memSet .., _, h, _ | .asmBlock .., _, h, _ => nomatch h
   | .fieldAddr .., _, _, h | .globalAddr .., _, _, h | .funcAddr .., _, _, h => nomatch h
 
 /-- A core terminator that jumps goes to a successor that it has, and gives
@@ -124,6 +125,8 @@ theorem Op.exit_goto (op : Op) (args : HVector toType (Koan.sig (d := CoreDialec
   | condBr => exact ⟨condBr_goto_lt args h, rfl⟩
   | ret _ => cases h
   | unreachable => cases (unreachable_exit args _).1 h
+  | tailCall => cases h
+  | tailCallIndirect => cases h
   | _ => cases hT
 
 /-- The only core op whose exit returns is `ret`. -/

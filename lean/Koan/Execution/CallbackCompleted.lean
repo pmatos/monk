@@ -1,3 +1,4 @@
+import Koan.Execution.CallbackHooks
 import Koan.Execution.CallbackContracts
 import Koan.Execution.TraceArgs
 import Koan.Execution.TraceShowsObs
@@ -5,7 +6,7 @@ import Koan.Execution.TraceShowsObs
 /-!
 # Completed paths across replacement
 
-Induction over the target budget follows ordinary operations, direct and indirect dispatch, arbitrary reentry, and the rest of the caller. A matching source return may need another budget, and source undefined behavior may account for an earlier refined prefix.
+Induction over the target budget follows ordinary operations, direct and indirect dispatch, tail calls, arbitrary reentry, and the rest of the caller. A matching source return may need another budget, and source undefined behavior may account for an earlier refined prefix. A program's completed paths are compared once the innermost frame is left; a whole call leaves it.
 -/
 
 namespace Koan.CallbackWorld
@@ -22,9 +23,9 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 def Ordinary (os : List (Operation d)) : Prop :=
   letI := markedOps (d := d) lay ρ items
-  ∀ o ∈ os, ((isTerminator o.op = true ∨ callee? o.op = none) →
+  ∀ o ∈ os, ((callee? o.op = none) →
     OpTraceMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op) ∧
-    (isTerminator o.op = false → callee? o.op = some .picked →
+    (callee? o.op = some .picked →
       OpTracePickMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op)
 
 def BlackBoxes (src tgt : Module d) (rename : Func d → Func d) (atCall : ReplacedAt d N (unitsOf lay)) : Prop :=
@@ -36,9 +37,11 @@ def BlackBoxes (src tgt : Module d) (rename : Func d → Func d) (atCall : Repla
 including recursive direct calls, selected calls, and arbitrary reentry
 from a suspended declaration. Changed functions supply an observable
 body contract only at the entries selected by the caller or world. -/
-theorem program_allowed (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
+theorem program_allowed [TraceHooksDefault d]
+    (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
+    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     (eligible : Func d → Prop) (called : ∀ sym g, src.func? sym = some g → eligible g)
@@ -48,7 +51,7 @@ theorem program_allowed (guards : Conditions lay names ρ items surface access G
     let response := markedResponse (d := d) lay names surface access
     ∀ f, eligible f → ∀ os, Ordinary lay ρ items os → ∀ env env' s t, env.IsRefinedBy env' → s ⊑ t →
       G ⟨f,env,os,s⟩ ⟨f,env',os,t⟩ → ∀ out, (program response tgt fuel f env' os).run t out →
-      TAllowed (fun m => (program response src m f env os).run s) out := by
+      TAllowedExit (fun m => (program response src m f env os).run s) out := by
   letI := markedOps (d := d) lay ρ items
   let response := markedResponse (d := d) lay names surface access
   dsimp only
@@ -67,8 +70,10 @@ theorem program_allowed (guards : Conditions lay names ρ items surface access G
       exact (TraceM.run_stuck done.notStuck path).elim
     | n+1, o::os =>
       obtain ⟨step,pick⟩ := ops o List.mem_cons_self
-      apply frameStep response environments states guards.keeps paired step pick admit _ _ done ((head_iff response done.notStuck).1 path)
-      · apply guards.site lay names ρ items surface access tables decs mono refl paired
+      have bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
+          EntryFor lay G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
+          (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
+          TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out := by
         intro g args a args' b found values memory entry k within endState run
         by_cases same : g = rename g
         · rw [← same] at run
@@ -80,6 +85,10 @@ theorem program_allowed (guards : Conditions lay names ρ items surface access G
           exact ih k (by omega) g (called sym g hg) block.body (ordinary g (called sym g hg) _ (List.mem_of_mem_head? member))
             _ _ _ _ hr hs hG e he
         · exact fromBody_allowed (boxes g found same args a args' b values memory (entry.2 same)) run
+      apply frameStep response environments states guards.keeps paired step pick admit (tables.tailCallable)
+        unmarked (guards.site lay names ρ items surface access tables decs unmarked unmarkedTgt mono refl paired bodies)
+        (guards.tailSite lay names ρ items surface access tables paired bodies) _ done
+        ((head_iff response done.notStuck).1 path)
       · intro c c' matched inG fn block m younger e he
         obtain ⟨g,env₁,body,st⟩ := c
         obtain ⟨g',env₂,body',st'⟩ := c'
@@ -136,9 +145,11 @@ def fromEntry (M : Module d) (f : Func d) (vals : List (DVal d)) (s : TraceState
 /-- Every returned state/value and every UB of a guarded caller is matched
 by the source at the full callback protocol, even when the changed
 function is entered only indirectly through the world. -/
-theorem completed_refines (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
+theorem completed_refines [TraceHooksDefault d]
+    (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
+    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     {f : Func d} (ordinary : ∀ g, g = f ∨ (∃ sym, src.func? sym = some g) →
@@ -154,7 +165,8 @@ theorem completed_refines (guards : Conditions lay names ρ items surface access
   intro body env env' entered _ hen hstates hg q hq
   obtain ⟨b,hm,_,_,hp⟩ := Func.enter_eq_ok entered
   cases hp
-  exact program_allowed lay names ρ items surface access guards tables decs admit mono refl boxes
+  exact program_allowed lay names ρ items surface access guards tables decs admit unmarked unmarkedTgt
+    mono refl boxes
     (fun g => g = f ∨ ∃ sym, src.func? sym = some g) (fun sym _ h => .inr ⟨sym,h⟩) ordinary n f (.inl rfl)
     b.body (ordinary f (.inl rfl) b (List.mem_of_mem_head? hm)) _ _ _ _ hen hstates hg q hq
 

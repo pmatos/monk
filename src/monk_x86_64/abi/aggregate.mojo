@@ -204,3 +204,25 @@ def cleanup(var words: List[Word], result: Bool) -> Classes:
         ):
             words[i] = Word.Sse
     return Classes(False, words^)
+
+
+def fits_regs(words: List[Word], result: Bool) -> Bool:
+    """Whether eightbytes of the classes `words` may pass in registers, as
+    `cleanup` leaves them: each NO_CLASS, INTEGER or SSE, an SSEUP only
+    after SSE or SSEUP, and for a result X87 then X87UP."""
+    for i in range(len(words)):
+        var w = words[i]
+        if w == Word.SseUp:
+            if i == 0 or (
+                words[i - 1] != Word.Sse and words[i - 1] != Word.SseUp
+            ):
+                return False
+        elif w == Word.X87:
+            if not result or i + 1 >= len(words) or words[i + 1] != Word.X87Up:
+                return False
+        elif w == Word.X87Up:
+            if not result or i == 0 or words[i - 1] != Word.X87:
+                return False
+        elif w == Word.Memory:
+            return False
+    return True

@@ -40,7 +40,7 @@ theorem koanRef_setProblems (d : Dialect) [DialectText d] [DialectSet d] (m : Mo
 every dialect. -/
 theorem validFunc_of_valid (d : Dialect) [DialectSignature d] [DialectValidation d]
     {ctx : ModuleContext d} {f : Func d} (h : f.Valid ctx) :
-    validFunc (DialectView.id d) ⟨ctx.symbols⟩ f :=
+    validFunc (DialectView.id d) ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f :=
   h.dialect
 
 /-- A valid item of a dialect's kind obeys its dialect's rule for its kind,

@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Progress with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9926693373898109692")
+:::moduleDocs (fingerprint := "2435701212389472674")
 :::
 
-:::readable Koan.Func.InModule (fingerprint := "10804768236891341453")
+:::readable Koan.Func.InModule (fingerprint := "322763345733317534")
 *Definition: a function that runs within a module.* The ops of a function
 $`f` _run within the module $`M`_ when, for every op $`o` of every block
 of $`f`:
@@ -29,6 +29,15 @@ of $`f`:
   call: the module has a function, or an external declaration, with the
   symbol $`s` that takes the operands of $`o` but the first and gives its
   results;
+* if $`o` is a terminator that calls the symbol $`s`, a proper tail call
+  (ADR-2026-11-09-1553), $`\mathrm{tailTyped}_M` holds of $`s` for the
+  operand types of the op: the module has a function with the symbol $`s`
+  that takes them and gives the result types of $`f`, whose markers
+  validation checks;
+* if $`o` is a terminator and its callee is picked, every symbol that
+  $`\mathrm{pick}_o` may give, on any operands, is one the module can
+  tail-call on the operands of $`o` but the first, from $`f`'s result
+  types and attributes, so its markers agree with $`f`'s;
 * if $`o` is a terminator, whenever $`\mathrm{exit}_o` may end with
   $`\mathsf{goto}~i`, on any operands, $`i < \mathrm{nsucc}(o)`, and $`o`
   has no result types;
@@ -59,7 +68,7 @@ $`M`: it calls no function, so the rules for calls hold of none of its
 ops, and its terminators keep to the same two rules.
 :::
 
-:::readable Koan.Module.calls_noStuck (pin := Koan.NoStuck) (fingerprint := "17640600063475680281")
+:::readable Koan.Module.calls_noStuck Koan.Module.tail_noStuck (pin := Koan.NoStuck) (fingerprint := "17917204247586708108")
 *Theorem: in a module whose functions are all valid and run within it,
 the run from any op of any of its functions has no stuck path.* Let every
 function of the module $`M` be valid in a module context $`C` and run
@@ -89,6 +98,12 @@ rule, which ends with UB or a symbol the run can call; with no step left,
 the path runs out of fuel there, and otherwise the call goes on as a call
 of that symbol. A callee that ends with UB or out of fuel ends its caller
 so, and that is not stuck.
+A proper tail call (ADR-2026-11-09-1553) runs its callee, a function of
+the module whose results are its caller's, in its caller's place, with
+$`n` steps for the callee, on what the places of its parameters give it:
+it has no stuck path when no run of a function of the module with at most
+$`n` steps is stuck from the entry of its body, on any values of its
+parameter types.
 :::
 
 :::readable Koan.Func.neverStuck_of_inModule (pin := Koan.NeverStuck) (fingerprint := "8311450533090213077")

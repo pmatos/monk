@@ -10,8 +10,10 @@ import textwrap
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import main
+from native_symbols import Executable
 
 # Both stand-ins accept a text, unless it holds PARSE (a parse error at 2:3)
 # or VALIDATE (a validation error). koan-ref takes DISAGREE for VALIDATE.
@@ -373,7 +375,9 @@ def tool(path: Path, body: str, koan_ref: bool):
 
 
 class Harness(unittest.TestCase):
+    @patch.object(Executable, "exported", {})
     def test_each_check_is_reported(self):
+        # The stand-in executable is a Python script, with no public data symbols.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             for name, text in [
@@ -403,6 +407,16 @@ class Harness(unittest.TestCase):
         self.assertEqual(status, 1, report)
         for line in EXPECTED:
             self.assertIn(line, report)
+
+
+class WorldMutations(unittest.TestCase):
+    def test_a_world_build_runs_the_mutations_unless_told_not_to(self):
+        argv = ["--monk", "m", "--koan-ref", "k", "--world-builder", "b"]
+        argv += ["--generated", "g", "c"]
+        self.assertTrue(main.arguments(argv).world_mutations)
+        off = main.arguments(["--no-world-mutations", *argv])
+        self.assertFalse(off.world_mutations)
+        self.assertEqual(off.world_builder, "b")
 
 
 if __name__ == "__main__":

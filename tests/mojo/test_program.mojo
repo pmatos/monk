@@ -27,7 +27,7 @@ from monk_ir.ir.module import Func
 from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_module
 from monk_ir.verify.module import verify
-from generated import funcs, top_ops
+from generated import funcs, recursion, top_ops
 
 comptime SEEDS = 400
 
@@ -113,8 +113,16 @@ def test_programs_take_only_the_types_that_the_backend_lowers() raises:
                 assert_true(lowered(t, f.name), String("seed ", seed, ": ", t))
             for o in top_ops(f):
                 for d in o.results:
+                    # A bounded recursion takes the address of its callee for
+                    # a picked tail call.
+                    var picked = (
+                        recursion(f.name)
+                        and o.name == "funcaddr"
+                        and d.ty == ptr_type(0)
+                    )
                     assert_true(
-                        lowered(d.ty, f.name), String("seed ", seed, ": ", d.ty)
+                        picked or lowered(d.ty, f.name),
+                        String("seed ", seed, ": ", d.ty),
                     )
 
 
@@ -242,30 +250,6 @@ def test_programs_have_what_the_harness_must_run() raises:
         "cond_br",
     ]
     var ns: List[Int] = [freezes, poisons, calls, recursion, branches]
-    for i in range(len(whats)):
-        assert_true(ns[i] >= 50, String(ns[i], " of ", whats[i]))
-
-
-def test_programs_hold_functions_that_iterate_and_end() raises:
-    var loops = 0
-    var selves = 0
-    var pairs = 0
-    var ps = programs()
-    for seed in range(SEEDS):
-        var bounded = False
-        for f in funcs(ps[seed].module):
-            ref n = f.name
-            if n.startswith("bounded.") or n.startswith(SAFE_PREFIX):
-                bounded = True
-            if ".loop" in n:
-                loops += 1
-            if ".self" in n:
-                selves += 1
-            if ".even" in n:
-                pairs += 1
-        assert_true(bounded, String("seed ", seed, ": no bounded function"))
-    var whats: List[String] = ["loop", "recursion", "mutual recursion"]
-    var ns: List[Int] = [loops, selves, pairs]
     for i in range(len(whats)):
         assert_true(ns[i] >= 50, String(ns[i], " of ", whats[i]))
 

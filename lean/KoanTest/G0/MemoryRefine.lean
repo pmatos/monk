@@ -19,6 +19,12 @@ finitely many outcomes, with none, from given memories or, for a callee
 that reaches no memory, with memory; and the obligation itself, which every
 lawful dialect that lifts the set monad meets, and which sums and lifts
 keep.
+
+Refined arguments ask the dialect's hooks to keep the refinement of the
+memories. Congruence in the callee asks, for now, that the dialect's calls do
+the default at the places of a signature (`MemHooksDefault`), or that both
+modules name the same functions; #53's stage 3b removes that, and
+`docs/decisions/semantics-m1-call-hooks.md` lists it.
 -/
 
 namespace KoanTest.G0
@@ -35,11 +41,12 @@ end with included. -/
 theorem memRunsFrom_args_isRefinedBy (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [TyRefinement d.Ty] {N : Type} [DecidableEq N]
     {unit : N → Nat} [DialectDenote d (StateT (Memories N unit) SetM)] (M : Module d)
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone N unit) (f : Func d) (hf : f.MemOpsMonotone N unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone N unit) (hh : HooksStateMonotone (Memories N unit) d)
+    (f : Func d) (hf : f.MemOpsMonotone N unit)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories N unit} (hS : S ⊑ S') :
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M (a', S')) :=
-  Func.memRunsFrom_args_isRefinedBy M hmono f hf ha hS
+  Func.memRunsFrom_args_isRefinedBy M hmono hh f hf ha hS
 
 /-- Refined arguments, with memory, for every function of a module whose
 functions are valid, of every dialect lawful in its monotonicity, wherever
@@ -63,7 +70,7 @@ theorem memRuns_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Decidable
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectMemDenote d]
     [DialectValidation d] [TyRefinement d.Ty] [LawfulDialectMonotone d] {N : Type}
     [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
-    (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
+    (hd : MemHooksDefault d) (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     {M : Module d} (hM : M.Valid) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
@@ -76,7 +83,7 @@ theorem memRuns_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Decidable
             g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hrefl htrans hM hg b hbound h hf).2
+  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hd hrefl htrans hM hg b hbound h hf).2
 
 /-- Congruence in the callee, with memory, with no budget, for every
 function of a valid module of every dialect lawful in its monotonicity whose
@@ -88,7 +95,7 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d.T
     [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectMemDenote d]
     [DialectValidation d] [TyRefinement d.Ty] [LawfulDialectMonotone d] {N : Type}
     [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
-    (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
+    (hd : MemHooksDefault d) (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hfin : letI := DialectMemDenote.denoteAt (d := d) lay ρ L; OpsFinite d N (unitsOf lay))
@@ -99,7 +106,7 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d.T
             g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hrefl htrans hfin hM hg b h hf).2
+  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hd hrefl htrans hfin hM hg b h hf).2
 
 /-- Congruence in the callee, with memory, with no budget, for every
 function of a valid module of every dialect lawful in its monotonicity whose
@@ -111,7 +118,7 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (d : Dialect) [TyDe
     [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectMemDenote d]
     [DialectValidation d] [TyRefinement d.Ty] [LawfulDialectMonotone d] {N : Type}
     [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
-    (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
+    (hd : MemHooksDefault d) (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hfree : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
@@ -123,7 +130,8 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (d : Dialect) [TyDe
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L hrefl htrans hfree hfin hM hg b
+  Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L hd
+    (PlacesIgnoreMemory.of_memHooksDefault hd lay ρ L) hrefl htrans hfree hfin hM hg b
     hold hmem h hf
 
 /-- Refinement from given memories with black boxes that need no budget, for
@@ -132,12 +140,14 @@ own rule have finitely many outcomes and are monotone with memory. -/
 theorem memRunsFrom_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [TyRefinement d.Ty] {N : Type} [DecidableEq N]
     {unit : N → Nat} [DialectDenote d (StateT (Memories N unit) SetM)] {M M' : Module d}
-    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone N unit) (hfin : OpsFinite d N unit)
+    (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone N unit) (hh : HooksStateMonotone (Memories N unit) d)
+    (hd : HooksDefault d (StateT (Memories N unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hfin : OpsFinite d N unit)
     (hcalls : MemCallsRefined N unit M M') (f : Func d) (hf : f.MemOpsMonotone N unit)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories N unit} (hS : S ⊑ S') :
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M' (a', S')) :=
-  Func.memRunsFrom_isRefinedBy_of_opsFinite hmono hfin hcalls f hf ha hS
+  Func.memRunsFrom_isRefinedBy_of_opsFinite hmono hh hd hfin hcalls f hf ha hS
 
 /-! # The obligation -/
 

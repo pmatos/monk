@@ -165,8 +165,17 @@ The address of a function `funcaddr` has a table of one cell too
 (`coverage.Side.func_addrs`) until the backend lowers it (stage 4 of
 #48): `funcaddr.koan` fills it.
 
-A test exercises each op of the function it runs and of every function it calls,
-directly or through others. A function of a nested module, such as a kernel
+The tail calls `tail_call` and `tail_call_indirect` have a table of one
+cell each (`tail_cells.py`, #54), on both sides
+(`coverage.Side.tail_calls`): `tail-call-native.koan` fills the
+differential ones with its defined runs, and `tail-call.koan` the
+interpreter-only ones with its UB picks and the must-accept cases the
+backend cannot build, an `i192` and an `f128`. Rejected: leaving them out
+of the catalog until the backend lowers them, which the check that every
+op of the core dialect has its cells fails.
+
+A test exercises each op of the function it runs and of every function it
+calls, by `call` or `tail_call`, directly or through others. A function of a nested module, such as a kernel
 `@dev::@k`, counts too, and its calls go to its own module's functions (pmatos/funk#406).
 It also exercises the `func` cell of its results. The count is static, so a
 block that the arguments skip still counts. No check reads the outcome. So whoever fills a cell writes a test whose
@@ -286,6 +295,17 @@ its exclusions get no exception. The human ruled this on 2026-11-03 (pmatos/funk
 Rejected: an exception to the spelling check for LLVM's word, which the human
 ruled against, and leaving such functions out, which loses folds for a reason
 unrelated to what they test.
+
+## Exported roots
+
+At return, `koan-ref` names each exported global and its allocation. The
+harness independently reads the module object’s public data symbols and
+checks their linked addresses against the native memory report. Both runs
+must export the same names. It follows stored pointers under the same
+allocation renaming used for returned
+pointers and escaped memory. A store to private data reachable through an
+exported global is observable even when the function returns no values.
+The order of the globals in either report has no bearing on the match.
 
 ## World observations
 

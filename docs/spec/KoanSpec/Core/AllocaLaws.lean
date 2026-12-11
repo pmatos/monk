@@ -14,12 +14,13 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Stack allocation obligations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2197619683923867376")
+:::moduleDocs (fingerprint := "10113574084833052145")
 :::
 
-:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "17529039128568188806")
+:::readable Koan.Core.Op.memCases Koan.Core.Op.touchesMemory_false_of_denote Koan.Core.Op.readsItems_false_of_denote (pin := Koan.Core.Op.touchesMemory) (pin := Koan.Core.Op.readsItems) (fingerprint := "6723729883102010031")
 *Theorems: the core ops, split by memory.* A property holds of every core
-op when it holds of each op that touches no memory and reads no item of
+op that does not pick its callee when it holds of each op that touches no
+memory and reads no item of
 the run, of every $`\mathsf{alloca}`, of every $`\mathsf{load}` and every
 $`\mathsf{store}` of an integer, of a pointer or of a float, of every
 $`\mathsf{memcpy}` and $`\mathsf{memmove}` (`memCopy` in the Lean), and
@@ -37,11 +38,11 @@ fill and each turn of a pointer into an integer or back by its own rule.
 A core op with an outcome in the set monad touches no memory and reads no
 item, since $`\mathsf{alloca}`, the loads and stores,
 $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the copies and moves, the
-fills, $`\mathsf{ptr\_expose}` and $`\mathsf{ptr\_from\_int}` have none
-there.
+fills, $`\mathsf{ptr\_expose}`, $`\mathsf{ptr\_from\_int}` and the
+indirect calls, in place or as tail calls, have none there.
 :::
 
-:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "331083791936378630")
+:::readable Koan.Core.allocaResult Koan.Core.allocaAlloc Koan.Core.alloca_denote (pin := Koan.Core.allocaRule) (pin := Koan.Core.memDenoteAt) (fingerprint := "3822796929568006557")
 *Definitions and theorem: $`\mathsf{alloca}` with memory.* In the
 {ref "The-koan-specification--Memory--The-state-layer"}[state layer] over
 the set monad, at the layout entries $`\ell` and naming $`\rho`, the
@@ -97,6 +98,6 @@ poison, the empty one, from memories inside a call: from the empty memories
 with one frame entered, it allocates and gives the pointer.
 :::
 
-:::readable Koan.Core.Op.notPicked_of_own (fingerprint := "8093550102834931214")
-A terminator or an operation without a callee has no indirect selection rule.
+:::readable Koan.Core.Op.notPicked_of_own (fingerprint := "11480752313149588666")
+An operation without a callee has no indirect selection rule.
 :::

@@ -10,10 +10,12 @@ and the initializer takes no more units than the global's size.
 
 A piece of `units(…)` fits when each of its units is below `2^U`, where
 `U` is the unit width of the global's memory. A piece `addr(@s, K)` fits
-when `@s` names a global or a defined function of the global's own symbol
-table (ADR-2026-11-10-1510). It takes the units of one pointer of the
-target's memory in the global's memory, as a pointer stored there does
-(ADR-2026-11-12-2125). A function's allocation is in memory 0 (#48).
+when `@s` names a global, a defined function or an external declaration
+of the global's own symbol table (ADR-2026-11-10-1510; the human's ruling
+of 2026-12-05 on #182 for declarations). It takes the units of one pointer
+of the target's memory in the global's memory, as a pointer stored there
+does (ADR-2026-11-12-2125). The allocation of a function or a declaration
+is in memory 0 (#48).
 The units past the initializer are the run's question,
 not validation's.
 -/
@@ -25,10 +27,13 @@ first with that symbol. -/
 def Global.named? (gs : List Global) (s : Name) : Option Global :=
   gs.find? (·.name == s)
 
-/-- The memory of an initializer's target in its own table: a global's
-memory, or memory 0 for a defined function. -/
-def Global.targetMem? {d : Dialect} (gs : List Global) (fs : List (Func d)) (s : Name) : Option Nat :=
-  ((Global.named? gs s).map (·.mem)) <|> (if fs.any (·.name == s) then some 0 else none)
+/-- The memory of an initializer's target in its own table, whose
+globals, definitions and external declarations are `gs`, `fs` and `es`: a
+global's memory, or memory 0 for a defined function or a declaration. -/
+def Global.targetMem? {d : Dialect} (gs : List Global) (fs : List (Func d)) (es : List (Extern d))
+    (s : Name) : Option Nat :=
+  ((Global.named? gs s).map (·.mem)) <|>
+    (if fs.any (·.name == s) || es.any (·.name == s) then some 0 else none)
 
 /-- The units that a piece of an initializer takes in the memory `n` of a
 module whose data layout is `l`, with target memories given
@@ -72,6 +77,6 @@ variable {d : Dialect}
 /-- Each global of each symbol table of a module is valid in the module's
 data layout, as an item of its own table. -/
 def Module.GlobalsValid (m : Module d) : Prop :=
-  ∀ t ∈ m.tables, ∀ g ∈ t.globals, g.Valid m.layout (Global.targetMem? t.globals t.funcs)
+  ∀ t ∈ m.tables, ∀ g ∈ t.globals, g.Valid m.layout (Global.targetMem? t.globals t.funcs t.externs)
 
 end Koan

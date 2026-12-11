@@ -46,15 +46,17 @@ choice effect, and the divisions,
   `fieldAddr`, the address of a global `globalAddr` and the address of a
   function `funcAddr`: they read the layout, the global or the function
   they name in the items that the run gives each op, so their rules too
-  are among the core's rules with memory.
+  are among the core's rules with memory. Inline assembly, `asmBlock`,
+  has none in the set monad either: the world answers it, within the
+  effects its block declares, so its rule is one with memory.
 * Each terminator has the rule of the control-flow rules or the branch
   rules.
 * An op has rules when one of the two tables gives it one, when it calls
   a function, when it touches memory, or when it reads the run's items.
   Every core op has rules: each family gave its ops theirs, the call rules
   name the callee of `call`, and `alloca`, the loads and stores,
-  `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-  `ptrFromInt` have their rules with memory.
+  `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
+  `ptrFromInt` and `asmBlock` have their rules with memory.
 
 An op has no rules when its dialect's semantics gives it none. The rule for
 such an op, first written while its family had not landed, is the one the spec
@@ -65,7 +67,7 @@ keeps for every dialect (`docs/decisions/koan-ref.md#an-op-without-rules`):
   rejects it, as it rejects the semantics with no outcome in the section
   on semantics the obligations reject. So a dialect's poison obligations
   cannot be proved while one of its valid op instances that runs by its
-  own rule (a terminator, or an op that calls no function) lacks its
+  own rule (an op that calls no function) lacks its
   rules, unless one of its operand types has no value. No core op lacks
   them, and the core dialect's poison obligations are proved.
 * Only totality, a result on defined operands, progress and the poison
@@ -93,8 +95,8 @@ keeps for every dialect (`docs/decisions/koan-ref.md#an-op-without-rules`):
 has one before it looks at the op's own meaning, so `call` has no rule
 here, and its meaning in the set of the ways a run may end has no
 outcome, which no run reaches. It has no op-level obligation either: the
-poison obligations ask totality and monotonicity only of terminators and
-of ops that call no function (ADR-2026-10-29-2006). The obligations of
+poison obligations ask totality and monotonicity only of ops that call no
+function (ADR-2026-10-29-2006); a tail call is a terminator that calls one. The obligations of
 each family are proved in sections of their own after this one, from the
 constant obligations to the branch obligations.
 -/
@@ -112,12 +114,13 @@ def Op.isVolatile : Op → Bool
 `loadPtr` and `loadFloat`, which read, `store`, `storePtr` and
 `storeFloat`, which write, `memCopy`, which reads and writes,
 `memSet`, which writes, and `ptrExpose` and `ptrFromInt`, which read the
-addresses of their memory and allocate in it. Each has a
+addresses of their memory and allocate in it, and `asmBlock`, whose
+world may act on the memories its effects name. Each has a
 rule only in a monad with the memory effect (the section on the core's
 rules with memory). -/
 def Op.touchesMemory : Op → Bool
   | .alloca .. | .load .. | .store .. | .loadPtr .. | .storePtr .. | .loadFloat ..
-  | .storeFloat .. | .memCopy .. | .memSet .. | .ptrExpose .. | .ptrFromInt .. => true
+  | .storeFloat .. | .memCopy .. | .memSet .. | .ptrExpose .. | .ptrFromInt .. | .asmBlock .. => true
   | _ => false
 
 /-- The core ops that touch no memory but whose rules read the items that
@@ -131,7 +134,7 @@ read the run's address policy and resolver, but they touch memory, so they
 are not marked here. -/
 def Op.readsItems : Op → Bool
   | .fieldAddr .. | .globalAddr .. | .funcAddr .. => true
-  | .callIndirect .. => true
+  | .callIndirect .. | .tailCallIndirect _ => true
   | _ => false
 
 /-- The rule of each core op that is not a terminator, in any monad with
@@ -299,7 +302,7 @@ def Op.hasRules (op : Op) : Bool :=
 /-- The op checks the selected function against the caller's signature. -/
 def Op.pickIn [MonadUB m] (L : RunItems) (fallback : {α : Type} → Op → m α) :
     (op : Op) → (Name → Bool) → HVector toType (Koan.sig (d := CoreDialect) op) → m Name
-  | .callIndirect _ _, ok, .cons p _ =>
+  | .callIndirect _ _, ok, .cons p _ | .tailCallIndirect _, ok, .cons p _ =>
     match indirectTarget L ok p with
     | .ok name => pure name
     | .error reason => MonadUB.ub reason
@@ -337,21 +340,26 @@ namespace Koan
 outcome where `Op.denote?` or `Op.exit?` gives none. -/
 instance : DialectDenote CoreDialect SetM := Core.denoteIn fun _ _ => False
 
-/-- Direct calls name their callee. Indirect calls select one at run time. -/
-instance : DialectCall CoreDialect := ⟨fun op => match op with
-  | .call f _ _ => some (.fixed f)
-  | .callIndirect .. => some .picked
-  | _ => none⟩
+/-- Direct calls name their callee. Indirect calls select one at run time. A
+signature place asks for the extension that its `sext` or `zext` marker
+gives (`Core.marker?`). -/
+instance : DialectCall CoreDialect where
+  callee? op := match op with
+    | .call f _ _ | .tailCall f _ => some (.fixed f)
+    | .callIndirect .. | .tailCallIndirect _ => some .picked
+    | _ => none
+  extMarker? _ as := Core.marker? as
 
-/-- Only an indirect call dispatches through the pick rule. -/
+/-- Only an indirect call, ordinary or tail, dispatches through the pick
+rule. -/
 theorem Core.Op.picked_iff (op : Core.Op) :
-    callee? (d := CoreDialect) op = some .picked ↔ ∃ ts rs, op = .callIndirect ts rs := by
+    callee? (d := CoreDialect) op = some .picked ↔
+      (∃ ts rs, op = .callIndirect ts rs) ∨ ∃ ts, op = .tailCallIndirect ts := by
   cases op <;> simp [callee?]
 
-/-- An indirect call is not a volatile access. -/
+/-- An indirect call, ordinary or tail, is not a volatile access. -/
 theorem Core.Op.isVolatile_of_picked (op : Core.Op) (hc : callee? (d := CoreDialect) op = some .picked) :
     op.isVolatile = false := by
-  obtain ⟨_, _, rfl⟩ := (Core.Op.picked_iff op).1 hc
-  rfl
+  rcases (Core.Op.picked_iff op).1 hc with ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
 end Koan

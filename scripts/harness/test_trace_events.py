@@ -7,7 +7,7 @@ from ends import End
 from refine import FAILED, INVALID, PASSED, RETURN, UB, Outcome, Returned, refines
 from sets import judge_declared
 from tools import read_outcome
-from trace_events import act, difference
+from trace_events import act, difference, valid_trace
 
 
 def val(x, ty="i8"):
@@ -38,6 +38,25 @@ CALL = observed(
     [val("ptr(1, -3)", "ptr")],
     [{"kind": "store", "handle": 1, "offset": 0, "units": ["0xda"]}],
 )
+
+ASM = observed(
+    {
+        "kind": "asm",
+        "target": "host",
+        "template": "io",
+        "constraints": "=r,r",
+        "clobbers": [],
+        "effects": "effects(observable)",
+        "results": ["i16"],
+        "args": [val("poison")],
+        "reads": [{"handle": 1, "units": ["poison", "0x7"]}],
+    },
+    [val("30", "i16")],
+)
+FAULT = {
+    "event": {**ASM["event"], "results": [], "effects": "effects(may_ub, observable)"},
+    "answer": {"ub": "trap"},
+}
 
 
 class Traces(unittest.TestCase):
@@ -134,6 +153,32 @@ class Traces(unittest.TestCase):
         suspended["callbacks"][0]["trace"][0]["event"]["callee"] = "other"
         self.assertIsNotNone(difference([suspended], [better], prefix=True))
 
+    def test_assembly_and_faults_are_valid_inside_callback_traces(self):
+        nested = deepcopy(ASM)
+        request = {
+            "callee": "cmp",
+            "actions": [],
+            "args": [val("4")],
+            "trace": [nested],
+            "returned": {"values": [val("7")], "seen": [[]]},
+        }
+        outer = {
+            **CALL,
+            "callbacks": [request],
+            "answer": {"values": [], "actions": []},
+        }
+        self.assertTrue(act(outer))
+        self.assertIsNone(difference([outer], [deepcopy(outer)]))
+        fault_request = {
+            **request,
+            "trace": [nested, FAULT],
+        }
+        del fault_request["returned"]
+        suspended = {**CALL, "callbacks": [fault_request]}
+        del suspended["answer"]
+        self.assertTrue(valid_trace([suspended], partial=True))
+        self.assertFalse(act(suspended))
+
     def test_malformed_observations_cannot_pass_even_against_poison(self):
         for bad in [
             val("256"),
@@ -167,3 +212,28 @@ class Traces(unittest.TestCase):
             ).status,
             PASSED,
         )
+
+    def test_assembly_requests_refine_their_operands_and_reads(self):
+        self.assertTrue(act(ASM) and act(FAULT))
+        actual = deepcopy(ASM)
+        actual["event"]["args"] = [val("7")]
+        actual["event"]["reads"][0]["units"][0] = "0x1"
+        self.assertIsNone(difference([ASM], [actual]))
+        self.assertIn("event 1", difference([actual], [ASM]))
+        actual = deepcopy(ASM)
+        actual["event"]["template"] = "other"
+        self.assertIn("event 1", difference([ASM], [actual]))
+        self.assertIsNotNone(difference([FAULT], [ASM]))
+
+    def test_an_assembly_answer_has_the_block_s_result_types(self):
+        wrong = deepcopy(ASM)
+        wrong["answer"]["values"] = [val("30")]
+        self.assertFalse(act(wrong))
+        self.assertFalse(act({**FAULT, "answer": {"ub": 1}}))
+        self.assertFalse(act({**ASM, "answer": {"ub": "x", "values": []}}))
+        self.assertFalse(act({**ASM, "answer": {"ub": "trap"}}))
+
+    def test_a_fault_ends_a_trace_that_does_not_return(self):
+        self.assertTrue(valid_trace([ASM, FAULT], partial=True))
+        self.assertFalse(valid_trace([ASM, FAULT]))
+        self.assertFalse(valid_trace([FAULT, ASM], partial=True))

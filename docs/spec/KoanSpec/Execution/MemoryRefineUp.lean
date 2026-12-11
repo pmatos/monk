@@ -14,39 +14,24 @@ the build fails when the Lean changes under it.
 
 #doc (Manual) "Returns and UB with memory, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17036879295732493244")
+:::moduleDocs (fingerprint := "3928020781125977965")
 :::
 
-:::readable Koan.MemMonotoneOps Koan.Func.MemOpsMonotone Koan.Func.MemOpsMonotone.enter Koan.Func.MemOpsMonotone.jump (pin := Koan.OpMemMonotone) (fingerprint := "17654350744234437821")
-*Definitions and theorems: ops monotone with memory.* A list of ops is
-monotone with memory when each of its ops that is a terminator or calls no
-function is
-{ref "The-koan-specification--Memory--Monotonicity-with-memory"}[monotone]
-in the semantics in the state layer, and each whose callee is picked has a
-monotone rule to pick it there; a function is when the ops of each of
-its blocks are. A run of such a function starts at the ops of one of its
-blocks, and a jump goes to the ops of one of its blocks, so they are
-monotone with memory too.
-:::
-
-:::readable Koan.MemCallsRefined.callee_allowed (pin := Koan.MemCallsRefined) (fingerprint := "3098742143167064289")
-*Theorem: a callee's return or UB, allowed.* In modules whose calls
-refine, a return or UB of a call's callee in the target, in its frame,
-entered on arguments and from memories that refine the source's, is
-allowed by the source's callee in its frame: the same function, by the
-induction, which covers its ops from $`\mathrm{enter}(S) \sqsubseteq \mathrm{enter}(S')`,
-or a black box.
-:::
-
-:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowed) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "16928503423719078403")
+:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "17820713734428004225")
 *Theorem: every return and UB of the target with memory, allowed.* Let
 the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions, of $`f` and of $`o^*` that runs by
 its own rule be monotone with memory. Let $`E \sqsubseteq E'` and
 $`S \sqsubseteq S'`. Then each return and each UB of
 $`\mathrm{ops}_{M'}(n, f, E', o^*) \mathbin{@} S'` is allowed by
-$`N \mapsto \mathrm{ops}_M(N, f, E, o^*) \mathbin{@} S`: UB at some budget, or
-a return at some budget of values and memories that the target's refine.
+$`N \mapsto \mathrm{ops}_M(N, f, E, o^*) \mathbin{@} S` once the memories
+are mapped by $`F`: UB at some budget, or a return at some budget of values
+that the target's refine and memories $`T` with $`F(T) \sqsubseteq F(T')`.
+With the default hooks, $`F` leaves the innermost frame; when every call
+names the same function in both modules, $`F` is the identity. A tail
+call's callee keeps its frame, and a black box speaks of the memories after
+a call's frame is left, so a tail call of a black box is allowed only once
+that frame is left.
 
 The proof is the one for runs in the set monad, by strong induction on
 $`n`, for every function and from every memories. Each op runs alike in

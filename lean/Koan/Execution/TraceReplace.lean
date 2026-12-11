@@ -4,8 +4,8 @@ import Koan.Execution.TraceArgsFrom
 /-!
 # Returns, UB and calls of a replaced function
 
-A return from the initial state exposes the returned values and the memories
-and escaped allocations at the end. UB keeps the same marked trace. This
+A return from the initial state exposes the returned values, and the
+memories, escaped allocations and exported globals at the end. UB keeps the same marked trace. This
 transfers the finite observations of runs from a traced state to whole runs.
 
 When a module has unique symbols, replacing one body preserves every other
@@ -37,7 +37,7 @@ theorem Func.traceRuns_ret_iff_from {n : Nat} {mt : List (Step (DialectTrace.Act
     f.traceRuns lay ρ L μ ar M a n (.ok (.ok (.ret o), mt)) ↔
       ∃ vs s₁, f.traceRunsFrom lay ρ L M (a, TraceState.init (RunItems.start d lay ρ L)) n
           (.ok (.ok (.ret (vs, s₁)), mt)) ∧
-        o = ⟨vs, s₁.mem, s₁.escaped⟩ := by
+        o = ⟨vs, s₁.mem, s₁.escaped, L.globalRoots d ρ⟩ := by
   constructor
   · rintro ⟨e, he, ho⟩
     match e, he, ho with
@@ -86,7 +86,7 @@ source on those others: by UB after acts that it first shows, refined, or
 by a return after acts that its own refine one by one, whose end of a
 return its own refines, when every call names the same function in both
 modules or a traced black box, and refinement of values is transitive. -/
-theorem Func.traceRuns_calls_ret_allowed
+theorem Func.traceRuns_calls_ret_allowed [TraceHooksDefault d]
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -108,7 +108,7 @@ theorem Func.traceRuns_calls_ret_allowed
   | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
     exact ⟨.ub tr r, ⟨N, mt, (Func.traceRuns_ub_iff_from lay ρ L μ ar).2 hN, htr⟩, hle⟩
   | .ret tr ⟨vs, s₁⟩, ⟨N, mt, hN, htr⟩, ⟨hmt, hvs, hs₁⟩ =>
-    refine ⟨.ret tr ⟨vs, s₁.mem, s₁.escaped⟩,
+    refine ⟨.ret tr ⟨vs, s₁.mem, s₁.escaped, L.globalRoots d ρ⟩,
       ⟨N, mt, (Func.traceRuns_ret_iff_from lay ρ L μ ar).2 ⟨vs, s₁, hN, rfl⟩, htr⟩, hmt, ?_⟩
     rw [hs₁.2]
     exact End.isRefinedBy_of_mem (List.isRefinedBy_trans (DVal.isRefinedBy_trans htrans)) _ hvs hs₁.1
@@ -119,7 +119,7 @@ refine others, a poison by any value, is allowed by UB of its traced runs in
 the source on those others, after acts that it first shows, refined, when
 every call names the same function in both modules or a traced black
 box. -/
-theorem Func.traceRuns_calls_ub_allowed
+theorem Func.traceRuns_calls_ub_allowed [TraceHooksDefault d]
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -148,11 +148,11 @@ omit [TyPointers d.Ty] in
 runs each call in the traced layer as the module does, when `@g`, run in the
 new module from given traced states, refines `@g` in the old: each symbol
 other than `@g` names the same function in both, and `@g` is a traced black
-box. It asks that every terminator and every op with no callee of the old
+box. It asks that every op with no callee of the old
 module's functions be monotone in the traced layer, that every op have
 finitely many outcomes given the world's answers, and that the refinement
 of values and of events be transitive. -/
-theorem Module.replaceBody_traceCallsRefined
+theorem Module.replaceBody_traceCallsRefined [TraceHooksDefault d]
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -178,6 +178,8 @@ theorem Module.replaceBody_traceCallsRefined
   have bb : TraceBlackBox (A := DialectTrace.Acts d) (Mem := N) (unit := unitsOf lay) M
       (M.replaceBody g.name b) g (g.replaceBody g.name b) atCall :=
     { params := rfl
+      results := rfl
+      resultAttrs := rfl
       refines := fun a a' s s' ha hs entry => TBehaviour.isRefinedBy_trans
         (Act.isRefinedBy_trans htransE) hobs
         (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hfin hmono (hmono g hg) ha hs

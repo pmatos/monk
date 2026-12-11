@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Function summaries: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17840972719001172421")
+:::moduleDocs (fingerprint := "2674779058991441323")
 :::
 
 :::readable Koan.MemSet.Sub Koan.Effects.Le (pin := Koan.MemSet.Has) (pin := Koan.instLEEffects) (fingerprint := "13644726120555162739")
@@ -41,18 +41,18 @@ The join of a list, $`\bigsqcup_i e_i`, joins its sets from the left,
 from the empty set $`\emptyset`.
 :::
 
-:::readable Koan.Operation.call? Koan.Operation.picks Koan.SymbolTable.func? (fingerprint := "8082443639580572818")
-*Definition: the call of an op, and the function of a symbol.* An op in
-place $`o` _calls_ $`s`, $`\mathrm{call}(o) = s`, when it is not a
-terminator and its dialect gives it the callee $`\mathsf{fixed}~s`: the
-interpreter runs a terminator by its exit, whatever its callee. It _picks_
-its callee when it is not a terminator and its callee is
-$`\mathsf{picked}`: its rule names the callee only when it runs (#48). The function of a symbol
+:::readable Koan.Operation.call? Koan.Operation.picks Koan.SymbolTable.func? (fingerprint := "1195067061710120176")
+*Definition: the call of an op, and the function of a symbol.* An op $`o`
+_calls_ $`s`, $`\mathrm{call}(o) = s`, when its dialect gives it the callee
+$`\mathsf{fixed}~s`: in place, or as a terminator, a proper tail call
+(ADR-2026-11-09-1553), which carries its callee's summary as a call does.
+It _picks_ its callee when its callee is $`\mathsf{picked}`, in place or
+as a tail call: its rule names the callee only when it runs (#48). The function of a symbol
 table $`t` that $`s` names, $`t(s)`, is its first function with that
 symbol, as the interpreter finds a callee.
 :::
 
-:::readable Koan.SymbolTable.callees (fingerprint := "5129895911358918948")
+:::readable Koan.SymbolTable.callees (fingerprint := "5165803609444503106")
 *Definition: the callees of a function.* The callees of a function $`f`
 in a table $`t` are the symbols that the ops of $`f`, at any depth, call
 and that name a function of $`t`, in order.
@@ -67,7 +67,7 @@ elements of the list. So adding to $`S` a symbol not in it that names a
 function of $`t` leaves fewer unseen.
 :::
 
-:::readable Koan.SymbolTable.reach (fingerprint := "6056549320655610889")
+:::readable Koan.SymbolTable.reach (fingerprint := "715857194600984573")
 *Definition: the functions that a call may reach.* From a list of work
 $`W` and a list of seen symbols $`S`, the walk $`\mathrm{reach}_t(W, S)`
 takes the first symbol $`s` of $`W`:
@@ -84,7 +84,7 @@ functions that a call of $`s` may run: $`s`, and every function that a
 function it reaches calls.
 :::
 
-:::readable Koan.SymbolTable.opOwn Koan.SymbolTable.funcOwn (fingerprint := "1439512811150705228")
+:::readable Koan.SymbolTable.opOwn Koan.SymbolTable.funcOwn (fingerprint := "6066877073480880694")
 *Definition: what a caller sees of an op and of a function's ops.* For an
 op $`o` of a function of $`t`, $`\mathrm{own}_t(o)` is
 $`\mathrm{caller}(\mathrm{eff}(o))`, or
@@ -92,10 +92,18 @@ $`\mathrm{caller}(\mathrm{eff}(o) \sqcup \top_{\mathit{eff}})` when $`o`
 calls a symbol with no definition, including a declared external callee, or picks its callee:
 nothing narrower is known of such a call. For a function $`f`,
 $`\mathrm{own}_t(f) = \bigsqcup_{o} \mathrm{own}_t(o)` over the ops of
-$`f` at any depth.
+$`f` at any depth, joined with the effects at the places of $`f`'s
+signature.
 :::
 
-:::readable Koan.SymbolTable.summary (fingerprint := "13237149691308042363")
+:::readable Koan.signatureEffectsOf Koan.signatureEffectsOf_control Koan.Func.signatureEffects Koan.Func.signatureEffects_control (pin := Koan.DialectEffects.placeEffects) (fingerprint := "14006013609346206014")
+*Definition and theorem: a function's signature effects.* A function's
+signature effects are the effects its dialect declares at the places of its
+parameter types and its result types, joined over all of them. They cannot
+turn the control answer on: a signature declares no control there.
+:::
+
+:::readable Koan.SymbolTable.summary (fingerprint := "246890756128665653")
 *Definition: the summary of a function.* The summary of the function of
 $`t` that $`s` names is the join of what a caller sees of the ops of every
 function that it reaches:
@@ -106,7 +114,7 @@ A symbol that names no function has the empty summary. Recursion adds
 nothing: a function that a walk has seen is not seen again.
 :::
 
-:::readable Koan.SymbolTable.opEffects (fingerprint := "8534718016082753969")
+:::readable Koan.SymbolTable.opEffects (fingerprint := "18114841241543336633")
 *Definition: the effects of an op in place.* An op $`o` of a function of
 $`t` has $`\mathrm{eff}_t(o) = \mathrm{eff}(o)` when it calls nothing,
 $`\mathrm{eff}(o) \sqcup \mathrm{sum}_t(s)` when it calls a function

@@ -118,7 +118,8 @@ instance : DecidableDialectValidation DataflowDialect where
   decValidRegion v k _ f r :=
     inferInstanceAs (Decidable (k = "toy.dataflow" ∧ dataflow v f r = true))
 
-instance : DialectCall DataflowDialect := ⟨fun _ => none⟩
+instance : DialectCall DataflowDialect where
+  callee? _ := none
 
 /-- The rule of each op: `toy.graph` gives nothing and `toy.node` gives
 zero. -/

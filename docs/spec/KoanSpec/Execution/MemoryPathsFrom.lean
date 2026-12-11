@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Paths of a run with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9870487554715484828")
+:::moduleDocs (fingerprint := "12859056667209336653")
 :::
 
-:::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "7893375020648337382")
+:::readable Koan.runFrom_liftExcept_bind Koan.runFrom_lift_bind Koan.runFrom_bindRun Koan.Func.callWith_bind_runFrom (pin := Koan.runFrom) (pin := Koan.Ev.NotStuck) (fingerprint := "18428263457201386262")
 *Theorems: paths of a sequence, from given memories.* Read
 {ref "The-koan-specification--Memory--How-a-run-with-memory-ends"}[from the memories S],
 a path of a run of ops that starts with a check of the interpreter, and is
@@ -27,7 +27,9 @@ $`a` of $`c(S)` with the memories $`T` it ends with, or ends in UB where
 $`c(S)` does. One that starts with a run of ops $`x`, and goes on by $`K`,
 which runs out of fuel when $`x` does, goes on by $`K` from a return of
 $`x` with the memories $`T` it ends with, or ends where $`x` runs out of
-fuel or hits UB.
+fuel or hits UB. One that starts with a
+{ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] enters the callee, and goes
+on as the callee's body, run in a frame of its own, then $`K`, from $`S`.
 :::
 
 :::readable Koan.runFrom_ret_iff Koan.runFrom_exh_iff Koan.runFrom_ub_iff (pin := Koan.Result.withState) (fingerprint := "11022296117084982313")
@@ -38,17 +40,34 @@ $`(a, k)` and the memories $`T`; it runs out of fuel exactly when it ends
 so with some memories; and it hits UB exactly when it does.
 :::
 
-:::readable Koan.Func.memOps Koan.Func.memCall (fingerprint := "15109370232021919897")
-*Definitions: a run of ops with memory, and a callee's run in its frame.*
+:::readable Koan.Func.memOps Koan.Func.memCall (fingerprint := "15520145715546498897")
+*Definitions: a run of ops with memory, and a call's run once its callee
+is entered.*
 $`\mathrm{ops}_M(n, f, E, o^*) \mathbin{@} S` is the interpreter's run of
 the ops $`o^*` of $`f` in the state layer, with $`n` steps, in the
 environment $`E`, read from the memories $`S`: each return carries the
 values, the memories it ends with, and the steps it leaves.
-$`\mathrm{call}_M(n, g, E, o^*) \mathbin{@} S` is the same run in a call's
-frame: from $`\mathrm{enter}(S)`, and each return leaves the frame.
+$`\mathrm{call}_M(n, g, w^*, o^*) \mathbin{@} S` is what a call of $`g` on
+the values $`w^*` does once $`g` is entered at the ops $`o^*` of its entry
+block, read from $`S`: the slots of its results, made from $`S`; then, in a
+new frame, the arguments that $`g` receives for $`w^*`, the run of $`o^*`
+on them, and on each return the results that the call gives, each return
+leaving the frame
+({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "8603694388869276842")
+:::readable Koan.Func.memTail (pin := Koan.MonadFrame) (pin := Koan.instMonadFrameStateT) (pin := Koan.Func.tailBody) (fingerprint := "12884258921833760422")
+*Definition: a tail call, with memory.*
+$`\mathrm{tail}_M(n, g, w^*, o^*) \mathbin{@} S` is the run of a proper
+tail call of $`g` on the values $`w^*` in its caller's place
+(ADR-2026-11-09-1553): from $`\mathrm{enter}(\mathrm{exit}(S))`, the
+caller's frame left and a fresh one entered, the callee receives what each
+of $`w^*` becomes at its parameter's place, and its ops $`o^*` run on
+those values. The callee keeps that frame when it returns, for the call
+that began the chain of tail calls to leave (#260).
+:::
+
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "4170682758265665584")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

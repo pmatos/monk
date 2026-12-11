@@ -1,11 +1,11 @@
-import Koan.Execution.BlackBox
+import Koan.Execution.CallRefine
 
 /-!
 # Every return and UB of the target, allowed
 
 Let every call name the same function in both modules or a black box.
-Let every op that runs by its own rule, a terminator or an op with no
-callee, be monotone, and so the rule of every op whose callee is picked
+Let every op that runs by its own rule, an op with no callee, be monotone, and
+so the rule of every op whose callee is picked
 (#48), among the ops of the source module's functions and of the
 function that runs, and let the target call each symbol that the source
 can. Then every return and every UB of the
@@ -52,11 +52,11 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d SetM] [TyRefinement d.Ty]
 
 omit [DecidableEq d.Ty] in
-/-- Every op of `os` that runs by its own rule, a terminator or an op
-with no callee, is monotone, and so is the rule of every op of `os` whose
+/-- Every op of `os` that runs by its own rule, an op with no callee, is
+monotone, and so is the rule of every op of `os` whose
 callee is picked. -/
 def MonotoneOps (os : List (Operation d)) : Prop :=
-  ∀ o ∈ os, (isTerminator o.op = true ∨ callee? o.op = none → OpMonotone o.op) ∧
+  ∀ o ∈ os, (callee? o.op = none → OpMonotone o.op) ∧
     (callee? o.op = some .picked → PickMonotone o.op)
 
 omit [DecidableEq d.Ty] in
@@ -76,14 +76,6 @@ theorem Func.OpsMonotone.jump {f : Func d} (hf : f.OpsMonotone) {env : Env d}
     (hj : f.jump env succs i = .ok (b, env₁)) : MonotoneOps b.body := by
   obtain ⟨s, vs, -, hb, -⟩ := Func.jump_eq_ok hj
   exact hf b (Func.block?_some hb).1
-
-omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectDenote d SetM] in
-/-- UB at some budget allows every path. -/
-theorem Allowed.of_someUB {src : Nat → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
-    (h : SomeUB src) : ∀ e, Allowed src e
-  | .ok (.ok (.ret _)) => .inl h
-  | .ub _ => h
-  | .ok (.ok .fuelExhausted) | .ok (.error _) => trivial
 
 omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectDenote d SetM] in
 /-- A path that runs out of fuel or is stuck is allowed by every source. -/
@@ -120,7 +112,7 @@ source's callee: the same function, by the induction `ih`, or a black
 box. The induction is asked only of a function of the source module,
 whose ops are monotone, from the ops of its entry block. -/
 theorem CallsRefined.callee_allowed {M M' : Module d} {bound : Nat} (hc : CallsRefined M M' bound)
-    (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀)
+    (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) (hk : HooksMonotone d) {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀)
     {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {p' : List (Operation d) × Env d} (hen' : g₀.enter args'.toDVals = .ok p') {n : Nat}
@@ -128,28 +120,75 @@ theorem CallsRefined.callee_allowed {M M' : Module d} {bound : Nat} (hc : CallsR
       ∀ e', (Func.runOps (m := SetM) M' n g₀ env' p'.1).run e' →
         Allowed (fun N => Func.runOps (m := SetM) M N g₀ env p'.1) e')
     {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : (Func.runOps (m := SetM) M' n g₀ p'.2 p'.1).run e')
+    (he' : (Func.callOps (m := SetM) M' n g₀ args'.toDVals p'.1).run e')
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      Allowed (fun N => Func.runOps (m := SetM) M N g p.2 p.1) e' := by
+      Allowed (fun N => Func.callOps (m := SetM) M N g args.toDVals p.1) e' := by
   rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
-  · obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+  · obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? s = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, ih hf (hf.enter hen') genv p'.2 hgenv e' he'⟩
+    exact ⟨g₀, (p'.1, genv), hg, hen,
+      Allowed.callOps hk (HVector.toDVals_isRefinedBy hr) (ih hf (hf.enter hen')) he'⟩
   · rw [hg''] at hg'
     cases hg'
     obtain ⟨p, hen, hm⟩ := bb.allowed hr hen' he' hne hexh
     exact ⟨g, p, hg, hen, hm⟩
 
+/-- A return or UB of a tail call's callee in the target is allowed by the
+source's callee, as `CallsRefined.callee_allowed` says of a call. A tail
+call runs only the places of its arguments (#53's stage 3b), while a black
+box speaks of whole calls: so the hooks are the defaults here, unless no
+call is a black box (the human's ruling on #260; #293 tracks a black box's
+tail run). -/
+theorem CallsRefined.tailCallee_allowed {M M' : Module d} {bound : Nat}
+    (hc : CallsRefined M M' bound) (hmono : ∀ g ∈ M.funcs, g.OpsMonotone) (hk : HooksMonotone d)
+    (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {s : Name} {g₀ : Func d}
+    (hg' : M'.func? s = some g₀)
+    {ts : List d.Ty}
+    {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
+    {p' : List (Operation d) × Env d} (hen' : g₀.enter args'.toDVals = .ok p') {n : Nat}
+    (ih : g₀.OpsMonotone → MonotoneOps p'.1 → ∀ (env env' : Env d), env.IsRefinedBy env' →
+      ∀ e', (Func.runOps (m := SetM) M' n g₀ env' p'.1).run e' →
+        Allowed (fun N => Func.runOps (m := SetM) M N g₀ env p'.1) e')
+    {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
+    (he' : (Func.tailOps (m := SetM) M' n g₀ args'.toDVals p'.1).run e')
+    (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
+    ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
+      Allowed (fun N => Func.tailOps (m := SetM) M N g args.toDVals p.1) e' := by
+  have same : M.func? s = some g₀ → ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
+      Allowed (fun N => Func.tailOps (m := SetM) M N g args.toDVals p.1) e' := fun hg => by
+    obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+    have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
+    exact ⟨g₀, (p'.1, genv), hg, hen,
+      Allowed.tailOps hk (HVector.toDVals_isRefinedBy hr) (ih hf (hf.enter hen')) he'⟩
+  rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
+  · exact same (hsame ▸ hg')
+  rcases hd with hd | hall
+  case inr => exact same ((hall s).trans hg')
+  · rw [hg''] at hg'
+    cases hg'
+    obtain ⟨⟨body, genv⟩, hen, hm⟩ := bb.allowed hr hen'
+      (by rw [Func.callOps, Func.callBody_setM_default hd hen']
+          rw [Func.tailOps, Func.tailBody_setM_default hd hen'] at he'; exact he') hne hexh
+    refine ⟨g, (body, genv), hg, hen, ?_⟩
+    have hsrc : (fun N => Func.callOps (m := SetM) M N g args.toDVals body) =
+        fun N => Func.tailOps (m := SetM) M N g args.toDVals body :=
+      funext fun _ => (Func.callBody_setM_default hd hen).trans
+        (Func.tailBody_setM_default hd hen).symm
+    rwa [hsrc] at hm
+
 /-- Every return and UB of the target's run of ops is allowed by the
 source's at some budget, from environments of which the target's refines
 the source's, when every call names the same function in both modules or
-a black box, and every terminator and every op with no callee is
+a black box, and every op with no callee is
 monotone, among the ops of the source module's functions, of the
-function `f` that runs, and of the ops `os` it runs. -/
+function `f` that runs, and of the ops `os` it runs. The hooks are
+monotone; until a tail call runs them (#53), they are the defaults, unless
+no call is a black box. -/
 theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsMonotone)
-    {bound : Nat} (hcalls : CallsRefined M M' bound) (n : Nat) :
+    (hk : HooksMonotone d) (hd : HooksDefault d SetM ∨ ∀ s, M.func? s = M'.func? s) {bound : Nat}
+    (hcalls : CallsRefined M M' bound) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)), f.OpsMonotone →
       MonotoneOps os → env.IsRefinedBy env' →
       ∀ e', (Func.runOps (m := SetM) M' n f env' os).run e' →
@@ -182,37 +221,61 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
           | .ok (.ok .fuelExhausted), hx, h => exact (Func.stepPath_iff hx).2 (hcp N _ hx h)
           | .ok (.error st), hx, _ => exact absurd rfl (hx st)
       cases (Func.stepPath_iff hne).1 he' with
-      | exitUB hreg hargs' hT hos hx =>
+      | exitUB hreg hargs' hT hos hx hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
-      | ret hreg hargs' hT hos hx hs =>
+        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
+      | ret hreg hargs' hT hos hx hs hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
+        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok .ret, he₀, _ =>
           exact .inr ⟨1, _, 0, (Func.stepPath_iff (e := .ok (.ok (.ret (args.toDVals, 0))))
-            (fun _ h => nomatch h)).2 (.ret hreg hargs hT hos he₀ hs),
+            (fun _ h => nomatch h)).2 (.ret hreg hargs hT hos he₀ hs hc),
             HVector.toDVals_isRefinedBy hr⟩
-      | goto hreg hargs' hT hos hx hj he =>
+      | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inl hT) args _ hr).2 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).2 hT _ hx
         match e₀, he₀, hle with
-        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀)⟩ _
+        | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.exitUB hreg hargs hT hos he₀ hc)⟩ _
         | .ok (.goto _), he₀, rfl =>
           obtain ⟨env₁, hj₁, henv₁⟩ := henv.jump hj
-          exact step (fun N x _ h => .goto hreg hargs hT hos he₀ hj₁ h)
+          exact step (fun N x _ h => .goto hreg hargs hT hos he₀ hj₁ h hc)
             (ihn _ _ _ _ hf (hf.jump hj) henv₁ _ he)
+      | @tail _ _ _ _ n' _ _ _ _ hreg hargs' hT hos ht hg' hgr' hen' hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨cargs, ht₀, hcr⟩ | ⟨hpc, r, hpu⟩ := ht.source hr hcalls.tailCallable hmo.2
+        case inr =>
+          exact Allowed.of_someUB ⟨1, r, hub (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu)⟩ _
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tailCallee_allowed hmono hk hd hg' hcr (p' := (_, _)) hen'
+          (fun hgm hbm env env' h e' he' =>
+            ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ hgm hbm h e' he') hx hne hexh
+        have hgr := (hcalls.results hg hg').symm.trans hgr'
+        exact Allowed.of_step (k := 0) (n - n') (fun N x hx _ h => by
+          rw [show n - n' + N + 1 = N + (n - n') + 1 by omega]
+          have hs := (Func.stepPath_iff hx).2 (.tail hreg hargs hT hos (ht₀.at N) hg hgr hen h)
+          match x, hx, hs with
+          | .ok (.ok (.ret _)), _, hs => exact hs
+          | .ub _, _, hs => exact hs
+          | .ok (.ok .fuelExhausted), _, hs => exact hs
+          | .ok (.error st), hx, _ => exact absurd rfl (hx st)) hm
+      | tailPickUB hreg hargs' hT hos hpc hx =>
+        obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
+        obtain ⟨e₀, he₀, hle⟩ := hmo.2 hpc _ _ (hcalls.tailCallable _ _ _) args _ hr _ hx
+        match e₀, he₀, hle with
+        | .ub r, he₀, _ =>
+          exact Allowed.of_someUB ⟨1, r, hub (.tailPickUB hreg hargs hT hos hpc he₀)⟩ _
+      | tailPickExh _ _ _ _ _ _ _ => exact absurd rfl hexh
       | denoteUB hreg hargs' hT hc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _
       | denote hreg hargs' hT hc hx hlen' he =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
-        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 (.inr hc) args _ hr).1 hT _ hx
+        obtain ⟨e₀, he₀, hle⟩ := (hmo.1 hc args _ hr).1 hT _ hx
         match e₀, he₀, hle with
         | .ub r, he₀, _ => exact Allowed.of_someUB ⟨1, r, hub (.denoteUB hreg hargs hT hc he₀)⟩ _
         | .ok rs, he₀, hrs =>
@@ -223,7 +286,7 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
       | callUB hreg hargs' hT hc hg' hen' hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         rcases hc.source hr hcalls.2.2 hmo.2 with ⟨cargs, hc₀, hcr⟩ | ⟨hpc, r, hpu⟩
-        · obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr (p' := (_, _)) hen'
+        · obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hk hg' hcr (p' := (_, _)) hen'
             (fun hgm hbm env env' h e' he' =>
               ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ hgm hbm h e' he') hx
             (fun _ h => nomatch h) (fun h => nomatch h)
@@ -249,7 +312,7 @@ theorem Func.runOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.OpsM
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨cargs, hc₀, hcr⟩ | ⟨hpc, r, hpu⟩ := hc.source hr hcalls.2.2 hmo.2
         case inr => exact Allowed.of_someUB ⟨1, r, hub (.pickUB (n := 0) hreg hargs hT hpc hpu)⟩ _
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hk hg' hcr (p' := (_, _)) hen'
           (fun hgm hbm env env' h e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ hgm hbm h e' he') hx
           (fun _ h => nomatch h) (fun h => nomatch h)

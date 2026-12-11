@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Interpreter
 
 /-!
@@ -93,18 +94,38 @@ structure MonadMorphism.KeepsChoiceUB [MonadChoice m] [MonadChoice n] [MonadUB m
 variable [MonadFrame m] [MonadFrame n]
 
 /-- The morphism maps running a computation as a call's frame in `m` to
-running its image as a call's frame in `n`. -/
-def MonadMorphism.MapsFrame : Prop :=
-  ∀ {α : Type} (x : m α), φ.map (MonadFrame.frame x) = MonadFrame.frame (φ.map x)
+running its image as a call's frame in `n`, and running a computation as a
+tail call's callee in `m` to running its image so in `n`. -/
+structure MonadMorphism.MapsFrame : Prop where
+  frame : ∀ {α : Type} (x : m α), φ.map (MonadFrame.frame x) = MonadFrame.frame (φ.map x)
+  tail : ∀ {α : Type} (x : m α), φ.map (MonadFrame.tail x) = MonadFrame.tail (φ.map x)
 
 /-- A morphism that maps frames maps them in `ExceptT ε m` too. -/
 theorem MonadMorphism.except_inFrame (hf : φ.MapsFrame) {ε α : Type} (x : ExceptT ε m α) :
     (φ.except ε).map (inFrame x) = inFrame ((φ.except ε).map x) := by
   simp only [MonadMorphism.except, inFrame, ExceptT.run, ExceptT.mk]
-  exact hf _
+  exact hf.frame _
+
+/-- A morphism that maps frames maps a tail call's callee in `ExceptT ε m`
+too. -/
+theorem MonadMorphism.except_inTail (hf : φ.MapsFrame) {ε α : Type} (x : ExceptT ε m α) :
+    (φ.except ε).map (inTail x) = inTail ((φ.except ε).map x) := by
+  simp only [MonadMorphism.except, inTail, ExceptT.run, ExceptT.mk]
+  exact hf.tail _
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d m] [DialectDenote d n] [DialectExtCall d m] [DialectExtCall d n]
+
+/-- The morphism maps the hooks of a call's marked places in `m` to the
+hooks in `n`. -/
+structure MonadMorphism.MapsHooks : Prop where
+  resultSlot : ∀ (as : List Attr) (t : d.Ty),
+    φ.map (DialectDenote.resultSlot (m := m) as t) = DialectDenote.resultSlot (m := n) as t
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x : toType t),
+    φ.map (DialectDenote.enterArg (m := m) as t x) = DialectDenote.enterArg (m := n) as t x
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x : toType t),
+    φ.map (DialectDenote.leaveResult (m := m) as t slot x) =
+      DialectDenote.leaveResult (m := n) as t slot x
 
 /-- The morphism maps each op's semantics in `m` to its semantics in `n`:
 both what an op that is not a terminator gives and where a terminator
@@ -116,6 +137,13 @@ structure MonadMorphism.MapsDenote : Prop where
     φ.map (DialectDenote.exit (m := m) op args) = DialectDenote.exit (m := n) op args
   pick : ∀ (op : d.Op) (ok : Name → Bool) (args : HVector toType (sig op)),
     φ.map (DialectDenote.pick (m := m) op ok args) = DialectDenote.pick (m := n) op ok args
+  resultSlot : ∀ (as : List Attr) (t : d.Ty),
+    φ.map (DialectDenote.resultSlot (m := m) as t) = DialectDenote.resultSlot (m := n) as t
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x : toType t),
+    φ.map (DialectDenote.enterArg (m := m) as t x) = DialectDenote.enterArg (m := n) as t x
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x : toType t),
+    φ.map (DialectDenote.leaveResult (m := m) as t slot x) =
+      DialectDenote.leaveResult (m := n) as t slot x
 
 /-- The morphism maps the external-call rule in `m` to the rule in `n`. -/
 def MonadMorphism.MapsExtCall : Prop :=
@@ -123,6 +151,175 @@ def MonadMorphism.MapsExtCall : Prop :=
     φ.map (DialectExtCall.extCall (m := m) g args rs) = DialectExtCall.extCall (m := n) g args rs
 
 variable {φ}
+
+omit [MonadFrame m] [MonadFrame n] [DecidableEq d.Ty] [DialectCall d] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- A morphism that maps each op's semantics maps the hooks. -/
+theorem MonadMorphism.MapsDenote.hooks (h : φ.MapsDenote (d := d)) : φ.MapsHooks (d := d) :=
+  ⟨h.resultSlot, h.enterArg, h.leaveResult⟩
+
+omit [MonadFrame m] [MonadFrame n] [DecidableEq d.Ty] [DialectCall d] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- The result slots a call makes map to the slots it makes in the other
+monad. -/
+theorem MonadMorphism.MapsHooks.resultSlots (h : φ.MapsHooks (d := d)) :
+    ∀ (ass : List (List Attr)) (ts : List d.Ty),
+      φ.map (resultSlots (m := m) ass ts) = resultSlots (m := n) ass ts
+  | as :: ass, t :: ts => by
+    simp only [Koan.resultSlots, φ.map_bind, φ.map_pure, h.resultSlot, h.resultSlots ass ts]
+  | [], _ => by simp only [Koan.resultSlots, φ.map_pure]
+  | _ :: _, [] => by simp only [Koan.resultSlots, φ.map_pure]
+
+omit [MonadFrame m] [MonadFrame n] [DecidableEq d.Ty] [DialectCall d] [DialectExtCall d m]
+  [DialectExtCall d n] in
+/-- The arguments a callee starts with map to the ones it starts with in
+the other monad. -/
+theorem MonadMorphism.MapsHooks.enterArgs (h : φ.MapsHooks (d := d)) :
+    ∀ (ass : List (List Attr)) (vs : List (DVal d)),
+      φ.map (enterArgs (m := m) ass vs) = enterArgs (m := n) ass vs
+  | as :: ass, ⟨t, x⟩ :: vs => by
+    simp only [Koan.enterArgs, φ.map_bind, φ.map_pure, h.enterArg, h.enterArgs ass vs]
+  | [], _ => by simp only [Koan.enterArgs, φ.map_pure]
+  | _ :: _, [] => by simp only [Koan.enterArgs, φ.map_pure]
+
+omit [MonadFrame m] [MonadFrame n] [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- The results a callee leaves with map to the ones it leaves with in the
+other monad. -/
+theorem MonadMorphism.MapsHooks.leaveResults (h : φ.MapsHooks (d := d)) :
+    ∀ (ass : List (List Attr)) (slots : List (Option (DVal d))) (vs : List (DVal d)),
+      φ.map (leaveResults (m := m) ass slots vs) = leaveResults (m := n) ass slots vs
+  | as :: ass, slots, ⟨t, x⟩ :: vs => by
+    simp only [Koan.leaveResults, φ.map_bind, φ.map_pure, h.leaveResult, h.leaveResults ass]
+  | [], _, _ => by simp only [Koan.leaveResults, φ.map_pure]
+  | _ :: _, _, [] => by simp only [Koan.leaveResults, φ.map_pure]
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- What a call does once its callee is entered maps to what it does in the
+other monad, whose callee's body runs by the image of the way it runs. -/
+theorem MonadMorphism.except_callBody (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
+    (g : Func d) (args : List (DVal d)) (body : List (Operation d)) :
+    (φ.except Stuck).map (Func.callBody run g args body) =
+      Func.callBody (fun g env os => (φ.except Stuck).map (run g env os)) g args body := by
+  rw [Func.callBody, Func.callBody]
+  simp only [(φ.except Stuck).map_bind, φ.except_lift, h.resultSlots]
+  apply bind_congr
+  intro _
+  simp only [φ.except_inFrame hf, (φ.except Stuck).map_bind, φ.except_lift, h.enterArgs]
+  congr 1
+  apply bind_congr
+  intro _
+  apply bind_congr
+  intro r
+  split
+  · simp only [(φ.except Stuck).map_pure]
+  · simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_lift,
+      h.leaveResults]
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- The frame of a marked external call maps to the frame in the other
+monad: the slots, mapped arguments, world answer and results map by the
+hooks, the world rule's image, and frames. -/
+theorem MonadMorphism.except_extCallAwait (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    {M : Module d}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
+      BodyResult d m}
+    {apply₂ : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n) →
+      BodyResult d n}
+    (happly : ∀ (mod : Module d) (name : Name) (params : List d.Ty) (args : List (DVal d))
+        (results : List d.Ty) (fuel : Nat)
+        (enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m)
+        (enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n),
+      (∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) →
+      (φ.except Stuck).map (apply mod name params args results fuel enter) =
+        apply₂ mod name params args results fuel enter₂)
+    (e : Extern d) (rs ts : List d.Ty) (args : List (DVal d)) (fuel : Nat)
+    {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
+    {enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n}
+    (henter : ∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) :
+    (φ.except Stuck).map (Func.extCallAwait (m := m) M apply e rs ts args fuel enter) =
+      Func.extCallAwait (m := n) M apply₂ e rs ts args fuel enter₂ := by
+  by_cases hm : e.marked
+  · simp only [Func.extCallAwait, hm, ite_true]
+    simp only [(φ.except Stuck).map_bind, φ.except_lift, h.resultSlots]
+    apply bind_congr
+    intro slots
+    simp only [φ.except_inFrame hf, (φ.except Stuck).map_bind, φ.except_lift, h.enterArgs]
+    congr 1
+    apply bind_congr
+    intro args'
+    simp only [happly _ _ _ _ _ _ _ _ henter]
+    apply bind_congr
+    intro r
+    cases r with
+    | fuelExhausted => simp only [(φ.except Stuck).map_pure]
+    | ret p =>
+      obtain ⟨vs, k⟩ := p
+      simp only
+      split
+      · simp only [(φ.except Stuck).map_bind, φ.except_lift, h.leaveResults,
+          (φ.except Stuck).map_pure]
+      · simp only [φ.except_liftExcept]
+  · simp only [Func.extCallAwait, hm]
+    exact happly _ _ _ _ _ _ _ _ henter
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- The interpreter's interactive dispatch maps to the other monad's, the
+frame of a marked declaration included. -/
+theorem MonadMorphism.except_interactCall (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    {M : Module d}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
+      BodyResult d m}
+    {apply₂ : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
+      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n) →
+      BodyResult d n}
+    (happly : ∀ (mod : Module d) (name : Name) (params : List d.Ty) (args : List (DVal d))
+        (results : List d.Ty) (fuel : Nat)
+        (enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m)
+        (enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n),
+      (∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) →
+      (φ.except Stuck).map (apply mod name params args results fuel enter) =
+        apply₂ mod name params args results fuel enter₂)
+    (name : Name) (ts : List d.Ty) (args : List (DVal d)) (rs : List d.Ty) (fuel : Nat)
+    {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
+    {enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n}
+    (henter : ∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) :
+    (φ.except Stuck).map
+        (CallInteraction.interactCall (m := m) apply M name ts args rs fuel enter) =
+      CallInteraction.interactCall (m := n) apply₂ M name ts args rs fuel enter₂ := by
+  unfold CallInteraction.interactCall
+  split
+  · next e _ => exact φ.except_extCallAwait h hf happly e rs ts args fuel henter
+  · exact happly _ _ _ _ _ _ _ _ henter
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] [DecidableEq d.Ty] in
+/-- What a tail call does maps to what it does in the other monad, whose
+callee's body runs by the image of the way it runs. -/
+theorem MonadMorphism.except_tailBody (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
+    (g : Func d) (args : List (DVal d)) (body : List (Operation d)) :
+    (φ.except Stuck).map (Func.tailBody run g args body) =
+      Func.tailBody (fun g env os => (φ.except Stuck).map (run g env os)) g args body := by
+  rw [Func.tailBody, Func.tailBody]
+  simp only [(φ.except Stuck).map_bind, φ.except_lift, h.enterArgs, φ.except_inTail hf]
+
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
+/-- A call maps to the call in the other monad, whose callee's body runs
+by the image of the way it runs, when the morphism maps each op's
+semantics, the hooks included, and frames to frames. -/
+theorem MonadMorphism.except_callWith (h : φ.MapsDenote (d := d)) (hf : φ.MapsFrame)
+    (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
+    (g : Func d) (args : List (DVal d)) :
+    (φ.except Stuck).map (Func.callWith run g args) =
+      Func.callWith (fun g env os => (φ.except Stuck).map (run g env os)) g args := by
+  rw [Func.callWith, Func.callWith]
+  simp only [(φ.except Stuck).map_bind, φ.except_liftExcept]
+  apply bind_congr
+  intro _
+  exact φ.except_callBody h.hooks hf _ _ _ _
 
 /-- Running ops maps to running them in the other monad, calls included,
 when the morphism maps frames to frames. -/
@@ -146,8 +343,9 @@ theorem Func.runOps_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := 
         | (apply bind_congr; intro _)
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame hf, h.denote, h.exit, h.pick, hx',
-            ih])
+            φ.except_liftExcept, φ.except_lift,
+            φ.except_tailBody h.hooks hf, φ.except_callWith h hf, h.denote,
+            h.exit, h.pick, hx', ih])
 
 /-- The interpreter cannot tell monads apart: a morphism that maps each
 op's semantics in `m` to its semantics in `n`, the external-call rule to
@@ -161,7 +359,7 @@ theorem Func.run_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := d))
   all_goals repeat' (first
     | (apply bind_congr; intro _)
     | split
-    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_liftExcept,
-        φ.except_inFrame hf, Func.runOps_map h hx hf])
+    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
+        φ.except_callWith h hf, Func.runOps_map h hx hf])
 
 end Koan

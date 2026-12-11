@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.Callback
 import Koan.Execution.Morphism
 import Koan.Execution.TraceDialect
@@ -53,24 +54,33 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
     | 0, _ => simp only [Func.runOps, (φ.except Stuck).map_pure]
     | _+1, [] => simp only [Func.runOps, φ.except_liftExcept]
     | n+1, o :: os =>
-      have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
-          (φ.except Stuck).map (exchange (sx mod g ts rs) budget (fun k _ target vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses sx) mod k target env body)) budget (Nat.le_refl _) phase) =
-          exchange (tx mod g ts rs) budget (fun k _ target vs => do
-            let (body,env) ← liftExcept (target.enter vs)
-            inFrame (Func.runOps (protocol := .ofResponses tx) mod k target env body)) budget (Nat.le_refl _) phase := by
-        apply exchange_map φ _ _ (hr _ _ _ _)
-        intro k hk target vs
-        rw [(φ.except Stuck).map_bind, φ.except_liftExcept]
-        apply bind_congr; rintro ⟨body,env⟩
-        exact (φ.except_inFrame frames _).trans (congrArg inFrame (ih k (by omega) target env body))
+      have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (args : List (DVal d)) :
+          (φ.except Stuck).map
+            (CallInteraction.interactCall
+              (fun mod name params args results fuel enter =>
+                exchange (sx mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
+              mod g ts args rs budget (fun k _ target vs =>
+                Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses sx) mod k g env os)
+                  target vs)) =
+          CallInteraction.interactCall
+              (fun mod name params args results fuel enter =>
+                exchange (tx mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
+              mod g ts args rs budget (fun k _ target vs =>
+                Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses tx) mod k g env os)
+                  target vs) := by
+        apply φ.except_interactCall (h := ops.hooks) frames
+        · intro mod name params args results fuel enter enter₂ henter
+          exact exchange_map φ _ _ (hr _ _ _ _) fuel enter enter₂ henter fuel (Nat.le_refl _)
+            (.invoke args)
+        · intro k hk target vs
+          simp only [φ.except_callWith ops frames, ih k (by omega)]
       simp only [Func.runOps, ofResponses]
       all_goals repeat' first
         | apply bind_congr; intro _
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
-            φ.except_liftExcept, φ.except_lift, φ.except_inFrame frames, ops.denote, ops.exit, ops.pick, ih, ext]
+            φ.except_liftExcept, φ.except_lift, φ.except_tailBody ops.hooks frames,
+            φ.except_callWith ops frames, ops.denote, ops.exit, ops.pick, ih, ext]
 
 theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Respond d m) (tx : Respond d n)
     (hr : ∀ mod g ts rs phase, φ.map (sx mod g ts rs phase) = tx mod g ts rs phase)
@@ -81,8 +91,8 @@ theorem run_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : Res
   all_goals repeat' first
     | apply bind_congr; intro _
     | split
-    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure, φ.except_liftExcept,
-        φ.except_inFrame frames, runOps_map φ ops frames sx tx hr]
+    | simp only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
+        φ.except_callWith ops frames, runOps_map φ ops frames sx tx hr]
 
 end Koan.CallInteraction
 
@@ -104,7 +114,10 @@ def inject (a : DialectTrace.Acts d) : List (Acts d) := [⟨.inl a.event, .inl a
   let ops := DialectTrace.traceAt (d := d) lay ρ items
   { denote := fun o args => TraceM.mapActs inject (ops.denote o args)
     exit := fun o args => TraceM.mapActs inject (ops.exit o args)
-    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args) }
+    pick := fun o good args => TraceM.mapActs inject (ops.pick o good args)
+    resultSlot := fun as t => TraceM.mapActs inject (ops.resultSlot as t)
+    enterArg := fun as t x => TraceM.mapActs inject (ops.enterArg as t x)
+    leaveResult := fun as t slot x => TraceM.mapActs inject (ops.leaveResult as t slot x) }
 
 /-- Mark the evaluator step spent by an instruction or an initial external
 call. Resuming the same suspended call adds its response phase without
@@ -126,7 +139,10 @@ theorem erase_mark {A σ α : Type} (tick : Bool) (x : TraceM A σ α) :
   let ops := tracedOps (d := d) lay ρ items
   { denote := fun o args => mark true (ops.denote o args)
     exit := fun o args => mark true (ops.exit o args)
-    pick := fun o good args => mark true (ops.pick o good args) }
+    pick := fun o good args => mark true (ops.pick o good args)
+    resultSlot := fun as t => mark false (ops.resultSlot as t)
+    enterArg := fun as t x => mark false (ops.enterArg as t x)
+    leaveResult := fun as t slot x => mark false (ops.leaveResult as t slot x) }
 
 variable (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
 
@@ -146,7 +162,9 @@ theorem erase (mod : Module d) (f : Func d) (args : HVector toType (f.params.map
   letI := markedOps (d := d) lay ρ items
   let φ := MonadMorphism.mapActs (TraceState N (unitsOf lay)) (@Step.acts (Acts d))
   have hm : φ.MapsDenote (d := d) :=
-    ⟨fun _ _ => erase_mark true _, fun _ _ => erase_mark true _, fun _ _ _ => erase_mark true _⟩
+    ⟨fun _ _ => erase_mark true _, fun _ _ => erase_mark true _, fun _ _ _ => erase_mark true _,
+      fun _ _ => erase_mark false _, fun _ _ _ => erase_mark false _,
+      fun _ _ _ _ => erase_mark false _⟩
   apply CallInteraction.run_map φ hm (MonadMorphism.mapActs_mapsFrame _) _ _ _ mod f args fuel
   intro M g ts rs phase
   exact erase_mark _ _
@@ -163,6 +181,6 @@ def observedRuns (μ : Nat → N) (mod : Module d) (f : Func d) :
     FuncTraceRuns (HVector toType (f.params.map (·.2))) (Acts d) (ObservedEnd (unitsOf lay) μ (List (DVal d))) :=
   fun args fuel e => ∃ out,
     runsFrom lay names ρ items surface access mod f args (TraceState.init (RunItems.start d lay ρ items)) fuel out ∧
-      e = out.map fun p => (p.2.2.endOf μ .ignore p.1,p.2.1)
+      e = out.map fun p => (p.2.2.endOf μ .ignore (items.globalRoots d ρ) p.1,p.2.1)
 
 end Koan.CallbackWorld

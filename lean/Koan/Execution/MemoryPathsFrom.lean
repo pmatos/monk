@@ -33,6 +33,20 @@ theorem runFrom_liftExcept_bind {x : Except Stuck β}
   · rintro ⟨b, rfl, h⟩
     exact ⟨(b, S), rfl, h⟩
 
+/-- A path of a call, then `k`, that is not stuck goes through the
+callee's entry, and does what the call does once it is entered, from the
+same memories. -/
+theorem Func.callWith_bind_runFrom {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (StateT σ SetM)] [MonadFrame (StateT σ SetM)]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT σ SetM) (Result (List (DVal d) × Nat))} {g : Func d}
+    {args : List (DVal d)}
+    {k : Result (List (DVal d) × Nat) → ExceptT Stuck (StateT σ SetM) (Result (α × Nat))}
+    {S : σ} {e : Ev (Except Stuck (Result ((α × σ) × Nat)))} (hne : Ev.NotStuck e) :
+    (runFrom (Func.callWith run g args >>= k) S).run e ↔
+      ∃ p, g.enter args = .ok p ∧ (runFrom (Func.callBody run g args p.1 >>= k) S).run e := by
+  rw [Func.callWith_bind, runFrom_liftExcept_bind hne]
+
 /-- A path of a computation of the layer, then `g`, goes on from one of its
 results with the memories it ends with, or ends where it hits UB. -/
 theorem runFrom_lift_bind {c : StateT σ SetM β}
@@ -142,13 +156,26 @@ abbrev Func.memOps (M : Module d) (n : Nat) (f : Func d) (env : Env d) (os : Lis
     ExceptT Stuck SetM (Result ((List (DVal d) × Memories Mem unit) × Nat)) :=
   runFrom (Func.runOps (m := StateT (Memories Mem unit) SetM) M n f env os) S
 
-/-- The run with memory of a callee's ops in a call's frame, from `S`, read
-in the set monad: they run from `S` with a new frame entered, and each
-return leaves the frame. -/
-abbrev Func.memCall (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
+/-- The run with memory of a call of `g` on `args`, once its callee is
+entered at its entry block's ops `body`, from `S`, read in the set monad:
+the slots of its results, and then, in a new frame, the callee's ops on
+what it receives, and the results the call gives, each return leaving the
+frame. -/
+abbrev Func.memCall (M : Module d) (n : Nat) (g : Func d) (args : List (DVal d))
     (body : List (Operation d)) (S : Memories Mem unit) :
     ExceptT Stuck SetM (Result ((List (DVal d) × Memories Mem unit) × Nat)) :=
-  runFrom (inFrame (Func.runOps (m := StateT (Memories Mem unit) SetM) M n g genv body)) S
+  runFrom (Func.callOps (m := StateT (Memories Mem unit) SetM) M n g args body) S
+
+/-- The run with memory of a tail call of `g` on `args`, once its callee is
+entered at its entry block's ops `body`, from `S`, read in the set monad:
+from `S` with the caller's frame left and a fresh one entered, the callee
+receives its arguments through their places and its ops run; the callee
+keeps that frame, for the call that began the chain of tail calls to leave
+(ADR-2026-11-09-1553, #260). -/
+abbrev Func.memTail (M : Module d) (n : Nat) (g : Func d) (args : List (DVal d))
+    (body : List (Operation d)) (S : Memories Mem unit) :
+    ExceptT Stuck SetM (Result ((List (DVal d) × Memories Mem unit) × Nat)) :=
+  runFrom (Func.tailOps (m := StateT (Memories Mem unit) SetM) M n g args body) S
 
 /-- A run with memory with no fuel runs out of fuel, and only so. -/
 theorem Func.run_memOps_zero {M : Module d} {f : Func d} {env : Env d} {os : List (Operation d)}

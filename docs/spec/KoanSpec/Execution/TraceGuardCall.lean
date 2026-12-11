@@ -7,7 +7,16 @@ open KoanSpecSite
 
 #doc (Manual) "Selecting the source call at callee entry: readable blocks" =>
 
-:::moduleDocs (fingerprint := "878792755038757098")
+:::moduleDocs (fingerprint := "7015511544641811559")
+:::
+
+:::readable Koan.TCfg.Next.tAllowed (fingerprint := "8572288874411693299")
+*Theorem: the step, then the path.* When a step of a frame goes from
+$`c` to $`c_1` after acts that the target's $`t'` refine, each path of the
+target that $`c_1`'s run allows, after $`t'`, is allowed by $`c`'s run,
+the traced states compared once the innermost frame is left: the step,
+then the path, with the step's fuel added to the budget and, for
+a callee that returns, its steps left added to the return's.
 :::
 
 :::readable Koan.TCfg.Guard.call (fingerprint := "469651033635476687")
@@ -18,11 +27,11 @@ belong to the guard. When the bodies differ, the selected arguments and
 states meet the old function's black-box entry condition.
 :::
 
-:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "6113616889119438102")
+:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "2020773378991737131")
 *Theorem: a callee, allowed.* A return or UB of a call's callee in the
 target, in its frame, is allowed at some budget by the source's callee in
 its frame, on arguments and from a traced state that the target's refine:
-the same function, when its run of ops from a frame entered is allowed
-by induction from its guarded entry, or a traced black box whose entry
+the same function, when its run of ops from a frame entered is allowed,
+once that frame is left, by induction from its guarded entry, or a traced black box whose entry
 condition holds for the selected call.
 :::

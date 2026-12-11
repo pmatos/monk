@@ -31,13 +31,14 @@ instance : DialectSignature EmitDialect where
     | .ret => true
   succCount _ := 0
 
-instance : DialectCall EmitDialect := ⟨fun _ => none⟩
+instance : DialectCall EmitDialect where
+  callee? _ := none
 
 /-- The emit dialect has no memory. -/
 instance : DialectEffects EmitDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .emit => {}
-    | .ret => { control := true }, fun _ => none⟩
+    | .ret => { control := true }, fun _ => none, fun _ _ => {}⟩
 
 /-- The emit dialect's events are numbers, answered by numbers: `emit`
 shows `0`, and `ret` returns. -/
@@ -54,6 +55,12 @@ instance : DialectTrace EmitDialect where
         | .ret, _ => pure .ret
       pick := fun _ _ _ => MonadUB.ub "no emit op picks a callee"
       extCall := fun _ _ _ => MonadUB.ub extCallUB }
+
+/-- The emit dialect names no hook, so its calls do the default. -/
+instance : TraceHooksDefault EmitDialect where
+  traceAt lay ρ L := by
+    letI := DialectTrace.traceAt (d := EmitDialect) lay ρ L
+    exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
 
 /-- The ops of a block that emits, then returns. -/
 def emitOps : List (Operation EmitDialect) :=
@@ -119,14 +126,14 @@ end Paths
 any answer, then the step of `ret`, and returns: the interpreter marks each
 op's step before the op's acts. -/
 theorem emitMain_run (a : Nat) :
-    runs .nil 2 (.ok (.ok (.ret ⟨[], Memories.empty, []⟩),
+    runs .nil 2 (.ok (.ok (.ret ⟨[], Memories.empty, [], []⟩),
       [.tick, .act (⟨0, a⟩ : Act Nat Nat), .tick])) := by
   letI := DialectTrace.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
   refine ⟨.ok (.ok (.ret []), [.tick, .act (⟨0, a⟩ : Act Nat Nat), .tick], (TraceState.init Memories.empty)), ?_,
     rfl⟩
   unfold Func.run
-  refine run_bind (a := (emitOps, [])) (t := []) (s' := (TraceState.init Memories.empty))
-    (run_liftExcept _ _) ?_ (TraceEnd.after_nil _).symm
+  rw [Func.callWith_ok (body := emitOps) (genv := []) rfl,
+    Func.callBody_defaults inferInstance rfl]
   refine run_bind (a := Result.ret ([], 0))
     (t := [Step.tick, Step.act (⟨0, a⟩ : Act Nat Nat), Step.tick])
     (s' := (TraceState.init Memories.empty))
@@ -156,7 +163,7 @@ theorem emitMain_run (a : Nat) :
 /-- So `emitMain`'s traced behaviour returns after the act of `emit`, with
 any answer. -/
 example (a : Nat) :
-    traceObservable (runs .nil) (.ret [(⟨0, a⟩ : Act Nat Nat)] ⟨[], Memories.empty, []⟩) :=
+    traceObservable (runs .nil) (.ret [(⟨0, a⟩ : Act Nat Nat)] ⟨[], Memories.empty, [], []⟩) :=
   ⟨2, _, emitMain_run a, rfl⟩
 
 /-- Erasing the steps of `emitMain`'s traced runs gives its runs by the

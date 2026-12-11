@@ -150,7 +150,7 @@ def tableProblems (held : Std.HashSet LocRef) (t : SymbolTable d) : List Problem
   (repeats (t.items.map Item.name)).map (fun s =>
     { message := "the symbol " ++ Text.printSymbol s ++ " names more than one item", func := s }) ++
   t.funcs.flatMap (·.problems lk) ++
-  t.dialectItems.flatMap (·.problems ⟨lk.symbols⟩) ++
+  t.dialectItems.flatMap (·.problems ⟨lk.symbols, lk.resultAttrs, []⟩) ++
   t.externs.flatMap (Extern.problems lk.layouts) ++
   t.dialects.filterMap (fun x => if isWord x then none else
     some { message := "the dialect set names " ++ Text.quote x ++ ", which is not a word" }) ++
@@ -296,8 +296,8 @@ instance (priority := high) decidableValid (m : Module d) : Decidable m.Valid :=
 `decidableValid` is. -/
 instance (priority := high) decidableFuncValid (ctx : ModuleContext d) (f : Func d) :
     Decidable (f.Valid ctx) :=
-  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.declarations, ctx.target⟩)
-    ⟨rfl, by simp, rfl, rfl, rfl, rfl⟩)
+  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.declarations, ctx.target, ctx.funcResultAttrs⟩)
+    ⟨rfl, by simp, rfl, rfl, rfl, rfl, rfl⟩)
 
 /-- `decidableValid` is the spec's instance, so `decide` gives the same
 answer with either. -/

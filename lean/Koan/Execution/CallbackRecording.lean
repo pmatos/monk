@@ -1,6 +1,8 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackNesting
 import Koan.Execution.TraceStepWays
 import Koan.Execution.CallbackRuns
+import Koan.Execution.CallRelation
 
 /-!
 # Recording callback phases through a program
@@ -66,6 +68,10 @@ theorem frame {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x
   obtain ⟨z,hz,ok⟩ := hx rev history _ _ h
   rcases out with _ | ⟨(_|_),_,_⟩ <;> exact ⟨z,hz,ok⟩
 
+theorem tail {x : RecordedM E A R T (TraceState N units) α} (hx : Tracks n p x) : Tracks n p (inTail x) := by
+  intro rev history s e path
+  exact hx rev history _ _ ((TraceM.run_inTail _ _ _).1 path)
+
 end Tracks
 
 def returnedAt (n : Nat) : Result α → Nat → Prop
@@ -76,6 +82,52 @@ theorem Tracks.bindResult {x : RecordedM E A R T σ (Result α)} {f : Result α 
     (hx : Tracks n (returnedAt base) x) (hret : ∀ v, Tracks base p (f (.ret v)))
     (hex : ∀ z, Tracks z p (f .fuelExhausted)) : Tracks n p (x >>= f) :=
   hx.bind fun | .ret a, _, h => h ▸ hret a | .fuelExhausted, z, _ => hex z
+
+/-- A computation leaves the depth of the pending callbacks as it is. -/
+def Keeps (x : TraceM (Phase E A R T) σ α) : Prop :=
+  ∀ n, Tracks n (fun _ z => z = n) (ExceptT.lift x : RecordedM E A R T σ α)
+
+theorem Keeps.bindRelation : BindRelation (m := TraceM (Phase E A R T) σ)
+    (n := TraceM (Phase E A R T) σ) fun x _ => Keeps x where
+  pure a n := by rw [ExceptT.lift_pure]; exact Tracks.pure _ rfl
+  bind hx hf n := by rw [ExceptT.lift_bind]; exact Tracks.bindSame (hx n) fun a => hf a n
+
+/-- What a call does at each place of a signature leaves the depth of the
+pending callbacks as it is. -/
+abbrev HooksKeep (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM (Phase E A R T) σ)] : Prop :=
+  HooksRelated d (m := TraceM (Phase E A R T) σ) (n := TraceM (Phase E A R T) σ) fun x _ => Keeps x
+
+theorem Tracks.callWith {N : Type} {units : N → Nat} [DecidableEq N] {d : Dialect} [TyDenote d.Ty]
+    [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM (Phase E A R T) (TraceState N units))]
+    (hooks : HooksKeep (E := E) (A := A) (R := R) (T := T) (σ := TraceState N units) d) {n base : Nat}
+    {run : Func d → Env d → List (Operation d) →
+      RecordedM E A R T (TraceState N units) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, Tracks n (returnedAt base) (run g env os)) :
+    Tracks n (returnedAt base) (Func.callWith run g args) := by
+  rw [Func.callWith]
+  refine bindSame (Tracks.liftExcept _) fun ⟨_, _⟩ => ?_
+  dsimp only
+  rw [Func.callBody]
+  refine bindSame (hooks.resultSlots Keeps.bindRelation _ _ n) fun _ => frame ?_
+  refine bindSame (hooks.enterArgs Keeps.bindRelation _ _ n) fun _ => bindResult (h _ _ _) ?_ ?_
+  · rintro ⟨vs, k⟩
+    exact bindSame (hooks.leaveResults Keeps.bindRelation _ _ _ base) fun _ => Tracks.pure _ rfl
+  · exact fun _ => Tracks.pure _ trivial
+
+theorem Tracks.tailBody {N : Type} {units : N → Nat} [DecidableEq N] {d : Dialect} [TyDenote d.Ty]
+    [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM (Phase E A R T) (TraceState N units))]
+    (hooks : HooksKeep (E := E) (A := A) (R := R) (T := T) (σ := TraceState N units) d) {n : Nat}
+    {p : Result (List (DVal d) × Nat) → Nat → Prop}
+    {run : Func d → Env d → List (Operation d) →
+      RecordedM E A R T (TraceState N units) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Tracks n p (run g env os)) :
+    Tracks n p (Func.tailBody run g args body) := by
+  rw [Func.tailBody]
+  exact tail (bindSame (hooks.enterArgs Keeps.bindRelation _ _ n) fun _ => h _ _ _)
 
 end Koan.CallbackTrace
 
@@ -171,6 +223,8 @@ structure Recording (resp : Respond d (PublicM d E A (TraceState N w))) : Prop w
     Tracks n (fun _ z => z=n) (ExceptT.lift (den.denote o args))
   exit : ∀ n o args, isTerminator o = true → Tracks n (fun _ z => z=n) (ExceptT.lift (den.exit o args))
   pick : ∀ n o good args, callee? o = some .picked → Tracks n (fun _ z => z=n) (ExceptT.lift (den.pick o good args))
+  hooks : HooksKeep (E := E) (A := A) (R := CallbackWorld.Request d) (T := CallbackWorld.Returned d)
+    (σ := TraceState N w) d
   respond : ∀ n mod g ts rs phase, Tracks (n+phase.depth) (fun how z => z=n+CallbackWorld.transferDepth (.ok how))
     (ExceptT.lift (resp mod g ts rs phase))
 
@@ -181,7 +235,7 @@ theorem tracks_stuck {ε A R T σ V : Type} (n : Nat) (q : V → Nat → Prop) (
   exact ⟨n,history,trivial⟩
 
 theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules : Recording resp)
-    (mod : Module d) (fuel : Nat) : ∀ base f env os,
+    (mod : Module d) (hU : mod.Unmarked) (fuel : Nat) : ∀ base f env os,
     Tracks base (returnedAt base) (Func.runOps (protocol := .ofResponses resp) mod fuel f env os) := by
   induction fuel using Nat.strongRecOn with
   | ind fuel ih =>
@@ -192,15 +246,14 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
     | n+1,o::os =>
       have ext (m : Nat) (hm : m ≤ n) (g : Name) (ts rs : List d.Ty) (phase : CallBoundary d) :
           Tracks (base+phase.depth) (returnedAt base)
-            (exchange (resp mod g ts rs) m (fun k _ target vs => do
-              let (body,env) ← liftExcept (target.enter vs)
-              inFrame (Func.runOps (protocol := .ofResponses resp) mod k target env body)) m (Nat.le_refl _) phase) := by
+            (exchange (resp mod g ts rs) m (fun k _ target vs =>
+              Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses resp) mod k g env os)
+                target vs) m (Nat.le_refl _) phase) := by
         apply exchange_tracks _ base (rules.respond base mod g ts rs)
         intro k hk g vs
-        apply Tracks.bindSame (Tracks.liftExcept _)
-        rintro ⟨body,env⟩
-        exact Tracks.frame (ih k (by omega) _ _ _ _)
-      simp only [Func.runOps,ofResponses]
+        exact Tracks.callWith rules.hooks fun _ _ _ => ih k (by omega) _ _ _ _
+      simp only [Func.runOps, ofResponses,
+        CallInteraction.interactCall_unmarked (m := PublicM d E A (TraceState N w)) hU]
       all_goals repeat' first
         | apply Tracks.pure; first | rfl | trivial
         | apply tracks_stuck
@@ -209,7 +262,8 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         | apply Tracks.bindSame (rules.pick _ _ _ _ (by assumption)); intro _
         | apply Tracks.bindSame (rules.denote _ _ _ (by simpa using ‹¬isTerminator o.op = true›) (by assumption)); intro _
         | apply Tracks.bindResult; rotate_left; intro _; rotate_left; intro _; exact Tracks.pure _ trivial; rotate_left
-        | apply Tracks.frame
+        | (apply Tracks.callWith rules.hooks; intro _ _ _)
+        | (apply Tracks.tailBody rules.hooks; intro _ _ _)
         | exact ext _ (by omega) _ _ _ (.invoke _)
         | exact ih _ (by omega) _ _ _ _
         | split

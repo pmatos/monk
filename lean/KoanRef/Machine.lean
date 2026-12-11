@@ -20,7 +20,11 @@ per step.
 Each step of the machine is one case of `Func.runOps`'s definition. A call
 goes through a state of its own (`Cur.call`), on the arguments it passes;
 an op whose rule picks its callee (#48) first runs the rule (`Cur.pk`),
-then calls the symbol it picks with a step fewer, as the spec does. It calls
+then calls the symbol it picks with a step fewer, as the spec does. A tail
+call (ADR-2026-11-09-1553) goes through states of its own (`Cur.tail`,
+`Cur.tpk`), and its callee runs in its caller's place: the machine leaves
+the caller's frame and enters the callee's, and pushes no frame on its
+stack, so a chain of tail calls runs in the stack of its first caller. It calls
 the dialect's rules as the spec does, and keeps the values that the run has
 defined in `KoanRef.Bindings`, in place of the spec's list `Env`, so that the
 lookups of a run take time near linear in the values it binds and the lookups
@@ -93,6 +97,14 @@ inductive Cur (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (ε σ : Type) 
       (s : Name) {ts : List d.Ty} (cargs : HVector toType ts) (S : σ)
   /-- The function returns `vs` and leaves `k` steps, in the state `S`. -/
   | ret (vs : List (DVal d)) (k : Nat) (S : σ)
+  /-- A tail call of `f` calls `@s` on the arguments `cargs`, with `n` steps
+  left for the callee, from the state `S`, in `f`'s place. -/
+  | tail (n : Nat) (f : Func d) (s : Name) {ts : List d.Ty} (cargs : HVector toType ts) (S : σ)
+  /-- The rule of a tail call of `f` picks its callee by the tree `t`, with
+  the state after it (#48); then it tail-calls it on the operands but the
+  first, `cargs`. -/
+  | tpk (n : Nat) (f : Func d) {ts : List d.Ty} (cargs : HVector toType ts)
+      (t : ChoiceTree ε (Name × σ))
 
 /-- How a path of a run ends, where a return is seen as a value of type `R`:
 by default its values. -/
@@ -108,8 +120,8 @@ inductive Stop (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (ε σ R : Typ
 /-- A measure of a state that each step of `advance` lowers. -/
 def Cur.rank : Cur d ε σ → Nat
   | .ops n .. => 4 * n + 1
-  | .den n .. | .ex n .. | .pk n .. => 4 * n + 4
-  | .call n .. => 4 * n + 3
+  | .den n .. | .ex n .. | .pk n .. | .tpk n .. => 4 * n + 4
+  | .call n .. | .tail n .. => 4 * n + 3
   | .ret _ k _ => 4 * k + 2
 
 variable {N : Type} [DecidableEq N] {unit : N → Nat}
@@ -151,7 +163,13 @@ def pauseWith (select : d.Op → Bool) (M : Module d) (fin : List (DVal d) → N
     | .ok (args, env) =>
       if isTerminator o.op then
         if !os.isEmpty then .stopped (.leaf (.ok (stuck "an op follows the terminator of its block")))
-        else pauseWith select M fin (.ex n f env o args ((DialectDenote.exit (m := SM) o.op args).run S)) st
+        else match callee? o.op with
+          | none =>
+            pauseWith select M fin (.ex n f env o args ((DialectDenote.exit (m := SM) o.op args).run S)) st
+          | some (.fixed s) => pauseWith select M fin (.tail n f s args S) st
+          | some .picked =>
+            pauseWith select M fin (.tpk n f args.tail ((DialectDenote.pick (m := SM) o.op
+              (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args).run S)) st
       else match callee? o.op with
         | none =>
           if h : select o.op then .operation n f env o os args S st h
@@ -202,6 +220,21 @@ def pauseWith (select : d.Op → Bool) (M : Module d) (fin : List (DVal d) → N
       | .ok env' => pauseWith select M fin (.ops (min k fr.n) fr.f env' fr.os S.exit) st
       | .error e => .stopped (.leaf (.ok (.error e)))
     else .stopped (.leaf (.ok (stuck s!"@{fr.s} returns values of types other than its call's result types")))
+  | .tail n f s cargs S, st => match M.func? s with
+    | none => .stopped (.leaf (.ok (stuck s!"@{s} is not a function of the module, which a tail call needs")))
+    | some g =>
+      if g.results = f.results then
+        match Bindings.enter g cargs with
+        | .error e => .stopped (.leaf (.ok (.error e)))
+        | .ok (body, genv) => pauseWith select M fin (.ops n g genv body S.exit.enter) st
+      else .stopped (.leaf (.ok (stuck s!"@{s} returns values of types other than its caller's result types")))
+  | .tpk n f cargs t, st => match t with
+    | .pure (s, S) => match n with
+      | 0 => .stopped (.leaf (.ok (.ok .fuelExhausted)))
+      | n + 1 => pauseWith select M fin (.tail n f s cargs S) st
+    | .ub r => .stopped (.leaf (.ub r))
+    | .noOutcome e => .stopped (.leaf (.noOutcome e))
+    | .choose w c k => .stopped (.choose w c fun b => (.tpk n f cargs (k b), st))
 termination_by c => c.rank
 decreasing_by
   all_goals simp only [Cur.rank]
@@ -235,6 +268,8 @@ def Cur.denote (M : Module d) : Cur d ε (Memories N unit) → Paths d ε (Memor
   | .pk n f env o os args t => t.bind fun p => runAt (afterPick M n f env.toEnv o os args p.1) p.2
   | .call n f env o os s cargs S => runAt (callAt M n f env.toEnv o os s cargs) S
   | .ret vs k S => .pure (.ok (.ret (vs, k)), S)
+  | .tail n f s cargs S => runAt (tailAt M n f s cargs) S
+  | .tpk n f cargs t => t.bind fun p => runAt (afterTailPick M n f cargs p.1) p.2
 
 /-- What the caller of a frame does after its callee's path ends with `p`,
 as the spec computes it: it leaves the callee's frame, then goes on unless
@@ -289,41 +324,5 @@ def Stop.tree (M : Module d) (fin : List (DVal d) → Memories N unit → R) :
     Stop d ε (Memories N unit) R → ChoiceTree ε (Except Stuck (Result R))
   | .leaf l => leafTree l
   | .choose w c k => .choose w c fun b => Machine.tree M fin (k b).1 (k b).2
-
-/-! # The callers' rest of a run that ends or chooses
-
-`KoanRef.MachineTree` builds `Machine.advance_tree` on these. -/
-
-section Proofs
-
-variable (M : Module d) (fin : List (DVal d) → Memories N unit → R)
-
-theorem kont_error : ∀ (st : List (Frame d)) (e : Stuck) (S : Memories N unit),
-    endWith fin <$> kont (ε := ε) M st (.pure (.error e, S)) = .pure (.error e)
-  | [], _, _ => rfl
-  | _ :: st, e, S => kont_error st e S.exit
-
-theorem kont_fuel : ∀ (st : List (Frame d)) (S : Memories N unit),
-    endWith fin <$> kont (ε := ε) M st (.pure (.ok .fuelExhausted, S)) = .pure (.ok .fuelExhausted)
-  | [], _ => rfl
-  | _ :: st, S => kont_fuel st S.exit
-
-theorem kont_ub (r : String) : ∀ st : List (Frame d),
-    kont (ε := ε) (N := N) (unit := unit) M st (.ub r) = .ub r
-  | [] => rfl
-  | _ :: st => kont_ub r st
-
-theorem kont_noOutcome (e : ε) : ∀ st : List (Frame d),
-    kont (N := N) (unit := unit) M st (.noOutcome e) = .noOutcome e
-  | [] => rfl
-  | _ :: st => kont_noOutcome e st
-
-theorem kont_choose (w : Nat) (c : ChoiceKind) : ∀ (st : List (Frame d))
-    (k : BitVec w → Paths d ε (Memories N unit)),
-    kont M st (.choose w c k) = .choose w c fun b => kont M st (k b)
-  | [], _ => rfl
-  | _ :: st, _ => kont_choose w c st _
-
-end Proofs
 
 end KoanRef.Machine

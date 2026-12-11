@@ -2,17 +2,17 @@ import Koan
 
 /-!
 The effects of each op instance of the dialects in tree, the core and
-`gpu`, on the shared cases of `tests/dialects/effects.cases` and
-`tests/dialects/effects-gpu.cases`, which
-`crates/monk-ir/tests/effects.rs` reads too, so the Rust registry's sets
+`gpu`, on the shared cases of `tests/dialects/effects.cases`,
+`tests/dialects/effects-gpu.cases` and `tests/dialects/effects-asm.cases`, which
+`tests/mojo/test_effects_cases.mojo` reads too, so the Mojo registry's sets
 are `Core.Op.effects` and those of `gpu` (ADR-2026-11-09-1541), each read
 in the sum `CoreGpu`. A memory of the sum is named by the core's number.
 
 Each case names the set of the first op of the entry block of `@f`. A set
 is written `pure`, or as its effects joined by `,`, in the order of the
-fields of `Effects`. The cases pin all 57 core op names, every flag set of `add`,
+fields of `Effects`. The cases pin all 58 core op names, every flag set of `add`,
 `sub` and `mul`, and `exact` on `sdiv` and `udiv`, and the five ops of
-`gpu`; the Rust test checks that they cover each attribute that changes a
+`gpu`; the Mojo test checks that they cover each attribute that changes a
 set.
 -/
 
@@ -55,10 +55,11 @@ def read (file : String) : List Case :=
     | [name, set] => some ⟨name, set, "\n".intercalate lines.tail⟩
     | _ => none
 
-/-- The cases of the shared files: the core's, then `gpu`'s. -/
+/-- The cases of the shared files: the core's, then `gpu`'s, then `asm`'s. -/
 def cases : List Case :=
   read (include_str "../../tests/dialects/effects.cases") ++
-    read (include_str "../../tests/dialects/effects-gpu.cases")
+    read (include_str "../../tests/dialects/effects-gpu.cases") ++
+    read (include_str "../../tests/dialects/effects-asm.cases")
 
 /-- The op that a case pins: the first op of the entry block of `@f`. -/
 def Case.op (c : Case) : Option CoreGpu.Op :=
@@ -79,10 +80,10 @@ def Case.holds (c : Case) : Bool :=
 /-- The core op that a case pins, if it pins one. -/
 def Case.coreOp (c : Case) : Option Core.Op := c.op.bind Sum.getLeft?
 
-#guard cases.length == 121
+#guard cases.length == 126
 #guard (cases.filter (!·.holds)).map (·.name) == []
 -- The cases pin every core op, and every op of `gpu`.
-#guard ((cases.filterMap Case.coreOp).map Core.Op.name).eraseDups.length == 57
+#guard ((cases.filterMap Case.coreOp).map Core.Op.name).eraseDups.length == 60
 #guard (Core.samples.map Core.Op.name).all fun n =>
   (cases.filterMap Case.coreOp).any (·.name == n)
 #guard ((cases.filterMap (·.op.bind Sum.getRight?)).map Gpu.Op.name).eraseDups ==

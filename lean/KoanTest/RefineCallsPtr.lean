@@ -54,7 +54,7 @@ theorem pidFn_valid : pidFn.Valid ptrModule.context where
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- `@pcall` is valid in its module: its `call` names `@pid` at its type. -/
@@ -76,7 +76,7 @@ theorem pcallFn_valid : pcallFn.Valid ptrModule.context where
     simp [op]
   ops := opValid_of (dom := []) (fun _ h => nomatch h) (by decide +kernel)
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module of `@pid` and `@pcall` is valid. -/
@@ -119,11 +119,9 @@ theorem pid_self_isRefinedBy :
   show pidFn.memRunsFrom ptrModule ⊑ Func.memRunsFrom ptrModule
     { pidFn with body := if pidFn.name = pidFn.name then pidFn.body else pidFn.body }
   rw [ite_self]
-  have hm : ∀ g : Func CoreDialect, g.MemOpsMonotone N (unitsOf lay) :=
-    fun _ _ _ o _ => ⟨fun hc => Op.memMonotone_all o.op hc lay ρ L,
-      fun hc => op_memPickMonotone o.op hc lay ρ L⟩
-  exact fun p => Func.memRunsFrom_args_isRefinedBy ptrModule (fun g _ => hm g) pidFn (hm pidFn)
-    (HVector.forall₂_refl (fun v => Ty.isRefinedBy_refl v) p.1) (Memory.Memories.isRefinedBy_refl _)
+  have refl (observation : Core.Obs × Memory.Memories N (unitsOf lay)) : observation ⊑ observation :=
+    ⟨Core.Obs.isRefinedBy_refl _, Memory.Memories.isRefinedBy_refl _⟩
+  exact FuncRuns.isRefinedBy_refl refl _
 
 /-- So `@pcall`, which calls `@pid` on a pointer, is refined with memory in
 the module with `@pid`'s new body, with no budget. -/
@@ -132,7 +130,9 @@ theorem pcall_replace_isRefinedBy :
       (pcallFn.replaceBody pidFn.name pidFn.body).memRuns lay ρ L
         (ptrModule.replaceBody pidFn.name pidFn.body) :=
   Core.replaceBody_isRefinedBy_of_from lay ρ L ptrModule_valid (by simp [ptrModule, Module.funcs])
-    pidFn.body (pid_self_isRefinedBy lay ρ L) (by simp [ptrModule, Module.funcs])
+    pidFn.body (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ptrModule, Module.funcs]) (by simp [ptrModule, Module.funcs]))
+    (pid_self_isRefinedBy lay ρ L) (by simp [ptrModule, Module.funcs])
 
 /-- And `@pcall` is refined with memory by itself in the module with
 `@pid`'s new body. -/
@@ -140,7 +140,9 @@ theorem pcall_self_isRefinedBy :
     pcallFn.memRuns lay ρ L ptrModule ⊑
       pcallFn.memRuns lay ρ L (ptrModule.replaceBody pidFn.name pidFn.body) :=
   Core.caller_isRefinedBy_of_from lay ρ L ptrModule_valid (by simp [ptrModule, Module.funcs])
-    pidFn.body (pid_self_isRefinedBy lay ρ L) (by simp [ptrModule, Module.funcs]) (by decide)
+    pidFn.body (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ptrModule, Module.funcs]) (by simp [ptrModule, Module.funcs]))
+    (pid_self_isRefinedBy lay ρ L) (by simp [ptrModule, Module.funcs]) (by decide)
 
 /-- So `@pcall` is refined with memory in the module where `@pid` has no
 blocks, by the form whose hypothesis is refinement with memory, which asks
@@ -151,7 +153,9 @@ theorem pcall_noBlocks_memIsRefinedBy :
       (pcallFn.replaceBody pidFn.name noBlocks).memRuns lay ρ L
         (ptrModule.replaceBody pidFn.name noBlocks) :=
   Core.replaceBody_isRefinedBy lay ρ L ptrModule_valid (by simp [ptrModule, Module.funcs])
-    noBlocks (reachesNoMemory_of_all _ (by decide +kernel))
+    noBlocks (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ptrModule, Module.funcs]) (by simp [ptrModule, Module.funcs]))
+    (reachesNoMemory_of_all _ (by decide +kernel))
     (reachesNoMemory_of_all _ (by decide +kernel)) (noBlocks_memIsRefinedBy lay ρ L _ _)
     (by simp [ptrModule, Module.funcs])
 
@@ -161,7 +165,9 @@ theorem pcall_noBlocks_callerIsRefinedBy :
     pcallFn.memRuns lay ρ L ptrModule ⊑
       pcallFn.memRuns lay ρ L (ptrModule.replaceBody pidFn.name noBlocks) :=
   Core.caller_isRefinedBy lay ρ L ptrModule_valid (by simp [ptrModule, Module.funcs])
-    noBlocks (reachesNoMemory_of_all _ (by decide +kernel))
+    noBlocks (scalarReplacement (by decide +kernel) (by decide +kernel)
+      (by simp [ptrModule, Module.funcs]) (by simp [ptrModule, Module.funcs]))
+    (reachesNoMemory_of_all _ (by decide +kernel))
     (reachesNoMemory_of_all _ (by decide +kernel)) (noBlocks_memIsRefinedBy lay ρ L _ _)
     (by simp [ptrModule, Module.funcs]) (by decide)
 

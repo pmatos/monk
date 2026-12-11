@@ -19,10 +19,7 @@ keeps finitely many outcomes.
 
 When every op that runs by its own rule has finitely many outcomes, a run of
 ops with memory at one budget returns finitely many things, calls and
-recursion included: each step goes on in finitely many ways, a callee
-returns finitely many things at a smaller budget, and the rest of the run
-has a smaller budget too. The proof is by strong induction on the budget,
-following the ways a step goes on.
+recursion included (`Koan.Execution.MemoryFiniteRets`).
 -/
 
 namespace Koan
@@ -56,6 +53,10 @@ theorem FinitelyMany.lift {x : SetM α} (h : x.FinitelyMany) :
   · cases he
     exact List.mem_map.2 ⟨a, hL a ha, rfl⟩
   · cases he
+
+/-- A computation that returns at once has one outcome. -/
+theorem FinitelyMany.pure (a : α) : FinitelyMany (Pure.pure a : StateT σ SetM α) :=
+  fun S => ⟨[(a, S)], fun _ h => by cases h; exact List.mem_singleton_self _⟩
 
 /-- The set of a tree of choices has finitely many results: a choice of `w`
 bits has `2 ^ w` options. -/
@@ -123,19 +124,42 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)]
 
-/-- Every op of `d` that runs by its own rule, a terminator or an op with no
-callee, has finitely many outcomes with memory, from each operands, as an op
+variable (σ : Type) in
+/-- What a call does at the places of a signature (#53) has finitely many
+outcomes in the state layer: the slot of a result, the argument a callee
+receives and the result a call gives. -/
+def HooksFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d]
+    [DialectDenote d (StateT σ SetM)] : Prop :=
+  (∀ (as : List Attr) (t : d.Ty),
+      FinitelyMany (DialectDenote.resultSlot (d := d) (m := StateT σ SetM) as t)) ∧
+    (∀ (as : List Attr) (t : d.Ty) (x : toType t),
+      FinitelyMany (DialectDenote.enterArg (d := d) (m := StateT σ SetM) as t x)) ∧
+    ∀ (as : List Attr) (t : d.Ty) (s : Option (toType t)) (x : toType t),
+      FinitelyMany (DialectDenote.leaveResult (d := d) (m := StateT σ SetM) as t s x)
+
+/-- Calls that do the default at the places of a signature have finitely
+many outcomes there. -/
+theorem HooksFinite.of_default {σ : Type} {d : Dialect} [TyDenote d.Ty] [DialectSignature d]
+    [DialectDenote d (StateT σ SetM)] (h : HooksDefault d (StateT σ SetM)) : HooksFinite σ d :=
+  ⟨fun as t => by rw [h.resultSlot]; exact FinitelyMany.pure _,
+    fun as t x => by rw [h.enterArg]; exact FinitelyMany.pure _,
+    fun as t s x => by rw [h.leaveResult]; exact FinitelyMany.pure _⟩
+
+/-- Every op of `d` that runs by its own rule, an op with no callee, has
+finitely many outcomes with memory, from each operands, as an op
 that is not a terminator and as a terminator; and so has the rule of every
-op whose callee is picked, whatever the run says it can call. -/
+op whose callee is picked, whatever the run says it can call, and what a
+call does at the places of a signature. -/
 def OpsFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] [DialectCall d] (Mem : Type)
     (unit : Mem → Nat) [DialectDenote d (StateT (Memories Mem unit) SetM)] : Prop :=
-  (∀ op : d.Op, isTerminator op = true ∨ callee? op = none → ∀ args : HVector toType (sig op),
+  (∀ op : d.Op, callee? op = none → ∀ args : HVector toType (sig op),
     (isTerminator op = false →
       FinitelyMany (DialectDenote.denote (m := StateT (Memories Mem unit) SetM) op args)) ∧
     (isTerminator op = true →
       FinitelyMany (DialectDenote.exit (m := StateT (Memories Mem unit) SetM) op args))) ∧
-  ∀ op : d.Op, callee? op = some .picked → ∀ (ok : Name → Bool) (args : HVector toType (sig op)),
-    FinitelyMany (DialectDenote.pick (m := StateT (Memories Mem unit) SetM) op ok args)
+  (∀ op : d.Op, callee? op = some .picked → ∀ (ok : Name → Bool) (args : HVector toType (sig op)),
+    FinitelyMany (DialectDenote.pick (m := StateT (Memories Mem unit) SetM) op ok args)) ∧
+  HooksFinite (Memories Mem unit) d
 
 omit [DecidableEq Mem] in
 /-- An op, on its operands, from given memories, calls finitely many
@@ -157,7 +181,34 @@ theorem Func.MemCallsAt.cover (hfin : OpsFinite d Mem unit) (M : Module d) (o : 
       rw [hc'] at hc; cases hc; rw [Nat.sub_self]; exact List.mem_singleton_self _
     | picked hc' => rw [hc'] at hc; cases hc
   | picked =>
-    obtain ⟨L, hL⟩ := hfin.2 o.op hc (M.callable (sig o.op).tail (returnTypes o.op)) args S
+    obtain ⟨L, hL⟩ := hfin.2.1 o.op hc (M.callable (sig o.op).tail (returnTypes o.op)) args S
+    refine ⟨L.map fun p => (p.1, args.tail.toDVals, 1, p.2), fun n s' ts cargs n' S₁ h => ?_⟩
+    cases h with
+    | fixed hc' => rw [hc'] at hc; cases hc
+    | picked _ hs => rw [show _ + 1 - _ = 1 by omega]; exact List.mem_map.2 ⟨_, hL _ hs, rfl⟩
+
+omit [DecidableEq Mem] in
+/-- A tail call, on its operands, from given memories, calls finitely many
+symbols on finitely many arguments from finitely many memories, when the
+rule of each op whose callee is picked has finitely many outcomes. -/
+theorem Func.MemTailsAt.cover (hfin : OpsFinite d Mem unit) (M : Module d) (f : Func d)
+    (o : Operation d)
+    (args : HVector toType (sig o.op)) (S : Memories Mem unit) :
+    ∃ T : List (Name × List (DVal d) × Nat × Memories Mem unit),
+      ∀ n s ts (cargs : HVector toType ts) n' S₁,
+        Func.MemTailsAt M f o args S n s ts cargs n' S₁ → (s, cargs.toDVals, n - n', S₁) ∈ T := by
+  cases hc : callee? o.op with
+  | none => exact ⟨[], fun _ _ _ _ _ _ h => by cases h <;> simp_all⟩
+  | some c =>
+  cases c with
+  | fixed s =>
+    refine ⟨[(s, args.toDVals, 0, S)], fun n s' ts cargs n' S₁ h => ?_⟩
+    cases h with
+    | fixed hc' =>
+      rw [hc'] at hc; cases hc; rw [Nat.sub_self]; exact List.mem_singleton_self _
+    | picked hc' => rw [hc'] at hc; cases hc
+  | picked =>
+    obtain ⟨L, hL⟩ := hfin.2.1 o.op hc (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args S
     refine ⟨L.map fun p => (p.1, args.tail.toDVals, 1, p.2), fun n s' ts cargs n' S₁ h => ?_⟩
     cases h with
     | fixed hc' => rw [hc'] at hc; cases hc
@@ -167,31 +218,8 @@ theorem Func.MemCallsAt.cover (hfin : OpsFinite d Mem unit) (M : Module d) (o : 
 
 section
 
-variable {M : Module d} {g : Func d} {genv : Env d} {body : List (Operation d)}
+variable {M : Module d} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
   {S : Memories Mem unit}
-
-/-- A run in a call's frame runs out of fuel exactly when its ops do, from
-the memories with a frame entered. -/
-theorem Func.memCall_exhausted_iff {n : Nat} :
-    (Func.memCall M n g genv body S).run (.ok (.ok .fuelExhausted)) ↔
-      (Func.memOps M n g genv body S.enter).run (.ok (.ok .fuelExhausted)) := by
-  rw [Func.memCall_eq]
-  constructor
-  · intro h
-    rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-    · match r, hr, he with
-      | .fuelExhausted, hr, _ => exact hr
-      | .ret _, _, he => cases he
-    · cases he
-    · cases he
-  · exact fun h => (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)
-
-/-- UB of a callee's ops is UB of the callee in its frame. -/
-theorem Func.memCall_ub_of_memOps {n : Nat} {r : String}
-    (h : (Func.memOps M n g genv body S.enter).run (.ub r)) :
-    (Func.memCall M n g genv body S).run (.ub r) := by
-  rw [Func.memCall_eq]
-  exact (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, h, rfl⟩))
 
 /-- A run of ops with memory that does not run out of fuel at a budget does
 not at any larger one. -/
@@ -206,10 +234,12 @@ theorem Func.memOps_notExhausted_up {f : Func d} {env : Env d} {os : List (Opera
 /-- A run in a call's frame that does not run out of fuel at a budget does
 not at any larger one. -/
 theorem Func.memCall_notExhausted_up {m m' : Nat} (hle : m ≤ m')
-    (h : ¬ (Func.memCall M m g genv body S).run (.ok (.ok .fuelExhausted))) :
-    ¬ (Func.memCall M m' g genv body S).run (.ok (.ok .fuelExhausted)) := fun h' =>
-  Func.memOps_notExhausted_up hle (mt Func.memCall_exhausted_iff.2 h)
-    (Func.memCall_exhausted_iff.1 h')
+    (h : ¬ (Func.memCall M m g args body S).run (.ok (.ok .fuelExhausted))) :
+    ¬ (Func.memCall M m' g args body S).run (.ok (.ok .fuelExhausted)) := fun h' => h (by
+  have := Func.memCall_exhausted_down (n := m) (j := m' - m) (M := M) (g := g) (args := args)
+    (body := body) (S := S)
+  rw [Nat.add_sub_cancel' hle] at this
+  exact this h')
 
 end
 
@@ -220,8 +250,8 @@ returns. -/
 def Func.CallRunsOut (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operation d)
     (os : List (Operation d)) (s : Name) (dvs : List (DVal d)) (S₁ : Memories Mem unit) : Prop :=
   ∃ g p, M.func? s = some g ∧ g.enter dvs = .ok p ∧
-    ((Func.memCall M n g p.2 p.1 S₁).run (.ok (.ok .fuelExhausted)) ∨
-      ∃ vs T k, (Func.memCall M n g p.2 p.1 S₁).run (.ok (.ok (.ret ((vs, T), k)))) ∧
+    ((Func.memCall M n g dvs p.1 S₁).run (.ok (.ok .fuelExhausted)) ∨
+      ∃ vs T k, (Func.memCall M n g dvs p.1 S₁).run (.ok (.ok (.ret ((vs, T), k)))) ∧
         vs.map (·.1) = returnTypes o.op ∧ (o.results.map (·.1)).length = vs.length ∧
         (Func.memOps M (min k n) f ((o.results.map (·.1)).zip vs ++ env) os T).run
           (.ok (.ok .fuelExhausted)))
@@ -234,8 +264,7 @@ theorem Func.CallRunsOut.down {M : Module d} {n j : Nat} {f : Func d} {env : Env
     Func.CallRunsOut M n f env o os s dvs S₁ := by
   obtain ⟨g, p, hg, hen, hx | ⟨vs, T, k, hx, hty, hlen, h⟩⟩ := h
   · refine ⟨g, p, hg, hen, .inl ?_⟩
-    rw [Func.memCall_exhausted_iff] at hx ⊢
-    exact Func.memOps_exhausted_down M n j _ _ _ _ hx
+    exact Func.memCall_exhausted_down hx
   · have hle := Func.memCall_left_le M (n + j) _ _ _ _ _ _ hx
     rcases (Func.memCall_ahead M n j _ _ _ _).down_ret _ k hx with ⟨hj, hx'⟩ | hx'
     · refine ⟨g, p, hg, hen, .inr ⟨vs, T, k - j, hx', hty, hlen, ?_⟩⟩
@@ -245,126 +274,5 @@ theorem Func.CallRunsOut.down {M : Module d} {n j : Nat} {f : Func d} {env : Env
       rw [Nat.min_eq_left hle']
       exact Func.memOps_exhausted_down M (k - j) j _ _ _ _ h
     · exact ⟨g, p, hg, hen, .inl hx'⟩
-
-/-- A run of ops with memory at one budget returns finitely many things,
-from any environment and memories, calls and recursion included, when every
-op that runs by its own rule has finitely many outcomes. -/
-theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d) (n : Nat) :
-    ∀ (f : Func d) (env : Env d) (os : List (Operation d)) (S : Memories Mem unit),
-      FinitelyManyRets (Func.memOps M n f env os S) := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    intro f env os S
-    match n, os with
-    | 0, _ => exact ⟨[], fun _ h => nomatch Func.run_memOps_zero.1 h⟩
-    | n + 1, [] => exact ⟨[], fun _ h => absurd h (Func.run_memOps_nil (fun _ h => nomatch h))⟩
-    | n + 1, o :: os =>
-      have ihn := ih n (Nat.lt_succ_self n)
-      have path := fun {b} (h : (Func.memOps M (n + 1) f env (o :: os) S).run (.ok (.ok (.ret b)))) =>
-        (Func.memStepPath_iff (e := .ok (.ok (.ret b))) (fun _ h => nomatch h)).1 h
-      cases hargs : env.operands (sig o.op) o.operands with
-      | error _ =>
-        refine ⟨[], fun b h => ?_⟩
-        cases path h <;> simp_all
-      | ok args =>
-        have same : ∀ {a}, env.operands (sig o.op) o.operands = .ok a → a = args :=
-          fun h => Except.ok.inj (h.symm.trans hargs)
-        by_cases hT : isTerminator o.op = true
-        · obtain ⟨LE, hLE⟩ := (hfin.1 o.op (.inl hT) args).2 hT S
-          obtain ⟨C, hC⟩ := List.exists_cover (P := fun (p : Exit × Memories Mem unit) b =>
-            ∃ i blk env₁, p.1 = .goto i ∧ f.jump env o.succs i = .ok (blk, env₁) ∧
-              (Func.memOps M n f env₁ blk.body p.2).run (.ok (.ok (.ret b)))) (L := LE)
-            fun ⟨x, S'⟩ _ => by
-              cases x with
-              | ret => exact ⟨[], fun _ ⟨_, _, _, h, _⟩ => nomatch h⟩
-              | goto i =>
-                cases hj : f.jump env o.succs i with
-                | error _ => exact ⟨[], fun _ ⟨_, _, _, hi, h, _⟩ => by cases hi; simp_all⟩
-                | ok p =>
-                  obtain ⟨C, hC⟩ := ihn f p.2 p.1.body S'
-                  refine ⟨C, fun b ⟨i', blk, env₁, hi, h, hb⟩ => ?_⟩
-                  cases hi
-                  rw [hj] at h
-                  cases h
-                  exact hC b hb
-          refine ⟨LE.map (fun p => ((args.toDVals, p.2), n)) ++ C, fun b h => ?_⟩
-          cases path h with
-          | ret _ hargs' _ _ hx _ =>
-            cases same hargs'
-            exact List.mem_append_left _ (List.mem_map.2 ⟨_, hLE _ hx, rfl⟩)
-          | goto _ hargs' _ _ hx hj h =>
-            cases same hargs'
-            exact List.mem_append_right _ (hC _ (hLE _ hx) b ⟨_, _, _, rfl, hj, h⟩)
-          | denote _ _ hT' => exact absurd hT (by simp [hT'])
-          | callRet _ _ hT' => exact absurd hT (by simp [hT'])
-        cases hc : callee? o.op with
-        | none =>
-          have hT' : isTerminator o.op = false := by simpa using hT
-          obtain ⟨LD, hLD⟩ := (hfin.1 o.op (.inr hc) args).1 hT' S
-          obtain ⟨C, hC⟩ := List.exists_cover (L := LD) (P := fun p b =>
-            (o.results.map (·.1)).length = p.1.toDVals.length ∧
-              (Func.memOps M n f ((o.results.map (·.1)).zip p.1.toDVals ++ env) os p.2).run
-                (.ok (.ok (.ret b))))
-            fun p _ => by
-              obtain ⟨C, hC⟩ := ihn f ((o.results.map (·.1)).zip p.1.toDVals ++ env) os p.2
-              exact ⟨C, fun b h => hC b h.2⟩
-          refine ⟨C, fun b h => ?_⟩
-          cases path h with
-          | ret _ _ hT' => exact absurd hT' hT
-          | goto _ _ hT' => exact absurd hT' hT
-          | denote _ hargs' _ _ hx hlen h =>
-            cases same hargs'
-            exact hC _ (hLD _ hx) b ⟨hlen, h⟩
-          | callRet _ _ _ hc' => cases hc' <;> simp_all
-        | some c =>
-          obtain ⟨T, hTc⟩ := Func.MemCallsAt.cover hfin M o args S
-          obtain ⟨C, hC⟩ := List.exists_cover (L := T) (P := fun t b =>
-              ∃ g p r, M.func? t.1 = some g ∧ g.enter t.2.1 = .ok p ∧
-                (Func.memCall M (n - t.2.2.1) g p.2 p.1 t.2.2.2).run (.ok (.ok (.ret r))) ∧
-                (Func.memOps M (min r.2 (n - t.2.2.1)) f ((o.results.map (·.1)).zip r.1.1 ++ env)
-                  os r.1.2).run (.ok (.ok (.ret b))))
-            fun t _ => by
-              have hn' : n - t.2.2.1 ≤ n := Nat.sub_le _ _
-              cases hg : M.func? t.1 with
-              | none => exact ⟨[], fun _ ⟨_, _, _, h, _⟩ => by simp_all⟩
-              | some g =>
-              cases hen : g.enter t.2.1 with
-              | error _ => exact ⟨[], fun _ ⟨_, _, _, h, h', _⟩ => by simp_all⟩
-              | ok p =>
-              obtain ⟨LC, hLC⟩ : FinitelyManyRets (Func.memCall M (n - t.2.2.1) g p.2 p.1 t.2.2.2) := by
-                rw [Func.memCall_eq]
-                exact (ih _ (Nat.lt_succ_of_le hn') g p.2 p.1 t.2.2.2.enter).mapVal _
-              obtain ⟨C, hC⟩ := List.exists_cover (L := LC) (P := fun (r : (List (DVal d) ×
-                  Memories Mem unit) × Nat) b =>
-                (Func.memOps M (min r.2 (n - t.2.2.1)) f ((o.results.map (·.1)).zip r.1.1 ++ env) os
-                  r.1.2).run (.ok (.ok (.ret b))))
-                fun r _ => ih (min r.2 (n - t.2.2.1))
-                  (Nat.lt_succ_of_le (Nat.le_trans (Nat.min_le_right _ _) hn')) f _ os _
-              refine ⟨C, fun b ⟨g', p', r, hg', hen', hx, h⟩ => ?_⟩
-              cases hg'
-              rw [hen] at hen'
-              cases hen'
-              exact hC _ (hLC _ hx) b h
-          refine ⟨C, fun b h => ?_⟩
-          cases path h with
-          | ret _ _ hT' => exact absurd hT' hT
-          | goto _ _ hT' => exact absurd hT' hT
-          | denote _ _ _ hc' => simp_all
-          | @callRet _ _ _ _ _ _ _ _ _ vs S' k _ _ hargs' _ hc' hg' hen' hx _ _ h =>
-            cases same hargs'
-            have hn : n - (n - _) = _ := Nat.sub_sub_self hc'.le.1
-            refine hC _ (hTc _ _ _ _ _ _ hc') b ⟨_, _, ((vs, S'), k), hg', hen', ?_, ?_⟩ <;>
-              dsimp only <;> rw [hn]
-            · exact hx
-            · exact h
-
-/-- A run in a call's frame at one budget returns finitely many things, from
-any memories, when every op that runs by its own rule has finitely many
-outcomes. -/
-theorem Func.memCall_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d) (n : Nat)
-    (g : Func d) (genv : Env d) (body : List (Operation d)) (S : Memories Mem unit) :
-    FinitelyManyRets (Func.memCall M n g genv body S) := by
-  rw [Func.memCall_eq]
-  exact (Func.memOps_finitelyManyRets hfin M n g genv body S.enter).mapVal _
 
 end Koan

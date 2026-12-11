@@ -147,14 +147,15 @@ instance : DialectSignature AllocDialect where
     | .ret => true
   succCount _ := 0
 
-instance : DialectCall AllocDialect := ⟨fun _ => none⟩
+instance : DialectCall AllocDialect where
+  callee? _ := none
 
 /-- The alloc dialect has one memory, `()`; `alloc` declares that it
 allocates in it, and `ret` that it is a terminator. -/
 instance : DialectEffects AllocDialect :=
   ⟨Unit, fun _ => .exception, fun
     | .alloc => { allocates := .these [()] }
-    | .ret => { control := true }, fun _ => none⟩
+    | .ret => { control := true }, fun _ => none, fun _ _ => {}⟩
 
 /-- Wherever a run names the memory `()` as `ρ ()`, `alloc` allocates one
 unit on its stack, and `ret` returns. -/
@@ -211,9 +212,16 @@ theorem alloc_memTotal : ∀ op : AllocOp, MemTotal (d := AllocDialect) op
   | .alloc => fun _ _ _ _ => ⟨fun _ => HasOutcome.map _ fun _ => ⟨_, rfl⟩, fun h => nomatch h⟩
   | .ret => fun _ _ _ _ => ⟨fun h => (nomatch h), fun _ _ => ⟨_, rfl⟩⟩
 
+/-- The alloc dialect names no hook, so its calls do the default. -/
+theorem alloc_memHooksDefault : MemHooksDefault AllocDialect := fun lay ρ L => by
+  letI := DialectMemDenote.denoteAt (d := AllocDialect) lay ρ L
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- The alloc dialect is lawful in its totality, with no semantics in the
 set monad. -/
-instance : LawfulDialectTotal AllocDialect := ⟨fun op _ _ => alloc_memTotal op, fun _ _ h => nomatch h⟩
+instance : LawfulDialectTotal AllocDialect :=
+  ⟨fun op _ _ => alloc_memTotal op, (fun _ _ h => nomatch h),
+    MemHooksTotal.of_default alloc_memHooksDefault⟩
 
 /-- Every valid function of the alloc dialect runs within its module with
 memory, at every naming: no op calls a function, `alloc` never exits, and
@@ -225,6 +233,7 @@ theorem alloc_inModuleAt {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ 
   letI := DialectMemDenote.denoteAt (d := AllocDialect) lay ρ L
   show f.MemInModule (unitsOf lay) M
   refine ⟨fun _ _ _ _ _ _ h => (nomatch h), fun _ _ _ _ _ h => (nomatch h),
+    fun _ _ _ _ _ _ h => (nomatch h), fun _ _ _ _ _ h => (nomatch h),
     fun _ _ o _ _ _ _ _ _ h => ?_,
     fun b hb o ho _ _ _ _ h => ?_⟩
   · cases o with | mk _ op _ _ _ _ => cases op <;> cases h
@@ -279,7 +288,7 @@ theorem allocMain_valid : allocMain.Valid allocModule.context where
         fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ => rfl,
         by decide⟩
   inner := Func.inner_of_noRegions (by decide +kernel)
-  dialect := trivial
+  dialect := by decide +kernel
   signature := (Func.sigProblems_eq_nil _ _).1 rfl
 
 /-- The module is valid. -/
@@ -326,6 +335,8 @@ access declares no memory effects. Its return from given memories carries
 those same memories. Item queries such as `fieldAddr`, `globalAddr` and
 `funcAddr` can still read the module's items. -/
 
+local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
+
 example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func? s = some f)
     (hno : ∀ g ∈ M.funcs, ∀ o ∈ g.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false)
     (args : HVector toType (f.params.map (·.2)))
@@ -337,7 +348,9 @@ example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func?
       S' = S ∧ (f.memRuns (fun _ : Unit => MemLayout.default) (fun _ => ()) RunItems.empty M args
           n).outcomes
         (.ret vs) :=
-  Func.memRunsFrom_ret_iff _ _ RunItems.empty (Core.opsIgnoreMemory _ _ _) hf
+  Func.memRunsFrom_ret_iff _ _ RunItems.empty
+    (PlacesIgnoreMemory.of_memHooksDefault Core.ordinary_memHooksDefault _ _ _)
+      (Core.ordinary_opsIgnoreMemory _ _ _) hf
       (Core.reachesNoMemory_of_all s hno)
     args S n
 

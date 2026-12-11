@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The sum of dialects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1559323738385055746")
+:::moduleDocs (fingerprint := "6579710715333520754")
 :::
 
 :::readable Koan.Dialect.over Koan.Dialect.sum (fingerprint := "16955901359127747737")
@@ -165,7 +165,7 @@ $`e` names the base's memory $`x` as
 $`\mathrm{ofBase}(x) = \mathrm{join}(\mathsf{inl}\ x)`.
 :::
 
-:::readable Koan.Dialect.sum.instDialectEffects Koan.Dialect.sum.instDialectCall Koan.Dialect.sum.instDialectDenote (pin := Koan.Effects.map) (fingerprint := "17974021206025277583")
+:::readable Koan.Dialect.sum.instDialectEffects Koan.Dialect.sum.instDialectCall Koan.Dialect.sum.instDialectDenote (pin := Koan.Effects.map) (fingerprint := "12889400388647064091")
 *Definition: how an op of a sum runs.* The memories of the sum are
 $`e`'s, $`M_e`, which name the base's: so a memory has one name in the
 sum, whichever side names it (ADR-2026-11-09-2306). An op of the sum has
@@ -183,6 +183,11 @@ rule: a base op takes its operands moved down to the base's types, and its
 results are moved up to the sum's.
 
 $$`[\![\mathsf{inl}\ p]\!](v^*) = \uparrow [\![p]\!]_b(\downarrow v^*) \qquad [\![\mathsf{inr}\ q]\!](v^*) = [\![q]\!]_{b.\mathrm{over}(e)}(v^*)`
+
+What a call does at a place of a signature goes to the side of the place's
+type: at one of the base's types, the base's
+$`\mathrm{resultSlot}`, $`\mathrm{enterArg}` and $`\mathrm{leaveResult}`,
+and at any other type $`b.\mathrm{over}(e)`'s.
 
 A terminator's exit is its side's, in the same way, and so is the rule of
 an op that picks its callee.

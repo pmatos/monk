@@ -156,40 +156,57 @@ variable [DecidableEq Mem]
 
 /-- A frame in the traced layer enters a call on the memories before its
 computation and leaves the call after, freeing its stack allocations. What
-escaped stays escaped. -/
+escaped stays escaped. A tail call's callee runs with the caller's frame
+left and a fresh one entered, which it keeps: the call that began the chain
+of tail calls leaves it, after its results' places have run. -/
 instance : MonadFrame (TraceM A (TraceState Mem unit)) :=
   ⟨fun x s e => ∃ e', x { s with mem := s.mem.enter } e' ∧
-    e = e'.map fun r => (r.1, r.2.1, { r.2.2 with mem := r.2.2.mem.exit })⟩
+    e = e'.map fun r => (r.1, r.2.1, { r.2.2 with mem := r.2.2.mem.exit }),
+   fun x s e => x { s with mem := s.mem.exit.enter } e⟩
 
 /-- The lift keeps frames. -/
-theorem MonadMorphism.traceMem_mapsFrame : (MonadMorphism.traceMem Mem unit A).MapsFrame := by
-  intro α x
-  funext s e
-  apply propext
-  constructor
-  · rintro (⟨a, s', ⟨⟨a₀, s₀⟩, hx, h⟩ | ⟨_, _, h⟩, rfl⟩ | ⟨r, ⟨_, _, h⟩ | ⟨r', hx, h⟩, rfl⟩)
-    · cases h
-      exact ⟨_, .inl ⟨a₀, s₀, hx, rfl⟩, rfl⟩
-    · cases h
-    · cases h
-    · injection h with h
-      subst h
-      exact ⟨_, .inr ⟨r, hx, rfl⟩, rfl⟩
-  · rintro ⟨_, (⟨a, s', hx, rfl⟩ | ⟨r', hx, rfl⟩), rfl⟩
-    · exact .inl ⟨a, s'.exit, .inl ⟨(a, s'), hx, rfl⟩, rfl⟩
-    · exact .inr ⟨r', .inr ⟨r', hx, rfl⟩, rfl⟩
+theorem MonadMorphism.traceMem_mapsFrame : (MonadMorphism.traceMem Mem unit A).MapsFrame where
+  frame x := by
+    funext s e
+    apply propext
+    constructor
+    · rintro (⟨a, s', ⟨⟨a₀, s₀⟩, hx, h⟩ | ⟨_, _, h⟩, rfl⟩ | ⟨r, ⟨_, _, h⟩ | ⟨r', hx, h⟩, rfl⟩)
+      · cases h
+        exact ⟨_, .inl ⟨a₀, s₀, hx, rfl⟩, rfl⟩
+      · cases h
+      · cases h
+      · injection h with h
+        subst h
+        exact ⟨_, .inr ⟨r, hx, rfl⟩, rfl⟩
+    · rintro ⟨_, (⟨a, s', hx, rfl⟩ | ⟨r', hx, rfl⟩), rfl⟩
+      · exact .inl ⟨a, s'.exit, .inl ⟨(a, s'), hx, rfl⟩, rfl⟩
+      · exact .inr ⟨r', .inr ⟨r', hx, rfl⟩, rfl⟩
+  tail x := by
+    funext s e
+    apply propext
+    constructor
+    · rintro (⟨a, S', hx, rfl⟩ | ⟨r, hx, rfl⟩)
+      · exact .inl ⟨a, S', hx, rfl⟩
+      · exact .inr ⟨r, hx, rfl⟩
+    · rintro (⟨a, S', hx, rfl⟩ | ⟨r, hx, rfl⟩)
+      · exact .inl ⟨a, S', hx, rfl⟩
+      · exact .inr ⟨r, hx, rfl⟩
 
 /-- Mapping acts keeps frames. -/
 theorem MonadMorphism.mapActs_mapsFrame (g : A → List B) :
-    (MonadMorphism.mapActs (TraceState Mem unit) g).MapsFrame := by
-  intro α x
-  funext S e
-  apply propext
-  constructor
-  · rintro ⟨_, ⟨e', hx, rfl⟩, rfl⟩
-    exact ⟨_, ⟨e', hx, rfl⟩, by cases e' <;> rfl⟩
-  · rintro ⟨_, ⟨e', hx, rfl⟩, rfl⟩
-    exact ⟨_, ⟨e', hx, rfl⟩, by cases e' <;> rfl⟩
+    (MonadMorphism.mapActs (TraceState Mem unit) g).MapsFrame where
+  frame x := by
+    funext S e
+    apply propext
+    constructor
+    · rintro ⟨_, ⟨e', hx, rfl⟩, rfl⟩
+      exact ⟨_, ⟨e', hx, rfl⟩, by cases e' <;> rfl⟩
+    · rintro ⟨_, ⟨e', hx, rfl⟩, rfl⟩
+      exact ⟨_, ⟨e', hx, rfl⟩, by cases e' <;> rfl⟩
+  tail x := by
+    funext S e
+    apply propext
+    exact ⟨fun ⟨e', hx, he⟩ => ⟨e', hx, he⟩, fun ⟨e', hx, he⟩ => ⟨e', hx, he⟩⟩
 
 /-! # Escaping -/
 

@@ -174,9 +174,9 @@ stack allocation declare a write. Rejected: no read as "the same outcomes on
 states that agree off `x`", which allows an op that copies units within `x`, so
 dead-store elimination across it would be wrong.
 
-Every obligation but control's covers valid op instances that are
-terminators or have no callee, as the poison obligations do
-(ADR-2026-10-29-2006).
+Every obligation but control's covers valid op instances with no callee,
+the ops that run by their own rule (ADR-2026-10-29-2006). A tail call runs
+its callee, never its exit (#54).
 
 A dialect whose ops touch no memory ties its two semantics: `LiftsSetM`, in
 `lean/Koan/Execution/MemoryRuns.lean`, says that its semantics with memory is its
@@ -184,7 +184,9 @@ semantics in the set monad, lifted, at every naming. `DialectMemDenote.ofSetM`
 meets it, and so do sums and lifts whose sides do. The tie also holds of one op:
 `OpLiftsSetM op` says that the op runs with memory by its rule in the set monad
 and keeps the memories, and a dialect lifts the set monad exactly when every op
-is tied (`LiftsSetM.opLifts`, `LiftsSetM.ofOpLifts`). Each transfer of an
+is tied and what its calls do at a signature's places touches no memory
+(`HooksLiftSetM`; `LiftsSetM.opLifts`, `LiftsSetM.hooksLift`,
+`LiftsSetM.ofOpLifts`). Each transfer of an
 obligation from the set monad to the semantics with memory (`MemTotal.ofLifts`,
 `MemMonotone.ofLifts`, `MemPropagatesPoison.ofLifts`,
 `MemReturnsOnDefined.ofLifts`, `NeverUB.ofLifts`, `MakesNoPoison.ofLifts`,
@@ -253,7 +255,7 @@ effect tests are stated over runs with memory. Congruence in the callee is too:
 for a callee that touches no memory it asks that each op that declares no
 memory effect ignore the memories (`OpsIgnoreMemory`, in
 `lean/Koan/Execution/MemoryFree.lean`), which each tied core op meets by its
-tie and `fieldAddr`, `globalAddr` and `funcAddr` by their own rules (`Core.opsIgnoreMemory`;
+tie and `fieldAddr`, `globalAddr` and `funcAddr` by their own rules (`Core.ordinary_opsIgnoreMemory`;
 semantics-refinement.md#refinement-with-memory); the ops that touch memory
 declare a memory effect, so they are not asked. The
 test of the tie, that the core's runs with memory are its runs in the set
@@ -298,8 +300,9 @@ registered dialect has a memory yet, so how monk keeps each dialect's
 memories apart is left to the first dialect that adds one.
 
 `tests/dialects/effects.cases` pins the set of every core op, at each
-attribute that changes it. `lean/KoanTest/EffectCases.lean` and
-`tests/mojo/test_effects.mojo` read it, so the `koan-spec` and `mojo-test`
+attribute that changes it, and `effects-asm.cases` those of `asm`.
+`lean/KoanTest/EffectCases.lean` and `tests/mojo/test_effects_cases.mojo`
+read both, so the `koan-spec` and `mojo-test`
 hooks check that monk's sets equal `Core.Op.effects`, as the use-once cases
 check the two validators (ADR-2026-11-09-2257).
 

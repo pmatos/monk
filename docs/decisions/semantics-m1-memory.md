@@ -145,10 +145,12 @@ memory rule, which would reach the stand-in UB inside a world.
 
 The per-access rules and their refinement proofs are in
 `lean/Koan/Core/VolatileRule.lean` and `VolatileLaws.lean`, and the core
-dialect and `koan-ref run --world` install them. #50 still tracks the
-instrumented native test build and the native comparison of volatile
-accesses. Until that comparison lands, the harness reads the world-free
-stand-in as UB, so no corpus test runs a volatile access natively.
+dialect and `koan-ref run --world` install them. The scripted native test
+build instruments each volatile access, and the differential harness
+witnesses its moves with hardware watchpoints
+([testing-and-harness-native-worlds.md](testing-and-harness-native-worlds.md#volatile-moves)).
+A test without a world still reaches the world-free stand-in, which is UB,
+so only a scripted test runs a volatile access natively.
 
 ## The memories of a run
 
@@ -221,11 +223,14 @@ memory carries their guarantees, by their own rules and proofs.
 
 These hold for every core op, and for every function of a valid core
 module, the ops that touch memory, `fieldaddr`, `globaladdr` and
-`funcaddr` included:
+`funcaddr` included. Monotonicity, refined arguments and congruence are
+proved for the ordinary projection, in which `asm` has no computation, and
+so hold for each entry from which no `asm` is reachable
+(`Core.ordinary_memRuns_eq`, `lean/Koan/Core/AsmQuietRuns.lean`):
 
 - the lawful classes with memory: `Core.lawfulDialectTotal`,
-  `Core.lawfulDialectMonotone` and `Core.lawfulDialectMemPoison`
-  (`lean/Koan/Core/MemoryRuns.lean`), and the class of its effects,
+  `Core.ordinary_lawfulMonotone` and `Core.lawfulDialectMemPoison`
+  (`lean/Koan/Core/MemoryRuns.lean`, `AsmOrdinaryRefine.lean`), and the class of its effects,
   `LawfulDialectEffects`, proved by `Core.lawfulDialectEffects`, from which
   its instance is built;
 - progress, `Core.progress`, and no stuck path, `Core.neverStuck`;
@@ -233,8 +238,10 @@ module, the ops that touch memory, `fieldaddr`, `globaladdr` and
   invalid module;
 - congruence in the callee from given memories,
   `Core.replaceBody_isRefinedBy_of_from` and
-  `Core.caller_isRefinedBy_of_from`, with no condition on the callee
-  (pmatos/funk#214; `lean/Koan/Core/MemoryCallRefine.lean`).
+  `Core.caller_isRefinedBy_of_from`, with no condition on the callee but
+  that it, the caller and their replacements reach no `asm`
+  (`AssemblyFreeReplacement`; pmatos/funk#214;
+  `lean/Koan/Core/MemoryCallRefine.lean`).
 
 Each holds wherever a run names the core's memories and for every record of
 the items a run gives each op (`RunItems`, `lean/Koan/Execution/RunItems.lean`),
@@ -269,8 +276,12 @@ possible worlds preserves this comparison under the run's own naming
 (`Core.asmNoWorld_matched`); under a partial renaming #157 tracks it. The
 ruling keeps unconditional argument refinement for each entry that cannot
 reach assembly, in the world-free memory interpreter, where a foreign call
-stops at its stand-in fault. The human rejected unconditional argument
-refinement at an assembly site. With a poison operand the block cannot reach
+stops at its stand-in fault: `Core.args_isRefinedBy` proves it for an entry
+from which `reachesAssembly` finds no `asm`, since such an entry runs as in
+the ordinary projection (`Core.ordinary_memRuns_eq`). Once an indirect call
+is in reach, `reachesAssembly` looks at every function of the table, since
+the call may select any of them. The human rejected
+unconditional argument refinement at an assembly site. With a poison operand the block cannot reach
 a private byte containing 7. A pointer to that byte gives the otherwise
 identical write-only block the option of storing 9
 (`lean/KoanTest/AsmGuarantees.lean`, ADR-2026-11-09-1552).

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Refinement over the traced runs of a dialect with no event: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8711123467007894841")
+:::moduleDocs (fingerprint := "598072957677797036")
 :::
 
 :::readable Koan.Func.traceRuns_args_isRefinedBy_of_lawful (fingerprint := "9738296375490108776")
@@ -29,7 +29,7 @@ calls and recursion included, from refined arguments with memory, from the
 memories a run starts with.
 :::
 
-:::readable Koan.Func.traceRuns_replaceBody_isRefinedBy_of_bound Koan.Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite (fingerprint := "2937649713692195310")
+:::readable Koan.Func.traceRuns_replaceBody_isRefinedBy_of_bound Koan.Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite (fingerprint := "10606459587273118067")
 *Theorems: congruence in the callee over traced runs.* For a dialect lawful
 in its monotonicity whose ops show no event, when the refinement of values
 is reflexive and transitive, in a valid module $`M`: if $`@g` with the new

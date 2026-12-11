@@ -108,7 +108,8 @@ poison, as its rule does, and it is pure, since its rule gives a defined
 result on a defined operand and is never UB. The toy dialect has no memory
 of its own: its memories are the core's. -/
 instance : DialectEffects ToyDialect :=
-  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .propagates, fun _ => {}, fun _ => none⟩
+  ⟨DialectEffects.Mem CoreDialect ⊕ Empty, fun _ => .propagates, fun _ => {}, fun _ => none,
+    fun _ _ => {}⟩
 
 /-- The toy dialect's memories are the core's, and none of its own. -/
 instance : DialectMemOver CoreDialect (Ext Op) := ⟨Empty, id, id, fun _ => rfl, fun _ => rfl⟩
@@ -137,7 +138,8 @@ instance : DialectDenote ToyDialect SetM where
   pick _ _ _ := fun _ => False
 
 /-- No toy op calls a function. -/
-instance : DialectCall ToyDialect := ⟨fun _ => none⟩
+instance : DialectCall ToyDialect where
+  callee? _ := none
 
 /-- No toy op touches memory: at every naming of its memories, it runs by
 its rule in the set monad and keeps the memories. -/
@@ -262,6 +264,12 @@ instance lawfulPoison : LawfulDialectPoison ToyDialect where
   monotone | .mask w k, _, _ => mask_monotone w k
   pickTotal _ _ h := nomatch h
   pickMonotone _ _ h := nomatch h
+  hooksTotal := HooksTotal.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
+  hooksMonotone := HooksMonotone.of_default
+    ⟨fun _ t => by cases t <;> rfl, fun _ t _ => by cases t <;> rfl,
+      fun _ t _ _ => by cases t <;> rfl⟩
 
 /-- The toy dialect is lawful in its totality: it is lawful, and it lifts
 the set monad, so `toy.mask` has an outcome from any memories. -/

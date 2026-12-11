@@ -67,6 +67,14 @@ theorem scriptAt_frame [DecidableEq N] (x : ExceptT Stuck (ScriptMonad A N W ε 
   funext p
   rcases p with ⟨(_ | (_ | _)), t⟩ <;> rfl
 
+/-- A tail call's callee runs from the program's memories with the
+caller's frame left and a fresh one entered, and keeps that frame
+(ADR-2026-11-09-1553; #53's stage 3b). -/
+theorem scriptAt_tail [DecidableEq N] (x : ExceptT Stuck (ScriptMonad A N W ε unit) α)
+    (s : ScriptState A N W unit) (k : α → ScriptState A N W unit → ScriptTree d A N W ε unit) :
+    scriptAt (inTail x) s k = scriptAt x {s with state.mem := s.state.mem.exit.enter} k :=
+  rfl
+
 variable [DecidableEq N] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (ScriptMonad A N W ε unit)] [interaction : CallInteraction d (ScriptMonad A N W ε unit)]
 
@@ -108,6 +116,9 @@ def controlSem (M : Module d) (bottom : Bottom d A N W ε unit)
       scriptAt (afterExit M n f env.toEnv o args x) s (kont M bottom st)
   | .pk n f env o os args tree => quietAt world tree fun x s =>
       scriptAt (afterPick M n f env.toEnv o os args x) s (kont M bottom st)
+  | .tail n f s cargs S => scriptAt (tailAt M n f s cargs) (world.atMem S) (kont M bottom st)
+  | .tpk n f cargs tree => quietAt world tree fun x s =>
+      scriptAt (afterTailPick M n f cargs x) s (kont M bottom st)
 
 end Callback
 

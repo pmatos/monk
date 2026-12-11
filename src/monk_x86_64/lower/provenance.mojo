@@ -17,7 +17,9 @@ The observer's routines, each `__monk_prov_` and a name: `stack` for an
 alloca, `item` for a function, global or declaration address, `add` for
 `ptradd` and `fieldaddr`, `expose` and `from_int`, `load`, `store` and
 `clear` for accesses, `copy_begin` and `copy_end` around a copy, and
-`begin`, `arg`, `in`, `out`, `result` and `end` for a call's packet.
+`begin`, `arg`, `in`, `out`, `result` and `end` for a call's packet. A
+tail call ends its caller's packet and begins its callee's in its place
+(`tail_call.mojo`).
 `scripts/harness/world_provenance.h` declares them.
 """
 
@@ -172,13 +174,12 @@ def after(mut cx: Cx, op: Op) raises Unlowered:
                 )
             )
     if op.name == "load" or op.name == "store":
-        if len(op.attrs) > 1 and op.attrs[1].is_word("volatile"):
-            raise Unlowered.why(
-                "provenance does not track a volatile access yet (#50)"
-            )
+        # A volatile load's companion comes from the world, through the
+        # volatile observer. A volatile store moves real bytes like any other.
+        var is_volatile = len(op.attrs) > 1 and op.attrs[1].is_word("volatile")
         if op.name == "load":
             ref v = op.results[0].name
-            if v in cx.frame.tags:
+            if v in cx.frame.tags and not is_volatile:
                 ref p = op.operands[0]
                 read_tag(cx, p, Reg.Rdi)
                 cx.load(Reg.Rsi, p)

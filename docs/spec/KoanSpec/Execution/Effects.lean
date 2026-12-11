@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effects and op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8885161874632441023")
+:::moduleDocs (fingerprint := "15101549820097509090")
 :::
 
 :::readable Koan.MonadChoice (fingerprint := "12027920047840264711")
@@ -60,7 +60,7 @@ ret    \mathsf{ret}
 The list may grow, for example for unwinding.
 :::
 
-:::readable Koan.DialectDenote (fingerprint := "2181441374137896156")
+:::readable Koan.DialectDenote (fingerprint := "16921947646627308218")
 *Definition: the semantics of a dialect's ops.* Each dialect gives each of
 its ops a meaning, in terms of the effects the dialect needs. Let the op
 $`o` have operand types $`t_1, \dots, t_n` and result types
@@ -87,6 +87,29 @@ $`r_1, \dots, r_k`, as its
   or an external declaration, with the symbol $`s`, that takes the values
   $`v_2, \dots, v_n` and gives the results $`r_1, \dots, r_k`.
 
+The dialect also says what a call does at each place of its callee's
+signature, by the place's type and the attributes after it, such as an
+aggregate that passes by value (ADR-2026-11-09-1550). It says so place by
+place, so that a sum of dialects gives each place to the dialect of its
+type. Each does nothing unless the dialect says otherwise.
+
+* $`\mathrm{resultSlot}(\mathit{as}, r)` runs in the caller's frame, before
+  the callee's frame is entered, for a result of the type $`r` with the
+  attributes $`\mathit{as}`. It ends with the memory that the call fills
+  for that result, if any, a value of the type $`r`; by default, none.
+* $`\mathrm{enterArg}(\mathit{as}, t, v)` runs in the callee's frame before
+  its first op, for the argument $`v` of a parameter of the type $`t` with
+  the attributes $`\mathit{as}`. It ends with the value of the type $`t`
+  that the callee receives; by default, $`v`.
+* $`\mathrm{leaveResult}(\mathit{as}, r, \mathit{slot}, w)` runs in the
+  callee's frame before the frame is left, for the value $`w` that the
+  callee returns for a result of the type $`r` with the attributes
+  $`\mathit{as}`, and the slot that $`\mathrm{resultSlot}` made for it. It
+  ends with the call's result, of the type $`r`; by default, $`w`.
+
+Each keeps the type of its place, so the interpreter's checks of a call's
+types hold after it as before.
+
 The interpreter gives an op only values of its operand types. It checks
 each operand's type before it runs the op, and the path is
 {ref "The-koan-specification--Execution--Outcomes-and-behaviours"}[stuck]
@@ -102,7 +125,7 @@ symbol when the op runs, from its operands, as a call through a pointer
 does (#48), and the op passes its operands but the first to the callee.
 :::
 
-:::readable Koan.DialectCall (fingerprint := "11060951206005696493")
+:::readable Koan.DialectCall (fingerprint := "14770449791171627462")
 *Definition: the ops that call a function.* Each dialect says which of its
 ops call a function of the module: for an op $`o`, $`\mathrm{callee}(o)`
 is $`\mathsf{fixed}~s` when $`o` names the symbol $`s` of the function it
@@ -110,8 +133,9 @@ calls, $`\mathsf{picked}` when the rule $`\mathrm{pick}_o` picks the
 symbol when $`o` runs, from its operands (#48, the human's ruling of
 2026-11-19), or nothing when $`o` calls none. An op whose callee is picked
 passes its operands but the first to the callee. In the core dialect,
-$`\mathsf{call}~s` names $`s`, no other op calls a function, and no op
-picks its callee.
+$`\mathsf{call}~s` and $`\mathsf{tail\_call}~s` name $`s`,
+`call_indirect` and `tail_call_indirect` pick their callee, and no other op
+calls a function.
 
 The interpreter runs the callee with the fuel that the caller has left, as
 the call effect above explains. It asks for the callee only of an op that is
@@ -124,4 +148,13 @@ module, and that the types of its operands and results match the callee's
 signature, as the
 {ref "The-koan-specification--Validation--Core-rules"}[core rule] for
 $`\mathsf{call}` does.
+
+A dialect also says, with $`\mathrm{extMarker?}(t, A)`, which extension
+the attributes $`A` of a signature place of the type $`t` ask for:
+$`\mathsf{some}\ \mathsf{true}` to extend by sign,
+$`\mathsf{some}\ \mathsf{false}` with zeros, or none. The core's `sext`
+and `zext` do; a dialect whose signatures carry no such markers marks
+nothing. A tail call whose callee is picked admits only a function that
+marks its caller's marked results the same way (#248, the human's ruling of
+2026-12-09).
 :::

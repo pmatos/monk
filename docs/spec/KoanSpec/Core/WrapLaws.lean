@@ -64,7 +64,7 @@ read as unsigned and as signed. So $`\mathsf{add}`, $`\mathsf{sub}`
 and $`\mathsf{mul}` with any flags have strict rules.
 :::
 
-:::readable Koan.Core.add_propagatesPoison Koan.Core.add_returnsOnDefined Koan.Core.add_total Koan.Core.add_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.addWith) (fingerprint := "6220387524097208493")
+:::readable Koan.Core.add_propagatesPoison Koan.Core.add_returnsOnDefined Koan.Core.add_total Koan.Core.add_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.addWith) (fingerprint := "14062979481325659320")
 *Theorem: $`\mathsf{add}` is lawful, with any flags.* For every width
 $`w` and flags $`f`, under koan's execution rules,
 $`\mathsf{add}_w~f` meets every obligation of an op that
@@ -79,7 +79,7 @@ $`\mathsf{add}_w~f` meets every obligation of an op that
   operands, and that result keeps refinement, since its rule is strict.
 :::
 
-:::readable Koan.Core.sub_propagatesPoison Koan.Core.sub_returnsOnDefined Koan.Core.sub_total Koan.Core.sub_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.subWith) (fingerprint := "12573442421315906668")
+:::readable Koan.Core.sub_propagatesPoison Koan.Core.sub_returnsOnDefined Koan.Core.sub_total Koan.Core.sub_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.subWith) (fingerprint := "9496872171401637257")
 *Theorem: $`\mathsf{sub}` is lawful, with any flags.* For every width
 $`w` and flags $`f`, under koan's execution rules,
 $`\mathsf{sub}_w~f` propagates poison, returns a result on defined
@@ -88,7 +88,7 @@ $`\mathsf{add}`: its rule is strict, never UB, gives a result on
 $`0` and $`0`, and gives exactly one result on every two operands.
 :::
 
-:::readable Koan.Core.mul_propagatesPoison Koan.Core.mul_returnsOnDefined Koan.Core.mul_total Koan.Core.mul_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.mulWith) (fingerprint := "2014648984256205799")
+:::readable Koan.Core.mul_propagatesPoison Koan.Core.mul_returnsOnDefined Koan.Core.mul_total Koan.Core.mul_monotone (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.ReturnsOnDefined) (pin := Koan.OpTotal) (pin := Koan.OpMonotone) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.mulWith) (fingerprint := "7441026978460904826")
 *Theorem: $`\mathsf{mul}` is lawful, with any flags.* For every width
 $`w` and flags $`f`, under koan's execution rules,
 $`\mathsf{mul}_w~f` propagates poison, returns a result on defined

@@ -189,8 +189,8 @@ it, and is UB on it only where a defined value in its place could be UB too;
 it also returns a result on some operands with no poison, and proves all
 three in Lean. An exception, such as `select` or `freeze`, states its own
 rule. Every op of every dialect declares its class. The obligations speak
-of valid op instances, and every one that runs by its own rule, a
-terminator or an op with no callee, is total and monotone: refining its
+of valid op instances, and every one that runs by its own rule, an op with no
+callee, is total and monotone: refining its
 operands refines what it does (ADR-2026-10-29-2006).
 
 **freeze**:
@@ -273,8 +273,8 @@ and with an interpreter whose own steps never drop a path, as its
 definition ensures, no path of the run is lost.
 
 **op totality**:
-The obligation of every valid op instance that runs by its own rule, a
-terminator or an op with no callee, to have an outcome on every operand
+The obligation of every valid op instance that runs by its own rule, an op with
+no callee, to have an outcome on every operand
 vector: a result or UB, or for a terminator, where control goes or UB. So
 its semantics never drops a path of a run. An op with a callee, such as
 `call`, has no rule of its own: its meaning is its callee's run.

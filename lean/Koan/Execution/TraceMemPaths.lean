@@ -1,4 +1,6 @@
 import Koan.Execution.TraceObligationLaws
+import Koan.Execution.CallRelation
+import Koan.Execution.TraceHooks
 
 /-!
 # Memory paths before the first world interaction
@@ -8,7 +10,7 @@ a distinct stand-in UB. A memory path that returns or reaches a genuine UB
 therefore avoids both rules. When ordinary ops lift their memory rules, the
 same choices give a path of
 the traced interpreter showing no acts. This applies to individual paths,
-including paths through calls and frames, regardless of what other paths
+including paths through calls, tail calls and frames, regardless of what other paths
 through the module show.
 -/
 
@@ -88,6 +90,40 @@ theorem frame [DecidableEq N] {x : ExceptT ε (MemoryMonad N w) α} {y : ExceptT
     · cases he
       exact ⟨_, h.ub { s with mem := s.mem.enter } r hr hx, rfl⟩
 
+theorem tail [DecidableEq N] {x : ExceptT ε (MemoryMonad N w) α} {y : ExceptT ε (TracedMonad A N w) α}
+    (h : ExceptPath x y) : ExceptPath (inTail x) (inTail y) :=
+  ⟨fun s a T hx => h.ok { s with mem := s.mem.exit.enter } a T hx,
+    fun s r hr hx => h.ub { s with mem := s.mem.exit.enter } r hr hx⟩
+
+theorem bindRelation : BindRelation (m := MemoryMonad N w) (n := TracedMonad A N w) FollowsMem :=
+  ⟨pureVal, fun h k => bind h k⟩
+
+theorem callWith [DecidableEq N] {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (MemoryMonad N w)] [DialectDenote d (TracedMonad A N w)]
+    (hooks : HooksRelated d (m := MemoryMonad N w) (n := TracedMonad A N w) FollowsMem)
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (MemoryMonad N w) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TracedMonad A N w) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, ExceptPath (run g env os) (run' g env os)) :
+    ExceptPath (Func.callWith run g args) (Func.callWith run' g args) :=
+  Func.callWith_related bindRelation hooks (Q := fun x y => ExceptPath x y)
+    ⟨pureExcept, fun h k => bindExcept h k⟩
+    check liftExceptT frame h g args
+
+theorem tailBody [DecidableEq N] {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (MemoryMonad N w)] [DialectDenote d (TracedMonad A N w)]
+    (hooks : HooksRelated d (m := MemoryMonad N w) (n := TracedMonad A N w) FollowsMem)
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (MemoryMonad N w) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TracedMonad A N w) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, ExceptPath (run g env os) (run' g env os)) :
+    ExceptPath (Func.tailBody run g args body) (Func.tailBody run' g args body) :=
+  Func.tailBody_related bindRelation hooks (Q := fun x y => ExceptPath x y)
+    ⟨pureExcept, fun h k => bindExcept h k⟩ liftExceptT tail h g args body
+
 theorem external {d : Dialect} [TyDenote d.Ty] (g : Name) (args : List (DVal d))
     (rs : List d.Ty) (y : TracedMonad A N w (List (DVal d))) :
     FollowsMem (DialectExtCall.extCall (m := MemoryMonad N w) g args rs) y := by
@@ -134,11 +170,28 @@ def OpFollowsMem (op : d.Op) : Prop :=
     ∀ ok, FollowsMem (DialectDenote.pick op ok args)
         (DialectDenote.pick (m := TracedMonad (DialectTrace.Acts d) N (unitsOf lay)) op ok args)
 
+/-- What a call does at each place of a signature has, for each world-free
+result other than a stand-in, a matching silent path. -/
+def HooksFollowMem : Prop :=
+  letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+  letI := DialectTrace.traceAt (d := d) lay ρ L
+  HooksRelated d (m := MemoryMonad N (unitsOf lay))
+    (n := TracedMonad (DialectTrace.Acts d) N (unitsOf lay)) FollowsMem
+
+omit [DecidableEq d.Ty] [DialectCall d] in
+/-- The default hooks have their silent paths. -/
+theorem HooksFollowMem.of_default [TraceHooksDefault d] (hd : MemHooksDefault d) :
+    HooksFollowMem (d := d) lay ρ L :=
+  letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+  letI := DialectTrace.traceAt (d := d) lay ρ L
+  HooksRelated.of_default bindRelation (hd lay ρ L) (TraceHooksDefault.traceAt lay ρ L)
+
 omit [DecidableEq d.Ty] [DialectCall d] in
 theorem OpLiftsMem.follows {op : d.Op} (h : OpLiftsMem lay ρ L op) : OpFollowsMem lay ρ L op :=
   fun args => ⟨(h args).1 ▸ liftMem _, (h args).2.1 ▸ liftMem _, fun ok => (h args).2.2 ok ▸ liftMem _⟩
 
 theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
+    (hooks : HooksFollowMem (d := d) lay ρ L)
     (M : Module d) (fuel : Nat) :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -157,7 +210,8 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
       all_goals repeat' first
         | apply pureExcept
         | apply check
-        | apply frame
+        | (apply FollowsMem.callWith hooks; intro _ _ _)
+        | (apply FollowsMem.tailBody hooks; intro _ _ _)
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply external
@@ -168,6 +222,7 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
         | split
 
 theorem Func.run_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
+    (hooks : HooksFollowMem (d := d) lay ρ L)
     (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -176,15 +231,15 @@ theorem Func.run_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   letI := DialectTrace.traceAt (d := d) lay ρ L
   simp only [Func.run]
-  apply bindExcept (check _)
-  rintro ⟨body, env⟩
-  apply bindExcept (frame (Func.runOps_followsMem lay ρ L ops M fuel f env body))
+  apply bindExcept (FollowsMem.callWith hooks fun g env body =>
+    Func.runOps_followsMem lay ρ L ops hooks M fuel g env body)
   rintro (⟨vs, k⟩ | _) <;> exact pureExcept _
 
 /-- A return or non-stand-in UB of the memory interpreter has an empty-act
 path in the observed semantics whenever the dialect's ordinary ops lift
 memory. Its traced external-call rule can be arbitrary. -/
 theorem Func.traceObservable_of_internalMemEnd (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
+    (hooks : HooksFollowMem (d := d) lay ρ L)
     (μ : Nat → N) (ar : AddrRule) (M : Module d) (f : Func d)
     (args : HVector toType (f.params.map (·.2))) {fuel : Nat}
     {o : Outcome (End (unitsOf lay) μ ar (List (DVal d)))} (ho : o ≠ .fuelExhausted)
@@ -194,7 +249,7 @@ theorem Func.traceObservable_of_internalMemEnd (ops : ∀ op, OpFollowsMem (d :=
   letI := DialectTrace.traceAt (d := d) lay ρ L
   letI := DialectTrace.stepAt (d := d) lay ρ L
   let s := TraceState.init (RunItems.start d lay ρ L)
-  have follows := Func.run_followsMem lay ρ L ops M f args fuel
+  have follows := Func.run_followsMem lay ρ L ops hooks M f args fuel
   have erased := congrArg ExceptT.run (Func.run_eraseSteps lay ρ L M f args fuel)
   cases o with
   | fuelExhausted => exact (ho rfl).elim

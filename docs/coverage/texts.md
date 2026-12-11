@@ -289,3 +289,15 @@ beside a function that runs, since a declaration changes no run.
 decode, a marker that the core does not allow, an invalid type, a memory
 that the layout does not declare, a symbol named twice, and a call to a
 declaration, which waits for #51's third stage.
+
+The texts of #54 test the proper tail calls `tail_call` and
+`tail_call_indirect`. `tail-call-native` runs differentially: it sums
+100,000 numbers by tail recursion, tail calls a function with no results,
+picks its callee through `funcaddr`, passes two stack arguments, agrees
+on a marked result, and takes an `i128` and a result area in memory.
+`tail-call` is its interpreter-only twin for the must-accept cases the
+backend cannot build, an `i192` and an `f128`, and for the UB picks.
+`reject/tail-call.toml` holds a callee that names no function or an
+external declaration, operands or results that do not match the callee's,
+a tail call that defines a value or does not end its block, and indirect
+tail calls whose stated parameters or first operand do not decode.

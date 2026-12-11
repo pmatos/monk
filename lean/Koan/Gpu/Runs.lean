@@ -1,3 +1,4 @@
+import Koan.Gpu.AsmQuietRuns
 import Koan.Gpu.WorkGroup
 import Koan.Sum.RunLaws
 import Koan.Sum.TotalLaws
@@ -6,6 +7,7 @@ import Koan.Sum.MemPoisonLaws
 import Koan.Core.MemoryCallRefine
 import Koan.Validation.Nest
 import Koan.Sum.TextLaws
+import Koan.Gpu.InModule
 
 /-!
 # Every valid function of the core and `gpu`
@@ -19,25 +21,31 @@ its table (`Module.nest`). A direct call names a definition or declaration
 of that table. An indirect call resolves its pointer against the same table
 and checks the stated signature. The memories use the host's data layout.
 
-* _The sum is lawful in its effects, its totality, its monotonicity and its
-  poison with memory_, since both sides are (the sections on sums), and
-  `gpu` accepts each type the core accepts.
+* _The sum is lawful in its effects, its totality and its poison with
+  memory_, since both sides are (the sections on sums), and `gpu` accepts
+  each type the core accepts. It is lawful in its monotonicity under the
+  ordinary projection, in which inline assembly has no computation
+  (`Gpu.ordinary_lawfulMonotone`).
 * _Every function of each table of a valid module runs well with memory_:
   its runs are fuel-monotone, as those of every function are, have an
   outcome at every budget, and have no stuck path, calls and recursion
   included. A valid function of the sum
   runs within its module: validation's rule for a core op in the sum is
   the core's rule over the symbols whose types are all the core's, so a
-  direct call names a definition or declaration accepting its signature. A
-  successful indirect selection also identifies a callable function of that
-  module. The core's terminators keep to their rules. Every terminator is the core's, and is
+  direct call names a definition or declaration accepting its signature,
+  and a direct tail call a function of the module that takes its operands
+  and gives the caller's result types (#54). A successful indirect
+  selection, of a call or a tail call, also identifies a callable function
+  of that module. The core's terminators keep to their rules. Every terminator is the core's, and its exit is
   tied to the set monad.
 * _Refined arguments_: on arguments that refine others, the runs with
-  memory of every function of every module of the sum refine its runs on
-  those others: every op of the sum that runs by its own rule is monotone
+  memory of every function of every module of the sum from which no
+  inline assembly is reachable refine its runs on those others: every op of the sum that runs by its own rule is monotone
   with memory, at every width.
 * _Congruence in the callee_, from given memories, with no budget, for every
-  callee of the module of each table of a valid module: every op of the sum
+  callee of the module of each table of a valid module, when the caller,
+  the callee and their replacements reach no inline assembly
+  (`Gpu.AssemblyFreeReplacement`): every op of the sum
   has finitely many outcomes, an op of `gpu` one. Every other function of
   the table, a caller or not, is refined by itself.
 * _Congruence for a callee that reaches no memory_, with memory, with no
@@ -58,99 +66,9 @@ instance coreGpu_lawfulEffects : LawfulDialectEffects CoreGpu :=
 instance coreGpu_lawfulTotal : LawfulDialectTotal CoreGpu :=
   Dialect.sum.lawfulTotal fun _ h => h
 
-/-- The sum is lawful in its monotonicity, since both sides are. -/
-instance coreGpu_lawfulMonotone : LawfulDialectMonotone CoreGpu :=
-  Dialect.sum.lawfulMonotone fun _ h => h
-
 /-- The sum is lawful in its poison with memory, since both sides are. -/
 instance coreGpu_lawfulMemPoison : LawfulDialectMemPoison CoreGpu :=
   Dialect.sum.lawfulMemPoison fun _ h => h
-
-/-- Every op of the sum that runs by its own rule is monotone with memory, at
-every width, valid or not. -/
-theorem memMonotone_all :
-    ∀ op : CoreGpu.Op, isTerminator op = true ∨ callee? op = none → MemMonotone op
-  | .inl o, hc => Dialect.sum.memMonotone_inl (Core.Op.memMonotone_all o hc)
-  | .inr o, _ => Op.memMonotone o
-
-/-- Only the core side picks a callee, using its memory-monotone resolver. -/
-theorem memPickMonotone_all :
-    ∀ op : CoreGpu.Op, callee? op = some .picked → MemPickMonotone op
-  | .inl op, hc => Dialect.sum.memPickMonotone_inl (Core.op_memPickMonotone op hc)
-  | .inr _, hc => nomatch hc
-
-/-- A valid function of the sum runs within its module: a `call` names a
-function of the module of its type, and the core's terminators keep to
-their rules. -/
-theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid M.context) :
-    f.InModule M where
-  calls b hb o ho _ s h := by
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
-      (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
-    generalize b.body[i].op = op at h hvalid ⊢
-    rcases op with op | op
-    · obtain ⟨ts, rs, rfl⟩ := Core.Op.eq_call_of_callee h
-      change Dialect.sum.BaseValidOp _ _ at hvalid
-      unfold Dialect.sum.BaseValidOp Dialect.sum.baseContext at hvalid
-      split at hvalid
-      · rename_i c hc
-        obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp hc
-        apply (M.callable_iff_valid s (ts.map .inl) (rs.map .inl)).2
-        rcases hvalid with hvalid | hdecl
-        · left
-          obtain ⟨t, ht, hb⟩ := Option.bind_eq_some_iff.mp hvalid
-          obtain ⟨ps, hps, hb⟩ := Option.bind_eq_some_iff.mp hb
-          obtain ⟨rs', hrs, hb⟩ := Option.bind_eq_some_iff.mp hb
-          cases hb
-          change M.symbols s = some t at ht
-          rw [ht]
-          obtain ⟨tp, tr⟩ := t
-          change tp.mapM _ = _ at hps
-          change tr.mapM _ = _ at hrs
-          rw [Dialect.sum.eq_map_of_mapM_getLeft hps, Dialect.sum.eq_map_of_mapM_getLeft hrs]
-          rfl
-        · right
-          dsimp only [OpContext.declarations, Module.context, ModuleContext.declarations] at hdecl
-          unfold SymbolTable.declarations at hdecl ⊢
-          simp only [Bool.and_eq_true, List.any_eq_true] at hdecl ⊢
-          obtain ⟨hnone, e, he, hname, hcall⟩ := hdecl
-          refine ⟨hnone, e, he, hname, ?_⟩
-          split at hcall
-          · rename_i ps qs hp hq
-            rw [Dialect.sum.eq_map_of_mapM_getLeft hp, Dialect.sum.eq_map_of_mapM_getLeft hq]
-            exact acceptsCall_map (a := CoreDialect) (b := CoreGpu) Sum.inl hcall
-          · contradiction
-      · exact hvalid.elim
-    · cases op <;> cases h
-  jumps _ _ o _ hT args i h := by
-    generalize o.op = op at hT args h ⊢
-    rcases op with op | op
-    · obtain ⟨hlt, hr⟩ := Core.Op.exit_goto op _ hT h
-      exact ⟨hlt, by change (returnTypes op).map _ = []; rw [hr]; rfl⟩
-    · cases op <;> cases hT
-  returns b hb o ho hT args h := by
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
-    have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
-      (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
-    generalize b.body[i].op = op at hT args h hvalid ⊢
-    rcases op with op | op
-    · obtain ⟨ts, rfl⟩ := Core.Op.exit_ret op _ h
-      change Dialect.sum.BaseValidOp _ _ at hvalid
-      unfold Dialect.sum.BaseValidOp Dialect.sum.baseContext at hvalid
-      split at hvalid
-      · rename_i c hc
-        obtain ⟨rs, hrs, rfl⟩ := Option.map_eq_some_iff.mp hc
-        change ts = rs at hvalid
-        subst hvalid
-        exact (Dialect.sum.eq_map_of_mapM_getLeft hrs).symm
-      · exact hvalid.elim
-    · cases op <;> cases hT
-  picks _ _ o _ _ hc args s picked := by
-    generalize o.op = op at hc args picked ⊢
-    cases op with
-    | inl op => exact Core.setPicked_callable op hc _ (HVector.ofSum args) s picked
-    | inr op => cases op <;> cases hc
 
 omit [WorkItem] in
 /-- Refinement of values of the sum is reflexive, since the core's is and
@@ -171,28 +89,11 @@ variable {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects
 
 /-- Each op of every function of the sum that runs by its own rule is
 monotone with memory, at every layout and naming. -/
-theorem memOpsMonotone (g : Func CoreGpu) :
-    letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+theorem ordinary_memOpsMonotone (g : Func CoreGpu) :
+    letI := ordinaryMemory.denoteAt lay ρ L
     g.MemOpsMonotone N (unitsOf lay) :=
-  fun _ _ o _ => ⟨fun hc => memMonotone_all o.op hc lay ρ L,
-    fun hc => memPickMonotone_all o.op hc lay ρ L⟩
-
-/-- A valid function of the sum runs within its module with memory, wherever
-a run names the sum's memories: each of its terminators is the core's, and
-is tied. -/
-theorem inModuleAt_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid M.context) :
-    f.InModuleAt lay ρ L M :=
-  (inModule_of_valid hv).inModuleAt_of_tied lay ρ L (fun _ _ o _ hT => by
-    rcases ho : o.op with op | op
-    · rw [ho] at hT
-      exact Dialect.sum.opLiftsSetM_inl (Core.Op.liftsSetM_of_terminator hT)
-    · rw [ho] at hT; cases op <;> cases hT)
-    fun _ _ o _ _ hc args S s S' picked => by
-      generalize o.op = op at hc args picked ⊢
-      cases op with
-      | inl op =>
-        exact Core.picked_callable lay (ρ ∘ Sum.inl) L op hc _ (HVector.ofSum args) S s S' picked
-      | inr op => cases op <;> cases hc
+  fun _ _ o _ => ⟨fun hc => ordinary_memMonotone o.op hc lay ρ L,
+    fun hc => ordinary_memPickMonotone o.op hc lay ρ L⟩
 
 variable {M : Module CoreGpu} {t : SymbolTable CoreGpu} {f : Func CoreGpu}
 
@@ -222,16 +123,21 @@ theorem neverStuck (hM : M.Valid) (ht : t ∈ M.tables) (hf : f ∈ t.funcs)
     args
 
 /-- Refined arguments, with memory: on arguments that refine others, the runs
-with memory of every function of every module of the sum, a module of a
-nested table included, refine its runs on those others, calls and recursion
+with memory of every function of every module of the sum from which no
+inline assembly is reachable, a module of a nested table included, refine its runs on those others, calls and recursion
 included, wherever a run names the sum's memories. -/
 theorem args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
+    (quiet : M.table.reachesOp opAssembly f = false)
     {a a' : HVector toType (f.params.map (·.2))} (h : a.Forall₂ TyRefinement.IsRefinedBy a') :
-    observable (f.memRuns lay ρ L M a) ⊑ observable (f.memRuns lay ρ L M a') :=
-  letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
-  Func.memRuns_isRefinedBy_of_from lay ρ L (Func.memRunsFrom_args_isRefinedBy M
-    (fun g _ => memOpsMonotone lay ρ L g) f (memOpsMonotone lay ρ L f) h
-    (Memory.Memories.isRefinedBy_refl _))
+    observable (f.memRuns lay ρ L M a) ⊑ observable (f.memRuns lay ρ L M a') := by
+  rw [← quiet_memRuns lay ρ L M f quiet]
+  letI := ordinaryMemory
+  letI := ordinaryMemory.denoteAt lay ρ L
+  exact @Func.memRuns_isRefinedBy_of_from CoreGpu _ _ _ _ _ ordinaryMemory _ N _ lay ρ L
+    M M f f a a' (Func.memRunsFrom_args_isRefinedBy M
+      (fun g _ => ordinary_memOpsMonotone lay ρ L g)
+      (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L)) f (ordinary_memOpsMonotone lay ρ L f) h
+      (Memory.Memories.isRefinedBy_refl _))
 
 /-- Each op of `gpu` has one outcome with memory, at every layout and naming:
 a question its results, and an allocation its one allocation. -/
@@ -246,14 +152,17 @@ theorem opsFinite_gpu (ρ : DialectEffects.Mem GpuDialect → N) (L : RunItems) 
       fun h => by cases h⟩
     | .alloc t c a n, _, args => ⟨fun _ => Op.alloc_finitelyMany t c a n lay ρ L args, fun h => by
         cases h⟩,
-   fun _ hc => nomatch hc⟩
+   (fun _ hc => nomatch hc),
+   letI := DialectMemDenote.denoteAt (d := GpuDialect) lay ρ L
+   HooksFinite.of_default (memHooksDefault lay ρ L)⟩
 
 /-- Every op of the sum that runs by its own rule has finitely many outcomes
 with memory, at every layout and naming. -/
-theorem opsFinite :
-    letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+theorem ordinary_opsFinite :
+    letI := ordinaryMemory.denoteAt lay ρ L
     OpsFinite CoreGpu N (unitsOf lay) :=
-  Dialect.sum.opsFinite lay ρ L (Core.opsFinite lay _ L) (opsFinite_gpu lay ρ L)
+  letI := Core.ordinaryMemory
+  Dialect.sum.opsFinite lay ρ L (Core.ordinary_opsFinite lay _ L) (opsFinite_gpu lay ρ L)
 
 /-- Each op of `gpu` ignores the memories where it declares no memory
 effect, at every layout and naming: a question runs by its rule in the set
@@ -269,10 +178,11 @@ theorem opsIgnoreMemory_gpu (ρ : DialectEffects.Mem GpuDialect → N) (L : RunI
 
 /-- Every op of the sum that runs by its own rule ignores the memories where
 it declares no memory effect, at every layout and naming. -/
-theorem opsIgnoreMemory :
-    letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+theorem ordinary_opsIgnoreMemory :
+    letI := ordinaryMemory.denoteAt lay ρ L
     OpsIgnoreMemory CoreGpu N (unitsOf lay) :=
-  Dialect.sum.opsIgnoreMemory lay ρ L (Core.opsIgnoreMemory lay _ L)
+  letI := Core.ordinaryMemory
+  Dialect.sum.opsIgnoreMemory lay ρ L (Core.ordinary_opsIgnoreMemory lay _ L)
     (opsIgnoreMemory_gpu lay ρ L)
 
 /-- Congruence in the callee, with memory: in the module of each table of a
@@ -283,7 +193,7 @@ included, wherever a run names the sum's memories. It asks for no budget,
 whatever the parameter types of `@g` and whatever its new body does to the
 memories: every op of the sum has finitely many outcomes. -/
 theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
-    (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b)
     (h : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L;
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) (M.nest t) ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
@@ -291,21 +201,27 @@ theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L isRefinedBy_refl isRefinedBy_trans
-    (opsFinite lay ρ L) (hM.nest ht) hg b h hf).2
+  by
+    rw [← quiet_memRunsFrom lay ρ L (M.nest t) g quiet.callee,
+      ← quiet_memRunsFrom lay ρ L _ _ quiet.newCallee] at h
+    rw [← quiet_memRuns lay ρ L (M.nest t) f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
+    letI := ordinaryMemory
+    letI := ordinary_lawfulMonotone
+    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L ordinary_memHooksDefault isRefinedBy_refl
+      isRefinedBy_trans (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf).2
 
 /-- Every function of the table other than `@g`, a caller of it or not, is
 refined with memory by itself in the module with `@g`'s new body, under the
 hypotheses of congruence in the callee from given memories. -/
 theorem caller_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
-    (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b)
     (h : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L;
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) (M.nest t) ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
           ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs) (hfg : f.name ≠ g.name) :
     f.memRuns lay ρ L (M.nest t) ⊑ f.memRuns lay ρ L ((M.nest t).replaceBody g.name b) := by
-  have := replaceBody_isRefinedBy_of_from lay ρ L hM ht hg b h hf
+  have := replaceBody_isRefinedBy_of_from lay ρ L hM ht hg b quiet h hf
   change f.memRuns lay ρ L (M.nest t) ⊑
     Func.memRuns lay ρ L _ { f with body := if f.name = g.name then b else f.body } at this
   rwa [ite_eq_right hfg] at this
@@ -320,28 +236,34 @@ sum's memories. It asks for no budget and nothing of the parameter types of
 `@g`: every op of the sum has finitely many outcomes and ignores the
 memories where it touches none. -/
 theorem replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
-    (hg : g ∈ t.funcs) (b : Region CoreGpu) (hold : (M.nest t).table.ReachesNoMemory g.name)
+    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b) (hold : (M.nest t).table.ReachesNoMemory g.name)
     (hmem : ((M.nest t).replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L isRefinedBy_refl
-    isRefinedBy_trans (opsIgnoreMemory lay ρ L) (opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
+  by
+    rw [← quiet_memRuns lay ρ L (M.nest t) g quiet.callee, ← quiet_memRuns lay ρ L _ _ quiet.newCallee] at h
+    rw [← quiet_memRuns lay ρ L (M.nest t) f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
+    letI := ordinaryMemory
+    letI := ordinary_lawfulMonotone
+    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksDefault
+      (PlacesIgnoreMemory.of_memHooksDefault ordinary_memHooksDefault lay ρ L) isRefinedBy_refl
+      isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
 
 /-- Every function of the table other than `@g`, a caller of it or not, is
 refined with memory by itself in the module with `@g`'s new body, under the
 hypotheses of congruence in the callee for a callee that reaches no
 memory. -/
 theorem caller_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
-    (hg : g ∈ t.funcs) (b : Region CoreGpu) (hold : (M.nest t).table.ReachesNoMemory g.name)
+    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b) (hold : (M.nest t).table.ReachesNoMemory g.name)
     (hmem : ((M.nest t).replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs) (hfg : f.name ≠ g.name) :
     f.memRuns lay ρ L (M.nest t) ⊑ f.memRuns lay ρ L ((M.nest t).replaceBody g.name b) := by
-  have := replaceBody_isRefinedBy lay ρ L hM ht hg b hold hmem h hf
+  have := replaceBody_isRefinedBy lay ρ L hM ht hg b quiet hold hmem h hf
   change f.memRuns lay ρ L (M.nest t) ⊑
     Func.memRuns lay ρ L _ { f with body := if f.name = g.name then b else f.body } at this
   rwa [ite_eq_right hfg] at this

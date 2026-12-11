@@ -1,4 +1,5 @@
 import Koan.Execution.Observe
+import Koan.Syntax.Module
 
 /-!
 # The end of a return
@@ -7,9 +8,8 @@ At a return an observer sees (ADR-2026-11-09-1540):
 
 * the returned values;
 * the allocations that escaped to the world, in the order they escaped;
-* the live memory reachable from the returned pointers and from what
-  escaped. The `export` globals join these roots when the module has them
-  (#49).
+* the exported globals of the function's symbol table, by symbol;
+* the live memory reachable through any of these roots.
 
 Two ends of a run are compared up to a one-to-one renaming of allocations.
 The end `s` of the source is refined by the end `t` of the target when some
@@ -19,6 +19,8 @@ one-to-one renaming `R` _shows_ `s` in `t`:
   allocations to the one at the same place of `t`'s, which is as long. The
   world names an escaped allocation by its place in that list, so this
   renaming is fixed;
+* the ends have the same exported symbols, and `R` renames the allocation
+  bound to each symbol to the one bound to it in the target;
 * `R` renames each allocation that a returned pointer of the source points
   into, unless the pointer is dangling, and `s`'s returned values, with
   each pointer renamed and each dangling one poison, are refined by `t`'s;
@@ -41,7 +43,7 @@ that is reflexive and transitive. The spec compares none
 integers a run shows. The human ruled this on 2026-11-20, on pmatos/funk#233.
 
 Refinement of the ends of runs is reflexive and transitive. When the source
-returns no pointer and nothing escaped, it is the refinement of the
+returns no pointer, nothing escaped and neither end has exported globals, it is the refinement of the
 returned values: M0's runs, which return no pointer and show no event, keep
 their refinement.
 -/
@@ -95,12 +97,14 @@ def Memory.Block.OptSeenIn (ar : AddrRule) (f : Nat → Pointer → Option Point
 
 /-- The end of a return: the returned values, the memories, and the
 allocations that escaped to the world, each by its memory, in the order
-they escaped. Its refinement names each memory number `n` as `μ n`, and
+they escaped, and the roots named by exported symbols. Its refinement names each memory number `n` as `μ n`, and
 compares addresses by `ar`. -/
 structure End {Mem : Type} (unit : Mem → Nat) (μ : Nat → Mem) (ar : AddrRule) (V : Type) where
   vals : V
   mem : Memories Mem unit
   escaped : List (Mem × AllocId)
+  /-- Exported globals of this table, bound by symbol. -/
+  globals : List (Name × Mem × AllocId) := []
 
 /-- The end of a return as the spec compares it: by the rule `ignore`, so
 the addresses of the allocations it relates are not compared. -/
@@ -112,10 +116,37 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] {μ : Nat → Mem} 
 
 namespace End
 
+/-- The two ends have the same exported symbols, bound to allocations related
+by `R` in the same memory. The order of the bindings is immaterial. -/
+structure GlobalsMatch (R : Renaming Mem) (gs gt : List (Name × Mem × AllocId)) : Prop where
+  forward : ∀ name x a, (name, x, a) ∈ gs → ∃ b, (name, x, b) ∈ gt ∧ R x a = some b
+  backward : ∀ name x b, (name, x, b) ∈ gt → ∃ a, (name, x, a) ∈ gs ∧ R x a = some b
+
+omit [DecidableEq Mem] in
+theorem GlobalsMatch.nil (R : Renaming Mem) : GlobalsMatch R [] [] :=
+  ⟨by simp, by simp⟩
+
+omit [DecidableEq Mem] in
+theorem GlobalsMatch.refl (gs : List (Name × Mem × AllocId)) : GlobalsMatch Renaming.id gs gs :=
+  ⟨fun _ _ a ha => ⟨a, ha, rfl⟩, fun _ _ b hb => ⟨b, hb, rfl⟩⟩
+
+omit [DecidableEq Mem] in
+theorem GlobalsMatch.comp {R T : Renaming Mem} {gs gm gt : List (Name × Mem × AllocId)}
+    (h : GlobalsMatch R gs gm) (h' : GlobalsMatch T gm gt) : GlobalsMatch (R.comp T) gs gt := by
+  constructor
+  · intro name x a ha
+    obtain ⟨b, hb, hab⟩ := h.forward name x a ha
+    obtain ⟨c, hc, hbc⟩ := h'.forward name x b hb
+    exact ⟨c, hc, by simp [Renaming.comp, hab, hbc]⟩
+  · intro name x c hc
+    obtain ⟨b, hb, hbc⟩ := h'.backward name x c hc
+    obtain ⟨a, ha, hab⟩ := h.backward name x b hb
+    exact ⟨a, ha, by simp [Renaming.comp, hab, hbc]⟩
+
 /-- The renaming `R` shows the end `s` of the source in the end `t` of the
 target. -/
 def SeenUnder (R : Renaming Mem) (s t : End unit μ ar V) : Prop :=
-  R.Injective ∧
+  R.Injective ∧ GlobalsMatch R s.globals t.globals ∧
   s.escaped.length = t.escaped.length ∧
   (∀ (i : Nat) (e : Mem × AllocId), s.escaped[i]? = some e →
     ∃ e' : Mem × AllocId, t.escaped[i]? = some e' ∧ e.1 = e'.1 ∧ R e.1 e.2 = some e'.2) ∧
@@ -131,10 +162,11 @@ shows it in the other. -/
 instance : HRefinement (End unit μ ar V) (End unit μ ar V) := ⟨fun s t => ∃ R, SeenUnder R s t⟩
 
 /-- An allocation that an observer reaches from the end of a return: an
-escaped one; one that a returned pointer points into, unless the pointer is
+exported or escaped one; one that a returned pointer points into, unless the pointer is
 dangling; and one that a unit of a live allocation it reaches points into,
 unless that pointer is dangling. -/
 inductive Reachable (s : End unit μ ar V) : Mem → AllocId → Prop
+  | global {name x a} : (name, x, a) ∈ s.globals → Reachable s x a
   | escaped {x a} : (x, a) ∈ s.escaped → Reachable s x a
   | val {n p a} : (n, p) ∈ HasPtrs.ptrs s.vals → p.prov = some a → s.mem.freed (μ n) a = false →
       Reachable s (μ n) a
@@ -147,14 +179,17 @@ allocation that the observer reaches. -/
 theorem SeenUnder.reachable {R : Renaming Mem} {s t : End unit μ ar V} (h : SeenUnder R s t)
     {x : Mem} {a : AllocId} (hr : s.Reachable x a) : (R x a).isSome := by
   induction hr with
+  | global hg =>
+    obtain ⟨_, _, he⟩ := h.2.1.forward _ _ _ hg
+    simp [he]
   | escaped he =>
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 he
-    obtain ⟨_, _, _, he'⟩ := h.2.2.1 i _ hi
+    obtain ⟨_, _, _, he'⟩ := h.2.2.2.1 i _ hi
     simp [he']
-  | val hp hpa hf => exact h.2.2.2.1 _ _ hp _ hpa hf
+  | val hp hpa hf => exact h.2.2.2.2.1 _ _ hp _ hpa hf
   | unit _ hb hl hp hpa hf ih =>
     obtain ⟨a', ha'⟩ := Option.isSome_iff_exists.1 ih
-    exact (h.2.2.2.2.2 _ _ _ ha').2 _ hb hl _ _ hp _ hpa hf
+    exact (h.2.2.2.2.2.2 _ _ _ ha').2 _ hb hl _ _ hp _ hpa hf
 
 end End
 

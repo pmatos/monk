@@ -48,9 +48,9 @@ theorem globalAddr_denote (args : HVector toType (Koan.sig (d := CoreDialect) (O
     @Eq (StateT (Memories N (unitsOf lay)) SetM (HVector toType [Ty.ptr n]))
       (DialectDenote.denote (d := CoreDialect) (m := StateT (Memories N (unitsOf lay)) SetM)
         (Op.globalAddr s n) args)
-      (StateT.lift (pure (globalAddrResult (L.global? s)))) := by
+      (StateT.lift (pure (globalAddrResult (L.globalAt ρ s)))) := by
   funext S
-  exact (SetM.pure_bind (globalAddrResult (n := n) (L.global? s)) fun a => pure (a, S)).symm
+  exact (SetM.pure_bind (globalAddrResult (n := n) (L.globalAt ρ s)) fun a => pure (a, S)).symm
 
 /-- What `globalAddr` runs by its own rule has every property that each
 computation of the set monad, run in the state layer, has. -/
@@ -86,7 +86,7 @@ theorem globalAddr_finitelyMany
     FinitelyMany (DialectDenote.denote (d := CoreDialect)
       (m := StateT (Memories N (unitsOf lay)) SetM) (Op.globalAddr s n) args) := by
   rw [globalAddr_denote]
-  exact FinitelyMany.lift ⟨[globalAddrResult (L.global? s)], fun a h => by
+  exact FinitelyMany.lift ⟨[globalAddrResult (L.globalAt ρ s)], fun a h => by
     cases h
     exact List.mem_singleton_self _⟩
 
@@ -146,7 +146,7 @@ inside a call. -/
 theorem globalAddr_memReturnsOnDefined :
     MemReturnsOnDefined (d := CoreDialect) (.globalAddr s n) := by
   intro _ _ lay ρ L
-  refine ⟨globalAddrNoArgs s n, ?_, Memories.empty.enter, globalAddrResult (L.global? s),
+  refine ⟨globalAddrNoArgs s n, ?_, Memories.empty.enter, globalAddrResult (L.globalAt ρ s),
     Memories.empty.enter,
     List.cons_ne_nil _ _, ?_⟩
   · exact fun h => h.elim

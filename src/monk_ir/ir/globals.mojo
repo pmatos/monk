@@ -28,7 +28,8 @@ by name."""
 
 @fieldwise_init
 struct AddrPiece(Copyable, Equatable, Movable):
-    """A global or defined function's address in this table, plus an offset."""
+    """The address of a global, defined function or external declaration of
+    this table, plus an offset."""
 
     var sym: String
     """The target's symbol, without `@`."""
@@ -44,7 +45,8 @@ __union InitPiece(Copyable, Equatable, Movable):
     case zeros(UInt64)
     """This many zero units."""
     case addr(AddrPiece)
-    """An address and offset naming a global or defined function."""
+    """An address and offset naming a global, defined function or external
+    declaration."""
 
 
 @fieldwise_init

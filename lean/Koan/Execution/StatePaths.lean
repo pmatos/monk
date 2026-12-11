@@ -106,6 +106,13 @@ theorem fromState_inFrame (x : ExceptT ε (StateT (Memories Mem unit) SetM) α)
   obtain ⟨r, S'⟩ := p
   cases r <;> rfl
 
+/-- A tail call's callee, from `S`, runs from `S` with the caller's frame
+left and a fresh one entered, and keeps that frame. -/
+theorem fromState_inTail (x : ExceptT ε (StateT (Memories Mem unit) SetM) α)
+    (S : Memories Mem unit) :
+    fromState (inTail x) S = fromState x S.exit.enter := rfl
+
+
 /-! # Runs of ops -/
 
 /-- A way a run of ops in the state layer ends, with the memories it ends

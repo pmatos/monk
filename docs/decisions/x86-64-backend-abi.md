@@ -27,7 +27,7 @@ An external declaration's symbol is its name, as it is, so that `@_exit` and
 call to a declaration whose name is not a word, or starts with `__funk`, which
 the runtime and the mapping above own. The scripted native test build is
 the exception: it hex-encodes every declaration's name into its observer
-symbol ([x86-64-backend.md](x86-64-backend.md#scripted-native-test-builds)).
+symbol ([x86-64-backend-scripted.md](x86-64-backend-scripted.md#scripted-native-test-builds)).
 Rejected: mapping a declaration's name as a definition's, which would turn
 every C name that starts with `_` into an undefined `__funk_sym_` symbol.
 
@@ -42,6 +42,40 @@ tables; hexadecimal for every name, since `@add3` would not be callable from C
 as `add3`; and keeping names that start with `_`, since `_end` and
 `__bss_start` would silently become the linker's addresses
 (ADR-2026-10-30-1232).
+
+### Indirect calls to external declarations
+
+`funcaddr` of a declaration loads its C symbol's GOT entry
+(`@GOTPCREL`), so the module works in a PIE or shared library as well as in
+the executable that `monk build` links. That executable also holds an
+absolute `.quad` of each declaration whose address the module takes, which
+makes the linker give the function its canonical PLT address. C code in the
+executable and the module then see one pointer for it.
+
+A `call_indirect` places its arguments, then calls through the pointer
+(`%r11`). Two targets of the same koan types may need different extensions,
+so the site first compares the pointer with each target that marks a
+parameter, a definition by `leaq` and a declaration through a `.weakref`
+alias's GOT entry, and calls a match with its extensions. The weak alias
+keeps a candidate that nothing else names from having to link. The other
+targets take the unextended call, which sets `%al` when a variadic
+declaration is among the site's targets. The stack bound counts each
+declaration target as a call into C, as a direct call to it counts: with
+the callback allowance unless it promises `nocallback` (#48). A scripted
+test build sends a declaration's direct calls to the observer's stubs, so
+a declaration's address there, from `funcaddr` or a global's initializer
+(#182), is its stub's, and a site compares only
+with declarations whose address the module takes; the stack bound still
+counts every declaration the site accepts. A variadic declaration has a
+stub per list of extra types, so its address is a canonical stub: the site
+compares with it and calls the stub for its own extra types, and C that
+calls the canonical stub stops the run. The human ruled so on 2026-12-05
+(#178); rejected: refusing a variadic declaration's address in a scripted
+build.
+
+Rejected: taking a declaration's address with `leaq sym(%rip)`, which a PIE
+cannot link; and one unextended call for every target, which a C callee
+that relies on the extension of an `i8 sext` argument misreads.
 
 ## Arguments
 
@@ -151,8 +185,9 @@ probing and would delay the call's cleanup (ADR-2026-10-30-1232).
 A `byval` parameter or an `sret` result passes an aggregate whose layout
 the backend classifies by System V's rules (ADR-2026-11-09-1550). #53
 builds this in stages; `abi.aggregate`
-(`src/monk_x86_64/abi/aggregate.mojo`) holds the classification so far,
-with no caller until the calls that pass aggregates land.
+(`src/monk_x86_64/abi/aggregate.mojo`) holds the classification, and
+`abi.layout.place` and `abi.returned` where an aggregate passes and comes
+back, with no caller until the calls that pass aggregates land.
 
 Each eightbyte of the layout gets a class from the fields that overlap it,
 merged by the psABI's rules in their order: equal classes stay, NO_CLASS
@@ -172,6 +207,24 @@ back in `%st0`, as gcc returns `struct { long double x; }`. An eightbyte
 that no field overlaps is NO_CLASS and takes no register, and a layout of
 size 0 passes nothing. Tests pin each case to what gcc 16 gives the same C
 structure (`tests/mojo/test_x86_64_abi_aggregate.mojo`).
+
+A `byval` argument in registers takes, for each INTEGER eightbyte, the next
+free general-purpose register, for each SSE eightbyte the next free SSE
+register, and for SSEUP the high half of the SSE register before it, when
+all of its eightbytes fit. Otherwise, and when it passes in memory, it is
+copied onto the stack whole, in the eightbytes that cover its size, at the
+next offset that is a multiple of its alignment and of 8, and the registers
+left free go to later arguments, as for an `i128`. The stack area is
+aligned to the largest alignment of an aggregate on it, so one aligned to
+32 needs a call site aligned to 32, as gcc lays out `_Alignas(32)`. An
+`sret` result in registers comes back in `%rax` and `%rdx` for its
+INTEGER eightbytes and `%xmm0` and `%xmm1` for its SSE ones, in order, an
+SSEUP eightbyte in the high half of the SSE register before it, and X87
+then X87UP in `%st0`; one
+in memory comes back through an address that the caller passes first, in
+`%rdi`, and the callee returns in `%rax`, as monk's result area does
+(ADR-2026-10-30-1232). Tests pin each case that C can write to gcc 16
+(`tests/mojo/test_x86_64_abi_place.mojo`).
 
 ## The unmarked `i1` result
 
@@ -207,6 +260,13 @@ koan types carry no sign, so a monk caller would have to guess one, and a monk
 callee ignores the extension anyway. Also rejected: extending every argument to
 64 bits by sign, from which a monk callee gains nothing either.
 
+## Proper tail calls
+
+A proper tail call reuses the caller's frame and returns to the caller's
+caller. How its arguments are placed, how the result area's address is
+forwarded, and the condition on its stack arguments are on
+[x86-64-backend-tail-calls.md](x86-64-backend-tail-calls.md).
+
 ## One emitter for monk calls
 
 `abi.call` is the one emitter of outgoing monk calls. It emits a complete call
@@ -214,7 +274,9 @@ from a koan function name and argument slots in parameter order. It owns
 register selection, reverse pushes, padding, symbol spelling and cleanup, and
 applies the signature's integer extensions. Koan call lowering and the entry
 wrapper both use it, and both restore outgoing space right after the call.
-Cleanup leaves the result in `%rax` and restores alignment.
+Cleanup leaves the result in `%rax` and restores alignment. A proper tail call
+reads the same layout and extensions from `abi.placed` and writes its stack
+arguments with `abi.forward` instead of pushing them.
 
 The emitter returns its peak outgoing argument bytes, padding included and the
 return address excluded. Lowering records them for its stack calculation;

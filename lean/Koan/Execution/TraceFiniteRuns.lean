@@ -1,5 +1,6 @@
 import Koan.Execution.TraceFinite
 import Koan.Execution.TraceStepPaths
+import Koan.Execution.CallRelation
 
 /-!
 # Finitely many traces at one budget
@@ -20,7 +21,8 @@ The interpreter's building blocks keep finitely many outcomes:
 * a sequence goes on, from each of its first computation's finitely many
   outcomes, in finitely many ways, given the rest of the stream after the
   first's acts; so it has finitely many;
-* a run in a call's frame has its ops' outcomes, its frame left.
+* a run in a call's frame has its ops' outcomes, its frame left; and so
+  has a tail call's callee, in its caller's place.
 
 The proof that a run of ops has finitely many is by strong induction on the
 budget, following the interpreter's definition: a callee runs at a smaller
@@ -115,6 +117,54 @@ theorem ExceptStepFinite.inFrame {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (
   obtain ⟨rfl, rfl, rfl⟩ := he
   exact List.mem_map.2 ⟨_, hL _ _ _ he' hag, rfl⟩
 
+/-- A tail call's callee, in its caller's place, has its ops' outcomes: it
+keeps its frame. -/
+theorem ExceptStepFinite.inTail {x : ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) α}
+    (h : ExceptStepFinite x) : ExceptStepFinite (inTail x) := fun s ans =>
+  h { s with mem := s.mem.exit.enter } ans
+
+/-- A relation that holds of the computations with finitely many outcomes,
+whatever its second side. -/
+theorem ExceptStepFinite.bindRelation :
+    BindRelation (m := TraceM (Step (Act E Ans)) σ) (n := TraceM (Step (Act E Ans)) σ)
+      fun x _ => ExceptStepFinite (ExceptT.lift x) where
+  pure a := by rw [ExceptT.lift_pure]; exact ExceptStepFinite.pure a
+  bind hx hf := by rw [ExceptT.lift_bind]; exact ExceptStepFinite.bind hx hf
+
+/-- What a call does at each place of a signature has finitely many
+outcomes, given the world's answers. -/
+abbrev HooksStepFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (E Ans σ : Type)
+    [DialectDenote d (TraceM (Step (Act E Ans)) σ)] : Prop :=
+  HooksRelated d (m := TraceM (Step (Act E Ans)) σ) (n := TraceM (Step (Act E Ans)) σ)
+    fun x _ => ExceptStepFinite (ExceptT.lift x)
+
+/-- A call has finitely many outcomes when its hooks and its callee's bodies
+have. -/
+theorem ExceptStepFinite.callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hooks : HooksStepFinite d E Ans (TraceState Mem unit))
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} (h : ∀ g env os, ExceptStepFinite (run g env os)) :
+    ExceptStepFinite (Func.callWith run g args) :=
+  Func.callWith_related ExceptStepFinite.bindRelation hooks (Q := fun x _ => ExceptStepFinite x)
+    ⟨ExceptStepFinite.pure, fun h k => ExceptStepFinite.bind h k⟩ ExceptStepFinite.liftExcept (fun h => h)
+    ExceptStepFinite.inFrame (run' := run) h g args
+
+/-- A tail call has finitely many outcomes when its hooks and its callee's
+bodies have. -/
+theorem ExceptStepFinite.tailBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hooks : HooksStepFinite d E Ans (TraceState Mem unit))
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, ExceptStepFinite (run g env os)) :
+    ExceptStepFinite (Func.tailBody run g args body) :=
+  Func.tailBody_related ExceptStepFinite.bindRelation hooks (Q := fun x _ => ExceptStepFinite x)
+    ⟨ExceptStepFinite.pure, fun h k => ExceptStepFinite.bind h k⟩ (fun h => h)
+    ExceptStepFinite.inTail (run' := run) h g args body
+
 /-! # Runs of ops at one budget -/
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
@@ -123,10 +173,14 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 
 /-- A traced run of ops at one budget has finitely many outcomes, given the
 world's answers, from any environment and traced state, calls and recursion
-included, when every op that runs by its own rule has finitely many. -/
-theorem Func.traceOps_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit)) (M : Module d)
+included, when every op that runs by its own rule has finitely many and
+the hooks are the defaults. -/
+theorem Func.traceOps_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hfin : OpsStepFinite d E Ans (TraceState Mem unit)) (M : Module d)
     (n : Nat) : ∀ (f : Func d) (env : Env d) (os : List (Operation d)),
       ExceptStepFinite (Func.runOps (m := TraceM (Step (Act E Ans)) (TraceState Mem unit)) M n f env os) := by
+  have hooks : HooksStepFinite d E Ans (TraceState Mem unit) :=
+    .of_default ExceptStepFinite.bindRelation inferInstance inferInstance
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro f env os
@@ -139,13 +193,14 @@ theorem Func.traceOps_finite (hfin : OpsStepFinite d E Ans (TraceState Mem unit)
         | exact ExceptStepFinite.pure _
         | exact ExceptStepFinite.liftExcept _
         | exact ih _ (by omega) _ _ _
-        | exact ExceptStepFinite.inFrame (ih _ (by omega) _ _ _)
+        | exact ExceptStepFinite.callWith hooks fun _ _ _ => ih _ (by omega) _ _ _
+        | exact ExceptStepFinite.tailBody hooks fun _ _ _ => ih _ (by omega) _ _ _
         | (refine ExceptStepFinite.bind ?_ fun _ => ?_)
         | split)
       all_goals apply ExceptStepFinite.lift
       all_goals first
-        | exact (hfin.1 _ (.inl ‹_›) _).2 ‹_›
-        | exact (hfin.1 _ (.inr ‹_›) _).1 (by simpa using ‹¬isTerminator o.op = true›)
+        | exact (hfin.1 _ ‹callee? o.op = none› _).2 ‹_›
+        | exact (hfin.1 _ ‹_› _).1 (by simpa using ‹¬isTerminator o.op = true›)
         | exact hfin.2.1 _ _ _
         | exact hfin.2.2 _ ‹_› _ _
 

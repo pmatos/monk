@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The GPU dialect's rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3390575217966941686")
+:::moduleDocs (fingerprint := "1598961710763908381")
 :::
 
 :::readable Koan.Gpu.WorkItem Koan.Gpu.WorkItem.answer (fingerprint := "18276655317837670422")
@@ -46,7 +46,7 @@ are all $`0` and whose sizes and counts are all $`1`. It is one of its grid,
 and it is the one that `koan-ref run` runs when no option gives another.
 :::
 
-:::readable Koan.Gpu.queryResults Koan.Gpu.instDialectDenote (fingerprint := "8049823102187145792")
+:::readable Koan.Gpu.queryResults Koan.Gpu.instDialectDenote (fingerprint := "9385483573431025979")
 *Definition: the rules of `gpu` in the set monad.* At a work-item $`w`, the op
 $`\mathsf{query}_N~q~d` takes no operand and gives one result, the
 answer of $`w` to $`q` in $`d`, as an integer of $`N` bits, modulo
@@ -62,7 +62,7 @@ written as a return. No op of `gpu` picks its callee, so the interpreter
 never asks which; it is written as the empty symbol.
 :::
 
-:::readable Koan.Gpu.allocRule Koan.Gpu.memDenoteIn Koan.Gpu.instDialectMemDenote Koan.Gpu.instDialectCall (pin := Koan.Core.allocaShape) (fingerprint := "7702592021665869609")
+:::readable Koan.Gpu.allocRule Koan.Gpu.memDenoteIn Koan.Gpu.instDialectMemDenote Koan.Gpu.instDialectCall (pin := Koan.Core.allocaShape) (fingerprint := "16841258577411947721")
 *Definition: the rules of `gpu` with memory, and its calls.* Where a run's
 memories have the layout entries $`\mathit{lay}` and the run names `gpu`'s
 memory $`x` as $`\rho(x)`, a question gives its results and keeps the

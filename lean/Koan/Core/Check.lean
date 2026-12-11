@@ -11,7 +11,8 @@ operand and result types, its place in its block, its successors and its
 uses against its signature, and the core rules add the rules of `ret`,
 `call`, `zext`, `sext`, `trunc`, `fpext`, `fptrunc`, `sitofp`, `uitofp`,
 `alloca`, the loads and stores of an integer, a pointer or a float,
-`fieldAddr`, `globalAddr` and `funcAddr`, and those of the float ops'
+`fieldAddr`, `globalAddr` and `funcAddr`, the target of `asmBlock`, and
+those of the float ops'
 reserved words and rounding modes.
 -/
 
@@ -27,7 +28,7 @@ namespace Koan
 instance : DecidableDialectValidation CoreDialect where
   decValidTy t := inferInstanceAs (Decidable (Core.Ty.Valid t))
   decValidOp ctx o := inferInstanceAs (Decidable (Core.Op.Valid ctx o))
-  decValidFunc _ _ _ := inferInstanceAs (Decidable True)
+  decValidFunc _ _ _ := inferInstanceAs (Decidable (Core.Func.TailValid _ _ _))
   decValidSigAttrs _ _ t as := inferInstanceAs (Decidable (Core.Ty.sigAttrsAllowed t as = true))
 
 end Koan

@@ -106,6 +106,32 @@ def test_self_and_mutual_cycles_ignore_internal_calls() raises:
     )
 
 
+def test_a_tail_cycle_replaces_the_frame() raises:
+    var f = function(32, [], 0)
+    f.tails.append(1)
+    var g = function(4096, [], 0)
+    g.tails.append(0)
+    needs_are(needs([f^, g^]), [need(4112, False), need(4112, False)])
+    var self_tail = function(32, [], 0)
+    self_tail.tails.append(0)
+    needs_are(needs([self_tail^]), [need(48, False)])
+
+
+def test_a_tail_edge_does_not_hide_a_growing_cycle() raises:
+    var f = function(32, [], 0)
+    f.tails.append(1)
+    var g = function(48, [(0, UInt64(0))], 0)
+    needs_are(needs([f^, g^]), [need(64, True), need(64, True)])
+
+
+def test_a_tail_edge_to_an_unbounded_function_stays_unbounded() raises:
+    var f = function(32, [], 0)
+    f.tails.append(1)
+    var g = function(16, [], 0)
+    g.unbounded = True
+    needs_are(needs([f^, g^]), [need(48, True), need(32, True)])
+
+
 def test_recursive_reachability_does_not_affect_disconnected_functions() raises:
     needs_are(
         needs(
@@ -462,6 +488,24 @@ def test_only_eligible_callback_frames_raise_the_standalone_minimum() raises:
         for i in range(1, 3):
             assert_true(ns[i].unbounded, text)
             assert_equal(ns[i].bytes >= 2097152, variant == 0, text)
+
+
+def test_an_indirect_call_keeps_a_declaration_s_callback_promise() raises:
+    for variant in range(2):
+        var marker = "nocallback " if variant == 1 else ""
+        var text = String(
+            "extern ",
+            marker,
+            "@getpid() -> i32 {\n}\nfunc export ",
+            "@heavy() {\n^e:\n  %scratch: ptr = alloca stack i8 2097152 @0\n",
+            "  ret @0\n}\nfunc @via() -> i32 {\n^e:\n",
+            "  %p: ptr = funcaddr @getpid @0\n",
+            "  %r: i32 = call_indirect params() results(i32) %p @0\n",
+            "  ret %r @0\n}\nlocs {\n  @0 = unknown\n}\n",
+        )
+        var ns = lowered_needs(text)
+        assert_true(ns[1].unbounded, text)
+        assert_equal(ns[1].bytes >= 2097152, variant == 0, text)
 
 
 def main() raises:

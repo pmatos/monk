@@ -41,14 +41,17 @@ instance : DialectSignature CallDialect where
     | .br => 1
     | _ => 0
 
-instance : DialectCall CallDialect := ⟨fun | .call s => some (.fixed s) | _ => none⟩
+instance : DialectCall CallDialect where
+  callee?
+    | .call s => some (.fixed s)
+    | _ => none
 
 /-- The call dialect has no memory. -/
 instance : DialectEffects CallDialect :=
   ⟨Empty, fun _ => .exception, fun
     | .br | .ret => { control := true }
     | .ub => { mayUB := true }
-    | _ => {}, fun _ => none⟩
+    | _ => {}, fun _ => none, fun _ _ => {}⟩
 
 /-- The call dialect's events are numbers, answered by numbers: `emit` shows
 `0`. -/
@@ -69,6 +72,12 @@ instance : DialectTrace CallDialect where
         | _, _ => MonadUB.ub "not a terminator"
       pick := fun _ _ _ => MonadUB.ub "no op picks its callee"
       extCall := fun _ _ _ => MonadUB.ub extCallUB }
+
+/-- The call dialect names no hook, so its calls do the default. -/
+instance : TraceHooksDefault CallDialect where
+  traceAt lay ρ L := by
+    letI := DialectTrace.traceAt (d := CallDialect) lay ρ L
+    exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
 
 /-- The traced state of a run of the call dialect, with no memory of its own. -/
 abbrev St : Type := TraceState Unit (unitsOf lay)
@@ -146,7 +155,7 @@ theorem traceOpsMonotone (g : Func CallDialect) :
   letI := sem
   fun _ _ o _ => ⟨fun _ => call_monotone o.op,
     fun _ _ _ => ExtTraceMonotone.of_ub (fun _ _ _ => rfl) _ _ _,
-    fun _ h => by revert h; cases o.op <;> intro h <;> cases h⟩
+    fun h => by revert h; cases o.op <;> intro h <;> cases h⟩
 
 /-- The call dialect's ops have finitely many outcomes, given the world's
 answers: the stream fixes the answer to `emit`. -/

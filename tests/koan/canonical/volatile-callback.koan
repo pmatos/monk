@@ -1,0 +1,24 @@
+extern @invoke(%callback: ptr) {
+}
+
+func @read(%x: i8) -> i8 {
+^entry:
+  %p: ptr = alloca stack i8 @0
+  store nonatomic volatile %x, %p @0
+  %v: i8 = load nonatomic volatile %p @0
+  ret %v @0
+}
+
+func @test(%x: i8) -> i8 {
+^entry:
+  %p: ptr = alloca stack i8 @0
+  store nonatomic volatile %x, %p @0
+  %callback: ptr = funcaddr @read @0
+  call @invoke %callback @0
+  %v: i8 = load nonatomic volatile %p @0
+  ret %v @0
+}
+
+locs {
+  @0 = unknown
+}

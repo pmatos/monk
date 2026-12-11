@@ -7,11 +7,15 @@ open KoanSpecSite
 
 #doc (Manual) "Indirect calls with memory" =>
 
-:::moduleDocs (fingerprint := "5243510534628812379")
+:::moduleDocs (fingerprint := "13692797688021321498")
 :::
 
-:::readable Koan.Core.indirect_pick_lift Koan.Core.picked_callable (fingerprint := "11042863872336533993")
+:::readable Koan.Core.indirect_pick_lift Koan.Core.picked_callable (fingerprint := "11084103978955674966")
 Resolving a pointer reads its module table and preserves the initial memory state. Every selected name passes the supplied test in that state.
+:::
+
+:::readable Koan.Core.tail_pick_lift (fingerprint := "13825464589458210385")
+An indirect tail call resolves its callee as an indirect call does: it reads its module table, keeps the memory state, and picks a name only when the supplied test passes. A run supplies whether its module can tail-call the name.
 :::
 
 :::readable Koan.Core.op_memPickTotal Koan.Core.op_memPickMonotone Koan.Core.indirectSet_finite (fingerprint := "4892642396269907201")

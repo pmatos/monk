@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A terminator's exits, with a budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2600927276066843689")
+:::moduleDocs (fingerprint := "6763912367827541038")
 :::
 
-:::readable Koan.Func.memOps_notExhausted_exit (pin := Koan.OpsFinite) (fingerprint := "3461546450986458358")
+:::readable Koan.Func.memOps_notExhausted_exit (pin := Koan.OpsFinite) (fingerprint := "4744307895086547142")
 *Theorem: a terminator's exits, with a budget.* Let the ops of the dialect
 have finitely many outcomes, and let the terminator that starts
 $`o~o^*` be monotone with memory. Let $`E \sqsubseteq E'` and

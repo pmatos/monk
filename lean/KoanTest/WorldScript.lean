@@ -23,7 +23,7 @@ open KoanTest.TraceDialect
 /-- The end of `emitMain`'s return: no value, empty memories, nothing
 escaped. -/
 abbrev emitEnd : ObservedEnd (unitsOf lay) (fun _ => ()) (List (DVal EmitDialect)) :=
-  ⟨[], Memories.empty, []⟩
+  ⟨[], Memories.empty, [], []⟩
 
 /-- At the script that answers its one event with `7`, `emitMain` returns
 after the act of `emit` answered with `7`: that outcome follows the script,
@@ -104,7 +104,7 @@ theorem callOut_follows {r : Nat} {t : List A} {s : TraceState Nat w}
 -- At the end of a return in `s1`, an observer reaches the escaped
 -- allocation, and `koan-ref run --world` reports its byte as the world wrote
 -- it.
-#guard (endReach (⟨[], s1.mem, s1.escaped⟩ : ObservedEnd w id (List (DVal CoreDialect)))).map
+#guard (endReach (⟨[], s1.mem, s1.escaped, []⟩ : ObservedEnd w id (List (DVal CoreDialect)))).map
       (·.map (allocJson s1.mem)) =
     some ["{\"memory\":0,\"alloc\":0,\"kind\":\"global\",\"align\":1,\"size\":1,\"live\":true," ++
       "\"units\":[\"0x07\"]}"]
@@ -190,7 +190,7 @@ def keepOut : String :=
 /-- What a script reads as, or the error that reading it gives. -/
 def read (t : String) : Option (List WorldAnswer) ⊕ String :=
   match readWorld t with
-  | .ok ws => .inl (some ws)
+  | .ok w => .inl (w.rows.mapM fun | .answer a => some a | .callback _ | .fault _ => none)
   | .error e => .inr e
 
 #guard read "" == .inl (some [])
@@ -200,9 +200,9 @@ def read (t : String) : Option (List WorldAnswer) ⊕ String :=
     ⟨[], [.free 1]⟩])
 -- CRLF line ends and tabs read as LF and spaces.
 #guard read "answer\t5\r\nfree 0\r\n" == .inl (some [⟨["5"], [.free 0]⟩])
-#guard read "store 0 0 0x1" == .inr "line 1: an action of the world comes before any answer"
-#guard read "answer\nfree x" == .inr "line 2: free x is not an answer or an action of the world"
+#guard read "store 0 0 0x1" == .inr "line 1: an action of the world comes before any response"
+#guard read "answer\nfree x" == .inr "line 2: free x is not an answer, a callback, a ub line or an action of the world"
 #guard read "answer\nstore 0 0 frag(0,none,0)" ==
-  .inr "line 2: store 0 0 frag(0,none,0) is not an answer or an action of the world"
+  .inr "line 2: store 0 0 frag(0,none,0) is not an answer, a callback, a ub line or an action of the world"
 
 end KoanTest.WorldScript

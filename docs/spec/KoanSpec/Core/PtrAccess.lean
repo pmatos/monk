@@ -35,7 +35,7 @@ does not change the number of units. In memory 0 a pointer of memory 0
 takes 8 units aligned to 8.
 :::
 
-:::readable Koan.Core.loadPtrResult Koan.Core.storePtrUnits Koan.Core.loadPtrRule Koan.Core.storePtrRule (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.Memory.decodePtr) (pin := Koan.Memory.encodePtr) (pin := Koan.Core.Op) (fingerprint := "2418246197745330462")
+:::readable Koan.Core.loadPtrResult Koan.Core.storePtrUnits Koan.Core.loadPtrRule Koan.Core.storePtrRule (pin := Koan.MonadMemory) (pin := Koan.MonadUB) (pin := Koan.Memory.decodePtr) (pin := Koan.Memory.encodePtr) (pin := Koan.Core.Op) (fingerprint := "2478733101933879037")
 *Definition: the rules of the load and store of a pointer.* Let a run's
 memories have the layout entries $`\ell`, and let the run name the core's
 memory $`x` as $`\rho(x)`. For $`\mathsf{load}_N~o~\mathsf{ptr}\langle M \rangle~a`

@@ -30,22 +30,39 @@ theorem callableNames_replaceBody (M : Module d) (name : Name) (body : Region d)
   congr 1
 
 omit [DecidableEq d.Ty] in
+/-- Replacing a body gives the same run items: `RunItems.ofTable` reads the
+layouts, globals and callable symbols of the table, never a function's body.
+So one `items` serves a module and its replacement. -/
+theorem runItems_replaceBody (M : Module d) (name : Name) (body : Region d) :
+    (M.replaceBody name body).runItems = M.runItems := by
+  have aggregates : (M.replaceBody name body).table.aggregates = M.table.aggregates := by
+    simp only [SymbolTable.aggregates, Module.table, Module.replaceBody, List.filterMap_map]
+    congr 1
+    funext item
+    cases item <;> rfl
+  unfold Module.runItems RunItems.ofTable
+  rw [globals_replaceBody, aggregates, callableNames_replaceBody]
+  rfl
+
+omit [DecidableEq d.Ty] in
 /-- An escaped function handle continues to designate the corresponding
 function when a body changes, regardless of preceding globals, functions or
 external declarations. -/
 theorem funcId_replaceBody (M : Module d) (name : Name) (body : Region d) (target : Name) :
     (M.replaceBody name body).runItems.func? target = M.runItems.func? target := by
-  change callableId? _ (M.replaceBody name body).table.callableNames _ =
-    callableId? _ M.table.callableNames _
-  rw [globals_replaceBody, callableNames_replaceBody]
+  rw [runItems_replaceBody]
 
 /-- Replacing one function's body preserves external declarations,
-callback signatures, exported symbols and escaped function handles. -/
+callback signatures and escaped function handles. `Permissions.exported`
+sees the whole function, so its export is kept only by the hypothesis
+`link`: the permissions must not read the replaced body. -/
 theorem Tables.replaceBody (access : Permissions d) (M : Module d) (name : Name) (body : Region d)
     (link : ∀ f, access.exported (f.replaceBody name body) = access.exported f) :
     Tables access (Func.replaceBody name body) M (M.replaceBody name body) where
   lookup := Module.func?_replaceBody M name body
   params _ := rfl
+  results _ := rfl
+  resultAttrs _ := rfl
   exported := link
   allocations := funcId_replaceBody M name body
   promises _ _ _ := by simp [noCallback, Module.externs_replaceBody]
@@ -59,12 +76,13 @@ open Memory
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   {m : Type → Type} [Monad m] [LawfulMonad m] [MonadFrame m] [DialectDenote d m]
 
+omit [LawfulMonad m] in
 /-- At top level the interpreter enters the same body as a callback.
 Only the residual budget is discarded on its return. -/
 theorem run_enter (respond : Respond d m) (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     f.run (interaction := .ofResponses respond) M args fuel =
       (enter respond M fuel f args.toDVals >>= fun | .ret (vs,_) => pure (.ret vs) | .fuelExhausted => pure .fuelExhausted) := by
-  simp only [Func.run,enter,bind_assoc]
+  simp only [Func.run,enter]
   congr 1
 
 end Koan.CallInteraction
@@ -165,13 +183,13 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   (μ : Nat → N) (M : Module d) (f : Func d) (args : HVector toType (f.params.map (·.2)))
 
 def snapshot (p : List (DVal d) × TraceState N (unitsOf lay)) : ObservedEnd (unitsOf lay) μ (List (DVal d)) :=
-  ⟨p.1,p.2.mem,p.2.escaped⟩
+  ⟨p.1,p.2.mem,p.2.escaped,items.globalRoots d ρ⟩
 
 /-- The actual public runs are the stateful guarded caller runs observed
 through the module's value, escaped allocations and allocation contents. -/
 theorem observed_eq_view (fuel : Nat) :
     observedRuns lay names ρ items surface access μ M f args fuel =
-      view (snapshot (d := d) lay μ) (fromEntry lay names ρ items surface access M f args.toDVals
+      view (snapshot (d := d) lay ρ items μ) (fromEntry lay names ρ items surface access M f args.toDVals
         (TraceState.init (RunItems.start d lay ρ items)) fuel) := by
   let s := TraceState.init (RunItems.start d lay ρ items)
   funext obs
@@ -220,21 +238,23 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   {G : Guarded d N (unitsOf lay)} {atCall : ReplacedAt d N (unitsOf lay)}
   {gate : PhasesAt d N (unitsOf lay)}
 
-omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d] [DialectValidation d] in
+omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectTrace d] [DialectValidation d] in
 theorem snapshot_refines (μ : Nat → N) (trans : ∀ {ty : d.Ty} {a b c : ⟦ty⟧},
     TyRefinement.IsRefinedBy a b → TyRefinement.IsRefinedBy b c → TyRefinement.IsRefinedBy a c)
-    (a b : List (DVal d) × TraceState N (unitsOf lay)) (h : a ⊑ b) : snapshot lay μ a ⊑ snapshot lay μ b := by
+    (a b : List (DVal d) × TraceState N (unitsOf lay)) (h : a ⊑ b) : snapshot lay ρ items μ a ⊑ snapshot lay ρ items μ b := by
   obtain ⟨vals,st⟩ := a
   obtain ⟨vals',st'⟩ := b
   obtain ⟨values,mem,escaped⟩ := h
-  change End.mk vals st.mem st.escaped ⊑ End.mk vals' st'.mem st'.escaped
+  change End.mk vals st.mem st.escaped (items.globalRoots d ρ) ⊑ End.mk vals' st'.mem st'.escaped (items.globalRoots d ρ)
   rw [escaped]
   exact End.isRefinedBy_of_mem (List.isRefinedBy_trans (DVal.isRefinedBy_trans trans)) _ values mem
 
 /-- At the public module entry, replacing a body also refines all completed
 outcomes of its callers when the world can reach the changed function
 through a callback. Earlier UB preserves its observed prefix. -/
-theorem replaceBody_completed (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
+theorem replaceBody_completed [TraceHooksDefault d]
+    (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
+    (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay names ρ items surface access G atCall gate M (M.replaceBody symbol body) (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
@@ -248,16 +268,16 @@ theorem replaceBody_completed (M : Module d) (symbol : Name) (body : Region d) (
     ∃ before, traceObservable (observedRuns lay names ρ items surface access μ M f args) before ∧ before ⊑ out := by
   let s := TraceState.init (RunItems.start d lay ρ items)
   have project (m : Module d) : observedRuns lay names ρ items surface access μ m f args =
-      fun n => view (snapshot (d := d) lay μ) (fromEntry lay names ρ items surface access m f args.toDVals s n) :=
+      fun n => view (snapshot (d := d) lay ρ items μ) (fromEntry lay names ρ items surface access m f args.toDVals s n) :=
     funext (observed_eq_view lay names ρ items surface access μ m f args)
   rw [project] at path ⊢
   obtain ⟨target,reached,rfl⟩ := (observable_view _ _ _).1 path
   have done : ¬target.Diverges := by cases target <;> exact complete
   obtain ⟨before,source,refines⟩ := completed_refines lay names ρ items surface access guards
     (Tables.replaceBody access M symbol body link) (fun x ts rs => (Module.declares_replaceBody M symbol body x ts rs).symm)
-    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) mono refl boxes ordinary
+    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) hU hU' mono refl boxes ordinary
     (refl _) (TraceState.isRefinedBy_refl _) entry done reached
   exact ⟨outcomeView _ before,(observable_view _ _ _).2 ⟨before,source,rfl⟩,
-    outcomeView_refines _ (snapshot_refines lay μ trans) refines⟩
+    outcomeView_refines _ (snapshot_refines lay ρ items μ trans) refines⟩
 
 end Koan.CallbackWorld

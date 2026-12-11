@@ -43,6 +43,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceDialect "A dialect's traced runs" KoanSpec.Execution.TraceDialect (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceHooks "The default hooks in the traced layer" KoanSpec.Execution.TraceHooks (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceLift "Traced runs of a dialect with no event" KoanSpec.Execution.TraceLift (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceRefine "Refinement over the traced runs of a dialect with no event" KoanSpec.Execution.TraceRefine (level := 1)}
@@ -53,7 +55,11 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TracePaths "Paths of the interpreter in the traced layer" KoanSpec.Execution.TracePaths (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceTailsAt "A traced tail call and its callee" KoanSpec.Execution.TraceTailsAt (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceStepWays "The ways a traced step goes on" KoanSpec.Execution.TraceStepWays (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallPath "A traced call, one place at a time" KoanSpec.Execution.TraceCallPath (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceStepPaths "A traced run of ops, one step at a time" KoanSpec.Execution.TraceStepPaths (level := 1)}
 
@@ -75,6 +81,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceCut "Truncated paths and cuts" KoanSpec.Execution.TraceCut (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceTruncateTail "Truncating a traced tail call" KoanSpec.Execution.TraceTruncateTail (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceTruncate "Truncating a traced run" KoanSpec.Execution.TraceTruncate (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceFiniteRuns "Finitely many traces at one budget" KoanSpec.Execution.TraceFiniteRuns (level := 1)}
@@ -91,9 +99,13 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceMoves "Configurations and their moves" KoanSpec.Execution.TraceMoves (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceExitAllowed "Allowed once the innermost frame is left" KoanSpec.Execution.TraceExitAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceGuard "Guards: the source path that a proof of refinement picks" KoanSpec.Execution.TraceGuard (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceGuardCall "Selecting the source call at callee entry" KoanSpec.Execution.TraceGuardCall (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceTailAllowed "A traced tail call, allowed" KoanSpec.Execution.TraceTailAllowed (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceCallsAllowed "Every return and UB of the target, allowed, call by call" KoanSpec.Execution.TraceCallsAllowed (level := 1)}
 
@@ -104,6 +116,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceReplace "Congruence in the callee over traced runs: returns and UB" KoanSpec.Execution.TraceReplace (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceMoveCases "How a run goes on by moves" KoanSpec.Execution.TraceMoveCases (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceCallsFinite "Finitely many calls, and tail calls" KoanSpec.Execution.TraceCallsFinite (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceMoveFinite "Finitely many moves" KoanSpec.Execution.TraceMoveFinite (level := 1)}
 
@@ -174,6 +188,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.AsmScript "Ordered and keyed assembly responses" KoanSpec.Core.AsmScript (level := 1)}
 
+{includeReadable "." Koan.Core.AsmConsume "Consuming an assembly response" KoanSpec.Core.AsmConsume (level := 1)}
+
+{includeReadable "." Koan.Core.AsmScriptResults "Typed results of scripted assembly" KoanSpec.Core.AsmScriptResults (level := 1)}
+
 {includeReadable "." Koan.Core.AsmFinite "Finite branching after choosing an assembly world" KoanSpec.Core.AsmFinite (level := 1)}
 
 {includeReadable "." Koan.Core.AsmAccess "Assembly access agreement" KoanSpec.Core.AsmAccess (level := 1)}
@@ -210,50 +228,26 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Gpu.ScriptedVolatile "Answering a volatile operation in a script" KoanSpec.Gpu.ScriptedVolatile (level := 1)}
 
-{includeReadable "." Koan.Execution.Callback "Suspending a declaration for a callback" KoanSpec.Execution.Callback (level := 1)}
+{includeReadable "." Koan.Core.AsmRuns "A world shared across core calls" KoanSpec.Core.AsmRuns (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackWorld "Typed callback requests and grants" KoanSpec.Execution.CallbackWorld (level := 1)}
+{includeReadable "." Koan.Gpu.Asm "Assembly sites in a mixed module" KoanSpec.Gpu.Asm (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackTrace "Observing nested callbacks" KoanSpec.Execution.CallbackTrace (level := 1)}
+{includeReadable "." Koan.Gpu.AsmRuns "Possible assembly worlds in a mixed module" KoanSpec.Gpu.AsmRuns (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackScript "Reading the world at a callback boundary" KoanSpec.Execution.CallbackScript (level := 1)}
+{includeReadable "." Koan.Gpu.ScriptedAsm "Resuming mixed-dialect assembly" KoanSpec.Gpu.ScriptedAsm (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackNesting "Nesting of callback trace prefixes" KoanSpec.Execution.CallbackNesting (level := 1)}
+{includeReadable "." Koan.Gpu.ScriptedAsmWorld "Assembly in a scripted core and GPU run" KoanSpec.Gpu.ScriptedAsmWorld (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackSound "Scripted paths through callback bodies" KoanSpec.Execution.CallbackSound (level := 1)}
+{includeReadable "." Koan.Gpu.ScriptedAsmSound "Scripted assembly paths in the observed semantics" KoanSpec.Gpu.ScriptedAsmSound (level := 1)}
 
-{includeReadable "." Koan.Gpu.CallbackRun "Callback execution on the core and GPU" KoanSpec.Gpu.CallbackRun (level := 1)}
+{includeReadable "." Koan.Execution.ReachMorphism "Transporting execution along reachable functions" KoanSpec.Execution.ReachMorphism (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackRefine "World choices at refining callback boundaries" KoanSpec.Execution.CallbackRefine (level := 1)}
+{includeReadable "." Koan.Execution.ReachOp "Which instructions an entry can execute" KoanSpec.Execution.ReachOp (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackRuns "Whole-program runs with callbacks" KoanSpec.Execution.CallbackRuns (level := 1)}
+{includeReadable "." Koan.Core.AsmQuietRuns "Assembly-free core entries" KoanSpec.Core.AsmQuietRuns (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}
+{includeReadable "." Koan.Core.AsmOrdinaryRefine "Argument refinement for assembly-free core code" KoanSpec.Core.AsmOrdinaryRefine (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackRecording "Open callbacks during execution" KoanSpec.Execution.CallbackRecording (level := 1)}
+{includeReadable "." Koan.Core.AsmOrdinaryFinite "Finite ordinary memory runs" KoanSpec.Core.AsmOrdinaryFinite (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackObservation "Public prefixes of complete and diverging runs" KoanSpec.Execution.CallbackObservation (level := 1)}
-
-{includeReadable "." Koan.Core.CallbackRules "Callback choices in the core dialect" KoanSpec.Core.CallbackRules (level := 1)}
-
-{includeReadable "." Koan.Gpu.CallbackRules "Callback choices in combined core and GPU execution" KoanSpec.Gpu.CallbackRules (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackBudget "Replaying a callback at a larger budget" KoanSpec.Execution.CallbackBudget (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackExchanges "Matching completed declaration exchanges" KoanSpec.Execution.CallbackExchanges (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackRequests "Requests admitted at a guarded boundary" KoanSpec.Execution.CallbackRequests (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackDispatches "Following a direct or selected dispatch" KoanSpec.Execution.CallbackDispatches (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackInstructions "Paths through an instruction" KoanSpec.Execution.CallbackInstructions (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackControl "Matching one continuation" KoanSpec.Execution.CallbackControl (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackSites "Selecting a call in the caller’s frame" KoanSpec.Execution.CallbackSites (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackContracts "Contracts at program and callback entries" KoanSpec.Execution.CallbackContracts (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackCompleted "Completed paths across replacement" KoanSpec.Execution.CallbackCompleted (level := 1)}
-
-{includeReadable "." Koan.Execution.CallbackObservedEnds "Observing completed callback runs" KoanSpec.Execution.CallbackObservedEnds (level := 1)}
+{includeReadable "." Koan.Gpu.AsmQuietRuns "Assembly-free entries at a GPU work-item" KoanSpec.Gpu.AsmQuietRuns (level := 1)}

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A signature's attributes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18273244954919801095")
+:::moduleDocs (fingerprint := "8022416622200042311")
 :::
 
 :::readable Koan.padAttrs Koan.trimAttrs Koan.AttrsTrimmed Koan.Func.paramAttrsAll Koan.Func.resultAttrsAll (fingerprint := "17795808718378501734")
@@ -41,6 +41,18 @@ allows, and a function whose parameters end in `...` is not valid: only an
 external declaration may be variadic.
 :::
 
+:::readable Koan.markersAgree (fingerprint := "593137796163784228")
+*Definition: agreement of extension markers.* A signature place may ask
+for an extension, $`\mathsf{some}\ \mathsf{true}` to extend by sign or
+$`\mathsf{some}\ \mathsf{false}` with zeros, as the dialect's
+$`\mathrm{extMarker?}` reads it from its attributes; the core's `sext` and
+`zext` do. $`\mathrm{markersAgree}(a^*, b^*)` holds when every place that
+$`a^*` marks is marked the same way at the same place of $`b^*`; $`b^*`
+may mark a place that $`a^*` does not. A tail call's callee, direct or
+picked, marks its results as its caller does in this sense
+(ADR-2026-11-09-1553).
+:::
+
 :::readable Koan.Extern.func (fingerprint := "11601690487296667978")
 *Definition: the function whose header a declaration writes.* An
 {ref "The-koan-specification--Abstract-syntax--Modules___-functions___-blocks-and-ops"}[external declaration]
@@ -51,4 +63,12 @@ so no linkage word is written on an external declaration. The text of $`e`, its 
 round trip are those of $`\mathrm{func}(e)`, with the kind `extern` in
 place of `func`, and the attributes of each of its places are those of
 $`\mathrm{func}(e)`.
+:::
+
+:::readable Koan.Func.marked Koan.Extern.marked (fingerprint := "6947405259361064624")
+*Definition: a marked signature.* A function's or an external declaration's
+signature is _marked_ when a place of it, a parameter or a result, carries
+an attribute. A signature that carries none runs as it did before the call
+hooks of #53; a declaration whose signature is marked has the frame of a
+marked external call at the world (`Koan.Func.extCallAwait`).
 :::

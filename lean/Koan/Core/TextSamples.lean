@@ -21,7 +21,8 @@ def samples : List Op :=
    .sdiv 32 true, .udiv 32 false, .srem 8, .urem 8, .and 1, .or 33, .xor 128,
    .shl 32, .lshr 32, .ashr 32, .select 8, .zext 8 32, .sext 1 64, .trunc 64 7,
    .freeze 2, .poison 8, .br, .condBr, .ret [.int 32], .ret [], .unreachable,
-   .call "f" [.int 8] [.int 1], .callIndirect [.int 8] [.int 1], .fconst 8 23 0x3f800000, .fconst 11 52 (-1), .fconst 2 1 0,
+   .call "f" [.int 8] [.int 1], .callIndirect [.int 8] [.int 1], .tailCall "f" [.int 8],
+   .tailCallIndirect [.int 8], .fconst 8 23 0x3f800000, .fconst 11 52 (-1), .fconst 2 1 0,
    .fconst 5 10 0x7e01] ++
   Pred.all.map (.icmp · 32) ++ FPred.all.map (.fcmp · {} 8 23) ++
   [.fcmp .uno { nnan := true, ninf := true, nsz := true } 15 112] ++
@@ -54,6 +55,10 @@ def samples : List Op :=
    .loadFloat .seqCst 15 112 (some 3) maxMemory, .storeFloat .nonatomic 11 52 none 0,
    .storeFloat .nonatomic 5 10 (some 2) 1, .storeFloat .release 1 0 none maxMemory] ++
   [.fptosi 8 23 32, .fptoui 11 52 64, .fptosi 5 10 1, .fptoui 15 112 128, .fptosi 2 1 7] ++
+  [.asmBlock ⟨"host", "nop", "", [], .explicit []⟩ [] [],
+   .asmBlock ⟨"host", "mov $1, $0", "=r,r", ["cc", "memory"],
+     .explicit [.reads (.these [0]), .writes .every, .mayPoison, .observable]⟩ [.int 32, .ptr 0] [.int 32],
+   .asmBlock ⟨"gpu", "", "", [], .all⟩ [.float 8 23] [.int 1, .ptr 1]] ++
   [.volatileLoad .nonatomic (.int 32) none 0, .volatileStore .nonatomic (.ptr 0) (some 1) 1,
    .volatileLoad .seqCst (.float 8 23) (some 3) maxMemory] ++
   [.memCopy .copy .nonatomic 64 0, .memCopy .move .nonatomic 8 1,

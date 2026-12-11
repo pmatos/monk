@@ -14,27 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Runs with memory at every budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5087338926322563097")
-:::
-
-:::readable Koan.Result.mapVal Koan.SetM.run_map Koan.LeavesAtMost.mapVal Koan.Ahead.mapVal (fingerprint := "14788403965568741238")
-*Definition and theorems: mapping what a run returns.* $`\mathrm{mapVal}_F`
-maps the value that a return carries by $`F` and keeps the steps it leaves,
-and keeps $`\mathsf{fuel\_exhausted}` as it is. A path of $`f \mathbin{<\$>} s` ends with $`f(a)` for a result $`a` of
-$`s`, or where $`s` ends with an error or UB. Mapping keeps a bound on the
-steps a run leaves, and keeps one run
-{ref "The-koan-specification--Execution--The-runs-of-a-function___-and-fuel-monotonicity"}[ahead]
-of another.
-:::
-
-:::readable Koan.fromState_bind_result Koan.runFrom_inFrame Koan.Ahead.bindCall (fingerprint := "14679237106644975147")
-*Theorems: a call, from given memories.* A run of ops in a call's frame,
-from $`S`, runs from $`\mathrm{enter}(S)`, and each of its returns leaves
-the frame, $`\mathrm{exit}(S')`. A call followed by what its caller does
-with the result is ahead with $`j` more steps of fuel, from the same
-memories, when its callee is ahead from any memories and so is what the
-caller does with a return that leaves $`j` more steps, from the memories
-that return ends with. A callee that runs out of fuel ends its caller so.
+:::moduleDocs (fingerprint := "9583325195548875629")
 :::
 
 :::readable Koan.Func.runOps_memLeft_le Koan.Func.runOps_memAhead (pin := Koan.LeavesAtMost) (pin := Koan.Ahead) (fingerprint := "9003065974954062200")
@@ -59,7 +39,7 @@ UB of the smaller run is one of the larger, and each of the larger is one
 of the smaller, unless the smaller can run out of fuel.
 :::
 
-:::readable Koan.fromState_fst Koan.Func.run_of_enter Koan.Func.fromState_run_stuck Koan.Func.run_fromState Koan.Func.run_fromState_stuck (fingerprint := "8369736915204035836")
+:::readable Koan.fromState_fst Koan.Func.run_of_enter Koan.Func.fromState_run_stuck Koan.Func.run_fromState Koan.Func.run_fromState_stuck (fingerprint := "2994222967821808633")
 *Theorems: the run of a function with memory.* What a computation of the
 layer may end with from $`S`, without the memories it ends with, is what
 it ends with read from $`S`, without them. A function that starts runs its

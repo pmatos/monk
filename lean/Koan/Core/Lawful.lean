@@ -10,7 +10,7 @@ types validation accepts, from the obligations that each op family
 proves, in the sections from the
 constant obligations to the branch obligations:
 
-* _Propagation._ Each of the 46 ops that propagate poison does, at every
+* _Propagation._ Each of the 47 ops that propagate poison does, at every
   width and float format: `const` at an integer and at a float type,
   `poison`, the arithmetic, the four divisions, the bitwise ops and
   shifts, `icmp`, `fcmp`, the width changes, the float arithmetic, the
@@ -19,10 +19,11 @@ constant obligations to the branch obligations:
   which has no operands, and the loads and stores, `load`, `store`,
   `loadPtr`, `storePtr`, `loadFloat` and `storeFloat`, the field address
   `fieldAddr`, `globalAddr`, `funcAddr`, the copy or move `memCopy`, the
-  fill `memSet` and `ptrFromInt`, which have no outcome in the set monad.
+  fill `memSet`, `ptrFromInt` and the inline assembly `asmBlock`, which
+  have no outcome in the set monad.
 * _A result on defined operands._ Each of them but `alloca`, the loads
-  and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`
-  and `ptrFromInt` returns a result on some operand vector with no
+  and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`,
+  `ptrFromInt` and `asmBlock` returns a result on some operand vector with no
   poison. `poison` does on the empty vector, where its result is poison: the obligation asks for a result, not
   for a defined one (ADR-2026-10-29-2006). The four divisions do only at a
   width above zero, and validation accepts `iN` only for N of at least
@@ -31,26 +32,26 @@ constant obligations to the branch obligations:
 * _Poison is refined by every value._ A poison of a core type is refined
   by every value of that type: of `iN` at every width, of every float
   format, and of every pointer type, whose values are pointers.
-* _Totality and monotonicity._ Every core terminator and every core op
-  with no callee is total and monotone, at every width: every core op but
+* _Totality and monotonicity._ Every core op with no callee is total and
+  monotone, at every width: every core op but
   `call`, which the obligations leave out, since its meaning is its
   callee's run (ADR-2026-10-29-2006), and `alloca`, the loads and
-  stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-  `ptrFromInt`, which are monotone at once but not
+  stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
+  `ptrFromInt` and `asmBlock`, which are monotone at once but not
   total, since they have no rule in the set monad.
 
 So the core dialect as a whole does not meet the lawful class of the set
 monad: `alloca`, the loads and stores, `fieldAddr`, `globalAddr`, `funcAddr`,
-`memCopy`, `memSet`, `ptrExpose` and `ptrFromInt` have no
+`memCopy`, `memSet`, `ptrExpose`, `ptrFromInt` and `asmBlock` have no
 outcome there. What this section proves covers the ops that touch no
 memory and read no item of the run. The core's guarantees are those of the
 semantics with memory, which each op meets: a tied op from its tie and what
 it meets here, and `alloca`, the loads and stores, `fieldAddr`,
-`globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` by their own rules (the sections on the stack allocation,
+`globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`,
+`ptrFromInt` and `asmBlock` by their own rules (the sections on the stack allocation,
 load, store, pointer load, pointer store, float load, float store, field
-address, global address, function address, copy and move, fill, and pointers as integers obligations and on
-every valid core function, with memory).
+address, global address, function address, copy and move, fill, and pointers as integers obligations, the assembly laws of the
+traces chapter, and on every valid core function, with memory).
 -/
 
 namespace Koan.Core
@@ -179,6 +180,7 @@ theorem Op.propagates_all : (op : Op) → Koan.poisonClass (d := CoreDialect) op
   | .funcAddr s n, _ => funcAddr_propagatesPoison s n
   | .fptosi e m n, _ => floatToInt_propagatesPoison e m n true
   | .fptoui e m n, _ => floatToInt_propagatesPoison e m n false
+  | .asmBlock .., _ => ⟨fun _ _ _ h => h.elim, fun _ _ _ h => h.elim⟩
   | .poison w, _ => poison_propagatesPoison w
   | .volatileLoad .., h | .volatileStore .., h => nomatch h
   | .select _, h | .freeze _, h | .br, h | .condBr, h | .ret _, h | .unreachable, h

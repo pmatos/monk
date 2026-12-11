@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "The steps of a call, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8897825603718799155")
+:::moduleDocs (fingerprint := "12776793990847662131")
 :::
 
 :::readable Koan.liftExcept_ok_bind Koan.NoStuck.map Koan.HasPath.map (fingerprint := "8396906968481827650")
@@ -41,7 +41,7 @@ each result it ends with from $`S`, with the memories $`S'`, is one that
 $`c(S)` may end with.
 :::
 
-:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns (fingerprint := "4560548095555733301")
+:::readable Koan.MemReturnsTypes Koan.MemReturnsTypes.bind Koan.MemReturnsTypes.of_stuck Koan.MemReturnsTypes.exhausted Koan.MemReturnsTypes.ret Koan.MemReturnsTypes.inFrame Koan.Func.runOps_memReturns Koan.MemReturnsTypes.inTail Koan.MemReturnsTypes.tailBody Koan.MemReturnsTypes.of_eq (fingerprint := "11435754442547544651")
 *Definition and theorems: a function returns values of its result types,
 with memory.* A run of ops $`x` _returns values of the types_ $`t^*` with
 memory when, from any memories, every return of $`x` returns values of the
@@ -53,9 +53,13 @@ the ops of a function $`f` with memory returns values of the result types
 of $`f`, for every dialect whose ops have a semantics in the state layer:
 the interpreter checks them before it returns, whatever the ops do to the
 memories.
+A tail call's callee returns what its run returns, and values of the
+types $`ts'` are values of the types $`ts` when the two are the same.
+A tail call's hop returns values of the types its callee's body returns on
+any arguments.
 :::
 
-:::readable Koan.Func.MemInModule (fingerprint := "7018455225161609770")
+:::readable Koan.Func.MemInModule (fingerprint := "15794265548556590975")
 *Definition: a function that runs within a module, with memory.* The ops
 of a function $`f` _run within the module $`M` with memory_ when, for every
 op $`o` of every block of $`f`:
@@ -66,6 +70,12 @@ op $`o` of every block of $`f`:
   that $`\mathrm{pick}_o` may give from any memories, on any operands, is
   one that the module can call on the operands but the first, for the
   results of $`o`;
+* if $`o` is a terminator that calls the symbol $`s`, a proper tail call,
+  $`\mathrm{tailTyped}_M` holds of $`s` on the operand types of the op, for
+  the result types of $`f`; and if its callee is picked, the module can
+  tail-call every symbol that $`\mathrm{pick}_o` may give from any memories,
+  on any operands, on the operands but the first, for the result types and
+  attributes of $`f`;
 * if $`o` is a terminator, whenever $`\mathrm{exit}_o` may end with
   $`\mathsf{goto}~i` from any memories, on any operands,
   $`i < \mathrm{nsucc}(o)`, and $`o` has no result types;
@@ -77,22 +87,23 @@ Here $`\mathrm{exit}_o` and $`\mathrm{pick}_o` are those of $`o` in the
 state layer.
 :::
 
-:::readable Koan.Func.InModuleAt Koan.Func.InModule.inModuleAt_of_tied Koan.Func.InModule.inModuleAt (pin := Koan.OpLiftsSetM) (fingerprint := "8769810581192097324")
+:::readable Koan.Func.InModuleAt Koan.Func.InModule.inModuleAt_of_tied Koan.Func.InModule.inModuleAt (pin := Koan.OpLiftsSetM) (fingerprint := "10469749796293800334")
 *Definition and theorems: running within a module, at a naming.* The ops of
 $`f` run within $`M` with memory _at the naming_ $`\rho`, with layout
 entries $`\ell`, when they run within it by the dialect's semantics with
 memory where a run names the dialect's memory $`x` as $`\rho(x)`, whose
-entry is $`\ell(\rho(x))`. A function that runs within its module, each of
-whose terminators is
+entry is $`\ell(\rho(x))`. A function that runs within its module, the
+exit of each of whose terminators is
 {ref "The-koan-specification--Memory--Runs-with-memory"}[tied], and the
 rule of each of whose ops that pick their callee picks, with memory at the
-naming, only symbols that the module can call, runs within it with memory
-there: each terminator goes where it goes in the set monad and keeps the
+naming, only symbols that the module can call, and only functions of
+$`f`'s result types for a terminator, a tail call, runs within it with
+memory there: each terminator goes where it goes in the set monad and keeps the
 memories, whatever the function's other ops do to them. So, in a dialect that lifts the set monad, where every op is tied,
 every function that runs within its module runs within it with memory.
 :::
 
-:::readable Koan.Func.memRuns_enter (pin := Koan.Func.memRuns) (fingerprint := "15030581481504025901")
+:::readable Koan.Func.memRuns_enter (pin := Koan.Func.memRuns) (fingerprint := "11889031760958782488")
 *Theorem: a run with memory that starts.* When a function $`f` starts on
 its arguments, at its entry block's ops $`o^*` with the environment $`E`,
 its runs with memory at a naming, at the budget $`n`, are

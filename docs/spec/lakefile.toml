@@ -17,9 +17,41 @@ name = "koanSources"
 path = "../../lean/Koan"
 text = true
 
+# The modules of `lean/KoanRef` that the document renders, which the
+# execution chapter includes for the space promise (docs/decisions/spec-site.md).
+[[input_file]]
+name = "machineSpaceSource"
+path = "../../lean/KoanRef/MachineSpace.lean"
+text = true
+
+[[input_file]]
+name = "machineChainSource"
+path = "../../lean/KoanRef/MachineChain.lean"
+text = true
+
+[[input_file]]
+name = "machinePauseSource"
+path = "../../lean/KoanRef/MachinePause.lean"
+text = true
+
+[[input_file]]
+name = "machineBoundSource"
+path = "../../lean/KoanRef/MachineBound.lean"
+text = true
+
+[[input_file]]
+name = "scriptSpaceSource"
+path = "../../lean/KoanRef/ScriptSpace.lean"
+text = true
+
+[[input_file]]
+name = "callbackSpaceSource"
+path = "../../lean/KoanRef/CallbackSpace.lean"
+text = true
+
 [[lean_lib]]
 name = "KoanSpec"
-needs = ["koanSources"]
+needs = ["koanSources", "machineSpaceSource", "machineChainSource", "machinePauseSource", "machineBoundSource", "scriptSpaceSource", "callbackSpaceSource"]
 
 # The cases of ADR citations, which KoanSpecSite's tests read with include_str and
 # the adr-citations hook's tests also read (ADR-2026-11-05-1709).

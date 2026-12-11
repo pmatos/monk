@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Returning assembly executions" =>
 
-:::moduleDocs (fingerprint := "13312267295395198506")
+:::moduleDocs (fingerprint := "7481351820220220972")
 :::
 
 :::readable Koan.Core.asmWitness Koan.Core.asmWitnesses Koan.Core.asmKeyWitness (fingerprint := "8942811984338713088")
@@ -24,4 +24,8 @@ The selections form one fixed world for every operand vector and result signatur
 
 :::readable Koan.Core.asmMemoryStep_returns Koan.Core.asmPoisoned_all Koan.Core.asmMemoryStep_ub_iff (fingerprint := "14973664552244707915")
 Every assembly instruction has an outcome from each starting memory and returns on a defined input. Its declared effects govern which steps can fault. The poison guarantee applies to every admissible response, including responses of worlds other than the witness.
+:::
+
+:::readable Koan.Core.asm_memTotal Koan.Core.asm_memReturnsOnDefined Koan.Core.asm_memPropagates (fingerprint := "7912675677237382713")
+Every assembly instruction has an outcome from each starting memory and returns on a defined input. On a poison operand every admissible answer, including those of worlds other than the witness, has only poison results.
 :::

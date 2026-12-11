@@ -1,4 +1,4 @@
-import Koan.Execution.MemoryCallsAt
+import Koan.Execution.MemoryFrameRuns
 import Koan.Execution.BlackBox
 import Koan.Memory.Refine
 
@@ -28,9 +28,7 @@ is, with what they return finished:
   from those memories refine others', so do its runs with memory.
 
 A run in a call's frame with more fuel is ahead of the run with less, from
-the same memories, as the run in the frame's ops is, and gives back at most
-the fuel it was given. A run that runs out of fuel runs out of fuel with
-fewer steps too.
+the same memories (`Koan.Execution.MemoryFrameRuns`).
 -/
 
 namespace Koan
@@ -72,90 +70,6 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (StateT (Memories Mem unit) SetM)]
 
-/-! # A run in a call's frame -/
-
-/-- A run in a call's frame is the run of its ops from the memories with a
-new frame entered, each return leaving the frame. -/
-theorem Func.memCall_eq (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
-    (body : List (Operation d)) (S : Memories Mem unit) :
-    Func.memCall M n g genv body S =
-      Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) <$>
-        Func.memOps M n g genv body S.enter :=
-  runFrom_inFrame _ S
-
-/-- A run in a call's frame with `j` more steps of fuel is ahead of the run
-with fewer, from the same memories. -/
-theorem Func.memCall_ahead (M : Module d) (n j : Nat) (g : Func d) (genv : Env d)
-    (body : List (Operation d)) (S : Memories Mem unit) :
-    Ahead j (Func.memCall M n g genv body S) (Func.memCall M (n + j) g genv body S) := by
-  rw [Func.memCall_eq, Func.memCall_eq]
-  exact (Func.runOps_memAhead M n j g genv body S.enter).mapVal _
-
-/-- A run in a call's frame gives back at most the steps of fuel it was
-given. -/
-theorem Func.memCall_left_le (M : Module d) (n : Nat) (g : Func d) (genv : Env d)
-    (body : List (Operation d)) (S : Memories Mem unit) :
-    LeavesAtMost n (Func.memCall M n g genv body S) := by
-  rw [Func.memCall_eq]
-  exact (Func.runOps_memLeft_le M n g genv body S.enter).mapVal _
-
-/-- A run with memory that runs out of fuel with `j` more steps runs out of
-fuel with fewer, from the same memories: it takes the same path, and runs
-out sooner. -/
-theorem Func.memOps_exhausted_down (M : Module d) (n : Nat) :
-    ∀ (j : Nat) (f : Func d) (env : Env d) (os : List (Operation d)) (S : Memories Mem unit),
-      (Func.memOps M (n + j) f env os S).run (.ok (.ok .fuelExhausted)) →
-      (Func.memOps M n f env os S).run (.ok (.ok .fuelExhausted)) := by
-  have hne : Ev.NotStuck (.ok (.ok .fuelExhausted) :
-      Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))) :=
-    fun _ h => nomatch h
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    intro j f env os S h
-    match n, os with
-    | 0, _ => exact Func.run_memOps_zero.2 rfl
-    | k + 1, [] => rw [Nat.add_right_comm] at h; exact absurd h (Func.run_memOps_nil hne)
-    | k + 1, o :: os =>
-      rw [Nat.add_right_comm] at h
-      refine (Func.memStepPath_iff hne).2 ?_
-      have exhCall : ∀ {k' : Nat} {g : Func d} {genv : Env d} {body : List (Operation d)}
-          {S₁ : Memories Mem unit}, k' ≤ k → (Func.memCall M (k' + j) g genv body S₁).run
-          (.ok (.ok .fuelExhausted)) →
-            (Func.memCall M k' g genv body S₁).run (.ok (.ok .fuelExhausted)) :=
-        fun hk' hx => by
-          rw [Func.memCall_eq] at hx ⊢
-          rcases (SetM.run_map _ _ _).1 hx with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-          · match r, hr, he with
-            | .fuelExhausted, hr, _ =>
-              exact (SetM.run_map _ _ _).2 (.inl ⟨_, ih _ (Nat.lt_succ_of_le hk') j _ _ _ _ hr, rfl⟩)
-            | .ret _, _, he => cases he
-          · cases he
-          · cases he
-      cases (Func.memStepPath_iff hne).1 h with
-      | goto hreg hargs hT hos hx hj h =>
-        exact .goto hreg hargs hT hos hx hj (ih k (Nat.lt_succ_self k) j _ _ _ _ h)
-      | denote hreg hargs hT hc hx hlen h =>
-        exact .denote hreg hargs hT hc hx hlen (ih k (Nat.lt_succ_self k) j _ _ _ _ h)
-      | callExh hreg hargs hT hc hg hen hx =>
-        rcases hc.down with ⟨n'', rfl, hc'⟩ | ⟨rfl, hpc, hs⟩
-        · exact .callExh hreg hargs hT hc' hg hen (exhCall hc'.le.1 hx)
-        · exact .pickExh hreg hargs hT hpc hs rfl
-      | callRet hreg hargs hT hc hg hen hx hty hlen h =>
-        rename_i vs S' kk
-        rcases hc.down with ⟨n'', rfl, hc'⟩ | ⟨rfl, hpc, hs⟩
-        · have hle := Func.memCall_left_le M (n'' + j) _ _ _ _ _ _ hx
-          have hn'' := hc'.le.1
-          rcases (Func.memCall_ahead M n'' j _ _ _ _).down_ret _ kk hx with ⟨hj, hx'⟩ | hx'
-          · have hle' : kk - j ≤ n'' := by omega
-            have hmin : min kk (n'' + j) = (kk - j) + j := by omega
-            rw [hmin] at h
-            have h' := ih (kk - j) (Nat.lt_succ_of_le (Nat.le_trans hle' hn'')) j _ _ _ _ h
-            refine .callRet hreg hargs hT hc' hg hen hx' hty hlen ?_
-            rwa [Nat.min_eq_left hle']
-          · exact .callExh hreg hargs hT hc' hg hen hx'
-        · exact .pickExh hreg hargs hT hpc hs rfl
-      | pickExh hreg hargs hT hc hs hn => exact .pickExh hreg hargs hT hc hs (by omega)
-
 /-! # Runs of a function from given memories -/
 
 /-- The runs of the function `f` of the module `M` from given memories: on
@@ -168,11 +82,11 @@ def Func.memRunsFrom (M : Module d) (f : Func d) :
     ExceptT Stuck SetM (Result (List (DVal d) × Memories Mem unit)))
 
 /-- A run of a function from given memories that starts is its entry
-block's ops run in a frame, finished. -/
+block's ops run as a call runs them, finished. -/
 theorem Func.memRunsFrom_enter (M : Module d) (f : Func d)
     (a : HVector toType (f.params.map (·.2))) (S : Memories Mem unit) (n : Nat)
     {body : List (Operation d)} {env : Env d} (hen : f.enter a.toDVals = .ok (body, env)) :
-    f.memRunsFrom M (a, S) n = Result.finish id (Func.memCall M n f env body S) := by
+    f.memRunsFrom M (a, S) n = Result.finish id (Func.memCall M n f a.toDVals body S) := by
   simp only [Func.memRunsFrom, Func.run_of_enter M f a n hen, fromState_bind, map_bind, Result.finish, Func.memCall, runFrom,
     bind_map_left]
   refine congrArg (fromState _ S >>= ·) (funext fun q => ?_)
@@ -188,7 +102,7 @@ theorem Func.memRunsFrom_run {M : Module d} {f : Func d} {a : HVector toType (f.
     {S : Memories Mem unit} {n : Nat} {x : Ev (Except Stuck (Result (List (DVal d) × Memories Mem unit)))}
     (hne : Ev.NotStuck x) :
     (f.memRunsFrom M (a, S) n) x ↔
-      ∃ p, f.enter a.toDVals = .ok p ∧ ∃ e, (Func.memCall M n f p.2 p.1 S).run e ∧ x = e.dropLeft := by
+      ∃ p, f.enter a.toDVals = .ok p ∧ ∃ e, (Func.memCall M n f a.toDVals p.1 S).run e ∧ x = e.dropLeft := by
   cases hen : f.enter a.toDVals with
   | error st =>
     refine ⟨fun h => ?_, fun ⟨_, h, _⟩ => nomatch h⟩
@@ -210,16 +124,16 @@ theorem Func.memRunsFrom_fuelMonotone (M : Module d) (f : Func d)
   have up : ∀ n j e, e ≠ .ok (.ok .fuelExhausted) → (∀ st, e ≠ .ok (.error st)) →
       f.memRunsFrom M (a, S) n e → f.memRunsFrom M (a, S) (n + j) e := by
     intro n j e hne hst hs
-    obtain ⟨⟨body, env⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 hs
+    obtain ⟨⟨body, _⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 hs
     rw [Func.memRunsFrom_enter M f a S _ hen] at hs ⊢
-    exact (Func.memCall_ahead M n j f env body S).finish_up id hne hst hs
+    exact (Func.memCall_ahead M n j f a.toDVals body S).finish_up id hne hst hs
   have down : ∀ n j e, e ≠ .ok (.ok .fuelExhausted) → (∀ st, e ≠ .ok (.error st)) →
       f.memRunsFrom M (a, S) (n + j) e →
       f.memRunsFrom M (a, S) n e ∨ f.memRunsFrom M (a, S) n (.ok (.ok .fuelExhausted)) := by
     intro n j e hne hst ht
-    obtain ⟨⟨body, env⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 ht
+    obtain ⟨⟨body, _⟩, hen, -⟩ := (Func.memRunsFrom_run hst).1 ht
     rw [Func.memRunsFrom_enter M f a S _ hen] at ht ⊢
-    exact (Func.memCall_ahead M n j f env body S).finish_down id hne hst ht
+    exact (Func.memCall_ahead M n j f a.toDVals body S).finish_down id hne hst ht
   constructor
   · intro n m o hnm ho hs
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hnm
@@ -246,14 +160,9 @@ theorem Func.memRunsFrom_exhausted_down {M : Module d} {f : Func d}
   | .ok (.ok .fuelExhausted), he, _ =>
     refine (Func.memRunsFrom_run (x := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h)).2
       ⟨p, hp, .ok (.ok .fuelExhausted), ?_, rfl⟩
-    rw [Func.memCall_eq] at he ⊢
-    rcases (SetM.run_map _ _ _).1 he with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
-    · match r, hr, he with
-      | .fuelExhausted, hr, _ =>
-        exact (SetM.run_map _ _ _).2 (.inl ⟨_, Func.memOps_exhausted_down M n j _ _ _ _ hr, rfl⟩)
-      | .ret _, _, he => cases he
-    · cases he
-    · cases he
+    cases Func.memCall_iff.1 he with
+    | body hs he hr hne =>
+      exact Func.memCall_iff.2 (.body hs he (Func.memOps_exhausted_down M n j _ _ _ _ hr) hne)
 
 end
 

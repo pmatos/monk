@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17496902838610402198")
+:::moduleDocs (fingerprint := "13265476878185197018")
 :::
 
 :::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "11049383093511567150")
@@ -66,7 +66,7 @@ with $`g`'s body replaced by $`b`, $`s` finds $`g` with the body $`b`, and
 every other symbol finds what it finds in $`M`.
 :::
 
-:::readable Koan.Module.declares_replaceBody (pin := Koan.Module.declares) (fingerprint := "3565489975662734604")
+:::readable Koan.Module.declares_replaceBody Koan.Module.replaceBody_unmarked (pin := Koan.Module.declares) (pin := Koan.Module.Unmarked) (fingerprint := "10095365703638399967")
 *Theorem: replacing a body keeps the declarations.* A module with the body
 of a function replaced declares each symbol for the same types as the
 module does: replacing a body changes no external declaration.
@@ -80,7 +80,7 @@ every function keeps its parameter and result types, and every external
 declaration stays.
 :::
 
-:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "6129528507792433947")
+:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody Koan.Module.table_funcs_replaceBody Koan.Module.resultAttrs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "16162059515840460892")
 *Theorems: a replacement keeps the symbol table and the context of
 validation.* For every module $`M`, symbol $`s` and region $`b`, the
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]
@@ -90,6 +90,9 @@ functions, which is the symbol table, the keys of the location table and
 the layouts and globals of its own table. The items of a dialect's kind of its own
 table, its aggregates' layouts, its globals and its external declarations
 are those of $`M`, and so are the layouts as the rule of an op sees them.
+The functions of $`M[s \leftarrow b]`'s own table are those of $`M`, each
+with its body replaced, and the attributes of their results, which the rule
+of a direct tail call reads, are unchanged with them.
 :::
 
 :::readable Koan.Item.name_replaceBody Koan.Item.tablesIn_replaceBody (fingerprint := "16174362578801297630")

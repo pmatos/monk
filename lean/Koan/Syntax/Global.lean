@@ -22,9 +22,10 @@ inductive Linkage where
 
 /-- A piece of a global's initializer (ADR-2026-11-09-1546), which fills the
 global's units in order. A piece gives individual units, `n` zero units, or
-the address of a global or defined function `@s` in the same symbol table
-plus `k` units. An address takes the units of one pointer to the target's
-memory, which is memory 0 for a function. -/
+the address of a global, defined function or external declaration `@s` in
+the same symbol table plus `k` units. An address takes the units of one
+pointer to the target's memory, which is memory 0 for a function or a
+declaration. -/
 inductive InitPiece where
   | units (us : List Nat)
   | zeros (n : Nat)

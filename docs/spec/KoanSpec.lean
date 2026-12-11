@@ -5,6 +5,8 @@ import KoanSpec.ReadableDocs
 import KoanSpec.Chapters.Execution
 import KoanSpec.Chapters.Memory
 import KoanSpec.Chapters.Traces
+import KoanSpec.Chapters.Callbacks
+import KoanSpec.Chapters.AsmCallbacks
 import KoanSpec.Chapters.Text
 import KoanSpec.Chapters.Gpu
 
@@ -64,7 +66,8 @@ The chapters follow the WebAssembly specification:
   poison. It then gives the interpreter, the execution rules of every
   core op with the proofs that they meet the poison obligations, the
   exhaustive, scripted and sampled modes that `koan-ref run` walks, and
-  the proofs about runs: fuel monotonicity, progress, no stuck path, and
+  the proofs about runs: fuel monotonicity, progress, no stuck path, the
+  space promise of proper tail calls on `koan-ref`'s machine, and
   refinement through calls.
 * _Memory_ gives koan's model of memory: allocations as logical blocks of
   abstract units, pointers with provenance, and the accesses that load,
@@ -147,6 +150,8 @@ functions, blocks and ops.
 
 {includeReadable "." Koan.Core.Validation "Core rules" KoanSpec.Core.Validation (level := 2) (more := KoanSpec.Core.ValidationMore)}
 
+{includeLiterate "." Koan.Core.TailCallRule "The rules of a tail call" (level := 2)}
+
 {includeReadable "." Koan.Core.Rejects "A rejected function" KoanSpec.Core.Rejects (level := 2)}
 
 {includeReadable "." Koan.Validation.Check "The validation check" KoanSpec.Validation.Check (level := 2)}
@@ -176,6 +181,10 @@ functions, blocks and ops.
 {include 1 KoanSpec.Chapters.Memory}
 
 {include 1 KoanSpec.Chapters.Traces}
+
+{include 1 KoanSpec.Chapters.Callbacks}
+
+{include 1 KoanSpec.Chapters.AsmCallbacks}
 
 {include 1 KoanSpec.Chapters.Text}
 

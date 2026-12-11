@@ -14,15 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "Returns and UB, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6040761633049115291")
+:::moduleDocs (fingerprint := "10639472886628670371")
 :::
 
-:::readable Koan.MonotoneOps Koan.Func.OpsMonotone (pin := Koan.OpMonotone) (fingerprint := "6106922214395008030")
+:::readable Koan.MonotoneOps Koan.Func.OpsMonotone (pin := Koan.OpMonotone) (fingerprint := "8015263327791650786")
 *Definition: ops whose own rules are monotone.* A list of ops $`o^*` has
 _monotone ops_ when every op of it whose callee is picked has a
 {ref "The-koan-specification--Execution--Poison-classes"}[monotone rule to pick it],
-and every op of it that runs by its own rule, a terminator or an op with
-no callee, is
+and every op of it that runs by its own rule, an op with no callee, is
 {ref "The-koan-specification--Execution--Poison-classes"}[monotone]: on
 operands that refine others position by position, every way its semantics
 may end, or every place its exit may go, is allowed by a way it may end,
@@ -46,11 +45,12 @@ entry block or the block that a label names. This keeps the invariant of
 the proof below along a run, through jumps and loops.
 :::
 
-:::readable Koan.Allowed.of_someUB Koan.Allowed.of_not Koan.Allowed.of_step (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.Ev.addLeft) (fingerprint := "9697548526458847471")
-*Theorems: three ways to show that a source allows a path.* Let $`S` and
-$`C` be sources, each a run of ops at every budget.
+:::readable Koan.Allowed.of_not Koan.Allowed.of_step (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.Ev.addLeft) (fingerprint := "17347532190699835843")
+*Theorems: two more ways to show that a source allows a path.* Let $`S`
+and $`C` be sources, each a run of ops at every budget. Besides UB at some
+budget, which allows every end
+({ref "The-koan-specification--Execution--A-call-with-hooks___-refined"}[a call with hooks, refined]):
 
-* If $`S` hits UB at some budget, $`S` allows every end.
 * $`S` allows every end that is stuck or $`\mathsf{fuel\_exhausted}`.
 * Let $`N_0` and $`k` be numbers. If, for every budget $`N`, every end
   $`x` of $`C_N` that is neither stuck nor $`\mathsf{fuel\_exhausted}`
@@ -68,7 +68,7 @@ one step longer, or longer by a callee's budget too, which leaves $`k`
 more steps.
 :::
 
-:::readable Koan.CallsRefined.callee_allowed (pin := Koan.CallsRefined) (fingerprint := "561853620855114331")
+:::readable Koan.CallsRefined.callee_allowed Koan.CallsRefined.tailCallee_allowed (pin := Koan.CallsRefined) (fingerprint := "14331711997100006696")
 *Theorem: the source's callee allows what the target's callee does.* Let
 the target module $`M'` run each call as the source $`M` does, with the
 bound $`\beta`: each symbol names the same function in both, or a
@@ -95,9 +95,15 @@ $`a'`, in an environment refined by the target's, which the induction
 covers. When $`s` names a black box, the
 {ref "The-koan-specification--Execution--Calls-as-black-boxes"}[black box's source allows]
 what its target does.
+
+The same holds of a tail call's callee, whose arguments go through their
+places, when the dialect's places are monotone. A tail call runs only the
+places of its arguments, while a black box speaks of whole calls: so the
+places do the default here, unless no symbol names a black box (the
+human's ruling on #260; #293 tracks a black box's tail run).
 :::
 
-:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "7542969884483703389")
+:::readable Koan.Func.runOps_allowed (pin := Koan.Allowed) (pin := Koan.CallsRefined) (pin := Koan.MonotoneOps) (pin := Koan.Func.OpsMonotone) (fingerprint := "2778212051384266510")
 *Theorem: every return and every UB of the target is allowed by the
 source.* Let the target module $`M'` run each call as the source $`M`
 does, with some bound $`\beta`: each symbol names the same function in
@@ -120,7 +126,7 @@ calls: the returns and UB of the target. Divergence is the
 
 The proof is by strong induction on the target's budget, for every
 function at once, and follows the target's path by the
-{ref "The-koan-specification--Execution--The-ways-a-step-goes-on"}[eleven ways]
+{ref "The-koan-specification--Execution--The-ways-a-step-goes-on"}[fourteen ways]
 a step goes on:
 
 * The op's operands are found in the source's environment too,
@@ -136,6 +142,10 @@ a step goes on:
   the source can, so the source picks the same symbol, on arguments that
   the target's refine, or its rule is UB, which allows anything; a rule
   that is UB in the target is UB in the source too.
+* A tail call is allowed by the source's tail call to the same symbol,
+  whose callee has the same result types, by the previous theorem, with
+  the induction for a callee that is the same function; a picked callee
+  is as for a call.
 * A call to a declaration is UB in the target, and in the source too: a
   symbol that names no function of $`M'` names none of $`M`, and $`M`
   declares each symbol that $`M'` declares.

@@ -1,3 +1,4 @@
+import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackSites
 
 /-!
@@ -91,6 +92,15 @@ structure Conditions (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (u
         match src.func? sym with
         | some g => EntryFor lay G atCall rename g vs.toDVals before vs'.toDVals before'
         | none => gate sym ts (returnTypes o.op) (.invoke vs.toDVals) before (.invoke vs'.toDVals) before'
+  tailSelect : letI := markedOps (d := d) lay ρ items
+    ∀ {f env env' o os s t args args' n k sym ts g} {vs' : HVector toType ts} {u' : List (Step (Acts d))} {before'},
+      G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩ → env.operands (sig o.op) o.operands = .ok args →
+      env'.operands (sig o.op) o.operands = .ok args' → o.ownsCoreRegion = false → isTerminator o.op = true →
+      Func.TTailsAt tgt f o args' t n sym ts vs' k u' before' → src.func? sym = some g →
+      (∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before') →
+      ∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before' ∧
+        EntryFor lay G atCall rename g vs.toDVals { before with mem := before.mem.exit }
+          vs'.toDVals { before' with mem := before'.mem.exit }
   agrees : ∀ sym ts rs p s q t, gate sym ts rs p s q t → boundaryGuard (d := d) lay names p s q t
   invites : ∀ sym ts rs g vals s t, Invited (gate sym ts rs) surface access names src tgt rename sym ts rs g vals s t →
     EntryFor lay G atCall rename g vals s vals t
@@ -113,6 +123,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 theorem Conditions.site (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
+    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
@@ -139,8 +150,10 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
     simp only [dispatch,h,h',decs]
     split
     · intro out reached
+      rw [CallInteraction.interactCall_unmarked unmarkedTgt] at reached
+      simp only [CallInteraction.interactCall_unmarked unmarked]
       apply exchange_allowed rename (Invited (gate sym ts rs) surface access names src tgt rename sym ts rs) (gate sym ts rs) refl
-        (enterBody_up lay names ρ items surface access src) _ k _ (guards.resumes sym ts rs) k (Nat.le_refl _) _ _ _ _ accepted _ reached
+        (enterBody_up lay names ρ items surface access src unmarked) _ k _ (guards.resumes sym ts rs) k (Nat.le_refl _) _ _ _ _ accepted _ reached
       · intro p a q b atPhase
         obtain ⟨related,states,escaped⟩ := guards.agrees sym ts rs p a q b atPhase
         cases related <;> apply matches_invited (gate sym ts rs) _ surface mono access names tables sym ts rs states _ atPhase escaped
@@ -151,5 +164,40 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
     · intro out noDecl
       cases noDecl
       trivial
+
+/-- A tail call's guard gives the selected function's entry condition at
+the states with the caller's frame left. -/
+theorem Conditions.tailSite (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
+    (tables : Tables access rename src tgt) {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
+    (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
+      EntryFor lay G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
+      (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
+      TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out) :
+    letI := markedOps (d := d) lay ρ items
+    TailSite (markedResponse (d := d) lay names surface access) src tgt n f env env' o s t := by
+  letI := markedOps (d := d) lay ρ items
+  intro args args' operands operands' reg term k sym ts vs' u' before' target g' found' results' candidate
+  cases hg : src.func? sym with
+  | none => simp [tables.lookup, hg] at found'
+  | some g =>
+    have h' : tgt.func? sym = some (rename g) := by simp [tables.lookup, hg]
+    rw [found'] at h'
+    cases h'
+    obtain ⟨vs,u,before,matchAt,accepted⟩ := guards.tailSelect paired operands operands' reg term target hg candidate
+    refine ⟨vs,u,before,g,matchAt,rfl,(tables.results g).symm.trans results',?_⟩
+    exact bodies g _ _ _ _ ⟨sym,hg⟩ (HVector.toDVals_isRefinedBy matchAt.2.1)
+      (TraceState.IsRefinedBy.exit matchAt.2.2.2) accepted k target.le.1
+
+omit [TyDenote d.Ty] [DialectSignature d] [DialectEffects d] [DialectTrace d]
+  [TyRefinement d.Ty] [TyPointers d.Ty] in
+/-- The target can tail-call each symbol that the source can. -/
+theorem Tables.tailCallable (tables : Tables access rename src tgt) (ts rs : List d.Ty)
+    (as : List (List Attr)) (x : Name)
+    (h : src.tailCallable ts rs as x = true) : tgt.tailCallable ts rs as x = true := by
+  simp only [Module.tailCallable, tables.lookup] at h ⊢
+  cases hx : src.func? x with
+  | none => simp [hx] at h
+  | some g =>
+    simpa [hx, tables.params, tables.results, Func.resultAttrsAll, tables.resultAttrs] using h
 
 end Koan.CallbackWorld

@@ -1,0 +1,14 @@
+[[tests]]
+func = "@test"
+args = ["3"]
+world = """
+answer
+callback @read 5
+answer
+answer 17
+callback @read 7
+answer
+answer 23
+answer
+answer 29
+"""

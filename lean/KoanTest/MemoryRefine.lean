@@ -92,7 +92,8 @@ theorem alloc_memMonotone : ∀ op : AllocOp, MemMonotone (d := AllocDialect) op
 /-- The alloc dialect is lawful in its monotonicity, with no semantics in
 the set monad. -/
 instance : LawfulDialectMonotone AllocDialect :=
-  ⟨fun op _ _ => alloc_memMonotone op, fun _ _ h => nomatch h⟩
+  ⟨fun op _ _ => alloc_memMonotone op, (fun _ _ h => nomatch h),
+    MemHooksMonotone.of_default alloc_memHooksDefault⟩
 
 /-- The runs with memory of a valid module of the alloc dialect, whose op
 allocates, refine themselves on arguments that refine others. -/
@@ -176,7 +177,7 @@ example {f : Func AllocDialect} (hf : f ∈ allocModule.funcs)
           MemLayout.default) id
         RunItems.empty (allocModule.replaceBody allocMain.name noBlocks) a) := by
   have h := Func.memRuns_replaceBody_isRefinedBy_of_bound (fun _ : Unit => MemLayout.default) id
-    RunItems.empty Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans allocModule_valid (g :=
+    RunItems.empty alloc_memHooksDefault Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans allocModule_valid (g :=
         allocMain)
     (by simp [allocModule, Module.funcs]) noBlocks ?hb ?hr hf
   case hb => exact noBlocks_bounded
@@ -192,7 +193,9 @@ theorem alloc_opsFinite {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ :
     (L : RunItems) :
     letI := DialectMemDenote.denoteAt (d := AllocDialect) lay ρ L
     OpsFinite AllocDialect N (unitsOf lay) := by
-  refine ⟨fun op hop args => ?_, fun _ h => nomatch h⟩
+  letI := DialectMemDenote.denoteAt (d := AllocDialect) lay ρ L
+  refine ⟨fun op hop args => ?_, (fun _ h => nomatch h),
+    HooksFinite.of_default (alloc_memHooksDefault lay ρ L)⟩
   match op, hop, args with
   | .alloc, _, _ => exact ⟨fun _ S => ⟨[(.nil, (S.alloc (ρ ()) .stack 1 1).2)], fun x hx => by
       rcases (SetM.stateMap_apply _ _ S _).1 hx with ⟨_, _, ha, he⟩ | ⟨_, _, he⟩
@@ -214,14 +217,15 @@ example {f : Func AllocDialect} (hf : f ∈ allocModule.funcs)
           MemLayout.default) id
         RunItems.empty (allocModule.replaceBody allocMain.name noBlocks) a) := by
   have h := Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (fun _ : Unit => MemLayout.default)
-    id RunItems.empty Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans
+    id RunItems.empty alloc_memHooksDefault Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans
     (alloc_opsFinite _ _ _) allocModule_valid
     (g := allocMain) (by simp [allocModule, Module.funcs]) noBlocks ?hr hf
   case hr => exact noBlocks_refines
   exact h.2 a
 
-/-- The core dialect is lawful in its monotonicity. -/
-example : LawfulDialectMonotone CoreDialect := inferInstance
+/-- Ordinary core instructions preserve memory and argument refinement. -/
+example : letI := Core.ordinaryMemory; LawfulDialectMonotone CoreDialect :=
+  Core.ordinary_lawfulMonotone
 
 /-- info: 'Koan.Func.memRunsFrom_isRefinedBy_of_calls' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Koan.Func.memRunsFrom_isRefinedBy_of_calls
@@ -244,7 +248,7 @@ example : LawfulDialectMonotone CoreDialect := inferInstance
 /-- info: 'Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite
 
-/-- info: 'Koan.Core.opsFinite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms Koan.Core.opsFinite
+/-- info: 'Koan.Core.ordinary_opsFinite' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Koan.Core.ordinary_opsFinite
 
 end KoanTest.MemoryRefine

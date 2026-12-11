@@ -1,3 +1,5 @@
+import Koan.Core.AsmRuns
+import Koan.Core.AsmProgress
 import Koan.Core.EffectLaws
 import Koan.Core.IndirectCallMemory
 import Koan.Core.CallRefine
@@ -23,19 +25,20 @@ allocation, load, store, pointer load, pointer store, float load, float
 store, field address, global address, copy and move, fill, and pointers
 as integers obligations):
 
-* _the core dialect is lawful in its totality_: each core terminator and
-  each core op with no callee is total with memory: total in the set monad
+* _the core dialect is lawful in its totality_: each core op with no callee is
+  total with memory: total in the set monad
   and tied, or one of the ops with their own rules, each total by it;
 * it is lawful in its poison with memory: each valid core op that
   propagates poison propagates it with memory, from any memories, and
   returns a result on some defined operands;
-* it is lawful in its monotonicity: each core op that runs by its own rule
-  is monotone with memory at every layout and naming, at every width, valid
-  or not.
+* it is lawful in its monotonicity under the ordinary projection, in which
+  inline assembly has no computation (`Core.ordinary_lawfulMonotone`): each
+  other core op that runs by its own rule is monotone with memory at every
+  layout and naming, at every width, valid or not.
 
 _Every core function valid in the context of a module runs within that
 module with memory_, wherever a run names the core's memories: it runs
-within the module, and each core terminator is tied. Every core op that runs
+within the module, and the exit of each core terminator is tied. Every core op that runs
 by its own rule is monotone with memory at every width, valid or not. No
 theorem below asks that the core lift the set monad: `alloca`, the loads
 and stores, `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose`
@@ -63,7 +66,7 @@ types, poison included, wherever a run names the core's memories:
   included.
 
 On arguments that refine others, the runs with memory of every function of
-every core module refine its runs with memory on those others, calls and
+every core module from which no inline assembly is reachable refine its runs with memory on those others, calls and
 recursion included (`Core.args_isRefinedBy`, in
 `Koan.Core.MemoryCallRefine`). Congruence in the callee needs no bound for the new
 callee: every core op has finitely many outcomes (the section on congruence
@@ -95,6 +98,13 @@ global starts.
 
 namespace Koan
 
+/-- A call of the core does the default at the places of a signature,
+wherever a run names the core's memories: no slot, and each argument and
+result as it is. Its `byval` and `sret` copies (#53) replace this. -/
+theorem Core.memHooksDefault : MemHooksDefault CoreDialect := fun lay ρ L => by
+  letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
 /-- The core dialect is lawful in its totality: each core op that runs by
 its own rule has an outcome from any memories, at every layout and naming:
 each op that touches no memory and reads no item of the run from its own
@@ -103,7 +113,7 @@ tie and its totality in the set monad, and `alloca`, the loads and stores,
 `ptrFromInt` each by its own rule. Indirect calls resolve their callee from the module table. -/
 instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
   ⟨fun op _ hc => Core.Op.memCases (P := fun op =>
-      (isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) →
+      (callee? (d := CoreDialect) op = none) →
         MemTotal (d := CoreDialect) op) op (Core.Op.notPicked_of_own hc)
     (fun op hm hi hc => MemTotal.ofLifts (Core.Op.liftsSetM op hm hi)
       (Core.Op.total_all op hc hm hi))
@@ -119,35 +129,9 @@ instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
     (fun s n _ => Core.funcAddr_memTotal s n)
     (fun k o w n _ => Core.memCopy_memTotal k o w n)
     (fun o v w n _ => Core.memSet_memTotal o v w n)
-    (fun n w _ => Core.ptrExpose_memTotal n w) (fun n w _ => Core.ptrFromInt_memTotal n w) hc,
-   fun op _ hc => Core.op_memPickTotal op hc⟩
-
-/-- The core dialect is lawful in its monotonicity: each core op that runs
-by its own rule is monotone with memory, at every layout and naming: each op
-that touches no memory and reads no item of the run from its own tie and
-its monotonicity in the set monad, and `alloca`, the loads and stores,
-`fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` each by its own rule. Indirect calls resolve their callee from the module table. -/
-instance Core.lawfulDialectMonotone : LawfulDialectMonotone CoreDialect :=
-  ⟨fun op _ hc => Core.Op.memCases (P := fun op =>
-      (isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) →
-        MemMonotone (d := CoreDialect) op) op (Core.Op.notPicked_of_own hc)
-    (fun op hm hi hc => MemMonotone.ofLifts (Core.Op.liftsSetM op hm hi)
-      (Core.Op.monotone_all op hc))
-    (fun k t c a n _ => Core.alloca_memMonotone k t c a n)
-    (fun o w a n _ => Core.load_memMonotone o w a n)
-    (fun o w a n _ => Core.store_memMonotone o w a n)
-    (fun o mp a n _ => Core.loadPtr_memMonotone o mp a n)
-    (fun o mp a n _ => Core.storePtr_memMonotone o mp a n)
-    (fun o e m a n _ => Core.loadFloat_memMonotone o e m a n)
-    (fun o e m a n _ => Core.storeFloat_memMonotone o e m a n)
-    (fun s j n w _ => Core.fieldAddr_memMonotone s j n w)
-    (fun s n _ => Core.globalAddr_memMonotone s n)
-    (fun s n _ => Core.funcAddr_memMonotone s n)
-    (fun k o w n _ => Core.memCopy_memMonotone k o w n)
-    (fun o v w n _ => Core.memSet_memMonotone o v w n)
-    (fun n w _ => Core.ptrExpose_memMonotone n w) (fun n w _ => Core.ptrFromInt_memMonotone n w) hc,
-   fun op _ hc => Core.op_memPickMonotone op hc⟩
+    (fun n w _ => Core.ptrExpose_memTotal n w) (fun n w _ => Core.ptrFromInt_memTotal n w)
+    (fun b ts rs _ => Core.asm_memTotal b ts rs) hc,
+   fun op _ hc => Core.op_memPickTotal op hc, MemHooksTotal.of_default Core.memHooksDefault⟩
 
 /-- The core dialect is lawful in its poison with memory: each valid core op
 instance that propagates poison propagates it with memory, and returns a
@@ -175,7 +159,8 @@ instance Core.lawfulDialectMemPoison : LawfulDialectMemPoison CoreDialect where
     (fun s n _ => Core.funcAddr_memPropagates s n)
     (fun k o w n _ => Core.memCopy_memPropagates k o w n)
     (fun o v w n _ => Core.memSet_memPropagates o v w n) (fun _ _ h => nomatch h)
-    (fun n w _ => Core.ptrFromInt_memPropagates n w) hc
+    (fun n w _ => Core.ptrFromInt_memPropagates n w)
+    (fun b ts rs _ => Core.asm_memPropagates b ts rs) hc
   returnsOnDefined op hv hc := Core.Op.memCases (P := fun op => TypesValid (d := CoreDialect) op →
       poisonClass (d := CoreDialect) op = .propagates → MemReturnsOnDefined (d := CoreDialect) op) op
     (Core.Op.notPicked_of_propagates hc)
@@ -193,7 +178,8 @@ instance Core.lawfulDialectMemPoison : LawfulDialectMemPoison CoreDialect where
     (fun s n _ _ => Core.funcAddr_memReturnsOnDefined s n)
     (fun k o w n _ _ => Core.memCopy_memReturnsOnDefined k o w n)
     (fun o v w n _ _ => Core.memSet_memReturnsOnDefined o v w n) (fun _ _ _ h => nomatch h)
-    (fun n w _ _ => Core.ptrFromInt_memReturnsOnDefined n w) hv hc
+    (fun n w _ _ => Core.ptrFromInt_memReturnsOnDefined n w)
+    (fun b ts rs _ _ => Core.asm_memReturnsOnDefined b ts rs) hv hc
 
 namespace Core
 
@@ -206,44 +192,51 @@ at the module's layout, where the core's memory `x` is the module's memory
 argument vector of its parameter types, poison included, at each budget.
 They are the runs that the modes report. -/
 def funcRuns (M : Module CoreDialect) (f : Func CoreDialect) : FuncRuns (f.params.map (·.2)) :=
-  f.memRuns M.layout.entry id M.runItems M
+  if reachesAssembly M.table f then asmModuleRuns M f
+  else f.memRuns M.layout.entry id M.runItems M
 
-/-- Every core terminator is tied: it touches no memory and reads no item
-of the run. -/
-theorem Op.liftsSetM_of_terminator {op : Op} (h : Koan.isTerminator (d := CoreDialect) op = true) :
-    OpLiftsSetM (d := CoreDialect) op :=
-  Op.liftsSetM op (by cases op <;> first | rfl | cases h) (by cases op <;> first | rfl | cases h)
+/-- The state-and-values execution of an assembly-free call graph retains
+the original semantics, including when another table entry contains assembly. -/
+theorem funcRuns_of_no_reachable_assembly (M : Module CoreDialect) (f : Func CoreDialect)
+    (quiet : reachesAssembly M.table f = false) : funcRuns M f = f.memRuns M.layout.entry id M.runItems M := by
+  simp [funcRuns, quiet]
 
-/-- Every core terminator and every core op with no callee is monotone with
-memory, at every width, layout and naming: every core op but the two call forms. Each
-tied op is monotone in the set monad, and `alloca`, the loads and stores,
-`fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` are monotone by their own rules. -/
-theorem Op.memMonotone_all (op : Op)
-    (h : Koan.isTerminator (d := CoreDialect) op = true ∨ callee? (d := CoreDialect) op = none) :
+/-- Every core terminator with no callee is tied: it touches no memory and
+reads no item of the run. -/
+theorem Op.liftsSetM_of_terminator {op : Op} (h : Koan.isTerminator (d := CoreDialect) op = true)
+    (hc : callee? (d := CoreDialect) op = none) : OpLiftsSetM (d := CoreDialect) op :=
+  Op.liftsSetM op (by cases op <;> first | rfl | (cases hc; done) | cases h)
+    (by cases op <;> first | rfl | (cases hc; done) | cases h)
+
+/-- Ordinary core instructions retain their unconditional memory refinement.
+For an assembly instruction the two executions must provide matching accesses. -/
+theorem Op.memMonotone_of_noAssembly (op : Op) (quiet : op.isAssembly = false)
+    (h : callee? (d := CoreDialect) op = none) :
     MemMonotone (d := CoreDialect) op :=
-  Op.memCases (P := fun op => (Koan.isTerminator (d := CoreDialect) op = true ∨
-      callee? (d := CoreDialect) op = none) → MemMonotone (d := CoreDialect) op) op (Op.notPicked_of_own h)
-    (fun op hm hi h => MemMonotone.ofLifts (Op.liftsSetM op hm hi) (Op.monotone_all op h))
-    (fun k t c a n _ => alloca_memMonotone k t c a n)
-    (fun o w a n _ => load_memMonotone o w a n)
-    (fun o w a n _ => store_memMonotone o w a n)
-    (fun o mp a n _ => loadPtr_memMonotone o mp a n)
-    (fun o mp a n _ => storePtr_memMonotone o mp a n)
-    (fun o e m a n _ => loadFloat_memMonotone o e m a n)
-    (fun o e m a n _ => storeFloat_memMonotone o e m a n)
-    (fun s j n w _ => fieldAddr_memMonotone s j n w)
-    (fun s n _ => globalAddr_memMonotone s n)
-    (fun s n _ => funcAddr_memMonotone s n)
-    (fun k o w n _ => memCopy_memMonotone k o w n)
-    (fun o v w n _ => memSet_memMonotone o v w n)
-    (fun n w _ => ptrExpose_memMonotone n w) (fun n w _ => ptrFromInt_memMonotone n w) h
+  Op.memCases (P := fun op => op.isAssembly = false → callee? (d := CoreDialect) op = none →
+      MemMonotone (d := CoreDialect) op) op (Op.notPicked_of_own h)
+    (fun op hm hi _ h => MemMonotone.ofLifts (Op.liftsSetM op hm hi) (Op.monotone_all op h))
+    (fun k t c a n _ _ => alloca_memMonotone k t c a n)
+    (fun o w a n _ _ => load_memMonotone o w a n)
+    (fun o w a n _ _ => store_memMonotone o w a n)
+    (fun o mp a n _ _ => loadPtr_memMonotone o mp a n)
+    (fun o mp a n _ _ => storePtr_memMonotone o mp a n)
+    (fun o e m a n _ _ => loadFloat_memMonotone o e m a n)
+    (fun o e m a n _ _ => storeFloat_memMonotone o e m a n)
+    (fun s j n w _ _ => fieldAddr_memMonotone s j n w)
+    (fun s n _ _ => globalAddr_memMonotone s n)
+    (fun s n _ _ => funcAddr_memMonotone s n)
+    (fun k o w n _ _ => memCopy_memMonotone k o w n)
+    (fun o v w n _ _ => memSet_memMonotone o v w n)
+    (fun n w _ _ => ptrExpose_memMonotone n w) (fun n w _ _ => ptrFromInt_memMonotone n w) (fun _ _ _ impossible => nomatch impossible) quiet h
 
 /-- A core function that runs within a module runs within it with memory,
-wherever a run names the core's memories: each of its terminators is tied,
-and its indirect calls only select compatible callees. -/
+wherever a run names the core's memories: the exit of each of its
+terminators is tied, and its indirect calls, tail or not, only select
+compatible callees. -/
 theorem inModuleAt_of_inModule (h : f.InModule M) : f.InModuleAt lay ρ L M :=
-  h.inModuleAt_of_tied lay ρ L (fun _ _ _ _ hT => Op.liftsSetM_of_terminator hT)
+  h.inModuleAt_of_tied lay ρ L (fun _ _ o _ _ => Op.exitLiftsSetM o.op)
+    (fun _ _ o _ _ hc => picked_callable lay ρ L o.op hc _)
     fun _ _ o _ _ hc => picked_callable lay ρ L o.op hc _
 
 /-- A core function valid in the context of a module runs within that

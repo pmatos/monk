@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "2175706182773530229")
 :::
 
-:::readable Koan.Core.Op.propagates_all Koan.Core.load_propagatesPoison Koan.Core.store_propagatesPoison Koan.Core.loadPtr_propagatesPoison Koan.Core.storePtr_propagatesPoison Koan.Core.loadFloat_propagatesPoison Koan.Core.storeFloat_propagatesPoison Koan.Core.memCopy_propagatesPoison Koan.Core.memSet_propagatesPoison Koan.Core.ptrFromInt_propagatesPoison Koan.Core.fieldAddr_propagatesPoison Koan.Core.globalAddr_propagatesPoison Koan.Core.funcAddr_propagatesPoison (pin := Koan.Core.Op.poisonClass) (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.IsFilledBy) (fingerprint := "3929096519779508454")
+:::readable Koan.Core.Op.propagates_all Koan.Core.load_propagatesPoison Koan.Core.store_propagatesPoison Koan.Core.loadPtr_propagatesPoison Koan.Core.storePtr_propagatesPoison Koan.Core.loadFloat_propagatesPoison Koan.Core.storeFloat_propagatesPoison Koan.Core.memCopy_propagatesPoison Koan.Core.memSet_propagatesPoison Koan.Core.ptrFromInt_propagatesPoison Koan.Core.fieldAddr_propagatesPoison Koan.Core.globalAddr_propagatesPoison Koan.Core.funcAddr_propagatesPoison (pin := Koan.Core.Op.poisonClass) (pin := Koan.PropagatesPoison) (pin := Koan.PoisonOut) (pin := Koan.UBByOwnRules) (pin := Koan.HVector.IsFilledBy) (fingerprint := "13157307025043780287")
 *Theorem: each core op that propagates poison does.* For every
 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core op] $`o`
 whose
@@ -28,7 +28,7 @@ on operands of which one is poison, every result it returns is poison,
 and it may hit UB only if it may hit UB on some operands that put a
 defined value in place of each poison.
 
-These are 46 ops: $`\mathsf{const}` at an integer type and at a float
+These are 47 ops: $`\mathsf{const}` at an integer type and at a float
 type, $`\mathsf{poison}`, $`\mathsf{alloca}`, $`\mathsf{load}` and
 $`\mathsf{store}` of an integer, of a pointer and of a float,
 $`\mathsf{memcpy}` and $`\mathsf{memmove}` (`memCopy` in the Lean),
@@ -46,13 +46,13 @@ two conversions between formats $`\mathsf{fpext}` and
 $`\mathsf{fptrunc}`, the pointer offset $`\mathsf{ptradd}`, the two
 conversions to integers $`\mathsf{fptosi}` and $`\mathsf{fptoui}`, the
 field address $`\mathsf{fieldaddr}`, the address of a global
-$`\mathsf{globaladdr}` and the address of a function
-$`\mathsf{funcaddr}`. Each proves it in the section of its family;
+$`\mathsf{globaladdr}`, the address of a function
+$`\mathsf{funcaddr}` and inline assembly $`\mathsf{asm}`. Each proves it in the section of its family;
 $`\mathsf{alloca}`, $`\mathsf{globaladdr}` and $`\mathsf{funcaddr}`, like
 $`\mathsf{const}` and $`\mathsf{poison}`, have no operands, so they
 propagate poison whatever their rules, and the loads and stores,
 $`\mathsf{fieldaddr}`, $`\mathsf{globaladdr}`, $`\mathsf{funcaddr}`, the
-copies and moves and the fills have no outcome in the set monad, so they
+copies and moves, the fills and $`\mathsf{asm}` have no outcome in the set monad, so they
 give no result and hit no UB there. The other
 ops, $`\mathsf{select}`, $`\mathsf{freeze}`, $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}`, $`\mathsf{unreachable}`,

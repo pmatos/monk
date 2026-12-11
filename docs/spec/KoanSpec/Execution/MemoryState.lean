@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The state layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "399501423548005188")
+:::moduleDocs (fingerprint := "6744251870676039432")
 :::
 
-:::readable Koan.instMonadChoiceStateT Koan.instMonadUBStateT Koan.instMonadFrameStateT Koan.instMonadMemoryStateT Koan.MonadMorphism.state (fingerprint := "5832137401275863749")
+:::readable Koan.instMonadChoiceStateT Koan.instMonadUBStateT Koan.instMonadFrameStateT Koan.instMonadMemoryStateT Koan.MonadMorphism.state (fingerprint := "13772250136242620177")
 *Definition: the state layer.* Over a monad $`m`, a computation of the
 state layer takes the memories $`S` before it, and is a computation of
 $`m` whose results are pairs $`(a, S')` of a result and the memories
@@ -28,6 +28,10 @@ after it. Its effects are:
 * a frame runs $`x` from $`\mathrm{enter}(S)`, and leaves the call on the
   memories $`x` ends with:
   $$`\mathrm{frame}(x)(S) = \mathrm{map}_{(a, S') \mapsto (a, \mathrm{exit}(S'))}(x(\mathrm{enter}(S)))`
+* a tail call's frame runs $`x` with the caller's frame left and a fresh
+  one entered, and keeps that frame, for the call that began the chain of
+  tail calls to leave (#260):
+  $$`\mathrm{tail}(x)(S) = x(\mathrm{enter}(\mathrm{exit}(S)))`
 * the memory effect runs the
   {ref "The-koan-specification--Memory--The-memories-of-a-run"}[operations on the memories of a run];
   allocating and freeing never fault, a load or a store is the aligned

@@ -76,6 +76,30 @@ abbrev shlOne (w : Nat) : Func CoreDialect := unary "shl_one" w [
 def pairs (w : Nat) : Module CoreDialect :=
   ⟨[], [], [addSelf w, shlOne w, mulTwo w, addNswSelf w, mulNswTwo w].map .func, [(0, .unknown)], none⟩
 
+theorem addSelfWith_ordinary (M : Module CoreDialect) (name : Name) (flags : WrapFlags) (w : Nat) :
+    funcRuns M (addSelfWith name flags w) = (addSelfWith name flags w).memRuns M.layout.entry id M.runItems M := by
+  apply funcRuns_of_no_reachable_assembly
+  simp [reachesAssembly, SymbolTable.reachesOp, SymbolTable.reachesPick, Func.hasOp, Func.picks,
+    Operation.picks, Func.allOps, Func.allBlocks, Region.allBlocks, Block.allBlocks,
+    Operation.regionBlocks, SymbolTable.callees, Func.blocks, Op.isAssembly, Core.op, Operation.call?,
+    Koan.callee?, SymbolTable.reach, List.filterMap_cons, List.filterMap_nil]
+
+theorem mulTwoWith_ordinary (M : Module CoreDialect) (name : Name) (flags : WrapFlags) (w : Nat) :
+    funcRuns M (mulTwoWith name flags w) = (mulTwoWith name flags w).memRuns M.layout.entry id M.runItems M := by
+  apply funcRuns_of_no_reachable_assembly
+  simp [reachesAssembly, SymbolTable.reachesOp, SymbolTable.reachesPick, Func.hasOp, Func.picks,
+    Operation.picks, Func.allOps, Func.allBlocks, Region.allBlocks, Block.allBlocks,
+    Operation.regionBlocks, SymbolTable.callees, Func.blocks, Op.isAssembly, Core.op, Operation.call?,
+    Koan.callee?, SymbolTable.reach, List.filterMap_cons, List.filterMap_nil]
+
+theorem shlOne_ordinary (M : Module CoreDialect) (w : Nat) :
+    funcRuns M (shlOne w) = (shlOne w).memRuns M.layout.entry id M.runItems M := by
+  apply funcRuns_of_no_reachable_assembly
+  simp [reachesAssembly, SymbolTable.reachesOp, SymbolTable.reachesPick, Func.hasOp, Func.picks,
+    Operation.picks, Func.allOps, Func.allBlocks, Region.allBlocks, Block.allBlocks,
+    Operation.regionBlocks, SymbolTable.callees, Func.blocks, Op.isAssembly, Core.op, Operation.call?,
+    Koan.callee?, SymbolTable.reach, List.filterMap_cons, List.filterMap_nil]
+
 /-- The module's text, as `koan-ref` reads it. -/
 def pairsText (w : Nat) : String := (pairs w).print
 
@@ -90,10 +114,10 @@ theorem addSelfWith_runs (f : WrapFlags) (x : ⟦i w⟧) :
       (pure (.ret [⟨i w, addWith f x x⟩]) : ExceptT Stuck SetM (Result Core.Obs)) := by
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   refine memRuns_of_ret lay ρ (f := addSelfWith name f w) (args := .cons x .nil)
-    L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
+    L Core.memHooksDefault (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .cons x (.cons x .nil)) (rs := .cons (addWith f x x) .nil)
     rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
-    runOps_ret (args := .cons (addWith f x x) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl]
+    runOps_ret (args := .cons (addWith f x x) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
   rfl
 
 /-- `mul %x, 2`, with any flags, returns after three steps, with memory. -/
@@ -102,12 +126,12 @@ theorem mulTwoWith_runs (f : WrapFlags) (x : ⟦i w⟧) :
       (pure (.ret [⟨i w, mulWith f x (.value 2)⟩]) : ExceptT Stuck SetM (Result Core.Obs)) := by
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   refine memRuns_of_ret lay ρ (f := mulTwoWith name f w) (args := .cons x .nil)
-    L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
+    L Core.memHooksDefault (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .nil) (rs := .cons (constValue w 2) .nil) rfl rfl rfl rfl rfl rfl,
     runOps_denote (args := .cons x (.cons (PoisonOr.value 2) .nil))
       (rs := .cons (mulWith f x (.value 2)) .nil)
       rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
-    runOps_ret (args := .cons (mulWith f x (.value 2)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl]
+    runOps_ret (args := .cons (mulWith f x (.value 2)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
   rfl
 
 /-- `@shl_one` returns `shl %x, 1` after three steps, with memory. -/
@@ -116,12 +140,12 @@ theorem shlOne_runs (x : ⟦i w⟧) :
       (pure (.ret [⟨i w, shlValues x (.value 1)⟩]) : ExceptT Stuck SetM (Result Core.Obs)) := by
   letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
   refine memRuns_of_ret lay ρ (f := shlOne w) (args := .cons x .nil)
-    L (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
+    L Core.memHooksDefault (Func.enter_ok rfl rfl (HVector.toDVals_types _)) ⟨0, ?_⟩
   rw [runOps_denote (args := .nil) (rs := .cons (constValue w 1) .nil) rfl rfl rfl rfl rfl rfl,
     runOps_denote (args := .cons x (.cons (PoisonOr.value 1) .nil))
       (rs := .cons (shlValues x (.value 1)) .nil)
       rfl (operands_cons rfl (operands_cons rfl rfl)) rfl rfl rfl rfl,
-    runOps_ret (args := .cons (shlValues x (.value 1)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl]
+    runOps_ret (args := .cons (shlValues x (.value 1)) .nil) rfl (operands_cons rfl rfl) rfl rfl rfl rfl]
   rfl
 
 /-! # Refinement of two such functions -/

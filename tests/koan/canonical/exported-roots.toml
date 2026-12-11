@@ -1,0 +1,3 @@
+# No result returns the pointer, and no allocation escapes. The exported
+# global makes the final store to @hidden observable through its pointer.
+tests = [{ func = "@write" }]

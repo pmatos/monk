@@ -81,11 +81,11 @@ its operands, with the steps left, in any monad. -/
 theorem runOps_ret {M : Module d} {n : Nat} {f : Func d} {env : Env d} {o : Operation d}
     {args : HVector toType (sig o.op)}
     (hreg : o.ownsCoreRegion = false) (hargs : env.operands (sig o.op) o.operands = .ok args)
-    (hT : isTerminator o.op = true) (he : DialectDenote.exit (m := m) o.op args = pure .ret)
-    (hsig : sig o.op = f.results) :
+    (hT : isTerminator o.op = true) (hc : callee? o.op = none)
+    (he : DialectDenote.exit (m := m) o.op args = pure .ret) (hsig : sig o.op = f.results) :
     Func.runOps (m := m) M (n + 1) f env [o] = pure (.ret (args.toDVals, n)) := by
   rw [Func.runOps]
-  simp [hreg, hargs, hT, he, hsig, liftExcept_ok]
+  simp [hreg, hargs, hT, hc, he, hsig, liftExcept_ok]
 
 end
 
@@ -98,8 +98,9 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-- A run with memory of a function, once it has entered its entry block,
 whose ops return `vs` with no choice and no UB from the memories of the
 call: the run returns `vs`. -/
-theorem memRuns_of_ret {M : Module d} {f : Func d} {args : HVector toType (f.params.map (·.2))}
-    {body : List (Operation d)} {env : Env d} (hen : f.enter args.toDVals = .ok (body, env))
+theorem memRuns_of_ret (hd : MemHooksDefault d) {M : Module d} {f : Func d}
+    {args : HVector toType (f.params.map (·.2))} {body : List (Operation d)} {env : Env d}
+    (hen : f.enter args.toDVals = .ok (body, env))
     {n : Nat} {vs : List (DVal d)}
     (h : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       ∃ k, Func.runOps (m := StateT (Memories N (unitsOf lay)) SetM) M n f env body =
@@ -108,7 +109,8 @@ theorem memRuns_of_ret {M : Module d} {f : Func d} {args : HVector toType (f.par
         by
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   obtain ⟨k, h⟩ := h
-  rw [Func.memRuns_enter lay ρ L M f args n hen, h, runFrom_ret]
+  rw [Func.memRuns_enter lay ρ L M f args n hen, Func.callOps,
+    Func.callBody_defaults (hd lay ρ L) hen, runFrom_inFrame, h, runFrom_ret]
   simp [Result.finish]
   rfl
 

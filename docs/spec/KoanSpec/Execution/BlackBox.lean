@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Calls as black boxes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15244656643102324297")
+:::moduleDocs (fingerprint := "12070841095979943464")
 :::
 
 :::readable Koan.HVector.cast Koan.HVector.toDVals_cast Koan.HVector.forall₂_cast (fingerprint := "1762472306459042449")
@@ -51,12 +51,15 @@ the target. Running out of fuel is handled apart, in the section on
 {ref "The-koan-specification--Execution--Running-out-of-fuel___-followed-back"}[running out of fuel].
 :::
 
-:::readable Koan.BlackBox (fingerprint := "9870724018827437978")
+:::readable Koan.BlackBox (fingerprint := "6904870692127619201")
 *Definition: a black box.* Let $`M` be a source module and $`M'` a target
 module, $`g` a function run in $`M` and $`g'` one run in $`M'`, and
 $`\beta` a budget. The pair $`(g, g')` is a _black box_ with the bound $`\beta` when:
 
 * _same parameters_: the parameter types of $`g'` are those of $`g`;
+* _same results_: the result types of $`g'` are those of $`g`, and so are
+  its result attributes, so a proper tail call (ADR-2026-11-09-1553) that
+  may name or pick one may name or pick the other;
 * _refines_: on all argument vectors $`a` and $`a'` of those types with
   $`a_i \sqsubseteq a'_i` for each $`i`, the
   {ref "The-koan-specification--Execution--Outcomes-and-behaviours"}[observable behaviour]
@@ -101,15 +104,18 @@ call of a black box is compared by the black box's facts. With no black
 box, $`M'` is $`M`, which is the case of refined arguments.
 :::
 
-:::readable Koan.CallsRefined.ext (pin := Koan.Module.func?_none_of_calls) (fingerprint := "303667771692778759")
+:::readable Koan.CallsRefined.ext Koan.CallsRefined.results Koan.CallsRefined.tailCallable (pin := Koan.Module.func?_none_of_calls) (fingerprint := "4667085902901386045")
 *Theorem: a call to a declaration in the target is one in the source.*
 When $`M'` runs each call as $`M` does, a symbol that names no function of
 $`M'` and that $`M'` declares for the types $`\vec{t}` and $`\vec{r}`
 names no function of $`M`, and $`M` declares it for those types too: the
 call goes to the external-call rule in both.
+A symbol names, in both modules, functions of the same result types and
+result attributes, so the target can tail-call each symbol that the source
+can (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "5549459841963901993")
+:::readable Koan.Ev.addLeft Koan.Func.call_cont (pin := Koan.Ahead) (fingerprint := "4383320829707745096")
 *Definition and theorem: a caller goes on after its callee at the sum of
 their budgets.*
 For an end $`e` of a run of ops, $`e + k` is $`e` with $`k` more steps
@@ -145,7 +151,7 @@ budget together from its callee's budget and that of the rest of the
 caller's ops after the call.
 :::
 
-:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "17821920230541151873")
+:::readable Koan.Func.run_inv Koan.Func.runs_ret_inv Koan.Func.runs_ub_inv Koan.Func.runs_exh_inv Koan.Func.runs_of_runOps (pin := Koan.Func.run) (pin := Koan.Func.runs) (pin := Koan.Ev.dropLeft) (fingerprint := "12486181272255303930")
 *Theorems: the run of a function is the run of its entry block.* For a
 function $`g` run in a module $`M`, an argument vector $`a` of its parameter
 types and a budget $`N`, the
@@ -170,7 +176,7 @@ This is the bridge between the black box's facts, which speak of whole
 functions, and the proofs, which follow runs of ops.
 :::
 
-:::readable Koan.BlackBox.sig (pin := Koan.Func.enter) (fingerprint := "11432735764424703613")
+:::readable Koan.BlackBox.sig (pin := Koan.Func.enter) (fingerprint := "17754872131561880374")
 *Theorem: a call that enters a black box's target passes arguments of the
 source's parameter types.* Let $`(g, g')` be a black box. If entering
 $`g'` with the typed values of a vector of the types $`t^*` starts, then
@@ -179,7 +185,7 @@ types against the parameters', and the black box gives $`g'` the
 parameter types of $`g`.
 :::
 
-:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "14409314681892395395")
+:::readable Koan.BlackBox.allowed (pin := Koan.Allowed) (pin := Koan.SomeUB) (pin := Koan.BlackBox) (fingerprint := "7573848979973812897")
 *Theorem: a black box's source allows what its target does.* Let
 $`(g, g')` be a black box from $`M` to $`M'`, and let the vectors of
 values $`a` and $`a'`, of the same types, satisfy $`a_i \sqsubseteq a'_i`

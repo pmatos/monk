@@ -7,16 +7,16 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 291 | 478 | 359 | 226 | 324 | 469 | 261 | 137 |
-| `add` |  | 12 | 228 | 33 | 30 | 43 | 228 | 31 | 63 |
+| `const` |  | 291 | 478 | 359 | 226 | 325 | 469 | 272 | 137 |
+| `add` |  | 12 | 228 | 33 | 30 | 43 | 228 | 34 | 63 |
 | `add` | `nuw` | 4 | 29 | 6 | 6 | 8 | 29 | 6 | 5 |
 | `add` | `nsw` | 173 | 347 | 211 | 204 | 203 | 319 | 197 | 99 |
 | `add` | `nuw nsw` | 4 | 29 | 8 | 6 | 6 | 29 | 6 | 5 |
-| `sub` |  | 17 | 209 | 131 | 41 | 46 | 207 | 43 | 23 |
+| `sub` |  | 17 | 209 | 131 | 42 | 46 | 207 | 46 | 23 |
 | `sub` | `nuw` | 6 | 29 | 6 | 6 | 6 | 29 | 6 | 5 |
 | `sub` | `nsw` | 6 | 29 | 8 | 6 | 17 | 29 | 6 | 5 |
 | `sub` | `nuw nsw` | 6 | 29 | 6 | 6 | 11 | 29 | 6 | 5 |
-| `mul` |  | 9 | 64 | 27 | 22 | 43 | 62 | 36 | 17 |
+| `mul` |  | 9 | 64 | 27 | 22 | 43 | 62 | 42 | 17 |
 | `mul` | `nuw` | 6 | 29 | 13 | 6 | 10 | 29 | 6 | 6 |
 | `mul` | `nsw` | 10 | 35 | 15 | 12 | 14 | 35 | 12 | 6 |
 | `mul` | `nuw nsw` | 8 | 29 | 6 | 6 | 6 | 29 | 6 | 6 |
@@ -32,7 +32,7 @@ says how to read it.
 | `shl` |  | 7 | 46 | 30 | 29 | 42 | 46 | 29 | 88 |
 | `lshr` |  | 7 | 46 | 30 | 29 | 35 | 51 | 29 | 78 |
 | `ashr` |  | 7 | 46 | 30 | 29 | 38 | 46 | 29 | 82 |
-| `icmp` | `eq` | 11 | 126 | 113 | 17 | 19 | 124 | 19 | 6 |
+| `icmp` | `eq` | 11 | 126 | 113 | 17 | 19 | 124 | 22 | 6 |
 | `icmp` | `ne` | 6 | 29 | 6 | 6 | 8 | 29 | 6 | 4 |
 | `icmp` | `slt` | 6 | 29 | 7 | 6 | 6 | 29 | 6 | 4 |
 | `icmp` | `sle` | 6 | 29 | 6 | 6 | 6 | 29 | 6 | 4 |
@@ -133,7 +133,7 @@ says how to read it.
 | `trunc` | `i7` | 8 |  |  |  |  |  |  |  |
 | `trunc` | `i8` | 4 | 7 |  |  |  |  |  |  |
 | `trunc` | `i16` | 3 | 7 | 2 |  |  |  |  |  |
-| `trunc` | `i32` | 3 | 7 | 2 | 2 |  |  |  |  |
+| `trunc` | `i32` | 3 | 7 | 3 | 2 |  |  |  |  |
 | `trunc` | `i33` | 8 | 7 | 7 | 7 | 8 |  |  |  |
 | `trunc` | `i64` | 3 | 7 | 2 | 2 | 2 | 7 |  |  |
 | `trunc` | `i128` | 7 | 7 | 6 | 6 | 6 | 7 | 14 |  |
@@ -196,17 +196,17 @@ says how to read it.
 | `fptoui` | `f16` | 28 | 28 | 28 | 24 | 24 | 24 | 24 | 24 |
 | `fptoui` | `bf16` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 24 |
 | `fptoui` | `f32` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 24 |
-| `fptoui` | `f64` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 28 |
-| `fptoui` | `f128` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 28 |
+| `fptoui` | `f64` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 30 |
+| `fptoui` | `f128` | 28 | 28 | 28 | 28 | 28 | 28 | 28 | 30 |
 
 ## Pointer ops: ptradd by an integer, alloca, load and store of one, of a float or of a pointer
 
 | op | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` | `ptr` | `f16` | `bf16` | `f32` | `f64` | `f128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 83 | 1 |  |  |  |  |  |  |
-| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 14 | 7 | 48 | 5 | 2 | 21 | 19 | 4 |
-| `load` | 3 | 3 | 39 | 27 | 88 | 4 | 18 | 5 | 59 | 4 | 5 | 21 | 24 | 3 |
-| `store` | 2 | 2 | 23 | 14 | 68 | 3 | 13 | 2 | 56 | 7 | 3 | 30 | 22 | 5 |
+| `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 89 | 1 |  |  |  |  |  |  |
+| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 15 | 8 | 48 | 5 | 2 | 21 | 19 | 4 |
+| `load` | 4 | 4 | 40 | 28 | 89 | 5 | 19 | 6 | 66 | 5 | 6 | 22 | 25 | 4 |
+| `store` | 3 | 3 | 24 | 15 | 69 | 4 | 15 | 3 | 57 | 8 | 4 | 31 | 23 | 6 |
 
 ## Passed and returned values
 
@@ -214,21 +214,21 @@ says how to read it.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `br` | passes nothing | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `br` | passes values |  | 24 | 81 | 84 | 7 | 10 | 79 | 9 | 7 | 5 | 5 | 7 | 5 | 5 |
-| `cond_br` | a successor passes nothing | 441 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `cond_br` | a successor passes nothing | 444 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
-| `ret` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2572 | 1583 | 853 | 844 | 1013 | 1609 | 846 | 1083 | 830 | 782 | 709 | 612 | 533 |
-| `ret` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 51 | 6 | 7 | 7 | 9 | 6 |
+| `ret` | returns no value | 33 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `ret` | returns one value |  | 2572 | 1583 | 854 | 845 | 1016 | 1609 | 851 | 1087 | 830 | 782 | 709 | 612 | 533 |
+| `ret` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 52 | 7 | 8 | 8 | 10 | 7 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 15 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 74 | 92 | 28 | 23 | 24 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
+| `call` | gives one result |  | 74 | 92 | 28 | 24 | 24 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
 | `call` | gives several results |  | 41 | 92 | 17 | 11 | 11 | 92 | 25 | 27 | 2 | 3 | 2 | 3 | 2 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 7 | 1 | 3 | 1 | 1 | 1 | 1 | 1 | 1 |
+| `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 9 | 1 | 4 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
-| `func` | returns no value | 27 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2571 | 1583 | 854 | 844 | 1013 | 1609 | 846 | 1083 | 828 | 780 | 707 | 610 | 531 |
-| `func` | returns several values |  | 57 | 190 | 44 | 30 | 34 | 190 | 53 | 49 | 6 | 7 | 7 | 9 | 6 |
+| `func` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `func` | returns one value |  | 2571 | 1583 | 859 | 845 | 1016 | 1609 | 854 | 1087 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 50 | 7 | 8 | 8 | 10 | 7 |
 
 ## Ops of the gpu dialect in a dimension
 
@@ -263,13 +263,13 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 20 |
+| `globaladdr` | 26 |
 
 ## Addresses of functions
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 33 |
+| `funcaddr` | 39 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -285,3 +285,16 @@ says how to read it.
 | --- | --- | --- |
 | `ptr_expose` | 2 | 10 |
 | `ptr_from_int` | 2 | 10 |
+
+## Inline assembly
+
+| op | tests |
+| --- | --- |
+| `asm` | 4 |
+
+## Tail calls
+
+| op | tests |
+| --- | --- |
+| `tail_call` | 6 |
+| `tail_call_indirect` | 7 |

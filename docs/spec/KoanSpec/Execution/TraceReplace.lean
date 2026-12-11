@@ -14,17 +14,17 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs: returns and UB: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12254105720955631187")
+:::moduleDocs (fingerprint := "16657481935629703912")
 :::
 
-:::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "5236948552675452376")
+:::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "2798863746177018955")
 *Theorems: from the memories a run starts with.* A return of a function's
 traced runs, seen at its end, is a return of its traced runs from the
-memories that hold $`L`'s starting allocations, with nothing escaped, its values and the memories and escaped allocations of
-the traced state it ends in; UB is UB after the same marked trace.
+memories that hold $`L`'s starting allocations, with nothing escaped, its values, the memories and escaped allocations of
+the traced state it ends in, and the global roots named by $`L`. UB keeps the same marked trace.
 :::
 
-:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "3721437602746674572")
+:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "9976827117304526013")
 *Theorems: returns and UB of the traced runs.* Suppose calls in the target
 refine those in the source, with black boxes accepting every refining input
 pair. The operations of the caller and all source functions are monotone in
@@ -33,14 +33,14 @@ Then on arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, each
 $`\mathsf{ret}~t'~o'` of the traced runs of $`f` in $`M'` is allowed by
 UB after a refined prefix of $`t'`, or by some $`\mathsf{ret}~t~o` in $`M`
 with $`t \sqsubseteq t'` and $`o \sqsubseteq o'`, when refinement of values
-is transitive: memories that refine others, with the same allocations
+is transitive: memories that refine others, with the same exported bindings and the same allocations
 escaped, give ends that refine each other. Each $`\mathsf{ub}~t'~r'` is
 allowed by UB after a refined prefix of $`t'`.
 :::
 
-:::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "8358977244546408951")
+:::readable Koan.Module.replaceBody_traceCallsRefined (fingerprint := "16584486600471361462")
 *Theorem: replacing a callee's body gives calls refined.* Let the symbols
-of $`M` be unique, every terminator and every op with no callee of its
+of $`M` be unique, every op with no callee of its
 functions be monotone in the traced layer, and external calls be monotone
 under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and

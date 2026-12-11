@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11671037994919550585")
+:::moduleDocs (fingerprint := "14716815958156453099")
 :::
 
 :::readable Koan.Func.runs_exhausted_down (fingerprint := "7850075766896583920")
@@ -44,7 +44,7 @@ bound may not serve them all: a caller whose arguments grow without limit
 can make the new callee run longer and longer before it returns.
 :::
 
-:::readable Koan.Func.runs_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.Func.OpsMonotone) (pin := Koan.BlackBox) (fingerprint := "15486190953096297127")
+:::readable Koan.Func.runs_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.Func.OpsMonotone) (pin := Koan.BlackBox) (fingerprint := "5347858480423790222")
 *Theorem: congruence in the callee.* In every dialect, let $`M` be a
 module, and suppose that:
 

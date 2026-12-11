@@ -49,13 +49,15 @@ instance : DialectSignature PeekDialect where
   isTerminator _ := false
   succCount _ := 0
 
-instance : DialectCall PeekDialect := ⟨fun _ => none⟩
+instance : DialectCall PeekDialect where
+  callee? _ := none
 
 /-- The peek dialect has one memory, `()`. `peek` propagates poison, reads
 the memory, may hit UB and may produce poison. -/
 instance : DialectEffects PeekDialect :=
   ⟨Unit, fun _ => .propagates,
-    fun _ => { reads := .these [()], mayUB := true, mayPoison := true }, fun _ => none⟩
+    fun _ => { reads := .these [()], mayUB := true, mayPoison := true }, fun _ => none,
+    fun _ _ => {}⟩
 
 instance : DialectValidation PeekDialect where
   validTy _ := True
