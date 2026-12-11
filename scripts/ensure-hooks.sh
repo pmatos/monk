@@ -48,15 +48,12 @@ hooks_installed || fail "pre-commit and commit-msg must both be executable pre-c
 # The koan-spec, koan-ref-test and koan-round-trip hooks build the Lean code
 # (ADR-2026-10-29-2135,
 # docs/decisions/testing-and-harness.md#lean-tests-and-the-checks-of-koan-ref).
-# A warning, not a failure: a commit that runs none of them can go on. It goes
-# to stdout too, because a SessionStart hook that exits 0 shows only stdout.
+# The slow hooks are optional locally. Report tool availability on stdout
+# too, because a SessionStart hook that exits 0 shows only stdout.
 if ! command -v elan >/dev/null && [[ ! -x "$HOME/.elan/bin/elan" ]]; then
     warning="Warning: elan, the Lean toolchain manager, is not installed.
 The koan-spec, koan-ref-test, koan-round-trip, koan-harness and koan-random
-hooks need it. A commit that changes lean/, docs/spec/, docs/adrs/,
-tests/koan/, src/, examples/, scripts/harness/, pyproject.toml or uv.lock runs
-one of them, and so does every full 'pre-commit run --all-files'. The smoke
-run before a push runs none of them.
+hooks need it when selected with '--hook-stage manual'.
 Install it as https://github.com/leanprover/elan#installation says."
     echo "$warning"
     echo "$warning" >&2
@@ -68,10 +65,8 @@ if ! command -v uv >/dev/null; then
     warning="Warning: uv is not on PATH.
 The mojo-format, mojo-build, mojo-test, mojo-probes, mojo-speed,
 koan-round-trip, koan-harness and koan-random hooks need it, to install and
-run the pinned Mojo. A commit that changes a .mojo file, lean/, tests/koan/,
-scripts/harness/, pyproject.toml or uv.lock runs one of them, and so does
-every full 'pre-commit run --all-files'. The smoke run before a push runs
-mojo-format.
+run the pinned Mojo. Local commits that touch .mojo files and the smoke run
+before a push run mojo-format. The other hooks use '--hook-stage manual'.
 Install uv as https://docs.astral.sh/uv/getting-started/installation/ says."
     echo "$warning"
     echo "$warning" >&2
@@ -93,11 +88,11 @@ elif [[ "${ld_version%%$'\n'*}" != "GNU ld"* ]]; then
 fi
 if [[ -n "$binutils_problem" ]]; then
     warning="Warning: $binutils_problem
+On x86-64 Linux the fast native harness tests need GNU binutils.
 monk build and the mojo-test, mojo-speed, mojo-probes, koan-harness and
-koan-random hooks, which run on every full 'pre-commit run --all-files' but not
-in the smoke run before a push, need GNU binutils (as and ld) on an x86-64
-Linux host. Install binutils with your system's package manager, or work on
-such a host."
+koan-random hooks need GNU binutils (as and ld) on an x86-64 Linux host.
+Those hooks use '--hook-stage manual'. Install binutils with your system's
+package manager, or work on such a host."
     echo "$warning"
     echo "$warning" >&2
 fi
@@ -106,9 +101,8 @@ fi
 # Mojo program's.
 if ! command -v valgrind >/dev/null; then
     warning="Warning: valgrind is not on PATH.
-The mojo-speed and mojo-probes hooks need it. A commit that changes src/,
-probes/, pyproject.toml or uv.lock runs one of them, and so does every full
-'pre-commit run --all-files'. The smoke run before a push runs neither.
+The mojo-speed and mojo-probes hooks need it when selected with
+'--hook-stage manual'.
 Install valgrind with your system's package manager."
     echo "$warning"
     echo "$warning" >&2

@@ -2,8 +2,9 @@
 
 This page continues [process.md](process.md). It says how CI runs monk's checks,
 what an agent runs locally before a push, how the suites report their counts,
-and what CI caches. It is the record: when this page and an ADR disagree, the
-page wins, and the ADR is fixed or deleted (ADR-2026-11-09-1610).
+how agents coordinate pull requests, and what CI caches. When this page and an
+ADR disagree, the page wins, and the ADR is fixed or deleted
+(ADR-2026-11-09-1610).
 
 ## Suites and the gate
 
@@ -12,7 +13,7 @@ as its own job in `.github/workflows/ci.yml` (ADR-2026-11-05-1408). Each job is
 its own check. The suites run in parallel, so a run takes as long as its slowest
 job. The human asked for this on 2026-11-05, in pmatos/funk#148: one CI job per suite, each
 its own check, with each suite's counts in the job summary and in the log. The
-three jobs are:
+four jobs are:
 
 - `static`, "Static checks". Its hooks include `file-size-budget`, `adr-ids`,
   `g0` and `ci-hooks`. They also include `typos`, `ruff-check`, `shellcheck`,
@@ -25,13 +26,11 @@ three jobs are:
 - `mojo`, "Mojo suite". It holds `mojo-probes`, `mojo-format`, `mojo-build`,
   `mojo-test` and `mojo-speed`. It installs uv, GNU binutils and valgrind,
   and uv installs the pinned Mojo (ADR-2026-10-30-1030).
-
-funk had a fourth job, `cross`, "Cross-language suite", with `koan-round-trip`,
-`koan-harness` and `koan-random`, which run monk beside `koan-ref`. It
-installed both toolchains, binutils, `gcc` and `make`, and built `lean/`
-again; `koan-harness` built Berkeley TestFloat with them
-([testing-and-harness-float-references.md](testing-and-harness-float-references.md#the-testfloat-check)).
-[#15](https://github.com/pmatos/monk/issues/15) brings these hooks back to monk.
+- `cross`, "Cross-language suite". It holds `koan-round-trip`, `koan-harness`
+  and `koan-random`, which run monk beside `koan-ref`. It installs both
+  toolchains, binutils, `gcc` and `make`, and builds `lean/` again.
+  `koan-harness` builds Berkeley TestFloat
+  ([testing-and-harness-float-references.md](testing-and-harness-float-references.md#the-testfloat-check)).
 
 No job compares monk with funk. The human ruled on 2026-12-01, in
 [#1](https://github.com/pmatos/monk/issues/1) and
@@ -49,8 +48,9 @@ output, so a pull request showed one check and no counts. Rejected: handing the
 built `lean/` to `cross` as an artifact. `cross` would wait for `lean`, and the
 run would take longer.
 
-Each hook is one step, which runs
+Each hook is one step running
 `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`.
+A slow hook's step adds `--hook-stage manual`.
 Each step runs even when one before it failed. `--verbose` prints a hook's
 output and time when it passes. No job sets `SKIP`.
 
@@ -71,10 +71,11 @@ The `ci-hooks` hook, `scripts/check_ci_hooks.py`, reads the config and every
 workflow. It fails in each of these cases:
 
 - a hook runs in no step, or in more than one;
-- a hook of the `pre-commit` stage runs outside `ci.yml`;
+- a hook runs outside `ci.yml`, with exceptions for the PR title and nightly hooks;
 - a step runs an id that is not a hook, or no id;
-- a hook runs without `--all-files`;
-- a hook of another stage runs without its `--hook-stage`;
+- a file-based hook runs without `--all-files`;
+- a command uses a stage the hook does not support, including the default
+  `pre-commit` stage when `--hook-stage` is absent;
 - anything sets `SKIP`;
 - the gate does not need every other job of `ci.yml`, or does not always run.
 
@@ -113,6 +114,25 @@ these files only when its ticket names them. The human ruled this on
 `pmatos`. Rejected: CODEOWNERS with a required review, since an author cannot
 approve their own pull request.
 
+## Preparing and coordinating pull requests
+
+The human ruled on 2026-12-11 in [#330](https://github.com/pmatos/monk/issues/330).
+Agents review locally before the first push and include the review fixes in
+the first commit. Review depth follows risk. For Lean changes, review the
+statements, spec text and tests closely. Lean checks the proofs against the
+stated hypotheses. Reviewing after the first push delayed fixes and added CI
+runs.
+
+Use one PR per stage of an issue. Intermediate PRs reference the issue by
+number. The PR that completes the issue uses `Closes #N`. Sequence PRs that
+edit the same generated Lean import lists, spec fingerprints or proof
+ledger. Splitting one stage into smaller, overlapping PRs led to repeated
+conflicts in those files.
+
+Orchestrators report merges, failures, blockers, questions that need a human
+ruling and the rulings themselves as they arise. Hourly reporting often
+repeated the same status.
+
 ## Pull requests that conflict with main
 
 Mergify does not queue a ready pull request that conflicts with `main`, and
@@ -142,30 +162,25 @@ this, does it matter?" They then ruled: "Maybe locally we should just run a
 smoke test to catch the most obvious issues and then let CI do what its meant
 to do."
 
-The smoke test is one command: `pre-commit run --all-files --hook-stage
-pre-push`. The config sets `default_stages: [pre-commit, commit-msg, pre-push]`,
-so every hook joins the `pre-push` stage unless it sets its own `stages`. The
-slow hooks set `stages: [pre-commit]`: a hook that builds Lean, builds or tests
-monk, counts instructions under valgrind or runs the harness. They are
-`koan-spec`, `koan-ref-test`, `mojo-probes`, `mojo-build`, `mojo-test` and
-`mojo-speed`, `koan-round-trip`, `koan-harness` and `koan-random`. A new hook follows the same rule. `koan-random-nightly` and
-`koan-fuzz` stay in the `manual` stage.
+The human ruled on 2026-12-11 in [#330](https://github.com/pmatos/monk/issues/330)
+that automatic local commits run the fast hooks. PR CI and Mergify run the full
+suites. The slow hooks in the Lean, Mojo and cross-language suites use
+`stages: [manual]`. Their CI steps run them over all files behind
+the `pre-commit` gate. To run one locally, use
+`pre-commit run ID --all-files --hook-stage manual`.
 
-So the smoke test runs every hook of the `static` job and `mojo-format`. It
-needs `pre-commit` and uv, which installs the pinned Mojo for `mojo-format`,
-not elan, binutils or valgrind. Measured in funk on 2026-11-12 on a 24-core
-machine: 38 hooks in 38 s, of which `koan-harness-test` took 19 s.
-`conventional-pre-commit` is a `commit-msg` hook: it checks each commit message
-as it is written, and CI's `PR title` check is the gate.
+The config defaults to `[pre-commit, commit-msg, pre-push]`. The commit hooks
+run the fast checks on staged files. The commit-message hooks check the message
+for Conventional Commits, hidden characters and private keys. The smoke test
+before a push, `pre-commit run --all-files --hook-stage pre-push`, runs every
+hook of the `static` job and `mojo-format`. It needs `pre-commit` and uv, which
+installs the pinned Mojo for `mojo-format`. On x86-64 Linux, the native
+harness unit tests also need GCC, GNU binutils and glibc development files.
 
-Nothing else changes. The commit hooks still run on the staged files at each
-commit: their stage holds every hook but `conventional-pre-commit` and the two
-`manual` ones. The hooks without `stages` still also run on the commit message,
-since `default_stages` keeps `commit-msg`, so `hidden-chars` and
-`detect-private-key` still check it. The slow hooks left that stage, but their
-`files` patterns never matched the message file. CI still runs every hook on
-every file, and a pull request still merges only when every required check is
-green on its final head. No check is bypassed: no `--no-verify`, no `SKIP=`.
+Running slow suites at every local commit repeated work already done in CI
+and in the queue. With the new stages, a developer who leaves those suites to
+CI first sees a slow-suite failure after pushing. The rules against
+`--no-verify` and `SKIP=` apply to all checks.
 
 Rejected: a full `pre-commit run --all-files` before every push. It took 20
 minutes or more in funk, for the Rust tests, the Lean suite, the harness and the spec

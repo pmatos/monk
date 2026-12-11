@@ -7,12 +7,13 @@ Every check is a hook of .pre-commit-config.yaml, and the workflows of
 `run`. It fails when:
 
 - a hook is run by no step, or by more than one;
-- a hook of the `pre-commit` stage runs outside ci.yml, whose jobs the
-  gate needs: pages.yml, for one, runs only on main;
+- a hook runs outside ci.yml, whose jobs the gate needs, except for the
+  PR title check and the three nightly hooks;
 - a step runs a hook that the config does not have, or runs pre-commit
   without an id right after `run`;
-- a hook of the `pre-commit` stage runs without `--all-files`, or a hook
-  of other stages runs without `--hook-stage` and one of them;
+- a hook other than a commit-message hook runs without `--all-files`;
+- a command uses a stage the hook does not support, including the default
+  `pre-commit` stage when `--hook-stage` is absent;
 - a workflow, job or step sets SKIP, or a step's command does;
 - ci.yml's job `pre-commit`, the required status check, is missing, is
   named otherwise, does not need every other job of ci.yml, or does not
@@ -28,7 +29,6 @@ import os
 import re
 import shlex
 import sys
-from itertools import pairwise
 from pathlib import Path
 
 import yaml
@@ -36,6 +36,7 @@ import yaml
 GATE = "pre-commit"
 WORKFLOWS = Path(".github/workflows")
 CI = WORKFLOWS / "ci.yml"
+NIGHTLY_HOOKS = {"koan-fuzz", "koan-random-nightly", "koan-kernel-replay"}
 
 
 def hook_stages(config: dict) -> dict[str, list[str]]:
@@ -66,6 +67,17 @@ def sets_skip(env) -> bool:
     return isinstance(env, dict) and "SKIP" in env
 
 
+def selected_stage(args: list[str]) -> str:
+    """The stage pre-commit selects from the run command's arguments."""
+    stage = "pre-commit"
+    arguments = iter(args)
+    for argument in arguments:
+        flag, equals, value = argument.partition("=")
+        if flag == "--hook-stage":
+            stage = value if equals else next(arguments, "")
+    return stage
+
+
 def workflow_problems(name: str, workflow: dict, stages: dict, runs: dict) -> list[str]:
     """What is wrong in one workflow; adds each hook it runs to `runs`, as
     hook id -> the jobs that run it."""
@@ -94,17 +106,14 @@ def workflow_problems(name: str, workflow: dict, stages: dict, runs: dict) -> li
                     continue
                 runs.setdefault(hook, []).append(where)
                 hook_stages = stages[hook]
-                if not hook_stages or "pre-commit" in hook_stages:
-                    if "--all-files" not in words:
-                        found.append(f"{where} runs {hook} without --all-files")
-                else:
-                    pairs = pairwise(words)
-                    stage = next((b for a, b in pairs if a == "--hook-stage"), None)
-                    if stage not in hook_stages:
-                        found.append(
-                            f"{where} runs {hook} without --hook-stage and one of"
-                            f" its stages, {', '.join(hook_stages)}"
-                        )
+                if hook_stages != ["commit-msg"] and "--all-files" not in words:
+                    found.append(f"{where} runs {hook} without --all-files")
+                stage = selected_stage(words[2:])
+                if hook_stages and stage not in hook_stages:
+                    found.append(
+                        f"{where} selects {stage!r} for {hook}."
+                        f" Valid stages are {', '.join(hook_stages)}"
+                    )
     return found
 
 
@@ -143,12 +152,14 @@ def problems(repo: Path) -> tuple[list[str], dict[str, list[str]]]:
         found.append(f"{CI} is missing")
     for hook, its_stages in stages.items():
         where = runs.get(hook, [])
-        gated = not its_stages or "pre-commit" in its_stages
+        separate_workflow = its_stages == ["commit-msg"] or (
+            its_stages == ["manual"] and hook in NIGHTLY_HOOKS
+        )
         if not where:
             found.append(f"no CI job runs the hook {hook}")
         elif len(where) > 1:
             found.append(f"the hook {hook} runs more than once: in {'; '.join(where)}")
-        elif gated and not where[0].startswith(f"{CI}, "):
+        elif not separate_workflow and not where[0].startswith(f"{CI}, "):
             found.append(
                 f"the hook {hook} runs in {where[0]}, not in a job of ci.yml"
                 " that the gate needs"

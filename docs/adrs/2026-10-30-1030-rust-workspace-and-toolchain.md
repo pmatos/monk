@@ -25,8 +25,9 @@ Tier: direction; area: rust-ir-and-tools
   `mojo-build`, which precompiles each package and builds `src/main.mojo`
   with `--Werror`, and `mojo-test`, which runs every
   `tests/mojo/test_*.mojo` with `--Werror`. Each calls
-  `scripts/check-mojo.sh`. Every commit that touches `src/` runs the whole
-  test suite, so the tests stay fast. `mojo-placeholders` and
+  `scripts/check-mojo.sh`. Fast hooks run at commit time. The build and test
+  suites use the `manual` stage, which CI selects (ADR-2026-11-05-1408).
+  `mojo-placeholders` and
   `mojo-unsafe` check the code's words, as the human ruled on 2026-11-30
   (#1; ADR-2026-11-03-0808 for the second), and `mojo-speed` its
   instruction counts (ADR-2026-11-09-1645).

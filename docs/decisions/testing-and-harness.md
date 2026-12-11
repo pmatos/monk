@@ -294,8 +294,8 @@ The koan explorer, a local web app over the tools, has its own page:
 
 ## Lean tests and the checks of koan-ref
 
-CI runs `koan-spec` and `koan-ref-test` as steps of its `lean` job
-(ADR-2026-11-05-1408). `koan-round-trip` returns with #15.
+CI selects the manual stage for `koan-spec` and `koan-ref-test` in its
+`lean` job and for `koan-round-trip` in its `cross` job (ADR-2026-11-05-1408).
 
 koan has no nesting limit: the human ruled on 2026-10-30 (pmatos/funk#36) that every tool,
 `koan-ref` included, gives a verdict on a text nested to any depth

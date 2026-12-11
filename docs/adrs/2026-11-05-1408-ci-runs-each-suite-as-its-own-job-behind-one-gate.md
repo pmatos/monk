@@ -7,10 +7,11 @@ Tier: direction; area: process
 
 - Every check is a hook of `.pre-commit-config.yaml`. CI runs each suite of
   hooks as its own job of `.github/workflows/ci.yml`, each its own check:
-  `static`, `lean` and `mojo`. The suites run in parallel.
+  `static`, `lean`, `mojo` and `cross`. The suites run in parallel.
 - One step per hook, in one form:
   `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`.
-  Each step runs even when one before it failed. No job sets `SKIP`.
+  Slow hooks add `--hook-stage manual`. Each step runs even when one before
+  it failed. No job sets `SKIP`.
 - A gate job, `pre-commit`, needs every suite job, always runs, and passes
   only when each of them succeeded. It keeps the name of the check that the
   ruleset requires (ADR-2026-10-28-0725).
@@ -20,13 +21,15 @@ Tier: direction; area: process
   case it checks.
 - In CI, each test suite writes its counts to the job summary and to the log.
   The `mojo-speed` hook's counts can fail only in CI (ADR-2026-11-09-1645).
-- Before a push, an agent runs the smoke test,
-  `pre-commit run --all-files --hook-stage pre-push`, not every hook. The slow
-  hooks set `stages: [pre-commit]`, so it skips them; CI runs them.
+- Local commits run the fast hooks. Before a push, an agent runs the smoke
+  test, `pre-commit run --all-files --hook-stage pre-push`. The slow hooks use
+  the `manual` stage, which PR CI and the merge queue select.
 
 The human asked on 2026-11-05, in pmatos/funk#148, for one CI job per suite, each its own
 check, with each suite's counts in the job summary and the log. They ruled
-the smoke test on 2026-11-12, in pmatos/funk#346. What each job holds, the counts, the
+the smoke test on 2026-11-12, in pmatos/funk#346, and moved the slow suites off
+local commits on 2026-12-11 in [#330](https://github.com/pmatos/monk/issues/330).
+What each job holds, the counts, the
 caches and the smoke test are on
 [process-ci.md](../decisions/process-ci.md).
 
@@ -50,3 +53,5 @@ not the sum: the first run of this layout took 10 min 32 s, against 19 min
   `lean`, so the run would take longer.
 - **A full `pre-commit run --all-files` before every push.** It took 20
   minutes or more, and CI runs it again.
+- **Slow suites on every local commit.** They can take hours and both PR CI
+  and the merge queue already run them.

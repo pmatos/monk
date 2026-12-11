@@ -16,6 +16,8 @@ of blocks, takes no native stack per function or block.
 See `docs/decisions/x86-64-backend-executable.md#the-figure`.
 """
 
+from monk_x86_64.lower.callee import Callee
+
 
 @fieldwise_init
 struct Need(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
@@ -44,7 +46,9 @@ struct Need(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
 
 struct Function(Copyable, Movable):
     """Emitted stack facts for one function. Call indices address this same
-    module's function order; outgoing bytes exclude the return address."""
+    module's function order; outgoing bytes exclude the return address.
+    Lowerings record ordinary, observer and tail calls through the methods
+    here, which own call classification and the foreign/callback peaks."""
 
     var frame: Int32
     """The frame's size."""
@@ -79,6 +83,31 @@ struct Function(Copyable, Movable):
         self.callback_target = False
         self.allocas = 0
         self.unbounded = False
+
+    def record_call(mut self, target: Callee, outgoing: UInt64):
+        """Record an ordinary call's resolved target and emitted outgoing
+        argument bytes, excluding its return address. A declaration's
+        `nocallback` promise suppresses only its callback allowance."""
+        if target.index:
+            self.calls.append((target.index.value(), outgoing))
+        else:
+            self._record_foreign(outgoing, not target.nocallback)
+
+    def record_observer(mut self, outgoing: UInt64 = 0):
+        """Record a C observer that cannot call back into koan. `outgoing`
+        is temporary caller space live during the call, without its return
+        address."""
+        self._record_foreign(outgoing, False)
+
+    def record_tail(mut self, index: Int):
+        """Record a validated local tail target whose frame replaces ours."""
+        self.tails.append(index)
+
+    def _record_foreign(mut self, outgoing: UInt64, callbacks: Bool):
+        var peak = saturating_add(outgoing, 8)
+        self.foreign_stack = max(self.foreign_stack, peak)
+        if callbacks:
+            self.callback_stack = max(self.callback_stack, peak)
 
 
 def saturating_add(a: UInt64, b: UInt64) -> UInt64:

@@ -2,8 +2,8 @@ default_install_hook_types: [pre-commit, commit-msg]
 # A hook runs on commit, on the commit message as before, and in the smoke
 # run before a push: `pre-commit run --all-files --hook-stage pre-push`. A
 # slow hook, one that builds Lean, builds or tests monk, counts instructions
-# under valgrind or runs the harness, sets `stages: [pre-commit]`: CI runs it
-# on every file (ADR-2026-11-05-1408).
+# under valgrind or runs the harness, sets `stages: [manual]`. CI selects
+# that stage and runs it on every file (ADR-2026-11-05-1408).
 default_stages: [pre-commit, commit-msg, pre-push]
 # The koan-spec hook's `unsupported_script` language needs pre-commit 4.4.0.
 minimum_pre_commit_version: 4.4.0
@@ -111,7 +111,7 @@ repos:
         name: Build koan's Lean package, check its axioms and render the spec
         entry: scripts/build-spec.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|docs/spec/|docs/adrs/|scripts/build-spec\.sh$)
       - id: mojo-speed-test
@@ -128,7 +128,7 @@ repos:
         entry: scripts/check-koan-ref.sh
         args: [test]
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|tests/koan/|scripts/(build-spec|check-koan-ref(-run|-deep|-world)?)\.sh$)
       # The programs of examples/ print the texts and programs that the next
@@ -139,7 +139,7 @@ repos:
         entry: scripts/check-koan-ref.sh
         args: [round-trip]
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|src/|examples/|tests/koan/|pyproject\.toml$|uv\.lock$|scripts/(build-spec|build-monk|check-koan-ref)\.sh$)
       # The differential harness
@@ -151,7 +151,7 @@ repos:
         name: koan-ref and native code agree on the corpus (the differential harness)
         entry: scripts/check-harness.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|src/|examples/|tests/koan/|pyproject\.toml$|uv\.lock$|scripts/(build-spec\.sh$|build-monk\.sh$|check-harness\.sh$|harness/))
       # Generated programs on koan-ref and as native code, and random texts
@@ -160,7 +160,7 @@ repos:
         name: koan-ref and native code agree on generated programs
         entry: scripts/check-random-programs.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|src/|examples/|pyproject\.toml$|uv\.lock$|scripts/(build-spec\.sh$|build-monk\.sh$|check-random-programs\.sh$|harness/))
       # The same script with fresh seeds. Only the nightly workflow runs it,
@@ -246,7 +246,7 @@ repos:
         name: The pinned Mojo compiler passes the port's probes
         entry: scripts/check-mojo-probes.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(probes/|scripts/check-mojo-probes\.sh$|pyproject\.toml$|uv\.lock$)
       # monk's Mojo code (pmatos/monk#15). The first three run the pinned
@@ -260,14 +260,14 @@ repos:
         name: Each package in src/, and each program of examples/, builds with warnings as errors
         entry: scripts/check-mojo.sh build
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(src/|examples/|scripts/(check-mojo|build-monk)\.sh$|pyproject\.toml$|uv\.lock$)
       - id: mojo-test
         name: monk's Mojo tests pass
         entry: scripts/check-mojo.sh test
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(src/|tests/mojo/|scripts/(check-mojo\.sh|suite_summary\.py)$|pyproject\.toml$|uv\.lock$)
       # monk's instruction counts under cachegrind against the committed
@@ -276,7 +276,7 @@ repos:
         name: monk's instruction counts stay within 10% of the baseline
         entry: scripts/check-mojo-speed.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         verbose: true
         files: ^(src/|pyproject\.toml$|uv\.lock$|scripts/(check-mojo-speed\.sh|mojo_speed\.py|mojo-speed-baseline\.json)$)

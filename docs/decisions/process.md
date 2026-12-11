@@ -3,7 +3,7 @@
 This page says what holds today for how monk is built and changed. It is the
 record: when this page and an ADR it cites disagree, the page wins, and the ADR
 is fixed or deleted (ADR-2026-11-09-1610). [process-ci.md](process-ci.md)
-continues it with CI and its checks.
+continues it with CI, checks and PR coordination.
 
 ## Who decides what
 
@@ -156,7 +156,7 @@ that a pull request is up to date with `main`
 Agents open each pull request as a draft, and mark it ready (`gh pr ready`) once
 it is reviewed. Mergify queues every ready pull request to `main` that `pmatos`
 opened by itself, through Merge Protections' `auto_merge_conditions`, unless it
-changes what judges the proofs
+changes a proof judge
 ([process-ci.md](process-ci.md#changes-to-what-judges-the-proofs)). Agents
 open pull requests as `pmatos`. Any other, such as Dependabot's or a fork's, is
 queued by hand with `mergify queue add` once its reviewed commit is its head. A

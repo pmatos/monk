@@ -116,9 +116,13 @@ checks, `pre-commit` and `PR title`, are green.
 
 1. Branch from an up-to-date `main`. Never commit on `main`.
 2. Write commit messages as Conventional Commits; the `commit-msg` hook checks.
+   Review the diff locally before the first push and include the review fixes
+   in the first commit. Match review depth to risk. For Lean work, focus on
+   statements, spec text and tests.
 3. Open the PR as a draft (`gh pr create --draft`), with a title that is a
    Conventional Commit header: squash merging makes it the commit message on
-   `main`. Body: what changed and why, `Closes #N`.
+   `main`. Describe what changed and why. Use `Closes #N` for the PR that
+   completes the issue and a plain issue reference for an intermediate stage.
 4. A PR need not be up to date with `main`: the Mergify queue tests it with
    the latest `main` before it merges (ADR-2026-10-28-0725). If it conflicts
    with `main`, merge `main` into it. A ready PR that conflicts gets the label
@@ -150,6 +154,11 @@ Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 change. Write the summary in the imperative mood, lower case, no full stop,
 and keep the title under 72 characters. Rationale: ADR-2026-10-28-0725.
 
+Use one PR per stage of an issue. Sequence PRs that edit the same generated
+Lean import lists, spec fingerprints or proof ledger. Orchestrators report
+merges, failures, blockers, direction questions and their rulings as they arise.
+See [process-ci.md](docs/decisions/process-ci.md#preparing-and-coordinating-pull-requests).
+
 ## Hooks and checks
 
 Run `./scripts/ensure-hooks.sh` before anything else in a clone. Claude's
@@ -157,30 +166,27 @@ Run `./scripts/ensure-hooks.sh` before anything else in a clone. Claude's
 commands until it succeeds. Start agents in another worktree with
 `./scripts/agent-session.sh --worktree <path> <agent-command> [args...]`.
 
-- Prerequisites: `pre-commit`, `elan` (the `koan-spec` hook), uv (the
-  `mojo-*` hooks; it installs the Mojo nightly that `pyproject.toml` and
-  `uv.lock` pin), GNU binutils (`as` and `ld`) on an x86-64 Linux host,
-  which `monk build` runs in the `mojo-test` hook, glibc's development files (`libc.so`; `libc6-dev` on
-  Debian and Ubuntu), which `monk build` links a program that calls C
-  with, valgrind (the `mojo-speed` hook), and `gcc`, `make` and `git`
-  with access to github.com, with which the `koan-harness` hook builds Berkeley TestFloat once, at pinned commits, into
-  `~/.cache`.
+- Use `pre-commit` and uv for local checks. uv installs the Mojo nightly
+  pinned in `pyproject.toml` and `uv.lock`. On x86-64 Linux, the fast native
+  harness tests also need `gcc`, GNU binutils (`as`, `ld`, `nm`) and glibc
+  development files. A local run of a slow suite uses the same tools as its
+  CI job. Lean builds need elan. The Mojo probes and speed check need
+  valgrind. The cross suite also needs `make` and `git` with access to
+  github.com to build the pinned Berkeley TestFloat sources into `~/.cache`.
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
 - Before pushing, run the smoke test,
   `pre-commit run --all-files --hook-stage pre-push`. It runs the fast hooks
   on every file in under a minute: formatting, lint, the file-size budget, the
-  ADR and citation checks and the Python tests. It needs `pre-commit` and
-  uv, not elan, binutils or valgrind. A fixer that changes a file fails
-  the run: commit the fix and run it again.
-- A slow hook, one that builds Lean, builds or tests monk, counts instructions
-  under valgrind or runs the harness, sets `stages: [pre-commit]`, so the
-  smoke test skips it. CI runs every hook on every file, one job per suite
-  (ADR-2026-11-05-1408), and a full local `pre-commit run --all-files` is not
-  needed before a push. Run one slow hook by id when it helps. A PR merges
-  only when every required check is green on its final head, and only CI can
-  fail `mojo-speed` (ADR-2026-11-09-1645).
+  ADR and citation checks and the Python tests. If a fixer changes a file,
+  commit the fix and run the smoke test again.
+- Commits and the smoke test run the fast checks. The slow hooks use
+  `stages: [manual]`. PR CI and the merge queue run them on all files
+  (ADR-2026-11-05-1408). Run an individual slow hook locally when it helps
+  with `pre-commit run ID --all-files --hook-stage manual`. A PR merges only
+  after its required checks and the queue's checks pass. Only CI can fail
+  `mojo-speed` (ADR-2026-11-09-1645).
 - Every check lives in `.pre-commit-config.yaml`, which keeps local and CI one
   list. Add new linters and formatters there, not in a workflow, and give each
   new hook a step in one job of `.github/workflows/ci.yml`: the `ci-hooks`

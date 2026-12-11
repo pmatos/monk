@@ -61,10 +61,9 @@ Three hooks build and test the code, each through `scripts/check-mojo.sh`:
 (`mojo precompile --Werror` on each package of `src/`, then
 `mojo build --Werror` on `src/main.mojo`) and `mojo-test` (builds `monk`,
 then `mojo run --Werror` on every `tests/mojo/test_*.mojo`, four at a time).
-`mojo-build` and `mojo-test` run when a file under `src/`, the pin or the
-script changes, and `mojo-test` also when a file under `tests/mojo/` changes.
-Every commit that touches `src/` runs the whole test suite, so the tests must
-stay fast (ADR-2026-10-30-1030). Two more hooks read the code's words:
+`mojo-build` and `mojo-test` use the `manual` stage. CI selects that stage
+and runs both over all files (ADR-2026-10-30-1030, ADR-2026-11-05-1408).
+Two more hooks read the code's words:
 `mojo-placeholders` ([Placeholders](#placeholders)) and `mojo-unsafe`
 ([Unsafe code](#unsafe-code)). `mojo-code-test` runs their tests.
 `mojo-probes` runs the probes of stage 0 of #1, in `probes/stage0/`, on the
