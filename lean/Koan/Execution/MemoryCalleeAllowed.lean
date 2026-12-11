@@ -19,7 +19,8 @@ is allowed (`Koan.Execution.MemoryRefineUp`) that are about one call:
   function, by the induction, or a black box;
 * a tail call's callee, which the source allows as its ops are related:
   the same function, by the induction, from the memories with the caller's
-  frame left, which keeps refinement; or, with the default hooks, a black
+  frame left, which keeps refinement, once its callee receives its
+  arguments through their places, which are monotone; or, with the default hooks, a black
   box, whose call from those memories is the tail call's callee with its
   frame then left (`Func.memCall_eq_tail`). The human ruled on #260 on
   2026-12-09 that a tail call of a black box keeps this interim hypothesis;
@@ -120,6 +121,32 @@ theorem Func.memCall_allowedOut {M M' : Module d} {F : Memories Mem unit → Mem
   · exact Func.memCall_allowed hh hr hS
       (fun env env' he T T' hT e₀ he₀ => MemAllowedOut.id_iff.1 (h env env' he T T' hT e₀ he₀)) he'
 
+/-- A path of a tail call in the target, on arguments that refine the
+source's and from memories that refine the source's, is allowed by the
+source's tail call once the memories are related as `F` says, when the
+places are monotone with memory and its callee's ops are, from any
+environment and memories that refine others: from the memories with the
+caller's frame left, which keep refinement, the source's callee receives
+arguments that the target's refine, with memories that the target's
+refine, or the source hits UB. -/
+theorem Func.memTail_allowedOut (hh : HooksStateMonotone (Memories Mem unit) d)
+    {M M' : Module d} {F : Memories Mem unit → Memories Mem unit} {n : Nat} {g : Func d}
+    {body : List (Operation d)} {args args' : List (DVal d)} (hr : args ⊑ args')
+    {S S' : Memories Mem unit} (hS : S ⊑ S')
+    (h : ∀ env env' : Env d, env.IsRefinedBy env' → ∀ T T' : Memories Mem unit, T ⊑ T' →
+      ∀ e₀, (Func.memOps M' n g env' body T').run e₀ →
+        MemAllowedOut F (fun N => Func.memOps M N g env body T) e₀)
+    {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
+    (he' : (Func.memTail M' n g args' body S').run e') :
+    MemAllowedOut F (fun N => Func.memTail M N g args body S) e' := by
+  rcases Func.memTail_iff.1 he' with ⟨_, he₁', rfl⟩ | ⟨a', S₂', he₁', hb'⟩
+  · obtain ⟨r, he₁⟩ := (hh.enterArgs _ hr).of_ub hS.exit.enter he₁'
+    exact MemAllowedOut.of_someUB ⟨0, r, Func.memTail_iff.2 (.inl ⟨r, he₁, rfl⟩)⟩ _
+  rcases (hh.enterArgs _ hr).of_ok hS.exit.enter he₁' with ⟨r, he₁⟩ | ⟨a, S₂, he₁, ha, hS₂⟩
+  · exact MemAllowedOut.of_someUB ⟨0, r, Func.memTail_iff.2 (.inl ⟨r, he₁, rfl⟩)⟩ _
+  exact (h _ _ (Env.isRefinedBy_bindParams g ha) _ _ hS₂ _ hb').of_runs
+    fun _ _ hx => Func.memTail_iff.2 (.inr ⟨a, S₂, he₁, hx⟩)
+
 /-- A return or UB of a call's callee in the target, in its frame, is
 allowed by the source's callee in its frame, when the callee's body is
 allowed by the induction `ih` once the memories are related as `F` says:
@@ -154,15 +181,14 @@ theorem MemCallsRefined.callee_allowed {M M' : Module d} {F : Memories Mem unit 
 
 /-- A return or UB of a tail call's callee in the target is allowed by the
 source's callee, once the memories are related as `F` says, from memories
-of which the target's refine the source's: its ops, from the memories with
-the caller's frame left and a fresh one entered, which keeps refinement;
-or, with the default hooks, a black box, whose call from the memories with
+of which the target's refine the source's: the same function, whose
+places are monotone (`Func.memTail_allowedOut`); or, with the default hooks, a black box, whose call from the memories with
 the caller's frame left is the tail call's callee with its frame then left
 (`Func.memCall_eq_tail`). -/
 theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
     {F : Memories Mem unit → Memories Mem unit} (hF : MemTailCase Mem unit M M' F)
     (hc : MemCallsRefined Mem unit M M') (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
-    {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
+    (hh : HooksStateMonotone (Memories Mem unit) d) {s : Name} {g₀ : Func d} (hg' : M'.func? s = some g₀) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {S S' : Memories Mem unit} (hS : S ⊑ S') {p' : List (Operation d) × Env d}
     (hen' : g₀.enter args'.toDVals = .ok p') {n : Nat}
@@ -171,17 +197,16 @@ theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
       ∀ e', (Func.memOps M' n g₀ env' p'.1 T').run e' →
         MemAllowedOut F (fun N => Func.memOps M N g₀ env p'.1 T) e')
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (he' : (Func.memTail M' n g₀ p'.2 p'.1 S').run e')
+    (he' : (Func.memTail M' n g₀ args'.toDVals p'.1 S').run e')
     (hne : Ev.NotStuck e') (hexh : e' ≠ .ok (.ok .fuelExhausted)) :
     ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      MemAllowedOut F (fun N => Func.memTail M N g p.2 p.1 S) e' := by
+      MemAllowedOut F (fun N => Func.memTail M N g args.toDVals p.1 S) e' := by
   have same : M.func? s = some g₀ → ∃ g p, M.func? s = some g ∧ g.enter args.toDVals = .ok p ∧
-      MemAllowedOut F (fun N => Func.memTail M N g p.2 p.1 S) e' := fun hg => by
-    obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+      MemAllowedOut F (fun N => Func.memTail M N g args.toDVals p.1 S) e' := fun hg => by
+    obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    rw [Func.memTail_eq] at he'
-    refine ⟨g₀, (p'.1, genv), hg, hen, ?_⟩
-    simpa only [Func.memTail_eq] using ih hf (hf.enter hen') genv p'.2 hgenv _ _ hS.exit.enter e' he'
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memTail_allowedOut hh
+      (HVector.toDVals_isRefinedBy hr) hS (ih hf (hf.enter hen')) he'⟩
   rcases hc.1 s with hsame | ⟨g, g', hg, hg'', bb⟩
   · exact same (hsame ▸ hg')
   rcases hF with ⟨rfl, hd⟩ | ⟨rfl, hall⟩
@@ -194,7 +219,8 @@ theorem MemCallsRefined.tail_callee_allowed {M M' : Module d}
   obtain ⟨hne₀, hexh₀⟩ := Ev.outMem_good (F := Memories.exit) hne hexh
   obtain ⟨⟨body, genv⟩, hen, hm⟩ := bb.allowed hr hS.exit hen' hcall hne₀ hexh₀
   refine ⟨g, (body, genv), hg, hen, MemAllowedOut.of_map ?_⟩
-  have hsrc : (fun N => Result.mapVal (outMem Memories.exit) <$> Func.memTail M N g genv body S) =
+  have hsrc : (fun N => Result.mapVal (outMem Memories.exit) <$>
+      Func.memTail M N g args.toDVals body S) =
       fun N => Func.memCall M N g args.toDVals body S.exit :=
     funext fun N => (Func.memCall_eq_tail hd M N hen S).symm
   rw [hsrc]

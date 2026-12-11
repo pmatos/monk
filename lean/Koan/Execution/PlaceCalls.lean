@@ -343,6 +343,38 @@ theorem Func.memCall_ret_places (hp : LawfulDialectPlaces d Mem unit) [Decidable
     have hrty := Func.memOps_returns M n g (g.bindParams args') body hr
     exact ⟨slots, S₁, args', S₂, vs, S₃, S₄, hs, hslots, he, hargs', hr, hrty, hc⟩
 
+/-- A tail call that ends in UB has a callee's body that does, when each
+place of the callee's parameters leaves out may-UB. -/
+theorem Func.memTail_ub_body (hp : LawfulDialectPlaces d Mem unit) [DecidableEq d.Ty]
+    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit} {r : String}
+    (hsig : g.signatureEffects.mayUB = false) (h : (Func.memTail M n g args body S).run (.ub r)) :
+    ∃ (args' : List (DVal d)) (S₂ : Memories Mem unit),
+      (Func.memOps M n g (g.bindParams args') body S₂).run (.ub r) := by
+  obtain ⟨_, _, _, hty, _⟩ := Func.enter_eq_ok hen
+  have hpar : (signatureEffectsOf (d := d) g.paramAttrsAll (args.map (·.1))).mayUB = false := by
+    rw [hty]; exact Func.signatureEffects_param_mayUB hsig
+  rcases Func.memTail_iff.1 h with ⟨r, he, -⟩ | ⟨args', S₂, -, hr⟩
+  · exact absurd he (enterArgs_noUB hp g.paramAttrsAll args hpar _ r)
+  · exact ⟨args', S₂, hr⟩
+
+/-- A tail call that returns has a callee whose ops return what it does,
+on clean arguments when the call's are, wherever a place of the callee's
+parameters leaves out may produce poison. -/
+theorem Func.memTail_ret_places (hp : LawfulDialectPlaces d Mem unit) [DecidableEq d.Ty]
+    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit} {k : Nat}
+    {ws : List (DVal d)} {S' : Memories Mem unit} (hsig : g.signatureEffects.mayPoison = false)
+    (hargs : DVals.Clean args) (h : (Func.memTail M n g args body S).run (.ok (.ok (.ret ((ws, S'), k))))) :
+    ∃ (args' : List (DVal d)) (S₂ : Memories Mem unit), DVals.Clean args' ∧
+      (Func.memOps M n g (g.bindParams args') body S₂).run (.ok (.ok (.ret ((ws, S'), k)))) := by
+  obtain ⟨_, _, _, hty, _⟩ := Func.enter_eq_ok hen
+  have hpar : (signatureEffectsOf (d := d) g.paramAttrsAll (args.map (·.1))).mayPoison = false := by
+    rw [hty]; exact Func.signatureEffects_param_mayPoison hsig
+  rcases Func.memTail_iff.1 h with ⟨_, _, hE⟩ | ⟨args', S₂, he, hr⟩
+  · cases hE
+  · exact ⟨args', S₂, enterArgs_clean hp g.paramAttrsAll args hpar _ args' S₂ he hargs, hr⟩
+
 omit [TyPoison d.Ty] [DialectCall d] [DecidableEq Mem] in
 /-- A dialect whose hooks do the defaults at the places of a signature
 keeps the memories there: doing a hook's default does. -/

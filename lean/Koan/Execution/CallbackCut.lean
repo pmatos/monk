@@ -162,6 +162,16 @@ theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignat
     rw [Func.callWith_error hen, Func.callWith_error hen]
     exact stuck j st st
 
+theorem tailBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))] {j : Nat}
+    {run run' : Func d → Env d → List (Operation d) →
+      Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Cut j (run g env os) (run' g env os)) :
+    Cut j (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  rw [Func.tailBody, Func.tailBody]
+  exact tail (bind fun _ => h _ _ _)
+
 end Cut
 
 variable {d : Dialect} [TyDenote d.Ty]
@@ -253,7 +263,7 @@ theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
         | apply Cut.stuck
         | apply Cut.ret
         | (apply Cut.callWith; intro _ _ _)
-        | apply Cut.tail
+        | (apply Cut.tailBody; intro _ _ _)
         | apply Cut.bind; intro _
         | apply Cut.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
         | apply ext <;> omega

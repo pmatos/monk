@@ -18,10 +18,13 @@ integers:
 
 `toy.const`, `toy.inc`, `toy.ret` and `toy.ret2` give a constant, add one,
 and return one value or two;
-`toy.call @f` calls `@f`, `toy.call2 @f` calls `@f` for two results, and
-`toy.pcall [@f, …] %t, …` calls the entry that `%t` picks.
+`toy.call @f` calls `@f`, `toy.call2 @f` calls `@f` for two results,
+`toy.pcall [@f, …] %t, …` calls the entry that `%t` picks, and `toy.tail @f`
+tail-calls `@f`.
 
-A tail call skips the hooks until #53's stage 3b, so no test here makes one.
+Each hop of a chain of tail calls runs its callee's `enterArg`; the call
+that began the chain makes the result slots and runs `leaveResult` once,
+in the final frame (#53's stage 3b, the human's ruling on #260).
 -/
 
 namespace KoanTest.Place
@@ -35,6 +38,7 @@ inductive Op where
   | pcall (w : Nat) (table : List Koan.Name)
   | ret (w : Nat)
   | ret2 (w : Nat)
+  | tail (w : Nat) (s : Koan.Name)
   deriving DecidableEq
 
 end KoanTest.Place
@@ -54,28 +58,28 @@ abbrev int (w : Nat) : Core.Ty ⊕ Empty := .inl (.int w)
 /-- The operand types of an op: a picking call's selector comes first. -/
 def Op.sig : Op → List (Core.Ty ⊕ Empty)
   | .const .. => []
-  | .inc w | .call w _ | .call2 w _ | .ret w => [int w]
+  | .inc w | .call w _ | .call2 w _ | .ret w | .tail w _ => [int w]
   | .pcall w _ | .ret2 w => [int w, int w]
 
 /-- The result types of an op. -/
 def Op.returnTypes : Op → List (Core.Ty ⊕ Empty)
   | .const w _ | .inc w | .call w _ | .pcall w _ => [int w]
   | .call2 w _ => [int w, int w]
-  | .ret _ | .ret2 _ => []
+  | .ret _ | .ret2 _ | .tail .. => []
 
 instance : DialectSignature PlaceDialect where
   sig := Op.sig
   returnTypes := Op.returnTypes
   isTerminator
-    | .ret _ | .ret2 _ => true
+    | .ret _ | .ret2 _ | .tail .. => true
     | _ => false
   succCount _ := 0
 
-/-- `toy.call` and `toy.call2` call a fixed symbol, and `toy.pcall` picks
-one. -/
+/-- `toy.call`, `toy.call2` and `toy.tail` call a fixed symbol, and
+`toy.pcall` picks one. -/
 instance : DialectCall PlaceDialect where
   callee?
-    | .call _ s | .call2 _ s => some (.fixed s)
+    | .call _ s | .call2 _ s | .tail _ s => some (.fixed s)
     | .pcall .. => some .picked
     | _ => none
 
@@ -110,7 +114,7 @@ def Op.denote {m : Type → Type} [Monad m] [MonadUB m] : (op : Op) →
     m (HVector toType (Koan.returnTypes (d := PlaceDialect) op))
   | .const _ k, .nil => pure (.cons (.value k) .nil)
   | .inc w, .cons a .nil => pure (.cons (incValue w a) .nil)
-  | .call .., _ | .call2 .., _ | .pcall .., _ => MonadUB.ub "a call runs its callee"
+  | .call .., _ | .call2 .., _ | .pcall .., _ | .tail .., _ => MonadUB.ub "a call runs its callee"
   | .ret _, _ | .ret2 _, _ => MonadUB.ub "a terminator exits"
 
 /-- The exit of each op: `toy.ret` and `toy.ret2` return. -/
@@ -197,13 +201,20 @@ def picks (t : BitVec 8) : Func PlaceDialect :=
     mk [("r", int 8)] (.pcall 8 ["plain", "bumped"]) ["t", "x"],
     mk [] (.ret 8) ["r"]]
 
+/-- A function that tail-calls `@callee` on `%x`, with the attributes `pa`
+on its parameter and `ra` on its result. -/
+def tailer (name callee : Name) (pa ra : List Attr) : Func PlaceDialect :=
+  { fn name [mk [] (.tail 8 callee) ["x"]] with paramAttrs := [pa], resultAttrs := [ra] }
+
 /-- The callees: `@plain` with no attributes, `@bumped` whose parameter is
 `bump`, `@slotted` whose result is `slot`, `@strict` whose parameter is
 `strict`, `@bumpSlot` whose parameter is `bump` and result `slot`, and
-`@two`. -/
+`@two`; `@hop`, whose parameter is `bump`, tail-calls `@bumped`, and
+`@slotHop`, whose result is `slot`, tail-calls `@slotted`. -/
 def callees : List (Func PlaceDialect) :=
   [ident "plain" [] [], ident "bumped" [.word "bump"] [], ident "slotted" [] [.word "slot"],
-    ident "strict" [.word "strict"] [], ident "bumpSlot" [.word "bump"] [.word "slot"], two]
+    ident "strict" [.word "strict"] [], ident "bumpSlot" [.word "bump"] [.word "slot"], two,
+    tailer "hop" "bumped" [.word "bump"] [], tailer "slotHop" "slotted" [] [.word "slot"]]
 
 /-- The module of the callees and `f`. -/
 def placeModule (f : Func PlaceDialect) : Module PlaceDialect :=
@@ -252,6 +263,18 @@ def runOn (f : Func PlaceDialect) (x : PoisonOr (BitVec 8)) : String :=
 -- The run's own start is a call: it runs the hooks of the function it starts.
 #guard runOn (ident "start" [.word "bump"] [.word "slot"]) (.value 5) == "ret 106"
 #guard runOn (ident "start" [.word "strict"] []) .poison == "ub"
+-- A tail call gives each argument to its callee through the callee's place:
+-- `@bumped` receives `6` for `5`, and a `strict` callee makes poison UB.
+#guard runOn (tailer "t" "plain" [] []) (.value 5) == "ret 5"
+#guard runOn (tailer "t" "bumped" [] []) (.value 5) == "ret 6"
+#guard runOn (tailer "t" "strict" [] []) (.value 5) == "ret 5"
+#guard runOn (tailer "t" "strict" [] []) .poison == "ub"
+-- Each hop of a chain runs its callee's place: `@hop` receives `6`, then `@bumped` `7`.
+#guard runOn (tailer "t" "hop" [] []) (.value 5) == "ret 7"
+#guard runOn (main "hop") (.value 5) == "ret 8"
+-- The call that began the chain gives its `slot` result once, in the final frame:
+-- `@slotHop`'s `5` plus `100`, not plus `200`, then plus one.
+#guard runOn (main "slotHop") (.value 5) == "ret 106"
 
 end Place
 

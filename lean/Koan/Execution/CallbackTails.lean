@@ -6,7 +6,8 @@ import Koan.Execution.TraceExitAllowed
 # A tail call in the caller's place
 
 A tail call runs its callee from the state with the caller's frame left
-and a fresh one entered, and the callee keeps that frame: the call that
+and a fresh one entered, gives it its arguments there through their
+places, and the callee keeps that frame: the call that
 began the chain of tail calls leaves it (ADR-2026-11-09-1553; #53's stage
 3b, ruled on #260 on 2026-12-09). With the default hooks, leaving the
 callee's frame on each path gives a path of the callee's dispatch from the
@@ -35,7 +36,7 @@ theorem tail_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : Modu
     {g : Func d} {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
     (entered : g.enter vs = .ok (body, genv)) {s : TraceState N w}
     {e : CompletedEnd d (Step A) (TraceState N w)} (h : e.NotStuck)
-    (path : (inTail (program respond M k g genv body)).run s e) :
+    (path : (Func.tailBody (program respond M k) g vs body).run s e) :
     (enter respond M k g vs).run { s with mem := s.mem.exit } (exitEnd e) := by
   have ne : (exitEnd e).NotStuck := by
     rcases e with ⟨_, _⟩ | ⟨_ | _, _, _⟩
@@ -43,7 +44,8 @@ theorem tail_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : Modu
     · exact (h _ _ _ rfl).elim
     · exact TraceEnd.notStuck_ok _ _ _
   exact (Func.callWith_traceRun ne).2 ⟨_, entered,
-    (Func.callBody_traceRun_default entered).2 ⟨e, (TraceM.run_inTail _ _ _).1 path, rfl⟩⟩
+    (Func.callBody_traceRun_default entered).2 ⟨e, (Func.tailBody_traceRun_default entered).1 path,
+      rfl⟩⟩
 
 /-- A dispatch that does not get stuck enters its function. -/
 theorem enter_ok {M : Module d} {k : Nat} {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
@@ -95,7 +97,8 @@ theorem tail_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
       (exitEnd e)) :
     TAllowedExit (fun m => (program respond M m f env (o :: os)).run s) (e.after u') := by
   let c := fun m (x : CompletedEnd d (Step A) (TraceState N w)) => ∃ body genv,
-    g.enter vs.toDVals = .ok (body, genv) ∧ (inTail (program respond M m g genv body)).run before x
+    g.enter vs.toDVals = .ok (body, genv) ∧
+      (Func.tailBody (program respond M m) g vs.toDVals body).run before x
   refine Koan.TAllowedExit.of_step (N₀ := n - k) (k := 0) (c := c) refines (fun m x done hx => ?_) ?_
   · obtain ⟨body, genv, hen, ht⟩ := hx
     rw [TraceEnd.addLeft_zero, show n - k + m + 1 = m + (n - k) + 1 by omega]
@@ -105,7 +108,7 @@ theorem tail_allowed [HooksDefault d (TraceM (Step A) (TraceState N w))]
       intro m x₀ h ne
       obtain ⟨⟨body, genv⟩, hen, h₁⟩ := (Func.callWith_traceRun ne).1 h
       obtain ⟨x, hx, rfl⟩ := (Func.callBody_traceRun_default hen).1 h₁
-      exact ⟨x, ⟨body, genv, hen, (TraceM.run_inTail _ _ _).2 hx⟩, rfl⟩
+      exact ⟨x, ⟨body, genv, hen, (Func.tailBody_traceRun_default hen).2 hx⟩, rfl⟩
     have ub : ∀ {mt'}, TSomeUB (fun m => (enter respond M m g vs.toDVals).run
         { before with mem := before.mem.exit }) mt' → TSomeUB c mt' := by
       rintro mt' ⟨m, r, mt, h, pre⟩

@@ -126,7 +126,7 @@ theorem Func.memOps_allowed {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g.MemO
           exact MemAllowedOut.of_someUB
             ⟨1, r, hub (.tailPickUB (n := 0) hreg hargs hT hos hpc hpu)⟩ _
         obtain ⟨g, p, hg, hen, hm⟩ :=
-          hcalls.tail_callee_allowed hF hmono hg' hcr hS₁ (p' := (_, _)) hen'
+          hcalls.tail_callee_allowed hF hmono hh hg' hcr hS₁ (p' := (_, _)) hen'
             (fun hgm hbm env env' h T T' hT e' he' =>
               ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ T T' hgm hbm h hT e' he') hx hne hexh
         have hgr := (hcalls.results hg hg').symm.trans hgr'

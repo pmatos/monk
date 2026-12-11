@@ -187,6 +187,18 @@ theorem of_eq {ts' : List d.Ty}
     {x : ExceptT Stuck (StateT σ SetM) (Result (List (DVal d) × Nat))} (he : ts' = ts)
     (h : MemReturnsTypes ts' x) : MemReturnsTypes ts x := he ▸ h
 
+/-- A tail call with memory, once its callee is entered, returns values of
+the types `ts` when its callee's body does, on any arguments. -/
+theorem tailBody {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
+    [DialectSignature d] [DialectDenote d (StateT (Memories Mem unit) SetM)]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories Mem unit) SetM) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ args' : List (DVal d), MemReturnsTypes ts (run g (g.bindParams args') body)) :
+    MemReturnsTypes ts (Func.tailBody run g args body) := by
+  rw [Func.tailBody]
+  exact inTail (bind fun a => h a)
+
 end MemReturnsTypes
 
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
@@ -213,7 +225,8 @@ theorem Func.runOps_memReturns (M : Module d) (n : Nat) :
         | exact MemReturnsTypes.exhausted
         | exact MemReturnsTypes.ret (by rw [HVector.toDVals_types]; assumption)
         | exact ih _ (by omega) _ _ _
-        | exact MemReturnsTypes.inTail (MemReturnsTypes.of_eq (by assumption) (ih _ (by omega) _ _ _)))
+        | exact MemReturnsTypes.tailBody fun _ =>
+            MemReturnsTypes.of_eq (by assumption) (ih _ (by omega) _ _ _))
 
 /-! # Running within a module, with memory -/
 

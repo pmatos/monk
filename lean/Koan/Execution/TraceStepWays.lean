@@ -169,7 +169,7 @@ inductive Func.TStepPath (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o 
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → Func.TTailsAt M f o args s n sym ts cargs n' t₀ s₁ →
       M.func? sym = some g → g.results = f.results → g.enter cargs.toDVals = .ok (body, genv) →
-      Func.traceTail B M n' g genv body s₁ e → Func.TStepPath M n f env o os s (e.after t₀)
+      Func.traceTail B M n' g cargs.toDVals body s₁ e → Func.TStepPath M n f env o os s (e.after t₀)
   | tailPickUB {args : HVector toType (sig o.op)} {r : String} {t : List B} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → callee? o.op = some .picked →

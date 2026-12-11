@@ -86,6 +86,16 @@ theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignat
   rw [Func.callBody, Func.callBody]
   exact bind fun _ => frame (bind fun _ => bindResult (h _ _ _) (fun _ _ => bind fun _ => ret _ _ _) rfl)
 
+theorem tailBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM B (TraceState Mem unit))]
+    {run run' : Func d → Env d → List (Operation d) →
+      Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Up j (run g env os) (run' g env os)) :
+    Up j (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  rw [Func.tailBody, Func.tailBody]
+  exact tail (bind fun _ => h _ _ _)
+
 end Up
 
 variable {d : Dialect} [TyDenote d.Ty]
@@ -166,7 +176,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         | apply Up.stuck
         | apply Up.ret
         | (apply Up.callWith; intro _ _ _)
-        | apply Up.tail
+        | (apply Up.tailBody; intro _ _ _)
         | apply Up.bind; intro _
         | apply Up.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
         | apply frame_up <;> omega

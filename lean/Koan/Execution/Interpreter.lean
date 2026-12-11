@@ -1,5 +1,6 @@
 import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallPlaces
+import Koan.Execution.CallPlacesSet
 
 /-!
 # Running a function
@@ -30,10 +31,15 @@ runs the entry block op by op:
   module whose result types are the caller's. The callee runs in the
   caller's place (`MonadFrame.tail`): the caller's frame is left, which
   frees its stack allocations, before the callee runs in a frame of its
-  own. What the callee returns, the caller returns. A tail call whose callee is picked when it
-  runs first runs its rule that picks, as a call does, and picks only a
-  function of the module of the caller's result types whose markers agree
-  with the caller's (`Module.tailCallable`); any other pick is UB.
+  own, which it keeps: the call that began the chain of tail calls leaves
+  it. The callee receives its arguments through their places
+  (`Func.tailOps`, #53's stage 3b); its results' places are the chain's
+  first call's, which runs them once on what the last callee returns.
+  What the callee returns, the caller returns. A tail call
+  whose callee is picked when it runs first runs its rule that picks, as a
+  call does, and picks only a function of the module of the caller's
+  result types whose markers agree with the caller's
+  (`Module.tailCallable`); any other pick is UB.
 * The interpreter runs only regions of the core's kind: a function's body.
   An op that owns regions of a dialect's kinds runs by its dialect's
   semantics, like any other op, and the interpreter does not enter them.
@@ -183,8 +189,9 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
         match M.func? s with
         | some g =>
           if g.results = f.results then
-            let (body, genv) ← liftExcept (g.enter args.toDVals)
-            inTail (Func.runOps M (protocol := protocol) n g genv body)
+            let (body, _) ← liftExcept (g.enter args.toDVals)
+            Func.tailBody (fun g env os => Func.runOps M (protocol := protocol) n g env os)
+              g args.toDVals body
           else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
         | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
       | some .picked => do
@@ -196,8 +203,9 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
         match M.func? s with
         | some g =>
           if g.results = f.results then
-            let (body, genv) ← liftExcept (g.enter args.tail.toDVals)
-            inTail (Func.runOps M (protocol := protocol) n g genv body)
+            let (body, _) ← liftExcept (g.enter args.tail.toDVals)
+            Func.tailBody (fun g env os => Func.runOps M (protocol := protocol) n g env os)
+              g args.tail.toDVals body
           else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
         | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs")
     else match callee? o.op with
@@ -289,6 +297,15 @@ decreasing_by
     | exact Nat.lt_succ_self _
     | exact Nat.lt_succ_of_le (Nat.min_le_right _ _)
     | omega
+
+/-- What a tail call of `g` on the values `args` does once its callee is
+entered at its entry block's ops `body`, with the body run as `Func.runOps`
+runs it with `n` steps of fuel: in the frame that reuses the caller's, the
+values the callee receives, and then its run. -/
+abbrev Func.tailOps (M : Module d) [CallInteraction d m] (n : Nat) (g : Func d)
+    (args : List (DVal d)) (body : List (Operation d)) :
+    ExceptT Stuck m (Result (List (DVal d) × Nat)) :=
+  Func.tailBody (fun g env os => Func.runOps M n g env os) g args body
 
 /-- What a call of `g` on the values `args` does once its callee is entered
 at its entry block's ops `body`, with the body run as `Func.runOps` runs it

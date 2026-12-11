@@ -194,4 +194,47 @@ theorem Allowed.callOps (hm : HooksMonotone d) {M M' : Module d} {n : Nat} {g : 
       | .ok _, _, hle => exact hle.elim
   · exact ⟨0, r, (hsrc _ _).2 (run_lift_bind.2 (.inr ⟨r, hr', rfl⟩))⟩
 
+omit [DecidableEq d.Ty] [DialectSignature d] [DialectCall d] [DialectDenote d SetM] in
+/-- A path allowed by one source is allowed by another that ends, at each
+budget, in every way the first does. -/
+theorem Allowed.imp {src src' : Nat → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    (h : ∀ N x, (src N).run x → (src' N).run x) :
+    ∀ {e}, Allowed src e → Allowed src' e
+  | .ok (.ok (.ret _)), .inl ⟨N, r, hN⟩ => .inl ⟨N, r, h _ _ hN⟩
+  | .ok (.ok (.ret _)), .inr ⟨N, vs, k, hN, hvs⟩ => .inr ⟨N, vs, k, h _ _ hN, hvs⟩
+  | .ub _, ⟨N, r, hN⟩ => ⟨N, r, h _ _ hN⟩
+  | .ok (.ok .fuelExhausted), _ | .ok (.error _), _ => trivial
+
+/-- A tail call of `g` on arguments that refine others is allowed by the
+tail call on those others, when the hooks are monotone and the callee's
+body, on an environment that refines another, is allowed by its body on
+the other. A tail call runs only the places of its arguments (#53's stage
+3b): the source's callee receives arguments that the target's refine, or
+the source hits UB. -/
+theorem Allowed.tailOps (hm : HooksMonotone d) {M M' : Module d} {n : Nat} {g : Func d}
+    {body : List (Operation d)} {args args' : List (DVal d)} (hr : args ⊑ args')
+    (ih : ∀ env env' : Env d, env.IsRefinedBy env' → ∀ e',
+      (Func.runOps (m := SetM) M' n g env' body).run e' →
+        Allowed (fun N => Func.runOps (m := SetM) M N g env body) e')
+    {e' : Ev (Except Stuck (Result (List (DVal d) × Nat)))}
+    (he' : (Func.tailOps (m := SetM) M' n g args' body).run e') :
+    Allowed (fun N => Func.tailOps (m := SetM) M N g args body) e' := by
+  have hsrc : ∀ N e, (Func.tailOps (m := SetM) M N g args body).run e ↔ _ := fun N e => by
+    simp only [Func.tailOps, Func.tailBody_setM]
+    exact Iff.rfl
+  simp only [Func.tailOps, Func.tailBody_setM] at he'
+  rcases run_lift_bind.1 he' with ⟨a', ha', he'⟩ | ⟨r, hr', rfl⟩
+  · obtain ⟨e₀, he₀, hle⟩ := hm.enterArgs _ hr _ ha'
+    match e₀, he₀, hle with
+    | .ub r, he₀, _ =>
+      exact Allowed.of_someUB ⟨0, r, (hsrc _ _).2 (run_lift_bind.2 (.inr ⟨r, he₀, rfl⟩))⟩ _
+    | .ok a, he₀, ha =>
+      exact Allowed.imp (fun N x hN => (hsrc _ _).2 (run_lift_bind.2 (.inl ⟨a, he₀, hN⟩)))
+        (ih _ _ (Env.isRefinedBy_bindParams g ha) _ he')
+  · obtain ⟨e₀, he₀, hle⟩ := hm.enterArgs _ hr _ hr'
+    match e₀, he₀, hle with
+    | .ub r₀, he₀, _ =>
+      exact ⟨0, r₀, (hsrc _ _).2 (run_lift_bind.2 (.inr ⟨r₀, he₀, rfl⟩))⟩
+    | .ok _, _, hle => exact hle.elim
+
 end Koan

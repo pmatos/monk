@@ -7,8 +7,9 @@ When every op that runs by its own rule has finitely many outcomes, a run of
 ops with memory at one budget returns finitely many things, calls, tail
 calls and recursion included: each step goes on in finitely many ways, a
 callee returns finitely many things at a smaller budget, and the rest of
-the run has a smaller budget too. A tail call's callee runs at most at the
-budget its op leaves, and its returns end the run. The proof is by strong
+the run has a smaller budget too. A tail call's callee receives finitely many
+arguments, runs at most at the budget its op leaves, and its returns end
+the run. The proof is by strong
 induction on the budget, following the ways a step goes on.
 -/
 
@@ -96,6 +97,25 @@ theorem Func.memCall_finitelyManyRets_of (hk : HooksFinite (Memories Mem unit) d
   | body _ _ _ hne => exact absurd rfl (hne b)
   | ret hs he hr hc => exact hC _ (hLS _ hs) _ ⟨_, _, he, hr, _, hc, rfl⟩
 
+/-- A tail call at one budget returns finitely many things, from given
+memories, when its hooks have finitely many outcomes and its callee's ops
+return finitely many things, from any environment and memories. -/
+theorem Func.memTail_finitelyManyRets_of (hk : HooksFinite (Memories Mem unit) d) {M : Module d}
+    {n : Nat} {g : Func d} {body : List (Operation d)}
+    (h : ∀ (env : Env d) (S : Memories Mem unit), FinitelyManyRets (Func.memOps M n g env body S))
+    (args : List (DVal d)) (S : Memories Mem unit) :
+    FinitelyManyRets (Func.memTail M n g args body S) := by
+  obtain ⟨LA, hLA⟩ := hk.enterArgs g.paramAttrsAll args S.exit.enter
+  obtain ⟨LV, hLV⟩ := List.exists_cover (L := LA)
+    (P := fun (a : List (DVal d) × Memories Mem unit)
+        (vs : (List (DVal d) × Memories Mem unit) × Nat) =>
+      (Func.memOps M n g (g.bindParams a.1) body a.2).run (.ok (.ok (.ret vs))))
+    fun a _ => h (g.bindParams a.1) a.2
+  refine ⟨LV, fun b hb => ?_⟩
+  rcases Func.memTail_iff.1 hb with ⟨_, _, hE⟩ | ⟨a, S₂, he, hr⟩
+  · cases hE
+  · exact hLV (a, S₂) (hLA _ he) b hr
+
 /-- A run of ops with memory at one budget returns finitely many things,
 from any environment and memories, calls and recursion included, when every
 op that runs by its own rule has finitely many outcomes. -/
@@ -147,7 +167,7 @@ theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d
           obtain ⟨Tt, hTt⟩ := Func.MemTailsAt.cover hfin M f o args S
           obtain ⟨C₂, hC₂⟩ := List.exists_cover (L := Tt) (P := fun t b =>
               ∃ g p, M.func? t.1 = some g ∧ g.enter t.2.1 = .ok p ∧
-                (Func.memTail M (n - t.2.2.1) g p.2 p.1 t.2.2.2).run (.ok (.ok (.ret b))))
+                (Func.memTail M (n - t.2.2.1) g t.2.1 p.1 t.2.2.2).run (.ok (.ok (.ret b))))
             fun t _ => by
               have hn' : n - t.2.2.1 ≤ n := Nat.sub_le _ _
               cases hg : M.func? t.1 with
@@ -156,9 +176,8 @@ theorem Func.memOps_finitelyManyRets (hfin : OpsFinite d Mem unit) (M : Module d
               cases hen : g.enter t.2.1 with
               | error _ => exact ⟨[], fun _ ⟨_, _, h, h', _⟩ => by simp_all⟩
               | ok p =>
-              obtain ⟨LC, hLC⟩ : FinitelyManyRets (Func.memTail M (n - t.2.2.1) g p.2 p.1 t.2.2.2) := by
-                rw [Func.memTail_eq]
-                exact ih _ (Nat.lt_succ_of_le hn') g p.2 p.1 t.2.2.2.exit.enter
+              obtain ⟨LC, hLC⟩ := Func.memTail_finitelyManyRets_of hfin.2.2
+                (fun env S => ih _ (Nat.lt_succ_of_le hn') g env p.1 S) t.2.1 t.2.2.2
               refine ⟨LC, fun b ⟨g', p', hg', hen', hx⟩ => ?_⟩
               cases hg'
               rw [hen] at hen'

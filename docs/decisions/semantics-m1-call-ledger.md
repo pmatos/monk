@@ -54,7 +54,9 @@ stage (3c-2) removes the entries below; a `_default` rename carries a
   `.ub` ones.
 - `Func.memTail_ub_of_call` (`MemoryFiniteTail.lean:120`): the direction back
   through `memCall` has no user once `Func.memTail_eq` unfolds to the callee's
-  ops; `Func.memTail_ub` states the direction that is used.
+  ops; `Func.memTail_ub` states the direction that is used. Stage 3b's
+  second PR replaced both
+  ([the tail page](semantics-m1-call-ledger-tail.md)).
 
 ### Restated for good
 
@@ -103,7 +105,9 @@ stage (3c-2) removes the entries below; a `_default` rename carries a
   (`MemoryRefineDown.lean:159`) follow them.
 - `Func.memTail_exhausted_iff` (`MemoryFiniteTail.lean:32-35`): the right
   side is `Func.memOps` from `S.exit.enter`, where it was `Func.memCall … S.exit`;
-  a call is no longer ops in a frame.
+  a call is no longer ops in a frame. Stage 3b's second PR replaced it by
+  `Func.memTail_notExhausted_of_ops`
+  ([the tail page](semantics-m1-call-ledger-tail.md)).
 - The data that names a call's path carries the call's arguments: the
   constructors of `Func.StepPath` (`StepPath.lean:109`),
   `Func.MemStepPath` (`MemoryStepWays.lean`), `Func.TStepPath`

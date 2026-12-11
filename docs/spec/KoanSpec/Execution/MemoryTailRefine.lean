@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A tail call's callee, refined with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18014473880596135283")
+:::moduleDocs (fingerprint := "12595866175661965233")
 :::
 
-:::readable Koan.Func.memCall_eq_tail (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "13305911186913690214")
+:::readable Koan.Func.memCall_eq_tail (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "5908408543506101812")
 *Theorem: a call from the memories a tail call leaves is its callee.* When
 the dialect's places do the default, the call of a function on $`w^*` from
 $`\mathrm{exit}(S)`, the caller's frame left, is the tail call's callee
@@ -36,13 +36,14 @@ with memory), but with a return of memories $`S` allowing one of $`S'`
 when $`F(S) \sqsubseteq F(S')`.
 :::
 
-:::readable Koan.MemAllowedOut.of_someUB Koan.MemAllowedOut.of_not Koan.MemAllowedOut.of_step Koan.MemAllowedOut.id_iff (pin := Koan.MemAllowedOut) (fingerprint := "15164027229486265301")
+:::readable Koan.MemAllowedOut.of_someUB Koan.MemAllowedOut.of_not Koan.MemAllowedOut.of_step Koan.MemAllowedOut.id_iff Koan.MemAllowedOut.of_runs (pin := Koan.MemAllowedOut) (fingerprint := "60208251617756705")
 *Theorems: the ways to allow once the memories are mapped.* UB at some
 budget allows every path; a path that hits UB, is stuck or runs out of
 fuel is allowed by every source; a path allowed by the rest of a run is
 allowed by the whole, when each way that the rest ends is a way the whole
 ends; and with the identity, a source allows a path once the memories are
 mapped exactly when it allows it.
+A path allowed by one run is allowed by any run that has its paths.
 :::
 
 :::readable Koan.run_outMem Koan.run_outMem_inv Koan.MemAllowedOut.of_map Koan.MemAllowedOut.to_map Koan.Ev.outMem_good (pin := Koan.MemAllowedOut) (pin := Koan.Ev.outMem) (fingerprint := "11766998915630256755")

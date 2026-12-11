@@ -33,7 +33,8 @@ does not, from the caller's memories with a frame entered; the callee returns th
 they were, and leaving the frame gives back the caller's memories. A tail
 call runs its callee from the caller's memories with its frame left and a
 fresh one entered, which are the caller's when they are settled, as they
-are in a frame a call enters: the frame of a function that reaches no
+are in a frame a call enters, and its callee receives its arguments there
+as a call's does: the frame of a function that reaches no
 memory holds no allocation.
 
 So such a function runs out of fuel from some memories exactly when it does
@@ -64,23 +65,34 @@ section
 variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] [TyDenote d.Ty] [DecidableEq d.Ty]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] {M : Module d}
 
-omit [DialectEffects d] in
-/-- A tail call's callee ignores the memories, from settled ones, when the
-run of its ops does: leaving the caller's frame and entering a fresh one
-gives back settled memories, and the callee keeps that frame. -/
-theorem Func.memTail_ignoresMemory {n : Nat} {g : Func d} {genv : Env d}
-    {body : List (Operation d)} {S T : Memories Mem unit} (hS : S.Settled) (hT : T.Settled)
-    (hops : ∀ e, Ev.NotStuck e → (Func.memOps M n g genv body S).run e →
+/-- A tail call ignores the memories, from settled ones, when each place of
+its callee's parameters touches none and the run of its callee's ops
+ignores them: leaving the caller's frame and entering a fresh one gives
+back settled memories, the callee receives its arguments there whatever
+they are, and the callee keeps that frame. -/
+theorem Func.memTail_ignoresMemory (hp : PlacesIgnoreMemory d Mem unit) {n : Nat} {g : Func d}
+    {args : List (DVal d)} {genv : Env d} {body : List (Operation d)}
+    (hsig : g.signatureEffects.TouchesNoMemory) (hen : g.enter args = .ok (body, genv))
+    {S T : Memories Mem unit} (hS : S.Settled) (hT : T.Settled)
+    (hops : ∀ (args' : List (DVal d)) e, Ev.NotStuck e →
+      (Func.memOps M n g (g.bindParams args') body S).run e →
       e.mapRet (atMemSteps S) = e ∧
-        (Func.memOps M n g genv body T).run (e.mapRet (atMemSteps T)))
+        (Func.memOps M n g (g.bindParams args') body T).run (e.mapRet (atMemSteps T)))
     {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
-    (hne : Ev.NotStuck e) (h : (Func.memTail M n g genv body S).run e) :
-    e.mapRet (atMemSteps S) = e ∧ (Func.memTail M n g genv body T).run (e.mapRet (atMemSteps T)) := by
+    (hne : Ev.NotStuck e) (h : (Func.memTail M n g args body S).run e) :
+    e.mapRet (atMemSteps S) = e ∧ (Func.memTail M n g args body T).run (e.mapRet (atMemSteps T)) := by
+  obtain ⟨_, _, _, hty, _⟩ := Func.enter_eq_ok hen
+  have hpar : (signatureEffectsOf (d := d) g.paramAttrsAll (args.map (·.1))).TouchesNoMemory := by
+    rw [hty]; exact Func.signatureEffects_param_noMemory hsig
+  have henter := enterArgs_ignoresMemory hp g.paramAttrsAll args hpar
   have hS' : S.exit.enter = S := hS
   have hT' : T.exit.enter = T := hT
-  rw [Func.memTail_eq, hS'] at h
-  rw [Func.memTail_eq, hT']
-  exact hops e hne h
+  rcases Func.memTail_iff.1 h with ⟨r, he, rfl⟩ | ⟨a, S₂, he, hr⟩
+  · exact ⟨rfl, Func.memTail_iff.2 (.inl ⟨r, henter.1 _ r he _, rfl⟩)⟩
+  rw [hS'] at he
+  obtain ⟨rfl, eT⟩ := henter.2 S a S₂ he
+  obtain ⟨h1, h2⟩ := hops a e hne hr
+  exact ⟨h1, Func.memTail_iff.2 (.inr ⟨a, T, hT' ▸ eT T, h2⟩)⟩
 
 /-- Every run with memory of ops of a function of `M` that reaches no
 memory ignores the memories, from any of its ops on, at any budget: each
@@ -172,9 +184,9 @@ theorem Module.memOps_ignoresMemory
       | fixed hc =>
         exact hs.callee hf (Func.mem_allOps hb ho) (Operation.call?_of hc) (by simp [hg'])
       | picked hc _ => exact hs.picked hf (Func.mem_allOps hb ho) (by simp [Operation.picks, hc]) c
-    obtain ⟨h1, hx'⟩ := Func.memTail_ignoresMemory hSs hTs (fun e'' hne'' h'' =>
-      ih _ (Nat.lt_succ_of_le ht.le.1) c g _ _ _ _ e'' hg hcs (Func.enter_ops hen).1 hSs hTs
-        hne'' h'') hne hx
+    obtain ⟨h1, hx'⟩ := Func.memTail_ignoresMemory hp (hcs.places hg') hen hSs hTs
+      (fun args' e'' hne'' h'' => ih _ (Nat.lt_succ_of_le ht.le.1) c g (g.bindParams args') _ _ _
+        e'' hg hcs (Func.enter_ops hen).1 hSs hTs hne'' h'') hne hx
     exact ⟨h1, (Func.memStepPath_iff hneT).2 (.tail hreg hargs hT hos' htT hg hgr hen hx')⟩
   | tailPickUB hreg hargs hT hos' hc hx =>
     exact ⟨rfl, (Func.memStepPath_iff hneT).2

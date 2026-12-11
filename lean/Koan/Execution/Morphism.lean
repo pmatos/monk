@@ -295,6 +295,17 @@ theorem MonadMorphism.except_interactCall (h : φ.MapsHooks (d := d)) (hf : φ.M
   · next e _ => exact φ.except_extCallAwait h hf happly e rs ts args fuel henter
   · exact happly _ _ _ _ _ _ _ _ henter
 
+omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] [DecidableEq d.Ty] in
+/-- What a tail call does maps to what it does in the other monad, whose
+callee's body runs by the image of the way it runs. -/
+theorem MonadMorphism.except_tailBody (h : φ.MapsHooks (d := d)) (hf : φ.MapsFrame)
+    (run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat)))
+    (g : Func d) (args : List (DVal d)) (body : List (Operation d)) :
+    (φ.except Stuck).map (Func.tailBody run g args body) =
+      Func.tailBody (fun g env os => (φ.except Stuck).map (run g env os)) g args body := by
+  rw [Func.tailBody, Func.tailBody]
+  simp only [(φ.except Stuck).map_bind, φ.except_lift, h.enterArgs, φ.except_inTail hf]
+
 omit [DialectCall d] [DialectExtCall d m] [DialectExtCall d n] in
 /-- A call maps to the call in the other monad, whose callee's body runs
 by the image of the way it runs, when the morphism maps each op's
@@ -333,8 +344,8 @@ theorem Func.runOps_map (h : φ.MapsDenote (d := d)) (hx : φ.MapsExtCall (d := 
         | split
         | simp (disch := omega) only [(φ.except Stuck).map_bind, (φ.except Stuck).map_pure,
             φ.except_liftExcept, φ.except_lift,
-            φ.except_inTail hf, φ.except_callWith h hf, h.denote, h.exit, h.pick, hx',
-            ih])
+            φ.except_tailBody h.hooks hf, φ.except_callWith h hf, h.denote,
+            h.exit, h.pick, hx', ih])
 
 /-- The interpreter cannot tell monads apart: a morphism that maps each
 op's semantics in `m` to its semantics in `n`, the external-call rule to

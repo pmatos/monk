@@ -66,6 +66,16 @@ theorem callBody {n : Nat} {run : Func d → Env d → List (Operation d) →
   | .fuelExhausted, _ => exact exhausted
   | .ret (vs, k), hr => exact bind fun _ _ => ret (h _ _ _ vs k hr)
 
+omit [DialectCall d] [DecidableEq d.Ty] in
+/-- What a tail call does leaves at most `n` steps when its callee's body
+does: the places take no fuel. -/
+theorem tailBody {n : Nat} {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck SetM (Result (List (DVal d) × Nat))} {g : Func d} {args : List (DVal d)}
+    {body : List (Operation d)} (h : ∀ g env os, LeavesAtMost n (run g env os)) :
+    LeavesAtMost n (Func.tailBody run g args body) := by
+  rw [Func.tailBody_setM]
+  exact bind fun _ _ => h _ _ _
+
 omit [DialectCall d] in
 /-- A call leaves at most `n` steps when its callee's body does. -/
 theorem callWith {n : Nat} {run : Func d → Env d → List (Operation d) →
@@ -95,6 +105,7 @@ theorem Func.runOps_left_le (M : Module d) (n : Nat) :
         | exact LeavesAtMost.exhausted
         | exact LeavesAtMost.ret (Nat.le_succ _)
         | exact LeavesAtMost.ret (by omega)
+        | exact (LeavesAtMost.tailBody fun _ _ _ => ih _ (by omega) _ _ _).mono (by omega)
         | exact (ih _ (by omega) _ _ _).mono (by omega))
 
 end Koan

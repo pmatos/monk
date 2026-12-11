@@ -151,6 +151,20 @@ theorem ExceptStepFinite.callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.T
     ⟨ExceptStepFinite.pure, fun h k => ExceptStepFinite.bind h k⟩ ExceptStepFinite.liftExcept (fun h => h)
     ExceptStepFinite.inFrame (run' := run) h g args
 
+/-- A tail call has finitely many outcomes when its hooks and its callee's
+bodies have. -/
+theorem ExceptStepFinite.tailBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hooks : HooksStepFinite d E Ans (TraceState Mem unit))
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, ExceptStepFinite (run g env os)) :
+    ExceptStepFinite (Func.tailBody run g args body) :=
+  Func.tailBody_related ExceptStepFinite.bindRelation hooks (Q := fun x _ => ExceptStepFinite x)
+    ⟨ExceptStepFinite.pure, fun h k => ExceptStepFinite.bind h k⟩ (fun h => h)
+    ExceptStepFinite.inTail (run' := run) h g args body
+
 /-! # Runs of ops at one budget -/
 
 variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
@@ -180,7 +194,7 @@ theorem Func.traceOps_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceSt
         | exact ExceptStepFinite.liftExcept _
         | exact ih _ (by omega) _ _ _
         | exact ExceptStepFinite.callWith hooks fun _ _ _ => ih _ (by omega) _ _ _
-        | exact ExceptStepFinite.inTail (ih _ (by omega) _ _ _)
+        | exact ExceptStepFinite.tailBody hooks fun _ _ _ => ih _ (by omega) _ _ _
         | (refine ExceptStepFinite.bind ?_ fun _ => ?_)
         | split)
       all_goals apply ExceptStepFinite.lift

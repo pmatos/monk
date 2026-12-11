@@ -204,7 +204,8 @@ theorem Func.traceOps_silent [HooksDefault d (TraceM B (TraceState Mem unit))]
         have hne₂ : TraceEnd.NotStuck e₂ := by
           rintro st t s₂ rfl
           exact hne st t _ rfl
-        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) _ _ _ _ hno' _ ((TraceM.run_inTail _ _ _).1 hx) hne₂
+        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) _ _ _ _ hno' _
+          ((Func.traceTail_iff_default hen).1 hx) hne₂
         exact ⟨_, rfl⟩
       | tailPickUB _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
       | tailPickExh _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim

@@ -96,7 +96,7 @@ theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem 
         exact (ih n (Nat.lt_succ_self n) _ _ _ _ _ h (TraceEnd.NotStuck.of_after hne)).after_step
           hW (Module.callHead?_noCallee os hc) ((hone.1 _ _ _).2 _ hx)
       | @tail _ _ _ _ n' t₀ _ _ _ _ e₂ _ _ _ _ ht hg _ hen hx =>
-        have h₂ := (TraceM.run_inTail _ _ _).1 hx
+        have h₂ := (Func.traceTail_iff_default hen).1 hx
         rcases e₂ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
         · trivial
         rcases y with _ | (⟨vs, k⟩ | _)

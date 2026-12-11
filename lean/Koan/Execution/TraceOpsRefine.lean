@@ -149,7 +149,7 @@ theorem Func.traceOps_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] 
           exact ⟨_, ub (.tailPickUB hreg hargs hT hos hpc hpu), TraceEnd.Allows.ub_prefix htp _⟩
         obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
         have hgm := hmono _ (List.mem_of_find?_eq_some hg)
-        obtain ⟨e₀, he₀, hle⟩ := Func.traceTail_allowed (fun e₂' he₂' hne₂ =>
+        obtain ⟨e₀, he₀, hle⟩ := Func.traceTail_allowed hen hen' (fun e₂' he₂' hne₂ =>
           ih _ (Nat.lt_succ_of_le ht.le.1) _ genv _ _ _ _ hgm (hgm.enter hen') hgenv
             (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs₁)) e₂' he₂' hne₂) hx
           (TraceEnd.NotStuck.of_after hne)

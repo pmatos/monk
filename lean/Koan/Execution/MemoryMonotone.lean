@@ -57,13 +57,14 @@ theorem Func.runOps_memLeft_le (M : Module d) (n : Nat) :
     | k + 1, o :: os =>
       simp only [Func.runOps]
       all_goals repeat' (first
+        | exact (LeavesAtMost.runFrom_tailBody
+            (fun g env os S => ih _ (by omega) g env os S) _).mono (by omega)
         | (rw [runFrom_bind]; apply LeavesAtMost.bind; intro _ _)
         | split
         | (rw [runFrom_stuck]; exact LeavesAtMost.of_stuck)
         | (rw [runFrom_exhausted]; exact LeavesAtMost.exhausted)
         | (rw [runFrom_ret]; exact LeavesAtMost.ret (by omega))
-        | exact (ih _ (by omega) _ _ _ _).mono (by omega)
-        | (rw [runFrom_inTail]; exact (ih _ (by omega) _ _ _ _).mono (by omega)))
+        | exact (ih _ (by omega) _ _ _ _).mono (by omega))
 
 /-- A run of ops with memory with `j` more steps of fuel is ahead of the
 run with fewer, from the same memories, calls included. -/
@@ -91,7 +92,7 @@ theorem Func.runOps_memAhead (M : Module d) (n : Nat) :
            intro _ _ _ hk
            dsimp only)
         | exact ih _ (by omega) _ _ _ _ _
-        | (simp only [runFrom_inTail]; exact ih _ (by omega) _ _ _ _ _)
+        | exact Ahead.runFrom_tailBody (fun _ _ _ S => ih _ (by omega) _ _ _ _ S) _
         | (rw [Nat.min_eq_left hk, Nat.min_eq_left (Nat.add_le_add_right hk _)]
            exact ih _ (by omega) _ _ _ _ _)
         | (simp only [runFrom_stuck]; exact Ahead.of_stuck)

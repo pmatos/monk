@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Memory paths before the first world interaction" =>
 
-:::moduleDocs (fingerprint := "11636740751654542751")
+:::moduleDocs (fingerprint := "6665048455840280857")
 :::
 
 :::readable Koan.MemoryTrace.MemoryMonad Koan.MemoryTrace.TracedMonad Koan.MemoryTrace.FollowsMem Koan.MemoryTrace.FollowsMem.liftMem (fingerprint := "580881580157278477")
@@ -17,7 +17,7 @@ escaped list. It also reproduces each UB reason except the external-call and vol
 stand-ins. Lifting a memory computation establishes this correspondence.
 :::
 
-:::readable Koan.MemoryTrace.FollowsMem.pureVal Koan.MemoryTrace.FollowsMem.bind Koan.MemoryTrace.FollowsMem.ExceptPath Koan.MemoryTrace.FollowsMem.pureExcept Koan.MemoryTrace.FollowsMem.check Koan.MemoryTrace.FollowsMem.liftExceptT Koan.MemoryTrace.FollowsMem.bindExcept Koan.MemoryTrace.FollowsMem.frame Koan.MemoryTrace.FollowsMem.tail Koan.MemoryTrace.FollowsMem.callWith (fingerprint := "14220195321956177778")
+:::readable Koan.MemoryTrace.FollowsMem.pureVal Koan.MemoryTrace.FollowsMem.bind Koan.MemoryTrace.FollowsMem.ExceptPath Koan.MemoryTrace.FollowsMem.pureExcept Koan.MemoryTrace.FollowsMem.check Koan.MemoryTrace.FollowsMem.liftExceptT Koan.MemoryTrace.FollowsMem.bindExcept Koan.MemoryTrace.FollowsMem.frame Koan.MemoryTrace.FollowsMem.tail Koan.MemoryTrace.FollowsMem.callWith Koan.MemoryTrace.FollowsMem.tailBody (fingerprint := "14537994731018629752")
 *Interpreter steps.* Returning a value, checking an input, lifting an
 operation, sequencing computations and entering and leaving a call frame
 all preserve the matching path. In a sequence the second computation
@@ -26,6 +26,7 @@ original reason.
 A tail call's frame keeps the memory paths followed too, and so does a
 {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[call] whose callee's
 bodies keep them.
+So does a tail call's hop.
 :::
 
 :::readable Koan.MemoryTrace.FollowsMem.external Koan.MemoryTrace.FollowsMem.standIn Koan.OpFollowsMem Koan.OpLiftsMem.follows Koan.Func.runOps_followsMem Koan.Func.run_followsMem Koan.HooksFollowMem Koan.HooksFollowMem.of_default Koan.MemoryTrace.FollowsMem.bindRelation (fingerprint := "11154554435020353290")

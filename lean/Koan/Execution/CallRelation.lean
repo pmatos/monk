@@ -101,4 +101,22 @@ theorem Func.callWith_related {Q : {α : Type} → ExceptT Stuck m α → Except
   | fuelExhausted => exact hQ.pure _
   | ret p => exact hQ.bind (lift (hooks.leaveResults hR _ _ _)) fun _ => hQ.pure _
 
+omit [DecidableEq d.Ty] in
+/-- A relation between computations that may be stuck relates two tail
+calls of one function on the same arguments when it relates their hooks and
+their callees' bodies, and binds and the frame of a tail call keep it. -/
+theorem Func.tailBody_related {Q : {α : Type} → ExceptT Stuck m α → ExceptT Stuck n α → Prop}
+    (hR : BindRelation (m := m) (n := n) R) (hooks : HooksRelated d (m := m) (n := n) R)
+    (hQ : BindRelation (m := ExceptT Stuck m) (n := ExceptT Stuck n) Q)
+    (lift : ∀ {α : Type} {x : m α} {y : n α}, R x y → Q (ExceptT.lift x) (ExceptT.lift y))
+    (tail : ∀ {α : Type} {x : ExceptT Stuck m α} {y : ExceptT Stuck n α},
+      Q x y → Q (inTail x) (inTail y))
+    {run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck n (Result (List (DVal d) × Nat))}
+    (h : ∀ g env os, Q (run g env os) (run' g env os)) (g : Func d) (args : List (DVal d))
+    (body : List (Operation d)) :
+    Q (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  rw [Func.tailBody, Func.tailBody]
+  exact tail (hQ.bind (lift (hooks.enterArgs hR _ _)) fun _ => h _ _ _)
+
 end Koan

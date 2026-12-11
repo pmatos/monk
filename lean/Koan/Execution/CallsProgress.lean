@@ -28,14 +28,15 @@ theorem Module.tail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     (ih : ∀ m < N + 1, ∀ f ∈ M.funcs, ∀ b ∈ f.blocks, ∀ (i : Nat) (env : Env d),
       i < b.body.length → env.Scoped f b.label i →
         HasPath (Func.runOps (m := SetM) M m f env (b.body.drop i)))
+    (hk : HooksTotal d)
     {ts rs : List d.Ty} {s : Name} (hok : M.tailTyped ts rs s = true)
     {us : List d.Ty} (args : HVector toType us) (hty : args.toDVals.map (·.1) = ts) {n : Nat}
     (hn : n ≤ N) :
     HasPath (match M.func? s with
       | some g =>
         if g.results = rs then do
-          let (body, genv) ← liftExcept (g.enter args.toDVals)
-          inTail (Func.runOps M n g genv body)
+          let (body, _) ← liftExcept (g.enter args.toDVals)
+          Func.tailOps (m := SetM) M n g args.toDVals body
         else liftExcept (stuck s!"@{s} returns values of types other than its caller's result types")
       | none => liftExcept (stuck s!"@{s} is not a function of the module, which a tail call needs") :
         ExceptT Stuck SetM (Result (List (DVal d) × Nat))) := by
@@ -51,11 +52,13 @@ theorem Module.tail_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx) {N : Nat}
     obtain ⟨e, he, hep⟩ := hvg.entry
     have hem : e ∈ g.blocks := List.mem_of_mem_head? he
     have hty' : args.toDVals.map (·.1) = g.params.map (·.2) := hty.trans hgp.symm
-    simp only [Func.enter_ok he hep hty', inTail_setM]
+    simp only [Func.enter_ok he hep hty']
     refine HasPath.bind_ok (a := (e.body, _)) rfl ?_
-    have hhp := ih n (by omega) g hgm e hem 0 _
-      (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem)) (Env.scoped_params hvg he hep hty')
-    rwa [List.drop_zero] at hhp
+    exact HasPath.tailBody hk fun args' hargs' => by
+      have hhp := ih n (by omega) g hgm e hem 0 (g.bindParams args')
+        (List.length_pos_iff.2 (hvg.blocksNonEmpty e hem))
+        (Env.scoped_params hvg he hep (hargs'.trans hty'))
+      rwa [List.drop_zero] at hhp
   · cases hok
 
 /-- A run of a function of the module `M` has a path, from any op of any of
@@ -104,14 +107,14 @@ theorem Module.calls_hasPath (hv : ∀ g ∈ M.funcs, g.Valid ctx)
           rw [hj]
           rfl
       · rename_i s heq
-        exact Module.tail_hasPath hv ih ((hm f hf).tails b hb _ ho hT s heq) args
+        exact Module.tail_hasPath hv ih hk ((hm f hf).tails b hb _ ho hT s heq) args
           (HVector.toDVals_types args) (Nat.le_refl n)
       · rename_i heq
         refine HasPath.bind_lift (hpt f hf b hb _ ho heq _ args) fun s hs => ?_
         cases n with
         | zero => exact HasPath.pure'
         | succ n =>
-        exact Module.tail_hasPath hv ih (Module.tailTyped_of_tailCallable ((hm f hf).tailPicks b hb _ ho hT heq args s hs))
+        exact Module.tail_hasPath hv ih hk (Module.tailTyped_of_tailCallable ((hm f hf).tailPicks b hb _ ho hT heq args s hs))
           args.tail (HVector.toDVals_types _) (Nat.le_succ n)
     · rename_i hT
       have hTf : isTerminator b.body[i].op = false := by simpa using hT

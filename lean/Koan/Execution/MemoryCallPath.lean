@@ -181,4 +181,27 @@ theorem Func.memCall_iff {e : Ev (Except Stuck (Result ((List (DVal d) × Memori
       exact (SetM.run_map _ _ _).2 (.inl ⟨_, runFrom_lift_bind.2
         (.inl ⟨_, _, he, (runFrom_bind_leave (by rfl) (by intros; rfl)).2 (.inr ⟨_, _, _, hr, .inr ⟨_, _, hc, rfl⟩⟩)⟩), rfl⟩)
 
+/-- The paths of a tail call with memory, once its callee is entered, are
+its two ways to end: UB where its callee receives its arguments, from the
+memories with the caller's frame left and a fresh one entered; or a path of
+its callee's ops on what it receives, from the memories that gives. -/
+theorem Func.memTail_iff {e : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))} :
+    (Func.memTail M n g args body S).run e ↔
+      (∃ r, enterArgs (m := StateT (Memories Mem unit) SetM) g.paramAttrsAll args S.exit.enter
+        (.ub r) ∧ e = .ub r) ∨
+      ∃ args' S₂, enterArgs (m := StateT (Memories Mem unit) SetM) g.paramAttrsAll args
+        S.exit.enter (.ok (args', S₂)) ∧ (Func.memOps M n g (g.bindParams args') body S₂).run e := by
+  show (runFrom (Func.tailBody (m := StateT (Memories Mem unit) SetM) _ g args body) S).run e ↔ _
+  rw [Func.tailBody, runFrom_inTail, runFrom_lift_bind, or_comm]
+
+/-- With the default hooks, a tail call with memory, once its callee is
+entered, is the run of its ops from the memories with the caller's frame
+left and a fresh one entered, which the callee keeps. -/
+theorem Func.memTail_eq_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (M : Module d) (n : Nat) {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
+    Func.memTail M n g args body S = Func.memOps M n g genv body S.exit.enter := by
+  show runFrom (Func.tailBody (m := StateT (Memories Mem unit) SetM) _ g args body) S = _
+  rw [Func.tailBody_defaults hd hen, runFrom_inTail]
+
 end Koan

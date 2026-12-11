@@ -121,6 +121,27 @@ theorem Ahead.runFrom_callBody {j n : Nat}
     exact Ahead.bind fun _ _ => Ahead.ret
   all_goals rfl
 
+omit [DecidableEq d.Ty] in
+/-- What a tail call does leaves at most `n` steps, from any memories,
+when its callee's body does: the places of its arguments take no fuel. -/
+theorem LeavesAtMost.runFrom_tailBody {n : Nat}
+    (h : ∀ g env os S, LeavesAtMost n (runFrom (run g env os) S)) (S : Memories Mem unit) :
+    LeavesAtMost n (runFrom (Func.tailBody run g args body) S) := by
+  rw [Func.tailBody, runFrom_inTail, runFrom_bind]
+  exact LeavesAtMost.bind fun _ _ => h _ _ _ _
+
+omit [DecidableEq d.Ty] in
+/-- What a tail call does, from any memories, whose callee's body with
+more fuel is ahead from any memories, is ahead: the places of its
+arguments take no fuel. -/
+theorem Ahead.runFrom_tailBody {j : Nat}
+    (h : ∀ g env os S, Ahead j (runFrom (run g env os) S) (runFrom (run' g env os) S))
+    (S : Memories Mem unit) :
+    Ahead j (runFrom (Func.tailBody run g args body) S)
+      (runFrom (Func.tailBody run' g args body) S) := by
+  rw [Func.tailBody, Func.tailBody, runFrom_inTail, runFrom_inTail, runFrom_bind, runFrom_bind]
+  exact Ahead.bind fun _ _ => h _ _ _ _
+
 /-- A call, then what its caller does with the result, from the same
 memories: when the callee's body with more fuel is ahead of it from any
 memories, and so is what the caller does with a return that leaves `j`

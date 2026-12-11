@@ -118,7 +118,7 @@ theorem Func.memOps_notExhausted_of_finite {M M' : Module d}
             fun env₁ env₁' os₁ S₁ S₁' => ih N (Nat.lt_succ_self N) f env₁ env₁' os₁ S₁ S₁' hf
         | some c =>
           -- A tail call: finitely many callees, arguments and memories, each with a budget.
-          exact Func.memOps_notExhausted_tail hmono hd hfin hcalls hops hS hreg hargs hargs' hr hT
+          exact Func.memOps_notExhausted_tail hmono hh hd hfin hcalls hops hS hreg hargs hargs' hr hT
             (by simp [hcs]) hnu hnx fun N' hN' => ih N' (Nat.lt_succ_of_le hN')
       have hT' : isTerminator o.op = false := by simpa using hT
       cases hcs : callee? o.op with

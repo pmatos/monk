@@ -117,7 +117,7 @@ inductive Head (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operatio
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → Func.TTailsAt M f o args s n sym ts vals k t s₁ →
       M.func? sym = some g → g.results = f.results → g.enter vals.toDVals = .ok (body, genv) →
-      (inTail (program respond M k g genv body)).run s₁ e →
+      (Func.tailBody (program respond M k) g vals.toDVals body).run s₁ e →
       Head M n f env o os s (e.after t)
   | tailFault {args : HVector toType (sig o.op)} {r : String} {t : List (Step A)} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →

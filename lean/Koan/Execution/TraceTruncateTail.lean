@@ -74,7 +74,7 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
     (hT : isTerminator o.op = true) (hos : os = [])
     (ht : Func.TTailsAt M f o args s (n + j) sym ts cargs n' t₀ s₁) (hg : M.func? sym = some g)
     (hgr : g.results = f.results) (hen : g.enter cargs.toDVals = .ok (body, genv))
-    (hx : Func.traceTail (Step A) M n' g genv body s₁ e₁')
+    (hx : Func.traceTail (Step A) M n' g cargs.toDVals body s₁ e₁')
     (hne : TraceEnd.NotStuck (e₁'.after t₀))
     (hP : TraceEnd.RetPaced M W (n + j + 1) (o :: os) (e₁'.after t₀)) :
     ∃ e, Func.traceOps (Step A) M (n + 1) f env (o :: os) s e ∧
@@ -83,7 +83,7 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
   have mk : ∀ {x}, TraceEnd.NotStuck x → Func.TStepPath M n f env o os s x →
       Func.traceOps (Step A) M (n + 1) f env (o :: os) s x :=
     fun hx h => (Func.tStepPath_iff hx).2 h
-  have h₂' := (TraceM.run_inTail _ _ _).1 hx
+  have h₂' := (Func.traceTail_iff_default hen).1 hx
   have hne₂ : TraceEnd.NotStuck e₁' := by
     rintro st t s₂ rfl
     exact hne st (t₀ ++ t) _ rfl
@@ -99,8 +99,8 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
     exact (hpace _ _ _ _ _ _ h₂' hne₂).2.1
   have hm := ht'.le
   obtain ⟨e₂, h₂, hcut⟩ := ih m (by omega) j _ _ _ _ _ h₂' hne₂
-  have hx' : Func.traceTail (Step A) M m g genv body s₁ _ :=
-    (TraceM.run_inTail _ _ _).2 h₂
+  have hx' : Func.traceTail (Step A) M m g cargs.toDVals body s₁ _ :=
+    (Func.traceTail_iff_default hen).2 h₂
   cases ht' with
   | fixed hc =>
     have hcut' := hcut.tail (Module.callHead?_call os hc hg hen)

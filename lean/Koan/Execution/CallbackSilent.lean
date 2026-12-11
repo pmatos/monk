@@ -24,7 +24,8 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {respond : Respond d (TraceM (Step A) (TraceState N w))} {M : Module d}
 
 /-- A program with callbacks that returns shows a step: its terminator's. -/
-theorem program_ret_pos (hone : OneStep respond) (n : Nat) :
+theorem program_ret_pos [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+    (n : Nat) :
     ∀ (f : Func d) env os (s : TraceState N w) vs k t s₁,
       (program respond M n f env os).run s (.ok (.ok (.ret (vs, k)), t, s₁)) → 0 < Step.ticks t := by
   induction n using Nat.strongRecOn with
@@ -72,10 +73,10 @@ theorem program_ret_pos (hone : OneStep respond) (n : Nat) :
         simp only [TraceEnd.trace] at this
         rw [Step.ticks_append]
         omega
-      | tail _ _ _ _ hc _ _ _ hx =>
+      | tail _ _ _ _ hc _ _ hen hx =>
         obtain ⟨t₁, rfl, rfl⟩ := split hE
         have := (hone.tails hc).1
-        have := ih _ (by omega) _ _ _ _ _ _ _ _ ((TraceM.run_inTail _ _ _).1 hx)
+        have := ih _ (by omega) _ _ _ _ _ _ _ _ ((Func.tailBody_traceRun_default hen).1 hx)
         rw [Step.ticks_append]
         omega
       | call _ _ _ _ hcall =>
@@ -221,7 +222,7 @@ theorem program_silent [HooksDefault d (TraceM (Step A) (TraceState N w))] (n : 
         | fixed hc =>
           obtain ⟨s', rfl⟩ := ih n (by omega) _ _ _ _
             (fun c hch => hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)) _
-            ((TraceM.run_inTail _ _ _).1 hx) (by rintro st t s₂ rfl; exact hne st t _ rfl)
+            ((Func.tailBody_traceRun_default hen).1 hx) (by rintro st t s₂ rfl; exact hne st t _ rfl)
           exact ⟨_, rfl⟩
       | @call args _ _ _ _ _ _ hcall =>
         cases hcall with

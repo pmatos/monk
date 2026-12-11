@@ -271,6 +271,21 @@ theorem Agrees.callBody [DialectDenote d SetM] {P : Memories N unit → Prop}
     exact Agrees.bind (Agrees.lift _) fun _ => Agrees.pure _
   · exact Agrees.pure _
 
+omit [DialectCall d] [DecidableEq d.Ty] in
+/-- What a tail call does with memory agrees, from settled memories, with
+what it does in the set monad, when the callee's bodies agree from settled
+memories. -/
+theorem Agrees.tailBody [DialectDenote d SetM]
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (StateT (Memories N unit) SetM) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) → ExceptT Stuck SetM (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, Agrees (unit := unit) Memories.Settled (run g env os) (run' g env os)) :
+    Agrees Memories.Settled (Func.tailBody run g args body) (Func.tailBody run' g args body) := by
+  have hl := (DialectDenote.liftState_mapsDenote (d := d) (m := SetM) (Memories N unit)).hooks
+  rw [Func.tailBody, Func.tailBody, ← hl.enterArgs]
+  exact Agrees.inTail (Agrees.bind (Agrees.lift _) fun _ => h _ _ _)
+
 omit [DialectCall d] in
 /-- A call with memory agrees with the call in the set monad when the
 callee's bodies agree from settled memories. -/
@@ -306,7 +321,7 @@ theorem Func.memOps_agrees [DialectDenote d SetM] (M : Module d) (n : Nat) :
         | exact Agrees.lift _
         | exact ih _ (by omega) _ _ _
         | (apply Agrees.callWith; exact fun _ _ _ => ih _ (by omega) _ _ _)
-        | (apply Agrees.inTail; exact ih _ (by omega) _ _ _)
+        | (apply Agrees.tailBody; exact fun _ _ _ => ih _ (by omega) _ _ _)
         | refine Agrees.bind ?_ fun _ => ?_
         | contradiction
         | split)

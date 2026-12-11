@@ -111,6 +111,19 @@ theorem callWith [DecidableEq N] {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty
     ⟨pureExcept, fun h k => bindExcept h k⟩
     check liftExceptT frame h g args
 
+theorem tailBody [DecidableEq N] {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (MemoryMonad N w)] [DialectDenote d (TracedMonad A N w)]
+    (hooks : HooksRelated d (m := MemoryMonad N w) (n := TracedMonad A N w) FollowsMem)
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (MemoryMonad N w) (Result (List (DVal d) × Nat))}
+    {run' : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TracedMonad A N w) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, ExceptPath (run g env os) (run' g env os)) :
+    ExceptPath (Func.tailBody run g args body) (Func.tailBody run' g args body) :=
+  Func.tailBody_related bindRelation hooks (Q := fun x y => ExceptPath x y)
+    ⟨pureExcept, fun h k => bindExcept h k⟩ liftExceptT tail h g args body
+
 theorem external {d : Dialect} [TyDenote d.Ty] (g : Name) (args : List (DVal d))
     (rs : List d.Ty) (y : TracedMonad A N w (List (DVal d))) :
     FollowsMem (DialectExtCall.extCall (m := MemoryMonad N w) g args rs) y := by
@@ -198,7 +211,7 @@ theorem Func.runOps_followsMem (ops : ∀ op, OpFollowsMem (d := d) lay ρ L op)
         | apply pureExcept
         | apply check
         | (apply FollowsMem.callWith hooks; intro _ _ _)
-        | apply tail
+        | (apply FollowsMem.tailBody hooks; intro _ _ _)
         | apply bindExcept; rotate_left; intro _
         | apply liftExceptT
         | apply external

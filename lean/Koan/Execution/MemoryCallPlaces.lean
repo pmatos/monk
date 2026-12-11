@@ -251,4 +251,29 @@ theorem MemReturnsTypes.callBody {ts : List d.Ty}
   · cases he
   · cases he
 
+omit [DecidableEq d.Ty] in
+/-- No path of a tail call with memory, once its callee is entered, is
+stuck when no path of its callee's body is, on any arguments of the call's
+types and from any memories. -/
+theorem NoStuck.fromState_tailBody
+    (h : ∀ (args' : List (DVal d)) (S : Memories Mem unit), args'.map (·.1) = args.map (·.1) →
+      NoStuck (fromState (run g (g.bindParams args') body) S))
+    (S : Memories Mem unit) : NoStuck (fromState (Func.tailBody run g args body) S) := by
+  rw [Func.tailBody, fromState_inTail]
+  exact NoStuck.fromState_bind (NoStuck.fromState_lift _ _) fun a S₂ ha =>
+    h a S₂ (enterArgs_memTypes _ _ (fromState_lift_ok ha))
+
+omit [DecidableEq d.Ty] in
+/-- A tail call with memory, once its callee is entered, has a path from
+any memories when its hooks have an outcome from any memories and its
+callee's body has a path on any arguments of the call's types, from any
+memories. -/
+theorem HasPath.fromState_tailBody (hk : HooksHaveOutcome (Memories Mem unit) d)
+    (h : ∀ (args' : List (DVal d)) (S : Memories Mem unit), args'.map (·.1) = args.map (·.1) →
+      HasPath (fromState (run g (g.bindParams args') body) S))
+    (S : Memories Mem unit) : HasPath (fromState (Func.tailBody run g args body) S) := by
+  rw [Func.tailBody, fromState_inTail]
+  exact HasPath.fromState_bind (HasPath.fromState_lift (hk.enterArgs _ _ _)) fun a S₂ ha =>
+    h a S₂ (enterArgs_memTypes _ _ (fromState_lift_ok ha))
+
 end Koan

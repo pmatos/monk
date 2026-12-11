@@ -132,7 +132,7 @@ theorem Func.runOps_allowedBelow {M M' : Module d} (hmono : ∀ g ∈ M.funcs, g
         have hts := ht₀.at (N₀ - (n - n'))
         rw [Nat.sub_add_cancel hle] at hts
         have hbc := callee_budget ht.le hle hb
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tailCallee_allowedBelow hmono hd hg' hcr (p' := (_, _))
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.tailCallee_allowedBelow hmono hk hd hg' hcr (p' := (_, _))
           hen' hbc (fun hgm hbm env env' h e' he' =>
             ih _ (Nat.lt_succ_of_le ht.le.1) _ env env' _ _ hgm hbm h (by omega) e' he') hx hne hnub
         have hgr := (hcalls.results hg hg').symm.trans hgr'

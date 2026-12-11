@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "A call with hooks, refined: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1847119122466868189")
+:::moduleDocs (fingerprint := "16289434635790215023")
 :::
 
 :::readable Koan.HooksMonotone.enterArgs Koan.HooksMonotone.leaveResults Koan.HooksMonotone.of_default (pin := Koan.HooksMonotone) (fingerprint := "15220041391765450095")
@@ -38,7 +38,7 @@ value it is given, so the target's value refines the source's.
 every budget. If $`S` hits UB at some budget, $`S` allows every end.
 :::
 
-:::readable Koan.Allowed.callOps (pin := Koan.Func.callOps) (fingerprint := "15194435759494296715")
+:::readable Koan.Allowed.callOps Koan.Allowed.imp Koan.Allowed.tailOps (pin := Koan.Func.callOps) (fingerprint := "5232973121269578221")
 *Theorem: a call, refined.* Let the dialect's places be monotone, and let
 $`g` be a function with the entry block $`o^*`. Suppose that, for any
 environments $`E` and $`E'` where $`E'` refines $`E`, every end of $`o^*`
@@ -55,4 +55,8 @@ allowed by what the call on $`w^*` does in the source:
   allows the target's;
 * the source's call gives results that the target's refine, with the same
   slots, or the source hits UB.
+A path allowed by one run is allowed by any run that has its paths; and a
+tail call's hop in the target is allowed by the source's when the places
+are monotone and the callee's body in the target is allowed by the
+source's on arguments that refine the source's.
 :::

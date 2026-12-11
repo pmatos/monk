@@ -15,10 +15,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The interpreter: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1631076137776593682")
+:::moduleDocs (fingerprint := "2472738688189606118")
 :::
 
-:::readable Koan.Func.runOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "2154212295117027890")
+:::readable Koan.Func.runOps Koan.Func.tailOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "4271990528138690174")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -55,7 +55,11 @@ check that fails makes the path stuck:
    and that its result types are those of $`f`; enter $`g` with
    $`v^*`, and run its entry block with $`n` steps in $`f`'s place: leave
    $`f`'s frame and enter one for $`g`, by the tail form of the frame
-   effect. What $`g` returns, $`f` returns. When $`\mathrm{callee}(o)` is
+   effect, give each value of $`v^*` to $`g` through
+   {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[its parameter's place],
+   and run the block on what $`g` receives. What $`g` returns, $`f`
+   returns: the call that began the chain of tail calls makes the result
+   slots and gives the results. When $`\mathrm{callee}(o)` is
    $`\mathsf{picked}`, run its rule
    $`\mathrm{pick}_o(\mathrm{tailCallable}_M(t^*, \mathrm{res}(f), \mathrm{resAttrs}(f)), v^*)`,
    where $`t^*` is the operand types of $`o` but the first and
@@ -127,9 +131,12 @@ $`\mathrm{run}_M(n, g, \cdot, o^*)`, is written
 $`\mathrm{callOps}_M(n, g, w^*, o^*)`: the places of its signature around
 that run
 ({ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[where a call starts its callee]).
+A tail call's callee starts through `Func.tailBody` (`Func.tailOps`): its
+arguments go through their places in the frame that replaces its caller's,
+and its body runs.
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "10172232575105992612")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "976542743083702880")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
 fuel, the run {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[calls]

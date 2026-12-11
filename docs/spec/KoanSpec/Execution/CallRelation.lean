@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Relating two calls place by place: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12679685391516505649")
+:::moduleDocs (fingerprint := "6239010400994321667")
 :::
 
 :::readable Koan.BindRelation Koan.HooksRelated Koan.HooksRelated.of_default (fingerprint := "14928698137829466168")
@@ -42,7 +42,7 @@ the same attributes, types and values: each is a sequence of the places,
 built by binds and a pure list.
 :::
 
-:::readable Koan.Func.callWith_related (fingerprint := "6561055401236406387")
+:::readable Koan.Func.callWith_related Koan.Func.tailBody_related (fingerprint := "2664974509193367097")
 *Theorem: two calls, related.* Let $`R` relate two monads and $`Q` the
 two monads of computations that may be stuck over them. Suppose $`R` is
 kept by binds and relates the dialect's places; $`Q` is kept by binds,
@@ -60,4 +60,6 @@ the results, each step related.
 Several layers prove a property of a call this way: one of a scripted run
 and a traced run, one of a run with memory and its traced path, and one of
 a single interpreter, where the relation ignores its second side.
+A tail call's hop keeps the relation in the same way, when the frame of a
+tail call keeps it.
 :::

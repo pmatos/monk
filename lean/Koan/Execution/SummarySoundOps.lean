@@ -103,7 +103,12 @@ theorem Module.memOps_notUB (hp : LawfulDialectPlaces d Mem unit)
     have hcs : (M.table.summary c).mayUB = false :=
       (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
         (Operation.call?_of hc) (by simp [hg'])).mayUB_false hs
-    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ hg hcs (Func.enter_ops hen).1 (Func.memTail_ub hx)
+    have hsig : g.signatureEffects.mayUB = false :=
+      Effects.Le.mayUB_false (Effects.le_trans (Effects.le_joinAll (List.mem_cons_self ..))
+        (M.table.funcOwn_le_summary hg')) hcs
+    obtain ⟨args', S₂, hbody⟩ := Func.memTail_ub_body hp hen hsig hx
+    exact ih n (Nat.lt_succ_self n) c g (g.bindParams args') _ S₂ r hg hcs
+      (Func.enter_ops hen).1 hbody
   | tailPickUB _ _ _ _ hpc _ =>
     exact (M.table.not_picked_of_mayUB hf hs (Func.mem_allOps hb ho) hpc).elim
   | denoteUB _ _ hT hc hx => exact (hub o.op htv hc hown _).1 hT S r hx
@@ -192,9 +197,16 @@ theorem Module.memOps_clean (hp : LawfulDialectPlaces d Mem unit)
       (M.table.summary_closed.calls s f hf o (Func.mem_allOps hb ho) c
         (Operation.call?_of hc) (by simp [hg'])).mayPoison_false hs
     obtain ⟨hops, rfl⟩ := Func.enter_ops hen
-    obtain ⟨T, hT'⟩ := Func.memTail_ret hx
-    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ T _ hg hcs
-      (Env.Clean.params _ args (henv.operands hargs)) hops hT'
+    have hsig : g.signatureEffects.mayPoison = false :=
+      Effects.Le.mayPoison_false (Effects.le_trans (Effects.le_joinAll (List.mem_cons_self ..))
+        (M.table.funcOwn_le_summary hg')) hcs
+    obtain ⟨args', S₂, hcleanArgs, hbody⟩ := Func.memTail_ret_places hp hen hsig
+      ((HVector.clean_toDVals args).2 (henv.operands hargs)) hx
+    have hcleanEnv : Env.Clean (g.bindParams args') := by
+      simpa [Func.bindParams] using
+        (show Env.Clean ([] : Env d) from fun _ h => nomatch h).bind
+          (g.params.map (fun p : Name × d.Ty => p.1)) hcleanArgs
+    exact ih n (Nat.lt_succ_self n) c g _ _ _ _ _ _ hg hcs hcleanEnv hops hbody
   | @denote args rs _ _ _ hargs hT hc hx _ hrun =>
     have hrs := hnp o.op htv hT hc hown args (henv.operands hargs) _ rs _ hx
     exact ih n (Nat.lt_succ_self n) s f _ os _ vs S' k hf hs
