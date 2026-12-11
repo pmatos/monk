@@ -100,8 +100,7 @@ struct Site(Copyable, Movable):
             cx.asm.ins("movq", "48(%rsp), %r11")
             cx.asm.ins("movq", String("%r11, ", result.value()))
         cx.asm.ins("addq", "$64, %rsp")
-        # The C call's return address and our aligned descriptor use 72 bytes.
-        cx.stack.foreign_stack = max(cx.stack.foreign_stack, UInt64(72))
+        cx.stack.record_observer(64)
         if not self.write and self.ty.kind == FLOAT_KIND:
             cx.asm.ins("movq", "%rax, %xmm0")
 
