@@ -97,12 +97,13 @@ Restated by the second PR, which runs `enterArg` at each hop:
   `Func.memTail_eq`, `Func.memTail_ub`, `Func.memTail_ret` and
   `Func.memTail_exhausted_iff` are replaced by `Func.memTail_ub_default`,
   `Func.memTail_ret_default` and `Func.memTail_notExhausted_of_ops`.
-- New hypotheses: `HooksStateMonotone` on
+- New hypotheses: `HooksMonotone` on `CallsRefined.tailCallee_allowed`
+  and `.tailCallee_allowedBelow`; `HooksStateMonotone` on
   `MemCallsRefined.tail_callee_allowed`, `.tail_callee_allowedBelow`,
   `Func.memOps_notExhausted_tail` and `Func.memTail_notExhausted_of_finite`,
-  which also takes `HooksFinite`; `HooksHaveOutcome` on
-  `Func.memTail_hasPath`; `HooksDefault` on `Func.traceTail_allowed` and
-  the callbacks' `program_ret_pos`; and
+  which also takes `HooksFinite`; `HooksTotal` on `Module.tail_hasPath`;
+  `HooksHaveOutcome` on `Module.memTail_hasPath`; `HooksDefault` on
+  `Func.traceTail_allowed` and the callbacks' `program_ret_pos`; and
   the places' signature hypotheses on `Func.memTail_ignoresMemory`. The
   same-functions case of each needs them, since the hop's `enterArg` now
   runs in both modules.

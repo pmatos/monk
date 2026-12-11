@@ -50,9 +50,9 @@ ends after $`t'`.
 frame, in the target is allowed by a way it ends in the source, when the
 callee's run of ops from a traced state with a frame entered is. The way a
 proper tail call's callee ends, in its caller's place, is allowed in the
-same way, when the places do the default, as the callee's run of ops
-from a traced state with its caller's frame left and a fresh one entered
-is (ADR-2026-11-09-1553).
+same way, when the places do the default and the callee's run of ops from
+a traced state with its caller's frame left and a fresh one entered is
+(ADR-2026-11-09-1553).
 :::
 
 :::readable Koan.Func.TTailsAt.source (pin := Koan.Func.TTailsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "9448108210243983209")
