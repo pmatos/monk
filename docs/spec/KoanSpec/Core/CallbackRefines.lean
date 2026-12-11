@@ -1,0 +1,15 @@
+import VersoManual
+import Koan.Core.CallbackRefines
+import KoanSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open KoanSpecSite
+
+#doc (Manual) "Replacing a core body refines every outcome through callbacks" =>
+
+:::moduleDocs (fingerprint := "5640986783254134490")
+:::
+
+:::readable Koan.Core.Callback.replaceBody_refines (fingerprint := "5640986783254134490")
+For the core dialect, the recorded answer determines the world's choice and the instruction rules have finitely many outcomes, so replacing a body refines every observed outcome of its callers, divergence included, under the guards alone.
+:::

@@ -113,3 +113,39 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackGuard "Guards on pairs of configurations of a run with callbacks" KoanSpec.Execution.CallbackGuard (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFollow "Following a frame's moves through callbacks" KoanSpec.Execution.CallbackFollow (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceBlocks "Moves of a branch in blocks" KoanSpec.Execution.TraceBlocks (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackChain "Chains of moves of a callback run" KoanSpec.Execution.CallbackChain (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackNextMoves "A step to the next program point is a chain of moves" KoanSpec.Execution.CallbackNextMoves (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackAnswers "The world's answers to a call that it finishes" KoanSpec.Execution.CallbackAnswers (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowCall "The source follows a whole call that returns" KoanSpec.Execution.CallbackFollowCall (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowWorld "The source follows a request and a callback's return" KoanSpec.Execution.CallbackFollowWorld (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowBox "A changed function that the target enters and never leaves" KoanSpec.Execution.CallbackFollowBox (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowEnter "The source follows an entry that never returns" KoanSpec.Execution.CallbackFollowEnter (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowSetting "What following a run with callbacks assumes" KoanSpec.Execution.CallbackFollowSetting (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowFrame "The source follows the target's frame by a block of moves" KoanSpec.Execution.CallbackFollowFrame (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowStep "The source's step at a guarded pair of frames" KoanSpec.Execution.CallbackFollowStep (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowWait "The source's step at a guarded waiting pair" KoanSpec.Execution.CallbackFollowWait (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowAllows "The source allows every stream that the target shows" KoanSpec.Execution.CallbackFollowAllows (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackDiverges "Divergence through callbacks refines" KoanSpec.Execution.CallbackDiverges (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackDivergesSelf "A module compared with itself through a divergence" KoanSpec.Execution.CallbackDivergesSelf (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackReplaceBody "Replacing a body refines every outcome through callbacks" KoanSpec.Execution.CallbackReplaceBody (level := 1)}
+
+{includeReadable "." Koan.Core.CallbackRefines "Replacing a core body refines every outcome through callbacks" KoanSpec.Core.CallbackRefines (level := 1)}
+
+{includeReadable "." Koan.Gpu.CallbackRefines "Replacing a core and GPU body refines every outcome through callbacks" KoanSpec.Gpu.CallbackRefines (level := 1)}

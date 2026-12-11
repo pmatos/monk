@@ -125,6 +125,24 @@ signature: `Func.signatureEffects_{result,param}_{mayUB,mayPoison,noMemory}`,
 in `Func.memCall_{ignoresMemory,ub_body,ret_places}`, over the place
 decomposition of `Func.MemCallPath`.
 
+The summary joins the places into `SymbolTable.funcOwn`, so
+`SymbolTable.Closed` has a `places` obligation and
+`SymbolTable.ReachesNoMemory` asks for a function's signature places
+beside its ops. The ops' half of summary soundness is now
+`Koan.Execution.SummarySoundOps`, with `Func.mem_allOps`,
+`Func.enter_ops`, `Operation.call?_of`, `Module.memOps_notUB` and
+`Module.memOps_clean`; `Koan.Execution.SummarySound` keeps the four
+`Module.summary_*` theorems. Stage 3d-1 (#288) added the modules
+`PlaceEffects`, `PlaceRuns` and `PlaceCalls`.
+
+A lift declares `big`'s place effects at `big`'s types, in the lift's
+memories, and `e`'s at `e`'s own (`KoanTest/LiftPlaces.lean`). Its hooks at
+`big`'s types still do nothing, because a sum runs `big`'s hooks there and
+reads only the extension's effects at the extension's own types; the
+declared effects are a sound over-approximation of the lift's own hooks.
+Rejected: `{}` at `big`'s types, which matches the lift's hooks but would
+let the lift alone claim a pure place that `big` marks.
+
 The ledger's stage 3d-1 entries now read: the six summary theorems and the
 nine theorems on runs that touch no memory take the place obligations
 instead of `HooksDefault`/`MemHooksDefault`; the three
