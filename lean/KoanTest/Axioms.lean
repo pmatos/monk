@@ -16,8 +16,8 @@ It fails the build when a declaration of one of their modules, or of the
 module that runs it:
 
 * depends on an axiom other than Lean's three standard ones, `propext`,
-  `Classical.choice` and `Quot.sound`, and the axioms of native evaluation
-  below. A `sorry` depends on `sorryAx`, so it fails the check;
+  `Classical.choice` and `Quot.sound`, and, in a module of `KoanTest`, the
+  axioms of native evaluation below. A `sorry` depends on `sorryAx`, so it fails the check;
 * is `unsafe` or `partial`;
 * is `implemented_by` other code, or `extern`, so that a program would not
   run the definition that the proofs are about.
@@ -42,9 +42,11 @@ command there.
 A proof by native evaluation (`native_decide`, `decide +native` or
 `bv_decide`) compiles a closed term `e : Bool`, runs it, and adds an axiom
 `e = true`, named after the declaration, `_native`, the tactic and `ax_…`.
-The check allows such an axiom only when it compiles and runs `e` again
-itself and gets `true`, so the proof trusts the compiler and nothing else
-(ADR-2026-10-30-1452). The bans on `unsafe`, `partial`, `implemented_by` and
+The check allows such an axiom only in a module of `KoanTest`, and only when
+it compiles and runs `e` again itself and gets `true`, so the proof trusts the
+compiler and nothing else (ADR-2026-10-30-1452). The spec, `Koan`, and what
+`koan-ref` runs, `KoanRef`, trust no native evaluation: the human ruled so on
+2026-12-05 (docs/proof-trust.md). The bans on `unsafe`, `partial`, `implemented_by` and
 `extern` keep the compiled code equal to the definitions that the proofs are
 about. A `@[csimp]` swap is allowed because it is proved, but only from the
 standard axioms: the compiler applies every swap when the check runs a claim
@@ -125,8 +127,9 @@ def isGeneratedCtorIdx (env : Environment) (n : Name) : Bool := Id.run do
   return body.getAppFnArgs matches (``getObjTagNat, #[_, .bvar 0])
 
 /-- Why the declaration `n` is not trusted, if it is not. `natives` holds the
-axioms of native evaluation already found to hold. -/
-def untrusted (env : Environment) (natives : IO.Ref NameSet) (n : Name)
+axioms of native evaluation already found to hold. `nativeOk` says whether `n`
+may rest on one: only a declaration of a module of `KoanTest` may. -/
+def untrusted (env : Environment) (natives : IO.Ref NameSet) (nativeOk : Bool) (n : Name)
     (info : ConstantInfo) : CommandElabM (Option String) := do
   -- Lean's own `T.ctorIdx` and its `_impl`, exempt by the ruling of
   -- 2026-11-26 (pmatos/funk#511). Every other check still applies to them.
@@ -143,12 +146,12 @@ def untrusted (env : Environment) (natives : IO.Ref NameSet) (n : Name)
   if isExtern env n then return some "is extern"
   -- A `@[csimp]` swap changes the code that the check runs to confirm a native
   -- claim, so a swap that rests on a native axiom could confirm itself.
-  let csimp := Compiler.hasCSimpAttribute env n
+  let mayNative := nativeOk && !Compiler.hasCSimpAttribute env n
   let mut bad := #[]
   for a in ← liftCoreM (collectAxioms n) do
     if standardAxioms.contains a then continue
-    if !csimp && (← natives.get).contains a then continue
-    if !csimp && (← isNativeAxiom env a) then natives.modify (·.insert a)
+    if mayNative && (← natives.get).contains a then continue
+    if mayNative && (← isNativeAxiom env a) then natives.modify (·.insert a)
     else bad := bad.push a
   if bad.isEmpty then return none
   return some s!"depends on the axioms {bad.toList}"
@@ -196,11 +199,11 @@ def elabCheckAxioms : CommandElab
       for n in env.header.moduleData[i]!.constNames do
         checked := checked.insert mod.getRoot
         let some info := env.find? n | continue
-        if let some why ← untrusted env natives n info then
+        if let some why ← untrusted env natives (mod.getRoot == `KoanTest) n info then
           problems := problems.push s!"{n}, in {mod}, {why}"
     for (n, info) in env.constants.map₂.toList do
       checked := checked.insert main.getRoot
-      if let some why ← untrusted env natives n info then
+      if let some why ← untrusted env natives (main.getRoot == `KoanTest) n info then
         problems := problems.push s!"{n}, in {main}, {why}"
     for r in roots do
       unless checked.contains r do

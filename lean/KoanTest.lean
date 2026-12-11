@@ -17,6 +17,7 @@ import KoanTest.AsmScript
 import KoanTest.AsmWorld
 import KoanTest.Axioms
 import KoanTest.AxiomsCtorIdx
+import KoanTest.AxiomsNative
 import KoanTest.Bit
 import KoanTest.Bitwise
 import KoanTest.Branch
@@ -87,6 +88,9 @@ import KoanTest.GpuG0
 import KoanTest.GpuG0Effects
 import KoanTest.GpuG0Runs
 import KoanTest.GpuRuns
+import KoanTest.Headline
+import KoanTest.HeadlinePin
+import KoanTest.HeadlinePinTests
 import KoanTest.Interpreter
 import KoanTest.ItemKinds
 import KoanTest.Lawful

@@ -8,7 +8,7 @@ Every check is a hook of .pre-commit-config.yaml, and the workflows of
 
 - a hook is run by no step, or by more than one;
 - a hook runs outside ci.yml, whose jobs the gate needs, except for the
-  PR title check and the two nightly hooks;
+  PR title check and the three nightly hooks;
 - a step runs a hook that the config does not have, or runs pre-commit
   without an id right after `run`;
 - a hook other than a commit-message hook runs without `--all-files`;
@@ -36,7 +36,7 @@ import yaml
 GATE = "pre-commit"
 WORKFLOWS = Path(".github/workflows")
 CI = WORKFLOWS / "ci.yml"
-NIGHTLY_HOOKS = {"koan-fuzz", "koan-random-nightly"}
+NIGHTLY_HOOKS = {"koan-fuzz", "koan-random-nightly", "koan-kernel-replay"}
 
 
 def hook_stages(config: dict) -> dict[str, list[str]]:
