@@ -206,8 +206,9 @@ and for every citation to link to them. When `koanspec` renders, it reads each
 ADR in `docs/adrs/` in name order, every `.md` file but `README.md` and
 `INDEX.md`. It parses each with MD4Lean and adds one part per ADR, after an
 index table of id, decision and status. Nothing is generated into the tree,
-so the site matches the commit it names. The `koan-spec` hook runs when a file
-in `docs/adrs/` changes.
+so the site matches the commit it names. CI renders the appendix through
+the `koan-spec` hook, which is also available
+[for local runs](spec-site-lean-build.md#the-build-script-and-its-guards).
 
 Rejected: generating Verso files from the ADRs before `lake build`. It needs a
 conversion step, a place for the output outside git, and a way for Lake to

@@ -154,6 +154,42 @@ class CheckCiHooks(unittest.TestCase):
             found, [".github/workflows/ci.yml, job a runs tests without --all-files"]
         )
 
+    def test_a_manual_ci_hook_needs_all_files_and_the_gate(self):
+        slow = {"id": "slow", "stages": ["manual"]}
+        self.config({"repos": [*CONFIG["repos"], {"repo": "local", "hooks": [slow]}]})
+        run = "pre-commit run slow"
+        cases = (
+            ("--hook-stage manual", "runs slow without --all-files"),
+            ("--all-files --hook-stage manual", ""),
+            ("--all-files --hook-stage=manual", ""),
+            (
+                "--all-files --hook-stage manual --hook-stage pre-commit",
+                "selects 'pre-commit' for slow. Valid stages are manual",
+            ),
+        )
+        for flags, problem in cases:
+            with self.subTest(flags=flags):
+                suite = job("lint", "tests")
+                suite["steps"].append({"run": f"{run} {flags}"})
+                expected = (
+                    [f".github/workflows/ci.yml, job a {problem}"] if problem else []
+                )
+                self.assertEqual(
+                    self.found(ci(a=suite, **{"pre-commit": gate("a")})), expected
+                )
+
+        manual_step = {"run": f"{run} --all-files --hook-stage manual"}
+        self.workflow("other.yml", ci(a={"steps": [manual_step]}))
+        self.assertEqual(
+            self.found(ci(a=job("lint", "tests"), **{"pre-commit": gate("a")})),
+            [
+                (
+                    "the hook slow runs in .github/workflows/other.yml, job a,"
+                    " not in a job of ci.yml that the gate needs"
+                )
+            ],
+        )
+
     def test_default_stages_with_pre_commit_keep_hooks_gated(self):
         self.config({**CONFIG, "default_stages": ["pre-commit", "pre-push"]})
         good = ci(a=job("lint", "tests"), **{"pre-commit": gate("a")})
@@ -165,8 +201,8 @@ class CheckCiHooks(unittest.TestCase):
         self.assertEqual(
             found,
             [
-                f".github/workflows/ci.yml, job a runs {hook} without"
-                " --hook-stage and one of its stages, pre-push"
+                f".github/workflows/ci.yml, job a selects 'pre-commit' for {hook}."
+                " Valid stages are pre-push"
                 for hook in ("lint", "tests")
             ],
         )
@@ -179,8 +215,8 @@ class CheckCiHooks(unittest.TestCase):
             found,
             [
                 (
-                    ".github/workflows/pr-title.yml, job pr-title runs msg without"
-                    " --hook-stage and one of its stages, commit-msg"
+                    ".github/workflows/pr-title.yml, job pr-title selects 'pre-commit'"
+                    " for msg. Valid stages are commit-msg"
                 )
             ],
         )

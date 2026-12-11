@@ -3,7 +3,7 @@
 This page says what holds today for how monk is built and changed. It is the
 record: when this page and an ADR it cites disagree, the page wins, and the ADR
 is fixed or deleted (ADR-2026-11-09-1610). [process-ci.md](process-ci.md)
-continues it with CI and its checks.
+continues it with CI, checks and PR coordination.
 
 ## Who decides what
 
