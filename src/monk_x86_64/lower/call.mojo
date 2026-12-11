@@ -97,12 +97,7 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         signature.extensions,
         signature.variadic,
     )
-    if signature.index:
-        cx.stack.calls.append((signature.index.value(), outgoing))
-    else:
-        cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
-        if not signature.nocallback:
-            cx.stack.callback_stack = max(cx.stack.callback_stack, outgoing + 8)
+    cx.stack.record_call(signature, outgoing)
 
 
 def emit_call(
@@ -224,14 +219,7 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         ref c = found.value()
         if not c.accepts(op):
             continue
-        if c.index:
-            cx.stack.calls.append((c.index.value(), outgoing))
-        else:
-            cx.stack.foreign_stack = max(cx.stack.foreign_stack, outgoing + 8)
-            if not c.nocallback:
-                cx.stack.callback_stack = max(
-                    cx.stack.callback_stack, outgoing + 8
-                )
+        cx.stack.record_call(c, outgoing)
 
 
 def declared_symbol(name: String) raises Unlowered -> String:

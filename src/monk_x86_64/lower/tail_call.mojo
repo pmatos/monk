@@ -88,7 +88,7 @@ def tail_call(mut cx: Cx, op: Op) raises Unlowered:
                 " a function of the module",
             )
         )
-    cx.stack.tails.append(index.value())
+    cx.stack.record_tail(index.value())
     reuse(
         cx,
         op,
@@ -116,7 +116,7 @@ def picked(mut cx: Cx, op: Op) raises Unlowered:
             continue
         if not matches_types(op.attrs[0], "params", c.signature.params, 0):
             continue
-        cx.stack.tails.append(c.index.value())
+        cx.stack.record_tail(c.index.value())
     reuse(cx, op, 1, List[Optional[MarkedInt]](), slot, "*%r11")
 
 

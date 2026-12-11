@@ -14,7 +14,7 @@ def weak_call(mut cx: Cx, symbol: String):
     cx.asm.ins("movq", "%rbp, %rdi")
     cx.asm.ins("call", "*%r11")
     cx.asm.label(done)
-    cx.stack.foreign_stack = max(cx.stack.foreign_stack, UInt64(8))
+    cx.stack.record_observer()
 
 
 def register(
