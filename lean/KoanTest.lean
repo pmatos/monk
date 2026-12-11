@@ -89,6 +89,7 @@ import KoanTest.GpuG0Effects
 import KoanTest.GpuG0Runs
 import KoanTest.GpuRuns
 import KoanTest.Headline
+import KoanTest.HeadlinePin
 import KoanTest.HeadlinePinTests
 import KoanTest.Interpreter
 import KoanTest.ItemKinds
