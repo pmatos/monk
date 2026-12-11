@@ -1,12 +1,14 @@
 # The long checks that no pull request waits for (ADR-2026-11-08-2116):
-# generated programs from fresh seeds, and the fuzzers. Each is a hook of the
+# the kernel's replay of lean/ (ADR-2026-10-30-1452), generated programs from
+# fresh seeds, and the fuzzers. Each is a hook of the
 # manual stage, so that every check stays in .pre-commit-config.yaml. A
 # failure fails this workflow and prints the seed to replay, or keeps the
 # input that crashed a fuzzer as an artifact; nothing files an issue. The
 # fresh seeds run as two parallel jobs of 5,000 each, which each draw their
 # own first seed, so that each stays under the job's time limit once the
 # world modules are also judged against native code: the human's ruling of
-# 2026-12-09 on #47 (option A). The fuzzers run in a job of their own.
+# 2026-12-09 on #47 (option A). The fuzzers run in a job of their own, and
+# the kernel's replay runs in the first fresh-seeds job.
 name: Nightly
 
 on:
@@ -82,6 +84,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             libglib2.0-dev ninja-build pkg-config python3-venv
+      - if: ${{ !cancelled() && matrix.part == 'fresh seeds 1' }}
+        run: uvx --no-build pre-commit@4.6.2 run koan-kernel-replay --all-files --hook-stage manual --verbose
       - if: ${{ !cancelled() && matrix.part != 'fuzzers' }}
         run: uvx --no-build pre-commit@4.6.2 run koan-random-nightly --all-files --hook-stage manual --verbose
       - if: ${{ !cancelled() && matrix.part == 'fuzzers' }}

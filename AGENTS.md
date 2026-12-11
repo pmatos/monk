@@ -214,6 +214,34 @@ unsafe word in `src/` and `tests/`. Allowing more needs a human ruling and
 an edit of ADR-2026-11-03-0808 in place. The `mojo-placeholders` hook rejects
 placeholders and debug prints.
 
+## Lean proof trust
+
+The human ruled these on 2026-12-05 ([docs/proof-trust.md](docs/proof-trust.md),
+ADR-2026-10-30-1452, ADR-2026-12-05-0930, ADR-2026-12-05-0931). They hold for
+every file of `lean/`.
+
+1. Never write `sorry`, `admit`, `axiom`, `unsafe`, `partial`, `opaque`,
+   `@[implemented_by]`, `@[extern]` or `set_option debug.skipKernelTC`.
+2. Never use `native_decide`, `decide +native` or a `bv_decide` that adds a
+   native axiom outside `lean/KoanTest/`. When `decide` is too slow, use
+   `decide +kernel`, prove the goal by hand, or prove a general lemma.
+3. Never change, remove or re-pin a result in `lean/KoanTest/Headline.lean`.
+   If one cannot be proved as stated, stop and open a `human-ready` issue
+   with the goal.
+4. Never change a statement or a definition in `lean/Koan/` to make a proof
+   go through. When your pull request bumps a fingerprint, its body lists
+   each changed declaration and the ticket requirement that changed it.
+5. Change a `#guard_msgs in #print axioms` pin only to remove an axiom. If a
+   theorem gains one, list it in the pull request's body under
+   "Trust changes".
+6. Pass an unproven assumption as a hypothesis in the statement, never as an
+   axiom.
+7. Never edit a file that judges the proofs, as `.mergify.yml` lists them,
+   unless your ticket names it. Never queue or merge a pull request that
+   touches one (`mergify queue`, `gh pr merge`): the human does.
+8. When the Lean build fails, fix the proof. Never weaken `--wfail`, the axiom
+   check, a pin or a heartbeat limit to `0`.
+
 ## Working safely
 
 - Kill processes only by a PID you recorded; never `pkill -9 <pattern>`, since

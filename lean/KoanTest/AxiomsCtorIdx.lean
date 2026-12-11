@@ -26,7 +26,7 @@ def elabUntrustedIn : CommandElab
     for n in ns do
       let n := n.getId
       let some info := env.find? n | throwError "{n} is not declared"
-      let why ← untrusted env natives n info
+      let why ← untrusted env natives true n info
       lines := lines.push s!"{n}: {why.getD "trusted"}"
     logInfo ("\n".intercalate lines.toList)
   | _ => throwUnsupportedSyntax

@@ -28,8 +28,15 @@ queue_rules:
 # does, with no command. Any other pull request, such as Dependabot's or a
 # fork's, is queued only by hand after review. This needs Mergify's Merge
 # Protections, which is enabled for the repository.
+#
+# A pull request that touches a file that judges the proofs, or the checks
+# and rules around them, is queued only by the human, by hand: the human
+# ruled so on 2026-12-05 (ADR-2026-12-05-0931). Every agent opens its pull
+# requests as pmatos, so a required review could not tell the human from an
+# agent. An agent never queues or merges such a pull request.
 merge_protections_settings:
   auto_merge_conditions:
     - base = main
     - -draft
     - author = pmatos
+    - -files~=^(lean/(KoanCheck\.lean|lakefile\.lean|lean-toolchain|KoanTest/(Axioms|AxiomsCtorIdx|AxiomsNative|Headline|HeadlinePin|HeadlinePinTests)\.lean)|docs/spec/KoanSpecSite/Fingerprint\.lean|scripts/(build-spec|check-lean-kernel)\.sh|\.github/.*|\.pre-commit-config\.yaml|\.mergify\.yml|AGENTS\.md|docs/proof-trust\.md|docs/adrs/2026-10-30-1452-lean-axiom-check\.md|docs/adrs/2026-12-05-093[01]-.*\.md|docs/decisions/spec-site-lean-build\.md)$
