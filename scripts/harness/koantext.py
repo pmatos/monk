@@ -1,5 +1,5 @@
 """The functions and ops of a koan module, read from its text, for the
-coverage matrix (ADR-2026-11-03-0557).
+coverage matrix (ADR-2026-11-03-0557) and scripted native worlds.
 
 It reads the grammar of the text-format chapter, `lean/Koan/Text/Grammar.lean`
 and `lean/Koan/Text/Lexical.lean`: one production for every op, so the reader
@@ -83,6 +83,21 @@ class Function:
             for o in self.ops
             if o.name in ("call", "tail_call") and o.attrs
         }
+
+
+@dataclass(frozen=True)
+class TopLevelItems:
+    """The root symbol table, excluding every nested module's items.
+
+    Functions keep source order; declarations and globals keep dictionary
+    insertion order and replacement behavior. These orders determine the
+    native world's item ordinals. Symbols and attributes retain their text
+    spelling. The dictionaries belong to this result, with no reader state.
+    """
+
+    functions: tuple[Function, ...]
+    declarations: dict[str, Header]
+    globals: dict[str, tuple[str, ...]]
 
 
 def tokens(text: str) -> list[Token]:
@@ -465,6 +480,23 @@ def read_items(text: str) -> tuple[dict[str, Function], set[str]]:
     reader = Reader(text)
     functions = {f.symbol: f for f in reader.module()}
     return functions, set(reader.declarations)
+
+
+def read_top_level(text: str) -> TopLevelItems:
+    """Read the complete text before returning its root symbol table.
+
+    Nested items are still parsed and can raise TextError, as can an absent
+    or unfinished location table or trailing text. Coverage's read() and
+    read_items() retain every nested function and declaration path instead.
+    """
+    reader = Reader(text)
+    functions = tuple(f for f in reader.module() if not f.scope)
+    declarations = {
+        name: header
+        for name, header in reader.declarations.items()
+        if name == header.symbol
+    }
+    return TopLevelItems(functions, declarations, reader.globals)
 
 
 def read(text: str) -> dict[str, Function]:
