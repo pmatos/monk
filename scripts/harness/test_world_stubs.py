@@ -12,7 +12,36 @@ import world_plan
 import world_script
 import world_stubs
 import world_symbols
+from native_ends import Function
 from native_symbols import Executable
+
+TOP_LEVEL = """module @device() {
+  extern @foreign(%x: i64) -> i64 { }
+  global @data() size(1) align(1) units(99) { }
+  func export @"cb::name"(%x: i64) -> i64 {
+  ^e:
+    %r: i64 = call @foreign %x @0
+    ret %r @0
+  }
+  func @nested_only() {
+  ^e:
+    ret @0
+  }
+}
+extern @unused() { }
+extern nocallback @foreign(%x: i8 sext) -> i8 zext { }
+global @data() size(16) align(8) addr(@foreign) addr(@"cb::name", 7) { }
+func @first(%x: i8) -> i8 {
+^e:
+  %r: i8 = call @foreign %x @0
+  ret %r @0
+}
+func export @"cb::name"(%x: i8 sext) -> i8 zext {
+^e:
+  ret %x @0
+}
+locs { @0 = unknown }
+"""
 
 
 class Stubs(unittest.TestCase):
@@ -147,6 +176,55 @@ class CallbackExports(unittest.TestCase):
                     module.replace("func @internal", "func export @internal"),
                     image,
                 )
+
+
+class TopLevelWorld(unittest.TestCase):
+    def test_stubs_use_only_the_root_declaration_and_its_calls(self):
+        found = world_stubs.calls(TOP_LEVEL)
+        self.assertEqual(list(found), ["__monk_world_call_666f726569676e"])
+        (stub,) = found.values()
+        self.assertEqual(stub.operands, ("i8",))
+        self.assertEqual(stub.results, ("i8",))
+        self.assertEqual(stub.result_attrs, (("zext",),))
+        self.assertTrue(stub.nocallback)
+
+    def test_callbacks_keep_the_root_function_ordinal(self):
+        code = world_plan.source('callback @"cb::name" 7\nanswer\n', "r", TOP_LEVEL)
+        self.assertIn("monk_callback_1", code)
+        self.assertNotIn("monk_callback_2", code)
+        with self.assertRaisesRegex(ValueError, "unknown callback @nested_only"):
+            world_plan.source("callback @nested_only\nanswer\n", "r", TOP_LEVEL)
+
+    def test_regions_keep_root_item_ordinals_and_initializer_targets(self):
+        callback = "__funk_sym_63623a3a6e616d65"
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "regions"
+            image = Executable(Path(work) / "module")
+            image.module_symbols = [
+                ("first", 0, "t", "FUNC", ".text"),
+                (callback, 16, "T", "FUNC", ".text"),
+            ]
+            image.linked_symbols = [
+                ("first", 4096, "t", "FUNC", ".text"),
+                (callback, 4112, "T", "FUNC", ".text"),
+            ]
+            image.functions = (
+                Function("first", 4096),
+                Function(callback, 4112),
+                Function("foreign", 4128),
+            )
+            world_symbols.write(output, TOP_LEVEL, image)
+            self.assertEqual(
+                list(struct.iter_unpack("<6Q", output.read_bytes())),
+                [
+                    (0, 4096, 0, 0, 1, 0),
+                    (0, 4112, 0, 0, 1, 1),
+                    (1, 0, 0, 16, 8, 0),
+                    (2, 1, 4128, 0, 0, 0),
+                    (3, 0, 0, 2, 1, 0),
+                    (3, 0, 8, 0, 1, 7),
+                ],
+            )
 
 
 class Script(unittest.TestCase):
