@@ -16,6 +16,14 @@ result area when its results go in memory, a slot for the address that
 it passes to a call whose results go in memory, and at its bottom the
 area for those calls, as large as the largest that one of them needs.
 
+A function with an `sret` result whose aggregate comes back in memory
+keeps the address of that memory, which it receives first, in the slot of
+its result area's address. Each `byval` parameter that arrives in
+registers, or has size 0, has 16 bytes of its own, 16-byte aligned, where
+its copy lives (`abi.receive`). A function with a call whose stack
+arguments need more than 16-byte alignment has a slot for `%rsp` around it
+(`abi.call_symbol`).
+
 A frame of a page or more is probed a page at a time as the prologue
 makes room for it, so the stack grows one page after another and never
 jumps over a guard region into memory below it.
@@ -28,7 +36,9 @@ from monk_ir.ir.attr import Type
 from monk_ir.ir.body import Def
 from monk_ir.ir.module import Func
 
+from monk_x86_64.abi.layout import ByValue
 from monk_x86_64.abi.results import Area, Layout, result_extensions
+from monk_x86_64.abi.returned import returned
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.lower.callee import callee
 from monk_x86_64.width import Ext, words
@@ -58,12 +68,25 @@ struct Frame(Copyable, Movable):
     """The signature's extension markers, by result eightbyte."""
     var area: Optional[Area]
     """The result area for the function's calls."""
+    var byval: List[Optional[Mem]]
+    """For each parameter, the 16 bytes of its `byval` copy when it
+    arrives in registers."""
+    var sret: Optional[ByValue]
+    """How the aggregate of the function's `sret` result comes back."""
+    var save: Optional[Mem]
+    """The slot that keeps `%rsp` around an over-aligned call."""
     var size_: Int32
     """The frame's size in bytes below `%rbp`."""
 
-    def __init__(out self, f: Func, provenance: Bool = False) raises:
+    def __init__(
+        out self,
+        f: Func,
+        provenance: Bool = False,
+        var shape: Shape = Shape(),
+    ) raises:
         """The frame of `f`, or raises why it cannot have one: its slots must
-        lie within 2 GiB of `%rbp`, the reach of a 32-bit displacement."""
+        lie within 2 GiB of `%rbp`, the reach of a 32-bit displacement.
+        `shape` gives what its aggregates that pass by value need."""
         var defs = List[Def]()
         for p in f.params:
             defs.append(p.copy())
@@ -96,7 +119,8 @@ struct Frame(Copyable, Movable):
         var returns = Layout.of_types(f.results)
         self.return_extensions = result_extensions(f)
         self.results = None
-        if returns.in_memory():
+        self.sret = shape.sret.copy()
+        if returns.in_memory() or shape.hidden():
             count += 1
             var disp = displacement(count)
             if not disp:
@@ -117,6 +141,24 @@ struct Frame(Copyable, Movable):
             if not disp:
                 raise too_big()
             address = Mem(disp.value())
+        self.save = None
+        if shape.realign:
+            count += 1
+            var disp = displacement(count)
+            if not disp:
+                raise too_big()
+            self.save = Mem(disp.value())
+        self.byval = List[Optional[Mem]]()
+        for needs in shape.areas:
+            if not needs:
+                self.byval.append(None)
+                continue
+            # Two slots, the lower at an even count: 16-byte aligned.
+            count += 2 + count % 2
+            var disp = displacement(count)
+            if not disp:
+                raise too_big()
+            self.byval.append(Mem(disp.value()))
         var base = size_for(count)
         if not base or Int(base.value()) + Int(most) > Int(Int32.max):
             raise too_big()
@@ -143,6 +185,31 @@ struct Frame(Copyable, Movable):
     def size(self) -> Int32:
         """The frame's size in bytes below `%rbp`: a multiple of 16."""
         return self.size_
+
+
+@fieldwise_init
+struct Shape(Copyable, Movable):
+    """What a function's frame holds for its aggregates that pass by
+    value (`lower.byvalue.frame_shape`)."""
+
+    var areas: List[Bool]
+    """For each parameter, whether it is a `byval` copy that needs 16
+    bytes of the frame."""
+    var sret: Optional[ByValue]
+    """How the aggregate of an `sret` result comes back."""
+    var realign: Bool
+    """Whether a call needs its stack arguments aligned past 16 bytes."""
+
+    def __init__(out self):
+        """No aggregate."""
+        self.areas = List[Bool]()
+        self.sret = None
+        self.realign = False
+
+    def hidden(self) -> Bool:
+        """Whether the function receives the address of its `sret` memory
+        first."""
+        return Bool(self.sret) and not returned(self.sret.value().classes)
 
 
 def displacement(n: Int) -> Optional[Int32]:

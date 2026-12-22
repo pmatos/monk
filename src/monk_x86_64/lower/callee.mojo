@@ -6,10 +6,14 @@ the lowering context that holds a frame.
 from std.collections import Set
 
 from monk_ir.dialects.core.call import matches_types
+from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.ir.body import Def, Op
 from monk_ir.ir.module import Func, FuncType, Module
+from monk_ir.registry.spec import MemEntries
 
+from monk_x86_64.abi.aggregate import classify
+from monk_x86_64.abi.layout import ByValue
 from monk_x86_64.width import MarkedInt
 
 
@@ -20,17 +24,58 @@ def callee(op: Op) -> Optional[String]:
     return None
 
 
-@fieldwise_init
 struct Callee(Copyable, Movable):
     """The information a native call needs from the callee's signature.
     A definition has a local call-graph index. A declaration has none, and
-    `nocallback` holds its promise never to call back into the module."""
+    `nocallback` holds its promise never to call back into the module.
+    `byval` and `sret` say how each aggregate that passes by value passes
+    (ADR-2026-11-09-1550), and `problem` why one cannot."""
 
     var index: Optional[Int]
     var extensions: List[Optional[MarkedInt]]
     var variadic: Bool
     var signature: FuncType
     var nocallback: Bool
+    var byval: List[Optional[ByValue]]
+    """For each fixed parameter, how its aggregate passes when it is
+    marked `byval`."""
+    var sret: Optional[ByValue]
+    """How the aggregate of an `sret` result comes back."""
+    var problem: Optional[String]
+    """Why the backend cannot pass a marked aggregate of the signature."""
+
+    def __init__(
+        out self,
+        index: Optional[Int],
+        var extensions: List[Optional[MarkedInt]],
+        variadic: Bool,
+        var signature: FuncType,
+        nocallback: Bool,
+        markers: Markers = Markers(),
+    ):
+        self.index = index
+        self.extensions = extensions^
+        self.variadic = variadic
+        self.signature = signature^
+        self.nocallback = nocallback
+        self.byval = markers.byval.copy()
+        self.sret = markers.sret.copy()
+        self.problem = markers.problem.copy()
+
+    def aggregates(self) -> Bool:
+        """Whether an aggregate passes by value to or from this callee."""
+        if self.sret or self.problem:
+            return True
+        for b in self.byval:
+            if b:
+                return True
+        return False
+
+    def checked(self) raises:
+        """Raises why the backend cannot pass a marked aggregate of the
+        signature, if it cannot."""
+        if self.problem:
+            raise Error(self.problem.value())
 
     def accepts(self, op: Op) -> Bool:
         """Whether the `call_indirect` site `op` may pick this callee: its
@@ -47,6 +92,99 @@ struct Callee(Copyable, Movable):
                 return True
         return False
 
+    def conventional(self) -> Bool:
+        """Whether a call through a pointer must compare with this callee to
+        call it by its own convention: a caller extends one of its
+        arguments, or an aggregate passes by value."""
+        return self.marked() or self.aggregates()
+
+
+@fieldwise_init
+struct Markers(Copyable, Movable):
+    """The aggregates of a signature that pass by value."""
+
+    var byval: List[Optional[ByValue]]
+    """For each parameter, its aggregate's passing when it is `byval`."""
+    var sret: Optional[ByValue]
+    """The aggregate of an `sret` result."""
+    var problem: Optional[String]
+    """Why one of them cannot pass."""
+
+    def __init__(out self):
+        """No marker."""
+        self.byval = List[Optional[ByValue]]()
+        self.sret = None
+        self.problem = None
+
+
+struct Layouts(Copyable, Movable):
+    """The layouts of a module's own table, the first with each symbol, as
+    `SymbolTable.layout` finds it, and its data layout."""
+
+    var by_name: Dict[String, Aggregate]
+    var entries: MemEntries
+
+    def __init__(out self, m: Module):
+        self.by_name = Dict[String, Aggregate]()
+        self.entries = MemEntries(m.layout.copy())
+        for item in m.items:
+            match item:
+                case .aggregate(a):
+                    if a.name not in self.by_name:
+                        self.by_name[a.name] = a.copy()
+                case _:
+                    pass
+
+    def by_value(self, name: String, result: Bool) raises -> ByValue:
+        """How the aggregate of the layout `name` passes, as an argument or
+        as a `result`."""
+        var a = self.by_name.get(name)
+        if not a:
+            raise Error(String("no layout @", name, " to pass by value"))
+        ref l = a.value()
+        var classes = classify(l, self.entries, result)
+        return ByValue(classes^, Int(l.size), Int(l.align))
+
+
+def marker(attrs: List[Attr], word: String) -> Optional[String]:
+    """The layout that a `byval(@L)` or `sret(@L)` marker among `attrs`
+    names, for `word` `byval` or `sret`."""
+    for a in attrs:
+        var args = a.app_args(word)
+        if args and len(args.value()) == 1 and args.value()[0].kind() == SYM:
+            return args.value()[0].text()
+    return None
+
+
+def markers(
+    params: List[Def],
+    param_attrs: List[List[Attr]],
+    results: Int,
+    result_attrs: List[List[Attr]],
+    layouts: Layouts,
+) -> Markers:
+    """How each marked aggregate of a signature passes: a `byval`
+    parameter, and an `sret` result, which validation makes the one
+    result (#53, Q3 A)."""
+    var out = Markers()
+    try:
+        for i in range(len(params)):
+            var by: Optional[ByValue] = None
+            if i < len(param_attrs):
+                var name = marker(param_attrs[i], "byval")
+                if name:
+                    by = layouts.by_value(name.value(), False)
+            out.byval.append(by^)
+        for i in range(len(result_attrs)):
+            var name = marker(result_attrs[i], "sret")
+            if name:
+                if results != 1:
+                    raise Error("an sret result is a function's one result")
+                out.sret = layouts.by_value(name.value(), True)
+    except e:
+        out.problem = String(e)
+    return out^
+
 
 def param_extensions(
     params: List[Def], attrs: List[List[Attr]]
@@ -62,6 +200,7 @@ def param_extensions(
 def targets(m: Module, funcs: List[Func]) -> Dict[String, Callee]:
     """First-definition symbol resolution in the module's own table."""
     var out = Dict[String, Callee]()
+    var layouts = Layouts(m)
     for i in range(len(funcs)):
         ref f = funcs[i]
         if f.name not in out:
@@ -71,6 +210,13 @@ def targets(m: Module, funcs: List[Func]) -> Dict[String, Callee]:
                 False,
                 f.func_type(),
                 False,
+                markers(
+                    f.params,
+                    f.param_attrs,
+                    len(f.results),
+                    f.result_attrs,
+                    layouts,
+                ),
             )
     for item in m.items:
         match item:
@@ -85,6 +231,13 @@ def targets(m: Module, funcs: List[Func]) -> Dict[String, Callee]:
                         e.variadic,
                         FuncType(params^, e.results.copy()),
                         e.nocallback,
+                        markers(
+                            e.params,
+                            e.param_attrs,
+                            len(e.results),
+                            e.result_attrs,
+                            layouts,
+                        ),
                     )
             case _:
                 pass

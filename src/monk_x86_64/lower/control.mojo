@@ -37,6 +37,7 @@ from monk_x86_64.abi.results import Layout
 from monk_x86_64.asm import Mem, Reg
 from monk_x86_64.frame import epilogue
 from monk_x86_64.lower import provenance
+from monk_x86_64.lower.byvalue import give_back
 from monk_x86_64.lower.observed_stack import leave
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.lower.moves import Step, sequence
@@ -162,7 +163,20 @@ def edge(mut cx: Cx, s: Succ, steps: List[Step[Mem]], ends: Bool):
 
 
 def ret(mut cx: Cx, op: Op) raises Unlowered:
-    """`ret %a, %b`, with any number of values."""
+    """`ret %a, %b`, with any number of values. A function with an `sret`
+    result returns the aggregate that its one value points to
+    (`byvalue.give_back`)."""
+    if cx.frame.sret:
+        if len(op.operands) != 1:
+            raise Unlowered.why("ret gives an sret result one pointer")
+        _ = cx.width(op.operands[0])
+        if cx.provenance:
+            provenance.returning(cx, op.operands)
+        if cx.observe_memory:
+            leave(cx)
+        give_back(cx, op.operands[0], cx.frame.sret.value().copy())
+        epilogue(cx.asm)
+        return
     var classes = List[Class](capacity=len(op.operands))
     var from_ = List[Tuple[Mem, UInt32]](capacity=len(op.operands))
     for v in op.operands:

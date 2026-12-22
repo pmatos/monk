@@ -1,0 +1,200 @@
+"""What lowering aggregates that pass by value adds to a function's stack
+need, and what it refuses (#53's stage 6,
+`docs/decisions/x86-64-backend-abi.md#aggregates`): an `sret` slot counts
+as an `alloca` does, so one made in a loop leaves the need unbounded; a
+call whose stack arguments need 32-byte alignment counts the bytes that
+aligning may skip; calls to C that pass aggregates wait for #53's stage
+7, and a build that tracks pointer provenance for stage 8. The module is
+parsed without validation, which accepts the markers from stage 4.
+"""
+
+from std.testing import TestSuite, assert_equal, assert_false, assert_true
+
+from monk_x86_64.program import compile
+from common import parse_ok
+from x86_64_byvalue_common import LAYOUTS
+from x86_64_common import lowered_needs, shown
+
+comptime MKPAIR = """func @mkpair(%x: i64) -> ptr sret(@pair) {
+^e:
+  %p: ptr = alloca stack i64 2 @0
+  ret %p @0
+}
+
+"""
+"""A function with an `sret` result in registers."""
+
+
+def text_of(funcs: String) -> String:
+    """The module of the layouts and `funcs`."""
+    return String(LAYOUTS, funcs, "\nlocs {\n  @0 = unknown\n}\n")
+
+
+def rejected(funcs: String, provenance: Bool = False) raises -> String:
+    """The diagnostics of compiling the module of `funcs`, which must not
+    compile."""
+    var m = parse_ok(text_of(funcs))
+    try:
+        _ = compile(m, provenance, False, provenance)
+    except ds:
+        return shown(ds)
+    raise Error(String("compiled a module it must reject:\n", funcs))
+
+
+def test_an_sret_slot_counts_as_an_alloca() raises:
+    var needs = lowered_needs(
+        text_of(
+            String(
+                MKPAIR,
+                """func @once(%x: i64) -> ptr {
+^e:
+  %r: ptr = call @mkpair %x @0
+  ret %r @0
+}
+
+func @looped(%n: i64) -> ptr {
+^e:
+  %r: ptr = call @mkpair %n @0
+  br ^l(%r) @0
+^l(%q: ptr):
+  %s: ptr = call @mkpair %n @0
+  %a: i64 = ptr_expose %q @0
+  %b: i64 = ptr_expose %s @0
+  %more: i1 = icmp eq %a, %b @0
+  cond_br %more, ^l(%s), ^d @0
+^d:
+  ret %s @0
+}
+""",
+            )
+        )
+    )
+    assert_false(needs[1].unbounded)
+    # The slot's 16 bytes beside the callee's need and the return address.
+    assert_true(needs[1].bytes >= needs[0].bytes + 16 + 8)
+    assert_true(needs[2].unbounded)
+
+
+def test_an_over_aligned_stack_argument_counts_its_realignment() raises:
+    var needs = lowered_needs(
+        text_of(
+            """func @w(%s: ptr byval(@wide)) -> i64 {
+^e:
+  %z: i64 = const 0 @0
+  ret %z @0
+}
+
+func @plain(%s: ptr) -> i64 {
+^e:
+  %z: i64 = const 0 @0
+  ret %z @0
+}
+
+func @calls_w(%p: ptr) -> i64 {
+^e:
+  %r: i64 = call @w %p @0
+  ret %r @0
+}
+
+func @calls_plain(%p: ptr) -> i64 {
+^e:
+  %r: i64 = call @plain %p @0
+  ret %r @0
+}
+"""
+        )
+    )
+    # 64 bytes of arguments and 16 that aligning to 32 may skip, against
+    # none, and a slot for `%rsp` in the frame.
+    assert_true(needs[2].bytes >= needs[3].bytes + 64 + 16)
+
+
+def test_a_call_to_c_that_passes_an_aggregate_waits_for_stage_7() raises:
+    var said = rejected(
+        """extern @ext(%s: ptr byval(@pair)) -> i64 {
+}
+
+func @f(%p: ptr) -> i64 {
+^e:
+  %r: i64 = call @ext %p @0
+  ret %r @0
+}
+"""
+    )
+    assert_true("#53's stage 7" in said, said)
+
+
+def test_a_marker_that_names_no_layout_is_reported() raises:
+    var said = rejected(
+        """func @f(%s: ptr byval(@missing)) -> i64 {
+^e:
+  %z: i64 = const 0 @0
+  ret %z @0
+}
+"""
+    )
+    assert_true("no layout @missing" in said, said)
+
+
+def test_a_tail_call_must_return_as_its_caller_does() raises:
+    var said = rejected(
+        String(
+            MKPAIR,
+            """func @f(%x: i64) -> ptr {
+^e:
+  tail_call @mkpair %x @0
+}
+""",
+        )
+    )
+    assert_true("returns its sret result otherwise" in said, said)
+
+
+def test_a_provenance_build_waits_for_stage_8() raises:
+    var said = rejected(
+        String(
+            MKPAIR,
+            """func @f(%x: i64) -> ptr {
+^e:
+  %r: ptr = call @mkpair %x @0
+  ret %r @0
+}
+""",
+        ),
+        True,
+    )
+    assert_true("#53's stage 8" in said, said)
+
+
+def test_a_build_that_observes_memory_registers_copies_and_slots() raises:
+    var m = parse_ok(
+        text_of(
+            String(
+                MKPAIR,
+                """func @take(%s: ptr byval(@pair)) -> i64 {
+^e:
+  %z: i64 = const 0 @0
+  ret %z @0
+}
+
+func @f(%x: i64) -> i64 {
+^e:
+  %r: ptr = call @mkpair %x @0
+  %y: i64 = call @take %r @0
+  ret %y @0
+}
+""",
+            )
+        )
+    )
+    var asm: String
+    try:
+        asm = compile(m, False, True).module.copy()
+    except ds:
+        raise Error(shown(ds))
+    # `@mkpair`'s `alloca`, `@take`'s copy and `@f`'s slot.
+    assert_equal(asm.count("__monk_world_stack@GOTPCREL"), 3, asm)
+
+
+def main() raises:
+    TestSuite.discover_tests[__functions_in_module()]().run()
