@@ -21,7 +21,8 @@ when the Lean changes under it.
 *Theorem: traced runs of ops in step.* When every op
 with no callee of the module's functions, of the function $`f` and of
 $`os` is monotone in the traced layer, and so is the external-call rule at
-each of their other ops, then from environments
+each of their other ops, and what a call does at the places of a
+signature is monotone, then from environments
 $`\varepsilon \sqsubseteq \varepsilon'` and traced states
 $`s \sqsubseteq s'`, at every budget $`n`, each path of the run of $`os`
 from $`\varepsilon'` and $`s'` that is not stuck is allowed in step by a

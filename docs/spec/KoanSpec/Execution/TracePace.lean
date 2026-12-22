@@ -30,7 +30,8 @@ return stays paced, one step of fuel later.
 :::readable Koan.Func.traceOps_retPaced (fingerprint := "3402584256002147138")
 *Theorem.* When every path of every op, of every external call and of
 every rule that picks a callee shows
-exactly one step, and $`W`
+exactly one step, what a call does at the places of a signature shows
+none, and $`W`
 exceeds the length of every chain of calls of the module by at least two,
 every return of a traced run of ops is paced by $`W`.
 :::

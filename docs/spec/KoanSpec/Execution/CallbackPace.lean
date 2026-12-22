@@ -27,7 +27,7 @@ Every path of every op, and of every rule that picks a callee, shows exactly one
 :::
 
 :::readable Koan.CallInteraction.program_paced Koan.CallInteraction.enter_paced (fingerprint := "6744554575709537341")
-Under that condition, every return of a program with callbacks and of an entered function is paced from its budget. Each step it shows took a step of fuel.
+Under that condition, and when what a call does at the places of a signature shows no step, every return of a program with callbacks and of an entered function is paced from its budget. Each step it shows took a step of fuel.
 :::
 
 :::readable Koan.CallbackWorld.mark_ticks Koan.CallbackWorld.marked_oneStep (fingerprint := "15521055964923333718")

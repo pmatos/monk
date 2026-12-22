@@ -55,7 +55,8 @@ picked spends its rule's step before its callee's chain starts.
 
 :::readable Koan.Func.traceOps_silent (fingerprint := "17561617182459762858")
 *Theorem: a cycle never shows a step again.* When $`os` starts no chain,
-only an endless one, every path of a traced run of $`os` that is not stuck
+only an endless one, and what a call does at the places of a signature
+shows nothing, every path of a traced run of $`os` that is not stuck
 runs out of fuel and shows nothing: each call calls again in its callee,
 and never returns.
 :::

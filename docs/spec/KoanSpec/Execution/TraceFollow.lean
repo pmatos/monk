@@ -40,7 +40,8 @@ stream when another with the same paths does.
 
 :::readable Koan.TCfg.Allows.lift Koan.TCfg.exh_iff_traceFrom (fingerprint := "5442012084767987638")
 *Theorems.* When every path of every op and
-of every external call shows exactly one step, a source that
+of every external call shows exactly one step, and what a call does at the
+places of a signature shows nothing, a source that
 allows $`T_1` after a move of the marked trace $`t` allows
 $`\mathrm{acts}(t') \cdot T_1` before it, when
 $`\mathrm{acts}(t) \sqsubseteq \mathrm{acts}(t')`. The paths that run out of

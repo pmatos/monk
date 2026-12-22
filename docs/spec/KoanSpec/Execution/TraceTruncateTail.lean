@@ -25,7 +25,8 @@ rule's step and, when it returns, has shown a step after it and is paced.
 A path of a proper tail call with $`j` more steps of fuel that is not
 stuck is cut to a path of the run with $`n + 1`, from the same environment
 and traced state, when each run at a smaller budget is cut so, every path
-of every op shows exactly one step, and $`W` exceeds the length of every
+of every op shows exactly one step, the place that gives the callee its
+arguments shows none, and $`W` exceeds the length of every
 chain of calls of the module by at least two: the callee runs in the
 caller's place, so its run with $`j` more steps is cut as a smaller
 budget's run is.

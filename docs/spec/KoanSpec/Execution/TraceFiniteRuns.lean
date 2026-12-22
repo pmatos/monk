@@ -38,7 +38,7 @@ So does a tail call's hop, when its places do.
 *Theorem.* When every op that runs by its own rule, and every external call,
 has finitely many
 outcomes in the traced layer of marked traces, given the world's answers,
-a traced run of ops at one budget has finitely many, from any environment
+and so does what a call does at each place of a signature, a traced run of ops at one budget has finitely many, from any environment
 and traced state, calls and recursion included.
 
 What a call does at the places of a signature has _finitely many outcomes,

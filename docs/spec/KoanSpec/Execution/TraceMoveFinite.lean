@@ -24,8 +24,9 @@ of a list, one element is related to infinitely many of them.
 
 :::readable Koan.TCfg.moves_finite Koan.TCfg.calls_finite Koan.TCfg.entries_finite (fingerprint := "16673785758733805394")
 *Theorems: finitely many moves.* When every op that runs by its own
-rule, every external call and every rule that picks a callee has finitely
-many outcomes, given the world's answers, a configuration has finitely many moves of at most two steps of fuel whose
+rule, every external call, every rule that picks a callee and what a call
+does at each place of a signature has finitely many outcomes, given the
+world's answers, a configuration has finitely many moves of at most two steps of fuel whose
 acts agree with an answer stream: the outcomes of its first op, each with
 the configuration it goes on to; the outcomes of its external call; the
 callee it may enter; and the returns of a callee with one step of fuel. Its

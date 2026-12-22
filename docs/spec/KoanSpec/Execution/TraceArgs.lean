@@ -34,7 +34,8 @@ run in its frame.
 
 *Theorem: refined arguments, in step.* When every op with no callee of $`f` and
 of the module's functions is unconditionally
-monotone in the traced layer, including the rule at each external call, then on arguments
+monotone in the traced layer, including the rule at each external call,
+and so is what a call does at the places of a signature, then on arguments
 $`\vec{v} \sqsubseteq \vec{v}'`, from
 traced states $`s \sqsubseteq s'`, at every budget $`n`, each path of the
 run of $`f` on $`\vec{v}'` from $`s'` that is not stuck is allowed by a
@@ -47,7 +48,7 @@ refined, at each of its places, by the element of $`l'` there; and a list
 so refined at each of its places is a refined prefix of $`l'`.
 
 *Theorem: the traced runs of a dialect with events.* For a dialect whose
-ops and external calls are unconditionally monotone in the traced layer, at $`\ell`, $`\rho` and
+ops, external calls and call hooks are unconditionally monotone in the traced layer, at $`\ell`, $`\rho` and
 $`L`, each path of a function's traced runs on $`\vec{v}'` that is not
 stuck comes from a path of its run in the traced layer of marked traces
 that a path of its run on $`\vec{v}`, at the same budget, allows, from the
@@ -59,8 +60,8 @@ return the observer sees the exported roots given by $`L` on both paths.
 *Theorems: returns, UB and each budget.* For a dialect whose ops show
 events, when every op with no callee of $`f` and of
 the module's functions is unconditionally monotone in the traced layer,
-including the rule at each external call, on arguments
-$`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value:
+including the rule at each external call, and so are its hooks, on
+arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value:
 
 * at each budget, each path of the traced runs on $`\vec{v}'` that runs
   out of fuel with the marked trace $`m'` is allowed by a path on

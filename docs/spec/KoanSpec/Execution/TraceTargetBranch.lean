@@ -63,8 +63,8 @@ from $`c_i` show acts of its stream. Each act of the stream of $`c_i` is
 shown by some moves from it. Otherwise the moves from some configuration on
 would show no act, each deadline would then cap their steps, so from some
 move on each would show no step. A move with no step enters a callee, so
-from there the ops start an endless chain of calls, and a run of such ops
-shows nothing at any budget (`Func.traceOps_silent`), against the act still
+from there the ops start an endless chain of calls, and a run of such ops,
+the places of a call showing nothing, shows nothing at any budget (`Func.traceOps_silent`), against the act still
 due.
 
 So the acts of the moves from $`c_i` are its stream, when that stream is

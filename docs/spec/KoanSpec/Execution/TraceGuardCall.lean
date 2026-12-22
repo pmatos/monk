@@ -28,7 +28,9 @@ states meet the old function's black-box entry condition.
 :::
 
 :::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "4778432239775750094")
-*Theorem: a callee, allowed.* A return or UB of a call's callee in the
+*Theorem: a callee, allowed.* When what a call does at the places of a
+signature is monotone, and gives results monotone once the frame is left,
+a return or UB of a call's callee in the
 target, in its frame, is allowed at some budget by the source's callee in
 its frame, on arguments and from a traced state that the target's refine:
 the same function, when its run of ops from a frame entered is allowed,

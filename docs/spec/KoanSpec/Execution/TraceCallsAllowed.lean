@@ -24,7 +24,9 @@ declare each symbol that the target declares. Let every op with no callee be
 monotone in the traced layer of marked traces,
 among the ops of the source module's functions, of $`f` and of the ops
 $`os`, and the external-call rule at each of their other ops, under an
-agreement of external calls. A nonterminator with no callee uses its own
+agreement of external calls. Let what a call does at the places of a signature be monotone, and give
+results monotone once the frame is left, and be the default wherever a
+tail call reaches a black box (#293). A nonterminator with no callee uses its own
 operation agreement on the operands and traced states. Then, from environments
 $`\rho \sqsubseteq \rho'` and traced states $`s \sqsubseteq s'` whose
 configurations are paired in a guard under that agreement,

@@ -28,7 +28,9 @@ the traced state it ends in, and the global roots named by $`L`. UB keeps the sa
 *Theorems: returns and UB of the traced runs.* Suppose calls in the target
 refine those in the source, with black boxes accepting every refining input
 pair. The operations of the caller and all source functions are monotone in
-the traced layer, including unconditional monotonicity of external calls.
+the traced layer, including unconditional monotonicity of external calls,
+and the dialect's hooks meet their laws and are the default wherever a
+tail call reaches a black box (#293).
 Then on arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, each
 $`\mathsf{ret}~t'~o'` of the traced runs of $`f` in $`M'` is allowed by
 UB after a refined prefix of $`t'`, or by some $`\mathsf{ret}~t~o` in $`M`
@@ -45,7 +47,7 @@ functions be monotone in the traced layer, and external calls be monotone
 under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and
 refinement of values and of events
-be transitive. Replace the body of its function $`g` by $`b`, so that
+be transitive, and the dialect's hooks meet their laws. Replace the body of its function $`g` by $`b`, so that
 $`g`, run in the new module $`M'` from given traced states, refines $`g`
 in $`M`. Then $`M'` runs each call in the traced layer as $`M` does: $`g`
 is a traced black box, since $`g` on $`(\vec{v}, s)` is refined by $`g`

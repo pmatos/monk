@@ -24,7 +24,10 @@ traced layer as the source $`M` does, and every op with no callee of $`f` and of
 $`M`'s functions be monotone in the traced
 layer. Let operations running their own rules and external calls be monotone under
 their respective agreements, and the entries be paired in a guard that supplies them and each black box's entry
-condition. On arguments $`\vec{v} \sqsubseteq \vec{v}'` and from traced states
+condition, and let the dialect's hooks meet their laws (they show nothing,
+have finitely many outcomes, are monotone and give results monotone once
+the frame is left) and be the default wherever a tail call reaches a black
+box (#293). On arguments $`\vec{v} \sqsubseteq \vec{v}'` and from traced states
 $`s \sqsubseteq s'`, each path of $`f`'s entry block's ops in its frame in
 $`M'` is allowed at some budget by $`f`'s in $`M`. So each
 $`\mathsf{ret}~t'~(\vec{w}', s_1')` of the traced runs of $`f` in $`M'`
@@ -47,7 +50,9 @@ monotone in the traced layer,
 with operations and external calls monotone under their respective agreements, and every op and
 external call have finitely many outcomes given the world's answers.
 Suppose the entry pair has a guard that supplies the agreement at external
-calls and the black-box condition at replaced callees.
+calls and the black-box condition at replaced callees, and let the
+dialect's hooks meet their laws, and be the default wherever a tail call
+reaches a black box (#293).
 On arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by
 any value, and from traced states $`s \sqsubseteq s'`, the traced runs of
 $`f` in $`M'` from $`(\vec{v}', s')` refine those of $`f` in $`M` from
@@ -58,7 +63,8 @@ divergence across black boxes.
 
 :::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "1695873175548984456")
 *Theorem.* In one module every lookup finds the same callee on both sides.
-If the arguments and traced states refine and their entries are guarded,
+If the arguments and traced states refine, their entries are guarded and
+the dialect's hooks meet their laws,
 the two runs refine, including their return states, UB, silent divergence
 and infinite event traces. This is the preceding theorem applied with the
 same module twice.
