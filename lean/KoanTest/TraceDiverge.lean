@@ -50,7 +50,8 @@ runs, by the traced layer's theorem for a dialect whose ops show events,
 divergence included. -/
 example : traceObservable (runs .nil) ⊑ traceObservable (runs .nil) :=
   Func.traceRuns_isRefinedBy_of_args (M := emitModule) (f := emitMain) lay Empty.elim
-    RunItems.empty (fun _ => ()) AddrRule.ignore Core.Ty.isRefinedBy_trans emit_traceFinite
+    RunItems.empty (fun _ => ()) AddrRule.ignore TraceHooksSilent.of_default
+    TraceHooksFinite.of_default TraceHooksMonotone.of_default Core.Ty.isRefinedBy_trans emit_traceFinite
     (fun g _ => traceOpsMonotone g) (traceOpsMonotone emitMain) trivial
 
 /-! # An op with any number of events -/
@@ -244,7 +245,8 @@ theorem outMain_poison_isRefinedBy :
     traceObservable (outRuns (.cons .poison .nil)) ⊑
       traceObservable (outRuns (.cons (.value 5) .nil)) :=
   Func.traceRuns_isRefinedBy_of_args (M := outModule) (f := outMain) lay Empty.elim
-    RunItems.empty (fun _ => ()) AddrRule.ignore Core.Ty.isRefinedBy_trans out_traceFinite
+    RunItems.empty (fun _ => ()) AddrRule.ignore TraceHooksSilent.of_default
+    TraceHooksFinite.of_default TraceHooksMonotone.of_default Core.Ty.isRefinedBy_trans out_traceFinite
     (fun _ _ => out_traceOpsMonotone _) (out_traceOpsMonotone _) ⟨trivial, trivial⟩
 
 /-! # Axioms -/

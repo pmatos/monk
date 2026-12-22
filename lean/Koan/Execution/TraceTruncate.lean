@@ -56,13 +56,14 @@ variable (A) in
 stuck is cut to a path of the run with `n`, from the same environment and
 traced state, when every path of every op shows exactly one step and `W`
 exceeds the length of every chain of calls of the module by at least two. -/
-theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+theorem Func.traceOps_cut (hsil : HooksSilent (Step A) (TraceState Mem unit) d)
     (hone : OpsOneStep d A (TraceState Mem unit))
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hpos : 0 < W) (n : Nat) :
     ∀ (j : Nat) (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState Mem unit)
       (e' : End), Func.traceOps (Step A) M (n + j) f env os s e' → TraceEnd.NotStuck e' →
       ∃ e, Func.traceOps (Step A) M n f env os s e ∧ e.Cut M W j n os e' := by
-  have hpace := Func.traceOps_retPaced A hone hW
+  have hooks := HooksSilent.noStep hsil
+  have hpace := Func.traceOps_retPaced A hooks hone hW
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro j f env os s e' he' hne
@@ -81,8 +82,10 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
           · obtain ⟨hk, hp, -⟩ := hpace _ f env os s _ he' hne
             exact .inr ⟨by omega, htr t (.inr hch)⟩
           · exact htr t (.inr hch)
-      · obtain ⟨s', rfl⟩ := Func.traceOps_silent _ f env os s (fun c hc => hch ⟨c, hc⟩) e' he' hne
-        exact htr [] (.inl rfl)
+      · rcases Func.traceOps_silent hsil _ f env os s (fun c hc => hch ⟨c, hc⟩) e' he' hne with
+          ⟨s', rfl⟩ | ⟨r, rfl⟩
+        · exact htr [] (.inl rfl)
+        · exact .inr (htr [] (.inl rfl))
     | n + 1, [], he' =>
       rw [Nat.add_right_comm] at he'
       exact absurd he' (Func.traceOps_nil hne)
@@ -105,7 +108,7 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
         exact ⟨_, mk hcut.notStuck.after (.goto hreg hargs hT hos hx hj h₁ hc),
           hcut.after_step hW (Module.callHead?_noCallee os hc) ((hone.1 _ _ _).2 _ hx)⟩
       | tail hreg hargs hT hos ht hg hgr hen hx =>
-        exact Func.traceOps_cut_tail A hone hW hpos ih hreg hargs hT hos ht hg hgr hen hx hne hP
+        exact Func.traceOps_cut_tail A hooks hone hW hpos ih hreg hargs hT hos ht hg hgr hen hx hne hP
       | tailPickUB hreg hargs hT hos hpc hx =>
         exact ⟨_, mk (TraceEnd.notStuck_error _ _) (.tailPickUB hreg hargs hT hos hpc hx), .inl rfl⟩
       | @tailPickExh _ _ t₀ _ hreg hargs hT hos hpc hs hn =>
@@ -156,70 +159,49 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
         exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.pickExh hreg hargs hT hpc hs rfl),
           ⟨_, _, rfl, List.prefix_refl _, by omega, .inl rfl⟩⟩
       | callUB hreg hargs hT hc hg hen hx =>
-        obtain ⟨e₁', h₁', he₁'⟩ := (Func.traceCall_iff_default hen).1 hx
-        rcases e₁' with ⟨r₁, t₁⟩ | ⟨_, _, _⟩
-        case ok => cases he₁'
-        simp only [Except.map, Except.error.injEq] at he₁'
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj he₁'
         rcases hc.down (k := n) (j := j) with ⟨m, rfl, hc'⟩ | ⟨hn, hpc, hs⟩
         case inr =>
           exact Func.traceOps_cut_pickExh A hone hpos hargs hreg hT hpc hs hn (TraceEnd.notStuck_error _ _) hP
             (fun _ _ _ _ h => nomatch h)
         have hm := hc'.le
-        obtain ⟨e₁, h₁, hcut⟩ := ih m (by omega) j _ _ _ _ _ h₁' (TraceEnd.notStuck_error _ _)
+        obtain ⟨e₁, h₁, hcut⟩ := Func.traceCall_cut A hooks
+          (fun env s e' h hn => ih m (by omega) j _ env _ s e' h hn)
+          (fun env s e' h hn => hpace _ _ env _ s e' h hn) hx (TraceEnd.notStuck_error _ _)
         rcases hcut with rfl | htr
-        · exact ⟨_, mk (TraceEnd.notStuck_error _ _) (.callUB hreg hargs hT hc' hg hen
-            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), .inl rfl⟩
+        · exact ⟨_, mk (TraceEnd.notStuck_error _ _) (.callUB hreg hargs hT hc' hg hen h₁), .inl rfl⟩
+        obtain ⟨t₀, s₀, rfl, -⟩ := id htr
         cases hc' with
         | fixed hc' =>
-          have htr' := htr.call (Module.callHead?_call os hc' hg hen) (List.prefix_refl _)
-            (.inl rfl)
-          obtain ⟨t₀, s₀, rfl, -⟩ := htr
-          refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen
-            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
+          refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen h₁), ?_⟩
           simp only [TraceEnd.after_nil]
-          exact .inr htr'
+          exact .inr (htr.tail (Module.callHead?_call os hc' hg hen) (List.prefix_refl _) (.inl rfl))
         | picked hpc hs =>
-          have htr' := htr.picked hW (Module.callHead?_picked os hpc) (hone.2.2 _ _ _ _ _ hs)
-            (List.prefix_refl _) (.inl rfl)
-          obtain ⟨t₀, s₀, rfl, -⟩ := htr
-          exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen
-            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), .inr htr'⟩
+          exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen h₁),
+            .inr (htr.tailPicked hW (Module.callHead?_picked os hpc) (hone.2.2 _ _ _ _ _ hs)
+              (List.prefix_refl _) (.inl rfl))⟩
       | callExh hreg hargs hT hc hg hen hx =>
-        obtain ⟨e₁', h₁', he₁'⟩ := (Func.traceCall_iff_default hen).1 hx
-        rcases e₁' with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
-        · cases he₁'
-        simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁'
-        obtain ⟨rfl, rfl, -⟩ := he₁'
         rcases hc.down (k := n) (j := j) with ⟨m, rfl, hc'⟩ | ⟨hn, hpc, hs⟩
         case inr =>
           exact Func.traceOps_cut_pickExh A hone hpos hargs hreg hT hpc hs hn (TraceEnd.notStuck_ok _ _ _) hP
             (fun _ _ _ _ h => nomatch h)
         have hm := hc'.le
-        obtain ⟨e₁, h₁, htr⟩ := ih m (by omega) j _ _ _ _ _ h₁' (TraceEnd.notStuck_ok _ _ _)
+        obtain ⟨e₁, h₁, htr⟩ := Func.traceCall_cut A hooks
+          (fun env s e' h hn => ih m (by omega) j _ env _ s e' h hn)
+          (fun env s e' h hn => hpace _ _ env _ s e' h hn) hx (TraceEnd.notStuck_ok _ _ _)
+        obtain ⟨t₀, s₀, rfl, -⟩ := id htr
         cases hc' with
         | fixed hc' =>
-          have htr' := TraceEnd.Truncated.call htr (Module.callHead?_call os hc' hg hen)
-            (List.prefix_refl _) (.inl rfl)
-          obtain ⟨t₀, s₀, rfl, -⟩ := htr
-          refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen
-            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
+          refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen h₁), ?_⟩
           simp only [TraceEnd.after_nil]
-          exact htr'
+          exact TraceEnd.Truncated.tail htr (Module.callHead?_call os hc' hg hen) (List.prefix_refl _)
+            (.inl rfl)
         | picked hpc hs =>
-          have htr' := htr.picked hW (Module.callHead?_picked os hpc) (hone.2.2 _ _ _ _ _ hs)
-            (List.prefix_refl _) (.inl rfl)
-          obtain ⟨t₀, s₀, rfl, -⟩ := htr
-          exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen
-            ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), htr'⟩
+          exact ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen h₁),
+            TraceEnd.Truncated.tailPicked hW htr (Module.callHead?_picked os hpc)
+              (hone.2.2 _ _ _ _ _ hs) (List.prefix_refl _) (.inl rfl)⟩
       | @callRet args sym ts cargs n'' t₀ s₁ g body genv vs k₁ tc s₂ e₂' hreg hargs hT hc hg hen hx
           hty hlen h =>
-        obtain ⟨e₁', h₁', he₁'⟩ := (Func.traceCall_iff_default hen).1 hx
-        rcases e₁' with ⟨_, _⟩ | ⟨y, t₁, s₃⟩
-        · cases he₁'
-        simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁'
-        obtain ⟨rfl, rfl, rfl⟩ := he₁'
-        obtain ⟨hk₁, hp₁, c₁, hc₁, hb₁⟩ := hpace _ _ _ _ _ _ h₁' (TraceEnd.notStuck_ok _ _ _)
+        obtain ⟨hk₁, hp₁, c₁, hc₁, hb₁⟩ := Func.traceCall_paced A hooks hone hW hx
         rw [Nat.min_eq_left (by omega : k₁ ≤ n'')] at h
         have hW₁ := hW _ _ hc₁
         rcases hc.down (k := n) (j := j) with ⟨m, rfl, hc'⟩ | ⟨hn, hpc, hs⟩
@@ -232,19 +214,21 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
             rw [Step.ticks_append]
             omega
         have hm := hc'.le
-        obtain ⟨e₁, h₁, hcut₁⟩ := ih m (by omega) j _ _ _ _ _ h₁' (TraceEnd.notStuck_ok _ _ _)
+        obtain ⟨e₁, h₁, hcut₁⟩ := Func.traceCall_cut A hooks
+          (fun env s e' h hn => ih m (by omega) j _ env _ s e' h hn)
+          (fun env s e' h hn => hpace _ _ env _ s e' h hn) hx (TraceEnd.notStuck_ok _ _ _)
         cases hc' with
         | fixed hc' =>
           have hs := Module.callHead?_call os hc' hg hen
           rcases hcut₁ with ⟨hj, rfl⟩ | ⟨hk, htr⟩
           · -- The callee returns in both runs; the caller goes on with steps `j` apart.
-            obtain ⟨hk₁', -, c₁', hc₁', hb₁'⟩ := hpace _ _ _ _ _ _ h₁ (TraceEnd.notStuck_ok _ _ _)
+            obtain ⟨hk₁', -, c₁', hc₁', hb₁'⟩ := Func.traceCall_paced A hooks hone hW h₁
             have hW₁' := hW _ _ hc₁'
             replace hk₁' : k₁ - j + Step.ticks tc ≤ n := hk₁'
             rw [← Nat.sub_add_cancel hj] at h
             obtain ⟨e₂, h₂, hcut₂⟩ := ih (k₁ - j) (by omega) j _ _ _ _ _ h hne.of_after.of_after
             refine ⟨_, mk hcut₂.notStuck.after.after (.callRet hreg hargs hT (.fixed hc') hg hen
-              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩) hty hlen
+              h₁ hty hlen
               ((Nat.min_eq_left (by omega : k₁ - j ≤ n)).symm ▸ h₂)), ?_⟩
             simp only [TraceEnd.after_nil]
             have hbud : ∀ x, k₁ - j + 1 ≤ W * x + W →
@@ -262,12 +246,11 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
                 · exact .inr ⟨hk₂, htr.after hW hticks hbud hcall⟩
               · exact TraceEnd.Truncated.after hW hcut₂ hticks hbud hcall
           · -- The callee is cut: it ran out of fuel, its fuel spent on its steps.
-            have htr' : ∀ t₂, TraceEnd.Truncated M W (n + 1) (o :: os)
-                (e₁.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit })) (tc ++ t₂) :=
-              fun t₂ => htr.call hs (List.prefix_append _ _) (.inr ⟨c₁, hc₁, by omega⟩)
+            have htr' : ∀ t₂, TraceEnd.Truncated M W (n + 1) (o :: os) e₁ (tc ++ t₂) :=
+              fun t₂ => htr.tail hs (List.prefix_append _ _) (.inr ⟨c₁, hc₁, by omega⟩)
             obtain ⟨t₀, s₀, rfl, -⟩ := htr
             refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.fixed hc') hg hen
-              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
+              h₁), ?_⟩
             simp only [TraceEnd.after_nil]
             rcases e₂' with ⟨r, t₂⟩ | ⟨y₂, t₂, s₃⟩
             · exact .inr (htr' t₂)
@@ -281,13 +264,13 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
           have ht₀ : Step.ticks t₀ = 1 := hone.2.2 _ _ _ _ _ hs
           rcases hcut₁ with ⟨hj, rfl⟩ | ⟨hk, htr⟩
           · -- The callee returns in both runs; the caller goes on with steps `j` apart.
-            obtain ⟨hk₁', -, c₁', hc₁', hb₁'⟩ := hpace _ _ _ _ _ _ h₁ (TraceEnd.notStuck_ok _ _ _)
+            obtain ⟨hk₁', -, c₁', hc₁', hb₁'⟩ := Func.traceCall_paced A hooks hone hW h₁
             have hW₁' := hW _ _ hc₁'
             replace hk₁' : k₁ - j + Step.ticks tc ≤ m := hk₁'
             rw [← Nat.sub_add_cancel hj] at h
             obtain ⟨e₂, h₂, hcut₂⟩ := ih (k₁ - j) (by omega) j _ _ _ _ _ h hne.of_after.of_after
             refine ⟨_, mk hcut₂.notStuck.after.after (.callRet hreg hargs hT (.picked hpc hs) hg hen
-              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩) hty hlen
+              h₁ hty hlen
               ((Nat.min_eq_left (by omega : k₁ - j ≤ m)).symm ▸ h₂)), ?_⟩
             rw [TraceEnd.after_after, TraceEnd.after_after]
             have hbud : ∀ x, k₁ - j + 1 ≤ W * x + W →
@@ -310,13 +293,11 @@ theorem Func.traceOps_cut [HooksDefault d (TraceM (Step A) (TraceState Mem unit)
               · exact TraceEnd.Truncated.after hW hcut₂ hticks hbud hcall
           · -- The callee is cut: it ran out of fuel, its fuel spent on its steps.
             have htr' : ∀ t₂, TraceEnd.Truncated M W (m + 1 + 1) (o :: os)
-                (TraceEnd.after t₀
-                  (e₁.map fun p => (p.1, p.2.1, { p.2.2 with mem := p.2.2.mem.exit })))
-                (t₀ ++ (tc ++ t₂)) :=
-              fun t₂ => htr.picked hW hos ht₀ (List.prefix_append _ _) (.inr ⟨c₁, hc₁, by omega⟩)
+                (TraceEnd.after t₀ e₁) (t₀ ++ (tc ++ t₂)) :=
+              fun t₂ => htr.tailPicked hW hos ht₀ (List.prefix_append _ _) (.inr ⟨c₁, hc₁, by omega⟩)
             obtain ⟨t₀', s₀, rfl, -⟩ := htr
             refine ⟨_, mk (TraceEnd.notStuck_ok _ _ _) (.callExh hreg hargs hT (.picked hpc hs) hg hen
-              ((Func.traceCall_iff_default hen).2 ⟨_, h₁, rfl⟩)), ?_⟩
+              h₁), ?_⟩
             rcases e₂' with ⟨r, t₂⟩ | ⟨y₂, t₂, s₃⟩
             · exact .inr (htr' t₂)
             · rcases y₂ with st | (⟨vs₂, k₂⟩ | _)

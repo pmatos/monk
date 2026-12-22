@@ -1,5 +1,6 @@
 import Koan.Execution.TraceMoves
 import Koan.Execution.TraceFiniteRuns
+import Koan.Execution.TraceEnters
 
 /-!
 # The first move of a path
@@ -55,16 +56,19 @@ def TCfg.Calls (M : Module d) (c : TCfg d Mem unit) (δ : Nat) (t₀ : List (Ste
       Func.TCallsAt M o args c.s δ sym ts cargs 0 t₀ s₁ ∧ M.func? sym = some g ∧
       cargs.toDVals = vs ∧ g.enter vs = .ok (body, genv)
 
-/-- A configuration whose first op calls a function enters it by a move. -/
+/-- A configuration whose first op calls a function enters it by a move,
+after the call's entry. -/
 theorem TCfg.Calls.enter {c : TCfg d Mem unit} {δ : Nat} {t₀ : List (Step A)}
     {s₁ : TraceState Mem unit} {g : Func d} {vs : List (DVal d)}
-    {body : List (Operation d)} {genv : Env d} (h : c.Calls M δ t₀ s₁ g vs body genv) :
-    TCfg.Move A M c ⟨g, genv, body, { s₁ with mem := s₁.mem.enter }⟩ t₀ (δ + 1) := by
+    {body : List (Operation d)} {genv : Env d} (h : c.Calls M δ t₀ s₁ g vs body genv)
+    {t₁ : List (Step A)} {s₂ : TraceState Mem unit} {env₁ : Env d}
+    (hE : Func.TEnters (Step A) g vs s₁ t₁ s₂ env₁) :
+    TCfg.Move A M c ⟨g, env₁, body, s₂⟩ (t₀ ++ t₁) (δ + 1) := by
   obtain ⟨o, os, hos, hreg, hT, args, sym, ts, cargs, hargs, hc, hg, rfl, hen⟩ := h
   rcases c with ⟨f, env, os', s⟩
   dsimp only at hos hargs hc
   subst hos
-  exact .enter hreg hargs hT hc hg hen
+  exact .enter hreg hargs hT hc hg hen hE
 
 /-- Each path of a configuration's run that runs out of fuel at a budget of
 at least one goes on by a move of at most two steps of fuel, then runs out
@@ -72,8 +76,7 @@ of fuel at as many steps fewer; or the configuration's first op calls a
 function of the module, which returns, after which the rest runs out of
 fuel; or the budget is one and the rule that picks a callee runs out of
 fuel. -/
-theorem TCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {c : TCfg d Mem unit} {n : Nat} {mt : List (Step A)}
+theorem TCfg.exh_succ {c : TCfg d Mem unit} {n : Nat} {mt : List (Step A)}
     (h : c.exh A M (n + 1) mt) :
     (∃ c₁ t mt₁ F, TCfg.Move A M c c₁ t F ∧ F ≤ 2 ∧ F ≤ n + 1 ∧
       c₁.exh A M (n + 1 - F) mt₁ ∧ mt = t ++ mt₁) ∨
@@ -131,9 +134,9 @@ theorem TCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
       obtain ⟨δ, hnδ, hδ, hc₀⟩ := normT hc
       obtain ⟨mt₁, he, rfl⟩ := after hE
       cases he
-      have h₁ := (Func.traceTail_iff_default hen).1 hx
-      refine .inl ⟨_, _, _, δ + 1, .tail hreg hargs hT hos hc₀ hg hgr hen, by omega, by omega, ?_,
-        rfl⟩
+      obtain ⟨t₁, s₂, env₁, mt₂, hen₁, h₁, rfl⟩ := Func.traceTail_exh_iff.1 hx
+      refine .inl ⟨_, _, _, δ + 1, .tail hreg hargs hT hos hc₀ hg hgr hen hen₁, by omega, by omega,
+        ?_, (List.append_assoc _ _ _).symm⟩
       rw [show n + 1 - (δ + 1) = n - δ by omega, hnδ, Nat.add_sub_cancel]
       exact ⟨_, h₁⟩
     | goto hreg hargs hT hos hx hj hr hc =>
@@ -156,14 +159,11 @@ theorem TCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
       obtain ⟨δ, hnδ, hδ, hc₀⟩ := norm hc
       obtain ⟨mt₁, he, rfl⟩ := after hE
       cases he
-      obtain ⟨e₁, h₁, he₁⟩ := (Func.traceCall_iff_default hen).1 hx
-      rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
-      · cases he₁
-      simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁
-      obtain ⟨rfl, rfl, -⟩ := he₁
-      refine .inl ⟨_, _, _, δ + 1, .enter hreg hargs hT hc₀ hg hen, by omega, by omega, ?_, rfl⟩
+      obtain ⟨t₁, s₂, env₁, mt₂, s₃, hen₁, h₁, rfl, -⟩ := Func.traceCall_exh_iff.1 hx
+      refine .inl ⟨_, _, _, δ + 1, .enter hreg hargs hT hc₀ hg hen hen₁, by omega, by omega, ?_,
+        (List.append_assoc _ _ _).symm⟩
       rw [show n + 1 - (δ + 1) = n - δ by omega, hnδ, Nat.add_sub_cancel]
-      exact ⟨s₂, h₁⟩
+      exact ⟨s₃, h₁⟩
     | @callRet args sym ts cargs n' t₀ s' g body genv vs k t s₂ e hreg hargs hT hc hg hen hx hty
         hlen hr =>
       obtain ⟨δ, rfl, hδ, hc₀⟩ := norm hc

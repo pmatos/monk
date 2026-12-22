@@ -77,9 +77,9 @@ theorem exchange_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (ho
       | ret p =>
         obtain ⟨vals, i⟩ := p
         have hpos := enter_ret_pos hone hen
-        have hup : i + Step.ticks t₂ ≤ n + j := enter_paced respond M hone hU _ _ _ _ _ hen
+        have hup : i + Step.ticks t₂ ≤ n + j := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hen
         rcases ent n hn _ _ _ _ _ _ _ _ hen with ⟨i', rfl, hen'⟩ | ⟨t₄, s₄, hp, hen', hb⟩
-        · have hup' : i' + Step.ticks t₂ ≤ n := enter_paced respond M hone hU _ _ _ _ _ hen'
+        · have hup' : i' + Step.ticks t₂ ≤ n := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hen'
           have hlo := slow _ _ _ _ _ _ _ _ hen'
           obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
           have hrest : (exchange (respond M name ts rs) (i' + j) (fun k _ => enter respond M k) (i' + j)

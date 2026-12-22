@@ -83,7 +83,7 @@ theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
           ((Func.tailBody_traceRun_default hen).2 h₁))⟩⟩)
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g U k vs t hreg hargs hT hc hg hx hty hlen =>
     have ht₀ := (hone.calls hc).2
-    have ht : k + Step.ticks t ≤ U := enter_paced respond M hone hU U _ _ _ _ hx
+    have ht : k + Step.ticks t ≤ U := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU U _ _ _ _ hx
     refine CCfg.tStep_half respond M
       (by simp only [CCfg.halfFuel, CCfg.pend, Step.ticks_append]; omega)
       (by simp only [CCfg.pend]; omega) fun n => ?_
@@ -165,7 +165,7 @@ theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
   | @back f env o os name ts phase s s₁ s₂ g vs ret t t' U k hresp hx =>
     have ht := hone.response hresp
     have hph : phase.ticks ≤ 1 := by cases phase <;> simp [CallBoundary.ticks]
-    have ht' : k + Step.ticks t' ≤ U := enter_paced respond M hone hU U _ _ _ _ hx
+    have ht' : k + Step.ticks t' ≤ U := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU U _ _ _ _ hx
     -- A callback that runs out of fuel, or returns with none left to go on.
     have short : ∀ {n : Nat} {t₁ : List (Step A)} {s' : TraceState N w},
         (CallInteraction.enter respond M n g vs).run s₁ (.ok (.ok .fuelExhausted, t₁, s')) →

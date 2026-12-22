@@ -122,24 +122,13 @@ theorem finite_mark (tick : Bool) {x : TraceM (Act E A) σ α} (h : TraceFinitel
     StepFinitelyMany (mark tick x) := by
   cases tick with
   | true => exact h.step
-  | false =>
-    intro s stream
-    obtain ⟨L, cover⟩ := h s stream
-    refine ⟨L.map fun p => (p.1, p.2.1.flatMap (fun a => [Step.act a]), p.2.2), ?_⟩
-    intro v mt after run agrees
-    obtain ⟨(_|⟨v',t,s'⟩), hr, he⟩ := run
-    · cases he
-    · simp only [TraceEnd.mapActs, Except.ok.injEq, Prod.mk.injEq] at he
-      obtain ⟨rfl,rfl,rfl⟩ := he
-      apply List.mem_map.2
-      refine ⟨_,cover _ _ _ hr ?_,rfl⟩
-      exact (Step.actsOf_flatMap_act t) ▸ agrees
+  | false => exact h.acts
 
 variable [DecidableEq N] [DecidableEq d.Ty] [DialectCall d] [DialectValidation d] [TyRefinement d.Ty] [TyPointers d.Ty]
   (lay : N → MemLayout) (names : Nat → N) (ρ : DialectEffects.Mem d → N) (items : RunItems)
   (surface : Surface d (DialectTrace.Event d) (DialectTrace.Answer d)) (access : Permissions d)
 
-theorem finite_rules [TraceHooksDefault d] (encode : ∀ a b, surface.answer a = surface.answer b → a=b)
+theorem finite_rules (hooks : TraceHooksFinite d) (encode : ∀ a b, surface.answer a = surface.answer b → a=b)
     (hops : letI := DialectTrace.traceAt (d := d) lay ρ items
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay))) :
     letI := markedOps (d := d) lay ρ items
@@ -153,7 +142,10 @@ theorem finite_rules [TraceHooksDefault d] (encode : ∀ a b, surface.answer a =
     exact finite_mark true (finite_inject ((hops.1 o hc args).2 ht))
   · intro o good args hp
     exact finite_mark true (finite_inject (hops.2.2 o hp good args))
-  · exact .of_default ExceptStepFinite.bindRelation inferInstance inferInstance
+  · have h := hooks lay ρ items
+    exact ⟨fun as t => .lift (finite_mark false (finite_inject (h.resultSlot as t))),
+      fun as t x => .lift (finite_mark false (finite_inject (h.enterArg as t x))),
+      fun as t s x => .lift (finite_mark false (finite_inject (h.leaveResult as t s x)))⟩
   · intro mod name ts rs phase
     exact finite_mark _ (respond_finite surface access names encode mod name ts rs phase)
 

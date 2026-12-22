@@ -98,7 +98,12 @@ the target's call. -/
 example : ¬ f.GuardedEntry A agree M M poisonPtr.toDVals q4 livePtr.toDVals q4 := by
   rintro ⟨G, guard, enters⟩
   let u := { q4 with mem := q4.mem.enter }
-  have initial : G (cfg poisonPtr u) (cfg livePtr u) := enters _ _ _ rfl rfl
+  letI : HooksDefault CoreDialect (TraceM (Step A) S) :=
+    TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
+  have hr : poisonPtr.Forall₂ TyRefinement.IsRefinedBy livePtr := ⟨trivial, rfl, trivial⟩
+  have initial : G (cfg poisonPtr u) (cfg livePtr u) := enters _ _ _ _ _ _ _ _ rfl
+    Func.TEnters.default Func.TEnters.default
+    (Env.isRefinedBy_bindParams f (HVector.toDVals_isRefinedBy (d := CoreDialect) hr)) (TraceState.isRefinedBy_refl _)
   have bad := guard_requires_agreement guard initial ⟨trivial, rfl, trivial⟩ (TraceState.isRefinedBy_refl _)
   unfold agree ExtAgree.escaped TraceState.escapeCall at bad
   rw [TraceState.reach, dite_eq_right (by decide), TraceState.reach, dite_eq_left (by decide),
@@ -203,9 +208,12 @@ example (s : S) : f.GuardedEntry A agree M M
   let u := { s with mem := s.mem.enter }
   obtain ⟨G, guard, start⟩ := call_guard a livePtr u u rfl
   refine ⟨G, guard, ?_⟩
-  intro body env₀ env₁ h₀ h₁
+  letI : HooksDefault CoreDialect (TraceM (Step A) S) :=
+    TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
+  intro body env₀ t s₁ env₁ t' s₁' env₁' h₀ hE hE' _ _
+  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default
   cases h₀
-  cases h₁
   exact start
 
 /-- Calling the declaration and returning from the caller consumes two

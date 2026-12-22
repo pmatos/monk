@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Every return and UB of the target, allowed, call by call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2848503965570938311")
+:::moduleDocs (fingerprint := "10394131452731740053")
 :::
 
-:::readable Koan.Func.traceOps_tAllowed (fingerprint := "2848503965570938311")
+:::readable Koan.Func.traceOps_tAllowed (fingerprint := "10394131452731740053")
 *Theorem: every return and UB of the target, allowed.* Let every call name
 the same function in both modules or a traced black box, and the source
 declare each symbol that the target declares. Let every op with no callee be

@@ -96,7 +96,7 @@ theorem Setting.ofConditions [TraceHooksDefault d]
         (ordinary g (.inr ⟨sym, hg⟩) _ (List.mem_of_mem_head? member)) _ _ _ _ hr hs hG e he
     · exact fromBody_allowed (boxes g found same args a args' b values memory (entry.2 same)) run
   hone := marked_oneStep lay names ρ items surface access
-  hfin := finite_rules lay names ρ items surface access encode hops
+  hfin := finite_rules lay names ρ items surface access TraceHooksFinite.of_default encode hops
 
 variable {lay names ρ items surface access} {eligible : Func d → Prop}
 

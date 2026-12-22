@@ -130,7 +130,8 @@ structure TBranchT (M : Module d) (c : Nat → TCfg d Mem unit) (t : Nat → Lis
 
 /-- A configuration whose run shows a stream at unboundedly many budgets
 starts a branch of the target. -/
-theorem TGood.branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+theorem TGood.branch (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
+    (hfinH : HooksStepFinite d E Ans (TraceState Mem unit))
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit)) {c₀ : TCfg d Mem unit}
     {T₀ : Nat → Option (Act E Ans)} {K₀ : Nat → Nat} (h : TGood (c₀.exh (Act E Ans) M) T₀ K₀) :
@@ -146,7 +147,7 @@ theorem TGood.branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem 
       ∀ x, Stream.Avail a.2.1 (x + (Step.actsOf b.2.2.2.1).length) →
         a.2.2.1 (x + (Step.actsOf b.2.2.2.1).length) < Step.ticks b.2.2.2.1 → x = 0)
     h fun _ a ha => by
-      obtain ⟨c₁, t, F, hmv, hg, hc, hst⟩ := TGood.move hone hfin ha
+      obtain ⟨c₁, t, F, hmv, hg, hc, hst⟩ := TGood.move hsil hfinH hone hfin ha
       exact ⟨(c₁, _, _, t, F), hg, hmv, rfl, rfl, hc, hst⟩
   refine ⟨fun i => (s i).1, fun i => (s (i + 1)).2.2.2.1, fun i => (s (i + 1)).2.2.2.2,
     fun i => (s i).2.1, fun i => (s i).2.2.1, by simp only [hs₀], by simp only [hs₀],
@@ -183,7 +184,7 @@ theorem cons_pre (hb : TBranchT M c t F T K) :
 
 /-- The moves of the branch show all of the stream: each act of a
 configuration's stream is shown by some moves from it. -/
-theorem exhaustive [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+theorem exhaustive (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hb : TBranchT M c t F T K) (i : Nat) {p : Nat} (hp : Stream.Avail (T i) (p + 1)) :
     ∃ j, p < (Step.actsOf (TBranch.pre t i j)).length := by
@@ -254,11 +255,12 @@ theorem exhaustive [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem un
   -- Those moves enter callees forever: an endless chain of calls, which shows nothing.
   have hchain : ∀ c', ¬ M.CallChain (c (i + j₀)).os c' :=
     fun c' => Module.not_callChain_of_seq (os := fun l => (c (i + j₀ + l)).os)
-      (fun l => (hb.move (i + j₀ + l)).callHead hone (by rw [Nat.add_assoc]; exact hj₀ _ (by omega)))
+      (fun l => (hb.move (i + j₀ + l)).callHead (HooksSilent.noStep hsil) hone (by rw [Nat.add_assoc]; exact hj₀ _ (by omega)))
       c' 0
   have hk : 0 < p + 1 - (Step.actsOf (TBranch.pre t i j₀)).length := by have := hA j₀; omega
   obtain ⟨n, -, mt, ⟨s₁, hx⟩, -, hsee⟩ := hb.good (i + j₀) (p + 1 - (Step.actsOf (TBranch.pre t i j₀)).length) 0
-  obtain ⟨s', hs'⟩ := Func.traceOps_silent n _ _ _ _ hchain _ hx (TraceEnd.notStuck_ok _ _ _)
+  obtain ⟨s', hs'⟩ : ∃ s', _ := (Func.traceOps_silent hsil n _ _ _ _ hchain _ hx
+    (TraceEnd.notStuck_ok _ _ _)).resolve_right fun ⟨_, h⟩ => nomatch h
   simp only [Except.ok.injEq, Prod.mk.injEq] at hs'
   obtain ⟨-, rfl, -⟩ := hs'
   have havail : Stream.Avail (T (i + j₀)) (p + 1 - (Step.actsOf (TBranch.pre t i j₀)).length) := by
@@ -274,7 +276,7 @@ theorem exhaustive [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem un
 
 /-- The acts of the moves of the branch from a configuration, its stream
 closed, are its stream. -/
-theorem acts_eq [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+theorem acts_eq (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hb : TBranchT M c t F T K) (i : Nat) (hcl : Stream.Closed (T i)) : TBranch.acts t i = T i := by
   funext p
@@ -287,19 +289,19 @@ theorem acts_eq [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit)
       rw [hb.cons_pre j i p a hj] at hp
       cases hp
   | some a =>
-    obtain ⟨j, hj⟩ := hb.exhaustive hone i (hcl.avail hp)
+    obtain ⟨j, hj⟩ := hb.exhaustive hsil hone i (hcl.avail hp)
     obtain ⟨b, hb'⟩ : ∃ b, (Step.actsOf (TBranch.pre t i j))[p]? = some b :=
       ⟨_, List.getElem?_eq_getElem hj⟩
     rw [TBranch.acts_eq hb', ← hb.cons_pre j i p b hb', hp]
 
 /-- Each configuration of the branch, its stream closed, shows its stream at
 every budget, with the deadlines of the moves from it. -/
-theorem tShows [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+theorem tShows (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hb : TBranchT M c t F T K) (i : Nat) (hcl : Stream.Closed (T i)) :
     TShows ((c i).exh (Act E Ans) M) (T i) (TBranch.deadline t F i) := by
-  have h := TBranch.tShows (fun i => (hb.move i).tStep hone) i
-  rwa [hb.acts_eq hone i hcl] at h
+  have h := TBranch.tShows (fun i => (hb.move i).tStep hsil hone) i
+  rwa [hb.acts_eq hsil hone i hcl] at h
 
 end TBranchT
 

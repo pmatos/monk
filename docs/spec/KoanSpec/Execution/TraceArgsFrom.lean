@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "975554129065723168")
+:::moduleDocs (fingerprint := "581899635953099879")
 :::
 
-:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "15946488904332823673")
+:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "15954953417356658485")
 *Theorems: returns and UB from a traced state, call by call.* For a dialect
 whose ops show events, let the target module $`M'` run each call in the
 traced layer as the source $`M` does, and every op with no callee of $`f` and of
@@ -39,7 +39,7 @@ refined prefix of $`t'`.
 *Theorem.* A stream refined by a closed stream is closed.
 :::
 
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "11701490908179022777")
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "7597475742156406510")
 *Theorem: refinement when calls are refined.* For a dialect whose ops show
 events, let $`M'` run each call in the traced layer as $`M` does, every op with
 no callee of $`f` and of $`M`'s functions be
@@ -56,7 +56,7 @@ UB is allowed call by call; a divergence, silent or with acts forever, by
 divergence across black boxes.
 :::
 
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "8887281771584454872")
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "1695873175548984456")
 *Theorem.* In one module every lookup finds the same callee on both sides.
 If the arguments and traced states refine and their entries are guarded,
 the two runs refine, including their return states, UB, silent divergence

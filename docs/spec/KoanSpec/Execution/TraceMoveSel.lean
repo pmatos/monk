@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "The pigeonhole step: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2234940584342231230")
+:::moduleDocs (fingerprint := "10140175905738534388")
 :::
 
-:::readable Koan.TGood.move (fingerprint := "2234940584342231230")
+:::readable Koan.TGood.move (fingerprint := "10140175905738534388")
 *Theorem: the pigeonhole step.* Let every path of every op and of every
 external call show exactly one step, and every op that runs by its own
 rule, and every external call,

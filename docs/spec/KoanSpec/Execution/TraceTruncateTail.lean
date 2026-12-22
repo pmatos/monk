@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Truncating a traced tail call: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7777570124633008479")
+:::moduleDocs (fingerprint := "16242677052012671220")
 :::
 
-:::readable Koan.Func.traceOps_cut_pickExh Koan.Func.traceOps_cut_tail (pin := Koan.Func.TTailsAt) (fingerprint := "1963304464913264912")
+:::readable Koan.Func.traceOps_cut_pickExh Koan.Func.traceOps_cut_tail (pin := Koan.Func.TTailsAt) (fingerprint := "15635387494900359063")
 *Theorems: cutting a tail call.* With no step left for the call, the rule
 that picks the callee runs out of fuel: the path of the run with one step
 of fuel that ends there cuts each longer path that goes on after the
