@@ -41,6 +41,14 @@ it does, with no callback allowance when it promises `nocallback`. A
 table's symbols are distinct, so the first-definition map holds every
 one.
 
+A callee with a `byval` parameter or an `sret` result passes its
+aggregates as System V passes C structures (`byvalue.mojo`): the call
+makes the `sret` memory first, places each `byval` aggregate by its
+classes, and stores an `sret` aggregate that comes back in registers in
+that memory. A call through a pointer compares with each such callee, as
+with one whose arguments it extends. Calls to C that pass aggregates come
+with #53's stage 7.
+
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
 
@@ -49,10 +57,13 @@ from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.abi import abi
 from monk_x86_64.abi.abi import Arg
+from monk_x86_64.abi.layout import ByValue
 from monk_x86_64.abi.results import Area, Layout
+from monk_x86_64.abi.returned import returned
 from monk_x86_64.asm import Mem
 from monk_x86_64.lower import provenance
-from monk_x86_64.lower.callee import callee
+from monk_x86_64.lower.byvalue import make_slot, take_back
+from monk_x86_64.lower.callee import Callee, callee
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.lower.scripted import stub_address
 from monk_x86_64.width import Class, MarkedInt
@@ -78,6 +89,7 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not resolved:
         raise Unlowered.why("call names no definition or external declaration")
     ref signature = resolved.value()
+    by_value(signature, name)
     var target_symbol = abi.symbol(name)
     if not signature.index and cx.scripted:
         try:
@@ -96,8 +108,30 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         None,
         signature.extensions,
         signature.variadic,
+        signature.byval,
+        signature.sret,
     )
     cx.stack.record_call(signature, outgoing)
+
+
+def by_value(c: Callee, name: String) raises Unlowered:
+    """Raises why a call cannot pass the aggregates of the callee `c`,
+    named `name`, by value, if it cannot."""
+    if not c.aggregates():
+        return
+    if not c.index:
+        raise Unlowered.why(
+            String(
+                "a call to the external declaration ",
+                print_symbol(name),
+                " passes an aggregate by value, which calls to C do from",
+                " #53's stage 7",
+            )
+        )
+    try:
+        c.checked()
+    except e:
+        raise why(e)
 
 
 def emit_call(
@@ -108,10 +142,13 @@ def emit_call(
     indirect: Optional[Mem],
     extensions: List[Optional[MarkedInt]],
     variadic: Bool,
+    byval: List[Optional[ByValue]] = List[Optional[ByValue]](),
+    sret: Optional[ByValue] = None,
 ) raises Unlowered -> UInt64:
     """Emits the call of `op` with its operands from `start` on as the
     arguments, to the symbol `target` or through the slot `indirect`, and
-    stores its results; returns the bytes of arguments it pushed."""
+    stores its results; returns the bytes of arguments it pushed. `byval`
+    and `sret` say how the callee's aggregates pass by value."""
     if cx.provenance:
         provenance.argument_tags(cx, op.operands, start)
     var args = List[Arg](capacity=len(op.operands) + 1)
@@ -121,7 +158,12 @@ def emit_call(
         var extension: Optional[MarkedInt] = None
         if i - start < len(extensions):
             extension = extensions[i - start]
-        args.append(Arg(slot, cx.class_(x), extension))
+        var by: Optional[ByValue] = None
+        if i - start < len(byval):
+            by = byval[i - start].copy()
+        args.append(Arg(slot, cx.class_(x), extension, by))
+    if sret:
+        return sret_call(cx, op, args^, target, indirect, sret.value())
     var classes = List[Class](capacity=len(op.results))
     var into = List[Mem](capacity=len(op.results))
     for d in op.results:
@@ -143,13 +185,44 @@ def emit_call(
         layout.pass_area(cx.asm, area.value())
     var outgoing: UInt64
     try:
-        outgoing = abi.call_symbol(cx.asm, target, args, variadic, indirect)
+        outgoing = abi.call_symbol(
+            cx.asm, target, args, variadic, indirect, cx.frame.save
+        )
         layout.receive(cx.asm, area, into)
     except e:
         raise why(e)
     if cx.provenance:
         provenance.received(cx, op.results, "result")
         provenance.service(cx, "end")
+    return outgoing
+
+
+def sret_call(
+    mut cx: Cx,
+    op: Op,
+    var args: List[Arg],
+    target: String,
+    indirect: Optional[Mem],
+    by: ByValue,
+) raises Unlowered -> UInt64:
+    """Emits a call whose one result is `sret`: makes the result's memory,
+    passes its address first when the aggregate comes back in memory, and
+    otherwise stores the registers it comes back in there."""
+    if len(op.results) != 1:
+        raise Unlowered.why("a call with an sret result has one result")
+    ref d = op.results[0]
+    _ = cx.width(d.name)
+    make_slot(cx, d.name, d.ty, by)
+    if not returned(by.classes):
+        args.insert(0, Arg(cx.slot(d.name), Class.Int))
+    var outgoing: UInt64
+    try:
+        outgoing = abi.call_symbol(
+            cx.asm, target, args, False, indirect, cx.frame.save
+        )
+    except e:
+        raise why(e)
+    take_back(cx, d.name, by)
     return outgoing
 
 
@@ -170,6 +243,7 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         if not c.accepts(op):
             continue
         variadic = variadic or c.variadic
+        by_value(c, name)
         var scripted = not c.index and Bool(cx.scripted)
         if scripted:
             # Only the module hands out a declaration's stub address.
@@ -178,7 +252,7 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
             ):
                 continue
         # A declaration that no C symbol spells has no address to compare.
-        elif not c.marked() or (not c.index and not abi.c_symbol(name)):
+        elif not c.conventional() or (not c.index and not abi.c_symbol(name)):
             continue
         if not done:
             done = cx.local_label()
@@ -207,7 +281,17 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         cx.asm.ins("jne", next)
         most = max(
             most,
-            emit_call(cx, op, 1, target, through, c.extensions, c.variadic),
+            emit_call(
+                cx,
+                op,
+                1,
+                target,
+                through,
+                c.extensions,
+                c.variadic,
+                c.byval,
+                c.sret,
+            ),
         )
         cx.asm.ins("jmp", done)
         cx.asm.label(next)

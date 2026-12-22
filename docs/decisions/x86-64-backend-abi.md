@@ -187,7 +187,7 @@ the backend classifies by System V's rules (ADR-2026-11-09-1550). #53
 builds this in stages; `abi.aggregate`
 (`src/monk_x86_64/abi/aggregate.mojo`) holds the classification, and
 `abi.layout.place` and `abi.returned` where an aggregate passes and comes
-back, with no caller until the calls that pass aggregates land.
+back, and `lower/byvalue.mojo` the calls between monk functions (stage 6).
 
 Each eightbyte of the layout gets a class from the fields that overlap it,
 merged by the psABI's rules in their order: equal classes stay, NO_CLASS
@@ -225,6 +225,20 @@ in memory comes back through an address that the caller passes first, in
 `%rdi`, and the callee returns in `%rax`, as monk's result area does
 (ADR-2026-10-30-1232). Tests pin each case that C can write to gcc 16
 (`tests/mojo/test_x86_64_abi_place.mojo`).
+
+Between monk functions (stage 6), a caller loads a `byval` aggregate's
+eightbytes through its pointer, reading no byte past its size, or copies
+it whole onto the stack; a stack area aligned past 16 bytes realigns
+`%rsp` and restores it from a frame slot. The callee's copy is the
+caller's stack copy, or 16 bytes of its own frame where its prologue
+stores the registers. The caller makes an `sret` result's memory as an
+`alloca` does, before the arguments, since it lives until the caller
+returns (#53, Q1 A); the callee's `ret` reads its pointer's aggregate
+into the result registers or copies it into that memory. A tail call
+builds aggregate stack arguments below `%rsp` before it moves them up,
+since a source may be the caller's own copy, and needs the caller's
+`sret` convention. Calls to C that pass aggregates wait for stage 7, and
+builds that track provenance for stage 8.
 
 ## The unmarked `i1` result
 

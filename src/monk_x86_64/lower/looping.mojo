@@ -14,12 +14,17 @@ from monk_x86_64.lower.stack import components, cyclic
 def looping(f: Func) -> Set[String]:
     """The labels of the blocks of `f` that lie on a cycle of its branches,
     so that their ops may run more than once per call; empty when `f` has
-    no `alloca`, the one op that asks."""
+    no op that asks: an `alloca`, or a call, which makes a slot for an
+    `sret` result as an `alloca` does (`lower/byvalue.mojo`)."""
     ref blocks = f.body.blocks
     var any = False
     for b in blocks:
         for o in b.ops:
-            if o.name == "alloca":
+            if (
+                o.name == "alloca"
+                or o.name == "call"
+                or o.name == "call_indirect"
+            ):
                 any = True
     var out = Set[String]()
     if not any:

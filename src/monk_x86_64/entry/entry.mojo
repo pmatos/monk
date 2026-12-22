@@ -35,7 +35,10 @@ from monk_x86_64.entry.memory_s import MEMORY_S
 from monk_x86_64.entry.runtime_s import RUNTIME_S
 from monk_x86_64.entry.values_s import VALUES_S
 from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
-from monk_x86_64.lower.callee import address_taken, param_extensions
+from monk_x86_64.abi.arg import probe_down, realign
+from monk_x86_64.abi.returned import returned, store_back
+from monk_x86_64.lower.callee import Layouts, Markers, address_taken, markers
+from monk_x86_64.lower.callee import param_extensions
 from monk_x86_64.lower.cx import at
 from monk_x86_64.lower.module import funcs
 from monk_x86_64.lower.scripted import stub_address
@@ -85,6 +88,7 @@ def generate(
     var out = List[Diagnostic]()
     var stacks = List[Tuple[UInt64, Int]]()
     var all = funcs(m)
+    var layouts = Layouts(m)
     for i in range(min(len(all), len(needs))):
         try:
             ref f = all[i]
@@ -104,7 +108,20 @@ def generate(
                 )
                 target = entry_name^
             var stack = wrapper(
-                asm, i, f, target, needs[i].bytes, observer_end, provenance
+                asm,
+                i,
+                f,
+                target,
+                needs[i].bytes,
+                observer_end,
+                provenance,
+                markers(
+                    f.params,
+                    f.param_attrs,
+                    len(f.results),
+                    f.result_attrs,
+                    layouts,
+                ),
             )
             stacks.append(
                 (stack, 1 if needs[i].unbounded or observer_end else 0)
@@ -178,6 +195,7 @@ def wrapper(
     need: UInt64,
     observer_end: Bool = False,
     provenance: Bool = False,
+    marked: Markers = Markers(),
 ) raises Diagnostic -> UInt64:
     """The wrapper `__funk_entry_I` of the `i`-th function `f`, a run of
     which needs `need` bytes below its return address, and the bytes of
@@ -193,7 +211,15 @@ def wrapper(
     and more slots when the results take more eightbytes than the
     arguments. When the results go in memory it also holds the slot for the
     result area's address and, at its bottom, the area
-    (ADR-2026-10-30-1232)."""
+    (ADR-2026-10-30-1232).
+
+    `marked` gives the function's aggregates that pass by value. A `byval`
+    argument is the address on the command line, whose aggregate the call
+    copies. For an `sret` result the wrapper makes the memory below its
+    frame before the call, as a run that starts at the function does
+    (#53, Q1 A), keeps its address in a slot of its own, and prints that
+    address. A slot keeps `%rsp` when a `byval` aggregate on the stack
+    needs more than 16-byte alignment."""
     var entry: Optional[Int] = None
     if len(f.body.blocks) > 0:
         entry = 0
@@ -218,10 +244,43 @@ def wrapper(
     var extensions = param_extensions(f.params, f.param_attrs)
     for j in range(len(extensions)):
         args[j].extension = extensions[j]
+    if marked.problem:
+        raise at(f, entry, None, marked.problem.value())
+    var realigns = False
+    for j in range(min(len(args), len(marked.byval))):
+        args[j].by = marked.byval[j].copy()
+        if marked.byval[j] and marked.byval[j].value().align > 16:
+            realigns = True
+    if marked.sret and provenance:
+        raise at(
+            f,
+            entry,
+            None,
+            (
+                "a build that tracks pointer provenance cannot pass an"
+                " aggregate by value yet (#53's stage 8)"
+            ),
+        )
     var outs = out_slots.value()[0].copy()
     var values = max(arg_slots.value()[1], out_slots.value()[1])
     var address = values + 1
-    var base = size_for(values + layout.hidden_arguments())
+    var extra = layout.hidden_arguments()
+    # The slot of the `sret` memory's address, then the one of `%rsp`.
+    var sret_slot: Optional[Mem] = None
+    var save: Optional[Mem] = None
+    if marked.sret:
+        extra += 1
+        var disp = displacement(values + extra)
+        if not disp:
+            raise at(f, entry, None, too_many)
+        sret_slot = Mem(disp.value())
+    if realigns:
+        extra += 1
+        var disp = displacement(values + extra)
+        if not disp:
+            raise at(f, entry, None, too_many)
+        save = Mem(disp.value())
+    var base = size_for(values + extra)
     if not base or Int(base.value()) + Int(layout.area()) > Int(Int32.max):
         raise at(f, entry, None, too_many)
     var size = base.value() + layout.area()
@@ -248,6 +307,20 @@ def wrapper(
     var passed = List[Arg](capacity=len(args) + 1)
     if area:
         passed.append(Arg(area.value().address, Class.Int))
+    var slot_bytes: UInt64 = 0
+    if marked.sret:
+        var by = marked.sret.value().copy()
+        var total = (by.size + 15) // 16 * 16
+        if total > Int(Int32.max) or by.align > Int(Int32.max):
+            raise at(f, entry, None, "the sret result is past 2 GiB")
+        probe_down(asm, Int32(total))
+        slot_bytes = UInt64(total)
+        if by.align > 16:
+            realign(asm, by.align)
+            slot_bytes += UInt64(by.align - 16)
+        asm.ins("movq", String("%rsp, ", sret_slot.value()))
+        if not returned(by.classes):
+            passed.append(Arg(sret_slot.value(), Class.Int))
     passed.extend(args.copy())
     if area:
         layout.pass_area(asm, area.value())
@@ -256,10 +329,16 @@ def wrapper(
     for o in outs:
         into.extend(eightbytes(o))
     try:
-        outgoing = abi.call_symbol(asm, target, passed)
-        layout.receive(asm, area, into)
+        outgoing = abi.call_symbol(asm, target, passed, False, None, save)
+        if marked.sret:
+            store_back(asm, sret_slot.value(), marked.sret.value().classes)
+            asm.ins("movq", String(sret_slot.value(), ", %rax"))
+            asm.ins("movq", String("%rax, ", outs[0].slot))
+        else:
+            layout.receive(asm, area, into)
     except e:
         raise at(f, entry, None, String(e))
+    outgoing += slot_bytes
     if provenance:
         for j in range(len(outs)):
             var t = core_type(f.results[j])

@@ -33,6 +33,9 @@ struct Reg(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
     """`%r9`."""
     comptime R11 = Reg(7)
     """`%r11`."""
+    comptime R10 = Reg(8)
+    """`%r10`, which carries no argument: a scratch register beside
+    `%r11` when an aggregate passes by value."""
 
     def names(self) -> List[String]:
         """The register's names at 8, 16, 32 and 64 bits."""
@@ -50,7 +53,9 @@ struct Reg(Copyable, Equatable, ImplicitlyCopyable, Movable, Writable):
             return ["%r8b", "%r8w", "%r8d", "%r8"]
         if self.id == 6:
             return ["%r9b", "%r9w", "%r9d", "%r9"]
-        return ["%r11b", "%r11w", "%r11d", "%r11"]
+        if self.id == 7:
+            return ["%r11b", "%r11w", "%r11d", "%r11"]
+        return ["%r10b", "%r10w", "%r10d", "%r10"]
 
     def at(self, bits: UInt32) -> String:
         """The register's name at `bits` (8, 16, 32 or 64), with its `%`."""

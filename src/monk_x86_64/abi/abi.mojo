@@ -10,63 +10,78 @@ in an SSE register
 
 from monk_ir.ir.names import is_word
 
-from monk_x86_64.abi.layout import layout
+# `Arg` and `outgoing_bytes` live in `abi.arg`, and callers keep naming
+# them here.
+from monk_x86_64.abi.arg import Arg, has_aggregate, move_up, on_stack
+from monk_x86_64.abi.arg import outgoing_bytes, placed, probe_down, realign
+from monk_x86_64.abi.arg import shapes, stores
+from monk_x86_64.abi.layout import Shape, place
+from monk_x86_64.abi.pieces import store_xmm
 from monk_x86_64.abi.regs import arg_regs
 from monk_x86_64.asm import Asm, Mem, Reg
-from monk_x86_64.width import Class, MarkedInt
+from monk_x86_64.width import Class
 
 
-struct Arg(Copyable, Equatable, ImplicitlyCopyable, Movable):
-    """An argument of a monk call: the slot that holds it, relative to
-    `%rbp`, and its class: a pair for an `i128`, whose high half is in the
-    slot above (`Mem.high`), SSE for a float, and one INTEGER eightbyte for
-    any other value."""
-
-    var slot: Mem
-    """The slot that holds the argument, or its low half."""
-    var class_: Class
-    """The argument's class."""
-
-    var extension: Optional[MarkedInt]
-    """The extension a caller applies to this narrow fixed parameter."""
-
-    def __init__(
-        out self,
-        slot: Mem,
-        class_: Class,
-        extension: Optional[MarkedInt] = None,
-    ):
-        self.slot = slot
-        self.class_ = class_
-        self.extension = extension
-
-
-def receive(mut asm: Asm, args: List[Arg], hidden: Optional[Mem]) raises Int:
+def receive(
+    mut asm: Asm,
+    args: List[Arg],
+    hidden: Optional[Mem],
+    areas: List[Optional[Mem]] = List[Optional[Mem]](),
+) raises Int:
     """Stores a function's incoming arguments in their frame slots after the
     standard prologue has established `%rbp`. `args` gives the declared
     parameters in order, each of its class. `hidden` is the slot
-    for the result-area address, when results return in memory; it arrives
-    first, in `%rdi`, and shifts the parameters along the shared layout.
+    for the result-area address, or for the address of the memory of an
+    `sret` result, when results return in memory; it arrives first, in
+    `%rdi`, and shifts the parameters along the shared layout.
 
     Every eightbyte is stored as it arrives, without extension, low half
     first for an `i128`. Stack arguments are read above the saved `%rbp`
     and return address, through `%rax`; `%rsp` does not change.
+    A `byval` parameter's slot gets the address of its copy: the copy that
+    the caller put on the stack, or, when it passes in registers, the
+    16 bytes of the frame that `areas` gives it, where its eightbytes are
+    stored (`docs/decisions/x86-64-backend-abi.md#aggregates`).
     Destination slots must be valid frame slots. An unencodable incoming
     stack offset raises the zero-based index into `args` for the caller's
     diagnostic; earlier stores remain in `asm`."""
     var skip = 1 if hidden else 0
-    var arg_classes = List[Class](capacity=len(args))
-    for a in args:
-        arg_classes.append(a.class_)
-    var incoming = layout(passed(skip, arg_classes))
+    var incoming = place(passed_shapes(skip, args))
     if hidden:
         asm.ins("movq", String(arg_regs()[0].q(), ", ", hidden.value()))
     for i in range(len(args)):
         ref locs = incoming.args[i + skip]
+        if args[i].by:
+            var copy: Mem
+            var at = on_stack(locs)
+            if at:
+                var off = stack_arg_offset(UInt(at.value()))
+                if not off:
+                    raise i
+                copy = Mem(off.value())
+            else:
+                if i >= len(areas) or not areas[i]:
+                    raise i
+                copy = areas[i].value()
+                var words = args[i].by.value().classes.words.copy()
+                for k in range(len(locs)):
+                    if not locs[k]:
+                        continue
+                    var to = Mem(copy.disp + Int32(8 * k))
+                    match locs[k].value():
+                        case .reg(r):
+                            asm.ins("movq", String(r.q(), ", ", to))
+                        case .xmm(n):
+                            store_xmm(asm, n, words[k], "%rbp", Int(to.disp))
+                        case .stack(_):
+                            pass
+            asm.ins("leaq", String(copy, ", %rax"))
+            asm.ins("movq", String("%rax, ", args[i].slot))
+            continue
         var tos = [args[i].slot, args[i].slot.high()]
         for k in range(min(len(locs), 2)):
             var to = tos[k]
-            match locs[k]:
+            match locs[k].value():
                 case .reg(r):
                     asm.ins("movq", String(r.q(), ", ", to))
                 case .xmm(n):
@@ -92,6 +107,7 @@ def call_symbol(
     args: List[Arg],
     variadic: Bool = False,
     indirect: Optional[Mem] = None,
+    save: Optional[Mem] = None,
 ) raises -> UInt64:
     """Emits a complete outgoing call to the assembly symbol `target`, or
     through the code address in the frame slot `indirect` when it is given,
@@ -100,35 +116,54 @@ def call_symbol(
     Arguments pass with the extensions selected by the signature, where
     `layout` puts them: the eightbytes on the stack are pushed from the
     top down, a hole of padding as a `subq`, then the registers are loaded.
+    When an aggregate passes on the stack, the area is reserved and filled
+    instead (`abi.arg`); when it needs more than 16-byte alignment, `%rsp`
+    is saved in `save` and aligned first, and restored from `save` after.
     When the results go in memory, the first argument is the address of the
     result area, of one eightbyte (ADR-2026-10-30-1232). The call restores
     `%rsp` and leaves the results where `results` puts them. The returned
-    byte count is its peak outgoing argument space, padding included, but
-    not the return address: entry stack reservation accounts for that
-    separately. For a variadic call, `%al` gives the number of SSE
-    registers actually used, including the fixed parameters. A size
-    error appends no assembly.
+    byte count is its peak outgoing argument space, padding and
+    realignment included, but not the return address: entry stack
+    reservation accounts for that separately. For a variadic call, `%al`
+    gives the number of SSE registers actually used, including the fixed
+    parameters. A size error appends no assembly.
 
     This owns placement and accounting for both koan calls and executable
     entry code
     (`docs/decisions/x86-64-backend-abi.md#one-emitter-for-monk-calls`)."""
     var out = placed(args)
-    var hole = 0
-    for j in range(len(out.stack) - 1, -1, -1):
-        if not out.stack[j]:
-            hole += 8
-            continue
-        if hole > 0:
-            asm.ins("subq", String("$", hole, ", %rsp"))
-            hole = 0
-        var arg = out.stack[j].value()
-        if arg[1]:
-            asm.ins("movq", String(arg[0], ", %rax"))
-            arg[1].value().emit(asm, Reg.Rax)
-            asm.ins("pushq", "%rax")
-        else:
-            asm.ins("pushq", String(arg[0]))
     var bytes = out.bytes
+    var slack = 0
+    if out.align > 16:
+        if not save:
+            raise Error(
+                String(
+                    "the call aligns its stack arguments to ",
+                    out.align,
+                    " bytes, and the frame keeps no slot for %rsp",
+                )
+            )
+        slack = out.align - 16
+        realign(asm, out.align, save)
+    if len(out.copies) > 0 or out.align > 16:
+        probe_down(asm, bytes)
+        stores(asm, out)
+    else:
+        var hole = 0
+        for j in range(len(out.stack) - 1, -1, -1):
+            if not out.stack[j]:
+                hole += 8
+                continue
+            if hole > 0:
+                asm.ins("subq", String("$", hole, ", %rsp"))
+                hole = 0
+            var arg = out.stack[j].value()
+            if arg[1]:
+                asm.ins("movq", String(arg[0], ", %rax"))
+                arg[1].value().emit(asm, Reg.Rax)
+                asm.ins("pushq", "%rax")
+            else:
+                asm.ins("pushq", String(arg[0]))
     var sse = out.sse
     asm.raw(out.regs)
     if variadic:
@@ -138,64 +173,11 @@ def call_symbol(
         asm.ins("call", "*%r11")
     else:
         asm.ins("call", target)
-    if bytes > 0:
+    if out.align > 16:
+        asm.ins("movq", String(save.value(), ", %rsp"))
+    elif bytes > 0:
         asm.ins("addq", String("$", bytes, ", %rsp"))
-    return UInt64(bytes)
-
-
-@fieldwise_init
-struct Placed(Movable):
-    """A call's arguments laid out for the one emitter: the register loads
-    as assembly, the stack eightbytes by their offset, the SSE registers
-    used, and the padded bytes of stack arguments."""
-
-    var bytes: Int32
-    """The padded stack arguments, which `subq` can encode."""
-    var stack: List[Optional[Tuple[Mem, Optional[MarkedInt]]]]
-    """Each stack eightbyte's slot and extension, by offset in eights."""
-    var regs: String
-    """The register loads, to go after the stack arguments."""
-    var sse: UInt8
-    """The SSE registers used, which a variadic call gives in `%al`."""
-
-
-def placed(args: List[Arg]) raises -> Placed:
-    """Lays out the arguments of a call where System V passes them, with
-    the extensions the signature selects: the register loads, and the slot
-    and extension of each stack eightbyte. A call pushes the stack
-    eightbytes; a proper tail call leaves its caller's frame and writes
-    them above `%rbp` instead (`forward`). A size error appends no
-    assembly."""
-    var classes = List[Class](capacity=len(args))
-    for a in args:
-        classes.append(a.class_)
-    var l = layout(classes)
-    var counted = outgoing_bytes(UInt(l.stack))
-    if not counted:
-        raise Error(
-            "the call passes more arguments on the stack than 2 GiB holds"
-        )
-    var stack = List[Optional[Tuple[Mem, Optional[MarkedInt]]]](
-        length=l.stack // 8, fill=None
-    )
-    var regs = Asm()
-    var sse: UInt8 = 0
-    for i in range(len(args)):
-        ref locs = l.args[i]
-        var slots = [args[i].slot, args[i].slot.high()]
-        for k in range(min(len(locs), 2)):
-            var slot = slots[k]
-            match locs[k]:
-                case .stack(at):
-                    stack[at // 8] = (slot, args[i].extension)
-                case .reg(r):
-                    regs.ins("movq", String(slot, ", ", r.q()))
-                    if args[i].extension:
-                        args[i].extension.value().emit(regs, r)
-                case .xmm(n):
-                    regs.ins("movq", String(slot, ", %xmm", n))
-                    sse = n + 1
-    return Placed(counted.value(), stack^, regs^.finish(), sse)
+    return UInt64(bytes) + UInt64(slack)
 
 
 def forward(mut asm: Asm, args: List[Arg]) raises -> UInt64:
@@ -205,11 +187,33 @@ def forward(mut asm: Asm, args: List[Arg]) raises -> UInt64:
     `%rbp`, where the callee's prologue reads it after the caller's frame
     is gone. Nothing is pushed, and `%rsp` does not change, so the caller
     can drop its frame and jump to the callee
-    (`docs/decisions/x86-64-backend-tail-calls.md`). The
-    returned byte count is the padded stack arguments, which the caller
-    has already reserved (its own caller passed them to it). A size error
-    appends no assembly."""
+    (`docs/decisions/x86-64-backend-tail-calls.md`).
+
+    When an aggregate passes by value, its source may lie in that very
+    area, as the caller's own `byval` copy does. So the stack arguments are
+    first built below `%rsp`, then the registers are loaded, and only then
+    is the area copied up (`abi.arg.move_up`). An area that needs more than
+    16-byte alignment is refused: the caller's incoming area has only 16.
+
+    The returned byte count is the padded stack arguments, which the
+    caller has already reserved (its own caller passed them to it). A size
+    error appends no assembly."""
     var out = placed(args)
+    if has_aggregate(args):
+        if out.align > 16:
+            raise Error(
+                String(
+                    "the tail call aligns its stack arguments to ",
+                    out.align,
+                    " bytes, and the caller's incoming area to 16",
+                )
+            )
+        if out.bytes > 0:
+            probe_down(asm, out.bytes)
+            stores(asm, out)
+        asm.raw(out.regs)
+        move_up(asm, out.bytes)
+        return UInt64(out.bytes)
     var store = Asm()
     for j in range(len(out.stack)):
         if not out.stack[j]:
@@ -244,21 +248,25 @@ def passed(hidden: Int, args: List[Class]) -> List[Class]:
     return out^
 
 
-def incoming_stack(params: List[Class], hidden: Bool) -> Int:
+def passed_shapes(hidden: Int, args: List[Arg]) -> List[Shape]:
+    """What each argument of a call is, in the order that `place` places
+    them: `hidden` arguments of one INTEGER eightbyte first, as `passed`
+    puts them, then each of `args`, aggregates included."""
+    var out = List[Shape](capacity=hidden + len(args))
+    for _ in range(hidden):
+        out.append(Shape.scalar(Class.Int))
+    out.extend(shapes(args))
+    return out^
+
+
+def incoming_stack(params: List[Arg], hidden: Bool) -> Int:
     """The padded bytes of stack arguments that a call to a function of
-    `params` passes, its result-area address first when `hidden`. A proper
-    tail call within the function compares its own arguments' bytes with
-    this: the callee reads them from the area that the caller's caller
-    reserved (`docs/decisions/x86-64-backend-tail-calls.md`)."""
-    return layout(passed(1 if hidden else 0, params)).stack
-
-
-def outgoing_bytes(bytes: UInt) -> Optional[Int32]:
-    """The padded outgoing area of `bytes` must fit the signed immediate of
-    `addq`."""
-    if bytes > UInt(Int32.max):
-        return None
-    return Int32(bytes)
+    `params` passes, its result-area address, or its `sret` memory's,
+    first when `hidden`. A proper tail call within the function compares
+    its own arguments' bytes with this: the callee reads them from the area
+    that the caller's caller reserved
+    (`docs/decisions/x86-64-backend-tail-calls.md`)."""
+    return place(passed_shapes(1 if hidden else 0, params)).stack
 
 
 def stack_arg_offset(at: UInt) -> Optional[Int32]:

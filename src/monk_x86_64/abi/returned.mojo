@@ -12,8 +12,9 @@ callee returns that address in `%rax`, as for monk's result area
 """
 
 from monk_x86_64.abi.aggregate import Classes, Word, fits_regs
+from monk_x86_64.abi.pieces import store_xmm
 from monk_x86_64.abi.results import result_regs
-from monk_x86_64.asm import Reg
+from monk_x86_64.asm import Asm, Mem, Reg
 
 
 __union Back(Copyable, Equatable, Movable, Writable):
@@ -66,3 +67,26 @@ def returned(c: Classes) -> Optional[List[Back]]:
         else:
             backs.append(Back.nowhere())
     return backs^
+
+
+def store_back(mut asm: Asm, at: Mem, c: Classes):
+    """What a caller does after a call whose `sret` aggregate, of the
+    classes `c`, comes back in registers: stores them, whole eightbytes,
+    in the memory whose address the slot `at` holds, through `%r11`.
+    Nothing, when it comes back in memory, which is already there."""
+    var backs = returned(c)
+    if not backs:
+        return
+    asm.ins("movq", String(at, ", %r11"))
+    var base = Reg.R11.q()
+    for k in range(len(backs.value())):
+        match backs.value()[k]:
+            case .reg(r):
+                asm.ins("movq", String(r.q(), ", ", 8 * k, "(%r11)"))
+            case .xmm(x):
+                store_xmm(asm, x, c.words[k], base, 8 * k)
+            case .st0():
+                if c.words[k] == Word.X87:
+                    asm.ins("fstpt", String(8 * k, "(%r11)"))
+            case .nowhere():
+                pass
