@@ -237,8 +237,9 @@ returns (#53, Q1 A); the callee's `ret` reads its pointer's aggregate
 into the result registers or copies it into that memory. A tail call
 builds aggregate stack arguments below `%rsp` before it moves them up,
 since a source may be the caller's own copy, and needs the caller's
-`sret` convention. Calls to C that pass aggregates wait for stage 7, and
-builds that track provenance for stage 8.
+`sret` convention. Calls to and from C functions (stage 7) pass them the
+same way, callbacks included; a scripted build's stubs and builds that
+track provenance wait for stage 8.
 
 ## The unmarked `i1` result
 

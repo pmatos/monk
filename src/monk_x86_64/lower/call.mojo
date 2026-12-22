@@ -46,8 +46,9 @@ aggregates as System V passes C structures (`byvalue.mojo`): the call
 makes the `sret` memory first, places each `byval` aggregate by its
 classes, and stores an `sret` aggregate that comes back in registers in
 that memory. A call through a pointer compares with each such callee, as
-with one whose arguments it extends. Calls to C that pass aggregates come
-with #53's stage 7.
+with one whose arguments it extends. A C function takes and returns them
+the same way; a scripted build's stubs do not take them until #53's
+stage 8.
 
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
@@ -89,7 +90,7 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not resolved:
         raise Unlowered.why("call names no definition or external declaration")
     ref signature = resolved.value()
-    by_value(signature, name)
+    by_value(cx, signature, name)
     var target_symbol = abi.symbol(name)
     if not signature.index and cx.scripted:
         try:
@@ -114,18 +115,18 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     cx.stack.record_call(signature, outgoing)
 
 
-def by_value(c: Callee, name: String) raises Unlowered:
+def by_value(cx: Cx, c: Callee, name: String) raises Unlowered:
     """Raises why a call cannot pass the aggregates of the callee `c`,
-    named `name`, by value, if it cannot."""
+    named `name`, by value, if it cannot: a scripted build's stubs for
+    C functions do not take aggregates until #53's stage 8."""
     if not c.aggregates():
         return
-    if not c.index:
+    if not c.index and cx.scripted:
         raise Unlowered.why(
             String(
-                "a call to the external declaration ",
+                "a scripted build cannot call the external declaration ",
                 print_symbol(name),
-                " passes an aggregate by value, which calls to C do from",
-                " #53's stage 7",
+                " with an aggregate by value yet (#53's stage 8)",
             )
         )
     try:
@@ -243,7 +244,7 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         if not c.accepts(op):
             continue
         variadic = variadic or c.variadic
-        by_value(c, name)
+        by_value(cx, c, name)
         var scripted = not c.index and Bool(cx.scripted)
         if scripted:
             # Only the module hands out a declaration's stub address.

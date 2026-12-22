@@ -3,8 +3,8 @@ need, and what it refuses (#53's stage 6,
 `docs/decisions/x86-64-backend-abi.md#aggregates`): an `sret` slot counts
 as an `alloca` does, so one made in a loop leaves the need unbounded; a
 call whose stack arguments need 32-byte alignment counts the bytes that
-aligning may skip; calls to C that pass aggregates wait for #53's stage
-7, and a build that tracks pointer provenance for stage 8. The module is
+aligning may skip; a scripted build's calls to C that pass aggregates,
+and a build that tracks pointer provenance, wait for #53's stage 8. The module is
 parsed without validation, which accepts the markers from stage 4.
 """
 
@@ -30,12 +30,14 @@ def text_of(funcs: String) -> String:
     return String(LAYOUTS, funcs, "\nlocs {\n  @0 = unknown\n}\n")
 
 
-def rejected(funcs: String, provenance: Bool = False) raises -> String:
+def rejected(
+    funcs: String, provenance: Bool = False, scripted: Bool = False
+) raises -> String:
     """The diagnostics of compiling the module of `funcs`, which must not
     compile."""
     var m = parse_ok(text_of(funcs))
     try:
-        _ = compile(m, provenance, False, provenance)
+        _ = compile(m, provenance or scripted, False, provenance)
     except ds:
         return shown(ds)
     raise Error(String("compiled a module it must reject:\n", funcs))
@@ -109,7 +111,7 @@ func @calls_plain(%p: ptr) -> i64 {
     assert_true(needs[2].bytes >= needs[3].bytes + 64 + 16)
 
 
-def test_a_call_to_c_that_passes_an_aggregate_waits_for_stage_7() raises:
+def test_a_scripted_call_to_c_that_passes_an_aggregate_waits() raises:
     var said = rejected(
         """extern @ext(%s: ptr byval(@pair)) -> i64 {
 }
@@ -119,9 +121,10 @@ func @f(%p: ptr) -> i64 {
   %r: i64 = call @ext %p @0
   ret %r @0
 }
-"""
+""",
+        scripted=True,
     )
-    assert_true("#53's stage 7" in said, said)
+    assert_true("#53's stage 8" in said, said)
 
 
 def test_a_marker_that_names_no_layout_is_reported() raises:
