@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Guards on pairs of configurations of a run with callbacks" =>
 
-:::moduleDocs (fingerprint := "7957235423615424653")
+:::moduleDocs (fingerprint := "6811846534667803305")
 :::
 
 :::readable Koan.CallInteraction.CCfg.Guard Koan.CallInteraction.CCfg.Matched (fingerprint := "4541310965679189861")
@@ -22,8 +22,8 @@ A stronger gate and a stronger frame guard guard every pair that a weaker one gu
 In one module the pairs of equal configurations are guarded, under the equality relation and a gate that every phase has with itself, when values refine themselves: the source takes the target's own configuration.
 :::
 
-:::readable Koan.CallInteraction.CCfg.Guard.entry Koan.CallInteraction.CCfg.Guard.entryFor Koan.CallInteraction.CCfg.Guard.tailEntry Koan.CallInteraction.CCfg.Guard.tailEntryFor (fingerprint := "4370296807686320342")
-An entry of an unchanged function on values and traced states that refine others starts a guarded pair of frames when the frame guard holds at the entry. The entry conditions that a call, a tail call and an invited callback supply are of this form, so each starts a guarded pair. A tail call's entry is taken at the states with the caller's frame left, as a call from there would start.
+:::readable Koan.CallInteraction.CCfg.Guard.entry Koan.CallInteraction.CCfg.Guard.tailEntry (fingerprint := "1704583516533721614")
+Under an unchanged function's entry guard, the source's entry and the target's, whose callee's environment and traced state refine the source's, start a guarded pair of frames. So under its tail entry guard do the two entries of a tail call in the caller's place.
 :::
 
 :::readable Koan.CallbackWorld.Conditions.guard_wait (fingerprint := "10770816135922013009")

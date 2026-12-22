@@ -4,8 +4,8 @@ import Koan.Execution.CallbackFollowWait
 /-!
 # The source allows every stream that the target shows
 
-A target's guarded frame that shows a closed stream at every budget starts a
-branch of moves (`CCfg.good_branch`). The source follows it by dependent
+A target's guarded frame that shows a closed stream at unboundedly many
+budgets (`TGood`) starts a branch of moves (`CCfg.good_branch`). The source follows it by dependent
 choice (`exists_seq_of_step`): at each of its configurations it follows the
 target's configuration `j` by a chain of moves to one that the guard pairs
 with a later configuration `j'` (`Setting.stepFrame`, `Setting.stepWait`),
@@ -30,15 +30,15 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   {eligible : Func d → Prop}
 
 /-- A source frame that the guard pairs with a target's frame allows every
-closed stream that the target's frame shows at every budget. -/
-theorem Setting.allows [TraceHooksDefault d]
+closed stream that the target's frame shows at unboundedly many budgets. -/
+theorem Setting.allows
     (hs : Setting lay names ρ items surface access G atCall gate src tgt rename eligible)
     {f : Func d} {env env' : Env d} {os : List (Operation d)} {s s' : TraceState N (unitsOf lay)}
     (hc : CCfg.Guard G gate (.run f env os s) (.run f env' os s'))
     (hx : Framed lay ρ items eligible (.run f env os s))
     {T : Nat → Option (Acts d)} {K : Nat → Nat} (hcl : Stream.Closed T)
     (h : letI := markedOps (d := d) lay ρ items
-      TShows (CCfg.exh (markedResponse (d := d) lay names surface access) tgt (.run f env' os s'))
+      TGood (CCfg.exh (markedResponse (d := d) lay names surface access) tgt (.run f env' os s'))
         T K) :
     letI := markedOps (d := d) lay ρ items
     CCfg.Allows (markedResponse (d := d) lay names surface access) src (.run f env os s) T := by
@@ -46,14 +46,14 @@ theorem Setting.allows [TraceHooksDefault d]
   letI := markedOps (d := d) lay ρ items
   let response := markedResponse (d := d) lay names surface access
   obtain ⟨cs, ts, Fs, Ts, Ks, hc0, hT0, -, hmv, hb⟩ :=
-    CCfg.good_branch hs.hone hs.hfin hs.unmarkedTgt (TGood.ofShows h)
+    CCfg.good_branch hs.hooks.silent hs.hone hs.hfin hs.unmarkedTgt h
   have hcl' : ∀ i, Stream.Closed (Ts i) := fun i => by
     have := hb.stream_eq 0 i
     rw [Nat.zero_add] at this
     rw [this, hT0]
     exact hcl.drop _
   have hshow : ∀ i, ∃ K, TShows (CCfg.exh response tgt (cs i)) (Ts i) K :=
-    fun i => ⟨_, CCfg.tShows_branch hs.hone hs.unmarkedTgt hmv hb i (hcl' i)⟩
+    fun i => ⟨_, CCfg.tShows_branch hs.hooks.silent hs.hone hs.unmarkedTgt hmv hb i (hcl' i)⟩
   have hcat : ∀ j m, Ts j = Stream.cat (Step.actsOf (TBranch.pre ts j m)) (Ts (j + m)) :=
     fun j m => by
       rw [hb.stream_eq j m]
@@ -77,16 +77,16 @@ theorem Setting.allows [TraceHooksDefault d]
       · exact absurd hal hna
       · refine ⟨(y, t, H, j'), ⟨hgd, hfy, huy, fun hal => hna ?_⟩, hm, hlt, hact⟩
         rw [hcat a.2.2.2 (j' - a.2.2.2), show a.2.2.2 + (j' - a.2.2.2) = j' by omega]
-        exact CCfg.Allows.lift hs.hone hs.unmarked hm hact hal
+        exact CCfg.Allows.lift hs.hooks.silent hs.hone hs.unmarked hm hact hal
   have hsh := CCfg.tShows_of_half (TBranch.tShows (R := fun k => (sq k).1.half response src)
     (t := fun k => (sq (k + 1)).2.1) (F := fun k => (sq (k + 1)).2.2.1)
-    (fun k => (hsq k).2.1.tStep hs.hone hs.unmarked) 0)
+    (fun k => (hsq k).2.1.tStep hs.hooks.silent hs.hone hs.unmarked) 0)
   simp only [hsq0] at hsh
   refine hno (.inr ⟨_, _, hsh, ?_⟩)
   have hblocks := TBranch.acts_isRefinedBy_blocks (u := fun k => (sq (k + 1)).2.1) (t := ts)
     (j := fun k => (sq k).2.2.2) (fun k => (hsq k).2.2.1) (fun k => (hsq k).2.2.2)
   simp only [hsq0] at hblocks
-  rw [← hT0, ← hb.acts_eq (CCfg.silent_moves hs.hone hmv) 0 (hT0 ▸ hcl)]
+  rw [← hT0, ← hb.acts_eq (CCfg.silent_moves hs.hooks.silent hs.hone hmv) 0 (hT0 ▸ hcl)]
   exact hblocks
 
 end Koan.CallbackWorld

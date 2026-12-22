@@ -40,7 +40,7 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackRuns "Whole-program runs with callbacks" KoanSpec.Execution.CallbackRuns (level := 1)}
 
-{includeReadable "." Koan.Execution.CallbackHooks "The default hooks in a run with callbacks" KoanSpec.Execution.CallbackHooks (level := 1)}
+{includeReadable "." Koan.Execution.CallbackHooks "The hooks in a run with callbacks" KoanSpec.Execution.CallbackHooks (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackRunsWith "Callback runs over a chosen traced semantics" KoanSpec.Execution.CallbackRunsWith (level := 1)}
 
@@ -68,9 +68,17 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackControl "Matching one continuation" KoanSpec.Execution.CallbackControl (level := 1)}
 
+{includeReadable "." Koan.Execution.CallBodyPaths "A call's body, one place at a time, whatever runs its ops" KoanSpec.Execution.CallBodyPaths (level := 1)}
+
+{includeReadable "." Koan.Execution.CallBodySteps "The steps a call's body shows, whatever runs its ops" KoanSpec.Execution.CallBodySteps (level := 1)}
+
+{includeReadable "." Koan.Execution.CallBodyAllowed "A call's body allows another, whatever runs its ops" KoanSpec.Execution.CallBodyAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackTails "A tail call in the caller’s place" KoanSpec.Execution.CallbackTails (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackSites "Selecting a call in the caller’s frame" KoanSpec.Execution.CallbackSites (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackEntry "Entering a function with callbacks" KoanSpec.Execution.CallbackEntry (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackContracts "Contracts at program and callback entries" KoanSpec.Execution.CallbackContracts (level := 1)}
 
@@ -117,6 +125,8 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.TraceBlocks "Moves of a branch in blocks" KoanSpec.Execution.TraceBlocks (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackChain "Chains of moves of a callback run" KoanSpec.Execution.CallbackChain (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackCallSteps "A configuration goes on by the runs of the function it calls" KoanSpec.Execution.CallbackCallSteps (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackNextMoves "A step to the next program point is a chain of moves" KoanSpec.Execution.CallbackNextMoves (level := 1)}
 

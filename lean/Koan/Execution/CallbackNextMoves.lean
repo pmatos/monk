@@ -34,7 +34,7 @@ theorem Env.bind_inv {env next : Env d} {xs : List Name} {vs : List (DVal d)} {w
 /-- A completed exchange of a waiting declaration that returns values of
 its results' types is a chain of moves to its caller's frame: a `back` for
 each callback that returns, then the world's `finish`. -/
-theorem exchange_moves [HooksDefault d (TraceM (Step A) (TraceState N w))]
+theorem exchange_moves
     {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)} {name : Name}
     {ts : List d.Ty} :
     ∀ n phase s vs left t after,
@@ -63,7 +63,7 @@ theorem exchange_moves [HooksDefault d (TraceM (Step A) (TraceState N w))]
       exact ⟨_, by simpa only [List.append_assoc] using CCfg.Moves.cons (.back hr hen) hm⟩
 
 /-- A step of a frame to the next program point is a chain of moves. -/
-theorem Next.moves [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : M.Unmarked)
+theorem Next.moves (hU : M.Unmarked)
     {c c₁ : TCfg d N w} {u : List (Step A)} {F : Nat} (h : Next respond M c c₁ u F) :
     ∃ H, CCfg.Moves respond M (.run c.f c.env c.os c.s) (.run c₁.f c₁.env c₁.os c₁.s) u H := by
   cases h with

@@ -37,14 +37,16 @@ theorem replaceBody_refines
     {f : Func CoreDialect} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
       ∀ block ∈ g.blocks, Ordinary lay names items block.body)
     (args : HVector toType (f.params.map (·.2)))
-    (entry : let s := TraceState.init (RunItems.start CoreDialect lay names items);
-      CallInteraction.Entry G f args.toDVals s args.toDVals s)
+    (entry : letI := markedOps (d := CoreDialect) lay names items
+      let s := TraceState.init (RunItems.start CoreDialect lay names items)
+      CallInteraction.Entry (Acts CoreDialect) G f args.toDVals s args.toDVals s)
     {out} (path : traceObservable
       (observedRuns lay names names items surface access μ (M.replaceBody symbol body) f args) out) :
     ∃ before, traceObservable (observedRuns lay names names items surface access μ M f args) before ∧
       before ⊑ out := by
   have h := @CallbackWorld.replaceBody_refines CoreDialect _ _ _ _ _ _ _ _ _ N _ lay names names items
-    surface access G atCall gate _ M symbol body μ hU hU' guards link surface_monotone refl trans boxes
+    surface access G atCall gate (CallbackHooksLaws.of_default (d := CoreDialect) lay names items)
+    TraceHooksFinite.of_default M symbol body μ (.inl inferInstance) hU hU' guards link surface_monotone refl trans boxes
     _ ordinary answer_injective (opsTraceFinite lay names items) args entry
   exact h path
 

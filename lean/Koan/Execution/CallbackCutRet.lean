@@ -19,11 +19,57 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {A N : Type} [DecidableEq N] {w : N → Nat} [DialectDenote d (TraceM (Step A) (TraceState N w))]
   {respond : Respond d (TraceM (Step A) (TraceState N w))} {M : Module d} {W : Nat}
 
+/-- A return of an entered function, cut to a smaller budget, returns with as
+many fewer steps left, or runs out of fuel after a prefix of its marked
+trace, as its body does: when the places of a call show no step, that
+prefix shows as many steps as one of its body's that `Q` holds of. -/
+theorem enter_cut_of (hooks : HooksNoStep A (TraceState N w) d) {m j : Nat} {g : Func d}
+    {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
+    (hen : g.enter vs = .ok (body, genv)) {Q : List (Step A) → Prop}
+    (hprog : ∀ env (s : TraceState N w) ret k t s₁,
+      (program respond M (m + j) g env body).run s (.ok (.ok (.ret (ret, k)), t, s₁)) →
+      CutRet (program respond M m g env body) j Q s ret k t s₁)
+    {s : TraceState N w} {ret : List (DVal d)} {k : Nat} {t : List (Step A)} {s₁ : TraceState N w}
+    (h : (enter respond M (m + j) g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁))) :
+    CutRet (enter respond M m g vs) j (fun t₀ => ∃ t₁, Step.ticks t₁ = Step.ticks t₀ ∧ Q t₁)
+      s ret k t s₁ := by
+  have hp := HooksNoStep.places hooks
+  obtain ⟨ops, genv', hen', hcp⟩ := (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).1 h
+  rw [hen] at hen'
+  cases hen'
+  generalize hE : (Except.ok (Except.ok (Result.ret (ret, k)), t, s₁) :
+    CompletedEnd d (Step A) (TraceState N w)) = E at hcp
+  cases hcp with
+  | slotUB => cases hE
+  | enterUB => cases hE
+  | leaveUB => cases hE
+  | body hs he hr hne =>
+    rename_i e₁
+    rcases e₁ with ⟨_, _⟩ | ⟨y, t', s'⟩
+    · simp [TraceEnd.after, Except.map] at hE
+    · simp only [TraceEnd.after, Except.map, Except.ok.injEq, Prod.mk.injEq] at hE
+      obtain ⟨rfl, -, -⟩ := hE
+      exact absurd rfl (hne _ _ _)
+  | @ret slots t₁ s₂ args' t₂ s₃ vs' k₀ t₃ s₄ ws t₄ s₅ hs he hr hl =>
+    simp only [Except.ok.injEq, Prod.mk.injEq, Result.ret.injEq] at hE
+    obtain ⟨⟨rfl, rfl⟩, rfl, rfl⟩ := hE
+    rcases hprog _ _ _ _ _ _ hr with ⟨k', rfl, h'⟩ | ⟨t₀, s₀, hp₀, h', hq⟩
+    · exact .inl ⟨k', rfl, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, hen, .ret hs he h' hl⟩⟩
+    · have h₁ := hp.1 _ _ _ _ hs
+      have h₂ := hp.2.1 _ _ _ _ he
+      simp only [TraceEnd.trace] at h₁ h₂
+      refine .inr ⟨t₁ ++ t₂ ++ t₀, _, ?_, (enter_exh_iff respond).2 ⟨_, _, _, _, _, _, _, hen,
+        ⟨slots, t₁, s₂, args', t₂, hs, he, rfl, rfl⟩, h', rfl, rfl⟩, t₀, ?_, hq⟩
+      · rw [List.append_assoc]
+        exact (List.prefix_append_right_inj _).2 ((List.prefix_append_right_inj _).2
+          (hp₀.trans (List.prefix_append _ _)))
+      · simp only [Step.ticks_append, h₁, h₂, Nat.zero_add]
+
 /-- A return of a program with callbacks, cut to a smaller budget, returns
 with as many fewer steps left, or runs out of fuel after a prefix of its
 marked trace, having spent at most `W` steps of fuel on each step it shows
 and on the chain of calls that its ops start. -/
-theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+theorem program_cut_ret (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep respond)
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hU : M.Unmarked) (n : Nat) :
     ∀ j (f : Func d) env os (s : TraceState N w) ret k t s₁,
       (program respond M (n + j) f env os).run s (.ok (.ok (.ret (ret, k)), t, s₁)) →
@@ -36,15 +82,14 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
         (enter respond M (m + j) g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁)) →
         CutRet (enter respond M m g vs) j (fun t₀ => ∃ body genv c, g.enter vs = .ok (body, genv) ∧
           M.CallChain body c ∧ m ≤ W * Step.ticks t₀ + c) s ret k t s₁ := fun m hm j g vs s ret k t s₁ h => by
-      obtain ⟨body, genv, s', hen, rfl, hp⟩ := enter_ret_inv h
-      rcases ih m hm _ _ _ _ _ _ _ _ _ hp with ⟨k', rfl, h'⟩ | ⟨t₀, s₀, hp, h', c, hc, hb⟩
-      · exact .inl ⟨k', rfl, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h', rfl⟩⟩
-      · exact .inr ⟨t₀, _, hp, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h', rfl⟩,
-          body, genv, c, hen, hc, hb⟩
+      obtain ⟨body, genv, hen⟩ := enter_ok respond (TraceEnd.notStuck_ok _ _ _) h
+      exact (enter_cut_of hooks hen (fun _ _ _ _ _ _ hp => ih m hm _ _ _ _ _ _ _ _ _ hp) h).imp id
+        fun ⟨t₀, s₀, hp, h', t₁, ht, c, hc, hb⟩ => ⟨t₀, s₀, hp, h', body, genv, c, hen, hc, by
+          rw [← ht]; exact hb⟩
     intro j f env os s ret k t s₁ h
     match n, os, h with
     | 0, os, h =>
-      obtain ⟨c, hc, -⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ h
+      obtain ⟨c, hc, -⟩ := program_ret_le hooks hone hW hU _ _ _ _ _ _ _ _ _ h
       refine .inr ⟨[], s, List.nil_prefix, ?_, c, hc, Nat.zero_le _⟩
       rw [program, Func.runOps]
       exact (TraceM.run_except_pure _ _ _).2 rfl
@@ -92,18 +137,23 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
           (fun h => .denote hreg hargs hT hc hx hlen h) hr
       | tail hreg hargs hT hos hc hg hgr hen hx =>
         obtain ⟨t₁, rfl, rfl⟩ := after_ret hE
-        have h₁ := (Func.tailBody_traceRun_default hen).1 hx
+        rcases Func.tailBody_iff.1 hx with ⟨r, t', -, he'⟩ | ⟨args', t₂, s₂, e₁, he', h₁, he''⟩
+        · cases he'
+        obtain ⟨t₃', rfl, rfl⟩ := after_ret he''
+        have ht₂ : Step.ticks t₂ = 0 := by
+          simpa [TraceEnd.trace] using (HooksNoStep.places hooks).2.1 _ _ _ _ he'
         rcases hc.down (k := n) (j := j) with ⟨m, rfl, hc'⟩ | ⟨hn, hpc, hs⟩
         · have hm := hone.tails hc'
           rcases ih m (by omega) _ _ _ _ _ _ _ _ _ h₁ with ⟨k', rfl, h'⟩ | ⟨t₃, s₃, hp, h', c, hch, hb⟩
           · exact .inl ⟨k', rfl, mk (TraceEnd.notStuck_ok _ _ _) (.tail hreg hargs hT hos hc' hg hgr hen
-              ((Func.tailBody_traceRun_default hen).2 h'))⟩
+              (Func.tailBody_iff.2 (.inr ⟨args', t₂, s₂, _, he', h', rfl⟩)))⟩
           · have := hW _ _ hch
-            refine .inr ⟨_ ++ t₃, _, (List.prefix_append_right_inj _).2 hp,
+            refine .inr ⟨_ ++ (t₂ ++ t₃), _, (List.prefix_append_right_inj _).2
+                ((List.prefix_append_right_inj _).2 hp),
               mk (TraceEnd.notStuck_ok _ _ _) (.tail hreg hargs hT hos hc' hg hgr hen
-                ((Func.tailBody_traceRun_default hen).2 h')), ?_⟩
+                (Func.tailBody_iff.2 (.inr ⟨args', t₂, s₂, _, he', h', rfl⟩))), ?_⟩
             dsimp only
-            rw [Step.ticks_append, Nat.mul_add]
+            rw [Step.ticks_append, Step.ticks_append, ht₂, Nat.zero_add, Nat.mul_add]
             cases hc' with
             | fixed hf => exact ⟨c + 1, .call (Module.callHead?_call os hf hg hen) hch, by omega⟩
             | picked hf hs =>
@@ -149,19 +199,19 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
             cases hg : M.func? sym with
             | some g =>
               rw [dispatch_func respond M hg] at hd ⊢
-              have hup : i + Step.ticks t₂ ≤ m + j := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hd
-              obtain ⟨body, genv, _, hen, -, hbody⟩ := enter_ret_inv hd
-              obtain ⟨cb, hcb, -⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ hbody
+              have hup : i + Step.ticks t₂ ≤ m + j := enter_paced respond M hooks hone hU _ _ _ _ _ hd
+              obtain ⟨body, genv, _, _, _, _, _, hen, hbody, -⟩ := enter_ret_inv hooks hd
+              obtain ⟨cb, hcb, -⟩ := program_ret_le hooks hone hW hU _ _ _ _ _ _ _ _ _ hbody
               have hWb := hW _ _ hcb
               have low : ∀ i', (enter respond M m g vals.toDVals).run s' (.ok (.ok (.ret (vs, i')), t₂, s₂)) →
                   i' ≤ m ∧ m + W ≤ i' + W * Step.ticks t₂ + cb + 1 := fun i' hi' => by
-                have hup' : i' + Step.ticks t₂ ≤ m := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hi'
-                obtain ⟨body', genv', _, hen', -, hbody'⟩ := enter_ret_inv hi'
+                have hup' : i' + Step.ticks t₂ ≤ m := enter_paced respond M hooks hone hU _ _ _ _ _ hi'
+                obtain ⟨body', genv', _, _, _, _, _, hen', hbody', ht'⟩ := enter_ret_inv hooks hi'
                 rw [hen] at hen'
                 cases hen'
-                obtain ⟨c', hc', hle⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ hbody'
+                obtain ⟨c', hc', hle⟩ := program_ret_le hooks hone hW hU _ _ _ _ _ _ _ _ _ hbody'
                 cases hc'.unique hcb
-                exact ⟨by omega, hle⟩
+                exact ⟨by omega, by rw [ht']; exact hle⟩
               have cut : CutRet (enter respond M m g vals.toDVals) j
                   (fun t₄ => m ≤ W * Step.ticks t₄ + cb) s' vs i t₂ s₂ := by
                 rcases entered m (by omega) _ _ _ _ _ _ _ _ hd with h' | ⟨t₄, s₄, hp₄, h', body', genv', c', hen', hc', hb⟩
@@ -210,7 +260,7 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
               have hpick : n ≤ m + W * Step.ticks t₀ := by
                 have : Step.ticks t₀ ≤ W * Step.ticks t₀ := Nat.le_mul_of_pos_left _ (by omega)
                 omega
-              have cut := exchange_cut_ret (W := W) hone hU m (fun _ _ _ _ _ _ _ _ h => enter_ret_le hone hW hU h)
+              have cut := exchange_cut_ret (W := W) hooks hone hU m (fun _ _ _ _ _ _ _ _ h => enter_ret_le hooks hone hW hU h)
                 (fun m' hm' j g vs s ret k t s₁ h =>
                   (entered m' (by omega) j g vs s ret k t s₁ h).imp id
                     fun ⟨t₄, s₄, hp₄, h', _, _, c', _, hc', hb⟩ => ⟨t₄, s₄, hp₄, h', by
@@ -226,8 +276,8 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
                 rw [Step.ticks_append, Nat.mul_add]
                 omega
               · refine ⟨exchange_left_le _ _ m _ _ _ _ _ _ hi', ?_⟩
-                have hle := exchange_ret_le (W := W) hone hU m
-                  (fun _ _ _ _ _ _ _ _ _ h => enter_ret_le hone hW hU h) m (Nat.le_refl _) _ _ _ _ _ _ hi'
+                have hle := exchange_ret_le (W := W) hooks hone hU m
+                  (fun _ _ _ _ _ _ _ _ _ h => enter_ret_le hooks hone hW hU h) m (Nat.le_refl _) _ _ _ _ _ _ hi'
                 simp only [CallBoundary.ticks, Nat.mul_one] at hle
                 rw [Step.ticks_append, Nat.mul_add]
                 omega
@@ -257,17 +307,17 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
 many fewer steps left, or runs out of fuel after a prefix of its marked trace,
 having spent at most `W` steps of fuel on each step it shows and fewer than
 `W` before the first. -/
-theorem enter_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone : OneStep respond)
+theorem enter_cut_ret (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep respond)
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hU : M.Unmarked) {n j : Nat}
     {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)} {s s₁ : TraceState N w}
     (h : (enter respond M (n + j) g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁))) :
     CutRet (enter respond M n g vs) j (fun t₀ => n < W * Step.ticks t₀ + W) s ret k t s₁ := by
-  obtain ⟨body, genv, s', hen, rfl, hp⟩ := enter_ret_inv h
-  rcases program_cut_ret hone hW hU n _ _ _ _ _ _ _ _ _ hp with ⟨k', rfl, h'⟩ | ⟨t₀, s₀, hp, h', c, hc, hb⟩
-  · exact .inl ⟨k', rfl, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h', rfl⟩⟩
-  · have := hW _ _ hc
-    exact .inr ⟨t₀, _, hp, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h', rfl⟩, by
+  obtain ⟨body, genv, hen⟩ := enter_ok respond (TraceEnd.notStuck_ok _ _ _) h
+  exact (enter_cut_of hooks hen (fun _ _ _ _ _ _ hp => program_cut_ret hooks hone hW hU n _ _ _ _ _ _ _ _ _ hp)
+    h).imp id fun ⟨t₀, s₀, hp, h', t₁, ht, c, hc, hb⟩ => ⟨t₀, s₀, hp, h', by
+      have := hW _ _ hc
       dsimp only
+      rw [← ht]
       omega⟩
 
 end Koan.CallInteraction

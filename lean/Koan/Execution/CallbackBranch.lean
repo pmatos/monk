@@ -36,19 +36,19 @@ theorem CCfg.tShows_of_half {c : CCfg d N w} {S : Nat → Option A} {K : Nat →
 
 /-- Configurations that go on by moves, one to the next, show from each the
 acts of all the moves from it. -/
-theorem CCfg.tShows_moves [HooksDefault d (TraceM (Step A) (TraceState N w))]
+theorem CCfg.tShows_moves (hsil : HooksSilent (Step A) (TraceState N w) d)
     (hone : OneStep respond) (hU : M.Unmarked) {c : Nat → CCfg d N w} {t : Nat → List (Step A)}
     {F : Nat → Nat} (h : ∀ i, CCfg.Move respond M (c i) (c (i + 1)) (t i) (F i)) (i : Nat) :
     TShows ((c i).exh respond M) (TBranch.acts t i)
       (TBranch.deadline t (fun i => (c i).halfFuel (c (i + 1)) (F i)) i) :=
-  CCfg.tShows_of_half (TBranch.tShows (fun i => (h i).tStep hone hU) i)
+  CCfg.tShows_of_half (TBranch.tShows (fun i => (h i).tStep hsil hone hU) i)
 
 /-- When no later move shows a step, a later configuration shows nothing. -/
-theorem CCfg.silent_moves [HooksDefault d (TraceM (Step A) (TraceState N w))]
+theorem CCfg.silent_moves (hsil : HooksSilent (Step A) (TraceState N w) d)
     (hone : OneStep respond) {c : Nat → CCfg d N w} {t : Nat → List (Step A)}
     {F : Nat → Nat} (h : ∀ i, CCfg.Move respond M (c i) (c (i + 1)) (t i) (F i)) :
     GoodBranch.Silent (fun i => (c i).exh respond M) t := fun i ht => by
-  obtain ⟨os, hos⟩ := CCfg.Move.silent_seq hone (c := fun j => c (i + j)) (t := fun j => t (i + j))
+  obtain ⟨os, hos⟩ := CCfg.Move.silent_seq (HooksSilent.noStep hsil) hone (c := fun j => c (i + j)) (t := fun j => t (i + j))
     (F := fun j => F (i + j)) (fun j => h (i + j)) ht
   refine ⟨i + 1, Nat.le_succ i, fun n mt hx => ?_⟩
   have h₀ := (hos 0).1
@@ -60,11 +60,12 @@ theorem CCfg.silent_moves [HooksDefault d (TraceM (Step A) (TraceState N w))]
   | run f env os' s =>
     cases h₀
     obtain ⟨s₁, hx⟩ := hx
-    obtain ⟨_, he⟩ := program_silent n f env _ s
+    rcases program_silent hsil n f env _ s
       (fun c => Module.not_callChain_of_seq (os := os) (fun l => (hos l).2) c 0) _ hx
-      (TraceEnd.notStuck_ok _ _ _)
-    cases he
-    rfl
+      (TraceEnd.notStuck_ok _ _ _) with ⟨_, he⟩ | ⟨_, he⟩
+    · cases he
+      rfl
+    · cases he
 
 end
 
@@ -74,7 +75,7 @@ variable {E Ans : Type} [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState 
 /-- A configuration whose run shows a stream at unboundedly many budgets
 starts a branch of moves: each configuration shows, at unboundedly many
 budgets, the stream after the moves before it. -/
-theorem CCfg.good_branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState N w))]
+theorem CCfg.good_branch (hsil : HooksSilent (Step (Act E Ans)) (TraceState N w) d)
     (hone : OneStep respond) (hfin : Finite respond) (hU : M.Unmarked) {c₀ : CCfg d N w}
     {T₀ : Nat → Option (Act E Ans)} {K₀ : Nat → Nat} (h : TGood (c₀.exh respond M) T₀ K₀) :
     ∃ (c : Nat → CCfg d N w) (t : Nat → List (Step (Act E Ans))) (F : Nat → Nat)
@@ -92,7 +93,7 @@ theorem CCfg.good_branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState 
       ∀ x, Stream.Avail a.2.1 (x + (Step.actsOf b.2.2.2.1).length) →
         a.2.2.1 (x + (Step.actsOf b.2.2.2.1).length) < Step.ticks b.2.2.2.1 → x = 0)
     h fun _ a ha => by
-      obtain ⟨c₁, t, F, hmv, hg, hc, hst⟩ := CCfg.good_move hone hfin hU ha
+      obtain ⟨c₁, t, F, hmv, hg, hc, hst⟩ := CCfg.good_move hsil hone hfin hU ha
       exact ⟨(c₁, _, _, t, F), hg, hmv, rfl, rfl, hc, hst⟩
   exact ⟨fun i => (s i).1, fun i => (s (i + 1)).2.2.2.1, fun i => (s (i + 1)).2.2.2.2,
     fun i => (s i).2.1, fun i => (s i).2.2.1, by simp only [hs₀], by simp only [hs₀],
@@ -101,14 +102,14 @@ theorem CCfg.good_branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState 
 
 /-- Each configuration of a branch, its stream closed, shows its stream at
 every budget, with the deadlines of the moves from it. -/
-theorem CCfg.tShows_branch [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState N w))]
+theorem CCfg.tShows_branch (hsil : HooksSilent (Step (Act E Ans)) (TraceState N w) d)
     (hone : OneStep respond) (hU : M.Unmarked) {c : Nat → CCfg d N w}
     {t : Nat → List (Step (Act E Ans))} {F : Nat → Nat} {T : Nat → Nat → Option (Act E Ans)}
     {K : Nat → Nat → Nat} (h : ∀ i, CCfg.Move respond M (c i) (c (i + 1)) (t i) (F i))
     (hb : GoodBranch (fun i => (c i).exh respond M) t T K) (i : Nat) (hcl : Stream.Closed (T i)) :
     TShows ((c i).exh respond M) (T i)
       (TBranch.deadline t (fun i => (c i).halfFuel (c (i + 1)) (F i)) i) := by
-  have hs := CCfg.tShows_moves hone hU h i
-  rwa [hb.acts_eq (CCfg.silent_moves hone h) i hcl] at hs
+  have hs := CCfg.tShows_moves hsil hone hU h i
+  rwa [hb.acts_eq (CCfg.silent_moves hsil hone h) i hcl] at hs
 
 end Koan.CallInteraction
