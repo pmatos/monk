@@ -54,11 +54,10 @@ theorem Func.traceRunsFrom_tAllowed (hooks : TraceHooksLaws d)
   have hmono' := fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg)
   have hf' := Func.TraceOpsMonotone.stepAt lay ρ L hf
   have hm := TraceHooksMonotone.stepAt lay ρ L hooks.monotone
-  have hl := hooks.leaveExit lay ρ L
   obtain ⟨env, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy ha) hen'
   obtain ⟨G, hG, initial⟩ := entry
-  exact ⟨env, hen, Func.traceCall_tAllowed hm hl (HVector.toDVals_isRefinedBy ha) hs
-    (fun t u e t' u' e' hE hE' he hu e₀ he₀ => Func.traceOps_tAllowed hm hl
+  exact ⟨env, hen, Func.traceCall_tAllowed hm (HVector.toDVals_isRefinedBy ha) hs
+    (fun t u e t' u' e' hE hE' he hu e₀ he₀ => Func.traceOps_tAllowed hm
       (TraceHooksDefault.or_stepAt lay ρ L h293) hmono' hcalls hG n f e e' body u u' hf'
       (hf'.enter hen') he hu (initial _ _ t u e t' u' e' hen' hE hE' he hu) e₀ he₀) he'⟩
 
@@ -182,7 +181,7 @@ theorem Func.traceRunsFrom_isRefinedBy_of_calls (hooks : TraceHooksLaws d)
     obtain ⟨G, hG, initial⟩ := entry
     have hc : TCfg.Follows (DialectTrace.Acts d) ⟨f, env, body, u⟩ ⟨f, env', body, u'⟩ agree G :=
       ⟨⟨rfl, rfl, henv, hu⟩, hf', hf'.enter hen, initial _ _ _ _ _ _ _ _ hen' hE hE' henv hu⟩
-    rcases hc.allows_of_good hsil hfinH hm (hooks.leaveExit lay ρ L)
+    rcases hc.allows_of_good hsil hfinH hm
         (TraceHooksDefault.or_stepAt lay ρ L h293) (DialectTrace.stepAt_oneStep lay ρ L)
         (OpsTraceFinite.stepAt lay ρ L hfin)
         (fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg)) hcalls hG hcl hgood with

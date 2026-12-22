@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Selecting the source call at callee entry: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5829787010356659906")
+:::moduleDocs (fingerprint := "10620863282919219149")
 :::
 
-:::readable Koan.TCfg.Next.tAllowed (fingerprint := "8572288874411693299")
+:::readable Koan.TCfg.Next.tAllowed (fingerprint := "2654458372721209466")
 *Theorem: the step, then the path.* When a step of a frame goes from
 $`c` to $`c_1` after acts that the target's $`t'` refine, each path of the
 target that $`c_1`'s run allows, after $`t'`, is allowed by $`c`'s run,
@@ -27,10 +27,9 @@ belong to the guard. When the bodies differ, the selected arguments and
 states meet the old function's black-box entry condition.
 :::
 
-:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "4778432239775750094")
+:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "16959696773004239264")
 *Theorem: a callee, allowed.* When what a call does at the places of a
-signature is monotone, and gives results monotone once the frame is left,
-a return or UB of a call's callee in the
+signature is monotone, a return or UB of a call's callee in the
 target, in its frame, is allowed at some budget by the source's callee in
 its frame, on arguments and from a traced state that the target's refine:
 the same function, when its run of ops from a frame entered is allowed,

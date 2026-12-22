@@ -45,10 +45,10 @@ core and gpu keep their statements.
   `Func.traceRuns_exhausted_allowed`, `Func.traceRuns_ub_allowed`,
   `Func.traceRuns_ret_allowed`, `Func.traceRunsFrom_path_allowed`,
   `Func.traceCall_allowed`, `Func.traceTail_allowed`,
-  `Func.traceOps_allowed`; with results monotone once the frame is left,
-  `HooksLeaveExit`, as well: `Func.traceCall_tAllowed`,
-  `TraceCallsRefined.callee_allowed`.
-- All four, bundled as `TraceHooksLaws d`:
+  `Func.traceOps_allowed`, `Func.traceCall_tAllowed`,
+  `TraceCallsRefined.callee_allowed` (stage 4a dropped the fifth law,
+  `HooksLeaveExit`, that these last two took; see below).
+- All three, bundled as `TraceHooksLaws d`:
   `Func.traceRunsFrom_isRefinedBy_of_args`,
   `Module.replaceBody_traceCallsRefined`,
   `Func.traceRunsFrom_replaceBody_isRefinedBy_at`,
@@ -133,3 +133,30 @@ Where a tail call may reach a black box, a theorem also takes, until #293,
 `BlackBoxes.allows_box` keep `HooksDefault`. The core and gpu
 `replaceBody_refines` pass the defaults; their `entry` hypothesis is the
 new `Entry`.
+
+### Stage 4a: results once the frame is left follow from monotone places
+
+3d-2a asked a fifth law, `HooksLeaveExit`: what a call gives as results is
+monotone from traced states compared only once the callee's frame is left.
+The core's `sret` copy (stage 4) breaks it. The copy reads the callee's
+frame before that frame is left, and a frame, left, no longer shows its
+units (`Block.IsRefinedBy` does not compare a freed block's units), so two
+states alike once the frame is left may copy different results.
+
+The comparison once the frame is left arises only where a tail call reaches
+a black box, and there the hooks are the default (#293). So
+`TAllowedExit Q` now compares returns as they are, or once the frame is left
+when `Q` holds (`TraceState.ExitRefined Q`), and the theorems pass
+`Q := HooksDefault d (TraceM …)`. `HooksLeaveExit` is restated in that form
+and follows from monotone places (`HooksTraceMonotone.leaveExit`), so it is
+no longer a law: `TraceHooksLaws` keeps three (silent, finite, monotone),
+`CallbackWorld.CallbackHooksLaws` two (silent, monotone), and
+`TraceHooksLeaveExit` and `HooksLeaveExit.of_default` go.
+
+Statements that change: `TAllowedExit` and the lemmas on it
+(`of_someUB`, `of_step`, `after`, `mono`, `tailOfCall`), `HooksLeaveExit`,
+`TraceHooksLaws`, `CallbackHooksLaws`, and each theorem that took
+`HooksLeaveExit` or a `TAllowedExit` hypothesis: `Func.traceCall_tAllowed`,
+`Func.traceTail_tAllowed`, `Func.callBody_tAllowed`,
+`Func.tailBody_tAllowed`, `TraceCallsRefined.callee_allowed` and the
+callback entries and tails above them.

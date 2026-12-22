@@ -54,7 +54,7 @@ theorem Func.traceOps_tAllowed_tail (hm : HooksTraceMonotone (Step A) (TraceStat
       TraceMonotoneOps (Step A) (TraceState Mem unit) os agree → env.IsRefinedBy env' → s ⊑ s' →
       G ⟨f, env, os, s⟩ ⟨f, env', os, s'⟩ →
       ∀ e', Func.traceOps (Step A) M' m f env' os s' e' →
-        TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e')
+        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) (fun N => Func.traceOps (Step A) M N f env os s) e')
     {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s s' : TraceState Mem unit}
     (hpm : callee? o.op = some .picked →
@@ -68,7 +68,7 @@ theorem Func.traceOps_tAllowed_tail (hm : HooksTraceMonotone (Step A) (TraceStat
     (ht : Func.TTailsAt M' f o args' s' n sym ts cargs' n' t₀' s₁') (hg' : M'.func? sym = some g')
     (hgr' : g'.results = f.results) (hen' : g'.enter cargs'.toDVals = .ok (body, genv'))
     (hx : Func.traceTail (Step A) M' n' g' cargs'.toDVals body s₁' e) (hd : (e.after t₀').Done) :
-    TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e.after t₀') := by
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e.after t₀') := by
   obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
   have hok : ∀ x, M.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true →
       M'.tailCallable (sig o.op).tail f.results f.resultAttrsAll x = true :=
@@ -88,7 +88,7 @@ theorem Func.traceOps_tAllowed_tail (hm : HooksTraceMonotone (Step A) (TraceStat
   have hgr : g.results = f.results :=
     (Module.results_of_calls hcalls.1 (fun _ _ bb => bb.results) hg hg').symm.trans hgr'
   have hm : ∃ g₂ p, M.func? sym = some g₂ ∧ g₂.enter cargs.toDVals = .ok p ∧
-      TAllowedExit (fun N => Func.traceTail (Step A) M N g₂ cargs.toDVals p.1 s₁) e := by
+      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) (fun N => Func.traceTail (Step A) M N g₂ cargs.toDVals p.1 s₁) e := by
     by_cases heq : g = g'
     · subst heq
       obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'

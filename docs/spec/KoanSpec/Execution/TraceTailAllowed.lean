@@ -14,14 +14,14 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced tail call, allowed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1761482170444992499")
+:::moduleDocs (fingerprint := "12315843115806075721")
 :::
 
-:::readable Koan.Func.traceOps_tAllowed_tail (pin := Koan.TCfg.Guard) (pin := Koan.TAllowedExit) (fingerprint := "16697348461181523225")
+:::readable Koan.Func.traceOps_tAllowed_tail (pin := Koan.TCfg.Guard) (pin := Koan.TAllowedExit) (fingerprint := "6108223383040498180")
 *Theorem: every return and UB of a target's tail call, allowed.* Every
 return and UB of a proper tail call of the target is allowed by the
-source's run of the same op, with traced states compared once the
-innermost frame is left, from a pair of the guard $`G`, when every run of
+source's run of the same op, with traced states compared as they are or,
+with the default hooks, once the innermost frame is left, from a pair of the guard $`G`, when every run of
 the target at a smaller budget is, what a call does at the places of a
 signature is monotone, and the hooks are the default wherever the tail
 call reaches a black box (#293): either the source's rule that picks the

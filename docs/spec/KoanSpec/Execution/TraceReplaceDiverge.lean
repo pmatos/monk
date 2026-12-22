@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs, divergence included: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14836970421820914380")
+:::moduleDocs (fingerprint := "7580132995013010939")
 :::
 
 :::readable Koan.Func.traceRuns_diverge_iff_from Koan.Func.traceRuns_reacts_iff_from Koan.Func.traceRuns_isRefinedBy_of_traceRunsFrom (fingerprint := "5187787292150347855")
@@ -27,7 +27,7 @@ refine others give traced runs, each return seen at its end,
 that refine theirs.
 :::
 
-:::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy_at Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "1094869365114055108")
+:::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy_at Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "3640963540851118099")
 *Theorems: congruence in the callee, divergence included.* For a dialect
 whose ops show events, let the symbols of $`M` be unique, every op with no
 callee of its functions be monotone in the traced

@@ -95,7 +95,7 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items)
     by_cases same : g = rename g
     · rw [← same] at run
       refine entry_allowed (markedResponse (d := d) lay names surface access) hooks.monotone
-        hooks.leaveExit values memory (entry.1 same) ?_ run
+        values memory (entry.1 same) ?_ run
       intro ops genv' _ _ _ _ _ _ hen' _ _ hr hs hG e he
       obtain ⟨sym, hg⟩ := found
       obtain ⟨block, member, _, _, bodyEq⟩ := Func.enter_eq_ok hen'

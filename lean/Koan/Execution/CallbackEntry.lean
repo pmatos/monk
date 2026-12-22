@@ -105,18 +105,17 @@ def Entry (G : Guarded d N w) (g : Func d) (vs : List (DVal d)) (s : TraceState 
     env₁.IsRefinedBy env₁' → s₁ ⊑ s₁' → G ⟨g, env₁, ops, s₁⟩ ⟨g, env₁', ops, s₁'⟩
 
 /-- A guarded dispatch allows each path of the target's, when the places of
-a call are monotone, its results' places are so once the frame is left,
-and the callee's ops in the source allow the target's from each guarded
-pair of entries. -/
+a call are monotone and the callee's ops in the source allow the target's
+from each guarded pair of entries, with traced states compared as they are
+or, with the default hooks, once the frame is left. -/
 theorem entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
-    (hl : HooksLeaveExit A N w d)
     {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
     (values : vs ⊑ vs') (states : s ⊑ t) (guarded : Entry A G g vs s vs' t) {n : Nat}
     (body : ∀ ops genv' t₁ s₁ env₁ t₁' s₁' env₁', g.enter vs' = .ok (ops, genv') →
       Func.TEnters (Step A) g vs s t₁ s₁ env₁ → Func.TEnters (Step A) g vs' t t₁' s₁' env₁' →
       env₁.IsRefinedBy env₁' → s₁ ⊑ s₁' → G ⟨g, env₁, ops, s₁⟩ ⟨g, env₁', ops, s₁'⟩ →
       ∀ e, (program respond tgt n g env₁' ops).run s₁' e →
-        TAllowedExit (fun k => (program respond src k g env₁ ops).run s₁) e)
+        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun k => (program respond src k g env₁ ops).run s₁) e)
     {out : CompletedEnd d (Step A) (TraceState N w)} (path : (enter respond tgt n g vs').run t out) :
     TAllowed (fun k => (enter respond src k g vs).run s) out := by
   by_cases completed : out.Done
@@ -125,7 +124,7 @@ theorem entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
   obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy values hen'
   refine TAllowed.mono (c := fun k => (Func.callBody (program respond src k) g vs ops).run s)
     (fun k x done hx => (Func.callWith_traceRun done.notStuck).2 ⟨_, hen, hx⟩) ?_
-  exact Func.callBody_tAllowed hm hl values states
+  exact Func.callBody_tAllowed hm values states
     (fun t₁ s₁ env₁ t₁' s₁' env₁' hE hE' henv hs e he =>
       body ops genv' t₁ s₁ env₁ t₁' s₁' env₁' hen' hE hE' henv hs
         (guarded ops genv' t₁ s₁ env₁ t₁' s₁' env₁' hen' hE hE' henv hs) e he) raw
@@ -153,9 +152,9 @@ theorem tail_entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
       Func.TTailEnters (Step A) g vs s t₁ s₁ env₁ → Func.TTailEnters (Step A) g vs' t t₁' s₁' env₁' →
       env₁.IsRefinedBy env₁' → s₁ ⊑ s₁' → G ⟨g, env₁, ops, s₁⟩ ⟨g, env₁', ops, s₁'⟩ →
       ∀ e, (program respond M' n g env₁' ops).run s₁' e →
-        TAllowedExit (fun k => (program respond M k g env₁ ops).run s₁) e)
+        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun k => (program respond M k g env₁ ops).run s₁) e)
     {out : CompletedEnd d (Step A) (TraceState N w)} (path : tailRun respond M' g vs' t n out) :
-    TAllowedExit (tailRun respond M g vs s) out := by
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (tailRun respond M g vs s) out := by
   obtain ⟨ops, genv', hen', raw⟩ := path
   obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy values hen'
   refine TAllowedExit.mono (c := fun k => (Func.tailBody (program respond M k) g vs ops).run s)
