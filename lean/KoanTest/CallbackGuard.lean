@@ -56,7 +56,7 @@ example (h : emitMain.enter [] = .ok (emitOps, [])) :
   haveI := TraceHooksDefault.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
   CCfg.Guard.entry (A := DialectTrace.Acts EmitDialect) (g := emitMain) (vs := []) (vs' := [])
     (s := inCall) (t := inCall) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial) h
-    Func.TEnters.default Func.TEnters.default trivial (TraceState.isRefinedBy_refl _)
+    (Func.TEnters.default (HooksDefault.at inferInstance _)) (Func.TEnters.default (HooksDefault.at inferInstance _)) trivial (TraceState.isRefinedBy_refl _)
 
 /-- Equal configurations are guarded in a module compared with itself. -/
 example : CCfg.Guard (fun (c c' : TCfg EmitDialect Unit (unitsOf lay)) => c = c') sameGate'

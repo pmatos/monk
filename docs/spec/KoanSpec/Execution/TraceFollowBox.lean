@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "A black box whose callee diverges in the target: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8665415085012458883")
+:::moduleDocs (fingerprint := "2644520428887419099")
 :::
 
-:::readable Koan.TCfg.Allows.callBox Koan.TCfg.Allows.tailBox (pin := Koan.TCfg.Allows) (fingerprint := "13373194411025452648")
+:::readable Koan.TCfg.Allows.callBox Koan.TCfg.Allows.tailBox (pin := Koan.TCfg.Allows) (fingerprint := "6414723981244731088")
 *Theorems: a black box whose callee diverges.* The one case of following a
 target's run where the source does not follow it by a move is a call or a
 tail call of a black box whose callee diverges in the target. The target's
@@ -27,7 +27,7 @@ divergence whose stream the target's refines, which the source's call
 shows at every budget too, after the call's acts. That needs hooks that
 show nothing and every path of every op to show one step. A black box
 speaks only of whole calls, from the traced state the call starts in; a
-tail call's callee, from the traced state with its caller's frame left, is
-a call's only with the default hooks, which the tail case asks for, or for
+tail call's callee, from the traced state with its caller's frame left, is a call's only when the places of the functions that run do the
+default, which the tail case asks for, or for
 there being no black box, until #293 lets a black box speak of tail calls.
 :::

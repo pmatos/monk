@@ -14,7 +14,7 @@ the target's refine, which starts a guarded pair of frames
 box: the target never leaves it, so the source's dispatch allows the
 target's stream (`BlackBoxes.allows_call`), and the source allows it before
 the call (`CCfg.Calls.allows`). A tail call's black box needs the default
-hooks (#293), with which the source's entered frame allows the stream
+at the places of both modules' functions (#293), with which the source's entered frame allows the stream
 (`BlackBoxes.allows_box`) and the source allows it before the entry
 (`CCfg.Allows.lift`). A source whose pick hits UB first allows the target's
 stream.
@@ -196,9 +196,12 @@ theorem Conditions.stepCallback (hooks : CallbackHooksLaws lay ρ items)
 /-- A target's tail call that enters a function, at a guarded pair of
 frames, is followed by the source's tail call of the function that the
 guard selects, or the source allows the target's stream, with the default
-hooks where it may reach a black box (#293). -/
+hooks at the places of both modules' functions where it may reach a black
+box (#293). -/
 theorem Conditions.stepTail (hooks : CallbackHooksLaws lay ρ items)
-    (h293 : TraceHooksDefault d ∨ ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
+    (h293 : (letI := markedOps (d := d) lay ρ items
+      src.HooksDefaultOn₂ (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) tgt) ∨
+      ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
     (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
@@ -263,15 +266,15 @@ theorem Conditions.stepTail (hooks : CallbackHooksLaws lay ρ items)
       · exact .inr ⟨_, u ++ t₁, _, .tail hreg hargs hT hos sel hg hgr hen hE,
           CCfg.Guard.tailEntry (accepted.1 same) hen' hE hE' henv hs₂,
           Step.actsOf_isRefinedBy (List.IsRefinedBy.append tr ht₁), sym, hg⟩
-    · haveI : TraceHooksDefault d := h293.resolve_right fun h => same (h g ⟨sym, hg⟩)
-      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default
+    · have hd := h293.resolve_right fun h => same (h g ⟨sym, hg⟩)
+      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (hd.2.func hg')
       rw [← Func.enter_env hen'] at hshow
       obtain ⟨body, genv, hen, hal⟩ := BlackBoxes.allows_box lay names ρ items surface access boxes
-        ⟨sym, hg⟩ same hvals (TraceState.IsRefinedBy.exit hbefore) (accepted.2 same) hen' hshow hcl
+        ⟨sym, hg⟩ same (hd.1.func hg) (hd.2.func hg') hvals (TraceState.IsRefinedBy.exit hbefore) (accepted.2 same) hen' hshow hcl
       have hgenv : genv = g.bindParams vs.toDVals := Func.enter_env hen
       subst hgenv
       exact .inl (allows_of_move lay names ρ items surface access hooks hone hU
-        (.tail hreg hargs hT hos sel hg hgr hen Func.TTailEnters.default)
+        (.tail hreg hargs hT hos sel hg hgr hen (Func.TTailEnters.default (hd.1.func hg)))
         (Step.actsOf_isRefinedBy (by simpa only [List.append_nil] using tr)) hal)
   · have hhead : Head response src 0 f env o os s (.error (r, u)) :=
       .tailFault hreg hargs hT hos picked h

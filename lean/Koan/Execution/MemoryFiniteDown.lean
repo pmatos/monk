@@ -66,7 +66,7 @@ the function `f` that runs, and of the ops `os` it runs. -/
 theorem Func.memOps_notExhausted_of_finite {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
     (hh : HooksStateMonotone (Memories Mem unit) d)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hd : M.HooksDefaultOn₂ (StateT (Memories Mem unit) SetM) M' ∨ ∀ s, M.func? s = M'.func? s)
     (hfin : OpsFinite d Mem unit)
     (hcalls : MemCallsRefined Mem unit M M') (N : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (S S' : Memories Mem unit),

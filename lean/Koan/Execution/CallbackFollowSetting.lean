@@ -6,8 +6,9 @@ import Koan.Execution.CallbackAnswers
 
 The source follows the target's branch move by move, or block by block,
 under the assumptions of `completed_refines`, gathered in `Setting`: the
-laws of what a call does at the places of a signature (#53), the default
-hooks where a tail call may reach a black box (#293), the `Conditions` and
+laws of what a call does at the places of a signature (#53), the default at
+the places of the function that runs and of both modules' functions where
+a tail call may reach a black box (#293), the `Conditions` and
 `Tables` of the replacement, the black boxes, the eligible functions, which
 include every function the source can call and run ordinary ops, the callee
 bodies' local contract (`Setting.bodies`), and the pace and finiteness of
@@ -33,7 +34,9 @@ structure Setting (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (unit
     (gate : PhasesAt d N (unitsOf lay)) (src tgt : Module d) (rename : Func d → Func d)
     (eligible : Func d → Prop) : Prop where
   hooks : CallbackHooksLaws lay ρ items
-  h293 : TraceHooksDefault d ∨ ∀ g, (∃ sym, src.func? sym = some g) → g = rename g
+  h293 : (letI := markedOps (d := d) lay ρ items
+      src.HooksDefaultOn₂ (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) tgt) ∨
+    ∀ g, (∃ sym, src.func? sym = some g) → g = rename g
   guards : Conditions lay names ρ items surface access G atCall gate src tgt rename
   tables : Tables access rename src tgt
   decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs

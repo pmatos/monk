@@ -103,12 +103,12 @@ module's functions that run by their own rule be monotone, that every path of
 every op show exactly one step, and that every op that runs by its own rule
 have finitely many outcomes, given the world's answers; and of the hooks,
 that they show nothing, have finitely many outcomes and are monotone, and
-are the defaults where a tail
+do the default at the places of both modules' functions where a tail
 call reaches a black box (#293). -/
 theorem TCfg.Follows.allows_of_good (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hfinH : HooksStepFinite d E Ans (TraceState Mem unit))
     (hm : HooksTraceMonotone (Step (Act E Ans)) (TraceState Mem unit) d)
-    (h293 : HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit)) ∨
+    (h293 : M.HooksDefaultOn₂ (TraceM (Step (Act E Ans)) (TraceState Mem unit)) M' ∨
       ∀ x, M.func? x = M'.func? x)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
@@ -154,7 +154,7 @@ allowed by every source configuration that follows it, as
 theorem TCfg.Follows.allows (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hfinH : HooksStepFinite d E Ans (TraceState Mem unit))
     (hm : HooksTraceMonotone (Step (Act E Ans)) (TraceState Mem unit) d)
-    (h293 : HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit)) ∨
+    (h293 : M.HooksDefaultOn₂ (TraceM (Step (Act E Ans)) (TraceState Mem unit)) M' ∨
       ∀ x, M.func? x = M'.func? x)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit))

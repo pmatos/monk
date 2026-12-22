@@ -303,7 +303,8 @@ theorem coreProbe_replaceBody {N : Type} [DecidableEq N] (lay : N → MemLayout)
     {f : Func CoreProbe} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
   Func.memRuns_replaceBody_isRefinedBy_of_memRuns lay ρ
-    L coreProbe_memHooksDefault
+    L (MemHooksMonotone.of_default coreProbe_memHooksDefault)
+      (MemHooksDefault.on coreProbe_memHooksDefault _)
     (PlacesIgnoreMemory.of_memHooksDefault coreProbe_memHooksDefault lay ρ L)
     (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
       fun {t} => Empty.elim t)
@@ -328,7 +329,8 @@ theorem coreProbe_memReplaceBody {N : Type} [DecidableEq N] (lay : N → MemLayo
           (M.replaceBody g.name b))
     {f : Func CoreProbe} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L coreProbe_memHooksDefault
+  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L (MemHooksMonotone.of_default coreProbe_memHooksDefault)
+      (MemHooksDefault.on coreProbe_memHooksDefault _)
     (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
       fun {t} => Empty.elim t)
     (Dialect.sum.isRefinedBy_trans (e := Ext Probe.Op) Core.Ty.isRefinedBy_trans

@@ -118,11 +118,11 @@ theorem TCfg.exh_iff_traceFrom {g : Func d} {a : HVector toType (g.params.map (�
       Func.traceCall_exh_iff.2 ⟨t, s₁, env, mt₁, s₂, hE, h, rfl, rfl⟩⟩
 
 omit [HRefinement A A] [TyRefinement d.Ty] in
-/-- With the default hooks, the paths of a callee's entry block, from the
-traced state with a frame entered, that run out of fuel are those of its
-traced runs from the traced state. -/
-theorem TCfg.exh_iff_traceFrom_default [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {g : Func d} {a : HVector toType (g.params.map (·.2))}
+/-- With the default hooks at a callee's places, the paths of its entry
+block, from the traced state with a frame entered, that run out of fuel are
+those of its traced runs from the traced state. -/
+theorem TCfg.exh_iff_traceFrom_default
+    {g : Func d} (hd : g.HooksDefaultAt (TraceM (Step A) (TraceState Mem unit))) {a : HVector toType (g.params.map (·.2))}
     {s : TraceState Mem unit} {body : List (Operation d)} {genv : Env d}
     (hen : g.enter a.toDVals = .ok (body, genv)) (n : Nat) (mt : List (Step A)) :
     TCfg.exh A M ⟨g, genv, body, { s with mem := s.mem.enter }⟩ n mt ↔
@@ -131,9 +131,9 @@ theorem TCfg.exh_iff_traceFrom_default [HooksDefault d (TraceM (Step A) (TraceSt
   have hg : genv = g.bindParams a.toDVals := Func.enter_env hen
   subst hg
   constructor
-  · exact fun h => ⟨[], _, _, mt, Func.TEnters.default, h, rfl⟩
+  · exact fun h => ⟨[], _, _, mt, Func.TEnters.default hd, h, rfl⟩
   · rintro ⟨t, s₁, env, mt₁, hE, h, rfl⟩
-    obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default
+    obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default hd
     exact h
 
 omit [HRefinement A A] [TyRefinement d.Ty] in

@@ -18,9 +18,9 @@ are those of the callee's ops after its entry (`Func.traceCall_exh_iff`,
 (`Func.traceTail_exh_iff`, `Func.traceTail_of_enters_ub`). With hooks that
 show no step, an entry shows none (`Func.TEnters.ticks`); with hooks that
 show nothing, it shows nothing (`Func.TEnters.silent`); with the default
-hooks, it is the entry of a frame with the callee's environment of
-`Func.enter` (`Func.TEnters.eq_default`), so calls enter their callees in
-one way (`EntersOnce.of_default`).
+hooks at the callee's places, it is the entry of a frame with the callee's
+environment of `Func.enter` (`Func.TEnters.eq_default`), so calls enter such
+callees in one way (`EntersOnce.of_default`).
 -/
 
 namespace Koan
@@ -152,62 +152,65 @@ theorem Func.traceTail_of_enters_ub {t : List B} {s₁ : TraceState Mem unit} {e
   exact Func.traceTail_iff.2 (.inr ⟨args', t, s₁, _, he, h, rfl⟩)
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] [DecidableEq Mem] [DecidableEq d.Ty] in
-/-- With the default hooks, a call's entry shows nothing and enters a frame,
-with the callee's environment of its arguments. -/
-theorem Func.TEnters.eq_default [hd : HooksDefault d (TraceM B (TraceState Mem unit))]
+/-- With the default hooks at the callee's places, a call's entry shows
+nothing and enters a frame, with the callee's environment of its
+arguments. -/
+theorem Func.TEnters.eq_default (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit)))
     {t : List B} {s₁ : TraceState Mem unit} {env : Env d} (h : Func.TEnters B g args s t s₁ env) :
     t = [] ∧ s₁ = { s with mem := s.mem.enter } ∧ env = g.bindParams args := by
   obtain ⟨slots, t₁, s₂, args', t₂, hs, he, rfl, rfl⟩ := h
-  obtain ⟨os, hos⟩ := hd.resultSlots_eq g.resultAttrsAll g.results
+  obtain ⟨os, hos⟩ := resultSlots_eq_at g.resultAttrsAll hg.resultSlot g.results
   rw [hos] at hs
   have hs : _ = _ := hs
   cases hs
-  rw [hd.enterArgs_eq] at he
+  rw [enterArgs_eq_at _ hg.enterArg] at he
   have he : _ = _ := he
   cases he
   exact ⟨rfl, rfl, rfl⟩
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] [DecidableEq Mem] [DecidableEq d.Ty] in
-/-- With the default hooks, a call enters a frame, showing nothing, with the
-callee's environment of its arguments. -/
-theorem Func.TEnters.default [hd : HooksDefault d (TraceM B (TraceState Mem unit))] :
+/-- With the default hooks at the callee's places, a call enters a frame,
+showing nothing, with the callee's environment of its arguments. -/
+theorem Func.TEnters.default (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit))) :
     Func.TEnters B g args s [] { s with mem := s.mem.enter } (g.bindParams args) := by
-  obtain ⟨os, hos⟩ := hd.resultSlots_eq g.resultAttrsAll g.results
+  obtain ⟨os, hos⟩ := resultSlots_eq_at g.resultAttrsAll hg.resultSlot g.results
   refine ⟨os, [], s, args, [], ?_, ?_, rfl, rfl⟩
   · rw [hos]; rfl
-  · rw [hd.enterArgs_eq]; rfl
+  · rw [enterArgs_eq_at _ hg.enterArg]; rfl
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] [DecidableEq d.Ty] in
-/-- With the default hooks, a tail call's entry shows nothing and replaces
-its caller's frame, with the callee's environment of its arguments. -/
-theorem Func.TTailEnters.eq_default [hd : HooksDefault d (TraceM B (TraceState Mem unit))]
+/-- With the default hooks at the callee's places, a tail call's entry shows
+nothing and replaces its caller's frame, with the callee's environment of
+its arguments. -/
+theorem Func.TTailEnters.eq_default (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit)))
     {t : List B} {s₁ : TraceState Mem unit} {env : Env d}
     (h : Func.TTailEnters B g args s t s₁ env) :
     t = [] ∧ s₁ = { s with mem := s.mem.exit.enter } ∧ env = g.bindParams args := by
   obtain ⟨args', he, rfl⟩ := h
-  rw [hd.enterArgs_eq] at he
+  rw [enterArgs_eq_at _ hg.enterArg] at he
   have he : _ = _ := he
   cases he
   exact ⟨rfl, rfl, rfl⟩
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] [DecidableEq d.Ty] in
-/-- With the default hooks, a tail call replaces its caller's frame, showing
-nothing, with the callee's environment of its arguments. -/
-theorem Func.TTailEnters.default [hd : HooksDefault d (TraceM B (TraceState Mem unit))] :
+/-- With the default hooks at the callee's places, a tail call replaces its
+caller's frame, showing nothing, with the callee's environment of its
+arguments. -/
+theorem Func.TTailEnters.default (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit))) :
     Func.TTailEnters B g args s [] { s with mem := s.mem.exit.enter } (g.bindParams args) :=
-  ⟨args, by rw [hd.enterArgs_eq]; rfl, rfl⟩
+  ⟨args, by rw [enterArgs_eq_at _ hg.enterArg]; rfl, rfl⟩
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] [DecidableEq d.Ty] in
 /-- With the default hooks, calls enter their callees in one way. -/
-theorem EntersOnce.of_default [HooksDefault d (TraceM B (TraceState Mem unit))] :
+theorem EntersOnce.of_default [hd : HooksDefault d (TraceM B (TraceState Mem unit))] :
     EntersOnce B Mem unit d :=
   ⟨fun h h' => by
-    obtain ⟨_, rfl, rfl⟩ := h.eq_default
-    obtain ⟨_, rfl, rfl⟩ := h'.eq_default
+    obtain ⟨_, rfl, rfl⟩ := h.eq_default (hd.at _)
+    obtain ⟨_, rfl, rfl⟩ := h'.eq_default (hd.at _)
     exact ⟨rfl, rfl⟩,
    fun h h' => by
-    obtain ⟨_, rfl, rfl⟩ := h.eq_default
-    obtain ⟨_, rfl, rfl⟩ := h'.eq_default
+    obtain ⟨_, rfl, rfl⟩ := h.eq_default (hd.at _)
+    obtain ⟨_, rfl, rfl⟩ := h'.eq_default (hd.at _)
     exact ⟨rfl, rfl⟩⟩
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] [DecidableEq Mem] in

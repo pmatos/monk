@@ -14,12 +14,12 @@ when the Lean changes under it.
 
 #doc (Manual) "A tail call's callee, refined with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12595866175661965233")
+:::moduleDocs (fingerprint := "13280922931959170539")
 :::
 
-:::readable Koan.Func.memCall_eq_tail (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "5908408543506101812")
+:::readable Koan.Func.memCall_eq_tail (pin := Koan.Func.memTail) (pin := Koan.Func.memCall) (fingerprint := "12335718717370285838")
 *Theorem: a call from the memories a tail call leaves is its callee.* When
-the dialect's places do the default, the call of a function on $`w^*` from
+the function's places do the default, the call of it on $`w^*` from
 $`\mathrm{exit}(S)`, the caller's frame left, is the tail call's callee
 from $`S`, entered on $`w^*`, each return $`((\vec{w}, T), k)` mapped to
 $`((\vec{w}, \mathrm{exit}(T)), k)`: the callee keeps the frame it

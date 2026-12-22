@@ -17,7 +17,7 @@ the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "3928020781125977965")
 :::
 
-:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "17820713734428004225")
+:::readable Koan.Func.memOps_allowed (pin := Koan.MemAllowedOut) (pin := Koan.MemTailCase) (pin := Koan.MemCallsRefined) (pin := Koan.MemMonotoneOps) (pin := Koan.Func.MemOpsMonotone) (fingerprint := "10531665747956540164")
 *Theorem: every return and UB of the target with memory, allowed.* Let
 the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions, of $`f` and of $`o^*` that runs by
@@ -27,7 +27,8 @@ $`\mathrm{ops}_{M'}(n, f, E', o^*) \mathbin{@} S'` is allowed by
 $`N \mapsto \mathrm{ops}_M(N, f, E, o^*) \mathbin{@} S` once the memories
 are mapped by $`F`: UB at some budget, or a return at some budget of values
 that the target's refine and memories $`T` with $`F(T) \sqsubseteq F(T')`.
-With the default hooks, $`F` leaves the innermost frame; when every call
+When the places of both modules' functions and of $`f` do the default,
+$`F` leaves the innermost frame; when every call
 names the same function in both modules, $`F` is the identity. A tail
 call's callee keeps its frame, and a black box speaks of the memories after
 a call's frame is left, so a tail call of a black box is allowed only once

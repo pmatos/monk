@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Allowed once the innermost frame is left: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15722159699731693782")
+:::moduleDocs (fingerprint := "12358498836229168134")
 :::
 
 :::readable Koan.TAllowedExit Koan.TAllowedExit.of_someUB Koan.TAllowedExit.of_step Koan.TAllowedExit.after (pin := Koan.TAllowed) (pin := Koan.TSomeUB) (fingerprint := "8406294932242177239")
@@ -23,8 +23,8 @@ source allows a target's path at some budget as `TAllowed` says, with a
 return in the traced state $`s` allowing one in $`s'` when
 $`s \sqsubseteq s'`, or, when a condition $`Q` holds, when
 $`s \sqsubseteq s'` once the innermost frame of each is left. A black box
-speaks of traced states only once the frame is left, and only with the
-default hooks, which $`Q` then says (#293): a call that copies a result out
+speaks of traced states only once the frame is left, and only when the places of the functions that run do the default,
+which $`Q` then says (#293): a call that copies a result out
 of the callee's frame, as an `sret` result is (#53), needs the frame's
 units, which a frame, left, no longer shows. UB at some
 budget after acts that a path first shows allows it, and a path that the
@@ -33,7 +33,7 @@ is one that the rest of a run allows after acts that refine the target's
 first ones.
 :::
 
-:::readable Koan.Func.traceCall_tAllowed (pin := Koan.TAllowedExit) (fingerprint := "578472275956733765")
+:::readable Koan.Func.traceCall_tAllowed (pin := Koan.TAllowedExit) (fingerprint := "10884337211507774741")
 *Theorem: leaving a frame gives what is allowed.* When each path of the
 target callee's ops, from $`s'` with a frame entered, is allowed by the
 source's, from $`s` with a frame entered, once the innermost frame is left,
@@ -55,7 +55,7 @@ layer and the callee's ops from each entry of the source's allow those of
 each of the target's entries that it refines.
 :::
 
-:::readable Koan.Func.traceTail_of_call Koan.TAllowedExit.tailOfCall (pin := Koan.Func.traceTail) (pin := Koan.TAllowedExit) (fingerprint := "17184688577415229119")
+:::readable Koan.Func.traceTail_of_call Koan.TAllowedExit.tailOfCall (pin := Koan.Func.traceTail) (pin := Koan.TAllowedExit) (fingerprint := "16358810103279391895")
 *Theorems: a call from the state a tail call leaves.* With the default
 hooks, each path of a call from the traced state with the caller's frame
 left is a path of the tail call's callee in its caller's place, with its

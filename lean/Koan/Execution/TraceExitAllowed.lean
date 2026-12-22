@@ -13,17 +13,18 @@ call's frame is left. A tail call of a black box is then related to the
 source only once the callee's frame is left, and so is a traced run of
 ops: `TAllowedExit Q` is `TAllowed` with a return's traced states compared
 as they are or, when `Q` holds, once the innermost frame is left. The
-theorems take `Q` to be the default hooks, which a tail call of a black box
-has (#293); a call that copies a result out of the callee's frame, as an
+theorems take `Q` to say that the hooks do the default at the places of
+the functions that run, which a tail call of a black box needs (#293); a call that copies a result out of the callee's frame, as an
 `sret` result is (#53), needs that frame's units, which a frame, left, no
 longer shows. That is what a call needs, since a call leaves its
 callee's frame (`Func.traceCall_tAllowed`, which asks that what a call
 gives as results be monotone once the frame is left, `HooksLeaveExit`,
 which monotone places give), and
 what a tail call gives through its entries (`Func.traceTail_tAllowed`) or,
-with the default hooks, through a black box (`TAllowedExit.tailOfCall`).
+at places that do the default, through a black box
+(`TAllowedExit.tailOfCall`).
 #293 tracks a black box's statement of a tail run, which would let the
-tail theorems drop the default hooks.
+tail theorems drop that hypothesis.
 -/
 
 namespace Koan
@@ -108,23 +109,23 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
 
 /-- A path of a call in the target, done, is allowed by the call in the
 source, on arguments that the target's refine and from a traced state that
-the target's refines, when the places of a call are monotone, the results'
-places are so from traced states compared once the frame is left, and each
+the target's refines, when the places of a call are monotone and each
 path of the target's callee's ops is allowed by the source's once the
 innermost frame is left, on arguments and from traced states that refine
-others: the call leaves it. -/
+others, the frames compared only when `Q` makes the callee's places do the
+default: the call leaves it. -/
 theorem Func.traceCall_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
-    {M M' : Module d} {n : Nat} {g : Func d} {args args' : List (DVal d)}
+    {Q : Prop} {M M' : Module d} {n : Nat} {g : Func d}
+    (hQ : Q → g.HooksDefaultAt (TraceM (Step A) (TraceState Mem unit))) {args args' : List (DVal d)}
     {body : List (Operation d)} {s s' : TraceState Mem unit} (hargs : args ⊑ args') (hS : s ⊑ s')
     (h : ∀ t u env t' u' env', Func.TEnters (Step A) g args s t u env →
       Func.TEnters (Step A) g args' s' t' u' env' → env.IsRefinedBy env' → u ⊑ u' → ∀ e₀,
       Func.traceOps (Step A) M' n g env' body u' e₀ →
-      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit)))
-        (fun N => Func.traceOps (Step A) M N g env body u) e₀)
+      TAllowedExit Q (fun N => Func.traceOps (Step A) M N g env body u) e₀)
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : Func.traceCall (Step A) M' n g args' body s' e') :
     TAllowed (fun N => Func.traceCall (Step A) M N g args body s) e' := by
-  have hl := hm.leaveExit
+  have hl := hm.leaveExit (Q := Q) (ass := g.resultAttrsAll) fun h => (hQ h).leaveResult
   have h := fun {slots t₁ s₁ a t₂ s₂ slots' t₁' s₁' a' t₂' s₂'}
       (hs : resultSlots (m := TraceM (Step A) (TraceState Mem unit)) g.resultAttrsAll g.results s
         (.ok (slots, t₁, s₁)))
@@ -206,7 +207,7 @@ theorem Func.traceCall_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Me
         acts ht₁ (acts ht₂ ?_)⟩
       rw [Step.actsOf_append]
       exact hp.append_right _
-    obtain ⟨e₄, hl, hle₄⟩ := hl g.resultAttrsAll slots hvs _ _ hs₃ _ hl'
+    obtain ⟨e₄, hl, hle₄⟩ := hl slots hvs _ _ hs₃ _ hl'
     rcases e₄ with ⟨r₄, t₄⟩ | ⟨_, _, _⟩
     · refine ⟨N, r₄, t₁ ++ (t₂ ++ (mt ++ t₄)), Func.traceCall_iff.2 (.leaveUB hs he hN hl),
         acts ht₁ (acts ht₂ ?_)⟩
@@ -221,7 +222,7 @@ theorem Func.traceCall_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Me
         Func.traceCall_iff.2 (.body hs he hN fun _ _ _ h => nomatch h), acts ht₁ (acts ht₂ ?_)⟩
       rw [Step.actsOf_append]
       exact hp.append_right _
-    obtain ⟨e₄, hl, hle₄⟩ := hl g.resultAttrsAll slots hvs _ _ hs₃ _ hl'
+    obtain ⟨e₄, hl, hle₄⟩ := hl slots hvs _ _ hs₃ _ hl'
     rcases e₄ with ⟨r₄, t₄⟩ | ⟨ws, t₄, s₄⟩
     · refine .inl ⟨N, r₄, t₁ ++ (t₂ ++ (mt ++ t₄)), Func.traceCall_iff.2 (.leaveUB hs he hN hl),
         acts ht₁ (acts ht₂ ?_)⟩
@@ -270,36 +271,38 @@ theorem Func.traceTail_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Me
 omit [HRefinement A A] [TyRefinement d.Ty] in
 /-- Each path of a call from the traced state with the caller's frame left
 is a path of a tail call's callee in its caller's place, its frame then
-left: with the default hooks, both run the callee's ops from the same
-traced state. -/
-theorem Func.traceTail_of_call [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {genv : Env d}
+left: with the default hooks at the callee's places, both run the callee's
+ops from the same traced state. -/
+theorem Func.traceTail_of_call
+    {M : Module d} {n : Nat} {g : Func d} (hg : g.HooksDefaultAt (TraceM (Step A) (TraceState Mem unit)))
+    {args : List (DVal d)} {genv : Env d}
     {body : List (Operation d)} (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
     {e₀ : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (h : Func.traceCall (Step A) M n g args body { s with mem := s.mem.exit } e₀) :
     ∃ e, Func.traceTail (Step A) M n g args body s e ∧
       e₀ = e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)) := by
-  obtain ⟨e, he, rfl⟩ := (Func.traceCall_iff_default hen).1 h
-  exact ⟨e, (Func.traceTail_iff_default hen).2 he, rfl⟩
+  obtain ⟨e, he, rfl⟩ := (Func.traceCall_iff_default hg hen).1 h
+  exact ⟨e, (Func.traceTail_iff_default hg hen).2 he, rfl⟩
 
 /-- A path of a tail call's callee, whose callee's frame then left is a
 path that a call of it from the traced state with the caller's frame left
 allows, is allowed by the callee in its caller's place once that frame is
-left: with the default hooks, the call runs the callee's ops from the
-traced state the tail call starts its callee in, and leaves its frame. -/
-theorem TAllowedExit.tailOfCall [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M : Module d} {g : Func d} {args : List (DVal d)} {genv : Env d}
+left, when `Q` holds: with the default hooks at the callee's places, the
+call runs the callee's ops from the traced state the tail call starts its
+callee in, and leaves its frame. -/
+theorem TAllowedExit.tailOfCall {Q : Prop} (hQ : Q)
+    {M : Module d} {g : Func d} (hg : g.HooksDefaultAt (TraceM (Step A) (TraceState Mem unit)))
+    {args : List (DVal d)} {genv : Env d}
     {body : List (Operation d)} (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
     {e : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (h : TAllowed (fun N => Func.traceCall (Step A) M N g args body { s with mem := s.mem.exit })
       (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))) :
-    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit)))
-      (fun N => Func.traceTail (Step A) M N g args body s) e := by
+    TAllowedExit Q (fun N => Func.traceTail (Step A) M N g args body s) e := by
   have ub : ∀ {mt'}, TSomeUB (fun N => Func.traceCall (Step A) M N g args body
       { s with mem := s.mem.exit }) mt' →
       TSomeUB (fun N => Func.traceTail (Step A) M N g args body s) mt' := by
     rintro _ ⟨N, r, mt, hN, hle⟩
-    obtain ⟨e₁, h₁, he₁⟩ := Func.traceTail_of_call hen hN
+    obtain ⟨e₁, h₁, he₁⟩ := Func.traceTail_of_call hg hen hN
     rcases e₁ with ⟨r₁, mt₁⟩ | ⟨_, _, _⟩
     · cases he₁
       exact ⟨N, _, _, h₁, hle⟩
@@ -309,11 +312,11 @@ theorem TAllowedExit.tailOfCall [HooksDefault d (TraceM (Step A) (TraceState Mem
   · trivial
   · rcases h with hu | ⟨N, v, k, mt, s₂, hN, hv, hmt, hs⟩
     · exact .inl (ub hu)
-    obtain ⟨e₁, h₁, he₁⟩ := Func.traceTail_of_call hen hN
+    obtain ⟨e₁, h₁, he₁⟩ := Func.traceTail_of_call hg hen hN
     rcases e₁ with ⟨_, _⟩ | ⟨x, mt₁, s₁⟩
     · cases he₁
     · cases he₁
-      exact .inr ⟨N, _, _, _, s₁, h₁, hv, hmt, .inr ⟨inferInstance, hs⟩⟩
+      exact .inr ⟨N, _, _, _, s₁, h₁, hv, hmt, .inr ⟨hQ, hs⟩⟩
   · trivial
 
 end Koan

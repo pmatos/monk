@@ -46,8 +46,8 @@ theorem replaceBody_refines
       before ⊑ out := by
   have h := @CallbackWorld.replaceBody_refines CoreDialect _ _ _ _ _ _ _ _ _ N _ lay names names items
     surface access G atCall gate (CallbackHooksLaws.of_default (d := CoreDialect) lay names items)
-    TraceHooksFinite.of_default M symbol body μ (.inl inferInstance) hU hU' guards link surface_monotone refl trans boxes
-    _ ordinary answer_injective (opsTraceFinite lay names items) args entry
+    TraceHooksFinite.of_default M symbol body μ _ (.inl (TraceHooksDefault.on _)) hU hU' guards link surface_monotone refl trans boxes
+    ordinary answer_injective (opsTraceFinite lay names items) args entry
   exact h path
 
 end Koan.Core.Callback

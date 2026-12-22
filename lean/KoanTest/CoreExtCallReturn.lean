@@ -55,7 +55,7 @@ private theorem resumes {name : Name} (p : ⟦P⟧)
       (.ret (o := ret) (args := .cons p .nil) rfl read rfl rfl hx rfl rfl)
   have framed : Func.traceCall (Step A) (mod name) 1 (pick name) args.toDVals [ret] q4
       (.ok (.ok (.ret ([⟨P, p⟩], 0)), [.tick], q4)) :=
-    (Func.traceCall_iff_default (genv := env) rfl).2 ⟨_, run, rfl⟩
+    (Func.traceCall_iff_default (HooksDefault.at inferInstance _) (genv := env) rfl).2 ⟨_, run, rfl⟩
   exact .ret (o := call) (args := args) rfl rfl rfl (.fixed rfl) rfl rfl framed rfl rfl
 
 private abbrev live : ⟦P⟧ := .value ⟨some 0, 0⟩
@@ -119,7 +119,7 @@ private theorem old_path {e n} (path : Func.TStepPath (mod "absent") n (pick "ab
 private theorem old_returns {U k vs t u}
     (h : Func.traceCall (Step A) (mod "absent") U (pick "absent") args.toDVals [oldRet] q4
       (.ok (.ok (.ret (vs, k)), t, u))) : vs = oldResult ∧ u = q4 := by
-  obtain ⟨e, run, ends⟩ := (Func.traceCall_iff_default (genv := env) rfl).1 h
+  obtain ⟨e, run, ends⟩ := (Func.traceCall_iff_default (HooksDefault.at inferInstance _) (genv := env) rfl).1 h
   cases e with
   | error => cases ends
   | ok x =>
