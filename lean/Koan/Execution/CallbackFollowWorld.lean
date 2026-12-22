@@ -119,7 +119,7 @@ theorem Conditions.stepBack
     (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (mono : surface.Monotone)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
-      EntryFor lay G atCall rename g args a args' b → ∀ k out,
+      EntryFor lay ρ items G atCall rename g args a args' b → ∀ k out,
       (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
       TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out)
     (refl : ∀ vs : List (DVal d), vs ⊑ vs)

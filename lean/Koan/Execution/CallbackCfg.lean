@@ -1,4 +1,5 @@
 import Koan.Execution.CallbackTails
+import Koan.Execution.TraceEnters
 
 /-!
 # Configurations and moves of a run with callbacks
@@ -101,20 +102,23 @@ inductive CCfg.Move : CCfg d N w → CCfg d N w → List (Step A) → Nat → Pr
   | enter {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ : TraceState N w} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
       {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)} {g : Func d}
-      {body : List (Operation d)} {genv : Env d} :
+      {body : List (Operation d)} {genv : Env d} {t₁ : List (Step A)} {s₂ : TraceState N w}
+      {env₁ : Env d} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ →
       M.func? sym = some g → g.enter cargs.toDVals = .ok (body, genv) →
-      CCfg.Move (.run f env (o :: os) s) (.run g genv body { s₁ with mem := s₁.mem.enter }) t₀ (δ + 1)
+      Func.TEnters (Step A) g cargs.toDVals s₁ t₁ s₂ env₁ →
+      CCfg.Move (.run f env (o :: os) s) (.run g env₁ body s₂) (t₀ ++ t₁) (δ + 1)
   | tail {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ : TraceState N w} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
       {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)} {g : Func d}
-      {body : List (Operation d)} {genv : Env d} :
+      {body : List (Operation d)} {genv : Env d} {t₁ : List (Step A)} {s₂ : TraceState N w}
+      {env₁ : Env d} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = true → os = [] → Func.TTailsAt M f o args s δ sym ts cargs 0 t₀ s₁ →
       M.func? sym = some g → g.results = f.results → g.enter cargs.toDVals = .ok (body, genv) →
-      CCfg.Move (.run f env (o :: os) s)
-        (.run g genv body { s₁ with mem := s₁.mem.exit.enter }) t₀ (δ + 1)
+      Func.TTailEnters (Step A) g cargs.toDVals s₁ t₁ s₂ env₁ →
+      CCfg.Move (.run f env (o :: os) s) (.run g env₁ body s₂) (t₀ ++ t₁) (δ + 1)
   | ret {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ s₂ : TraceState N w} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
       {ts : List d.Ty} {cargs : HVector toType ts} {t₀ : List (Step A)} {g : Func d}
@@ -141,10 +145,11 @@ inductive CCfg.Move : CCfg d N w → CCfg d N w → List (Step A) → Nat → Pr
       CCfg.Move (.wait f env o os name ts phase s) (.run f ((o.results.map (·.1)).zip vs ++ env) os s₁) t 0
   | callback {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)} {name : Name}
       {ts : List d.Ty} {phase : CallBoundary d} {s s₁ : TraceState N w} {g : Func d}
-      {vs : List (DVal d)} {t : List (Step A)} {body : List (Operation d)} {genv : Env d} :
+      {vs : List (DVal d)} {t : List (Step A)} {body : List (Operation d)} {genv : Env d}
+      {t₁ : List (Step A)} {s₂ : TraceState N w} {env₁ : Env d} :
       respond M name ts (returnTypes o.op) phase s (.ok (.invoke g vs, t, s₁)) →
-      g.enter vs = .ok (body, genv) →
-      CCfg.Move (.wait f env o os name ts phase s) (.run g genv body { s₁ with mem := s₁.mem.enter }) t 0
+      g.enter vs = .ok (body, genv) → Func.TEnters (Step A) g vs s₁ t₁ s₂ env₁ →
+      CCfg.Move (.wait f env o os name ts phase s) (.run g env₁ body s₂) (t ++ t₁) 0
   | back {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)} {name : Name}
       {ts : List d.Ty} {phase : CallBoundary d} {s s₁ s₂ : TraceState N w} {g : Func d}
       {vs ret : List (DVal d)} {t t' : List (Step A)} {U k : Nat} :
