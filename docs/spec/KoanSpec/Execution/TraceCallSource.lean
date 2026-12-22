@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced call of the target, followed back: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10261910068931232098")
+:::moduleDocs (fingerprint := "8559272026568624368")
 :::
 
 :::readable Koan.Func.TCallsAt.source Koan.Func.TCallsAt.extMonotone (pin := Koan.Func.TCallsAt) (pin := Koan.OpTracePickMonotone) (fingerprint := "4804680660873803862")
@@ -45,13 +45,15 @@ $`t` that are a refined prefix of $`t'` allows every way that the target
 ends after $`t'`.
 :::
 
-:::readable Koan.Func.traceCall_allowed Koan.Func.traceTail_allowed (pin := Koan.Result.InStep) (fingerprint := "9283471239375574851")
-*Theorems: a callee's end, allowed.* The way a call's callee ends, in its
-frame, in the target is allowed by a way it ends in the source, when the
-callee's run of ops from a traced state with a frame entered is. The way a
-proper tail call's callee ends, in its caller's place, is allowed in the
-same way, when the places do the default and the callee's run of ops from
-a traced state with its caller's frame left and a fresh one entered is
+:::readable Koan.Func.traceCall_allowed Koan.Func.traceTail_allowed (pin := Koan.Result.InStep) (fingerprint := "17598360813000399977")
+*Theorems: a callee's end, allowed.* When what a call does at the places
+of a signature is monotone in the traced layer, the way a call's callee
+ends, in its frame, in the target is allowed by a way it ends in the
+source, when the callee's run of ops from each of the source's entries is
+allowed by it from each of the target's that refines it; UB at a place is
+allowed by UB of the source's call. The way a proper tail call's callee
+ends, in its caller's place, is allowed in the same way, from its entries
+with its caller's frame left and a fresh one entered
 (ADR-2026-11-09-1553).
 :::
 

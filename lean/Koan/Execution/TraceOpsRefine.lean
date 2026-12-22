@@ -59,7 +59,7 @@ the same budget, from environments and traced states of which the target's
 refine the source's, when every op with no callee is
 monotone in the traced layer, among the ops of the module's functions, of
 the function `f` that runs, and of the ops `os` it runs. -/
-theorem Func.traceOps_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
+theorem Func.traceOps_allowed (hm : HooksTraceMonotone B (TraceState Mem unit) d) {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone B (TraceState Mem unit)) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (s s' : TraceState Mem unit),
       f.TraceOpsMonotone B (TraceState Mem unit) → TraceMonotoneOps B (TraceState Mem unit) os →
@@ -99,9 +99,10 @@ theorem Func.traceOps_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] 
         intro n' ts cargs cargs' sym g body genv' s₁ s₁' e₁' hn' hr hS₁ hg hen' hx hne₁
         obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
         have hgm := hmono _ (List.mem_of_find?_eq_some hg)
-        obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed hen hen' (fun e₂' he₂' hne₂ =>
-          ih _ (Nat.lt_succ_of_le hn') _ genv _ _ _ _ hgm (hgm.enter hen') hgenv
-            (TraceState.IsRefinedBy.enter hS₁) e₂' he₂' hne₂) hx hne₁
+        obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed hm (HVector.toDVals_isRefinedBy hr) hS₁
+          (fun a a' u u' ha hu e₂' he₂' hne₂ =>
+            ih _ (Nat.lt_succ_of_le hn') _ _ _ _ _ _ hgm (hgm.enter hen') (Env.isRefinedBy_bindParams g ha)
+              hu e₂' he₂' hne₂) hx hne₁
         exact ⟨genv, e₀, hen, he₀, hle⟩
       have pick : ∀ {args args' : HVector toType (sig o.op)} {n' sym ts}
           {cargs' : HVector toType ts} {t₀' s₁'}, isTerminator o.op = false →
@@ -149,10 +150,10 @@ theorem Func.traceOps_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] 
           exact ⟨_, ub (.tailPickUB hreg hargs hT hos hpc hpu), TraceEnd.Allows.ub_prefix htp _⟩
         obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
         have hgm := hmono _ (List.mem_of_find?_eq_some hg)
-        obtain ⟨e₀, he₀, hle⟩ := Func.traceTail_allowed hen hen' (fun e₂' he₂' hne₂ =>
-          ih _ (Nat.lt_succ_of_le ht.le.1) _ genv _ _ _ _ hgm (hgm.enter hen') hgenv
-            (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs₁)) e₂' he₂' hne₂) hx
-          (TraceEnd.NotStuck.of_after hne)
+        obtain ⟨e₀, he₀, hle⟩ := Func.traceTail_allowed hm (HVector.toDVals_isRefinedBy hcr) hs₁
+          (fun a a' u u' ha hu e₂' he₂' hne₂ =>
+            ih _ (Nat.lt_succ_of_le ht.le.1) _ _ _ _ _ _ hgm (hgm.enter hen') (Env.isRefinedBy_bindParams _ ha)
+              hu e₂' he₂' hne₂) hx (TraceEnd.NotStuck.of_after hne)
         exact ⟨_, src ((hle.after ht₀).notStuck fun _ _ h => h)
           (.tail hreg hargs hT hos ht₁ hg hgr hen he₀), hle.after ht₀⟩
       | tailPickUB hreg hargs' hT hos hc hx =>

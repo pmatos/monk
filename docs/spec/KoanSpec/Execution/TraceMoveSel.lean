@@ -14,15 +14,15 @@ changes under it.
 
 #doc (Manual) "The pigeonhole step: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2234940584342231230")
+:::moduleDocs (fingerprint := "10140175905738534388")
 :::
 
-:::readable Koan.TGood.move (fingerprint := "2234940584342231230")
+:::readable Koan.TGood.move (fingerprint := "10140175905738534388")
 *Theorem: the pigeonhole step.* Let every path of every op and of every
 external call show exactly one step, and every op that runs by its own
-rule, and every external call,
-have finitely many outcomes,
-given the world's answers. A configuration $`c` whose run shows $`T` with
+rule, every external call and what a call does at each place of a
+signature have finitely many outcomes, given the world's answers, and what
+a call does at the places show nothing. A configuration $`c` whose run shows $`T` with
 $`K` at unboundedly many budgets goes on by a move of the marked trace $`t`
 to a configuration whose run shows $`T` after $`t`'s acts, with the
 deadlines less $`t`'s steps, at unboundedly many budgets. The move's acts are

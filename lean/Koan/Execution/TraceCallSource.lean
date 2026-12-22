@@ -1,5 +1,6 @@
 import Koan.Execution.TraceStepPaths
 import Koan.Execution.TraceCallPath
+import Koan.Execution.TraceHooksMonotone
 
 /-!
 # The call of a target that refines a source's, in the traced layer
@@ -60,44 +61,149 @@ variable [DecidableEq d.Ty] [DialectSignature d] [DialectCall d]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
   [DialectExtCall d (TraceM B (TraceState Mem unit))]
 
-/-- The way a call's callee ends, in its frame, in the target is allowed by a
-way it ends in the source, when the callee's run of ops from a traced state
-with a frame entered is, and the hooks are the defaults. -/
-theorem Func.traceCall_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
-    {n : Nat} {g : Func d} {args args' : List (DVal d)} {genv genv' : Env d}
-    {body : List (Operation d)} {s s' : TraceState Mem unit}
-    (hen : g.enter args = .ok (body, genv)) (hen' : g.enter args' = .ok (body, genv'))
-    (h : ∀ e', Func.traceOps B M n g genv' body { s' with mem := s'.mem.enter } e' →
-      TraceEnd.NotStuck e' → ∃ e, Func.traceOps B M n g genv body { s with mem := s.mem.enter } e ∧
-        TraceEnd.Allows Result.InStep e e')
+/-- The way a call ends, in the target, is allowed by a way it ends in the
+source, on arguments that the target's refine and from a traced state that
+the target's refines, when the places of a call are monotone in the traced
+layer and the callee's runs of ops are, on arguments and from traced states
+that refine others. -/
+theorem Func.traceCall_allowed (hm : HooksTraceMonotone B (TraceState Mem unit) d) {M : Module d}
+    {n : Nat} {g : Func d} {args args' : List (DVal d)} {body : List (Operation d)}
+    {s s' : TraceState Mem unit} (hargs : args ⊑ args') (hS : s ⊑ s')
+    (h : ∀ (a a' : List (DVal d)) (u u' : TraceState Mem unit), a ⊑ a' → u ⊑ u' → ∀ e',
+      Func.traceOps B M n g (g.bindParams a') body u' e' → TraceEnd.NotStuck e' →
+      ∃ e, Func.traceOps B M n g (g.bindParams a) body u e ∧ TraceEnd.Allows Result.InStep e e')
     {e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceCall B M n g args' body s' e') (hne : TraceEnd.NotStuck e') :
+    (hx : Func.traceCall B M n g args' body s' e') (hne : TraceEnd.NotStuck e') :
     ∃ e, Func.traceCall B M n g args body s e ∧ TraceEnd.Allows Result.InStep e e' := by
-  obtain ⟨e₁', he₁', rfl⟩ := (Func.traceCall_iff_default hen').1 he'
-  have hne₁ : TraceEnd.NotStuck e₁' := by
-    rintro st t s₁ rfl
-    exact hne st t _ rfl
-  obtain ⟨e₁, he₁, hle⟩ := h e₁' he₁' hne₁
-  exact ⟨_, (Func.traceCall_iff_default hen).2 ⟨e₁, he₁, rfl⟩, hle.exitFrame⟩
+  have mk := fun {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
+    (h : Func.TCallPath M n g args body s e) => Func.traceCall_iff.2 h
+  have hsl := hm.resultSlots g.resultAttrsAll g.results s s' hS
+  -- The places before the callee's ops, in step: UB of the source's first,
+  -- or the same slots and arguments that the target's refine.
+  have before : ∀ {slots : List (Option (DVal d))} {t₁' : List B} {s₁' : TraceState Mem unit}
+      {a' : List (DVal d)} {t₂' : List B} {s₂' : TraceState Mem unit}
+      {x' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))},
+      resultSlots (m := TraceM B (TraceState Mem unit)) g.resultAttrsAll g.results s'
+        (.ok (slots, t₁', s₁')) →
+      enterArgs (m := TraceM B (TraceState Mem unit)) g.paramAttrsAll args'
+        { s₁' with mem := s₁'.mem.enter } (.ok (a', t₂', s₂')) →
+      (∃ e, Func.traceCall B M n g args body s e ∧
+        TraceEnd.Allows Result.InStep e (TraceEnd.after t₁' (x'.after t₂'))) ∨
+      ∃ t₁ s₁ a t₂ s₂, resultSlots (m := TraceM B (TraceState Mem unit)) g.resultAttrsAll g.results s
+        (.ok (slots, t₁, s₁)) ∧
+        enterArgs (m := TraceM B (TraceState Mem unit)) g.paramAttrsAll args
+          { s₁ with mem := s₁.mem.enter } (.ok (a, t₂, s₂)) ∧
+        t₁ ⊑ t₁' ∧ a ⊑ a' ∧ t₂ ⊑ t₂' ∧ s₂ ⊑ s₂' := by
+    intro slots t₁' s₁' a' t₂' s₂' x' hs' he'
+    obtain ⟨e₁, hs, hle₁⟩ := hsl _ hs'
+    rcases e₁ with ⟨r₁, t₁⟩ | ⟨slots₁, t₁, s₁⟩
+    · exact .inl ⟨_, mk (.slotUB hs), TraceEnd.Allows.ub_prefix hle₁ _⟩
+    obtain ⟨rfl, ht₁, hs₁⟩ := hle₁
+    obtain ⟨e₂, he, hle₂⟩ := hm.enterArgs g.paramAttrsAll hargs _ _
+      (TraceState.IsRefinedBy.enter hs₁) _ he'
+    rcases e₂ with ⟨r₂, t₂⟩ | ⟨a, t₂, s₂⟩
+    · exact .inl ⟨_, mk (.enterUB hs he),
+        TraceEnd.Allows.after ht₁ (TraceEnd.Allows.ub_prefix hle₂ _)⟩
+    obtain ⟨ha, ht₂, hs₂⟩ := hle₂
+    exact .inr ⟨t₁, s₁, a, t₂, s₂, hs, he, ht₁, ha, ht₂, hs₂⟩
+  cases Func.traceCall_iff.1 hx with
+  | slotUB hs' =>
+    obtain ⟨e₁, hs, hle₁⟩ := hsl _ hs'
+    rcases e₁ with ⟨r₁, t₁⟩ | ⟨_, _, _⟩
+    · exact ⟨_, mk (.slotUB hs), hle₁⟩
+    · exact hle₁.elim
+  | enterUB hs' he' =>
+    obtain ⟨e₁, hs, hle₁⟩ := hsl _ hs'
+    rcases e₁ with ⟨r₁, t₁⟩ | ⟨slots₁, t₁, s₁⟩
+    · exact ⟨_, mk (.slotUB hs), TraceEnd.Allows.ub_prefix hle₁ (.error (_, _))⟩
+    obtain ⟨rfl, ht₁, hs₁⟩ := hle₁
+    obtain ⟨e₂, he, hle₂⟩ := hm.enterArgs g.paramAttrsAll hargs _ _
+      (TraceState.IsRefinedBy.enter hs₁) _ he'
+    rcases e₂ with ⟨r₂, t₂⟩ | ⟨_, _, _⟩
+    · exact ⟨_, mk (.enterUB hs he), List.IsRefinedPrefix.append_left ht₁ hle₂⟩
+    · exact hle₂.elim
+  | @body slots t₁' s₁' a' t₂' s₂' e₁' hs' he' hr' hne₁' =>
+    rcases before (x' := e₁'.map fun r =>
+        (r.1, r.2.1, ({ r.2.2 with mem := r.2.2.mem.exit } : TraceState Mem unit))) hs' he' with
+      ⟨e, he, hle⟩ | ⟨t₁, s₁, a, t₂, s₂, hs, he, ht₁, ha, ht₂, hs₂⟩
+    · refine ⟨e, he, ?_⟩
+      rcases e₁' with ⟨_, _⟩ | ⟨_, _, _⟩ <;> exact hle
+    have hns : TraceEnd.NotStuck e₁' := by
+      rintro st t s₃ rfl
+      exact hne st _ _ rfl
+    obtain ⟨e₁, hr, hle₁⟩ := h a a' s₂ s₂' ha hs₂ _ hr' hns
+    have hne₁ : ∀ p t s₃, e₁ ≠ .ok (.ok (.ret p), t, s₃) := by
+      rintro p t s₃ rfl
+      rcases e₁' with ⟨_, _⟩ | ⟨(_ | (_ | _)), _, _⟩
+      · exact hle₁.elim
+      · exact hle₁.1.elim
+      · exact hne₁' _ _ _ rfl
+      · exact hle₁.1.elim
+    exact ⟨_, mk (.body hs he hr hne₁),
+      TraceEnd.Allows.after ht₁ (TraceEnd.Allows.exitFrame (TraceEnd.Allows.after ht₂ hle₁))⟩
+  | @leaveUB slots t₁' s₁' a' t₂' s₂' vs' k t₃' s₃' r t hs' he' hr' hl' =>
+    rcases before (x' := .error (r, t₃' ++ t)) hs' he' with
+      ⟨e, he, hle⟩ | ⟨t₁, s₁, a, t₂, s₂, hs, he, ht₁, ha, ht₂, hs₂⟩
+    · exact ⟨e, he, hle⟩
+    obtain ⟨e₁, hr, hle₁⟩ := h a a' s₂ s₂' ha hs₂ _ hr' (TraceEnd.notStuck_ok _ _ _)
+    rcases e₁ with ⟨r₁, t₃⟩ | ⟨y, t₃, s₃⟩
+    · exact ⟨_, mk (.body hs he hr fun _ _ _ h => nomatch h), List.IsRefinedPrefix.append_left ht₁
+        (List.IsRefinedPrefix.append_left ht₂ (List.IsRefinedPrefix.append_right hle₁ _))⟩
+    rcases y with _ | (_ | ⟨vs, k₀⟩) <;> try exact hle₁.1.elim
+    obtain ⟨⟨hvs, rfl⟩, ht₃, hs₃⟩ := hle₁
+    obtain ⟨e₄, hl, hle₄⟩ := hm.leaveResults g.resultAttrsAll slots hvs _ _ hs₃ _ hl'
+    rcases e₄ with ⟨r₄, t₄⟩ | ⟨_, _, _⟩
+    · exact ⟨_, mk (.leaveUB hs he hr hl), List.IsRefinedPrefix.append_left ht₁
+        (List.IsRefinedPrefix.append_left ht₂ (List.IsRefinedPrefix.append_left ht₃ hle₄))⟩
+    · exact hle₄.elim
+  | @ret slots t₁' s₁' a' t₂' s₂' vs' k t₃' s₃' ws' t₄' s₄' hs' he' hr' hl' =>
+    rcases before (x' := .ok (.ok (.ret (ws', k)), t₃' ++ t₄', { s₄' with mem := s₄'.mem.exit }))
+        hs' he' with
+      ⟨e, he, hle⟩ | ⟨t₁, s₁, a, t₂, s₂, hs, he, ht₁, ha, ht₂, hs₂⟩
+    · exact ⟨e, he, hle⟩
+    obtain ⟨e₁, hr, hle₁⟩ := h a a' s₂ s₂' ha hs₂ _ hr' (TraceEnd.notStuck_ok _ _ _)
+    rcases e₁ with ⟨r₁, t₃⟩ | ⟨y, t₃, s₃⟩
+    · exact ⟨_, mk (.body hs he hr fun _ _ _ h => nomatch h), List.IsRefinedPrefix.append_left ht₁
+        (List.IsRefinedPrefix.append_left ht₂ (List.IsRefinedPrefix.append_right hle₁ _))⟩
+    rcases y with _ | (_ | ⟨vs, k₀⟩) <;> try exact hle₁.1.elim
+    obtain ⟨⟨hvs, rfl⟩, ht₃, hs₃⟩ := hle₁
+    obtain ⟨e₄, hl, hle₄⟩ := hm.leaveResults g.resultAttrsAll slots hvs _ _ hs₃ _ hl'
+    rcases e₄ with ⟨r₄, t₄⟩ | ⟨ws, t₄, s₄⟩
+    · exact ⟨_, mk (.leaveUB hs he hr hl), List.IsRefinedPrefix.append_left ht₁
+        (List.IsRefinedPrefix.append_left ht₂ (List.IsRefinedPrefix.append_left ht₃ hle₄))⟩
+    obtain ⟨hws, ht₄, hs₄⟩ := hle₄
+    exact ⟨_, mk (.ret hs he hr hl), ⟨hws, rfl⟩,
+      List.IsRefinedBy.append ht₁ (List.IsRefinedBy.append ht₂ (List.IsRefinedBy.append ht₃ ht₄)),
+      TraceState.IsRefinedBy.exit hs₄⟩
 
 /-- The way a tail call ends in the target is allowed by a way it ends in
-the source, when its callee's run of ops from a traced state with its
-caller's frame left and a fresh one entered is: with the default hooks, a
-tail call's callee receives its arguments as they are. -/
-theorem Func.traceTail_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
-    {n : Nat} {g : Func d} {args args' : List (DVal d)} {genv genv' : Env d}
-    {body : List (Operation d)} (hen : g.enter args = .ok (body, genv))
-    (hen' : g.enter args' = .ok (body, genv')) {s s' : TraceState Mem unit}
-    (h : ∀ e', Func.traceOps B M n g genv' body { s' with mem := s'.mem.exit.enter } e' →
-      TraceEnd.NotStuck e' →
-      ∃ e, Func.traceOps B M n g genv body { s with mem := s.mem.exit.enter } e ∧
-        TraceEnd.Allows Result.InStep e e')
+the source, on arguments that the target's refine and from a traced state
+that the target's refines, when the places of a call are monotone in the
+traced layer and the callee's runs of ops are, on arguments and from traced
+states that refine others. -/
+theorem Func.traceTail_allowed (hm : HooksTraceMonotone B (TraceState Mem unit) d) {M : Module d}
+    {n : Nat} {g : Func d} {args args' : List (DVal d)} {body : List (Operation d)}
+    {s s' : TraceState Mem unit} (hargs : args ⊑ args') (hS : s ⊑ s')
+    (h : ∀ (a a' : List (DVal d)) (u u' : TraceState Mem unit), a ⊑ a' → u ⊑ u' → ∀ e',
+      Func.traceOps B M n g (g.bindParams a') body u' e' → TraceEnd.NotStuck e' →
+      ∃ e, Func.traceOps B M n g (g.bindParams a) body u e ∧ TraceEnd.Allows Result.InStep e e')
     {e' : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (he' : Func.traceTail B M n g args' body s' e') (hne : TraceEnd.NotStuck e') :
+    (hx : Func.traceTail B M n g args' body s' e') (hne : TraceEnd.NotStuck e') :
     ∃ e, Func.traceTail B M n g args body s e ∧ TraceEnd.Allows Result.InStep e e' := by
-  obtain ⟨e₁, he₁, hle⟩ := h e' ((Func.traceTail_iff_default hen').1 he') hne
-  exact ⟨e₁, (Func.traceTail_iff_default hen).2 he₁, hle⟩
-
+  rcases Func.traceTail_iff.1 hx with ⟨r, t, he', rfl⟩ | ⟨a', t₁', s₁', e₁', he', hr', rfl⟩
+  · obtain ⟨e₁, he, hle⟩ := hm.enterArgs g.paramAttrsAll hargs _ _
+      (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hS)) _ he'
+    rcases e₁ with ⟨r₁, t₁⟩ | ⟨_, _, _⟩
+    · exact ⟨_, Func.traceTail_iff.2 (.inl ⟨r₁, t₁, he, rfl⟩), hle⟩
+    · exact hle.elim
+  · obtain ⟨e₁, he, hle⟩ := hm.enterArgs g.paramAttrsAll hargs _ _
+      (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hS)) _ he'
+    rcases e₁ with ⟨r₁, t₁⟩ | ⟨a, t₁, s₁⟩
+    · exact ⟨_, Func.traceTail_iff.2 (.inl ⟨r₁, t₁, he, rfl⟩), TraceEnd.Allows.ub_prefix hle _⟩
+    obtain ⟨ha, ht₁, hs₁⟩ := hle
+    obtain ⟨e₂, hr, hle₂⟩ := h a a' s₁ s₁' ha hs₁ _ hr' hne.of_after
+    exact ⟨_, Func.traceTail_iff.2 (.inr ⟨a, t₁, s₁, e₂, he, hr, rfl⟩),
+      TraceEnd.Allows.after ht₁ hle₂⟩
 
 omit [DialectExtCall d (TraceM B (TraceState Mem unit))] in
 /-- A call of the target, on operands that refine the source's, from a

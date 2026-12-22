@@ -159,10 +159,10 @@ theorem CCfg.good_move [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState N 
     let D := kmax K (k + (Step.actsOf t₀).length)
     obtain ⟨m, hm, n, mt, U, ret, kr, t, s₂, mt₁, hWm, hx, rfl, hJ⟩ :=
       hUnb (W * (D + 1) + B) (k + (Step.actsOf t₀).length)
-    have hpace : kr + Step.ticks t ≤ U := enter_paced respond M hone hU _ _ _ _ _ hx
+    have hpace : kr + Step.ticks t ≤ U := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hx
     obtain ⟨j, rfl⟩ : ∃ j, U = W * (D + 1) + B + j := ⟨U - (W * (D + 1) + B), by omega⟩
     rcases enter_cut_ret hone hW hU hx with ⟨k', -, hx'⟩ | ⟨t₁, s₀, hp, hx', hb⟩
-    · have : k' + Step.ticks t ≤ W * (D + 1) + B := enter_paced respond M hone hU _ _ _ _ _ hx'
+    · have : k' + Step.ticks t ≤ W * (D + 1) + B := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hx'
       omega
     obtain ⟨body', genv', hen', hb'⟩ := enter_exh_inv hx'
     rw [hen] at hen'

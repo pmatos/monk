@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs, divergence included: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6645707848450855317")
+:::moduleDocs (fingerprint := "14836970421820914380")
 :::
 
 :::readable Koan.Func.traceRuns_diverge_iff_from Koan.Func.traceRuns_reacts_iff_from Koan.Func.traceRuns_isRefinedBy_of_traceRunsFrom (fingerprint := "5187787292150347855")
@@ -27,14 +27,15 @@ refine others give traced runs, each return seen at its end,
 that refine theirs.
 :::
 
-:::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy_at Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "8219614132005966077")
+:::readable Koan.Func.traceRunsFrom_replaceBody_isRefinedBy_at Koan.Func.traceRunsFrom_replaceBody_isRefinedBy Koan.Func.traceRuns_replaceBody_isRefinedBy (fingerprint := "1094869365114055108")
 *Theorems: congruence in the callee, divergence included.* For a dialect
 whose ops show events, let the symbols of $`M` be unique, every op with no
 callee of its functions be monotone in the traced
 layer, and external calls be monotone under their chosen agreement. Let every op and every
 external call have finitely many outcomes given the world's answers, and
 refinement of values be reflexive and transitive and refinement of events
-transitive. Replace the
+transitive, and the dialect's hooks meet their laws and be the default
+unless every lookup finds the same function in both modules (#293). Replace the
 body of its function $`g` by $`b`, so that $`g`, run in the new module $`M'`
 on the same arguments and from the same traced state, refines $`g` in $`M`. For any
 other function, require an entry guard on the input in question.

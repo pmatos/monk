@@ -148,6 +148,31 @@ theorem TraceFinitelyMany.step {c : TraceM (Act E Ans) σ α} (h : TraceFinitely
   · cases ht
 
 omit [HRefinement E E] in
+/-- A computation with finitely many outcomes, given the world's answers,
+still has with each act of its traces an act of the marked trace. -/
+theorem TraceFinitelyMany.acts {c : TraceM (Act E Ans) σ α} (h : TraceFinitelyMany c) :
+    StepFinitelyMany (TraceM.mapActs (fun a => [Step.act a]) c) := by
+  intro s stream
+  obtain ⟨L, cover⟩ := h s stream
+  refine ⟨L.map fun p => (p.1, p.2.1.flatMap (fun a => [Step.act a]), p.2.2), ?_⟩
+  intro v mt after run agrees
+  obtain ⟨(_|⟨v',t,s'⟩), hr, he⟩ := run
+  · cases he
+  · simp only [TraceEnd.mapActs, Except.ok.injEq, Prod.mk.injEq] at he
+    obtain ⟨rfl,rfl,rfl⟩ := he
+    apply List.mem_map.2
+    refine ⟨_,cover _ _ _ hr ?_,rfl⟩
+    exact (Step.actsOf_flatMap_act t) ▸ agrees
+
+omit [HRefinement E E] in
+/-- A value has one outcome. -/
+theorem TraceFinitelyMany.pure (a : α) :
+    TraceFinitelyMany (E := E) (Ans := Ans) (Pure.pure a : TraceM (Act E Ans) σ α) :=
+  fun s _ => ⟨[(a, [], s)], fun _ _ _ h _ => by
+    cases (h : _ = _)
+    exact List.mem_singleton_self _⟩
+
+omit [HRefinement E E] in
 /-- An op's computation, mapped by the lift of the semantics with memory,
 has finitely many outcomes, given the world's answers, when it has finitely
 many with memory: the lift shows nothing and keeps what escaped. -/

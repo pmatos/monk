@@ -77,7 +77,7 @@ theorem exchange_ret_le [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
           | zero => cases (TraceM.run_except_pure _ _ _).1 hr'
           | succ m =>
             have hpos := enter_ret_pos hone hen
-            have hup : j + Step.ticks t₂ ≤ m + 1 := enter_paced respond M hone hU _ _ _ _ _ hen
+            have hup : j + Step.ticks t₂ ≤ m + 1 := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hen
             have hlo := ent _ hn _ _ _ _ _ _ _ hen
             replace hr' : (exchange (respond M name ts rs) (m + 1) (fun k _ => enter respond M k)
               (min j m) (by omega) (.returned vals)).run s₂ (.ok (.ok (.ret (ret, k)), t₃, s₁)) := hr'
@@ -179,7 +179,7 @@ theorem program_ret_le [HooksDefault d (TraceM (Step A) (TraceState N w))] (hone
             cases hg : M.func? sym with
             | some g =>
               rw [dispatch_func respond M hg] at hd
-              have hup : j + Step.ticks t₂ ≤ m := enter_paced respond M hone hU _ _ _ _ _ hd
+              have hup : j + Step.ticks t₂ ≤ m := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hd
               rw [Nat.min_eq_left (by omega)] at hler
               obtain ⟨body, genv, cb, hen, hcb, hleb⟩ := entered m (by omega) _ _ _ _ _ _ _ hd
               have hWb := hW _ _ hcb

@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Selecting the source call at callee entry: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7015511544641811559")
+:::moduleDocs (fingerprint := "5829787010356659906")
 :::
 
 :::readable Koan.TCfg.Next.tAllowed (fingerprint := "8572288874411693299")
@@ -19,7 +19,7 @@ then the path, with the step's fuel added to the budget and, for
 a callee that returns, its steps left added to the return's.
 :::
 
-:::readable Koan.TCfg.Guard.call (fingerprint := "469651033635476687")
+:::readable Koan.TCfg.Guard.call (fingerprint := "17017735821624289751")
 *Theorem.* Suppose the target enters a defined function and the source has
 a call with refining arguments, trace and state. The guard selects one such
 source call. When both lookups find the same function, the entered frames
@@ -27,8 +27,10 @@ belong to the guard. When the bodies differ, the selected arguments and
 states meet the old function's black-box entry condition.
 :::
 
-:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "2020773378991737131")
-*Theorem: a callee, allowed.* A return or UB of a call's callee in the
+:::readable Koan.TraceCallsRefined.callee_allowed (fingerprint := "4778432239775750094")
+*Theorem: a callee, allowed.* When what a call does at the places of a
+signature is monotone, and gives results monotone once the frame is left,
+a return or UB of a call's callee in the
 target, in its frame, is allowed at some budget by the source's callee in
 its frame, on arguments and from a traced state that the target's refine:
 the same function, when its run of ops from a frame entered is allowed,

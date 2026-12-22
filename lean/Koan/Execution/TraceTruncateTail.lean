@@ -1,4 +1,4 @@
-import Koan.Execution.TraceCut
+import Koan.Execution.TraceCutCall
 
 /-!
 # Truncating a traced run at a tail call
@@ -60,7 +60,7 @@ cut to a path of the run with `n + 1`, from the same environment and traced
 state, when each run at a smaller budget is cut so (`ih`), every path of
 every op shows exactly one step and `W` exceeds the length of every chain
 of calls of the module by at least two. -/
-theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+theorem Func.traceOps_cut_tail (hooks : HooksNoStep A (TraceState Mem unit) d)
     (hone : OpsOneStep d A (TraceState Mem unit))
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hpos : 0 < W) {n j : Nat}
     (ih : ∀ m < n + 1, ∀ (j : Nat) (f : Func d) (env : Env d) (os : List (Operation d))
@@ -79,11 +79,10 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
     (hP : TraceEnd.RetPaced M W (n + j + 1) (o :: os) (e₁'.after t₀)) :
     ∃ e, Func.traceOps (Step A) M (n + 1) f env (o :: os) s e ∧
       e.Cut M W j (n + 1) (o :: os) (e₁'.after t₀) := by
-  have hpace := Func.traceOps_retPaced A hone hW
+  have hpace := Func.traceOps_retPaced A hooks hone hW
   have mk : ∀ {x}, TraceEnd.NotStuck x → Func.TStepPath M n f env o os s x →
       Func.traceOps (Step A) M (n + 1) f env (o :: os) s x :=
     fun hx h => (Func.tStepPath_iff hx).2 h
-  have h₂' := (Func.traceTail_iff_default hen).1 hx
   have hne₂ : TraceEnd.NotStuck e₁' := by
     rintro st t s₂ rfl
     exact hne st (t₀ ++ t) _ rfl
@@ -96,11 +95,18 @@ theorem Func.traceOps_cut_tail [HooksDefault d (TraceM (Step A) (TraceState Mem 
       TraceEnd.Cut.pickExh hpos (Module.callHead?_picked os hpc) ht₀
         (TraceEnd.NotStuck.of_after hne) hP ?_⟩
     rintro vs k t s' rfl
-    exact (hpace _ _ _ _ _ _ h₂' hne₂).2.1
+    rcases Func.traceTail_ticks hooks hx with ⟨r, t', h, -⟩ | ⟨args', t₁, s₂, e₂, hr, ht₁, he⟩
+    · cases h
+    rcases e₂ with _ | ⟨y, t₂, s₃⟩
+    · cases he
+    simp only [TraceEnd.after, Except.ok.injEq, Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl, rfl⟩ := he
+    have := (hpace _ _ _ _ _ _ hr (TraceEnd.notStuck_ok _ _ _)).2.1
+    rw [Step.ticks_append, ht₁]
+    omega
   have hm := ht'.le
-  obtain ⟨e₂, h₂, hcut⟩ := ih m (by omega) j _ _ _ _ _ h₂' hne₂
-  have hx' : Func.traceTail (Step A) M m g cargs.toDVals body s₁ _ :=
-    (Func.traceTail_iff_default hen).2 h₂
+  obtain ⟨e₂, hx', hcut⟩ := Func.traceTail_cut A hooks
+    (fun env s e' h hn => ih m (by omega) j _ env _ s e' h hn) hx hne₂
   cases ht' with
   | fixed hc =>
     have hcut' := hcut.tail (Module.callHead?_call os hc hg hen)

@@ -239,56 +239,11 @@ gains `HooksStateMonotone d`, with the generic theorem above.
 ### Removed by 3d-2: the traced theorems pair two runs at a callee's entry
 
 The traced proofs follow a call by pairing the callee's run at its entry
-environment with the caller's frame, and a hook between the two breaks the
-pairing. 3d-2 pairs them through `Func.callBody`.
-
-- `Func.traceRun_allowed`, `Func.traceRuns_path_allowed`,
-  `Func.traceRuns_exhausted_allowed`, `Func.traceRuns_ub_allowed`,
-  `Func.traceRuns_ret_allowed`, `Func.traceRunsFrom_tAllowed`,
-  `Func.traceRunsFrom_ret_allowed`, `Func.traceRunsFrom_ub_allowed`,
-  `Func.traceRunsFrom_path_allowed`, `Func.traceCall_tAllowed`,
-  `Func.traceCall_allowed`, `Func.traceOps_tAllowed`,
-  `Func.traceOps_allowed`, `TraceCallsRefined.callee_allowed`.
-- `Func.traceRunsFrom_isRefinedBy_of_calls`,
-  `Func.traceRunsFrom_isRefinedBy_of_args`,
-  `Func.traceRuns_isRefinedBy_of_args`, `Func.traceRuns_calls_ret_allowed`,
-  `Func.traceRuns_calls_ub_allowed`,
-  `Module.replaceBody_traceCallsRefined`,
-  `Func.traceRunsFrom_replaceBody_isRefinedBy_at`,
-  `Func.traceRunsFrom_replaceBody_isRefinedBy`,
-  `Func.traceRuns_replaceBody_isRefinedBy`.
-- `Func.traceCall_retPaced`, `Func.traceCall_retPaced_le`,
-  `Func.traceCall_cut_ret`, `Func.traceOps_retPaced`, `Func.traceOps_cut`,
-  `Func.traceOps_silent`, `Func.traceOps_finite`,
-  `Func.traceRuns_exhausted_iff`, `Func.traceRuns_truncates`,
-  `Func.traceRuns_finitelyMany`, `Func.traceRunsFrom_truncates`,
-  `Func.traceRunsFrom_finitelyMany`.
-- `TCfg.Move.tStep`, `TCfg.Move.ub`, `TCfg.Move.callHead`,
-  `TCfg.exh_succ`, `TCfg.moves_finite`, `TCfg.Allows.lift`,
-  `TCfg.exh_iff_traceFrom`, `TCfg.Follows.step`, `TCfg.Follows.allows`,
-  `TGood.move`, `TGood.branch`, `TBranchT.exhaustive`, `TBranchT.acts_eq`,
-  `TBranchT.tShows`.
-- `CallInteraction.frameStep`, `CallInteraction.enter_iff`,
-  `CallInteraction.entry_allowed`, `CallbackWorld.program_allowed`,
-  `CallbackWorld.completed_refines`, `CallbackWorld.finite_rules`,
-  `CallbackWorld.replaceBody_completed`,
-  `CallbackWorld.completed_refines_self`.
-- The moves of a run with callbacks (#236): `CallInteraction.enter_up`,
-  `CallInteraction.CCfg.up` and `CallInteraction.CCfg.Move.ub`.
-- With #293 as well: `Func.traceTail_of_call`, `TAllowedExit.tailOfCall`,
-  `Func.traceOps_tAllowed_tail`, `Func.traceOps_cut_tail`,
-  `CallInteraction.tail_enter`, `CallInteraction.tail_allowed`.
-
-- `traceRuns_replaceBody_isRefinedBy_of_traceFinite`
-  (`KoanTest/G0/TraceCalleeDiverge.lean:91`) gains `TraceHooksDefault d`;
-  the other G0 traced restatements follow the generic names above.
-- The callback pacing and cut theorems that came with #243 keep the default
-  hooks in the traced layer: `CallInteraction.Paced.callWith`,
-  `CallInteraction.program_paced` and `CallInteraction.enter_paced`
-  (`CallbackPace.lean`), and `Cut.callWith`, `CallInteraction.runOps_cut`
-  and `CallInteraction.enter_cut` (`CallbackCut.lean`), gain
-  `HooksDefault d (TraceM …)`. 3d-2 removes it, as it does for the theorems
-  above.
+with the caller's frame, and a hook between the two breaks the pairing.
+3d-2 pairs them at each of the callee's entries, in two PRs: 3d-2a, the
+traced layer (**done**), and 3d-2b, the moves of a run with callbacks. Its
+ledger, each theorem with the laws of the hooks it now takes, is
+[semantics-m1-call-ledger-traced.md](semantics-m1-call-ledger-traced.md).
 
 ### Removed by 3d-3: the reference machine does not run the hooks yet
 

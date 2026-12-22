@@ -112,10 +112,12 @@ theorem quiet_diverges :
     traceObservable (quiet.traceRuns lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
       newModule .nil) (.diverge []) := by
   letI := stepSem
+  haveI := TraceHooksDefault.stepAt (d := CallDialect) lay Empty.elim RunItems.empty
   have hb := TBranch.tShows (R := fun i => (qs { s₀ with mem := s₀.mem.enter } i).exh _ newModule)
-    (fun i => (quiet_moves _ i).tStep (DialectTrace.stepAt_oneStep lay Empty.elim RunItems.empty)) 0
+    (fun i => (quiet_moves _ i).tStep (HooksSilent.of_default inferInstance)
+      (DialectTrace.stepAt_oneStep lay Empty.elim RunItems.empty)) 0
   rw [acts_silent fun _ => actsOf_tick] at hb
-  have hb' := hb.congr (TCfg.exh_iff_traceFrom (M := newModule) (g := quiet) (a := .nil)
+  have hb' := hb.congr (TCfg.exh_iff_traceFrom_default (M := newModule) (g := quiet) (a := .nil)
     (s := s₀) rfl)
   exact (Func.traceRuns_diverge_iff_from lay Empty.elim RunItems.empty _ _).2 (diverge_of_tShows hb')
 
@@ -201,8 +203,10 @@ theorem loud_reacts :
     traceObservable (loud.traceRuns lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
       newModule .nil) (.reacts fun _ => act₀) := by
   letI := stepSem
+  haveI := TraceHooksDefault.stepAt (d := CallDialect) lay Empty.elim RunItems.empty
   have hb := TBranch.tShows (R := fun i => (ls { s₀ with mem := s₀.mem.enter } i).exh _ newModule)
-    (fun i => (loud_moves _ i).tStep (DialectTrace.stepAt_oneStep lay Empty.elim RunItems.empty)) 0
+    (fun i => (loud_moves _ i).tStep (HooksSilent.of_default inferInstance)
+      (DialectTrace.stepAt_oneStep lay Empty.elim RunItems.empty)) 0
   have hall : TBranch.acts lt 0 = fun _ => some act₀ := by
     funext p
     have := lt_many (p + 1)
@@ -210,7 +214,7 @@ theorem loud_reacts :
       ⟨_, List.getElem?_eq_getElem (by omega)⟩
     rw [TBranch.acts_eq hb, lt_acts _ _ _ (List.mem_of_getElem? hb)]
   rw [hall] at hb
-  have hb' := hb.congr (TCfg.exh_iff_traceFrom (M := newModule) (g := loud) (a := .nil)
+  have hb' := hb.congr (TCfg.exh_iff_traceFrom_default (M := newModule) (g := loud) (a := .nil)
     (s := s₀) rfl)
   obtain ⟨t, ht, hdiv, hact⟩ := hb'.toObservable fun _ _ => rfl
   refine (Func.traceRuns_reacts_iff_from lay Empty.elim RunItems.empty _ _).2 ?_
@@ -238,8 +242,9 @@ theorem replace_isRefinedBy {f : Func CallDialect} (hf : f ∈ callModule.funcs)
       (f.replaceBody g.name newBody).observedRuns lay Empty.elim RunItems.empty (fun _ => ())
         newModule :=
   Func.traceRuns_replaceBody_isRefinedBy lay Empty.elim RunItems.empty (fun _ => ())
-    AddrRule.ignore call_traceFinite (fun g _ => traceOpsMonotone g) Core.Ty.isRefinedBy_refl
-    Core.Ty.isRefinedBy_trans (fun h₁ h₂ => h₁.trans h₂) nodup g_mem newBody g_isRefinedBy hf
+    AddrRule.ignore TraceHooksLaws.of_default call_traceFinite (fun g _ => traceOpsMonotone g) Core.Ty.isRefinedBy_refl
+    Core.Ty.isRefinedBy_trans (fun h₁ h₂ => h₁.trans h₂) nodup g_mem newBody
+    (.inl inferInstance) g_isRefinedBy hf
 
 /-- So `@quiet`'s silent divergence around the new `@g` is allowed by its
 traced runs around the old one. -/

@@ -83,6 +83,7 @@ example (tr : List (DialectTrace.Acts EmitDialect))
       traceObservable (runs .nil) s ∧ s ⊑ (.ret tr o : TOutcome (DialectTrace.Acts EmitDialect) _) :=
   Func.traceRuns_ret_allowed (M := emitModule) (f := emitMain) (a := .nil) (a' := .nil) lay Empty.elim RunItems.empty (fun _ => ())
     AddrRule.ignore
-    Core.Ty.isRefinedBy_trans (fun g _ => traceOpsMonotone g) (traceOpsMonotone emitMain) trivial h
+    TraceHooksMonotone.of_default Core.Ty.isRefinedBy_trans (fun g _ => traceOpsMonotone g)
+    (traceOpsMonotone emitMain) trivial h
 
 end KoanTest.TraceArgs

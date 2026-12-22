@@ -58,7 +58,8 @@ theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d
     (e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat))))
     (he' : Func.traceOps (Step A) M' n f env' os s' e') :
     TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e' :=
-  Func.traceOps_tAllowed hmono hcalls hG n f env env' os s s' hf hops henv hs hGc e' he'
+  Func.traceOps_tAllowed (HooksTraceMonotone.of_default inferInstance)
+    (HooksLeaveExit.of_default inferInstance) (.inl inferInstance) hmono hcalls hG n f env env' os s s' hf hops henv hs hGc e' he'
 
 /-- For every function of every dialect whose ops show events, are monotone
 in the traced layer and have finitely many outcomes given the world's
@@ -83,7 +84,7 @@ theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [Decidab
       f.GuardedEntry (DialectTrace.Acts d) agree M M a.toDVals s a'.toDVals s') :
     traceObservable (f.traceRunsFrom lay ρ L M (a, s)) ⊑
       traceObservable (f.traceRunsFrom lay ρ L M (a', s')) :=
-  Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hfin hmono hf ha hs entry
+  Func.traceRunsFrom_isRefinedBy_of_args lay ρ L TraceHooksLaws.of_default hfin hmono hf ha hs entry
 
 /-- For every dialect whose ops show events, replacing the body of a function
 `@g` of a module whose symbols are unique with one under which `@g`, run in
@@ -106,7 +107,7 @@ theorem replaceBody_traceCallsRefined (d : Dialect) [TyDenote d.Ty] [DecidableEq
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b)) :
     letI := DialectTrace.stepAt (d := d) lay ρ L
     TraceCallsRefined (DialectTrace.Acts d) N (unitsOf lay) M (M.replaceBody g.name b) :=
-  Module.replaceBody_traceCallsRefined lay ρ L hfin hmono htrans htransE hnd hg b h
+  Module.replaceBody_traceCallsRefined lay ρ L TraceHooksLaws.of_default hfin hmono htrans htransE hnd hg b h
 
 /-- For every function of every dialect whose ops show events, each return
 of its traced runs in a target module that runs each call as the source
@@ -130,7 +131,8 @@ theorem traceRuns_calls_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d
     {tr : List (DialectTrace.Acts d)} {o' : End (unitsOf lay) μ ar (List (DVal d))}
     (h : traceObservable (f.traceRuns lay ρ L μ ar M' a') (.ret tr o')) :
     ∃ t, traceObservable (f.traceRuns lay ρ L μ ar M a) t ∧ t ⊑ (.ret tr o' : TOutcome _ _) :=
-  Func.traceRuns_calls_ret_allowed lay ρ L μ ar htrans hmono hcalls hf ha h
+  Func.traceRuns_calls_ret_allowed lay ρ L μ ar TraceHooksLaws.of_default
+    (.inl inferInstance) htrans hmono hcalls hf ha h
 
 /-- For every function of every dialect whose ops show events, each UB of its
 traced runs in a target module that runs each call as the source does, in
@@ -153,6 +155,7 @@ theorem traceRuns_calls_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.
     (h : traceObservable (f.traceRuns lay ρ L μ ar M' a') (.ub tr r')) :
     ∃ t, traceObservable (f.traceRuns lay ρ L μ ar M a) t ∧
       t ⊑ (.ub tr r' : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d)))) :=
-  Func.traceRuns_calls_ub_allowed lay ρ L μ ar hmono hcalls hf ha h
+  Func.traceRuns_calls_ub_allowed lay ρ L μ ar TraceHooksLaws.of_default
+    (.inl inferInstance) hmono hcalls hf ha h
 
 end KoanTest.G0

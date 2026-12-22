@@ -1,0 +1,170 @@
+import Koan.Execution.TraceObligations
+import Koan.Execution.CallPlaces
+
+/-!
+# Places of a call, monotone in the traced layer
+
+What a call does at the places of its callee's signature (#53) is monotone
+in the traced layer (`HooksTraceMonotone`) when, from traced states that
+refine others, the slot of a result is one it may be from the others, and
+on a value that refines another, what a callee receives as an argument, and
+what a call gives as a result with a slot, refine what they are on the
+other, with the same slot: each way the hook may end is allowed by a way
+it may end from the others, after acts that its own refine. It is the
+traced form of `HooksStateMonotone`. The default hooks are monotone
+(`HooksTraceMonotone.of_default`), and so are the places of a whole
+signature when each is (`HooksTraceMonotone.resultSlots`,
+`HooksTraceMonotone.enterArgs`, `HooksTraceMonotone.leaveResults`).
+The theorems that compare a call in two traced runs take it, and, as a
+black box compares traced states once the callee's frame is left, that
+what a call gives as results is monotone so compared too
+(`HooksLeaveExit`).
+-/
+
+namespace Koan
+
+variable {A σ α β γ δ : Type} [HRefinement A A] [HRefinement σ σ]
+
+/-- `pure` refines `pure` on values that are related. -/
+theorem TraceRefinedBy.pure {r : α → β → Prop} {a : α} {b : β} (h : r a b) :
+    TraceRefinedBy (A := A) (σ := σ) r (Pure.pure a) (Pure.pure b) := by
+  intro s s' hS e' he'
+  have he' : e' = .ok (b, [], s') := he'
+  subst he'
+  exact ⟨.ok (a, [], s), rfl, h, trivial, hS⟩
+
+/-- A sequence refines a sequence when its first computation refines the
+other's and each continuation on related values does. -/
+theorem TraceRefinedBy.bind {r : α → β → Prop} {r' : γ → δ → Prop} {c : TraceM A σ α}
+    {c' : TraceM A σ β} {f : α → TraceM A σ γ} {f' : β → TraceM A σ δ}
+    (hc : TraceRefinedBy r c c') (hf : ∀ a b, r a b → TraceRefinedBy r' (f a) (f' b)) :
+    TraceRefinedBy r' (c >>= f) (c' >>= f') := by
+  intro s s' hS e' he'
+  rcases (TraceM.bind_apply _ _ _ _).1 he' with ⟨b, t', s₁', e₁', h₁', h₂', rfl⟩ |
+    ⟨r₁, t', h₁', rfl⟩
+  · obtain ⟨e₀, h₀, hle⟩ := hc s s' hS _ h₁'
+    rcases e₀ with ⟨r₀, t₀⟩ | ⟨a, t, s₁⟩
+    · refine ⟨_, (TraceM.bind_apply _ _ _ _).2 (.inr ⟨r₀, t₀, h₀, rfl⟩), ?_⟩
+      show List.IsRefinedPrefix t₀ (e₁'.after t').trace
+      rw [TraceEnd.trace_after]
+      exact List.IsRefinedPrefix.append_right hle _
+    · obtain ⟨hab, ht, hs₁⟩ := hle
+      obtain ⟨e₁, h₁, hle₁⟩ := hf a b hab s₁ s₁' hs₁ _ h₂'
+      exact ⟨_, (TraceM.bind_apply _ _ _ _).2 (.inl ⟨a, t, s₁, e₁, h₀, h₁, rfl⟩),
+        TraceEnd.Allows.after ht hle₁⟩
+  · obtain ⟨e₀, h₀, hle⟩ := hc s s' hS _ h₁'
+    rcases e₀ with ⟨r₀, t₀⟩ | ⟨_, _, _⟩
+    · exact ⟨_, (TraceM.bind_apply _ _ _ _).2 (.inr ⟨r₀, t₀, h₀, rfl⟩), hle⟩
+    · exact hle.elim
+
+variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [TyRefinement d.Ty]
+
+variable (A σ d) in
+/-- What a call does at the places of a signature (#53) is monotone in the
+traced layer: from traced states that refine others, the slot of a result
+is a slot it may be from the others; and on a value that refines another,
+what a callee receives as an argument, and what a call gives as a result
+with a slot, refine what they are on the other, with the same slot. -/
+structure HooksTraceMonotone [DialectDenote d (TraceM A σ)] : Prop where
+  resultSlot : ∀ (as : List Attr) (t : d.Ty), TraceRefinedBy Eq
+    (DialectDenote.resultSlot (m := TraceM A σ) as t) (DialectDenote.resultSlot (m := TraceM A σ) as t)
+  enterArg : ∀ (as : List Attr) (t : d.Ty) (x x' : toType t), TyRefinement.IsRefinedBy x x' →
+    TraceRefinedBy TyRefinement.IsRefinedBy (DialectDenote.enterArg (m := TraceM A σ) as t x)
+      (DialectDenote.enterArg (m := TraceM A σ) as t x')
+  leaveResult : ∀ (as : List Attr) (t : d.Ty) (slot : Option (toType t)) (x x' : toType t),
+    TyRefinement.IsRefinedBy x x' →
+    TraceRefinedBy TyRefinement.IsRefinedBy (DialectDenote.leaveResult (m := TraceM A σ) as t slot x)
+      (DialectDenote.leaveResult (m := TraceM A σ) as t slot x')
+
+namespace HooksTraceMonotone
+
+/-- The default hooks are monotone in the traced layer. -/
+theorem of_default [DialectDenote d (TraceM A σ)] (h : HooksDefault d (TraceM A σ)) :
+    HooksTraceMonotone A σ d where
+  resultSlot as t := by rw [h.resultSlot]; exact TraceRefinedBy.pure rfl
+  enterArg as t x x' hx := by rw [h.enterArg, h.enterArg]; exact TraceRefinedBy.pure hx
+  leaveResult as t s x x' hx := by rw [h.leaveResult, h.leaveResult]; exact TraceRefinedBy.pure hx
+
+variable [DialectDenote d (TraceM A σ)] (hm : HooksTraceMonotone A σ d)
+include hm
+
+/-- From traced states that refine others, the slots a call makes are slots
+it may make from the others. -/
+theorem resultSlots : ∀ (ass : List (List Attr)) (ts : List d.Ty),
+    TraceRefinedBy Eq (Koan.resultSlots (m := TraceM A σ) ass ts)
+      (Koan.resultSlots (m := TraceM A σ) ass ts)
+  | as :: ass, t :: ts => by
+    simp only [Koan.resultSlots]
+    exact TraceRefinedBy.bind (hm.resultSlot as t) fun _ _ ho => ho ▸
+      TraceRefinedBy.bind (resultSlots ass ts) fun _ _ hos => hos ▸ TraceRefinedBy.pure rfl
+  | [], _ => TraceRefinedBy.pure rfl
+  | _ :: _, [] => TraceRefinedBy.pure rfl
+
+/-- Giving a callee arguments that refine others refines giving it those
+others. -/
+theorem enterArgs : ∀ (ass : List (List Attr)) {vs vs' : List (DVal d)}, vs ⊑ vs' →
+    TraceRefinedBy (· ⊑ ·) (Koan.enterArgs (m := TraceM A σ) ass vs)
+      (Koan.enterArgs (m := TraceM A σ) ass vs')
+  | [], _, _, h => TraceRefinedBy.pure h
+  | _ :: _, [], [], _ => TraceRefinedBy.pure trivial
+  | as :: ass, ⟨t, x⟩ :: vs, ⟨t', x'⟩ :: vs', ⟨⟨htt, hx⟩, hvs⟩ => by
+    cases htt
+    simp only [Koan.enterArgs]
+    exact TraceRefinedBy.bind (hm.enterArg as t x x' hx) fun _ _ hy =>
+      TraceRefinedBy.bind (enterArgs ass hvs) fun _ _ hys => TraceRefinedBy.pure ⟨⟨rfl, hy⟩, hys⟩
+  | _ :: _, [], _ :: _, h | _ :: _, _ :: _, [], h => h.elim
+
+/-- Giving a call results that refine others, with the same slots, refines
+giving it those others. -/
+theorem leaveResults [DecidableEq d.Ty] : ∀ (ass : List (List Attr)) (slots : List (Option (DVal d)))
+    {vs vs' : List (DVal d)}, vs ⊑ vs' →
+    TraceRefinedBy (· ⊑ ·) (Koan.leaveResults (m := TraceM A σ) ass slots vs)
+      (Koan.leaveResults (m := TraceM A σ) ass slots vs')
+  | [], _, _, _, h => TraceRefinedBy.pure h
+  | _ :: _, _, [], [], _ => TraceRefinedBy.pure trivial
+  | as :: ass, slots, ⟨t, x⟩ :: vs, ⟨t', x'⟩ :: vs', ⟨⟨htt, hx⟩, hvs⟩ => by
+    cases htt
+    simp only [Koan.leaveResults]
+    exact TraceRefinedBy.bind (hm.leaveResult as t _ x x' hx) fun _ _ hy =>
+      TraceRefinedBy.bind (leaveResults ass slots.tail hvs) fun _ _ hys =>
+        TraceRefinedBy.pure ⟨⟨rfl, hy⟩, hys⟩
+  | _ :: _, _, [], _ :: _, h | _ :: _, _, _ :: _, [], h => h.elim
+
+end HooksTraceMonotone
+
+section
+
+variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
+  {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+  [DialectDenote d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
+
+variable (A Mem unit d) in
+/-- What a call gives as its results, given their slots, is monotone from
+traced states compared once the innermost frame is left: on results that
+refine others, from traced states whose frames, left, refine the others',
+each way it may end is allowed by a way it may end on those others, with
+the traced states compared once the frame is left. A black box speaks of a
+traced state only once the frame is left (#293). -/
+def HooksLeaveExit : Prop :=
+  ∀ (ass : List (List Attr)) (slots : List (Option (DVal d))) {vs vs' : List (DVal d)}, vs ⊑ vs' →
+    ∀ s s' : TraceState Mem unit,
+      ({ s with mem := s.mem.exit } : TraceState Mem unit) ⊑ { s' with mem := s'.mem.exit } →
+      ∀ e', leaveResults (m := TraceM (Step A) (TraceState Mem unit)) ass slots vs' s' e' →
+        ∃ e, leaveResults (m := TraceM (Step A) (TraceState Mem unit)) ass slots vs s e ∧
+          TraceEnd.Allows (· ⊑ ·)
+            (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))
+            (e'.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))
+
+/-- The default hooks give a call's results as they are, from any traced
+states. -/
+theorem HooksLeaveExit.of_default [LawfulMonad (TraceM (Step A) (TraceState Mem unit))]
+    (h : HooksDefault d (TraceM (Step A) (TraceState Mem unit))) : HooksLeaveExit A Mem unit d := by
+  intro ass slots vs vs' hvs s s' hS e' he'
+  rw [h.leaveResults_eq] at he' ⊢
+  have he' : e' = .ok (vs', [], s') := he'
+  subst he'
+  exact ⟨.ok (vs, [], s), rfl, hvs, trivial, hS⟩
+
+end
+
+end Koan

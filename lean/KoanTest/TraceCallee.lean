@@ -35,17 +35,18 @@ example (agree : CallInputRel OutDialect (TraceState Unit (unitsOf lay))) (s : T
     traceObservable (outMain.traceRunsFrom lay Empty.elim RunItems.empty outModule
       (.cons (.value 5) .nil, s)) := by
   letI := DialectTrace.stepAt (d := OutDialect) lay Empty.elim RunItems.empty
-  refine Func.traceRunsFrom_isRefinedBy_of_args lay Empty.elim RunItems.empty out_traceFinite
+  refine Func.traceRunsFrom_isRefinedBy_of_args lay Empty.elim RunItems.empty
+    TraceHooksLaws.of_default out_traceFinite
     (fun g _ => out_traceOpsMonotone g agree) (out_traceOpsMonotone _ agree)
     ⟨trivial, trivial⟩ (TraceState.isRefinedBy_refl s) ?_
-  refine ⟨fun c c' => c.s.escaped = c'.s.escaped, ?_, fun _ _ _ _ _ => rfl⟩
+  refine ⟨fun c c' => c.s.escaped = c'.s.escaped, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ hs => hs.2⟩
   constructor
   · intros; trivial
   · exact fun _ _ ⟨c, t, F, hn, hm, ht⟩ => ⟨c, t, F, hn, hm, ht, hm.s.2⟩
   · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, s₁, hc, hr, ht, hs⟩ =>
-      ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ => hs.2, fun _ => trivial⟩
+      ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ _ _ _ _ _ _ _ hs₂ => hs₂.2, fun _ => trivial⟩
   · exact fun _ _ _ _ _ _ _ _ _ _ _ ⟨a, t, s₁, hc, hr, ht, hs⟩ =>
-      ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ => hs.2, fun _ => trivial⟩
+      ⟨a, t, s₁, hc, hr, ht, hs, fun _ _ _ _ _ _ _ _ _ _ hs₂ => hs₂.2, fun _ => trivial⟩
   · exact fun _ _ _ _ _ _ _ _ _ declared _ => nomatch (show false = true from declared)
 
 /-- `emitMain` with its own body, in `emitModule` with that body, refines
@@ -65,7 +66,7 @@ theorem callsRefined :
     letI := DialectTrace.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
     TraceCallsRefined (DialectTrace.Acts EmitDialect) Unit (unitsOf lay) emitModule
       (emitModule.replaceBody emitMain.name emitMain.body) :=
-  Module.replaceBody_traceCallsRefined lay Empty.elim RunItems.empty emit_traceFinite
+  Module.replaceBody_traceCallsRefined lay Empty.elim RunItems.empty TraceHooksLaws.of_default emit_traceFinite
     (fun g _ => traceOpsMonotone g) Core.Ty.isRefinedBy_trans (fun h₁ h₂ => h₁.trans h₂)
     (by decide) (List.mem_singleton_self _) _ self_isRefinedBy
 
@@ -78,7 +79,7 @@ example (tr : List (DialectTrace.Acts EmitDialect))
     ∃ t, traceObservable (runs .nil) t ∧
       t ⊑ (.ret tr o : TOutcome (DialectTrace.Acts EmitDialect) _) :=
   Func.traceRuns_calls_ret_allowed lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
-    Core.Ty.isRefinedBy_trans (fun g _ => traceOpsMonotone g) callsRefined
+    TraceHooksLaws.of_default (.inl inferInstance) Core.Ty.isRefinedBy_trans (fun g _ => traceOpsMonotone g) callsRefined
     (traceOpsMonotone emitMain) (by exact trivial) h
 
 /-- And each UB of `emitMain`'s traced runs in that module is allowed by UB
@@ -90,6 +91,6 @@ example (tr : List (DialectTrace.Acts EmitDialect)) (r : String)
       t ⊑ (.ub tr r : TOutcome (DialectTrace.Acts EmitDialect)
         (ObservedEnd (unitsOf lay) (fun _ => ()) (List (DVal EmitDialect)))) :=
   Func.traceRuns_calls_ub_allowed lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
-    (fun g _ => traceOpsMonotone g) callsRefined (traceOpsMonotone emitMain) (by exact trivial) h
+    TraceHooksLaws.of_default (.inl inferInstance) (fun g _ => traceOpsMonotone g) callsRefined (traceOpsMonotone emitMain) (by exact trivial) h
 
 end KoanTest.TraceCallee
