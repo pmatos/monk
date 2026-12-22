@@ -127,6 +127,22 @@ instance {m : Type → Type} [Monad m] [MonadUB m] [MonadChoice m] : DialectDeno
 instance {m : Type → Type} [Monad m] [MonadUB m] [MonadChoice m] : HooksDefault TailDialect m :=
   ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
 
+/-- The dialect's hooks are the defaults: a call's slots, arguments and
+results are trees that return at once. -/
+theorem slots_run (as : List (List Attr)) (ts : List TailDialect.Ty) (S : Memory.Memories Unit (fun _ => 0)) :
+    ∃ os, (resultSlots (m := StateT (Memory.Memories Unit (fun _ => 0)) (ChoiceTree Empty)) as ts).run S = .pure (os, S) := by
+  obtain ⟨os, h⟩ := HooksDefault.resultSlots_eq (d := TailDialect) (m := StateT (Memory.Memories Unit (fun _ => 0)) (ChoiceTree Empty)) inferInstance as ts
+  exact ⟨os, by rw [h]; rfl⟩
+
+theorem args_run (as : List (List Attr)) (vs : List (DVal TailDialect)) (S : Memory.Memories Unit (fun _ => 0)) :
+    (enterArgs (m := StateT (Memory.Memories Unit (fun _ => 0)) (ChoiceTree Empty)) as vs).run S = .pure (vs, S) := by
+  rw [HooksDefault.enterArgs_eq (d := TailDialect) (m := StateT (Memory.Memories Unit (fun _ => 0)) (ChoiceTree Empty)) inferInstance]; rfl
+
+theorem leave_run (as : List (List Attr)) (slots : List (Option (DVal TailDialect)))
+    (vs : List (DVal TailDialect)) (S : Memory.Memories Unit (fun _ => 0)) :
+    (leaveResults (m := StateT (Memory.Memories Unit (fun _ => 0)) (ChoiceTree Empty)) as slots vs).run S = .pure (vs, S) := by
+  rw [HooksDefault.leaveResults_eq (d := TailDialect) (m := StateT (Memory.Memories Unit (fun _ => 0)) (ChoiceTree Empty)) inferInstance]; rfl
+
 /-- In the tree of choices, which has no world, an external call is UB. -/
 instance : DialectExtCall TailDialect (ChoiceTree Empty) := ⟨fun _ _ _ => MonadUB.ub extCallUB⟩
 

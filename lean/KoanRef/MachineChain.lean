@@ -3,9 +3,9 @@ import KoanRef.MachineSpace
 /-!
 # The space of a chain of tail calls
 
-`KoanRef.MachineSpace` proves, per state, which callers wait: a call pushes
-its caller and nothing else, and a tail call runs its callee with the
-callers that wait as they were. This module bounds the waiting callers
+`KoanRef.MachineSpace` proves, per state, which functions wait: a call pushes
+what waits for it and nothing else, and a tail call runs its callee with
+the functions that wait as they were. This module bounds the waiting callers
 across a whole run under one call that is not a tail call, the common case.
 
 The bound starts from a state that runs a chain of tail calls: the function
@@ -73,12 +73,14 @@ def Cur.TailChainOps (M : Module d) (P : Func d → Prop) (f : Func d)
 /-- A state of the machine runs a chain of tail calls: it runs a function
 that `P` holds of, from ops of which none is a call that is not a tail call
 and each of whose tail calls reaches a function that `P` holds of; it is not
-about to make a call that is not a tail call. -/
+about to make a call that is not a tail call, nor in one, nor giving a
+call's results. A tail call's callee, as it receives its arguments, runs
+the ops of its entry block next. -/
 def Cur.TailOnlyIn (M : Module d) (P : Func d → Prop)
     (ok : Func d → List (Operation d) → Prop) : Cur d ε σ → Prop
-  | .ops _ f _ os _ | .den _ f _ _ os _ => ok f os
+  | .ops _ f _ os _ | .den _ f _ _ os _ | .arg _ f os _ => ok f os
   | .ex _ f _ _ _ _ => P f
-  | .pk .. | .call .. => False
+  | .pk .. | .call .. | .slot .. | .leave .. => False
   | .ret .. => True
   | .tail _ f s _ _ => P f ∧ ∀ g, M.func? s = some g → P g
   | .tpk _ f _ t => P f ∧ ChoiceTree.Picks M P t

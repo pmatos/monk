@@ -92,10 +92,9 @@ that an argument that is a long comment gets exit 2 on a 256 KiB stack (pmatos/f
 ## Running
 
 `KoanRef.Machine.advance` runs the steps of a run in a loop of tail calls. Its
-state is what the running function has left to do (`Cur`), plus one frame for
-each waiting caller. Each step is one case of `Func.runOps`'s definition and
-calls the same functions: the dialect's rules, `Env.operands`, `Env.bind`,
-`Func.jump` and `Func.enter`. `Machine.advance_tree` proves that where the
+state is what the running function has left to do (`Cur`), plus one `Wait`
+per awaited call, with its caller's frame and result slots. Each step is one
+case of `Func.runOps` or of a call's hooks, and calls the same functions. `Machine.advance_tree` proves that where the
 machine stops stands for the spec's tree of the state.
 
 `Machine.scriptedWith`, `Machine.exhaustiveWith` and `Machine.sampledWith`
@@ -150,13 +149,20 @@ gives, so `Bindings.args` runs no second, recursive reading after a failed
 one. `readArgs` and `readGpuArgs` read `koan-ref run`'s arguments the
 same way.
 
-Four spec functions on the path take stack per value, and `koan-ref` runs a
+Five spec functions on the path take stack per value, and `koan-ref` runs a
 loop in place of each: `HVector.toDVals` (`toDVals_eq_toDValsFast`, in
 `KoanRef.HVector`), the sum's moves of a vector between the base's types and
 its own, `HVector.toSum` and `HVector.ofSum` (`toSum_eq_toSumFast` and
-`ofSum_eq_ofSumFast`, in `KoanRef.HVectorSum`), and `Func.enter`, whose
-`List.zip` core compiles before its `zipWith_eq_zipWithTR`
-(`enter_eq_enterFast`, `rfl`, in `KoanRef.Bindings`). The sum's rules,
+`ofSum_eq_ofSumFast`, in `KoanRef.HVectorSum`), and `Func.enter` and
+`Func.bindParams`, whose `List.zip` core compiles before its
+`zipWith_eq_zipWithTR` (`enter_eq_enterFast` and
+`bindParams_eq_bindParamsFast`, `rfl`, in `KoanRef.Bindings`). The places
+of a call (#53) recurse once per result or argument, inside the bind of the
+one before: the machine runs them from its memories as `placeSlots`,
+`placeArgs` and `placeLeaves`, which `KoanRef.PlaceLoops` proves equal to
+loops that go on with an accumulator while a hook ends at once with a value,
+as every default hook does (`placeSlots_eq_loop`, `placeArgs_eq_loop`,
+`placeLeaves_eq_loop`). The sum's rules,
 `Dialect.sum.instDialectDenote`, are compiled in the spec and call the
 spec's moves, so `KoanRef.sumDenote` copies them after the swaps, and
 `KoanRef.gpuTreeDenote` builds `Gpu.memTreeDenote` from that copy; each is
@@ -246,71 +252,5 @@ fast rule: `Run.c` calls `memTreeFast` and never `Core.memTreeDenote`.
 units, which would change the spec's store; and a bound on the length in
 validation, which the length, a run-time value, cannot have (pmatos/funk#234).
 
-## What each fast path is for
-
-Each `@[csimp]` theorem under `lean/KoanRef/` is listed with its class: depth
-(the spec's function takes stack per level of nesting, per list element, per
-step or per call), speed-only, memory (the spec's function builds what the
-answer does not need), or an ordering device (`rfl`, a copy compiled after a
-theorem so that `koan-ref`'s calls reach the fast path). The classes come from
-reading the code and what the depth checks cover. The list is the split made
-for pmatos/funk#169, with the swaps added since.
-
-| Theorem | Module | Class | Why |
-| --- | --- | --- | --- |
-| `printInt_eq_printDecimal` | `PrintInt` | speed-only | `Int.repr` is quadratic in digits |
-| `problemsIn_eq_problemsIn` | `Dominance` | speed-only | The spec's `search` is a tail-call loop; [validation-koan-ref.md](validation-koan-ref.md#dominance-in-koan-ref) gives a time reason |
-| `print_eq_printAttr` | `PrintAttr` | depth | The spec recurses per level |
-| `print_eq_printModule` | `PrintModule` | depth | Per level and per list element |
-| `decodeModule_eq_decodeModule` | `Decode` | depth | Two passes recurse per level, block and op |
-| `readModule_eq_readModule` | `Read.Module` | depth | Per level and per element; only `KoanTest` reaches it, since `parse_eq_parse` replaces `Koan.parse` whole |
-| `parse_eq_parse` | `Parse` | depth | Carries the `LexCursor` path |
-| `argAttr_eq_argAttrP` | `Lex.Arg` | depth | `utf8Len` takes stack per comment character (pmatos/funk#135) |
-| `problems_eq_locTableProblems` | `LocTable` | depth | `List.zip` recurses per entry (pmatos/funk#136) |
-| `allBlocks_eq_allBlocks` | `Validate` | depth | The spec's walk recurses per level |
-| `tablesIn_eq_tablesIn` | `Tables` | depth | The spec recurses per level of nested modules |
-| `allWritable_eq_writableLoop`, `dialectsAll_eq_dialectsOf` | `AttrWalk` | depth | The spec recurses per level of an applied attribute |
-| `problems_eq_funcProblems`, `problems_eq_dialectItemProblems`, `problems_eq_tableProblems`, `problems_eq_moduleProblems`, `tables_eq_moduleTables` | `Validate`, `Tables` | ordering device | Copies compiled after the depth swaps |
-| `wordDialects_eq_wordDialects`, `wordDialects_eq_itemWordDialects` and the four `setProblems_eq_*` | `Validate` | ordering device | The dialect-set check, compiled after the depth swaps |
-| `scripted_eq_runScripted`, `exhaustive_eq_runExhaustive`, `sampled_eq_runSampled` | `Run` | depth | The machine of [Running](#running), for the core's modes |
-| `gpuScripted_eq_runGpuScripted`, `gpuExhaustive_eq_runGpuExhaustive`, `gpuSampled_eq_runGpuSampled` | `Run` | depth | The machine, for the modes of the core and `gpu` that `koan-ref run` calls (pmatos/funk#212) |
-| `gpuExhaustiveNaN_eq_runGpuExhaustiveNaN` | `Run` | depth | The machine, for `--exhaustive --nans` (pmatos/funk#219) |
-| `gpuScriptedEnd_eq`, `gpuExhaustiveEnd_eq`, `gpuExhaustiveNaNEnd_eq`, `gpuSampledEnd_eq` | `Run` | depth | The machine, for `--world` (pmatos/funk#233) |
-| `toDVals_eq_toDValsFast` | `HVector` | depth | The spec recurses per value (pmatos/funk#405) |
-| `toSum_eq_toSumFast`, `ofSum_eq_ofSumFast` | `HVectorSum` | depth | Per value; reached through the copies `sumDenote` and `gpuTreeDenote` (pmatos/funk#405) |
-| `enter_eq_enterFast` | `Bindings` | depth | `List.zip` recurses per parameter (pmatos/funk#405) |
-| `memTreeDenote_eq_memTreeFast` | `Run` | memory | A `memset` out of bounds faults before it builds its units ([Fills](#fills), pmatos/funk#234) |
-
-The modules of `lean/KoanRef/` fall in the same classes:
-
-- **Speed-only:** `PrintInt`; `Dominance` and `Dominance/*`; the map of
-  `Bindings` and `BindingsSteps` (`old`, debt, rent, `settle`, `look`,
-  `runOps_congr` and the `Bindings` parts of the machine's proofs), which has
-  no swap of its own.
-- **Depth:** the loops of `Bindings` (`zipRev`, `zipRevH`, `zipParams`, `values`), since
-  the spec's `Env.bind` and `Func.enter` use `List.zip`; `Machine`,
-  `MachineTree`, `MachineModes`, `RunAt`, `Steps`, `RunModes` and `Run`;
-  `Reach`, whose walk of the memory an observer reaches takes no stack per
-  allocation or unit (pmatos/funk#233); `HVector` and
-  `HVectorSum`, and the loops of `args`, `readArgs` and
-  `readGpuArgs`, for wide values (pmatos/funk#405); `RunText`, whose
-  `findFunc` finds a kernel through its modules in a loop (pmatos/funk#212); `Read/*` but
-  `Read/Eof`; `Decode` and `Decode/*`; `PrintAttr`, `PrintModule`, `LocTable`,
-  `Validate`, `Tables`, `AttrWalk` and `Parse`; `Lex/*` but `Lex/Cursor` and
-  `Lex/Eof`, for the position-based `nextTokP`.
-- **Memory, speed and depth:** `Lex/Cursor`, `Lex/Eof` and `Read/Eof`. The
-  cursor took `fmt --check` of a block of 1,000,000 ops from 980 MB to 505 MB,
-  and only `readText` on a `LexCursor` keeps a file parse off the spec's
-  `utf8Len` on each comment body. No check covers a long comment in a file.
-- **Memory:** the fills of `Run`, without which a `memset` out of bounds builds
-  all its units before it faults ([Fills](#fills)).
-- **Infrastructure:** `Fast`, `Utf8` and `Except` (import order, the UTF-8
-  check, proof helpers); `Main`, `RunArgs`, `Report` and `Sample`.
-
-The speed-only parts fail the retirement test of pmatos/funk#169: with the `@[csimp]`
-removed, `koan-ref validate` of `chain.koan` and `fmt --check` of `widest.koan`
-were killed at their checks' CPU limits. The spec's list in place of the map
-was 264 to 758 times slower at 100,000 values, and was killed after 1,800 s at
-1,000,000. The figures,
-and what was not measured, are in the
-[measurement comment on pmatos/funk#169](https://github.com/pmatos/funk/issues/169#issuecomment-6749474332).
+What each fast path is for, with its class, is on
+[koan-ref-fast-paths-table.md](koan-ref-fast-paths-table.md).

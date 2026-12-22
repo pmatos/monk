@@ -62,7 +62,7 @@ set_option wf.preprocess false in
 apply one world response and continue with the same stack. Choices retain
 the entire cursor independently on every branch. -/
 def scriptDrive (M : Module d) (respond : Respond d A N W unit)
-    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W)
+    (c : Cur d ε (Memories N unit)) (st : List (Wait d)) (world : WorldCursor A N W)
     (ops : OpHandler d A N W unit := .none) :
     ChoiceTree ε (ScriptFinish d A N W unit) :=
   match _hp : pauseWith ops.select M (fun vs _ S => (vs, S)) c st with
@@ -84,7 +84,7 @@ def scriptDrive (M : Module d) (respond : Respond d A N W unit)
     match result with
     | .error e => .pure (.error e, .ofState s)
     | .ok vs => scriptDrive M respond (.den n f env o os (.pure (vs, s.state.mem))) stack (.ofState s) ops
-termination_by c.order
+termination_by c.order st
 decreasing_by
   · have h := pauseWith_earlier ops.select M (fun vs _ S => (vs, S)) c st
     rw [_hp] at h
@@ -99,7 +99,7 @@ decreasing_by
 
 /-- Each program UB is a tracked result with the current world cursor. -/
 theorem scriptDrive_tracksUB (M : Module d) (respond : Respond d A N W unit)
-    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) (world : WorldCursor A N W) (reason : String)
+    (c : Cur d ε (Memories N unit)) (st : List (Wait d)) (world : WorldCursor A N W) (reason : String)
     (ops : OpHandler d A N W unit := .none) :
     ¬ (scriptDrive M respond c st world ops).toSet (.ub reason) := by
   fun_induction scriptDrive M respond c st world ops <;> simp_all [ChoiceTree.toSet]
