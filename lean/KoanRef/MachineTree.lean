@@ -8,8 +8,10 @@ The proof that `KoanRef.Machine` computes the spec's tree of a run with memory
 tree of the state it starts from. A tail call's callee runs with the stack
 of callers of its caller, in the frame it enters in its caller's place, as
 the spec's tree has it: the caller that began the chain of tail calls
-leaves that frame (#53's stage 3b). Each case of `advance` is one case of
-`Func.runOps`'s definition (`KoanRef.Steps`), on the spec environment of the
+leaves that frame (#53's stage 3b). A call's hooks run in states of their
+own, as `Func.callBody` and `Func.tailBody` run them (#53's stage 3d-3):
+`Cur.slot`, `Cur.arg` and `Cur.leave`. Each other case of `advance` is one
+case of `Func.runOps`'s definition (`KoanRef.Steps`), on the spec environment of the
 state's bindings (`Bindings.toEnv`). A step of the machine may leave bindings
 whose spec environment is another list, since a lookup may move `young` into
 `old` and a bind puts values in front of `young`; `Machine.runOps_congr` says
@@ -77,8 +79,8 @@ theorem afterCall_same {n : Nat} {f : Func d} {e₁ e₂ : Env d} (h : Same e₁
 
 /-- What the machine gives where it stops stands for the spec's tree of the
 rest of the run. -/
-theorem advance_tree [HooksDefault d SM] {R : Type} (fin : List (DVal d) → Memories N unit → R)
-    (c : Cur d ε (Memories N unit)) (st : List (Frame d)) :
+theorem advance_tree {R : Type} (fin : List (DVal d) → Memories N unit → R)
+    (c : Cur d ε (Memories N unit)) (st : List (Wait d)) :
     (advance M fin c st).tree M fin = tree M fin c st := by
   unfold advance pause
   fun_induction pauseWith (fun _ => false) M (fun vs _ S => fin vs S) c st with
@@ -162,12 +164,9 @@ theorem advance_tree [HooksDefault d SM] {R : Type} (fin : List (DVal d) → Mem
     rw [ih]
     have hf := enter_fits g cargs
     rw [he] at hf
-    obtain ⟨G, hG, hag⟩ := hf.ok
-    show endWith fin <$> kont M st ((runAt (Func.runOps M n g genv.toEnv body) S.enter).bind
-        (Frame.cont M ⟨n, f, env, o, os, s⟩)) =
-      endWith fin <$> kont M st (runAt (callAt M n f env.toEnv o os s cargs) S)
-    rw [callAt_call hg hG, runAt_bind, runAt_inFrame, ChoiceTree.bind_assoc,
-      runOps_congr n g _ _ body (same_toEnv hag)]
+    obtain ⟨G, hG, -⟩ := hf.ok
+    show _ = endWith fin <$> kont M st (runAt (callAt M n f env.toEnv o os s cargs) S)
+    rw [callAt_call hg hG, runAt_lift_bind]
     rfl
   | case17 f env o os args st s S =>
     show _ = endWith fin <$> kont M st (runAt (afterPick M 0 f env.toEnv o os args s) S)
@@ -233,59 +232,81 @@ theorem advance_tree [HooksDefault d SM] {R : Type} (fin : List (DVal d) → Mem
     show _ = endWith fin <$> kont M st (.choose w c fun b => _)
     rw [kont_choose]; rfl
   | case34 vs k S => rfl
-  | case35 vs k S fr st h env' hb ih =>
+  | case35 vs k S w st ih =>
     rw [ih]
-    obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
-    show endWith fin <$> kont M st (runAt (Func.runOps M (min k fr.n) fr.f env'.toEnv fr.os) S.exit) =
-      endWith fin <$> kont M st (runAt (afterCall M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s
-        (.ret (vs, k))) S.exit)
-    rw [afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
-      runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
-  | case36 vs k S fr st h e hb =>
-    show _ = endWith fin <$> kont M st (runAt (afterCall M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s
-      (.ret (vs, k))) S.exit)
-    rw [afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]
-    exact (kont_error M fin st _ _).symm
-  | case37 vs k S fr st h =>
-    show _ = endWith fin <$> kont M st (runAt (afterCall M fr.n fr.f fr.env.toEnv fr.o fr.os fr.s
-      (.ret (vs, k))) S.exit)
-    rw [afterCall, ite_eq_right h]; exact (kont_error M fin st _ _).symm
-  | case38 n f s ts cargs S st hg =>
+    show endWith fin <$> kont M st (Cur.denote M (.leave w k _)) =
+      endWith fin <$> kont M st (Wait.cont M w (.ok (.ret (vs, k)), S))
+    simp only [Cur.denote, Wait.cont, thenAt, leaveRet, runAt_lift_bind, ChoiceTree.bind_assoc]
+    rfl
+  | case36 n f s ts cargs S st hg =>
     show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
     rw [tailAt_noFunc hg]
     exact (kont_error M fin st _ S).symm
-  | case39 n f s ts cargs S st g hg hr e he =>
+  | case37 n f s ts cargs S st g hg hr e he =>
     show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
     have hf := enter_fits g cargs
     rw [he] at hf
     rw [tailAt_enter hg hr hf.error]
     exact (kont_error M fin st _ S).symm
-  | case40 n f s ts cargs S st g hg hr body genv he ih =>
+  | case38 n f s ts cargs S st g hg hr body genv he ih =>
     rw [ih]
     have hf := enter_fits g cargs
     rw [he] at hf
-    obtain ⟨G, hG, hag⟩ := hf.ok
-    show endWith fin <$> kont M st (runAt (Func.runOps M n g genv.toEnv body) S.exit.enter) =
-      endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
-    rw [tailAt_tail hg hr hG, runAt_inTail, runOps_congr n g _ _ body (same_toEnv hag)]
-  | case41 n f s ts cargs S st g hg hr =>
+    obtain ⟨G, hG, -⟩ := hf.ok
+    show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
+    rw [tailAt_tail hg hr hG, runAt_inTail, runAt_lift_bind]
+    rfl
+  | case39 n f s ts cargs S st g hg hr =>
     show _ = endWith fin <$> kont M st (runAt (tailAt M n f s cargs) S)
     rw [tailAt_results hg hr]
     exact (kont_error M fin st _ S).symm
-  | case42 f ts cargs st s S =>
+  | case40 f ts cargs st s S =>
     show _ = endWith fin <$> kont M st (runAt (afterTailPick M 0 f cargs s) S)
     exact (kont_fuel M fin st S).symm
-  | case43 n f ts cargs st s S ih =>
+  | case41 n f ts cargs st s S ih =>
     rw [ih]
     rfl
-  | case44 n f ts cargs st r =>
-    show _ = endWith fin <$> kont M st (.ub r)
+  | case42 | case46 | case50 | case57 =>
+    show _ = endWith fin <$> kont M _ (.ub _)
     rw [kont_ub]; rfl
-  | case45 n f ts cargs st e =>
-    show _ = endWith fin <$> kont M st (.noOutcome e)
+  | case43 | case47 | case51 | case58 =>
+    show _ = endWith fin <$> kont M _ (.noOutcome _)
     rw [kont_noOutcome]; rfl
-  | case46 n f ts cargs st w c k =>
-    show _ = endWith fin <$> kont M st (.choose w c fun b => _)
+  | case44 | case48 | case52 | case59 =>
+    show _ = endWith fin <$> kont M _ (.choose _ _ fun b => _)
     rw [kont_choose]; rfl
+  | case45 caller n g body args st slots S ih =>
+    rw [ih]
+    show endWith fin <$> kont M st ((Cur.denote M (.arg n g body _)).bind (Wait.cont M _)) =
+      endWith fin <$> kont M st (runAt (inFrame (ExceptT.lift (enterArgs g.paramAttrsAll args) >>=
+        fun a => Func.runOps M n g (g.bindParams a) body >>= leaveRet g.resultAttrsAll slots) >>=
+          resume M caller) S)
+    rw [runAt_bind, runAt_inFrame, runAt_lift_bind]
+    simp only [Cur.denote, runAt_bind, ChoiceTree.bind_assoc]
+    rfl
+  | case49 n g body st args S ih =>
+    rw [ih]
+    show endWith fin <$> kont M st (runAt (Func.runOps M n g (Bindings.ofEnv _).toEnv body) S) = _
+    rw [runOps_congr n g _ _ body (same_toEnv (Bindings.agrees_ofEnv _))]
+    rfl
+  | case53 w k st vs S hc ih =>
+    rw [ih]
+    show _ = endWith fin <$> kont M st (runAt (resume M w.caller (.ret (vs, k))) S.exit)
+    rw [hc]
+    rfl
+  | case54 w k st vs S fr hc h env' hb ih =>
+    rw [ih]
+    obtain ⟨hE, hag⟩ := bind_ok (agrees_toEnv fr.env) hb
+    show endWith fin <$> kont M st (runAt (Func.runOps M (min k fr.n) fr.f env'.toEnv fr.os) S.exit) =
+      endWith fin <$> kont M st (runAt (resume M w.caller (.ret (vs, k))) S.exit)
+    rw [hc, resume, afterCall, ite_eq_left h, hE, liftExcept_ok_bind,
+      runOps_congr _ fr.f _ _ fr.os (same_toEnv hag)]
+  | case55 w k st vs S fr hc h e hb =>
+    show _ = endWith fin <$> kont M st (runAt (resume M w.caller (.ret (vs, k))) S.exit)
+    rw [hc, resume, afterCall, ite_eq_left h, bind_error hb, liftExcept_error_bind]
+    exact (kont_error M fin st _ _).symm
+  | case56 w k st vs S fr hc h =>
+    show _ = endWith fin <$> kont M st (runAt (resume M w.caller (.ret (vs, k))) S.exit)
+    rw [hc, resume, afterCall, ite_eq_right h]; exact (kont_error M fin st _ _).symm
 
 end KoanRef.Machine

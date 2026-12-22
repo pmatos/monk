@@ -87,15 +87,14 @@ section Memory
 
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] [DecidableEq d.Ty] [DialectCall d]
   {N : Type} [DecidableEq N] {unit : N → Nat}
-  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))]
-  [HooksDefault d (StateT (Memories N unit) (ChoiceTree ε))] (M : Module d)
+  [DialectDenote d (StateT (Memories N unit) (ChoiceTree ε))] (M : Module d)
 
 local notation "Mems" => Memories N unit
 
 variable {R : Type} (fin : List (DVal d) → Memories N unit → R)
 
 /-- The memory machine presents its states to the same walkers. -/
-def memoryWalker : Walker (Cur d ε Mems × List (Frame d)) ε (Except Stuck (Result R)) where
+def memoryWalker : Walker (Cur d ε Mems × List (Wait d)) ε (Except Stuck (Result R)) where
   meaning s := tree M fin s.1 s.2
   next s := match advance M fin s.1 s.2 with
     | .leaf l => .leaf l

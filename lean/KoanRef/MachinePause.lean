@@ -9,8 +9,7 @@ pause returns: `pauseWith_keepsChain`.
 
 The return is detected by `Pause.PopIn`, an inductive predicate on the
 state that the pause runs and its stack. Its `ret` rule is a `.ret` state
-whose callers are not empty, whose types match its caller's, and whose
-results bind: the step of the machine that pops a caller. The other rules
+with a function waiting: the step of the machine that pops it. The other rules
 follow the recursion of `pauseWith` to it. So `PopIn` names the event
 independently of the resulting stack; a state that does not satisfy it
 cannot shrink the stack. A bound that follows a run until that event is in
@@ -26,21 +25,17 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] {ε : Type}
   [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))] {R : Type}
 
 /-- The pause from `(c, st)` returns: its recursion reaches a `.ret` state
-with a caller waiting, of the returned values' types, whose results bind.
-That is the step of the machine that pops the caller below; before it, no
-step of the pause changes the stack. The other rules follow `pauseWith`'s
+with a function waiting. That is the step of the machine that pops it;
+before it, no step of the pause changes the stack. The other rules follow `pauseWith`'s
 recursion to that step, so a state outside `PopIn` cannot shrink the stack
 in its pause. -/
 inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
-    Cur d ε (Memories N u) → List (Frame d) → Prop
-  | ret {vs : List (DVal d)} {k : Nat} {S : Memories N u} {fr : Frame d}
-      {st : List (Frame d)} {env' : Bindings d}
-      (hvs : vs.map (·.1) = returnTypes fr.o.op)
-      (hb : fr.env.bind fr.o.results vs
-        "an op names a number of results other than it gives" = .ok env') :
-      PopIn select M (.ret vs k S) (fr :: st)
+    Cur d ε (Memories N u) → List (Wait d) → Prop
+  | ret {vs : List (DVal d)} {k : Nat} {S : Memories N u} {w : Wait d}
+      {st : List (Wait d)} :
+      PopIn select M (.ret vs k S) (w :: st)
   | ops_ex {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
-      {os : List (Operation d)} {S : Memories N u} {st : List (Frame d)}
+      {os : List (Operation d)} {S : Memories N u} {st : List (Wait d)}
       {args : HVector toType (sig o.op)} {env' : Bindings d}
       (hcore : ¬ o.ownsCoreRegion = true)
       (ha : env.args (sig o.op) o.operands = .ok (args, env'))
@@ -50,7 +45,7 @@ inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
           o.op args).run S)) st) :
       PopIn select M (.ops (n + 1) f env (o :: os) S) st
   | ops_tail {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
-      {os : List (Operation d)} {S : Memories N u} {st : List (Frame d)}
+      {os : List (Operation d)} {S : Memories N u} {st : List (Wait d)}
       {args : HVector toType (sig o.op)} {env' : Bindings d} {s : Name}
       (hcore : ¬ o.ownsCoreRegion = true)
       (ha : env.args (sig o.op) o.operands = .ok (args, env'))
@@ -58,7 +53,7 @@ inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
       (h : PopIn select M (.tail n f s args S) st) :
       PopIn select M (.ops (n + 1) f env (o :: os) S) st
   | ops_tpk {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
-      {os : List (Operation d)} {S : Memories N u} {st : List (Frame d)}
+      {os : List (Operation d)} {S : Memories N u} {st : List (Wait d)}
       {args : HVector toType (sig o.op)} {env' : Bindings d}
       (hcore : ¬ o.ownsCoreRegion = true)
       (ha : env.args (sig o.op) o.operands = .ok (args, env'))
@@ -68,7 +63,7 @@ inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
           (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args).run S)) st) :
       PopIn select M (.ops (n + 1) f env (o :: os) S) st
   | ops_den {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
-      {os : List (Operation d)} {S : Memories N u} {st : List (Frame d)}
+      {os : List (Operation d)} {S : Memories N u} {st : List (Wait d)}
       {args : HVector toType (sig o.op)} {env' : Bindings d}
       (hcore : ¬ o.ownsCoreRegion = true)
       (ha : env.args (sig o.op) o.operands = .ok (args, env'))
@@ -80,31 +75,36 @@ inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
       PopIn select M (.ops (n + 1) f env (o :: os) S) st
   | den_ops {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
       {os : List (Operation d)} {rs : HVector toType (returnTypes o.op)}
-      {S : Memories N u} {st : List (Frame d)} {env' : Bindings d}
+      {S : Memories N u} {st : List (Wait d)} {env' : Bindings d}
       (hb : env.bindResults o.results rs
         "an op names a number of results other than it gives" = .ok env')
       (h : PopIn select M (.ops n f env' os S) st) :
       PopIn select M (.den n f env o os (.pure (rs, S))) st
   | ex_ret {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
       {args : HVector toType (sig o.op)} {k : Nat} {S : Memories N u}
-      {st : List (Frame d)} (hsig : sig o.op = f.results)
+      {st : List (Wait d)} (hsig : sig o.op = f.results)
       (h : PopIn select M (.ret args.toDVals k S) st) :
       PopIn select M (.ex n f env o args (.pure (.ret, S))) st
   | ex_goto {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d}
       {args : HVector toType (sig o.op)} {i : Nat} {S : Memories N u}
-      {st : List (Frame d)} {b : Block d} {env' : Bindings d}
+      {st : List (Wait d)} {b : Block d} {env' : Bindings d}
       (hj : Bindings.jump f env o.succs i = .ok (b, env'))
       (h : PopIn select M (.ops n f env' b.body S) st) :
       PopIn select M (.ex n f env o args (.pure (.goto i, S))) st
-  | tail_ops {n : Nat} {f : Func d} {s : Name} {ts : List d.Ty}
-      {cargs : HVector toType ts} {S : Memories N u} {st : List (Frame d)}
+  | tail_arg {n : Nat} {f : Func d} {s : Name} {ts : List d.Ty}
+      {cargs : HVector toType ts} {S : Memories N u} {st : List (Wait d)}
       {g : Func d} {body : List (Operation d)} {genv : Bindings d}
       (hg : M.func? s = some g) (hres : g.results = f.results)
       (he : Bindings.enter g cargs = .ok (body, genv))
-      (h : PopIn select M (.ops n g genv body S.exit.enter) st) :
+      (h : PopIn select M (.arg n g body ((enterArgs (m := StateT (Memories N u) (ChoiceTree ε))
+        g.paramAttrsAll cargs.toDVals).run S.exit.enter)) st) :
       PopIn select M (.tail n f s cargs S) st
+  | arg_ops {n : Nat} {g : Func d} {body : List (Operation d)} {args : List (DVal d)}
+      {S : Memories N u} {st : List (Wait d)}
+      (h : PopIn select M (.ops n g (Bindings.ofEnv (g.bindParams args)) body S) st) :
+      PopIn select M (.arg n g body (.pure (args, S))) st
   | tpk_tail {n : Nat} {f : Func d} {ts : List d.Ty} {cargs : HVector toType ts}
-      {s : Name} {S : Memories N u} {st : List (Frame d)}
+      {s : Name} {S : Memories N u} {st : List (Wait d)}
       (h : PopIn select M (.tail n f s cargs S) st) :
       PopIn select M (.tpk (n + 1) f cargs (.pure (s, S))) st
 
@@ -112,7 +112,7 @@ inductive Pause.PopIn (select : d.Op → Bool) (M : Module d) :
 returns: every state that a choice goes on to keeps exactly `st` waiting and
 runs a chain state; an external call and an operation keep `st` below the
 caller they carry; and an operation's ops keep the chain. -/
-def Pause.KeepsChain (M : Module d) (P : Func d → Prop) (st : List (Frame d))
+def Pause.KeepsChain (M : Module d) (P : Func d → Prop) (st : List (Wait d))
     {select : d.Op → Bool} : Pause d ε (Memories N u) R select → Prop
   | .stopped (.choose _ _ k) =>
       ∀ b, (k b).2 = st ∧ (k b).1.ChainState (N := N) (u := u) (ε := ε) M P
@@ -148,7 +148,7 @@ of the stack that results. -/
 theorem pauseWith_keepsChain {M : Module d} {P : Func d → Prop} (hM : Module.TailChain M P)
     (hpick : PickClosed (N := N) (u := u) (ε := ε) M P)
     (select : d.Op → Bool) (fin : List (DVal d) → Nat → Memories N u → R)
-    (c : Cur d ε (Memories N u)) (st : List (Frame d))
+    (c : Cur d ε (Memories N u)) (st : List (Wait d))
     (hchain : c.ChainState (N := N) (u := u) (ε := ε) M P) :
     (pauseWith select M fin c st).KeepsChain M P st ∨
       Pause.PopIn select M c st := by
@@ -183,52 +183,33 @@ theorem pauseWith_keepsChain {M : Module d} {P : Func d → Prop} (hM : Module.T
       have hnone := hchain.2.1 o (List.mem_cons_self ..) (Bool.of_not_eq_true hT)
       rw [hnone] at hcal
       cases hcal
-  | case13 => exact False.elim hchain
-  | case14 => exact False.elim hchain
-  | case15 => exact False.elim hchain
-  | case16 => exact False.elim hchain
-  | case17 => exact False.elim hchain
-  | case18 => exact False.elim hchain
-  | case19 => exact False.elim hchain
-  | case20 => exact False.elim hchain
-  | case21 => exact False.elim hchain
+  | case13 | case14 | case15 | case16 | case17 | case18 | case19 | case20 | case21
+    | case45 | case46 | case47 | case48 | case53 | case54 | case55 | case56 | case57
+    | case58 | case59 => exact False.elim hchain
   | case22 n f env o os st rs S env' hb ih =>
       exact Or.imp id (Pause.PopIn.den_ops hb) (ih hchain)
-  | case23 => exact Or.inl trivial
-  | case24 => exact Or.inl trivial
-  | case25 => exact Or.inl trivial
   | case26 n f env o os st w c k => exact Or.inl (fun b => ⟨rfl, hchain⟩)
   | case27 n f env o args S st hsig ih =>
       exact Or.imp id (Pause.PopIn.ex_ret hsig) (ih trivial)
-  | case28 => exact Or.inl trivial
   | case29 n f env o args st i S b env' hj ih =>
       exact Or.imp id (Pause.PopIn.ex_goto hj)
         (ih ⟨hchain, (fun o' ho' => hM.noCall f hchain b (jump_mem hj) o' ho'),
         (fun o' ho' s' g' hT' hcal' hg => hM.fixed f hchain b (jump_mem hj) o' ho' s' g' hT' hcal' hg),
         (fun o' ho' args' S' hcal' => hpick f hchain b (jump_mem hj) o' ho' args' S' hcal')⟩)
-  | case30 => exact Or.inl trivial
-  | case31 => exact Or.inl trivial
-  | case32 => exact Or.inl trivial
   | case33 n f env o args w c k => exact Or.inl (fun b => ⟨rfl, hchain⟩)
-  | case34 => exact Or.inl trivial
-  | case35 vs k S fr st h env' hb ih => exact Or.inr (Pause.PopIn.ret h hb)
-  | case36 => exact Or.inl trivial
-  | case37 => exact Or.inl trivial
-  | case38 => exact Or.inl trivial
-  | case39 => exact Or.inl trivial
-  | case40 n f s ts cargs S st g hg hr body genv he ih =>
+  | case35 => exact Or.inr Pause.PopIn.ret
+  | case38 n f s ts cargs S st g hg hr body genv he ih =>
       obtain ⟨b, hb, rfl⟩ := enter_mem he
-      exact Or.imp id (Pause.PopIn.tail_ops hg hr he)
+      exact Or.imp id (Pause.PopIn.tail_arg hg hr he)
         (ih ⟨hchain.2 g hg, (fun o' ho' => hM.noCall g (hchain.2 g hg) b hb o' ho'),
         (fun o' ho' s' g' hT' hcal' hg' => hM.fixed g (hchain.2 g hg) b hb o' ho' s' g' hT' hcal' hg'),
         (fun o' ho' args' S' hcal' => hpick g (hchain.2 g hg) b hb o' ho' args' S' hcal')⟩)
-  | case41 => exact Or.inl trivial
-  | case42 => exact Or.inl trivial
-  | case43 f ts cargs st s S n ih =>
+  | case41 f ts cargs st s S n ih =>
       exact Or.imp id Pause.PopIn.tpk_tail
         (ih ⟨hchain.1, by simpa [ChoiceTree.Picks, ChoiceTree.All] using hchain.2⟩)
-  | case44 => exact Or.inl trivial
-  | case45 => exact Or.inl trivial
-  | case46 n f cargs w c k => exact Or.inl (fun b => ⟨rfl, ⟨hchain.1, hchain.2 b⟩⟩)
+  | case44 n f cargs w c k => exact Or.inl (fun b => ⟨rfl, ⟨hchain.1, hchain.2 b⟩⟩)
+  | case49 n g body st args S ih => exact Or.imp id Pause.PopIn.arg_ops (ih hchain)
+  | case52 n g body st w c k => exact Or.inl (fun b => ⟨rfl, hchain⟩)
+  | _ => exact Or.inl trivial
 
 end KoanRef.Machine

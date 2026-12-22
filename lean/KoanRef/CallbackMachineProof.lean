@@ -38,7 +38,7 @@ def meaning (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)
 
 /-- The fast machine's whole tree is the reference semantics, even when
 an external call holds multiple nested functions and pending responses. -/
-theorem drive_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+theorem drive_eq (ops : OpHandler d A N W unit)
     (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (hU : M.Unmarked) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
@@ -70,28 +70,28 @@ theorem drive_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d
       ChoiceTree.bind, quietAt]
     rfl
   | case11 world saved outer boundary fuel mem hw =>
-    rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
+    rw [meaning, ask_at quiet, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, ChoiceTree.bind, WorldCursor.ofState]
     cases world; simp_all
   | case12 world saved outer boundary fuel mem word words hw msg hs =>
-    rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
+    rw [meaning, ask_at quiet, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind, WorldCursor.ofState]
     cases world; simp_all
   | case13 world saved outer boundary fuel mem word words hw act after _ msg hs =>
-    rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
+    rw [meaning, ask_at quiet, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind]; rfl
   | case14 world saved outer boundary fuel mem word words hw act after _ vs e he hs
   | case16 world saved outer boundary fuel mem word words hw act after _ _ vs e he hs =>
-    rw [meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
+    rw [meaning, ask_at quiet, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind, Except.mapError, afterResponse, he]; rfl
   | case15 world saved outer boundary fuel mem word words hw act after next vs env he hs ih
   | case17 world saved outer boundary fuel mem word words hw act after next _ vs _ env he hs ih =>
-    rw [ih, meaning, meaning, ask_at, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
+    rw [ih, meaning, meaning, ask_at quiet, scriptAt_lift, hr outer.frame outer.params boundary (world.atMem mem)]
     simp only [consume, WorldCursor.atMem, hw, hs, ChoiceTree.bind, Except.mapError, afterResponse, he]; rfl
 
 /-- The machine at entry returns the same choice tree as the callback-aware
 reference semantics, including nested UB and exhaustion prefixes. -/
-theorem entry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d A N W unit)
+theorem entry_eq (ops : OpHandler d A N W unit)
     (hop : ops.Agrees (ε := ε))
     (quiet : QuietRules (d := d) (A := A) (N := N) (W := W) (ε := ε) (unit := unit) ops.select)
     (M : Module d) (hU : M.Unmarked) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
@@ -107,13 +107,16 @@ theorem entry_eq [HooksDefault d (ScriptMonad A N W ε unit)] (ops : OpHandler d
     rw [Func.callWith_error he, scriptAt_bind]
     rfl
   | ok p =>
-    obtain ⟨body,env⟩ := p
-    rw [callWith_ok_default he]
+    obtain ⟨body, _⟩ := p
     dsimp only
-    rw [drive_eq ops hop quiet M hU respond handler hr, meaning, controlSem,
-      runOps_congr fuel f _ env body (same_toEnv (agrees_ofEnv env))]
-    change scriptAt _ _ _ = scriptAt (inFrame _ >>= _) _ _
-    rw [scriptAt_bind, scriptAt_frame]
+    rw [drive_eq ops hop quiet M hU respond handler hr, meaning, controlSem]
+    change _ = scriptAt (Func.callWith _ f args.toDVals >>= Machine.finish) s _
+    rw [callWith_ok_eq he, bind_assoc, scriptAt_bind, (quiet.resultSlots _ _).at_]
+    refine quietAt_congr _ _ fun slots mem => ?_
+    simp only [scriptAt_bind, scriptAt_frame]
+    congr 1; funext a t
+    congr 1; funext r t
+    show scriptAt _ t (fun r' t' => scriptAt (resume M none r') (scriptExit t') (kont M (suspendedKont M respond []) [])) = _
     congr 1; funext r t
     cases r with
     | ret p => cases p; rfl

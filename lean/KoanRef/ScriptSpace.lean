@@ -5,7 +5,7 @@ import KoanRef.ScriptContinuation
 /-!
 # A chain of tail calls with a world
 
-`KoanRef.MachineBound` bounds the waiting callers of the machine without a
+`KoanRef.MachineBound` bounds the functions that wait in the machine without a
 world. This module follows the world-driven machine of
 `KoanRef.ScriptMachine` through the stops that the world answers, up to the
 first return: an internal choice and a selected operation. Neither adds a
@@ -29,22 +29,22 @@ answers, each taken from a chain state whose pause does not return
 (`¬ Pause.PopIn`). The stack is the one the run started with; it is not a
 premise of a step. -/
 inductive ScriptChain (M : Module d) (respond : Respond d A N W u)
-    (ops : OpHandler d A N W u) (P : Func d → Prop) (ws : List (Frame d))
+    (ops : OpHandler d A N W u) (P : Func d → Prop) (ws : List (Wait d))
     (world0 : WorldCursor A N W) (c0 : Cur d ε (Memories N u)) :
-    WorldCursor A N W → Cur d ε (Memories N u) → List (Frame d) → Prop
+    WorldCursor A N W → Cur d ε (Memories N u) → List (Wait d) → Prop
   | start (hc : c0.ChainState (N := N) (u := u) (ε := ε) M P) :
       ScriptChain M respond ops P ws world0 c0 world0 c0 ws
-  | choose (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Frame d))
-      {w : Nat} {kd : ChoiceKind} {k : BitVec w → Cur d ε (Memories N u) × List (Frame d)}
+  | choose (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Wait d))
+      {w : Nat} {kd : ChoiceKind} {k : BitVec w → Cur d ε (Memories N u) × List (Wait d)}
       (b : BitVec w) :
       ScriptChain M respond ops P ws world0 c0 world c st →
       c.ChainState (N := N) (u := u) (ε := ε) M P →
       pauseWith ops.select M (fun vs _ S => (vs, S)) c st = .stopped (.choose w kd k) →
       ¬ Pause.PopIn ops.select M c st →
       ScriptChain M respond ops P ws world0 c0 world (k b).1 (k b).2
-  | operation (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Frame d))
+  | operation (world : WorldCursor A N W) (c : Cur d ε (Memories N u)) (st : List (Wait d))
       {n : Nat} {f : Func d} {env : Bindings d} {o : Operation d} {os : List (Operation d)}
-      {args : HVector toType (sig o.op)} {S : Memories N u} {stack : List (Frame d)}
+      {args : HVector toType (sig o.op)} {S : Memories N u} {stack : List (Wait d)}
       {selected : ops.select o.op = true} :
       ScriptChain M respond ops P ws world0 c0 world c st →
       c.ChainState (N := N) (u := u) (ε := ε) M P →
@@ -61,9 +61,9 @@ omit sd [DialectExtCall d (ScriptMonad A N W ε u)] in
 keeps the stack that the run started with. -/
 theorem scriptChain_stack {M : Module d} {respond : Respond d A N W u}
     {ops : OpHandler d A N W u} {P : Func d → Prop} (hM : Module.TailChain M P)
-    (hpick : PickClosed (N := N) (u := u) (ε := ε) M P) {ws : List (Frame d)}
+    (hpick : PickClosed (N := N) (u := u) (ε := ε) M P) {ws : List (Wait d)}
     {world0 : WorldCursor A N W} {c0 : Cur d ε (Memories N u)}
-    {world : WorldCursor A N W} {c : Cur d ε (Memories N u)} {st : List (Frame d)}
+    {world : WorldCursor A N W} {c : Cur d ε (Memories N u)} {st : List (Wait d)}
     (h : ScriptChain M respond ops P ws world0 c0 world c st) : st = ws := by
   induction h with
   | start => rfl
@@ -83,9 +83,9 @@ omit sd [DialectExtCall d (ScriptMonad A N W ε u)] in
 runs a chain state. -/
 theorem scriptChain_chain {M : Module d} {respond : Respond d A N W u}
     {ops : OpHandler d A N W u} {P : Func d → Prop} (hM : Module.TailChain M P)
-    (hpick : PickClosed (N := N) (u := u) (ε := ε) M P) {ws : List (Frame d)}
+    (hpick : PickClosed (N := N) (u := u) (ε := ε) M P) {ws : List (Wait d)}
     {world0 : WorldCursor A N W} {c0 : Cur d ε (Memories N u)}
-    {world : WorldCursor A N W} {c : Cur d ε (Memories N u)} {st : List (Frame d)}
+    {world : WorldCursor A N W} {c : Cur d ε (Memories N u)} {st : List (Wait d)}
     (h : ScriptChain M respond ops P ws world0 c0 world c st) :
     c.ChainState (N := N) (u := u) (ε := ε) M P := by
   induction h with

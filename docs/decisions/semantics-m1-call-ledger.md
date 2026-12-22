@@ -293,33 +293,47 @@ pairing. 3d-2 pairs them through `Func.callBody`.
 ### Removed by 3d-3: the reference machine does not run the hooks yet
 
 The reference machine (`lean/KoanRef`) has its own call and return steps.
+3d-3 (#53) makes it run the hooks: a call runs `resultSlots` in a state of
+its own (`Cur.slot`), then pushes a `Machine.Wait` with the caller, the
+result attributes and the slots, then runs `enterArgs` (`Cur.arg`) and
+binds the callee's parameters. A return pops the `Wait` and runs
+`leaveResults` (`Cur.leave`) before the caller resumes. A tail call runs
+`enterArgs` only. The run's first function waits too, with no caller, so
+its results leave through the hooks. **Done in this stage**: every
+theorem below has lost `HooksDefault d m`.
 
-- `KoanRef.Machine.callAt_call`, `KoanRef.Machine.advance_tree`: gain
-  `HooksDefault d m` at the machine's monad. The new
-  `KoanRef.Machine.callWith_ok_default` states the default call.
-- The run modes over the choice tree, which need it at `StateT (Memories N
-  u) (ChoiceTree ε)`: `Machine.memoryWalker`, `Machine.run_tree`,
-  `Machine.scriptedWith_eq`, `Machine.sampledWith_eq`,
+- `KoanRef.Machine.callAt_call`, `KoanRef.Machine.advance_tree` and
+  `KoanRef.Machine.tailAt_tail`; `Machine.callWith_ok_default` is now
+  `Machine.callWith_ok_eq`, the call through the hooks.
+- The run modes over the choice tree: `Machine.memoryWalker`,
+  `Machine.run_tree`, `Machine.scriptedWith_eq`, `Machine.sampledWith_eq`,
   `Machine.exhaustiveWith_eq`, `Machine.scripted_eq`, `Machine.sampled_eq`,
   `Machine.exhaustive_eq`, `Machine.exhaustiveNaNWith_eq` and
-  `Machine.exhaustiveNaN_eq`. The modes they state, `scriptedWith`,
+  `Machine.exhaustiveNaN_eq`, and the modes they state, `scriptedWith`,
   `sampledWith`, `exhaustiveWith`, `scripted`, `sampled`, `exhaustive`,
-  `exhaustiveNaNWith` and `exhaustiveNaN`, take it as well.
-- The scripted machine, which needs it at `ScriptMonad A N W ε u`:
-  `Machine.Callback.pauseAt_eq`, `Machine.pause_scriptSem`,
-  `Machine.scriptDrive_eq`, `Machine.Callback.pause_eq`,
-  `Machine.scriptEntry_eq`, `Machine.Callback.ask_at`,
-  `Machine.Callback.drive_eq` and `Machine.Callback.entry_eq`.
+  `exhaustiveNaNWith` and `exhaustiveNaN`.
+- The scripted machine: `Machine.Callback.pauseAt_eq`,
+  `Machine.pause_scriptSem`, `Machine.scriptDrive_eq`,
+  `Machine.Callback.pause_eq`, `Machine.scriptEntry_eq`,
+  `Machine.Callback.ask_at`, `Machine.Callback.drive_eq` and
+  `Machine.Callback.entry_eq`. In their place, `Machine.QuietRules`
+  gains `resultSlot`, `enterArg` and `leaveResult`: each hook's run in the
+  script monad is its run in the memory monad, lifted, as an op's is.
+  `Machine.Callback.ask_at` now takes the `QuietRules`.
 
-The command line's rules discharge it as instances: `Core.memTreeHooks`
-and `Gpu.memTreeHooks` in the tree, and `Gpu.scriptHooks`,
-`Gpu.Callback.scriptHooks`, `Gpu.AsmCallback.scriptHooks` and
-`Gpu.asmScriptHooks` in the scripted worlds; `koan-ref run --world` runs
-the one of `Gpu.AsmCallback`, and `Gpu.asmScriptHooks` serves only
-`Gpu.worldAsmTree`. So the `@[csimp]` theorems of `KoanRef/Run.lean` and
-`RunWorld.lean` keep their statements. The one that used
-`Gpu.asmScriptHooks` was in `RunWorldAsm.lean`, removed with that module by
-#197's last PR.
+The command line's rules still give `HooksDefault` as instances:
+`Core.memTreeHooks` and `Gpu.memTreeHooks` in the tree, and
+`Gpu.scriptHooks`, `Gpu.Callback.scriptHooks`, `Gpu.AsmCallback.scriptHooks`
+and `Gpu.asmScriptHooks` in the scripted worlds. The machine no longer
+needs them; each `QuietRules` that `RunWorld.lean` and
+`AsmCallbackRun.lean` give proves the three new fields by `rfl`, so the
+`@[csimp]` theorems of `KoanRef/Run.lean` and `RunWorld.lean` keep their
+statements.
+
+The stack of waiting callers is now a stack of `Machine.Wait`s, and the
+space theorems count them: in a module whose calls are all tail calls, at
+most the run's first function waits, with no caller (`Machine.Wait.Top`,
+`Machine.reaches_noCaller`).
 
 ### The test dialects
 
