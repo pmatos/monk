@@ -147,11 +147,25 @@ def alloca(mut cx: Cx, op: Op) raises Unlowered:
     if not t or t.value().kind != PTR_KIND:
         raise Unlowered.why("alloca defines a pointer")
     var s = sized(cx, op, t.value().a)
-    var bytes = s[0]
-    var align = max(s[1], STACK_ALIGN)
+    allocate(cx, s[0], s[1], "alloca")
+    cx.store(p.name, Reg.Rax)
+    if cx.observe_memory:
+        register(cx, t.value().a, s[0], s[1], p.name)
+
+
+def allocate(
+    mut cx: Cx, bytes: UInt64, natural: UInt64, what: String
+) raises Unlowered:
+    """Makes a new allocation of `bytes` aligned to `natural`, as an
+    `alloca` does, and leaves its address in `%rax`: it moves `%rsp` down,
+    probing each page it passes, and counts the most it moves towards the
+    function's stack need. `what` names the op for the diagnostic of an
+    alignment past a 32-bit mask. `byval` copies and `sret` slots
+    (`lower/byvalue.mojo`) are made here too."""
+    var align = max(natural, STACK_ALIGN)
     if align > UInt64(Int32.max):
         raise Unlowered.why(
-            String("alloca aligns to ", align, " bytes, past a 32-bit mask")
+            String(what, " aligns to ", align, " bytes, past a 32-bit mask")
         )
     var mask = -Int(align)
     var total = saturating_add(bytes, STACK_ALIGN - 1) & ~(STACK_ALIGN - 1)
@@ -183,6 +197,3 @@ def alloca(mut cx: Cx, op: Op) raises Unlowered:
     cx.asm.label(done)
     cx.asm.ins("movq", "%rax, %rsp")
     cx.asm.ins("orq", "$0, (%rsp)")
-    cx.store(p.name, Reg.Rax)
-    if cx.observe_memory:
-        register(cx, t.value().a, bytes, s[1], p.name)

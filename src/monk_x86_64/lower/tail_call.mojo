@@ -29,6 +29,17 @@ its place, with the tail call's pointer arguments, so the callee's `in`
 reads them and its `out` fills the packet that the caller's caller reads.
 A build that observes memory retires the caller's stack objects, as a
 return does, before the arguments are placed.
+
+A callee's `byval` aggregates pass as a call passes them (`abi.forward`
+builds the stack arguments below `%rsp` before it moves them up, since a
+source may be the caller's own copy in that area). A callee with an
+`sret` result returns into the memory of the call that began the chain
+(the human's ruling of 2026-12-09 on #260, option (b)), so its result
+must come back as the caller's does: both have no `sret` result, or both
+have one of the same classes and size, and the caller forwards the
+address of that memory when it comes back in memory. A tail call through
+a pointer compares with each target that passes an aggregate by value
+and jumps to a match by its convention.
 """
 
 from monk_ir.dialects.core.call import matches_types
@@ -37,12 +48,14 @@ from monk_ir.ir.body import Op
 from monk_ir.text.chars import print_symbol
 
 from monk_x86_64.abi import abi
-from monk_x86_64.abi.abi import Arg
-from monk_x86_64.abi.layout import layout
+from monk_x86_64.abi.abi import Arg, passed_shapes
+from monk_x86_64.abi.layout import ByValue, place
 from monk_x86_64.asm import Mem
 from monk_x86_64.lower import provenance
+from monk_x86_64.lower.callee import Callee
 from monk_x86_64.lower.cx import Cx, Lower, Unlowered, why
 from monk_x86_64.lower.observed_stack import leave
+from monk_x86_64.lower.stack import saturating_add
 from monk_x86_64.width import Class, MarkedInt
 
 
@@ -88,6 +101,7 @@ def tail_call(mut cx: Cx, op: Op) raises Unlowered:
                 " a function of the module",
             )
         )
+    same_return(cx, c, name)
     cx.stack.record_tail(index.value())
     reuse(
         cx,
@@ -96,7 +110,30 @@ def tail_call(mut cx: Cx, op: Op) raises Unlowered:
         c.extensions.copy(),
         None,
         abi.symbol(name),
+        c.byval,
     )
+
+
+def same_return(cx: Cx, c: Callee, name: String) raises Unlowered:
+    """Raises unless the tail callee `c`, named `name`, returns as the
+    caller does: an `sret` result of the same classes and size, or none
+    for both, and its aggregates can pass."""
+    try:
+        c.checked()
+    except e:
+        raise why(e)
+    var mine = cx.frame.sret.copy()
+    var same = Bool(mine) == Bool(c.sret)
+    if same and mine:
+        same = mine.value() == c.sret.value()
+    if not same:
+        raise Unlowered.why(
+            String(
+                "the tail call's callee ",
+                print_symbol(name),
+                " returns its sret result otherwise than the caller does",
+            )
+        )
 
 
 def picked(mut cx: Cx, op: Op) raises Unlowered:
@@ -107,6 +144,7 @@ def picked(mut cx: Cx, op: Op) raises Unlowered:
     # The site picks a function of the module whose parameters are the
     # stated ones and whose results are the caller's: each is a target of
     # the stack figure. A pick of any other function is UB in the rule.
+    var marked = List[String]()
     for name in cx.callees[]:
         var found = cx.callees[].get(name)
         var c = found.value().copy()
@@ -116,7 +154,28 @@ def picked(mut cx: Cx, op: Op) raises Unlowered:
             continue
         if not matches_types(op.attrs[0], "params", c.signature.params, 0):
             continue
+        same_return(cx, c, name)
+        if c.aggregates():
+            marked.append(name)
         cx.stack.record_tail(c.index.value())
+    # Each target that passes an aggregate by value is entered by its own
+    # convention; the jump leaves the frame, so no branch rejoins.
+    for name in marked:
+        var c = cx.callees[].get(name).value().copy()
+        var next = cx.local_label()
+        cx.asm.ins("leaq", String(abi.symbol(name), "(%rip), %rax"))
+        cx.asm.ins("cmpq", String(slot, ", %rax"))
+        cx.asm.ins("jne", next)
+        reuse(
+            cx,
+            op,
+            1,
+            List[Optional[MarkedInt]](),
+            None,
+            abi.symbol(name),
+            c.byval,
+        )
+        cx.asm.label(next)
     reuse(cx, op, 1, List[Optional[MarkedInt]](), slot, "*%r11")
 
 
@@ -127,6 +186,7 @@ def reuse(
     extensions: List[Optional[MarkedInt]],
     indirect: Optional[Mem],
     jump: String,
+    byval: List[Optional[ByValue]] = List[Optional[ByValue]](),
 ) raises Unlowered:
     """Places `op`'s operands from `first` on as the arguments of its
     callee, forwards the caller's result-area address when its results go
@@ -135,7 +195,7 @@ def reuse(
     code is written, and the observer's calls before the arguments are
     placed, since they clobber the argument registers."""
     var args = List[Arg](capacity=len(op.operands) + 1)
-    var classes = List[Class](capacity=len(op.operands))
+    var aggregates = False
     for i in range(first, len(op.operands)):
         ref x = op.operands[i]
         var slot = cx.slot(x)
@@ -143,12 +203,24 @@ def reuse(
         var extension: Optional[MarkedInt] = None
         if i - first < len(extensions):
             extension = extensions[i - first]
-        args.append(Arg(slot, class_, extension))
-        classes.append(class_)
+        var by: Optional[ByValue] = None
+        if i - first < len(byval):
+            by = byval[i - first].copy()
+            aggregates = aggregates or Bool(by)
+        args.append(Arg(slot, class_, extension, by))
+    if aggregates and cx.provenance:
+        raise Unlowered.why(
+            "a build that tracks pointer provenance cannot pass an aggregate"
+            " by value yet (#53's stage 8)"
+        )
+    var outgoing = place(passed_shapes(0, args)).stack
     var hidden = Bool(cx.frame.results_address())
     if hidden:
         args.insert(0, Arg(cx.frame.results_address().value(), Class.Int))
-    var outgoing = layout(abi.passed(1 if hidden else 0, classes)).stack
+        outgoing = place(passed_shapes(0, args)).stack
+    if aggregates:
+        # `abi.forward` builds the stack arguments below `%rsp` first.
+        cx.stack.allocas = saturating_add(cx.stack.allocas, UInt64(outgoing))
     if outgoing > Int(cx.incoming):
         raise Unlowered.why(
             String(

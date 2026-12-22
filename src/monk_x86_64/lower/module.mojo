@@ -18,7 +18,8 @@ parallel move (`moves.mojo`,
 follows System V, with no extension of its arguments (`call.mojo`,
 `docs/decisions/x86-64-backend-abi.md#calls-between-monk-functions`).
 `ret` and `call` place and read any number of results as `abi.results`
-lays them out (ADR-2026-10-30-1232). The module's text ends with each
+lays them out (ADR-2026-10-30-1232). A `byval` parameter or an `sret` result
+passes its aggregate as System V passes a C structure (`byvalue.mojo`). The module's text ends with each
 runtime helper that one of its functions calls, once (`helpers.mojo`).
 
 A pointer is a 64-bit address in one slot, of a memory whose layout
@@ -45,11 +46,13 @@ from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_op
 from monk_ir.verify.diagnostic import Diagnostic
 
-from monk_x86_64.abi.abi import Arg, incoming_stack, receive, symbol
+from monk_x86_64.abi.abi import incoming_stack, receive, symbol
 from monk_x86_64.asm import NO_EXEC_STACK, Asm
 from monk_x86_64.frame import Frame, prologue
 from monk_x86_64.lower import globals, helpers, provenance
-from monk_x86_64.lower.callee import Callee, address_taken, targets
+from monk_x86_64.lower.byvalue import enter, frame_shape, incoming_args
+from monk_x86_64.lower.callee import Callee, Layouts, address_taken, markers
+from monk_x86_64.lower.callee import targets
 from monk_x86_64.lower.cx import Cx, at, block_label
 from monk_x86_64.lower.lowering import lowering
 from monk_x86_64.lower.looping import looping
@@ -57,7 +60,6 @@ from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.scripted import Items, ScriptedCalls, provenance_items
 from monk_x86_64.lower.stack import Function, Need, needs
-from monk_x86_64.width import Class, class_of
 
 
 @fieldwise_init
@@ -112,6 +114,7 @@ def module(
     var used = helpers.unused()
     var all = funcs(m)
     var shared = ArcPointer(targets(m, all))
+    var layouts = Layouts(m)
     var places = ArcPointer(Places.of(m))
     var items: Optional[Items] = None
     if tracked:
@@ -125,6 +128,7 @@ def module(
             i,
             all[i],
             shared,
+            layouts,
             m.layout,
             places,
             out,
@@ -159,6 +163,7 @@ def func(
     i: Int,
     f: Func,
     callees: ArcPointer[Dict[String, Callee]],
+    layouts: Layouts,
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
@@ -175,8 +180,11 @@ def func(
         entry = 0
     var before = len(out)
     var frame: Frame
+    var own = markers(
+        f.params, f.param_attrs, len(f.results), f.result_attrs, layouts
+    )
     try:
-        frame = Frame(f, Bool(items))
+        frame = Frame(f, Bool(items), frame_shape(f, layouts, callees[]))
     except e:
         out.append(at(f, entry, None, String(e)))
         return None
@@ -188,11 +196,10 @@ def func(
     # The area above the return address that the caller of `f` made for its
     # stack arguments: a proper tail call may write its own there and no
     # further.
-    var param_classes = List[Class](capacity=len(f.params))
-    for d in f.params:
-        param_classes.append(class_of(d.ty))
     var incoming_area = Int32(
-        incoming_stack(param_classes, Bool(frame.results_address()))
+        incoming_stack(
+            incoming_args(f, own.byval), Bool(frame.results_address())
+        )
     )
     var cx = Cx(
         i,
@@ -246,8 +253,9 @@ def func(
     # The address of the function's result area, when its results go in
     # memory, arrives first, as an argument of one eightbyte, and its
     # parameters after it (ADR-2026-10-30-1232).
-    var incoming = List[Arg](capacity=len(f.params))
-    for d in f.params:
+    var incoming = incoming_args(f, own.byval)
+    for j in range(len(f.params)):
+        ref d = f.params[j]
         var slot = cx.frame.slot(d.name)
         if not slot:
             out.append(
@@ -259,9 +267,9 @@ def func(
                 )
             )
             return None
-        incoming.append(Arg(slot.value(), class_of(d.ty)))
+        incoming[j].slot = slot.value()
     try:
-        receive(cx.asm, incoming, cx.frame.results_address())
+        receive(cx.asm, incoming, cx.frame.results_address(), cx.frame.byval)
     except k:
         var why = String(
             "parameter %", f.params[k].name, " is out of the reach of %rbp"
@@ -270,6 +278,12 @@ def func(
         return None
     if cx.provenance:
         provenance.received(cx, f.params, "in")
+    try:
+        enter(cx, f, own.byval)
+    except u:
+        if case .why(w) = u:
+            out.append(at(f, entry, None, w))
+        return None
     for k in range(len(f.body.blocks)):
         cx.next = None
         if k + 1 < len(f.body.blocks):
