@@ -224,7 +224,7 @@ The existing speed-only fast paths stay. The human ruled on 2026-11-09 (pmatos/f
 that `lean/KoanRef` stays as it is: each fast path is proved equal to the spec,
 so keeping one costs no trust, and none can go without making `koan-ref` far
 slower. The same day the human ruled that the bindings map stays.
-[koan-ref-fast-paths.md](koan-ref-fast-paths.md#what-each-fast-path-is-for)
+[koan-ref-fast-paths-table.md](koan-ref-fast-paths-table.md)
 lists each fast path with its class.
 
 Rejected: keeping "more than linear time" as the trigger, which asks for speed

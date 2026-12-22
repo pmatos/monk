@@ -26,10 +26,10 @@ variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] {ε : Type}
 omit [DecidableEq N] in
 /-- A stop with no world that is a choice goes on to states that keep the
 stack and the chain. -/
-theorem Pause.KeepsChain.advance {M : Module d} {P : Func d → Prop} {st : List (Frame d)}
+theorem Pause.KeepsChain.advance {M : Module d} {P : Func d → Prop} {st : List (Wait d)}
     {p : Pause d ε (Memories N u) R (fun _ => false)}
     (hk : p.KeepsChain M P st)
-    {w : Nat} {kd : ChoiceKind} {k : BitVec w → Cur d ε (Memories N u) × List (Frame d)}
+    {w : Nat} {kd : ChoiceKind} {k : BitVec w → Cur d ε (Memories N u) × List (Wait d)}
     (hadv : p.withoutWorld = .choose w kd k) :
     ∀ b, (k b).2 = st ∧ (k b).1.ChainState (N := N) (u := u) (ε := ε) M P := by
   cases p with
@@ -46,12 +46,12 @@ whose pause does not return (`¬ Pause.PopIn`). The relation's premises do not
 mention the stack that results. -/
 inductive ChainReaches (M : Module d) (P : Func d → Prop)
     (fin : List (DVal d) → Memories N u → R) :
-    Cur d ε (Memories N u) × List (Frame d) → Cur d ε (Memories N u) × List (Frame d) → Prop
-  | refl {c : Cur d ε (Memories N u)} {st : List (Frame d)}
+    Cur d ε (Memories N u) × List (Wait d) → Cur d ε (Memories N u) × List (Wait d) → Prop
+  | refl {c : Cur d ε (Memories N u)} {st : List (Wait d)}
       (hc : c.ChainState (N := N) (u := u) (ε := ε) M P) :
       ChainReaches M P fin (c, st) (c, st)
-  | choose (p q : Cur d ε (Memories N u) × List (Frame d)) {w : Nat} {kd : ChoiceKind}
-      {k : BitVec w → Cur d ε (Memories N u) × List (Frame d)} (b : BitVec w) :
+  | choose (p q : Cur d ε (Memories N u) × List (Wait d)) {w : Nat} {kd : ChoiceKind}
+      {k : BitVec w → Cur d ε (Memories N u) × List (Wait d)} (b : BitVec w) :
       ChainReaches M P fin p q →
       q.1.ChainState (N := N) (u := u) (ε := ε) M P →
       advance (N := N) (unit := u) (ε := ε) M fin q.1 q.2 = .choose w kd k →
@@ -63,7 +63,7 @@ stack that the run started with. -/
 theorem chainReaches_stack {M : Module d} {P : Func d → Prop} (hM : Module.TailChain M P)
     (hpick : PickClosed (N := N) (u := u) (ε := ε) M P)
     {fin : List (DVal d) → Memories N u → R}
-    {p q : Cur d ε (Memories N u) × List (Frame d)}
+    {p q : Cur d ε (Memories N u) × List (Wait d)}
     (h : ChainReaches M P fin p q) : q.2 = p.2 := by
   induction h with
   | refl => rfl
@@ -78,7 +78,7 @@ chain state. -/
 theorem chainReaches_chain {M : Module d} {P : Func d → Prop} (hM : Module.TailChain M P)
     (hpick : PickClosed (N := N) (u := u) (ε := ε) M P)
     {fin : List (DVal d) → Memories N u → R}
-    {p q : Cur d ε (Memories N u) × List (Frame d)}
+    {p q : Cur d ε (Memories N u) × List (Wait d)}
     (h : ChainReaches M P fin p q) :
     q.1.ChainState (N := N) (u := u) (ε := ε) M P := by
   induction h with
@@ -93,7 +93,7 @@ theorem chainReaches_chain {M : Module d} {P : Func d → Prop} (hM : Module.Tai
 state that `Reaches` reaches. -/
 theorem chainReaches_reaches {M : Module d} {P : Func d → Prop}
     {fin : List (DVal d) → Memories N u → R}
-    {p q : Cur d ε (Memories N u) × List (Frame d)}
+    {p q : Cur d ε (Memories N u) × List (Wait d)}
     (h : ChainReaches M P fin p q) :
     Reaches (N := N) (unit := u) (ε := ε) M fin p q := by
   induction h with

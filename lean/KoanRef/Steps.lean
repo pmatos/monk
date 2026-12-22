@@ -91,6 +91,17 @@ theorem jump_congr (f : Func d) {e₁ e₂ : Env d} (h : Same e₁ e₂) (succs 
 variable [DialectSignature d] [DialectCall d] {m : Type → Type} [Monad m] [MonadFrame m]
   [DialectDenote d m] [interaction : CallInteraction d m]
 
+omit [DialectCall d] [MonadFrame m] interaction in
+/-- What a call gives for its callee's result: a return's values through
+the places of the call's results, whose attributes are `as` and slots
+`slots`, and running out of fuel as it is (`Func.callBody`'s last step). -/
+def leaveRet (as : List (List Attr)) (slots : List (Option (DVal d))) :
+    Result (List (DVal d) × Nat) → ExceptT Stuck m (Result (List (DVal d) × Nat))
+  | .fuelExhausted => pure .fuelExhausted
+  | .ret (vs, k) => do
+    let ws ← ExceptT.lift (leaveResults as slots vs)
+    pure (.ret (ws, k))
+
 /-- The spec's computation of the rest of a run of `f` after its
 terminator `o`, on the operands `args`, exits to `x`, with `n` steps
 left. -/
@@ -311,21 +322,27 @@ theorem callAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g) {e :
   simp only [callAt, hg, Func.callWith_error he, liftExcept_error_bind]
 
 omit interaction [DialectCall d] in
-/-- A call whose callee can be entered, with the default hooks, runs its
-callee's body in a frame of its own, at its entry environment. The machine
-runs no hook yet: #53's stage 3d-3 makes its call steps run them. -/
-theorem callWith_ok_default [LawfulMonad m] [HooksDefault d m]
+/-- A call whose callee can be entered makes its results' slots, then, in a
+frame of its own, gives the callee its arguments, runs its body and gives
+the call's results (#53's stage 3d-3: the machine runs each of these). -/
+theorem callWith_ok_eq [LawfulMonad m]
     {run : Func d → Env d → List (Operation d) → ExceptT Stuck m (Result (List (DVal d) × Nat))}
     {g : Func d} {args : List (DVal d)} {body : List (Operation d)} {genv : Env d}
     (he : g.enter args = .ok (body, genv)) :
-    Func.callWith run g args = inFrame (run g genv body) :=
-  (Func.callWith_ok he).trans (Func.callBody_defaults inferInstance he)
+    Func.callWith run g args =
+      ExceptT.lift (resultSlots g.resultAttrsAll g.results) >>= fun slots => inFrame
+        (ExceptT.lift (enterArgs g.paramAttrsAll args) >>= fun a =>
+          run g (g.bindParams a) body >>= leaveRet g.resultAttrsAll slots) :=
+  (Func.callWith_ok he).trans (by rw [Func.callBody]; rfl)
 
-theorem callAt_call [LawfulMonad m] [HooksDefault d m] {g : Func d} (hg : M.func? s = some g)
+theorem callAt_call [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
     {body : List (Operation d)} {genv : Env d} (he : g.enter cargs.toDVals = .ok (body, genv)) :
     callAt (m := m) M n f env o os s cargs =
-      inFrame (Func.runOps M n g genv body) >>= afterCall M n f env o os s := by
-  simp only [callAt, hg, callWith_ok_default he]
+      ExceptT.lift (resultSlots g.resultAttrsAll g.results) >>= fun slots => inFrame
+        (ExceptT.lift (enterArgs g.paramAttrsAll cargs.toDVals) >>= fun a =>
+          Func.runOps M n g (g.bindParams a) body >>= leaveRet g.resultAttrsAll slots) >>=
+            afterCall M n f env o os s := by
+  simp only [callAt, hg, callWith_ok_eq he, bind_assoc]
 
 theorem tailAt_noFunc (hg : M.func? s = none) :
     tailAt (m := m) M n f s cargs =
@@ -342,12 +359,12 @@ theorem tailAt_enter [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
     tailAt (m := m) M n f s cargs = liftExcept (.error e) := by
   simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_error_bind]
 
-theorem tailAt_tail [LawfulMonad m] [HooksDefault d m] {g : Func d} (hg : M.func? s = some g)
+theorem tailAt_tail [LawfulMonad m] {g : Func d} (hg : M.func? s = some g)
     (hr : g.results = f.results) {body : List (Operation d)} {genv : Env d}
     (he : g.enter cargs.toDVals = .ok (body, genv)) :
-    tailAt (m := m) M n f s cargs = inTail (Func.runOps M n g genv body) := by
-  simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_ok_bind,
-    Func.tailBody_defaults (inferInstance : HooksDefault d m) he]
+    tailAt (m := m) M n f s cargs = inTail (ExceptT.lift (enterArgs g.paramAttrsAll cargs.toDVals) >>=
+      fun a => Func.runOps M n g (g.bindParams a) body) := by
+  simp only [tailAt, hg, hr, he, ↓reduceIte, liftExcept_ok_bind, Func.tailBody]
 
 end Equations
 
