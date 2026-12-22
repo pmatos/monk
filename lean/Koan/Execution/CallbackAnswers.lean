@@ -57,7 +57,7 @@ variable {respond M}
 /-- The answers to a waiting declaration are its whole exchange with the
 world, which returns at some budget. A callback's return at any budget is
 one at a larger budget, so one budget serves every callback. -/
-theorem CCfg.Answers.exchange [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : M.Unmarked)
+theorem CCfg.Answers.exchange (hU : M.Unmarked)
     {c₀ c : CCfg d N w} {tr : List (Step A)} (h : CCfg.Answers respond M c₀ c tr) :
     CCfg.AnswerEnd respond M c₀ c tr := by
   induction h with

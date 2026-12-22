@@ -52,11 +52,13 @@ variable {respond M}
 /-- A configuration that calls a function enters it by a move. -/
 theorem CCfg.Calls.enter {c : CCfg d N w} {δ : Nat} {t₀ : List (Step A)} {s₁ : TraceState N w}
     {g : Func d} {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
-    (h : c.Calls respond M δ t₀ s₁ g vs) (hen : g.enter vs = .ok (body, genv)) :
-    CCfg.Move respond M c (.run g genv body { s₁ with mem := s₁.mem.enter }) t₀ (δ + 1 - c.pend) := by
+    {t₁ : List (Step A)} {s₂ : TraceState N w} {env₁ : Env d}
+    (h : c.Calls respond M δ t₀ s₁ g vs) (hen : g.enter vs = .ok (body, genv))
+    (hE : Func.TEnters (Step A) g vs s₁ t₁ s₂ env₁) :
+    CCfg.Move respond M c (.run g env₁ body s₂) (t₀ ++ t₁) (δ + 1 - c.pend) := by
   cases h with
-  | call hreg hargs hT hc hg => exact .enter hreg hargs hT hc hg hen
-  | callback hr => exact .callback hr hen
+  | call hreg hargs hT hc hg => exact .enter hreg hargs hT hc hg hen hE
+  | callback hr => exact .callback hr hen hE
 
 /-- A resumed caller that is not stuck binds the results and goes on. -/
 theorem resume_ret_inv {n k : Nat} {f : Func d} {env : Env d} {o : Operation d}
@@ -89,23 +91,21 @@ theorem after_exh {e : CompletedEnd d (Step A) (TraceState N w)} {t mt : List (S
   obtain ⟨rfl, rfl, rfl⟩ := h
   exact ⟨t', rfl, rfl⟩
 
-/-- An entry that runs out of fuel enters a body that does. -/
-theorem enter_exh_inv [HooksDefault d (TraceM (Step A) (TraceState N w))] {n : Nat} {g : Func d} {vs : List (DVal d)} {s s₁ : TraceState N w}
+/-- An entry that runs out of fuel enters a body that does, after one of its
+entries. -/
+theorem enter_exh_inv {n : Nat} {g : Func d} {vs : List (DVal d)} {s s₁ : TraceState N w}
     {mt : List (Step A)} (h : (enter respond M n g vs).run s (.ok (.ok .fuelExhausted, mt, s₁))) :
-    ∃ body genv, g.enter vs = .ok (body, genv) ∧
-      (CCfg.run g genv body { s with mem := s.mem.enter }).exh respond M n mt := by
-  obtain ⟨body, genv, e, hen, hp, he⟩ := (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).1 h
-  rcases e with ⟨_, _⟩ | ⟨y, t, s'⟩
-  · cases he
-  simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl, -⟩ := he
-  exact ⟨body, genv, hen, s', hp⟩
+    ∃ body genv t s₂ env mt₁, g.enter vs = .ok (body, genv) ∧
+      Func.TEnters (Step A) g vs s t s₂ env ∧
+      (CCfg.run g env body s₂).exh respond M n mt₁ ∧ mt = t ++ mt₁ := by
+  obtain ⟨body, genv, t, s₂, env, mt₁, s₃, hen, hE, hp, rfl, -⟩ := (enter_exh_iff respond).1 h
+  exact ⟨body, genv, t, s₂, env, mt₁, hen, hE, ⟨s₃, hp⟩, rfl⟩
 
 /-- Each path of a configuration that runs out of fuel goes on by a move of
 at most two steps of fuel, then runs out of fuel at as many steps fewer; or
 the configuration calls a function, which returns, after which the rest runs
 out of fuel; or it is a frame with at most one step of fuel. -/
-theorem CCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : M.Unmarked)
+theorem CCfg.exh_succ (hU : M.Unmarked)
     {c : CCfg d N w} {n : Nat} {mt : List (Step A)} (h : c.exh respond M n mt) :
     (∃ c₁ t mt₁ F, CCfg.Move respond M c c₁ t F ∧ F ≤ 2 ∧ F ≤ n ∧
       c₁.exh respond M (n - F) mt₁ ∧ mt = t ++ mt₁) ∨
@@ -146,8 +146,9 @@ theorem CCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : 
         have hle := hc.le
         have hc₀ := hc.at 0
         rw [Nat.zero_add] at hc₀
-        have h₁ := (Func.tailBody_traceRun_default hen).1 hx
-        refine .inl ⟨_, _, _, n - k + 1, .tail hreg hargs hT hos hc₀ hg hgr hen, by omega, by omega, ?_, rfl⟩
+        obtain ⟨t₁, s₂, env₁, mt₂, hTE, h₁, rfl⟩ := Func.tailBody_exh_iff.1 hx
+        refine .inl ⟨_, _, _, n - k + 1, .tail hreg hargs hT hos hc₀ hg hgr hen hTE, by omega, by omega, ?_,
+          (List.append_assoc _ _ _).symm⟩
         rw [show n + 1 - (n - k + 1) = k by omega]
         exact ⟨_, h₁⟩
       | call hreg hargs hT _ hcall =>
@@ -168,9 +169,9 @@ theorem CCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : 
               cases a with
               | fuelExhausted =>
                 cases (TraceM.run_except_pure _ _ _).1 hr
-                obtain ⟨body, genv, hen, hb⟩ := enter_exh_inv hen
-                refine .inl ⟨_, _, t, n - k + 1, .enter hreg hargs hT hc₀ hg hen, by omega, by omega, ?_,
-                  by simp⟩
+                obtain ⟨body, genv, t₁, s₃, env₁, mt₃, hgen, hEn, hb, rfl⟩ := enter_exh_inv hen
+                refine .inl ⟨_, _, mt₃, n - k + 1, .enter hreg hargs hT hc₀ hg hgen hEn, by omega, by omega,
+                  ?_, by simp⟩
                 rw [show n + 1 - (n - k + 1) = k by omega]
                 exact hb
               | ret p =>
@@ -215,8 +216,8 @@ theorem CCfg.exh_succ [HooksDefault d (TraceM (Step A) (TraceState N w))] (hU : 
           | fuelExhausted =>
             rw [pure_bind] at hr'
             cases (TraceM.run_except_pure _ _ _).1 hr'
-            obtain ⟨body, genv, hen, hb⟩ := enter_exh_inv hen
-            exact .inl ⟨_, t, t', 0, .callback hr hen, by omega, by omega, hb, by simp⟩
+            obtain ⟨body, genv, t₁, s₃, env₁, mt₃, hgen, hEn, hb, rfl⟩ := enter_exh_inv hen
+            exact .inl ⟨_, _, mt₃, 0, .callback hr hgen hEn, by omega, by omega, hb, by simp⟩
           | ret p =>
             obtain ⟨ret, j⟩ := p
             cases n with

@@ -7,9 +7,9 @@ open KoanSpecSite
 
 #doc (Manual) "The moves of a callback run are steps" =>
 
-:::moduleDocs (fingerprint := "7759119278617008819")
+:::moduleDocs (fingerprint := "3178533554877432031")
 :::
 
-:::readable Koan.CallInteraction.CCfg.Move.tStep (fingerprint := "7759119278617008819")
+:::readable Koan.CallInteraction.CCfg.Move.tStep (fingerprint := "3178533554877432031")
 Every move of a run with callbacks is a step over half steps, when every op and response shows exactly its step. The moves of a run can then be joined, one after the other, into a run that diverges.
 :::

@@ -6,7 +6,7 @@ Tests of the guard on pairs of configurations of a run with callbacks
 (`Koan.Execution.CallbackGuard`), on the emit dialect of
 `KoanTest.TraceDialect`: equal frames are guarded, a suspended declaration
 is guarded at a phase that the gate relates, a frame and a waiting
-declaration are never guarded, an entry starts a guarded pair, and equal
+declaration are never guarded, a pair of entries starts a guarded pair, and equal
 configurations are guarded in a module compared with itself.
 -/
 
@@ -44,14 +44,19 @@ example (h : CCfg.Guard (fun _ _ => True) freeGate (.run emitMain [] emitOps inC
     (.wait emitMain [] call [] "@sort" [] (.invoke []) inCall)) : False := by
   cases h
 
-/-- An entry under a condition that holds starts a guarded pair of frames. -/
+/-- Two entries of a function, under an entry guard whose frame guard holds,
+start a guarded pair of frames: here the default entries of the emit
+dialect's traced layer. -/
 example (h : emitMain.enter [] = .ok (emitOps, [])) :
+    letI := DialectTrace.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
     CCfg.Guard (fun _ _ => True) freeGate
       (.run emitMain [] emitOps { inCall with mem := inCall.mem.enter })
       (.run emitMain [] emitOps { inCall with mem := inCall.mem.enter }) :=
-  CCfg.Guard.entry (g := emitMain) (vs := []) (vs' := []) (s := inCall) (t := inCall)
-    (body := emitOps) (env := []) (env' := []) (fun _ _ _ _ _ => trivial) trivial
-    (TraceState.isRefinedBy_refl _) h h
+  letI := DialectTrace.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
+  haveI := TraceHooksDefault.stepAt (d := EmitDialect) lay Empty.elim RunItems.empty
+  CCfg.Guard.entry (A := DialectTrace.Acts EmitDialect) (g := emitMain) (vs := []) (vs' := [])
+    (s := inCall) (t := inCall) (fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial) h
+    Func.TEnters.default Func.TEnters.default trivial (TraceState.isRefinedBy_refl _)
 
 /-- Equal configurations are guarded in a module compared with itself. -/
 example : CCfg.Guard (fun (c c' : TCfg EmitDialect Unit (unitsOf lay)) => c = c') sameGate'

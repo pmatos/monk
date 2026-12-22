@@ -24,7 +24,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 /-- At a guarded waiting pair whose exchange the target's branch does not
 finish, the source follows the target's move. -/
-theorem Setting.stepWait [TraceHooksDefault d]
+theorem Setting.stepWait
     (hs : Setting lay names ρ items surface access G atCall gate src tgt rename eligible)
     {cs : Nat → CCfg d N (unitsOf lay)} {ts : Nat → List (Step (Acts d))} {Fs : Nat → Nat}
     {Ts : Nat → Nat → Option (Acts d)}
@@ -80,10 +80,10 @@ theorem Setting.stepWait [TraceHooksDefault d]
       rw [hj, show j + (m + 1) = j + 1 + m by omega,
         show TBranch.pre ts j (m + 1) = ts j ++ TBranch.pre ts (j + 1) m from rfl, htj]
       exact .back hr hen hA
-  | callback hr hen =>
+  | callback hr hen hE =>
     obtain ⟨K, hK⟩ := showsNext hc1
-    rcases hs.guards.stepCallback lay names ρ items surface access hs.tables hs.mono hs.boxes hs.refl
-        hs.hone hs.unmarked hguard hr hen hK (hcl (j + 1)) with
+    rcases hs.guards.stepCallback lay names ρ items surface access hs.hooks hs.tables hs.mono hs.boxes
+        hs.refl hs.hone hguard hr hen hE hK (hcl (j + 1)) with
       hal | ⟨c₁, t, F, hmove, hgd, hact, hcalled⟩
     · exact lift htj hal
     · exact Followed.next (.single hmove) (by rw [hc1]; exact hgd) (hs.framed_guard hgd hcalled hen)

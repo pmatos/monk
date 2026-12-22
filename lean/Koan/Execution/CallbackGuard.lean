@@ -138,69 +138,36 @@ theorem CCfg.Guard.of_matched {gate : Koan.CallbackWorld.PhasesAt d N w} {c c' :
 
 section Entry
 
-variable [DecidableEq d.Ty] {lay : N → MemLayout}
+variable [DecidableEq d.Ty] {lay : N → MemLayout} {A : Type}
+  [DialectDenote d (TraceM (Step A) (TraceState N (unitsOf lay)))]
 
-/-- An entry of a function on values and traced states that refine others,
-under the entry condition `Entry` that `Conditions` supplies for an
-unchanged function, starts a guarded pair of frames. -/
+/-- A pair of entries of a function, on values and traced states that refine
+others, the source's refining the target's, under the entry condition
+`Entry` that `Conditions` supplies for an unchanged function, starts a
+guarded pair of frames. -/
 theorem CCfg.Guard.entry {G : Guarded d N (unitsOf lay)}
     {gate : Koan.CallbackWorld.PhasesAt d N (unitsOf lay)}
     {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N (unitsOf lay)}
-    (guarded : Entry G g vs s vs' t) (hvs : vs ⊑ vs') (hs : s ⊑ t)
-    {body : List (Operation d)} {env env' : Env d}
-    (h : g.enter vs = .ok (body, env)) (h' : g.enter vs' = .ok (body, env')) :
-    CCfg.Guard G gate (.run g env body { s with mem := s.mem.enter })
-      (.run g env' body { t with mem := t.mem.enter }) := by
-  obtain ⟨env₀, h₀, henv⟩ := Func.enter_isRefinedBy hvs h'
-  rw [h] at h₀
-  cases h₀
-  exact .run ⟨rfl, rfl, henv, TraceState.IsRefinedBy.enter hs⟩ (guarded body env env' h h')
+    (guarded : Entry A G g vs s vs' t)
+    {body : List (Operation d)} {genv' : Env d} (h' : g.enter vs' = .ok (body, genv'))
+    {t₁ t₁' : List (Step A)} {s₁ s₁' : TraceState N (unitsOf lay)} {env env' : Env d}
+    (hE : Func.TEnters (Step A) g vs s t₁ s₁ env) (hE' : Func.TEnters (Step A) g vs' t t₁' s₁' env')
+    (henv : env.IsRefinedBy env') (hs : s₁ ⊑ s₁') :
+    CCfg.Guard G gate (.run g env body s₁) (.run g env' body s₁') :=
+  .run ⟨rfl, rfl, henv, hs⟩ (guarded body genv' _ _ _ _ _ _ h' hE hE' henv hs)
 
-/-- The entry condition of `select`, `tailSelect` and `invites` starts a
-guarded pair of frames when the source's function is the unchanged one. -/
-theorem CCfg.Guard.entryFor {G : Guarded d N (unitsOf lay)}
-    {atCall : Koan.CallbackWorld.ReplacedAt d N (unitsOf lay)}
-    {rename : Func d → Func d} {gate : Koan.CallbackWorld.PhasesAt d N (unitsOf lay)}
-    {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N (unitsOf lay)}
-    (entry : Koan.CallbackWorld.EntryFor lay G atCall rename g vs s vs' t)
-    (same : g = rename g) (hvs : vs ⊑ vs') (hs : s ⊑ t)
-    {body : List (Operation d)} {env env' : Env d}
-    (h : g.enter vs = .ok (body, env)) (h' : g.enter vs' = .ok (body, env')) :
-    CCfg.Guard G gate (.run g env body { s with mem := s.mem.enter })
-      (.run g env' body { t with mem := t.mem.enter }) :=
-  CCfg.Guard.entry (entry.1 same) hvs hs h h'
-
-/-- A tail call's entry, at the states with the caller's frame left, starts a
-guarded pair of frames too. -/
+/-- And so does a pair of tail entries, under `TailEntry`. -/
 theorem CCfg.Guard.tailEntry {G : Guarded d N (unitsOf lay)}
     {gate : Koan.CallbackWorld.PhasesAt d N (unitsOf lay)}
     {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N (unitsOf lay)}
-    (guarded : Entry G g vs { s with mem := s.mem.exit } vs' { t with mem := t.mem.exit })
-    (hvs : vs ⊑ vs') (hs : s ⊑ t)
-    {body : List (Operation d)} {env env' : Env d}
-    (h : g.enter vs = .ok (body, env)) (h' : g.enter vs' = .ok (body, env')) :
-    CCfg.Guard G gate (.run g env body { s with mem := s.mem.exit.enter })
-      (.run g env' body { t with mem := t.mem.exit.enter }) := by
-  obtain ⟨env₀, h₀, henv⟩ := Func.enter_isRefinedBy hvs h'
-  rw [h] at h₀
-  cases h₀
-  exact .run ⟨rfl, rfl, henv, TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs)⟩
-    (guarded body env env' h h')
-
-/-- The tail call's entry condition of `tailSelect`, at the states with the
-caller's frame left, starts a guarded pair of frames too. -/
-theorem CCfg.Guard.tailEntryFor {G : Guarded d N (unitsOf lay)}
-    {atCall : Koan.CallbackWorld.ReplacedAt d N (unitsOf lay)}
-    {rename : Func d → Func d} {gate : Koan.CallbackWorld.PhasesAt d N (unitsOf lay)}
-    {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N (unitsOf lay)}
-    (entry : Koan.CallbackWorld.EntryFor lay G atCall rename g vs
-      { s with mem := s.mem.exit } vs' { t with mem := t.mem.exit })
-    (same : g = rename g) (hvs : vs ⊑ vs') (hs : s ⊑ t)
-    {body : List (Operation d)} {env env' : Env d}
-    (h : g.enter vs = .ok (body, env)) (h' : g.enter vs' = .ok (body, env')) :
-    CCfg.Guard G gate (.run g env body { s with mem := s.mem.exit.enter })
-      (.run g env' body { t with mem := t.mem.exit.enter }) :=
-  CCfg.Guard.tailEntry (entry.1 same) hvs hs h h'
+    (guarded : TailEntry A G g vs s vs' t)
+    {body : List (Operation d)} {genv' : Env d} (h' : g.enter vs' = .ok (body, genv'))
+    {t₁ t₁' : List (Step A)} {s₁ s₁' : TraceState N (unitsOf lay)} {env env' : Env d}
+    (hE : Func.TTailEnters (Step A) g vs s t₁ s₁ env)
+    (hE' : Func.TTailEnters (Step A) g vs' t t₁' s₁' env')
+    (henv : env.IsRefinedBy env') (hs : s₁ ⊑ s₁') :
+    CCfg.Guard G gate (.run g env body s₁) (.run g env' body s₁') :=
+  .run ⟨rfl, rfl, henv, hs⟩ (guarded body genv' _ _ _ _ _ _ h' hE hE' henv hs)
 
 end Entry
 

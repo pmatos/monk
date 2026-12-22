@@ -89,22 +89,34 @@ theorem resume_exh {x : BodyResult d (TraceM (Step A) (TraceState N w))} {n : Na
   (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨.fuelExhausted, mt, s₁, .ok (.ok .fuelExhausted, [], s₁), h,
     (TraceM.run_except_pure _ _ _).2 rfl, by simp [TraceEnd.after]⟩)
 
-/-- An entered body that runs out of fuel makes the entry do so. -/
-theorem enter_exh [HooksDefault d (TraceM (Step A) (TraceState N w))] {n : Nat} {g : Func d} {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d}
-    {s : TraceState N w} {mt : List (Step A)} (hen : g.enter vs = .ok (body, genv))
-    (h : (CCfg.run g genv body { s with mem := s.mem.enter }).exh respond M n mt) :
-    ∃ s₁, (enter respond M n g vs).run s (.ok (.ok .fuelExhausted, mt, s₁)) := by
-  obtain ⟨s₁, h⟩ := h
-  exact ⟨_, (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨_, _, _, hen, h, rfl⟩⟩
+/-- An entered body that runs out of fuel, after one of its entries, makes
+the entry do so. -/
+theorem enter_exh {n : Nat} {g : Func d} {vs : List (DVal d)} {body : List (Operation d)}
+    {genv : Env d} {s s₁ : TraceState N w} {t mt : List (Step A)} {env : Env d}
+    (hen : g.enter vs = .ok (body, genv)) (hE : Func.TEnters (Step A) g vs s t s₁ env)
+    (h : (CCfg.run g env body s₁).exh respond M n mt) :
+    ∃ s', (enter respond M n g vs).run s (.ok (.ok .fuelExhausted, t ++ mt, s')) := by
+  obtain ⟨s₂, h⟩ := h
+  exact ⟨_, (enter_exh_iff respond).2 ⟨_, _, _, _, _, _, _, hen, hE, h, rfl, rfl⟩⟩
 
 /-- A function entered with no fuel does not return. -/
-theorem enter_zero [HooksDefault d (TraceM (Step A) (TraceState N w))] {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)}
+theorem enter_zero {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)}
     {s s₁ : TraceState N w} : ¬ (enter respond M 0 g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁)) := by
   intro h
-  obtain ⟨ops, env, e, -, hp, he⟩ := (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).1 h
-  rw [program, Func.runOps] at hp
-  cases (TraceM.run_except_pure _ _ _).1 hp
-  simp [Except.map] at he
+  obtain ⟨ops, genv, -, hp⟩ := (enter_iff respond (TraceEnd.notStuck_ok _ _ _)).1 h
+  generalize hE : (Except.ok (Except.ok (Result.ret (ret, k)), t, s₁) :
+    CompletedEnd d (Step A) (TraceState N w)) = E at hp
+  cases hp with
+  | slotUB => cases hE
+  | enterUB => cases hE
+  | leaveUB => cases hE
+  | ret _ _ hr =>
+    rw [program, Func.runOps] at hr
+    cases (TraceM.run_except_pure _ _ _).1 hr
+  | body _ _ hr =>
+    rw [program, Func.runOps] at hr
+    cases (TraceM.run_except_pure _ _ _).1 hr
+    cases hE
 
 /-- A waiting declaration runs out of fuel alike whatever fuel its caller
 resumes with, at least the exchange's. -/

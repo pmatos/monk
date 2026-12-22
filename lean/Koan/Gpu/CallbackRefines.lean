@@ -37,8 +37,9 @@ theorem replaceBody_refines
     {f : Func CoreGpu} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
       ∀ block ∈ g.blocks, Ordinary lay names items block.body)
     (args : HVector toType (f.params.map (·.2)))
-    (entry : let s := TraceState.init (RunItems.start CoreGpu lay names items);
-      CallInteraction.Entry G f args.toDVals s args.toDVals s)
+    (entry : letI := markedOps (d := CoreGpu) lay names items
+      let s := TraceState.init (RunItems.start CoreGpu lay names items)
+      CallInteraction.Entry (Acts CoreGpu) G f args.toDVals s args.toDVals s)
     {out} (path : traceObservable
       (observedRuns lay (fun n => names (.inl n)) names items surface access μ (M.replaceBody symbol body)
         f args) out) :
@@ -46,7 +47,8 @@ theorem replaceBody_refines
       (observedRuns lay (fun n => names (.inl n)) names items surface access μ M f args) before ∧
       before ⊑ out := by
   have h := @CallbackWorld.replaceBody_refines CoreGpu _ _ _ _ _ _ _ _ _ N _ lay (fun n => names (.inl n))
-    names items surface access G atCall gate _ M symbol body μ hU hU' guards link surface_monotone refl
+    names items surface access G atCall gate (CallbackHooksLaws.of_default (d := CoreGpu) lay names items)
+    TraceHooksFinite.of_default M symbol body μ (.inl inferInstance) hU hU' guards link surface_monotone refl
     trans boxes _ ordinary answer_injective (opsTraceFinite lay names items) args entry
   exact h path
 

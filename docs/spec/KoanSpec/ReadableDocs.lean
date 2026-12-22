@@ -168,6 +168,9 @@ import KoanSpec.Core.WrapLaws
 import KoanSpec.Execution.AddressObligations
 import KoanSpec.Execution.Behaviour
 import KoanSpec.Execution.BlackBox
+import KoanSpec.Execution.CallBodyAllowed
+import KoanSpec.Execution.CallBodyPaths
+import KoanSpec.Execution.CallBodySteps
 import KoanSpec.Execution.CallPlaces
 import KoanSpec.Execution.CallPlacesSet
 import KoanSpec.Execution.CallRefine
@@ -177,6 +180,7 @@ import KoanSpec.Execution.Callback
 import KoanSpec.Execution.CallbackAnswers
 import KoanSpec.Execution.CallbackBranch
 import KoanSpec.Execution.CallbackBudget
+import KoanSpec.Execution.CallbackCallSteps
 import KoanSpec.Execution.CallbackCfg
 import KoanSpec.Execution.CallbackChain
 import KoanSpec.Execution.CallbackCompleted
@@ -188,6 +192,7 @@ import KoanSpec.Execution.CallbackCutRet
 import KoanSpec.Execution.CallbackDispatches
 import KoanSpec.Execution.CallbackDiverges
 import KoanSpec.Execution.CallbackDivergesSelf
+import KoanSpec.Execution.CallbackEntry
 import KoanSpec.Execution.CallbackExchanges
 import KoanSpec.Execution.CallbackFinite
 import KoanSpec.Execution.CallbackFirst
