@@ -9,12 +9,13 @@ A run with callbacks lifts a dialect's hooks from its traced layer, so the
 hooks are the defaults here when they are there. The marked run shows no step
 for them.
 
-The theorems on runs with callbacks ask three things of the hooks of a run
+The theorems on runs with callbacks ask two things of the hooks of a run
 with callbacks, at one naming of its memories (`CallbackHooksLaws`): they
-show nothing, they are monotone, and what they give as a call's results is
-monotone once the callee's frame is left. They ask that the hooks have
-finitely many outcomes with the rest of a run's rules (`Finite`). Default
-hooks satisfy all three (`CallbackHooksLaws.of_default`).
+show nothing, and they are monotone, which makes what they give as a call's
+results monotone once the callee's frame is left
+(`HooksTraceMonotone.leaveExit`). They ask that the hooks have finitely many
+outcomes with the rest of a run's rules (`Finite`). Default hooks satisfy
+both (`CallbackHooksLaws.of_default`).
 -/
 
 namespace Koan.CallbackWorld
@@ -52,24 +53,20 @@ instance markedOps_hooksDefault [h : TraceHooksDefault d] :
 
 variable [DecidableEq d.Ty] [DialectCall d] [TyRefinement d.Ty] in
 /-- What the theorems on runs with callbacks ask of a dialect's hooks at one
-naming of its memories: in a run with callbacks, they show nothing, they are
-monotone, and what they give as a call's results is monotone once the
-callee's frame is left. -/
+naming of its memories: in a run with callbacks, they show nothing and they
+are monotone. -/
 structure CallbackHooksLaws : Prop where
   silent : letI := markedOps (d := d) lay ρ items
     HooksSilent (Step (Acts d)) (TraceState N (unitsOf lay)) d
   monotone : letI := markedOps (d := d) lay ρ items
     HooksTraceMonotone (Step (Acts d)) (TraceState N (unitsOf lay)) d
-  leaveExit : letI := markedOps (d := d) lay ρ items
-    HooksLeaveExit (Acts d) N (unitsOf lay) d
 
-variable [DecidableEq d.Ty] [TyRefinement d.Ty] in
+variable [TyRefinement d.Ty] in
 /-- Hooks that do the default in a dialect's traced layer satisfy what the
 theorems on runs with callbacks ask of them. -/
 theorem CallbackHooksLaws.of_default [TraceHooksDefault d] : CallbackHooksLaws lay ρ items :=
   letI := markedOps (d := d) lay ρ items
   ⟨HooksSilent.of_default (markedOps_hooksDefault lay ρ items),
-    HooksTraceMonotone.of_default (markedOps_hooksDefault lay ρ items),
-    HooksLeaveExit.of_default (markedOps_hooksDefault lay ρ items)⟩
+    HooksTraceMonotone.of_default (markedOps_hooksDefault lay ρ items)⟩
 
 end Koan.CallbackWorld

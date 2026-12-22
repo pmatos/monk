@@ -102,13 +102,12 @@ function in both modules or a traced black box, that the ops of the source
 module's functions that run by their own rule be monotone, that every path of
 every op show exactly one step, and that every op that runs by its own rule
 have finitely many outcomes, given the world's answers; and of the hooks,
-that they show nothing, have finitely many outcomes, are monotone and give
-results monotone once the frame is left, and are the defaults where a tail
+that they show nothing, have finitely many outcomes and are monotone, and
+are the defaults where a tail
 call reaches a black box (#293). -/
 theorem TCfg.Follows.allows_of_good (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hfinH : HooksStepFinite d E Ans (TraceState Mem unit))
     (hm : HooksTraceMonotone (Step (Act E Ans)) (TraceState Mem unit) d)
-    (hl : HooksLeaveExit (Act E Ans) Mem unit d)
     (h293 : HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit)) ∨
       ∀ x, M.func? x = M'.func? x)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
@@ -135,7 +134,7 @@ theorem TCfg.Follows.allows_of_good (hsil : HooksSilent (Step (Act E Ans)) (Trac
     (R := fun i a b => TCfg.Move (Act E Ans) M a.1 b.1 b.2.1 b.2.2 ∧
       Step.actsOf b.2.1 ⊑ Step.actsOf (ts i))
     ⟨hc0 ▸ hc, hT0 ▸ hno⟩ fun i a ⟨hf, hna⟩ => by
-      rcases hf.step hsil hm hl h293 hone hmono hcalls hG (hb.move i) (hb.tShows hsil hone (i + 1) (hcl' (i + 1)))
+      rcases hf.step hsil hm h293 hone hmono hcalls hG (hb.move i) (hb.tShows hsil hone (i + 1) (hcl' (i + 1)))
           (hcl' (i + 1)) with hal | ⟨c₁, t, F, hmv, hf₁, ht⟩
       · exact absurd (hcat i ▸ hal) hna
       · refine ⟨(c₁, t, F), ⟨hf₁, fun hal₁ => hna ?_⟩, hmv, ht⟩
@@ -155,7 +154,6 @@ allowed by every source configuration that follows it, as
 theorem TCfg.Follows.allows (hsil : HooksSilent (Step (Act E Ans)) (TraceState Mem unit) d)
     (hfinH : HooksStepFinite d E Ans (TraceState Mem unit))
     (hm : HooksTraceMonotone (Step (Act E Ans)) (TraceState Mem unit) d)
-    (hl : HooksLeaveExit (Act E Ans) Mem unit d)
     (h293 : HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit)) ∨
       ∀ x, M.func? x = M'.func? x)
     (hone : OpsOneStep d (Act E Ans) (TraceState Mem unit))
@@ -165,6 +163,6 @@ theorem TCfg.Follows.allows (hsil : HooksSilent (Step (Act E Ans)) (TraceState M
     (hG : TCfg.Guard (Act E Ans) agree M M' G atCall) {c c' : TCfg d Mem unit}
     (hc : c.Follows (Act E Ans) c' agree G) {T : Nat → Option (Act E Ans)} {K : Nat → Nat}
     (hcl : Stream.Closed T) (h : TShows (c'.exh (Act E Ans) M') T K) : c.Allows M T :=
-  hc.allows_of_good hsil hfinH hm hl h293 hone hfin hmono hcalls hG hcl (TGood.ofShows h)
+  hc.allows_of_good hsil hfinH hm h293 hone hfin hmono hcalls hG hcl (TGood.ofShows h)
 
 end Koan

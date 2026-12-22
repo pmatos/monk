@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Divergence across black boxes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1520085810507110146")
+:::moduleDocs (fingerprint := "18318420060644196495")
 :::
 
 :::readable Koan.Stream.eq_cat Koan.TBranch.acts_isRefinedBy (fingerprint := "2197451152759956483")
@@ -23,7 +23,7 @@ stream after $`|l|` places. When each move of one branch shows acts refined
 by the other's move, the streams of the two branches refine each other.
 :::
 
-:::readable Koan.TCfg.Follows.allows Koan.TCfg.Follows.allows_of_good (fingerprint := "2723694553333659110")
+:::readable Koan.TCfg.Follows.allows Koan.TCfg.Follows.allows_of_good (fingerprint := "15959231244501398619")
 *Theorem: divergence across black boxes.* Let every path of every op and
 of every external call show
 exactly one step, every op that runs by its own rule, and every external call,
@@ -33,8 +33,7 @@ source $`M` does, and the ops of $`M`'s functions that run by their own rule
 be monotone. Let the starting pair belong to a guard closed under matching
 steps, operation-input agreement, external agreement and the black-box entry condition.
 Let what a call does at the places of a signature show nothing, have
-finitely many outcomes, be monotone and give results monotone once the
-frame is left, and be the default where a tail call reaches a black box
+finitely many outcomes and be monotone, and be the default where a tail call reaches a black box
 (#293). A target configuration that shows a closed stream $`T` at every
 budget, or only at unboundedly many budgets, is allowed, with $`T`, by
 every source configuration that follows it.

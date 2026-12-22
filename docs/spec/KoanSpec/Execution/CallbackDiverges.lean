@@ -7,14 +7,14 @@ open KoanSpecSite
 
 #doc (Manual) "Divergence through callbacks refines" =>
 
-:::moduleDocs (fingerprint := "18252163851692698884")
+:::moduleDocs (fingerprint := "17703147140912263324")
 :::
 
 :::readable Koan.Stream.Closed.of_isRefinedBy (fingerprint := "17030550585141538879")
 A stream that a closed stream refines is closed.
 :::
 
-:::readable Koan.CallbackWorld.Setting.ofConditions (fingerprint := "1727410014912086513")
+:::readable Koan.CallbackWorld.Setting.ofConditions (fingerprint := "3646039849041299321")
 The assumptions of `completed_refines`, with ops and hooks that have finitely many outcomes and a world whose recorded answer determines its choice, give the setting of the divergence proof, the eligible functions being the entry and every function that the source can call.
 :::
 

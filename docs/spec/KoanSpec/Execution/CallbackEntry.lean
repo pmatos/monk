@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Entering a function with callbacks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14805762699975067698")
+:::moduleDocs (fingerprint := "14313096051454937940")
 :::
 
 :::readable Koan.CallInteraction.enter_iff Koan.CallInteraction.enter_exh_iff Koan.CallInteraction.enter_of_enters_ub Koan.CallInteraction.enter_iff_default (fingerprint := "934611462542663778")
@@ -28,17 +28,18 @@ state with a frame entered and the callee's environment of `Func.enter`,
 each leaving the frame.
 :::
 
-:::readable Koan.CallInteraction.Entry Koan.CallInteraction.entry_allowed (fingerprint := "8758436855159112829")
+:::readable Koan.CallInteraction.Entry Koan.CallInteraction.entry_allowed (fingerprint := "5366301693488020842")
 *An unchanged function's entry guard.* An entry guard pairs each of the
 source's entries of a function, after what the call does at the places of
 its signature, with each of the target's that it refines, in the frame
 guard. A guarded dispatch then allows each path of the target's, when what
-a call does at the places of a signature is monotone, its results are so
-once the frame is left, and the callee's ops in the source allow the
-target's from each guarded pair of entries.
+a call does at the places of a signature is monotone, and the callee's
+ops in the source allow the target's from each guarded pair of entries,
+with traced states compared as they are or, with the default hooks, once
+the frame is left.
 :::
 
-:::readable Koan.CallInteraction.TailEntry Koan.CallInteraction.tail_entry_allowed (fingerprint := "13325627307611195405")
+:::readable Koan.CallInteraction.TailEntry Koan.CallInteraction.tail_entry_allowed (fingerprint := "2288454216698528952")
 *An unchanged function's tail entry guard.* A tail entry guard pairs each
 of the source's entries of a function in its caller's place with each of
 the target's that it refines. A guarded tail call's callee, in its caller's

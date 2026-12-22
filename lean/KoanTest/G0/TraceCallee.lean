@@ -57,9 +57,9 @@ theorem traceOps_tAllowed {A : Type} [HRefinement A A] (d : Dialect) [TyDenote d
     (hs : s ⊑ s') (hGc : G ⟨f, env, os, s⟩ ⟨f, env', os, s'⟩)
     (e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat))))
     (he' : Func.traceOps (Step A) M' n f env' os s' e') :
-    TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e' :=
-  Func.traceOps_tAllowed (HooksTraceMonotone.of_default inferInstance)
-    (HooksLeaveExit.of_default inferInstance) (.inl inferInstance) hmono hcalls hG n f env env' os s s' hf hops henv hs hGc e' he'
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit)))
+      (fun N => Func.traceOps (Step A) M N f env os s) e' :=
+  Func.traceOps_tAllowed (HooksTraceMonotone.of_default inferInstance) (.inl inferInstance) hmono hcalls hG n f env env' os s s' hf hops henv hs hGc e' he'
 
 /-- For every function of every dialect whose ops show events, are monotone
 in the traced layer and have finitely many outcomes given the world's

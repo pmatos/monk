@@ -48,9 +48,9 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
       TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run before) out)
     (follow : ∀ (c c' : TCfg d N w), c.Matched c' → G c c' → c'.f = f → c'.os = os →
       ∀ m, m ≤ k → ∀ out, (program respond tgt m c'.f c'.env c'.os).run c'.s out →
-      TAllowedExit (fun j => (program respond src j c.f c.env c.os).run c.s) out)
+      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun j => (program respond src j c.f c.env c.os).run c.s) out)
     (done : e'.Done) (path : Following respond tgt k f env' o os sym ts vals'.toDVals before' e') :
-    TAllowedExit (fun m => (program respond src m f env (o::os)).run s) (e'.after u') := by
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) (e'.after u') := by
   cases path with
   | fault h => exact someUB_selected respond region operands nonterm sel tr (localCall _ h)
   | @returns vs' k' v' after' next' rest ret ty bound next =>
@@ -120,17 +120,17 @@ theorem frameStep
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
       (program respond tgt m c'.f c'.env c'.os).run c'.s out →
-      TAllowedExit (fun j => (program respond src j c.f c.env c.os).run c.s) out)
+      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun j => (program respond src j c.f c.env c.os).run c.s) out)
     (hd : e'.Done) (path : Head respond tgt n f env' o os s' e') :
-    TAllowedExit (fun m => (program respond src m f env (o::os)).run s) e' := by
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) e' := by
   have early : ∀ {r : String} {u : List (Step A)}, Head respond src 0 f env o os s (.error (r,u)) →
-      List.IsRefinedPrefix u e'.trace → TAllowedExit (fun m => (program respond src m f env (o::os)).run s) e' :=
+      List.IsRefinedPrefix u e'.trace → TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) e' :=
     fun h hp => Koan.TAllowedExit.of_someUB ⟨1,_,_,(head_iff respond (TraceEnd.notStuck_error _ _)).2 h,Step.actsOf_isRefinedPrefix hp⟩
   have go : ∀ {c' : TCfg d N w} {u' : List (Step A)} {F'} {q},
       Next respond tgt ⟨f,env',o::os,s'⟩ c' u' F' → c'.f = f → (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) →
       (program respond tgt n c'.f c'.env c'.os).run c'.s q →
       (∃ c u F, Next respond src ⟨f,env,o::os,s⟩ c u F ∧ c.Matched c' ∧ Step.actsOf u ⊑ Step.actsOf u') →
-      TAllowedExit (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
+      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
     fun edge fn block tail candidate => Gnext.advance respond src tgt G hU hGc edge candidate
       (fun c hm hg => follow c _ hm hg fn block n (Nat.le_refl _) _ tail)
   cases path with
@@ -148,7 +148,7 @@ theorem frameStep
     · obtain ⟨rfl, ht, hs₀⟩ := hle
       exact .inr ⟨1, _, 0, t₀, s₀, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2
         (.ret hreg hargs hT hos hc he₀ hs), HVector.toDVals_isRefinedBy hr,
-        Step.actsOf_isRefinedBy ht, TraceState.IsRefinedBy.exit hs₀⟩
+        Step.actsOf_isRefinedBy ht, .inl hs₀⟩
   | goto hreg hargs' hT hos hc hx hj he =>
     obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
     obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx

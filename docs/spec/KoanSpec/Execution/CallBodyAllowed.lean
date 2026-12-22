@@ -14,24 +14,24 @@ when the Lean changes under it.
 
 #doc (Manual) "A call's body allows another, whatever runs its ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11219646378548409077")
+:::moduleDocs (fingerprint := "17953721172157139544")
 :::
 
-:::readable Koan.TAllowed.mono Koan.TAllowedExit.mono (fingerprint := "18319730858492250418")
+:::readable Koan.TAllowed.mono Koan.TAllowedExit.mono (fingerprint := "16859771824114547475")
 *Theorems: more paths allow more.* A path that a run allows is allowed by
 a run with every path of the first, whether traced states are compared as
-they are or once the innermost frame is left.
+they are or, under any condition, once the innermost frame is left.
 :::
 
-:::readable Koan.Func.callBody_tAllowed Koan.Func.tailBody_tAllowed (fingerprint := "10237256928702904381")
+:::readable Koan.Func.callBody_tAllowed Koan.Func.tailBody_tAllowed (fingerprint := "16634095511848512281")
 *Theorems: a call's body allows another.* When what a call does at the
-places of a signature is monotone, and what it gives as results is so once
-the frame is left, a call's body on arguments and from a traced state that
-refine others allows the other's paths, once the frame is left, when its
-callee's ops, from each of its entries, allow the other's from each entry
-that refines it. The ops may run by any rule, such as a run with callbacks.
-So for a tail call's body, its traced states compared once the innermost
-frame is left.
+places of a signature is monotone, a call's body on arguments and from a
+traced state that refine others allows the other's paths, once the frame is
+left, when its callee's ops, from each of its entries, allow the other's
+from each entry that refines it, with traced states compared as they are
+or, with the default hooks, once the frame is left. The ops may run by any
+rule, such as a run with callbacks. So for a tail call's body, its traced
+states compared as the condition says.
 :::
 
 :::readable Koan.Func.TEnters.allowedBody Koan.Func.TTailEnters.allowedBody (fingerprint := "18062732451360713106")

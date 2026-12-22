@@ -52,7 +52,7 @@ theorem program_allowed (hooks : CallbackHooksLaws lay ρ items)
     let response := markedResponse (d := d) lay names surface access
     ∀ f, eligible f → ∀ os, Ordinary lay ρ items os → ∀ env env' s t, env.IsRefinedBy env' → s ⊑ t →
       G ⟨f,env,os,s⟩ ⟨f,env',os,t⟩ → ∀ out, (program response tgt fuel f env' os).run t out →
-      TAllowedExit (fun m => (program response src m f env os).run s) out := by
+      TAllowedExit (HooksDefault d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))) (fun m => (program response src m f env os).run s) out := by
   letI := markedOps (d := d) lay ρ items
   let response := markedResponse (d := d) lay names surface access
   dsimp only
@@ -75,7 +75,7 @@ theorem program_allowed (hooks : CallbackHooksLaws lay ρ items)
       have entered : ∀ g k, k ≤ n → (∃ sym, src.func? sym = some g) → ∀ ops genv' args',
           g.enter args' = .ok (ops, genv') → ∀ env₁ env₁' s₁ s₁', env₁.IsRefinedBy env₁' → s₁ ⊑ s₁' →
           G ⟨g, env₁, ops, s₁⟩ ⟨g, env₁', ops, s₁'⟩ → ∀ e, (program response tgt k g env₁' ops).run s₁' e →
-          TAllowedExit (fun m => (program response src m g env₁ ops).run s₁) e := by
+          TAllowedExit (HooksDefault d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))) (fun m => (program response src m g env₁ ops).run s₁) e := by
         intro g k within ⟨sym,hg⟩ ops genv' args' hen' env₁ env₁' s₁ s₁' hr hs hG e he
         obtain ⟨block,member,_,_,bodyEq⟩ := Func.enter_eq_ok hen'
         cases bodyEq
@@ -88,13 +88,13 @@ theorem program_allowed (hooks : CallbackHooksLaws lay ρ items)
         intro g args a args' b found values memory entry k within endState run
         by_cases same : g = rename g
         · rw [← same] at run
-          exact entry_allowed response hooks.monotone hooks.leaveExit values memory (entry.1 same)
+          exact entry_allowed response hooks.monotone values memory (entry.1 same)
             (fun ops genv' _ _ _ _ _ _ hen' _ _ hr hs hG e he =>
               entered g k within found ops genv' args' hen' _ _ _ _ hr hs hG e he) run
         · exact fromBody_allowed (boxes g found same args a args' b values memory (entry.2 same)) run
       have tails : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
           g = rename g → TailEntry (Acts d) G g args a args' b → ∀ k, k ≤ n → ∀ out,
-          tailRun response tgt g args' b k out → TAllowedExit (tailRun response src g args a) out :=
+          tailRun response tgt g args' b k out → TAllowedExit (HooksDefault d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))) (tailRun response src g args a) out :=
         fun g args a args' b found values memory _ guarded k within out run =>
           tail_entry_allowed response hooks.monotone values memory guarded
             (fun ops genv' _ _ _ _ _ _ hen' _ _ hr hs hG e he =>
@@ -177,7 +177,7 @@ theorem completed_refines (hooks : CallbackHooksLaws lay ρ items)
   letI := markedOps (d := d) lay ρ items
   apply fromBody_completed _ complete path
   intro n e target
-  apply entry_allowed (markedResponse (d := d) lay names surface access) hooks.monotone hooks.leaveExit
+  apply entry_allowed (markedResponse (d := d) lay names surface access) hooks.monotone
     values states entry _ target
   intro body genv' _ _ env _ _ env' entered _ _ hen hstates hg q hq
   obtain ⟨b,hm,_,_,hp⟩ := Func.enter_eq_ok entered
