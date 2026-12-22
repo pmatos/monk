@@ -2,6 +2,7 @@ import Koan.Execution.TraceBlackBox
 import Koan.Execution.TraceKonig
 import Koan.Execution.TraceTruncate
 import Koan.Execution.TraceFiniteRuns
+import Koan.Execution.TraceHooksDialect
 
 /-!
 # Traced runs from a given traced state
@@ -36,7 +37,7 @@ def Func.traceRunsFrom (M : Module d) (f : Func d) :
 /-- A function's traced runs from a traced state truncate, with at most `W`
 steps of fuel between two steps of a path, for any `W` that exceeds the
 length of every chain of calls of the module by at least one. -/
-theorem Func.traceRunsFrom_truncates [TraceHooksDefault d]
+theorem Func.traceRunsFrom_truncates (hsil : TraceHooksSilent d)
     {W : Nat} (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W)
     (hpos : 0 < W) (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay)) :
     TRun.Truncates W (f.traceRunsFrom lay ρ L M p) := by
@@ -44,33 +45,29 @@ theorem Func.traceRunsFrom_truncates [TraceHooksDefault d]
   obtain ⟨a, s⟩ := p
   refine ⟨hpos, fun {n n' mt'} hle hx => ?_⟩
   obtain ⟨body, env, s₁, hen, h₁⟩ := Func.traceFrom_exhausted_iff.1 hx
-  obtain ⟨e₁, h₁', he₁⟩ := (Func.traceCall_iff_default hen).1 h₁
-  match e₁, h₁', he₁ with
-  | .ok (.ok .fuelExhausted, _, _), h₁', he₁ =>
-    cases he₁
-    rw [← Nat.add_sub_cancel' hle] at h₁'
-    obtain ⟨e, h, t₀, s₀, rfl, hp, ht₀, hb⟩ := Func.traceOps_cut _
-      (DialectTrace.stepAt_oneStep lay ρ L) hW hpos n (n' - n) _ _ _ _ _ h₁'
-      (TraceEnd.notStuck_ok _ _ _)
-    refine ⟨t₀, Func.traceFrom_exhausted_iff.2 ⟨body, env, _, hen,
-      (Func.traceCall_iff_default hen).2 ⟨_, h, rfl⟩⟩, hp, ht₀, fun K hK => ?_⟩
-    rcases hb with rfl | ⟨c, hc, hn⟩
-    · rfl
-    obtain ⟨r, rfl⟩ := hp
-    have := hW _ _ hc
-    have hlt : W * (K + 1) < W * (Step.ticks t₀ + 1) := by
-      have : W * (Step.ticks t₀ + 1) = W * Step.ticks t₀ + W := Nat.mul_succ _ _
-      omega
-    have hK' : K < Step.ticks t₀ := by have := Nat.lt_of_mul_lt_mul_left hlt; omega
-    exact (Step.upTo_append_of_lt (mt := t₀) r hK').symm
-  | .ok (.ok (.ret _), _, _), _, he₁ | .ok (.error _, _, _), _, he₁ | .error _, _, he₁ =>
-    cases he₁
+  have hs := TraceHooksSilent.stepAt lay ρ L hsil
+  have hone := DialectTrace.stepAt_oneStep lay ρ L
+  rw [← Nat.add_sub_cancel' hle] at h₁
+  obtain ⟨e, h, t₀, s₀, rfl, hp, ht₀, hb⟩ := Func.traceCall_cut _ (HooksSilent.noStep hs)
+    (fun env s e' h hn => Func.traceOps_cut _ hs hone hW hpos n (n' - n) _ env _ s e' h hn)
+    (fun env s e' h hn => Func.traceOps_retPaced _ (HooksSilent.noStep hs) hone hW _ _ env _ s e' h hn)
+    h₁ (TraceEnd.notStuck_ok _ _ _)
+  refine ⟨t₀, Func.traceFrom_exhausted_iff.2 ⟨body, env, _, hen, h⟩, hp, ht₀, fun K hK => ?_⟩
+  rcases hb with rfl | ⟨c, hc, hn⟩
+  · rfl
+  obtain ⟨r, rfl⟩ := hp
+  have := hW _ _ hc
+  have hlt : W * (K + 1) < W * (Step.ticks t₀ + 1) := by
+    have : W * (Step.ticks t₀ + 1) = W * Step.ticks t₀ + W := Nat.mul_succ _ _
+    omega
+  have hK' : K < Step.ticks t₀ := by have := Nat.lt_of_mul_lt_mul_left hlt; omega
+  exact (Step.upTo_append_of_lt (mt := t₀) r hK').symm
 
 /-- A function's traced runs from a traced state have finitely many traces
 at each budget, given the world's answers, when every op that runs by its
 own rule has finitely many outcomes in the traced layer, given the world's
 answers. -/
-theorem Func.traceRunsFrom_finitelyMany [TraceHooksDefault d]
+theorem Func.traceRunsFrom_finitelyMany (hooks : TraceHooksFinite d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay)) :
@@ -85,19 +82,14 @@ theorem Func.traceRunsFrom_finitelyMany [TraceHooksDefault d]
     rw [hen] at hen'
     cases hen'
   | ok q =>
-    obtain ⟨C, hC⟩ := Func.traceOps_finite (OpsTraceFinite.stepAt lay ρ L hfin) M n f q.2 q.1
-      { s with mem := s.mem.enter } ans
+    obtain ⟨C, hC⟩ := ExceptStepFinite.callBody (hooks.stepAt lay ρ L)
+      (Func.traceOps_finite (hooks.stepAt lay ρ L) (OpsTraceFinite.stepAt lay ρ L hfin) M n)
+      (g := f) (args := a.toDVals) (body := q.1) s ans
     refine ⟨C.map (·.2.1), fun mt hx hag => ?_⟩
     obtain ⟨_, _, _, hen', h₁⟩ := Func.traceFrom_exhausted_iff.1 hx
     rw [hen] at hen'
     cases hen'
-    obtain ⟨e₁, h₁', he₁⟩ := (Func.traceCall_iff_default hen).1 h₁
-    match e₁, h₁', he₁ with
-    | .ok (.ok .fuelExhausted, _, _), h₁', he₁ =>
-      cases he₁
-      exact List.mem_map.2 ⟨_, hC _ _ _ h₁' hag, rfl⟩
-    | .ok (.ok (.ret _), _, _), _, he₁ | .ok (.error _, _, _), _, he₁ | .error _, _, he₁ =>
-      cases he₁
+    exact List.mem_map.2 ⟨_, hC _ _ _ h₁ hag, rfl⟩
 
 variable [TyRefinement d.Ty]
   {a a' : HVector toType (f.params.map (·.2))} {s s' : TraceState N (unitsOf lay)}
@@ -107,7 +99,7 @@ state, on arguments that refine others, that is not stuck is allowed in step
 by a path of its traced runs from a traced state that it refines, on those
 others, when every op with no callee of the function and
 of the module's functions is monotone in the traced layer. -/
-theorem Func.traceRunsFrom_path_allowed [TraceHooksDefault d]
+theorem Func.traceRunsFrom_path_allowed (hm : TraceHooksMonotone d)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -125,7 +117,7 @@ theorem Func.traceRunsFrom_path_allowed [TraceHooksDefault d]
   have hne' : TraceEnd.NotStuck e' := by
     rintro st t s₁ rfl
     exact hne st t rfl
-  obtain ⟨e, he, hle⟩ := Func.traceRun_allowed
+  obtain ⟨e, he, hle⟩ := Func.traceRun_allowed (hm.stepAt lay ρ L)
     (fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg))
     (Func.TraceOpsMonotone.stepAt lay ρ L hf) ha hs n he' hne'
   exact ⟨e, e', he, rfl, hle⟩

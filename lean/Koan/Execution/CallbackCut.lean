@@ -146,8 +146,7 @@ theorem tail {j : Nat} {x y : Budget B (TraceState Mem unit) (Result (V × Nat))
   exact ⟨_, (TraceM.run_inTail _ _ _).2 hx, hc⟩
 
 theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
-    [DialectDenote d (TraceM B (TraceState Mem unit))]
-    [hd : HooksDefault d (TraceM B (TraceState Mem unit))] {j : Nat}
+    [DialectDenote d (TraceM B (TraceState Mem unit))] {j : Nat}
     {run run' : Func d → Env d → List (Operation d) →
       Budget B (TraceState Mem unit) (Result (List (DVal d) × Nat))}
     (h : ∀ g env os, Cut j (run g env os) (run' g env os)) {g : Func d} {args : List (DVal d)} :
@@ -155,9 +154,9 @@ theorem callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignat
   cases hen : g.enter args with
   | ok p =>
     obtain ⟨body, genv⟩ := p
-    rw [Func.callWith_ok hen, Func.callWith_ok hen,
-      Func.callBody_defaults hd hen, Func.callBody_defaults hd hen]
-    exact frame (h g genv body)
+    rw [Func.callWith_ok hen, Func.callWith_ok hen, Func.callBody, Func.callBody]
+    exact bind fun _ => frame (bind fun _ =>
+      bindResult (h _ _ _) (fun _ k => bind fun _ => ret j k _) rfl)
   | error st =>
     rw [Func.callWith_error hen, Func.callWith_error hen]
     exact stuck j st st
@@ -220,7 +219,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM B (TraceState Mem unit))]
 
 /-- Every path of a program with callbacks cuts to a smaller budget. -/
-theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
+theorem runOps_cut (j : Nat)
     (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
     (fuel : Nat) :
     ∀ f env os, Cut j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
@@ -274,7 +273,7 @@ theorem runOps_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j : Nat)
         | split
 
 /-- Every path of an entered function cuts to a smaller budget. -/
-theorem enter_cut [HooksDefault d (TraceM B (TraceState Mem unit))] (j k : Nat)
+theorem enter_cut (j k : Nat)
     (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
     (g : Func d) (vs : List (DVal d)) :
     Cut j (enter respond mod k g vs) (enter respond mod (k + j) g vs) :=

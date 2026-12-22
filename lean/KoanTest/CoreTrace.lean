@@ -38,7 +38,7 @@ private theorem guardNoDecl {N : Type} [DecidableEq N] {lay : N → MemLayout} {
     f.GuardedEntry (DialectTrace.Acts CoreDialect) (Core.traceAgree lay names) M M'
       v s v' s' atCall := by
   refine ⟨fun c _ => quietFunction c.f = true ∧ ∀ o ∈ c.os, o.op.isVolatile = false, ?_,
-    fun _ _ _ h _ => ⟨hf, quietEntry hf h⟩⟩
+    fun _ _ _ _ _ _ _ _ h _ _ _ _ => ⟨hf, quietEntry hf h⟩⟩
   constructor
   · intro c c' o os xs ys good hos _ _ _ _ _ _
     have hc := good.2 o (hos ▸ List.mem_cons_self)
@@ -53,18 +53,18 @@ private theorem guardNoDecl {N : Type} [DecidableEq N] {lay : N → MemLayout} {
       obtain ⟨_, _, _, hb, _⟩ := Func.jump_eq_ok hj
       exact ⟨good.1, fun _ ho => quietBlock good.1 (Func.block?_some hb).1 ho⟩
     | _ => exact ⟨good.1, fun o ho => good.2 o (.tail _ ho)⟩
-  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ _ ex
+  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ hen ex
     obtain ⟨a, t, u, hc, hr, ht, hs⟩ := ex
     have hm := List.mem_of_find?_eq_some hf
     have hq := List.all_eq_true.mp quiet _ hm
     exact ⟨a, t, u, hc, hr, ht, hs,
-      fun eq _ hen => eq ▸ ⟨hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
-  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ _ ex
+      fun eq _ _ _ _ _ _ _ _ _ _ => ⟨eq ▸ hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ hen ex
     obtain ⟨a, t, u, hc, hr, ht, hs⟩ := ex
     have hm := List.mem_of_find?_eq_some hf
     have hq := List.all_eq_true.mp quiet _ hm
     exact ⟨a, t, u, hc, hr, ht, hs,
-      fun eq _ hen => eq ▸ ⟨hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
+      fun eq _ _ _ _ _ _ _ _ _ _ => ⟨eq ▸ hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
   · exact fun _ _ _ _ _ _ _ _ _ declared _ => by
       rw [noDecl] at declared
       contradiction

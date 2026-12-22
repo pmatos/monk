@@ -183,7 +183,7 @@ theorem trace_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
   Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ _ isRefinedBy_trans
-    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L (opsTraceFinite lay ρ L)
+    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L TraceHooksLaws.of_default (opsTraceFinite lay ρ L)
       (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f)
       h (TraceState.isRefinedBy_refl _) entry)
 
@@ -214,9 +214,10 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.table
             (traceAgree lay ρ) (M.nest t) (M.nest t) v u v' u')) :
     f.observedRuns lay ρ L μ (M.nest t) ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ ((M.nest t).replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ (opsTraceFinite lay ρ L)
-    (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl isRefinedBy_trans
-    event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b h hf entries
+  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ TraceHooksLaws.of_default
+    (opsTraceFinite lay ρ L) (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl
+    isRefinedBy_trans event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b (.inl inferInstance)
+    h hf entries
 
 /-- The guarded replacement theorem at every world. -/
 theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid) (ht : t ∈ M.tables)

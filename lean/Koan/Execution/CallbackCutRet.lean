@@ -149,13 +149,13 @@ theorem program_cut_ret [HooksDefault d (TraceM (Step A) (TraceState N w))] (hon
             cases hg : M.func? sym with
             | some g =>
               rw [dispatch_func respond M hg] at hd ⊢
-              have hup : i + Step.ticks t₂ ≤ m + j := enter_paced respond M hone hU _ _ _ _ _ hd
+              have hup : i + Step.ticks t₂ ≤ m + j := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hd
               obtain ⟨body, genv, _, hen, -, hbody⟩ := enter_ret_inv hd
               obtain ⟨cb, hcb, -⟩ := program_ret_le hone hW hU _ _ _ _ _ _ _ _ _ hbody
               have hWb := hW _ _ hcb
               have low : ∀ i', (enter respond M m g vals.toDVals).run s' (.ok (.ok (.ret (vs, i')), t₂, s₂)) →
                   i' ≤ m ∧ m + W ≤ i' + W * Step.ticks t₂ + cb + 1 := fun i' hi' => by
-                have hup' : i' + Step.ticks t₂ ≤ m := enter_paced respond M hone hU _ _ _ _ _ hi'
+                have hup' : i' + Step.ticks t₂ ≤ m := enter_paced respond M (HooksNoStep.of_default inferInstance) hone hU _ _ _ _ _ hi'
                 obtain ⟨body', genv', _, hen', -, hbody'⟩ := enter_ret_inv hi'
                 rw [hen] at hen'
                 cases hen'

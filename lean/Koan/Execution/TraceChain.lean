@@ -1,5 +1,6 @@
 import Koan.Execution.TraceStepPaths
 import Koan.Execution.TraceCallPath
+import Koan.Execution.TraceHooksSilent
 import Koan.Execution.TraceSteps
 
 /-!
@@ -162,34 +163,59 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem] {B : Type}
   [DialectExtCall d (TraceM B (TraceState Mem unit))]
 
 /-- A path that is not stuck of a traced run of ops that start no chain, an
-endless one, runs out of fuel and shows nothing. -/
-theorem Func.traceOps_silent [HooksDefault d (TraceM B (TraceState Mem unit))]
+endless one, shows nothing, when the places of a call show nothing: it runs
+out of fuel, or hits UB where a call's places do. -/
+theorem Func.traceOps_silent (hooks : HooksSilent B (TraceState Mem unit) d)
     (n : Nat) :
     ∀ (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState Mem unit),
       (∀ c, ¬ M.CallChain os c) →
       ∀ e, Func.traceOps B M n f env os s e → TraceEnd.NotStuck e →
-        ∃ s', e = .ok (.ok .fuelExhausted, [], s') := by
+        (∃ s', e = .ok (.ok .fuelExhausted, [], s')) ∨ ∃ r, e = .error (r, []) := by
+  have hp := HooksSilent.places hooks
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro f env os s hno e he hne
     match n, os, he with
-    | 0, _, he => exact ⟨s, Func.traceOps_zero.1 he⟩
+    | 0, _, he => exact .inl ⟨s, Func.traceOps_zero.1 he⟩
     | _ + 1, [], _ => exact absurd (Module.CallChain.stop rfl) (hno 0)
     | n + 1, o :: os, he =>
       have callee : ∀ {sym g genv body e₁},
           callee? o.op = some (.fixed sym) →
           M.func? sym = some g → ∀ {args : HVector toType (sig o.op)},
           g.enter args.toDVals = .ok (body, genv) → Func.traceCall B M n g args.toDVals body s e₁ →
-          TraceEnd.NotStuck e₁ → ∃ s', e₁ = .ok (.ok .fuelExhausted, [], s') := by
+          TraceEnd.NotStuck e₁ →
+          (∃ s', e₁ = .ok (.ok .fuelExhausted, [], s')) ∨ ∃ r, e₁ = .error (r, []) := by
         intro sym g genv body e₁ hc hg args hen h₁ hne₁
         have hno' : ∀ c, ¬ M.CallChain body c := fun c hch =>
           hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)
-        obtain ⟨e₂, h₂, rfl⟩ := (Func.traceCall_iff_default hen).1 h₁
-        have hne₂ : TraceEnd.NotStuck e₂ := by
-          rintro st t s₂ rfl
-          exact hne₁ st t _ rfl
-        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) g genv body _ hno' e₂ h₂ hne₂
-        exact ⟨_, rfl⟩
+        cases Func.traceCall_iff.1 h₁ with
+        | slotUB hs =>
+          have := hp.1 _ _ _ _ hs
+          simp only [TraceEnd.trace] at this
+          exact .inr ⟨_, by rw [this]⟩
+        | enterUB hs he =>
+          have h₁ := hp.1 _ _ _ _ hs
+          have h₂ := hp.2.1 _ _ _ _ he
+          simp only [TraceEnd.trace] at h₁ h₂
+          exact .inr ⟨_, by rw [h₁, h₂]; rfl⟩
+        | body hs he hr hne₂ =>
+          have h₁ := hp.1 _ _ _ _ hs
+          have h₂ := hp.2.1 _ _ _ _ he
+          simp only [TraceEnd.trace] at h₁ h₂
+          subst h₁ h₂
+          rename_i e₂
+          have hns : TraceEnd.NotStuck e₂ := by
+            rintro st t s₂ rfl
+            exact hne₁ st t _ rfl
+          rcases ih n (Nat.lt_succ_self n) g _ body _ hno' e₂ hr hns with ⟨s', rfl⟩ | ⟨r, rfl⟩
+          · exact .inl ⟨_, rfl⟩
+          · exact .inr ⟨r, rfl⟩
+        | leaveUB hs he hr =>
+          rcases ih n (Nat.lt_succ_self n) g _ body _ hno' _ hr (TraceEnd.notStuck_ok _ _ _) with
+            ⟨s', h⟩ | ⟨r, h⟩ <;> cases h
+        | ret hs he hr =>
+          rcases ih n (Nat.lt_succ_self n) g _ body _ hno' _ hr (TraceEnd.notStuck_ok _ _ _) with
+            ⟨s', h⟩ | ⟨r, h⟩ <;> cases h
       have stop : M.callHead? (o :: os) = none → False := fun h => hno 0 (.stop h)
       cases (Func.tStepPath_iff hne).1 he with
       | exitUB _ _ _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
@@ -201,12 +227,20 @@ theorem Func.traceOps_silent [HooksDefault d (TraceM B (TraceState Mem unit))]
         | fixed hc =>
         have hno' : ∀ c, ¬ M.CallChain _ c := fun c hch =>
           hno (c + 1) (.call (Module.callHead?_call os hc hg hen) hch)
-        have hne₂ : TraceEnd.NotStuck e₂ := by
-          rintro st t s₂ rfl
-          exact hne st t _ rfl
-        obtain ⟨s', rfl⟩ := ih n (Nat.lt_succ_self n) _ _ _ _ hno' _
-          ((Func.traceTail_iff_default hen).1 hx) hne₂
-        exact ⟨_, rfl⟩
+        rcases Func.traceTail_iff.1 hx with ⟨r, t, he', rfl⟩ | ⟨args', t₁, s₁, e₃, he', hr, rfl⟩
+        · have := hp.2.1 _ _ _ _ he'
+          simp only [TraceEnd.trace] at this
+          subst this
+          exact .inr ⟨r, rfl⟩
+        · have h₁ := hp.2.1 _ _ _ _ he'
+          simp only [TraceEnd.trace] at h₁
+          subst h₁
+          have hne₃ : TraceEnd.NotStuck e₃ := by
+            rintro st t s₂ rfl
+            exact hne st t _ rfl
+          rcases ih n (Nat.lt_succ_self n) _ _ _ _ hno' _ hr hne₃ with ⟨s', rfl⟩ | ⟨r, rfl⟩
+          · exact .inl ⟨_, rfl⟩
+          · exact .inr ⟨r, rfl⟩
       | tailPickUB _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
       | tailPickExh _ _ _ _ hc => exact (stop (Module.callHead?_picked os hc)).elim
       | denoteUB _ _ _ hc => exact (stop (Module.callHead?_noCallee os hc)).elim
@@ -215,21 +249,23 @@ theorem Func.traceOps_silent [HooksDefault d (TraceM B (TraceState Mem unit))]
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-        obtain ⟨_, h⟩ := callee hc hg hen hx (TraceEnd.notStuck_error _ _)
-        cases h
+        rcases callee hc hg hen hx (TraceEnd.notStuck_error _ _) with ⟨_, h⟩ | ⟨r, h⟩
+        · cases h
+        · cases h
+          exact .inr ⟨_, rfl⟩
       | callExh _ _ _ hc hg hen hx =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-        obtain ⟨_, h⟩ := callee hc hg hen hx (TraceEnd.notStuck_ok _ _ _)
-        cases h
-        exact ⟨_, rfl⟩
+        rcases callee hc hg hen hx (TraceEnd.notStuck_ok _ _ _) with ⟨_, h⟩ | ⟨_, h⟩
+        · cases h
+          exact .inl ⟨_, rfl⟩
+        · cases h
       | callRet _ _ _ hc hg hen hx =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim
         | fixed hc =>
-        obtain ⟨_, h⟩ := callee hc hg hen hx (TraceEnd.notStuck_ok _ _ _)
-        cases h
+        rcases callee hc hg hen hx (TraceEnd.notStuck_ok _ _ _) with ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
       | extUB _ _ _ hc hg =>
         cases hc with
         | picked hc => exact (stop (Module.callHead?_picked os hc)).elim

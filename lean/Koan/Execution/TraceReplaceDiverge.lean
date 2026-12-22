@@ -115,7 +115,7 @@ omit [TyPointers d.Ty] in
 /-- At one input, replacing a callee that refines the old body on identical
 arguments and state preserves refinement in a caller whose entry is guarded.
 At the changed function the replacement hypothesis applies directly. -/
-theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at [TraceHooksDefault d]
+theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at (hooks : TraceHooksLaws d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -125,6 +125,7 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at [TraceHooksDefault d]
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (htransE : ∀ {e₁ e₂ e₃ : DialectTrace.Event d}, e₁ ⊑ e₂ → e₂ ⊑ e₃ → e₁ ⊑ e₃)
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
+    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs) (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay))
@@ -143,15 +144,15 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at [TraceHooksDefault d]
   change _ ⊑ traceObservable (Func.traceRunsFrom lay ρ L _
     { f with body := if f.name = g.name then b else f.body } p)
   rw [ite_eq_right hfg]
-  exact Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L hfin hmono
-    (Module.replaceBody_traceCallsRefined lay ρ L hfin hmono htrans htransE hnd hg b h
+  exact Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L hooks h293 hfin hmono
+    (Module.replaceBody_traceCallsRefined lay ρ L hooks hfin hmono htrans htransE hnd hg b h
       (fun callee a s a' s' => callee.GuardedEntry (DialectTrace.Acts d) agree M M a s a' s')
       (fun _ _ _ _ hentry => hentry)) (hmono f hf)
     (HVector.forall₂_refl (fun v => hrefl v) p.1) (TraceState.isRefinedBy_refl p.2) (entry hfg)
 
 omit [TyPointers d.Ty] in
 /-- Congruence at every input follows from an entry guard at each input. -/
-theorem Func.traceRunsFrom_replaceBody_isRefinedBy [TraceHooksDefault d]
+theorem Func.traceRunsFrom_replaceBody_isRefinedBy (hooks : TraceHooksLaws d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -161,6 +162,7 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy [TraceHooksDefault d]
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (htransE : ∀ {e₁ e₂ e₃ : DialectTrace.Event d}, e₁ ⊑ e₂ → e₂ ⊑ e₃ → e₁ ⊑ e₃)
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
+    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs)
@@ -172,7 +174,7 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy [TraceHooksDefault d]
         solve_by_elim -synthAssignedInstances only [@Func.GuardedEntry.replacementAlways]) :
     f.traceRunsFrom lay ρ L M ⊑
       (f.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b) := fun p =>
-  Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L hfin hmono hrefl htrans htransE hnd hg b h hf p (entries p)
+  Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L hooks hfin hmono hrefl htrans htransE hnd hg b h293 h hf p (entries p)
 
 /-- Congruence in the callee over traced runs, for a dialect whose ops show
 events: in a module whose symbols are unique, replacing the body of its
@@ -181,7 +183,7 @@ traced states, refines `@g` in the old, refines every function of the module
 over its traced runs, the end of each return included, divergence, silent and
 with acts forever, included. It asks what congruence in the callee from given
 traced states asks. -/
-theorem Func.traceRuns_replaceBody_isRefinedBy [TraceHooksDefault d]
+theorem Func.traceRuns_replaceBody_isRefinedBy (hooks : TraceHooksLaws d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -191,6 +193,7 @@ theorem Func.traceRuns_replaceBody_isRefinedBy [TraceHooksDefault d]
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (htransE : ∀ {e₁ e₂ e₃ : DialectTrace.Event d}, e₁ ⊑ e₂ → e₂ ⊑ e₃ → e₁ ⊑ e₃)
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
+    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs)
@@ -204,7 +207,7 @@ theorem Func.traceRuns_replaceBody_isRefinedBy [TraceHooksDefault d]
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) := fun a =>
   Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ ar htrans
-    (Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L hfin hmono hrefl htrans htransE hnd hg b h hf
+    (Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L hooks hfin hmono hrefl htrans htransE hnd hg b h293 h hf
       (a, TraceState.init (RunItems.start d lay ρ L)) (entries a))
 
 end Koan

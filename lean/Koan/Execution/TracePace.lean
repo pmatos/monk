@@ -1,5 +1,6 @@
 import Koan.Execution.TraceChain
 import Koan.Execution.TraceFinite
+import Koan.Execution.TraceHookSteps
 
 /-!
 # The fuel of a return
@@ -71,7 +72,7 @@ variable (A) in
 /-- Every return of a traced run of ops is paced by `W`, when every path of
 every op shows exactly one step and `W` exceeds the length of every chain of
 calls of the module by at least two. -/
-theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+theorem Func.traceOps_retPaced (hooks : HooksNoStep A (TraceState Mem unit) d)
     (hone : OpsOneStep d A (TraceState Mem unit)) {W : Nat}
     (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (n : Nat) :
     ∀ (f : Func d) (env : Env d) (os : List (Operation d)) (s : TraceState Mem unit) e,
@@ -96,8 +97,10 @@ theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem 
         exact (ih n (Nat.lt_succ_self n) _ _ _ _ _ h (TraceEnd.NotStuck.of_after hne)).after_step
           hW (Module.callHead?_noCallee os hc) ((hone.1 _ _ _).2 _ hx)
       | @tail _ _ _ _ n' t₀ _ _ _ _ e₂ _ _ _ _ ht hg _ hen hx =>
-        have h₂ := (Func.traceTail_iff_default hen).1 hx
-        rcases e₂ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
+        rcases Func.traceTail_ticks hooks hx with ⟨r, t, rfl, -⟩ |
+          ⟨args', t₂, s₁, e₁, h₂, ht₂, rfl⟩
+        · trivial
+        rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
         · trivial
         rcases y with _ | (⟨vs, k⟩ | _)
         · trivial
@@ -109,12 +112,12 @@ theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem 
           | fixed hc =>
             have hcall := Module.CallChain.call (Module.callHead?_call os hc hg hen) hc₁
             refine ⟨?_, ?_, c₁ + 1, hcall, ?_⟩ <;>
-              simp only [Step.ticks_append, Nat.mul_add, Step.ticks] <;> omega
+              simp only [Step.ticks_append, Nat.mul_add, Step.ticks, ht₂] <;> omega
           | picked hc hs =>
             have ht₀ := hone.2.2 _ _ _ _ _ hs
             simp only [TraceEnd.trace] at ht₀
             refine ⟨?_, ?_, 0, .stop (Module.callHead?_picked os hc), ?_⟩ <;>
-              simp only [Step.ticks_append, Nat.mul_add, ht₀] <;> omega
+              simp only [Step.ticks_append, Nat.mul_add, ht₀, ht₂] <;> omega
         · trivial
       | tailPickUB => trivial
       | tailPickExh => trivial
@@ -139,11 +142,7 @@ theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem 
       | pickUB => trivial
       | pickExh => trivial
       | @callRet args sym _ _ n' t₀ _ g body genv vs k₁ tc s₁ e₂ _ _ _ hc hg hen hx _ _ h =>
-        obtain ⟨e₁, h₁, he₁⟩ := (Func.traceCall_iff_default hen).1 hx
-        rcases e₁ with ⟨_, _⟩ | ⟨y, t₁, s₂⟩
-        · cases he₁
-        simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at he₁
-        obtain ⟨rfl, rfl, -⟩ := he₁
+        obtain ⟨_, _, _, _, _, h₁, htc⟩ := Func.traceCall_ret_ticks hooks hx
         have hle := hc.le
         obtain ⟨hk₁, hp₁, c₁, hc₁, hb₁⟩ := ih n' (by omega) _ _ _ _ _ h₁
           (TraceEnd.notStuck_ok _ _ _)
@@ -160,12 +159,12 @@ theorem Func.traceOps_retPaced [HooksDefault d (TraceM (Step A) (TraceState Mem 
           | fixed hc =>
             have hcall := Module.CallChain.call (Module.callHead?_call os hc hg hen) hc₁
             refine ⟨?_, ?_, c₁ + 1, hcall, ?_⟩ <;>
-              simp only [Step.ticks_append, Nat.mul_add, Step.ticks] <;> omega
+              simp only [Step.ticks_append, Nat.mul_add, Step.ticks, htc] <;> omega
           | picked hc hs =>
             have ht₀ := hone.2.2 _ _ _ _ _ hs
             simp only [TraceEnd.trace] at ht₀
             refine ⟨?_, ?_, 0, .stop (Module.callHead?_picked os hc), ?_⟩ <;>
-              simp only [Step.ticks_append, Nat.mul_add, ht₀] <;> omega
+              simp only [Step.ticks_append, Nat.mul_add, ht₀, htc] <;> omega
         · trivial
 
 end Koan

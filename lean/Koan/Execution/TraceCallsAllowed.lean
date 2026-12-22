@@ -77,8 +77,9 @@ traced layer, and every external-call rule where the calls agree, among the
 ops of the source module's functions, of the function `f` that runs, and of
 the ops `os` it runs. The source takes, at each step, a step that the guard
 picks. -/
-theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M M' : Module d}
+theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
+    (hl : HooksLeaveExit A Mem unit d) {M M' : Module d}
+    (h293 : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) (n : Nat) :
     ∀ (f : Func d) (env env' : Env d) (os : List (Operation d)) (s s' : TraceState Mem unit),
@@ -166,7 +167,7 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
             ⟨_, t₀, 1, .goto hreg hargs hT hos he₀ hj₁ hc, ⟨rfl, rfl, henv₁, hs₀⟩,
               Step.actsOf_isRefinedBy ht⟩
       | tail hreg hargs' hT hos ht hg' hgr' hen' hx =>
-        exact Func.traceOps_tAllowed_tail hmono hcalls hG ih (fun hpc => (hpick hpc).1) henv hS hGc
+        exact Func.traceOps_tAllowed_tail hm h293 hmono hcalls hG ih (fun hpc => (hpick hpc).1) henv hS hGc
           hreg hargs' hT hos ht hg' hgr' hen' hx hd
       | tailPickUB hreg hargs' hT hos hpc hx =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
@@ -207,10 +208,10 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
           exact htp.append_right _
         obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
           hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hc hg' hen' hc₀ hcr ht₀ hs₁
-        obtain ⟨g, p, hg, hen, ⟨N, r, mt, hN, hle⟩⟩ := hcalls.callee_allowed hmono hg' hcr hs₁
+        obtain ⟨g, p, hg, hen, ⟨N, r, mt, hN, hle⟩⟩ := hcalls.callee_allowed hm hl hmono hg' hcr hs₁
           (p' := (_, _)) hen' hGe hbox
-          (fun hgm hbm env env' h t t' ht hGt e' he' =>
-            ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ t t' hgm hbm h ht hGt e' he') hx
+          (fun hgm hbm e₁ e₁' h t t' ht hGt e' he' =>
+            ih _ (Nat.lt_succ_of_le hc.le.1) _ e₁ e₁' _ t t' hgm hbm h ht hGt e' he') hx
           trivial
         refine TAllowedExit.of_someUB ⟨_, r, t₀ ++ mt,
           hub (.callUB hreg hargs hT (hc₀.at N) hg hen hN), ?_⟩
@@ -233,9 +234,9 @@ theorem Func.traceOps_tAllowed [HooksDefault d (TraceM (Step A) (TraceState Mem 
           exact htp.append_right _
         obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
           hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hc hg' hen' hc₀ hcr ht₀ hs₁
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hmono hg' hcr hs₁ (p' := (_, _)) hen'
-          hGe hbox (fun hgm hbm env env' h t t' ht hGt e' he' =>
-            ih _ (Nat.lt_succ_of_le hc.le.1) _ env env' _ t t' hgm hbm h ht hGt e' he') hx
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hm hl hmono hg' hcr hs₁ (p' := (_, _)) hen'
+          hGe hbox (fun hgm hbm e₁ e₁' h t t' ht hGt e' he' =>
+            ih _ (Nat.lt_succ_of_le hc.le.1) _ e₁ e₁' _ t t' hgm hbm h ht hGt e' he') hx
           trivial
         rcases hm with ⟨N, r, mt, hN, hle⟩ | ⟨N₁, vs, k₁, tc, s₂, hx₁, hvs, htc, hs₂⟩
         · refine TAllowedExit.of_someUB ⟨_, r, t₀ ++ mt,

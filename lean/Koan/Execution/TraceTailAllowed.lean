@@ -16,7 +16,8 @@ from the traced state with the caller's frame left runs the same ops from
 the same entry and leaves the callee's frame. So the black box, at the
 entry condition that the guard's tail clause gives with the caller's frame
 left, allows the tail call's callee once its frame is left
-(`TAllowedExit.tailOfCall`).
+(`TAllowedExit.tailOfCall`). Other hooks keep this hypothesis, the default
+hooks or no black box, until #293 lets a black box speak of tail calls.
 -/
 
 namespace Koan
@@ -42,8 +43,9 @@ budget is (`ih`), from a pair of the guard `G`: the source's rule that picks
 the callee hits UB first, or the source tail-calls the same symbol on
 arguments that the target's refine, the guard's call, whose callee allows
 the target's. -/
-theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
+theorem Func.traceOps_tAllowed_tail (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
     {M M' : Module d}
+    (h293 : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall)
     {n : Nat}
@@ -89,15 +91,17 @@ theorem Func.traceOps_tAllowed_tail [HooksDefault d (TraceM (Step A) (TraceState
       TAllowedExit (fun N => Func.traceTail (Step A) M N g₂ cargs.toDVals p.1 s₁) e := by
     by_cases heq : g = g'
     · subst heq
-      obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
+      obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hcr) hen'
       have hf := hmono g (List.mem_of_find?_eq_some hg)
       refine ⟨g, (body, genv), hg, hen, ?_⟩
-      rw [Func.traceTail_eq_default hen]
-      exact ih _ (Nat.lt_succ_of_le ht.le.1) _ _ _ _ _ _ hf
-        (hf.enter hen') hgenv (TraceState.IsRefinedBy.enter (TraceState.IsRefinedBy.exit hs₁))
-        (hsame rfl genv hen) e ((Func.traceTail_iff_default hen').1 hx)
-    · obtain ⟨g₃, g₄, hg₃, hg₄, bb⟩ := (hcalls.1 sym).resolve_left fun h =>
+      exact Func.traceTail_tAllowed hm (HVector.toDVals_isRefinedBy hcr) hs₁
+        (fun _ u e _ u' e' hE hE' he hu e₀ he₀ => ih _ (Nat.lt_succ_of_le ht.le.1) _ e e' _ u u' hf
+          (hf.enter hen') he hu (hsame rfl _ _ _ _ _ _ hE hE' he hu) e₀ he₀) hx
+    · have hne : M.func? sym ≠ M'.func? sym := fun h =>
         heq (Option.some.inj (hg.symm.trans (h ▸ hg')))
+      have : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) :=
+        h293.resolve_right fun h => hne (h sym)
+      obtain ⟨g₃, g₄, hg₃, hg₄, bb⟩ := (hcalls.1 sym).resolve_left fun h => hne h.symm
       cases Option.some.inj (hg.symm.trans hg₃)
       cases Option.some.inj (hg'.symm.trans hg₄)
       have hd₀ : TraceEnd.Done (e.map fun p => (p.1, p.2.1,

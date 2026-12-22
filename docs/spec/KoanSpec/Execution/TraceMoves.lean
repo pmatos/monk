@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Configurations and their moves: readable blocks" =>
 
-:::moduleDocs (fingerprint := "692891770991769301")
+:::moduleDocs (fingerprint := "16480423574339844344")
 :::
 
 :::readable Koan.TCfg Koan.TCfg.exh Koan.TCfg.ub (fingerprint := "6783983168419680753")
@@ -26,7 +26,7 @@ marked traces; it hits UB at the budget $`n` for the reason $`r` after a
 marked trace $`m` when a path ends so.
 :::
 
-:::readable Koan.TCfg.Move (fingerprint := "12286220065751613039")
+:::readable Koan.TCfg.Move (fingerprint := "5976856572383796888")
 *Definition: a move.* A configuration goes on to the next in $`M` after the
 marked trace $`t` with $`F` steps of fuel:
 
@@ -51,15 +51,14 @@ names its callee, and after its rule's trace and $`\delta = 1` when the rule
 picks it (#48); the move's marked trace is $`t_0` followed by the call's.
 :::
 
-:::readable Koan.TCfg.exh_zero Koan.Func.TCallsAt.ticks Koan.TCfg.Move.tStep Koan.TCfg.Move.ub Koan.TCfg.Move.callHead Koan.Func.TTailsAt.ticks (fingerprint := "6318245628152518999")
+:::readable Koan.TCfg.exh_zero Koan.TCfg.Move.tStep Koan.TCfg.Move.ub Koan.TCfg.Move.callHead (fingerprint := "4360601300037506033")
 *Theorems: moves move runs.* With no fuel a run runs out of fuel after no
 marked trace. When every path of every op, of every external call and of
-every rule that picks a callee shows exactly one step, the acts of a call
-before its callee show as many steps as the call takes before its callee's,
-none or one, and each move
-of a configuration is a move, in the sense of runs, of the paths of its run
-that run out of fuel. UB of the configuration a move goes on to is UB of the
+every rule that picks a callee shows exactly one step, and what a call
+does at the places of a signature shows nothing, each move of a
+configuration is a move, in the sense of runs, of the paths of its run that
+run out of fuel. UB of the configuration a move goes on to is UB of the
 configuration after the move's marked trace. A move that shows no step
-enters a callee: it goes on to the entry block of its first op's callee.
-So do the acts of a tail call before its callee.
+enters a callee: it goes on to the entry block of its first op's callee,
+after one of its call's entries.
 :::

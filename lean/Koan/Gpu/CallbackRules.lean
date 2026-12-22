@@ -32,7 +32,7 @@ variable {N : Type} [DecidableEq N] (lay : N → MemLayout) (names : DialectEffe
 theorem finite :
     letI := CallbackWorld.markedOps (d := CoreGpu) lay names items
     CallInteraction.Finite (d := CoreGpu) (CallbackWorld.markedResponse (d := CoreGpu) lay (fun n => names (.inl n)) surface access) :=
-  CallbackWorld.finite_rules (d := CoreGpu) lay _ names items surface access answer_injective (opsTraceFinite lay names items)
+  CallbackWorld.finite_rules (d := CoreGpu) lay _ names items surface access TraceHooksFinite.of_default answer_injective (opsTraceFinite lay names items)
 
 end Koan.Gpu.Callback
 
