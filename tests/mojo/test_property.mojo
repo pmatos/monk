@@ -22,7 +22,8 @@ from monk_ir.generate.draw import ROUND_TRIP_MODULES, pick
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.soup import random_bytes, token_soup
 from monk_ir.generate.valid import module
-from monk_ir.ir.attr import WORD
+from monk_ir.ir.attr import INT, WORD
+from monk_ir.ir.body import Op
 from monk_ir.ir.location import Location
 from monk_ir.ir.module import Module
 from monk_ir.ir.names import is_word
@@ -114,6 +115,8 @@ def test_the_generator_makes_every_op_with_every_set_of_flags() raises:
             for op in top_ops(f):
                 if op.name == "call":
                     seen.append(op.name)
+                elif op.name in memory_ops():
+                    seen.extend(memory_variants(op))
                 elif op.name != "const":
                     var s = op.name
                     for a in op.attrs:
@@ -138,6 +141,20 @@ def test_the_generator_makes_every_op_with_every_set_of_flags() raises:
         "call",
     ]
     want.extend(plain^)
+    want.extend(memory_ops())
+    var variants: List[String] = [
+        "alloca count",
+        "alloca align",
+        "alloca ptr",
+        "alloca float",
+        "load volatile",
+        "load align",
+        "load ptr",
+        "store volatile",
+        "store align",
+        "fieldaddr index",
+    ]
+    want.extend(variants^)
     for p in predicates():
         want.append(String("icmp ", p))
     want.extend(bitwise_ops())
@@ -153,6 +170,46 @@ def test_the_generator_makes_every_op_with_every_set_of_flags() raises:
         got == expected,
         String(", ").join(got) + " != " + String(", ").join(expected),
     )
+
+
+def memory_ops() -> List[String]:
+    """The pointer and memory ops of the generator (#97)."""
+    return [
+        "alloca",
+        "ptradd",
+        "fieldaddr",
+        "load",
+        "store",
+        "memcpy",
+        "memmove",
+        "memset",
+    ]
+
+
+def memory_variants(op: Op) -> List[String]:
+    """The memory op `op`'s name, and its name with each of its variants
+    that the generator must make: an allocation of a count, an alignment,
+    a pointer or a float type, an access that is volatile, aligned or of a
+    pointer, and a field address with an index."""
+    var out: List[String] = [op.name]
+    for i in range(len(op.attrs)):
+        ref a = op.attrs[i]
+        if a.is_word("volatile"):
+            out.append(String(op.name, " volatile"))
+        elif a.is_app("align"):
+            out.append(String(op.name, " align"))
+        elif op.name == "alloca" and i == 1 and a.text().startswith("ptr"):
+            out.append("alloca ptr")
+        elif op.name == "alloca" and i == 1 and a.text().startswith("f"):
+            out.append("alloca float")
+        elif op.name == "alloca" and a.kind() == INT:
+            out.append("alloca count")
+    if op.name == "load" and len(op.results) == 1:
+        if op.results[0].ty.name == "ptr":
+            out.append("load ptr")
+    if op.name == "fieldaddr" and len(op.operands) == 2:
+        out.append("fieldaddr index")
+    return out^
 
 
 def permutes(own: List[String], args: List[String]) -> Bool:
@@ -220,7 +277,9 @@ def widths_of(f_index: Int, m: Module) -> Dict[String, UInt32]:
             types[d.name] = int_width(d.ty).value()
         for o in b.ops:
             for d in o.results:
-                types[d.name] = int_width(d.ty).value()
+                var w = int_width(d.ty)
+                if w:
+                    types[d.name] = w.value()
     return types^
 
 
