@@ -17,6 +17,39 @@ from explorer.toolchain import Toolchain
 
 TEXT = "func @f(%a: i8) -> i8 {\n^entry:\n  ret %a @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
 CALL = {"func": "@f", "args": ["1"], "fuel": 1000}
+# `inf - inf`, whose result is any NaN (ADR-2026-11-16-1630).
+FLOAT_TEXT = (
+    "func @f(%a: f32, %b: f32) -> f32 {\n^entry:\n  %c = fsub %a, %b @0\n"
+    "  ret %c @0\n}\n\nlocs {\n  @0 = unknown\n}\n"
+)
+INF = "0x7f800000"
+FLOAT_CALL = {"func": "@f", "args": [INF, INF], "fuel": 1000}
+# x86's default NaN, and its bits as native code prints them, as an `i32`.
+X86 = "0xffc00000"
+X86_NATIVE = "-4194304"
+
+
+# A stand-in `koan-ref` for `inf - inf`, which answers as the real one does:
+# past the budget when it tries every NaN, the quiet NaN alone when `--nans`
+# gives none, and also each NaN that `--nans` gives. It logs each run.
+NAN_REF = """
+import json, sys
+if sys.argv[1] == "validate":
+    print('{"verdict":"accepted","diagnostics":[]}')
+    sys.exit(0)
+with open(sys.argv[0] + ".log", "a") as log:
+    log.write(json.dumps(sys.argv[1:]) + "\\n")
+if "--nans" not in sys.argv:
+    print('{"kind":"choice-budget-exceeded","budget":16}')
+    sys.exit(0)
+given = sys.argv[sys.argv.index("--nans") + 1]
+nans = ["0x7fc00000"] + [v for v in given.split(",") if v]
+found = [
+    {"kind": "return", "values": [v], "trace": [], "escaped": [], "memory": []}
+    for v in nans
+]
+print(json.dumps({"kind": "outcomes", "choices": 1, "outcomes": found, "complete": False}))
+"""
 
 
 def accepted(**extra) -> str:
@@ -38,11 +71,15 @@ class Stand(unittest.TestCase):
         return str(path)
 
     def monk_script(
-        self, verify=None, native='print(\'{"values":["2"],"memory":[]}\')', build=True
+        self,
+        verify=None,
+        native='print(\'{"values":["2"],"memory":[]}\')',
+        build=True,
+        text=TEXT,
     ):
         verify = verify or accepted()
         reply = {
-            "fmt": accepted(canonical=True, text=TEXT),
+            "fmt": accepted(canonical=True, text=text),
             "verify": verify,
             "asm": accepted(text="f:\n\tret\n"),
         }
@@ -87,6 +124,14 @@ class Stand(unittest.TestCase):
                     print('{{"kind":"return","values":["2"],"trace":[],"escaped":[],"memory":[],"choices":0}}')
             """,
         )
+
+
+def nans_given(stand: Stand) -> list[str]:
+    """What `--nans` gave in each run of the stand-in `NAN_REF`, in order."""
+    runs = [
+        json.loads(line) for line in Path(stand.lean + ".log").read_text().splitlines()
+    ]
+    return [r[r.index("--nans") + 1] for r in runs]
 
 
 def toolchain(stand: Stand) -> Toolchain:
@@ -155,6 +200,18 @@ class RunTest(Stand):
         path = chain.run(TEXT, {**CALL, "mode": "scripted", "choices": []})
         self.assertEqual(path["outcome"]["kind"], "return")
 
+    def test_a_whole_set_says_it_is_complete(self):
+        every = toolchain(self).run(TEXT, {**CALL, "mode": "exhaustive", "bits": 8})
+        self.assertIs(every["complete"], True)
+
+    def test_exhaustive_mode_runs_koan_ref_as_the_harness_first_does(self):
+        self.lean = self.script("koan-ref-nans", NAN_REF)
+        got = toolchain(self).run(FLOAT_TEXT, {**FLOAT_CALL, "mode": "exhaustive"})
+        self.assertEqual(got["kind"], "outcomes")
+        self.assertIs(got["complete"], False)
+        self.assertEqual([o["values"] for o in got["outcomes"]], [["0x7fc00000"]])
+        self.assertEqual(nans_given(self), [""])
+
     def test_an_invalid_module_is_not_run(self):
         rejected = json.dumps({"verdict": "parse-error", "diagnostics": []})
         self.lean_script(validate=rejected)
@@ -175,6 +232,15 @@ class CompareTest(Stand):
         got = toolchain(self).compare(TEXT, CALL)
         self.assertEqual(got["status"], "failed")
         self.assertIn("9", got["detail"])
+
+    def test_a_native_nan_is_judged_on_the_nans_koan_ref_tries(self):
+        self.lean = self.script("koan-ref-nans", NAN_REF)
+        native = f'print(\'{{"values":["{X86_NATIVE}"],"memory":[]}}\')'
+        self.monk_script(native=native, text=FLOAT_TEXT)
+        got = toolchain(self).compare(FLOAT_TEXT, FLOAT_CALL)
+        self.assertEqual(got["status"], "passed", got["detail"])
+        self.assertIn(f"with native code's NaNs {X86}", got["detail"])
+        self.assertEqual(nans_given(self), ["", X86])
 
     def test_a_module_the_backend_cannot_lower_says_why(self):
         self.monk_script(build=False)
