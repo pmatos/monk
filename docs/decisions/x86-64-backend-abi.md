@@ -226,28 +226,9 @@ in memory comes back through an address that the caller passes first, in
 (ADR-2026-10-30-1232). Tests pin each case that C can write to gcc 16
 (`tests/mojo/test_x86_64_abi_place.mojo`).
 
-Between monk functions (stage 6), a caller loads a `byval` aggregate's
-eightbytes through its pointer, reading no byte past its size, or copies
-it whole onto the stack; a stack area aligned past 16 bytes realigns
-`%rsp` and restores it from a frame slot. The callee's copy is the
-caller's stack copy, or 16 bytes of its own frame where its prologue
-stores the registers. The caller makes an `sret` result's memory as an
-`alloca` does, before the arguments, since it lives until the caller
-returns (#53, Q1 A); the callee's `ret` reads its pointer's aggregate
-into the result registers or copies it into that memory. A tail call
-builds aggregate stack arguments below `%rsp` before it moves them up,
-since a source may be the caller's own copy, and needs the caller's
-`sret` convention. Calls to and from C functions (stage 7) pass them the
-same way, callbacks included.
-
-A build that tracks provenance (stage 8) copies them as the spec does
-(`lower/provenance.mojo`): a `byval` copy reads its source's pointer
-fragments, the callee's `ret` fills the caller's `sret` slot before its
-frame is left, and a tail hop keeps the slot. The run's first function's
-slot lives for the whole run. A scripted build's world stubs take and
-give aggregates as C does, which needs the call's packet, so a scripted
-build passes an aggregate to C only when it tracks provenance
-(`scripts/harness/world_aggregates.py`).
+How calls pass and copy them, between monk functions, to and from C,
+through variadic calls and in builds that track provenance, is on
+[x86-64-backend-aggregate-calls.md](x86-64-backend-aggregate-calls.md).
 
 ## The unmarked `i1` result
 

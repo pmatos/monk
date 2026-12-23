@@ -20,7 +20,7 @@ from monk_ir.verify.diagnostic import Diagnostic
 
 from monk_x86_64.asm import Asm, Mem, Reg
 from monk_x86_64.frame import Frame
-from monk_x86_64.lower.callee import Callee
+from monk_x86_64.lower.callee import Callee, Layouts
 from monk_x86_64.lower.places import Places
 from monk_x86_64.lower.realise import realised
 from monk_x86_64.lower.scripted import Items, ScriptedCalls
@@ -110,6 +110,9 @@ struct Cx(Movable):
     must fit (`docs/decisions/x86-64-backend-tail-calls.md`)."""
     var block: String
     """The label of the block being lowered."""
+    var layouts: ArcPointer[Layouts]
+    """The module's aggregates' layouts, by which a call's marked extra
+    operands pass (#53's stage 7b)."""
 
     def __init__(
         out self,
@@ -123,6 +126,7 @@ struct Cx(Movable):
         var looping: Set[String],
         var results: List[Type],
         incoming: Int32,
+        layouts: ArcPointer[Layouts],
         var scripted: Optional[ScriptedCalls] = None,
         observe_memory: Bool = False,
         provenance: Optional[Items] = None,
@@ -148,6 +152,7 @@ struct Cx(Movable):
         self.looping = looping^
         self.results = results^
         self.incoming = incoming
+        self.layouts = layouts
         self.block = String()
 
     def width(self, name: String) raises Unlowered -> UInt32:

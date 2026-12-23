@@ -222,6 +222,44 @@ def definitions() -> str:
     return "\n".join(lines) + "\n"
 
 
+VARIADIC = """aggregate @mix() memory(0) size(16) align(8) field(0, i32) field(4, f32) field(8, f64) {
+}
+
+aggregate @big() memory(0) size(40) align(8) field(0, i64, 5) {
+}
+
+extern @va_sum(%n: i32, ...) -> i64 {
+}
+
+func @f(%n: i32, %m: ptr, %d: f64, %b: ptr) -> i64 {
+^e:
+  %r: i64 = call @va_sum byval(1, @mix) byval(3, @big) %n, %m, %d, %b @0
+  ret %r @0
+}
+
+locs {
+  @0 = unknown
+}
+"""
+
+
+class Sites(unittest.TestCase):
+    def test_a_marked_extra_operand_names_and_passes_its_layout(self):
+        (stub,) = world_stubs.calls(VARIADIC).values()
+        # As `tests/mojo/test_x86_64_it_byvalue_va.mojo`'s STUB names it.
+        self.assertEqual(
+            stub.label,
+            "__monk_world_call_76615f73756d_v70747220627976616c28406d6978292c"
+            "6636342c70747220627976616c284062696729",
+        )
+        self.assertEqual(
+            [b and b.name for b in stub.byvals], [None, "@mix", None, "@big"]
+        )
+        text = world_stubs.emit(stub)
+        self.assertIn("uint64_t a1_0, double a1_1, double a2,", text)
+        self.assertIn('{"ptr", (uintptr_t)copy3, tag3},', text)
+
+
 class Abi(unittest.TestCase):
     @unittest.skipUnless(shutil.which("gcc"), "needs gcc")
     def test_gcc_passes_real_structures_as_the_stubs_take_them(self):

@@ -114,7 +114,7 @@ def module(
     var used = helpers.unused()
     var all = funcs(m)
     var shared = ArcPointer(targets(m, all))
-    var layouts = Layouts(m)
+    var layouts = ArcPointer(Layouts(m))
     var places = ArcPointer(Places.of(m))
     var items: Optional[Items] = None
     if tracked:
@@ -163,7 +163,7 @@ def func(
     i: Int,
     f: Func,
     callees: ArcPointer[Dict[String, Callee]],
-    layouts: Layouts,
+    layouts: ArcPointer[Layouts],
     layout: List[MemLayout],
     places: ArcPointer[Places],
     mut out: List[Diagnostic],
@@ -181,10 +181,10 @@ def func(
     var before = len(out)
     var frame: Frame
     var own = markers(
-        f.params, f.param_attrs, len(f.results), f.result_attrs, layouts
+        f.params, f.param_attrs, len(f.results), f.result_attrs, layouts[]
     )
     try:
-        frame = Frame(f, Bool(items), frame_shape(f, layouts, callees[]))
+        frame = Frame(f, Bool(items), frame_shape(f, layouts[], callees[]))
     except e:
         out.append(at(f, entry, None, String(e)))
         return None
@@ -212,6 +212,7 @@ def func(
         looping(f),
         f.results.copy(),
         incoming_area,
+        layouts,
         calls^,
         observe_memory,
         items,

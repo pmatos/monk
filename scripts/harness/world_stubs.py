@@ -5,6 +5,10 @@ The script controls the result and the world actions. A variadic declaration
 has an entry point per concrete list of extra types used by the module.
 The real caller still uses its variadic calling convention.
 
+An extra operand that a call marks `byval(i, @L)` names its stub's types
+as `ptr byval(@L)`, and passes as a `byval` parameter does (#53's stage
+7b).
+
 A declaration whose address the module takes has its stub, which is that
 address. A variadic one's address is a canonical stub that only stops the
 run: a `call_indirect` that it reaches calls the stub for its own extra
@@ -101,9 +105,24 @@ def calls(text: str) -> dict[str, Stub | Trap]:
     declarations = module.declarations
     layouts = world_aggregates.layouts(text, module)
 
-    def add(decl, operands):
-        extras = operands[len(decl.params) :] if decl.variadic else None
+    def add(decl, operands, sites=()):
+        marks = dict(world_aggregates.site(a) for a in sites)
+        extras = None
+        if decl.variadic:
+            extras = tuple(
+                t + (f" byval({marks[i]})" if i in marks else "")
+                for i, t in enumerate(operands)
+                if i >= len(decl.params)
+            )
         byvals, sret = world_aggregates.marking(decl, layouts)
+        if marks:
+            byvals = byvals + (None,) * (len(operands) - len(byvals))
+            byvals = tuple(
+                world_aggregates.marked((f"byval({marks[i]})",), "byval", layouts)
+                if i in marks
+                else b
+                for i, b in enumerate(byvals)
+            )
         stub = Stub(
             name_bytes(decl.symbol),
             operands,
@@ -128,7 +147,7 @@ def calls(text: str) -> dict[str, Stub | Trap]:
             if op.name == "call" and op.attrs:
                 decl = declarations.get(op.attrs[0])
                 if decl is not None:
-                    add(decl, op.operands)
+                    add(decl, op.operands, op.attrs[1:])
             if op.name == "call_indirect":
                 for decl in addressed:
                     if decl.variadic and accepts(decl, op):

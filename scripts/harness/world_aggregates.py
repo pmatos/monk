@@ -198,6 +198,12 @@ def layouts(text: str, module=None) -> dict[str, Layout | str]:
     return out
 
 
+def site(attr: str) -> tuple[int, str]:
+    """The operand and the layout of a call's marker `byval(i, @L)`."""
+    i, name = arguments(attr)
+    return int(i), name
+
+
 def marking(header, found) -> tuple[tuple[Layout | None, ...], Layout | None]:
     """The layouts of the `byval` parameters and the `sret` result of a
     signature with `param_attrs` and `result_attrs`."""
