@@ -4,15 +4,17 @@ need, and what it refuses (#53's stage 6,
 as an `alloca` does, so one made in a loop leaves the need unbounded; a
 call whose stack arguments need 32-byte alignment counts the bytes that
 aligning may skip; a scripted build's calls to C that pass aggregates,
-and a build that tracks pointer provenance, wait for #53's stage 8. The module is
-parsed without validation, which accepts the markers from stage 4.
+and a build that tracks pointer provenance, wait for #53's stage 8. A
+module the backend must refuse is parsed without validation, so the test
+reaches the backend's own check even where monk_ir's verifier would
+reject the module first.
 """
 
 from std.testing import TestSuite, assert_equal, assert_false, assert_true
 
 from monk_x86_64.program import compile
 from common import parse_ok
-from x86_64_byvalue_common import LAYOUTS
+from x86_64_byvalue_common import LAYOUTS, valid
 from x86_64_common import lowered_needs, shown
 
 comptime MKPAIR = """func @mkpair(%x: i64) -> ptr sret(@pair) {
@@ -170,7 +172,7 @@ def test_a_provenance_build_waits_for_stage_8() raises:
 
 
 def test_a_build_that_observes_memory_registers_copies_and_slots() raises:
-    var m = parse_ok(
+    var m = valid(
         text_of(
             String(
                 MKPAIR,

@@ -2,14 +2,13 @@
 (#53's stage 6, `docs/decisions/x86-64-backend-abi.md#aggregates`): a
 `byval` parameter is the callee's own copy, in registers or on the stack
 by its classes, and an `sret` result is fresh memory of the caller's, on
-each call, that the callee's aggregate is copied into. The module is
-parsed without validation, which accepts the markers from #53's stage 4.
+each call, that the callee's aggregate is copied into. monk_ir's
+verifier checks the module first.
 """
 
 from std.testing import TestSuite, assert_equal
 
-from common import parse_ok
-from x86_64_byvalue_common import LAYOUTS, WORDS
+from x86_64_byvalue_common import LAYOUTS, WORDS, valid
 from x86_64_run import built, fresh_dir, run
 
 
@@ -28,7 +27,7 @@ def ran(name: String, funcs: String, args: List[String]) raises -> String:
     with `args`, checks that it exited with 0, and gives what it printed."""
     var text = String(LAYOUTS, WORDS, funcs, "\nlocs {\n  @0 = unknown\n}\n")
     var exe = String(fresh_dir(String("byvalue-", name)), "/", name)
-    _ = built(parse_ok(text), exe)
+    _ = built(valid(text), exe)
     var r = run(exe, args)
     assert_equal(r.status, 0, String(r.stderr, "\n", text))
     return r.stdout
