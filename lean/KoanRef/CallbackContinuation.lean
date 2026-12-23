@@ -20,8 +20,34 @@ def finish (M : Module d) (fr : Frame d) : Result (List (DVal d) × Nat) → Bod
 
 def ask (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)) (outer : Suspended d)
     (fuel : Nat) (phase : CallBoundary d) : BodyResult d (ScriptMonad A N W ε unit) :=
-  CallInteraction.exchange (respond M outer.frame.s outer.params (returnTypes outer.frame.o.op))
+  CallInteraction.exchange (respond M outer.frame.s outer.params outer.results)
     fuel (fun k _ => body M k) fuel (Nat.le_refl _) phase
+
+/-- After the world's final answer `vs` to a call to `@s` with a marked
+signature, which asked for the result types `want`, the call gives its
+results through its places: the slot's value where a result has a slot and
+the world's answer otherwise (`Func.extCallAwait`). -/
+def leaveFramed (pads : List (List Attr)) (slots : List (Option (DVal d))) (want : List d.Ty) (s : Name) :
+    Result (List (DVal d) × Nat) → BodyResult d (ScriptMonad A N W ε unit)
+  | .fuelExhausted => pure .fuelExhausted
+  | .ret (vs, k) =>
+    if vs.map (·.1) = want then do
+      let ws ← ExceptT.lift (leaveResults (m := ScriptMonad A N W ε unit) pads slots (fillSlots slots vs))
+      pure (.ret (ws, k))
+    else liftExcept (stuck s!"@{s} gives values of types other than its call's result types")
+
+/-- The rest of a run from a suspended invocation, which the world answers
+at `phase` with `fuel` left: the exchange, then for a framed call its
+results through its places and the frame left, then the caller resumes
+below the functions that wait, and `bottom` sees their return. -/
+def close (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)) (outer : Suspended d)
+    (fuel : Nat) (phase : CallBoundary d) (s : ScriptState A N W unit) (bottom : Bottom d A N W ε unit) :
+    ScriptTree d A N W ε unit :=
+  match outer.framing with
+  | none => scriptAt (ask M respond outer fuel phase >>= finish M outer.frame) s (kont M bottom outer.callers)
+  | some (pads, slots) =>
+    scriptAt (ask M respond outer fuel phase >>= leaveFramed pads slots outer.results outer.frame.s) s
+      fun r t => scriptAt (finish M outer.frame r) (scriptExit t) (kont M bottom outer.callers)
 
 def suspendedKont (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit)) :
     List (Suspended d × Nat) → Bottom d A N W ε unit
@@ -29,8 +55,7 @@ def suspendedKont (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε
   | [], .ret (vs,_), s => .pure (.ok (.ok (.ret (vs, s.state.mem))), .ofState s)
   | _ :: _, .fuelExhausted, s => fuelLeaf (.ofState s)
   | (outer,budget) :: rest, .ret (vs,k), s =>
-    scriptAt (ask M respond outer (min k (budget - 1)) (.returned vs) >>= finish M outer.frame)
-      s (kont M (suspendedKont M respond rest) outer.callers)
+    close M respond outer (min k (budget - 1)) (.returned vs) s (suspendedKont M respond rest)
 
 theorem suspended_exhausts (M : Module d) (respond : Koan.Respond d (ScriptMonad A N W ε unit))
     (stack : List (Suspended d × Nat)) : (suspendedKont M respond stack).exhausts := by

@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "A chain of tail calls under callbacks" =>
 
-:::moduleDocs (fingerprint := "4090161327753369125")
+:::moduleDocs (fingerprint := "3113512777761380333")
 :::
 
-:::readable KoanRef.Machine.Callback.Wait.callers KoanRef.Machine.Callback.Control.frames KoanRef.Machine.Callback.Suspended.frames KoanRef.Machine.Callback.space KoanRef.Machine.Callback.space_external KoanRef.Machine.Callback.space_finish KoanRef.Machine.Callback.space_invoke KoanRef.Machine.Callback.space_return KoanRef.Machine.Callback.space_program KoanRef.Machine.Callback.space_respond (fingerprint := "12704507474759919498")
+:::readable KoanRef.Machine.Callback.Wait.callers KoanRef.Machine.Callback.Control.frames KoanRef.Machine.Callback.Suspended.frames KoanRef.Machine.Callback.space KoanRef.Machine.Callback.space_external KoanRef.Machine.Callback.space_finish KoanRef.Machine.Callback.space_invoke KoanRef.Machine.Callback.space_return KoanRef.Machine.Callback.space_program KoanRef.Machine.Callback.space_respond (fingerprint := "8082461467325071602")
 *Definition and theorem: the frames that wait across callbacks.* The
 callers of the functions that wait are each one's caller, none for a
 function that no koan op called. The space of the callback machine is the

@@ -27,7 +27,8 @@
 #               (pmatos/funk#55). On a 256 KiB stack, it accepts a location table of
 #               a million entries and a fused location of a million
 #               references (pmatos/funk#136). check-koan-ref-run.sh checks koan-ref run,
-#               and check-koan-ref-world.sh koan-ref run --world.
+#               check-koan-ref-world.sh koan-ref run --world, and
+#               check-koan-ref-places.sh its framed byval and sret calls.
 #   round-trip  monk prints every text of tests/koan/ and modules from its
 #               generator, through examples/koan_texts.mojo; koan-ref parses
 #               and reprints each one, and the bytes must match. koan-ref
@@ -312,9 +313,11 @@ case "$1" in
         fi
         # koan-ref run runs functions and prints their results (pmatos/funk#10, pmatos/funk#14 to
         # pmatos/funk#20); check-koan-ref-run.sh holds those checks, and
-        # check-koan-ref-world.sh those of koan-ref run --world (pmatos/funk#233).
+        # check-koan-ref-world.sh those of koan-ref run --world (pmatos/funk#233),
+        # and check-koan-ref-places.sh those of its framed byval and sret calls (#53).
         scripts/check-koan-ref-run.sh "$koan_ref" || status=1
         scripts/check-koan-ref-world.sh "$koan_ref" || status=1
+        scripts/check-koan-ref-places.sh "$koan_ref" || status=1
         # In CI, the counts also go to the job summary (ADR-2026-11-05-1408).
         if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             same=(tests/koan/canonical/*.koan tests/koan/llvm/*.koan)

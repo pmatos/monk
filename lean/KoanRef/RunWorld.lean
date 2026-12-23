@@ -153,7 +153,7 @@ def reader : CallbackWorld.Reader CoreGpu Raw where
 
 def operation (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) :
     Machine.Callback.Response CoreGpu Gpu.Callback.Phases Nat Raw (unitsOf mod.layout.entry) :=
-  fun frame params boundary => reader.word Gpu.Callback.surface access id mod frame.s params (returnTypes frame.o.op) boundary
+  fun frame params results boundary => reader.word Gpu.Callback.surface access id mod frame.s params results boundary
 
 /-- A volatile access inside or outside a callback reads a plain answer from
 the same cursor and resumes its own frame. -/
@@ -188,13 +188,13 @@ response, state update and act as the dialect's semantic reader. -/
 theorem operation_implements (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) :
     Machine.Callback.Implements (ε := Core.Op) mod (CallbackWorld.scripted reader Gpu.Callback.surface access id)
       (operation mod access) := by
-  intro fr params phase s
+  intro fr params results phase s
   simp only [CallbackWorld.scripted, ExceptT.run_mk, Machine.Callback.consume, operation]
   cases s.remaining with
   | nil => rfl
   | cons word _ =>
     dsimp only
-    cases reader.word Gpu.Callback.surface access id mod fr.s params (returnTypes fr.o.op) phase word s.state with
+    cases reader.word Gpu.Callback.surface access id mod fr.s params results phase word s.state with
     | error _ => rfl
     | ok r => rcases r with ⟨next,act,after⟩; rfl
 
@@ -202,7 +202,7 @@ theorem operation_implements (mod : Module CoreGpu) (access : CallbackWorld.Perm
 world, together with the actual grant or final answer. -/
 theorem operation_records (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) :
     Machine.Callback.RecordsPhase (operation mod access) :=
-  fun _ _ _ _ _ _ _ _ h => CallbackWorld.Reader.word_depth h
+  fun _ _ _ _ _ _ _ _ _ h => CallbackWorld.Reader.word_depth h
 
 /-- Every reported end of the CLI's callback machine, including one whose
 trace holds volatile accesses inside callbacks, has a public projection. -/
@@ -220,7 +220,7 @@ theorem run_projects (mod : Module CoreGpu) (access : CallbackWorld.Permissions 
 
 /-- The four CLI walkers share the exact tree of the mathematical scripted
 function, including calls from inside callbacks. -/
-theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked)
+theorem entry_eq (mod : Module CoreGpu)
     (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List Raw) :
     Gpu.Callback.worldTree reader access mod f args fuel script = entry mod access f args fuel script := by
@@ -241,7 +241,7 @@ theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked)
       change (dite (Gpu.opVolatile o = true) _ _ :
         Gpu.Callback.Scripted (W := Raw) (unitsOf mod.layout.entry) (HVector toType (returnTypes o))).run s = _
       rw [dite_eq_left h]
-      rfl) quiet mod hU response (operation mod access) (operation_implements mod access)
+      rfl) quiet mod response (operation mod access) (operation_implements mod access)
     f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]
@@ -256,7 +256,7 @@ theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked)
     {p : Gpu.WorldPath Gpu.Callback.Phases (Gpu.RunEnd mod)} (h : (entry mod access f args fuel words).toSet (.ok p)) :
     p.Admitted (CallbackWorld.observedRuns mod.layout.entry id Gpu.memName mod.runItems
       Gpu.Callback.surface access id mod f args fuel) ∧ p.Follows (reader.Fits Gpu.Callback.surface) words := by
-  rw [← entry_eq mod hU] at h
+  rw [← entry_eq mod] at h
   exact Gpu.Callback.admitted reader access mod hU f args fuel words h
 
 def valuesJson (values : List (DVal CoreGpu)) :=
