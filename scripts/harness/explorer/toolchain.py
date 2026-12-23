@@ -50,7 +50,12 @@ def encode_run(result) -> dict:
         return {"kind": "budget", "budget": result.budget}
     if isinstance(result, sets.Outcomes):
         found = [outcome(o) for o in result.outcomes]
-        return {"kind": "outcomes", "choices": result.choices, "outcomes": found}
+        return {
+            "kind": "outcomes",
+            "choices": result.choices,
+            "outcomes": found,
+            "complete": result.complete,
+        }
     drawn = None if result.sequence is None else list(result.sequence)
     return {
         "kind": "path",
@@ -178,7 +183,11 @@ class Toolchain:
             runs = Runs(self.koan_ref, path, test, "not built", req.get("bits"))
             mode = req["mode"]
             if mode == "exhaustive":
-                return encode_run(runs.exhaustive(test.args))
+                # As the harness runs it first (`differential.evaluate`):
+                # with `--nans` and no NaNs given, so that each NaN choice
+                # tries the positive quiet NaN alone and the list may be a
+                # part of the set (ADR-2026-11-16-1630).
+                return encode_run(runs.exhaustive(test.args, ()))
             if mode == "seed":
                 return encode_run(runs.sampled(test.args, req["seed"]))
             return encode_run(runs.scripted(test.args, tuple(req["choices"])))
