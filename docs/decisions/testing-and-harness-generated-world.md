@@ -4,7 +4,8 @@ This page continues
 [testing-and-harness-generated.md](testing-and-harness-generated.md). It says
 what holds today for the generated module whose events a scripted world
 answers: the calls to an external declaration and back to the program
-(#51), and inline assembly (#52). It is the record: when this page and an
+(#51), the aggregates passed by value to and from the world (#53), and
+inline assembly (#52). It is the record: when this page and an
 ADR disagree, the page wins, and the ADR is fixed or deleted
 (ADR-2026-11-09-1610).
 
@@ -102,6 +103,41 @@ data emitter dropped the addend of a declaration's address in an
 initializer. The 6 runs of seeds 0 to 15 with `@world.table`, on seeds 9,
 11 and 14, then failed natively, as the moved pointer the run returned
 disagreeing with the machine's bytes, and nothing else did.
+
+## Aggregates passed by value to the world
+
+About one seed in four also writes `program-SEED-byvalue.koan` and its
+sidecar (`world_byvalue.mojo`, #47, #53's stage 8). Each of its runs costs
+a native build, as a world module's run does, about 0.9 s locally, so
+every seed would add about 15 minutes to `koan-random` and push the
+nightly's fresh-seed jobs past their 300-minute limit. Its `@byvalue.main` fills an
+aggregate in its stack and passes it `byval` to the external declaration
+`@byvalue.send`, among up to six `i64` constants, then gets one as the
+`sret` result of `@byvalue.fill`. The layouts are drawn as
+`aggregates.shape` draws them, without pointer fields, so the copies take
+each System V class. Each run's script answers `send`, may store over the
+world's copy, which the caller's aggregate must not see, and fills
+`fill`'s slot by its stores, little-endian. On about half the seeds the
+module exports `@byvalue.peek`, which takes the world's copy `byval` and
+stores over its own, and on about half `@byvalue.build`, which returns an
+`sret` aggregate to the world. The world calls each back before it answers
+`send`. A callback's `sret` slot escapes, so `fill`'s slot is then the
+escaped allocation of handle 2, not 1. The run returns the answer, the
+caller's first field and the filled fields, as stated, and the harness
+compares both runs with the scripted native build, its trace and its
+escaped memory included.
+
+In a planted backend bug, a callee's `ret` copied one byte less of its
+`sret` aggregate into the caller's slot. Of the 256 runs of the 128
+byvalue modules among seeds 0 to 499, 26 then failed natively, on 15 of
+the 62 seeds that export `@byvalue.build`, as the callback giving its
+aggregate back in other bytes, and nothing else did. The other seeds'
+last byte is padding, which no run reads.
+
+The calls to the declarations are direct. Through `funcaddr`, `koan-ref`
+copies as the declaration's markers say, as a direct call does, but the
+native build does not yet, so the generator waits for that fix before it
+draws an indirect call.
 
 ## Inline assembly
 

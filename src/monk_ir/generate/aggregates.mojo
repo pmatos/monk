@@ -84,14 +84,15 @@ def round_up(n: UInt64, a: UInt64) -> UInt64:
     return (n + a - 1) & ~(a - 1)
 
 
-def shape(mut rng: Rng, var name: String) -> Shape:
-    """A random layout `name` of memory 0, of one to four fields."""
+def shape(mut rng: Rng, var name: String, pointers: Bool = True) -> Shape:
+    """A random layout `name` of memory 0, of one to four fields, with no
+    pointer field unless `pointers`."""
     var fields = List[Field]()
     var slots = List[Slot]()
     var end: UInt64 = 0
     var align: UInt64 = 1
     for _ in range(Int(1 + rng.below(4))):
-        var k = rng.below(8)
+        var k = rng.below(UInt64(8) if pointers else UInt64(7))
         var widths: List[UInt32] = [8, 16, 32, 64, 128]
         var ty: Type
         var width: UInt32

@@ -168,7 +168,9 @@ is stored as the integer of its width, so no NaN reaches a result. The
 callee returns every field of its copies and then stores over the first, and
 the caller returns that field again: the store must not reach it. One run's
 results are stated, and one run built to stay defined is compared with
-native code.
+native code. The aggregates that pass to and from the world are in a
+module of their own,
+[testing-and-harness-generated-world.md](testing-and-harness-generated-world.md#aggregates-passed-by-value-to-the-world).
 
 In a planted backend bug, each `funcaddr` of a target took the other
 target's address. All 32 table runs of seeds 0 to 15 then failed, and
