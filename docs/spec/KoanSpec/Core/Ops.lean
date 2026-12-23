@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Core ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8926748509631824660")
+:::moduleDocs (fingerprint := "1536185560529208914")
 :::
 
-:::readable Koan.Core.Op (fingerprint := "8926748509631824660")
+:::readable Koan.Core.Op (fingerprint := "1536185560529208914")
 *Ops.* An op of the core dialect carries the width $`N` of the integers it
 works on, or the format $`\mathsf{float}\langle e,m \rangle` of the floats
 it works on, so the types of its operands and results follow from it.

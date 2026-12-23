@@ -28,8 +28,10 @@ C structures, so that a monk function passes them as C would:
 
 A build that observes memory registers each copy and each slot as a stack
 object of the frame that makes it, as it does an `alloca`'s. A build that
-tracks pointer provenance cannot follow the bytes these copies move yet:
-#53's stage 8 brings aggregates to the harness.
+tracks pointer provenance copies the source's units and pointer
+fragments into each `byval` copy at the callee's entry, names an `sret`
+call's slot in the call's packet, and copies the callee's aggregate into
+that slot at its `ret` (`provenance.mojo`).
 """
 
 from monk_ir.dialects.core.types import PTR_KIND, core_type
@@ -46,6 +48,7 @@ from monk_x86_64.abi.returned import returned, store_back
 from monk_x86_64.asm import Mem, Reg
 from monk_x86_64.frame import Shape
 from monk_x86_64.lower.alloca import allocate
+from monk_x86_64.lower import provenance
 from monk_x86_64.lower.callee import Callee, Layouts, callee, markers
 from monk_x86_64.lower.cx import Cx, Unlowered
 from monk_x86_64.lower.observed_stack import register
@@ -108,25 +111,15 @@ def memory_of(ty: Type) -> UInt32:
     return 0
 
 
-def no_provenance(cx: Cx) raises Unlowered:
-    """Raises in a build that tracks provenance, which cannot follow the
-    bytes of a copy that a `byval` or `sret` aggregate makes yet."""
-    if cx.provenance:
-        raise Unlowered.why(
-            "a build that tracks pointer provenance cannot pass an aggregate"
-            " by value yet (#53's stage 8)"
-        )
-
-
 def enter(mut cx: Cx, f: Func, byval: List[Optional[ByValue]]) raises Unlowered:
     """What the prologue does for the `byval` parameters of `f` after
     `abi.receive`: a copy aligned to more than 16 bytes that arrived in
     the frame moves to an allocation of its alignment, and a build that
-    observes memory registers each copy."""
+    observes memory registers each copy, in the order of the parameters,
+    and one that tracks provenance copies each source into it."""
     for i in range(min(len(f.params), len(byval))):
         if not byval[i]:
             continue
-        no_provenance(cx)
         ref p = f.params[i]
         var b = byval[i].value().copy()
         var slot = cx.slot(p.name)
@@ -145,18 +138,22 @@ def enter(mut cx: Cx, f: Func, byval: List[Optional[ByValue]]) raises Unlowered:
             register(
                 cx, memory_of(p.ty), UInt64(b.size), UInt64(b.align), p.name
             )
+        if cx.provenance:
+            provenance.byval(cx, i, p.name, b.size)
 
 
 def make_slot(
     mut cx: Cx, result: String, ty: Type, by: ByValue
 ) raises Unlowered:
     """Makes the memory of a call's `sret` result before the call, and
-    puts its address in the result's slot."""
-    no_provenance(cx)
+    puts its address in the result's slot. A build that tracks
+    provenance names the memory in the call's open packet."""
     allocate(cx, UInt64(by.size), UInt64(by.align), "an sret result")
     cx.store(result, Reg.Rax)
     if cx.observe_memory:
         register(cx, memory_of(ty), UInt64(by.size), UInt64(by.align), result)
+    if cx.provenance:
+        provenance.slot(cx, result)
 
 
 def take_back(mut cx: Cx, result: String, by: ByValue) raises Unlowered:

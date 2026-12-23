@@ -10,10 +10,9 @@ and fills the memory. A function's cells count when a test reaches it, as
 its ops' cells do (`coverage.reachable`). They are not cells of an op, so
 `coverage.exercised` reads them from the signatures.
 
-The differential side has the places of the module's own functions, since
-the x86-64 backend lowers them (#53's stage 6); calls to a scripted world
-stay on the interpreter-only side until the native world builder takes
-aggregates.
+Both sides have every place: the x86-64 backend lowers the module's own
+functions (#53's stage 6), and the native world builder passes aggregates
+to and from a scripted world (#53's stage 8, #381).
 """
 
 from cell_types import Cell, Row, Table

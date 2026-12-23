@@ -24,7 +24,7 @@ import cells
 import corpus
 import koantext
 from address_cells import ADDRESS_DIFFERENTIAL, ADDRESS_INTERPRETER
-from by_value_cells import PARAMETER, PLACES, RESULT, call_cells, function_cells
+from by_value_cells import PLACES, call_cells, function_cells
 from cells import Cell
 from pointer_cells import MEMORY_FLOAT_DIFFERENTIAL, MEMORY_FLOAT_INTERPRETER
 
@@ -99,7 +99,7 @@ SIDES = (
         global_addrs=True,
         func_addrs=True,
         tail_calls=True,
-        by_value=(PARAMETER, RESULT),
+        by_value=PLACES,
     ),
     Side(
         "interpreter",

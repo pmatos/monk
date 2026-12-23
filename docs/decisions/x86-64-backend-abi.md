@@ -238,8 +238,16 @@ into the result registers or copies it into that memory. A tail call
 builds aggregate stack arguments below `%rsp` before it moves them up,
 since a source may be the caller's own copy, and needs the caller's
 `sret` convention. Calls to and from C functions (stage 7) pass them the
-same way, callbacks included; a scripted build's stubs and builds that
-track provenance wait for stage 8.
+same way, callbacks included.
+
+A build that tracks provenance (stage 8) copies them as the spec does
+(`lower/provenance.mojo`): a `byval` copy reads its source's pointer
+fragments, the callee's `ret` fills the caller's `sret` slot before its
+frame is left, and a tail hop keeps the slot. The run's first function's
+slot lives for the whole run. A scripted build's world stubs take and
+give aggregates as C does, which needs the call's packet, so a scripted
+build passes an aggregate to C only when it tracks provenance
+(`scripts/harness/world_aggregates.py`).
 
 ## The unmarked `i1` result
 

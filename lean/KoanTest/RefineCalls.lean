@@ -82,12 +82,12 @@ def countFn : Func CoreDialect where
       op [("z", i 1)] (.icmp .eq 32) ["n", "zero"] 0,
       op [] .condBr ["z"] 0 [⟨"base", []⟩, ⟨"rec", []⟩]]⟩,
     ⟨"base", [], [
-      op [("b", i 32)] (.call "g" [i 32] [i 32]) ["n"] 0,
+      op [("b", i 32)] (.call "g" [i 32] [i 32] []) ["n"] 0,
       op [] (.ret [i 32]) ["b"] 0]⟩,
     ⟨"rec", [], [
       op [("one", i 32)] (.const 32 1) [] 0,
       op [("m", i 32)] (.sub 32 {}) ["n", "one"] 0,
-      op [("r", i 32)] (.call "count" [i 32] [i 32]) ["m"] 0,
+      op [("r", i 32)] (.call "count" [i 32] [i 32] []) ["m"] 0,
       op [] (.ret [i 32]) ["r"] 0]⟩]⟩
 
 /-- `@g`: divides by zero, then calls itself. -/
@@ -99,7 +99,7 @@ def gFn : Func CoreDialect where
     ⟨"entry", [], [
       op [("zero", i 32)] (.const 32 0) [] 0,
       op [("q", i 32)] (.udiv 32 false) ["x", "zero"] 0,
-      op [("r", i 32)] (.call "g" [i 32] [i 32]) ["q"] 0,
+      op [("r", i 32)] (.call "g" [i 32] [i 32] []) ["q"] 0,
       op [] (.ret [i 32]) ["r"] 0]⟩]⟩
 
 /-- The module of `@count` and `@g`. -/
@@ -221,7 +221,7 @@ theorem ubModule_valid : ubModule.Valid := Module.valid_of_flat
 /-- The new body of `@g`: it calls `@count` back on its argument. -/
 def gBody : Region CoreDialect := ⟨none, [
     ⟨"entry", [], [
-      op [("r", i 32)] (.call "count" [i 32] [i 32]) ["x"] 0,
+      op [("r", i 32)] (.call "count" [i 32] [i 32] []) ["x"] 0,
       op [] (.ret [i 32]) ["r"] 0]⟩]⟩
 
 /-- The module with `@g`'s new body. -/

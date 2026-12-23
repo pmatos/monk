@@ -26,7 +26,7 @@ private theorem dflt {g : Func CoreDialect} (h : copyFree g = true) :
 
 private abbrev types : List Ty := [.ptr 0, .int 32]
 private abbrev Args := HVector (toType (Ty := Core.Ty)) types
-private def ext := op [] (.call "g" types []) ["p", "n"]
+private def ext := op [] (.call "g" types [] []) ["p", "n"]
 private def ret := op [] (.ret []) []
 private def f : Func CoreDialect :=
   { name := "f", params := [("p", .ptr 0), ("n", .int 32)], results := [],

@@ -37,6 +37,7 @@ from monk_x86_64.entry.values_s import VALUES_S
 from monk_x86_64.frame import PAGE, displacement, epilogue, prologue, size_for
 from monk_x86_64.abi.arg import probe_down, realign
 from monk_x86_64.abi.returned import returned, store_back
+from monk_x86_64.lower.byvalue import memory_of
 from monk_x86_64.lower.callee import Layouts, Markers, address_taken, markers
 from monk_x86_64.lower.callee import param_extensions
 from monk_x86_64.lower.cx import at
@@ -219,7 +220,9 @@ def wrapper(
     frame before the call, as a run that starts at the function does
     (#53, Q1 A), keeps its address in a slot of its own, and prints that
     address. A slot keeps `%rsp` when a `byval` aggregate on the stack
-    needs more than 16-byte alignment."""
+    needs more than 16-byte alignment. A build that tracks provenance
+    registers the `sret` memory as a stack object that lives for the
+    whole run and names it in the call's packet."""
     var entry: Optional[Int] = None
     if len(f.body.blocks) > 0:
         entry = 0
@@ -251,16 +254,6 @@ def wrapper(
         args[j].by = marked.byval[j].copy()
         if marked.byval[j] and marked.byval[j].value().align > 16:
             realigns = True
-    if marked.sret and provenance:
-        raise at(
-            f,
-            entry,
-            None,
-            (
-                "a build that tracks pointer provenance cannot pass an"
-                " aggregate by value yet (#53's stage 8)"
-            ),
-        )
     var outs = out_slots.value()[0].copy()
     var values = max(arg_slots.value()[1], out_slots.value()[1])
     var address = values + 1
@@ -302,7 +295,9 @@ def wrapper(
         if args[j].class_ == Class.Pair:
             asm.ins("movq", String("%rdx, ", args[j].slot.high()))
     if provenance:
-        # Arguments from the command line carry no provenance.
+        # Arguments from the command line carry no provenance, and the
+        # world answers the run's first function in no frame of the run's.
+        asm.ins("xorl", "%edi, %edi")
         asm.ins("call", "__monk_prov_begin")
     var passed = List[Arg](capacity=len(args) + 1)
     if area:
@@ -319,6 +314,17 @@ def wrapper(
             realign(asm, by.align)
             slot_bytes += UInt64(by.align - 16)
         asm.ins("movq", String("%rsp, ", sret_slot.value()))
+        if provenance:
+            # The run's first function's slot lives for the whole run: it
+            # is a stack object of no frame, which no return retires.
+            asm.ins("xorl", "%edi, %edi")
+            asm.ins("movl", String("$", memory_of(f.results[0]), ", %esi"))
+            asm.ins("movq", "%rsp, %rdx")
+            asm.ins("movabsq", String("$", by.size, ", %rcx"))
+            asm.ins("movabsq", String("$", by.align, ", %r8"))
+            asm.ins("call", "__monk_prov_stack")
+            asm.ins("movq", "%rax, %rdi")
+            asm.ins("call", "__monk_prov_slot")
         if not returned(by.classes):
             passed.append(Arg(sret_slot.value(), Class.Int))
     passed.extend(args.copy())

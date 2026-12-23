@@ -1,0 +1,72 @@
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+aggregate @mix() memory(0) size(16) align(8) field(0, f64) field(8, ptr) {
+}
+
+aggregate @big() memory(0) size(24) align(8) field(0, i64) field(8, ptr) field(16, i64) {
+}
+
+extern @c_make(%x: i64) -> ptr sret(@pair) {
+}
+
+extern @c_sum(%p: ptr byval(@pair), %m: ptr byval(@mix)) -> i64 {
+}
+
+extern @c_big(%x: i64, %b: ptr byval(@big)) -> ptr sret(@big) {
+}
+
+extern @sort(%cb: ptr, %cb2: ptr) {
+}
+
+func @round(%x: i64) -> i64 {
+^entry:
+  %p: ptr = call @c_make %x @0
+  %a: i64 = load nonatomic %p @0
+  %m: ptr = alloca stack i64 2 @0
+  %h: f64 = const 1.5 @0
+  store nonatomic %h, %m @0
+  %e: i64 = const 8 @0
+  %mq: ptr = ptradd %m, %e @0
+  store nonatomic %p, %mq @0
+  %s: i64 = call @c_sum %p, %m @0
+  %t: i64 = add %a, %s @0
+  ret %t @0
+}
+
+func @grow(%x: i64) -> i64 {
+^entry:
+  %b: ptr = alloca stack i64 3 @0
+  store nonatomic %x, %b @0
+  %e: i64 = const 8 @0
+  %bq: ptr = ptradd %b, %e @0
+  store nonatomic %b, %bq @0
+  %c: ptr = call @c_big %x, %b @0
+  %v: i64 = load nonatomic %c @0
+  ret %v @0
+}
+
+func @first(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  ret %a @0
+}
+
+func @mk(%x: i64) -> ptr sret(@big) {
+^entry:
+  %p: ptr = alloca stack i64 3 @0
+  store nonatomic %x, %p @0
+  ret %p @0
+}
+
+func @main() {
+^entry:
+  %cb: ptr = funcaddr @first @0
+  %cb2: ptr = funcaddr @mk @0
+  call @sort %cb, %cb2 @0
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}

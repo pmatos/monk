@@ -176,11 +176,11 @@ op of the core dialect has its cells fails.
 
 The markers `byval` and `sret` have a table of their own
 (`by_value_cells.py`, #53), read from signatures, since no op is a copy: a
-cell for a function's `byval` parameter and `sret` result, on both sides,
-and one for each on a call of an external declaration, on the
-interpreter-only side until the native world builder takes aggregates
-(`coverage.Side.by_value`). `byval-sret-native.koan` fills the differential
-cells, `byval-sret.koan` the interpreter-only ones.
+cell for a function's `byval` parameter and `sret` result, and one for
+each on a call of an external declaration, all on both sides
+(`coverage.Side.by_value`), since the native world builder takes
+aggregates (#381). `byval-sret-native.koan` and `byval-sret-world.koan`
+fill the differential cells, `byval-sret.koan` the interpreter-only ones.
 
 A test exercises each op of the function it runs and of every function it
 calls, by `call` or `tail_call`, directly or through others. A function of a nested module, such as a kernel

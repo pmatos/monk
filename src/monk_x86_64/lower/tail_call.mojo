@@ -27,6 +27,8 @@ In a scripted build that tracks provenance, the caller's call packet is
 handed to the callee: the tail call ends it and begins the callee's in
 its place, with the tail call's pointer arguments, so the callee's `in`
 reads them and its `out` fills the packet that the caller's caller reads.
+A caller with an `sret` result does both with `tail`, which keeps the
+chain's slot for the final callee's `ret`.
 A build that observes memory retires the caller's stack objects, as a
 return does, before the arguments are placed.
 
@@ -208,11 +210,6 @@ def reuse(
             by = byval[i - first].copy()
             aggregates = aggregates or Bool(by)
         args.append(Arg(slot, class_, extension, by))
-    if aggregates and cx.provenance:
-        raise Unlowered.why(
-            "a build that tracks pointer provenance cannot pass an aggregate"
-            " by value yet (#53's stage 8)"
-        )
     var outgoing = place(passed_shapes(0, args)).stack
     var hidden = Bool(cx.frame.results_address())
     if hidden:
@@ -231,7 +228,10 @@ def reuse(
                 cx.incoming,
             )
         )
-    if cx.provenance:
+    if cx.provenance and cx.frame.sret:
+        # The call that began the chain owns the slot (#260's ruling (b)).
+        provenance.argument_tags(cx, op.operands, first, "tail")
+    elif cx.provenance:
         provenance.service(cx, "end")
         provenance.argument_tags(cx, op.operands, first)
     if cx.observe_memory:

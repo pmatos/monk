@@ -6,6 +6,7 @@
 #include "world_provenance.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef unsigned __int128 monk_bits;
@@ -33,6 +34,7 @@ void monk_world_callback_enter(const unsigned char *name, size_t len,
                                const struct monk_value *args, size_t nargs, int nocallback);
 void monk_world_callback_return(const struct monk_value *results, size_t nresults);
 void __monk_world_end(void);
+void __monk_world_leave(uintptr_t frame);
 int monk_world_replay(size_t index, int call, struct monk_value *result, size_t count);
 _Noreturn void monk_world_error(const char *reason);
 uint32_t monk_pointer_memory(const char *type);

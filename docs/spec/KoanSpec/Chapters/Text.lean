@@ -85,6 +85,10 @@ its own so that `KoanSpec.lean` keeps within the file-size budget
 
 {includeReadable "." Koan.Core.IndirectCallText "The syntax of indirect calls" KoanSpec.Core.IndirectCallText (level := 1)}
 
+{includeReadable "." Koan.Core.CallTextLaws "A direct call's markers read back" KoanSpec.Core.CallTextLaws (level := 1)}
+
+{includeReadable "." Koan.Core.CallText "The syntax of a direct call's markers" KoanSpec.Core.CallText (level := 1)}
+
 {includeReadable "." Koan.Core.FloatTextLaws "Float constants read back" KoanSpec.Core.FloatTextLaws (level := 1)}
 
 {includeReadable "." Koan.Text.Lex "The parser" KoanSpec.Text.Lex (level := 1)}

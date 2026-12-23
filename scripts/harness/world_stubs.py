@@ -15,6 +15,8 @@ import re
 from dataclasses import dataclass
 
 import koantext
+import world_aggregates
+from world_aggregates import Layout
 
 ESCAPE = re.compile(r'\\(?:"|\\|n|t|u\{([0-9a-f]+)\})')
 FLOATS = {"f32": "float", "f64": "double"}
@@ -44,6 +46,8 @@ class Stub:
     extras: tuple[str, ...] | None
 
     nocallback: bool
+    byvals: tuple[Layout | None, ...] = ()
+    sret: Layout | None = None
 
     @property
     def label(self):
@@ -95,9 +99,11 @@ def calls(text: str) -> dict[str, Stub | Trap]:
     module = koantext.read_top_level(text)
     found = {}
     declarations = module.declarations
+    layouts = world_aggregates.layouts(text, module)
 
     def add(decl, operands):
         extras = operands[len(decl.params) :] if decl.variadic else None
+        byvals, sret = world_aggregates.marking(decl, layouts)
         stub = Stub(
             name_bytes(decl.symbol),
             operands,
@@ -105,6 +111,8 @@ def calls(text: str) -> dict[str, Stub | Trap]:
             decl.result_attrs,
             extras,
             decl.nocallback,
+            byvals if any(byvals) else (),
+            sret,
         )
         found[stub.label] = stub
 
@@ -176,6 +184,8 @@ def result_declaration(label, types):
 
 
 def emit_stub(s: Stub) -> str:
+    if s.sret is not None or s.byvals:
+        return emit_marked(s)
     result_type, lines = result_declaration(s.label, s.results)
     params = ", ".join(f"{c_type(t)} a{i}" for i, t in enumerate(s.operands))
     lines += [f"{result_type} {s.label}({params or 'void'}) {{"]
@@ -208,6 +218,106 @@ def emit_stub(s: Stub) -> str:
         lines.append(f"    return ({result_type}){{" + ", ".join(values) + "};")
     elif values:
         lines.append(f"    return {values[0]};")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def world_value(t: str, i: int) -> str:
+    """The world's view of the scalar argument `a{i}` of type `t`."""
+    tag = f"__monk_prov_in({i}, a{i})" if POINTER.fullmatch(t) else "0"
+    return f'{{"{t}", {as_bits(t, f"a{i}")}, {tag}}}'
+
+
+def results_in_memory(types) -> bool:
+    """Whether the structure of `result_declaration` for several results
+    comes back in memory, whose address C passes first."""
+    return len(types) > 1 and sum(16 if t == "i128" else 8 for t in types) > 16
+
+
+def emit_marked(s: Stub) -> str:
+    """The entry point of a declaration with a `byval` parameter or an
+    `sret` result (#53's stage 8), as `world_aggregates` says. It copies
+    each `byval` aggregate into memory of a frame of its own, from its
+    source as the call's packet names it, checks that the native call
+    brought the same bytes, and hands the world the `sret` slot and then
+    each argument, a copy's address for a `byval` one, as koan-ref's
+    `hiddenSlots` does; the world fills the slot by its actions."""
+    by = s.sret
+    hidden = by is not None and by.ret is None or results_in_memory(s.results)
+    decls, passed = world_aggregates.passed(
+        s.label, s.operands, s.byvals, hidden, c_type
+    )
+    if by is not None:
+        result_type, lines = world_aggregates.returned_type(s.label + "_r", by)
+        results = ()
+    else:
+        result_type, lines = result_declaration(s.label, s.results)
+        results = s.results
+    lines = decls + lines
+    params = ", ".join(f"{t} {n}" for p in passed for t, n in p.params)
+    lines += [f"{result_type} {s.label}({params or 'void'}) {{"]
+    bytes_ = ", ".join(map(str, s.name)) or "0"
+    lines += [f"    static const unsigned char name[] = {{{bytes_}}};"]
+    lines += [
+        "    unsigned char frame_key;",
+        "    uintptr_t frame = (uintptr_t)&frame_key;",
+        "    monk_prov_answer_in(frame);",
+    ]
+    values = []
+    if by is not None:
+        lines.append("    uintptr_t slot = monk_prov_slot_address();")
+        values.append(f'{{"{s.results[0]}", slot, monk_prov_slot_tag()}}')
+    for i, (t, p) in enumerate(zip(s.operands, passed)):
+        if p.by is None:
+            values.append(world_value(t, i))
+            continue
+        a = p.by
+        copy = f"copy{i}"
+        lines += [
+            f"    _Alignas({a.align}) unsigned char {copy}[{max(a.size, 1)}];",
+            f"    memset({copy}, 0, sizeof {copy});",
+            *(f"    memcpy({copy} + {o}, &{n}, {k});" for o, k, n in p.pieces),
+            (
+                f"    monk_prov tag{i} = __monk_prov_stack(frame, {a.memory}, "
+                f"(uintptr_t){copy}, {a.size}, {a.align});"
+            ),
+            f"    __monk_prov_byval({i}, tag{i}, (uintptr_t){copy}, {a.size});",
+        ]
+        differs = " || ".join(
+            f"memcmp({copy} + {o}, &{n}, {k})" for o, k, n in p.pieces
+        )
+        if differs:
+            reason = f"byval argument {i} came in bytes other than its source's"
+            lines.append(f'    if ({differs}) monk_world_error("{reason}");')
+        values.append(f'{{"{t}", (uintptr_t){copy}, tag{i}}}')
+    if values:
+        lines.append("    struct monk_value args[] = {")
+        lines += [f"        {v}," for v in values]
+        lines.append("    };")
+    if results:
+        lines.append("    struct monk_value result[] = {")
+        lines.extend(f'        {{"{t}", 0, 0}},' for t in results)
+        lines.append("    };")
+    lines.append(
+        f"    monk_world_call(name, {len(s.name)}, {'args' if values else 'NULL'}, "
+        f"{len(values)}, {'result' if results else 'NULL'}, {len(results)}, "
+        f"{int(s.nocallback)});"
+    )
+    lines.append("    __monk_world_leave(frame);")
+    if by is not None:
+        lines += world_aggregates.give_back(s.label + "_r", by, "slot")
+    else:
+        for i, t in enumerate(results):
+            if POINTER.fullmatch(t):
+                lines.append(f"    __monk_prov_out({i}, result[{i}].provenance);")
+        got = [
+            from_bits(t, s.result_attrs[i], f"result[{i}].bits")
+            for i, t in enumerate(results)
+        ]
+        if len(got) > 1:
+            lines.append(f"    return ({result_type}){{" + ", ".join(got) + "};")
+        elif got:
+            lines.append(f"    return {got[0]};")
     lines.append("}")
     return "\n".join(lines)
 

@@ -3,6 +3,7 @@
 import os
 
 import koantext
+import world_aggregates
 import world_callbacks
 import world_script
 from world_stubs import FLOATS, WIDTHS
@@ -87,7 +88,9 @@ def effect(action):
 
 def source(script: str, report_path, module_text="") -> str:
     answers = world_script.read(script)
-    functions = koantext.read_top_level(module_text).functions if module_text else ()
+    module = koantext.read_top_level(module_text) if module_text else None
+    functions = module.functions if module else ()
+    layouts = world_aggregates.layouts(module_text, module) if module else {}
     by_name = {f.symbol: (i, f) for i, f in enumerate(functions)}
     targets = {a.callback for a in answers if a.callback is not None}
     missing = targets - by_name.keys()
@@ -96,7 +99,7 @@ def source(script: str, report_path, module_text="") -> str:
     wrappers = [
         line
         for name in sorted(targets)
-        for line in world_callbacks.wrapper(by_name[name][1], by_name[name][0])
+        for line in world_callbacks.wrapper(by_name[name][1], by_name[name][0], layouts)
     ]
     lines = [
         '#include "world_observer.h"',

@@ -321,10 +321,13 @@ Control flow. These ops are the terminators:
 
 Calls:
 
-* `call f ts rs`: calls the function with symbol `f` (H3), passing operands
+* `call f ts rs byvals`: calls the function with symbol `f` (H3), passing operands
   of types `ts` and receiving results of types `rs`, any number of each.
   Poison passes through: a poison operand is a poison argument, and a
   poison that the callee returns is a poison result. Recursion is allowed.
+  A call to a variadic declaration may mark an extra operand `byval(i, @L)`
+  (`byvals`, #53 stage 7b): operand `i`, counted from zero, has no
+  parameter to carry the marker, so the call carries it.
 
 Inline assembly (ADR-2026-11-09-1552):
 
@@ -389,7 +392,7 @@ inductive Op where
   | ret (ts : List Ty)
   | unreachable
   | asmBlock (block : AsmBlock) (params results : List Ty)
-  | call (f : String) (ts rs : List Ty)
+  | call (f : String) (ts rs : List Ty) (byvals : List (Nat × String))
   | callIndirect (ts rs : List Ty)
   | tailCall (f : String) (ts : List Ty)
   | tailCallIndirect (ts : List Ty)
