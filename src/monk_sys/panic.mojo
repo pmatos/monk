@@ -8,7 +8,9 @@ message to standard output and then traps, so the port's `expect` and
 then raises SIGABRT. monk's `main` sets `exit_two_on_panic` in
 `monk_sys.libc`, which turns that signal, and the trap of a failed check of
 Mojo's runtime such as the value of an empty `Optional`, into exit status
-2. A program that does not set it, such as a fuzz target, ends by the
+2. monk's `run` moves its standard output off descriptor 1
+(`move_stdout` in `monk.streams`), so the message of such a check goes to
+standard error too (#37). A program that does not set it, such as a fuzz target, ends by the
 signal, as a panic aborts under cargo-fuzz.
 """
 
