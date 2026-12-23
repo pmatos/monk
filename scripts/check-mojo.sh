@@ -53,7 +53,7 @@ case "$1" in
         export MONK_TEST_TMP="$tmp/files"
         mkdir "$MONK_TEST_TMP"
         # The driver's tests run the monk executable, as funk's ran Cargo's:
-        # the one that build-monk.sh links, which needs libc only.
+        # the one that build-monk.sh links, with Mojo's runtime in lib/.
         export MONK_BIN="$tmp/monk"
         scripts/build-monk.sh "$MONK_BIN"
         mapfile -t files < <(git ls-files 'tests/mojo/test_*.mojo')

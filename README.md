@@ -193,9 +193,11 @@ mkdir -p target
 ```
 
 uv installs the Mojo nightly that `pyproject.toml` and `uv.lock` pin the
-first time it runs. A built `monk` needs libc only, not the Mojo install, so
-it runs on any x86-64 Linux host whose glibc is as new as the one it was
-built with ([#5](https://github.com/pmatos/monk/issues/5)). `monk fmt FILE` prints a file in its canonical form;
+first time it runs. `build-monk.sh` copies Mojo's runtime libraries into
+`lib/` beside the executable, so `target/monk` with `target/lib/` runs on an
+x86-64 Linux host without Mojo, given glibc 2.35 and libstdc++ from GCC 12
+or later
+([#5](https://github.com/pmatos/monk/issues/5)). `monk fmt FILE` prints a file in its canonical form;
 `--check` lists the files that are not canonical, and `--write` rewrites
 them. `monk verify FILE` checks a file, and prints nothing when it is valid.
 `monk build -o OUTPUT FILE` compiles a file into the object file `OUTPUT.o`

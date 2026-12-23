@@ -30,23 +30,23 @@ monk imports Mojo's standard library and its own packages only. JSON output,
 argument parsing, big integers and the generator's random numbers are small
 modules of monk's own (ADR-2026-10-30-1030).
 
-A built `monk` needs libc only, as funk's did, and runs without the Mojo
-install ([#5](https://github.com/pmatos/monk/issues/5)). The Mojo compiler
-links every program against its runtime, `libKGENCompilerRTShared.so`, which
-it finds through an absolute run path into the Mojo install and which pulls
-in three more of Mojo's libraries and libstdc++. `scripts/build-monk.sh`
-instead has Mojo compile a program to an object file and links it with cc
-and `src/monk_sys/mojo_runtime.c`, monk's own C copy of the 12 runtime
-functions that monk and its examples call. Every check that runs monk or an
-example builds it there. The build fails when the object calls a runtime
-function that the copy leaves out, as a new Mojo build may, and when the
-executable needs a library other than libc. The copy prints no stack trace
-on a fault and starts no thread pool, which monk does not use. Rejected:
-shipping Mojo's four runtime libraries beside `monk` with a relative run
-path, about 6 MB that need a recent libstdc++ on the host and Modular's
-terms for redistributing them. Until #5 the human had ruled on 2026-11-30
-(#1) that the port goes ahead with the dependency; this choice awaits the
-human's review on #5's pull request.
+A built `monk` runs without the Mojo install
+([#5](https://github.com/pmatos/monk/issues/5)). It needs Mojo's runtime,
+`libKGENCompilerRTShared.so`, which loads `libAsyncRTRuntimeGlobals.so`,
+`libMSupportGlobals.so` and `libLLVMSupport.so`, about 6 MB in all.
+`scripts/build-monk.sh` copies the four into `lib/` beside the executable,
+which finds them through its run path, `$ORIGIN/lib`. `mojo build` links with
+cc against the runtime and an absolute run path into the Mojo install, and
+`-Xlinker` only adds a run path after that one, so the script has Mojo emit
+an object file and runs the same cc link itself. The build fails when the
+executable would load a library from the Mojo install, or finds one nowhere.
+Every check that runs monk or an example builds it there. The host still
+needs glibc 2.35 and libstdc++ from GCC 12 or later, which the runtime
+loads. The human
+ruled on 2026-12-23 that monk ships Mojo's runtime. Rejected: monk's own C
+copy of the 12 runtime functions it calls, which needed libc only.
+Earlier, on 2026-11-30 (#1), the human had ruled that the port goes ahead
+while monk needs the Mojo install.
 
 `pyproject.toml` is the one pin. Its dependency group `mojo` names one
 nightly build of Mojo 1.3.0, `mojo==1.3.0.dev2026113005`, and the packages
