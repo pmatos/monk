@@ -123,25 +123,4 @@ the ordinary run. -/
   | some e => Func.extCallAwait M apply e rs ts args n enter
   | none => apply M name ts args rs n enter
 
-/-- When no declaration of the module carries a marker, the interpreter's
-interactive dispatch is the world's rule itself: the frame of #53 is not
-reached, so a callback theorem may use the old rule. This is the interim
-assumption that #353 removes from the interpreter's callback theorems. -/
-theorem CallInteraction.interactCall_unmarked {M : Module d} (hM : M.Unmarked)
-    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
-      (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
-      BodyResult d m}
-    {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty} {n : Nat}
-    {enter : (k : Nat) → k ≤ n → Func d → List (DVal d) → BodyResult d m} :
-    CallInteraction.interactCall apply M name ts args rs n enter =
-      apply M name ts args rs n enter := by
-  unfold CallInteraction.interactCall
-  split
-  · next e he =>
-    have hm := Module.marked_false_of_externOf? hM he
-    have hname := Module.externOf?_name he
-    rw [Func.extCallAwait_unmarked (m := m) hm, hname]
-  · rfl
-
-
 end Koan

@@ -116,7 +116,7 @@ theorem enter_ret_pos (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep
 /-- The ops of a frame. -/
 def CCfg.ops : CCfg d N w → Option (List (Operation d))
   | .run _ _ os _ => some os
-  | .wait .. => none
+  | .wait .. | .framed .. => none
 
 /-- A move that shows no step enters a callee named by its frame's first op,
 asks the world to answer a call, whose next move shows the call's step, or
@@ -165,9 +165,20 @@ theorem CCfg.Move.silent (hooks : HooksNoStep A (TraceState N w) d) (hone : OneS
     | back hr =>
       rw [Step.ticks_append, hone.response hr]
       exact Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_add_right _ _)
-  | finish => exact .inr (.inr ⟨rfl, _, rfl⟩)
-  | callback => exact .inr (.inr ⟨rfl, _, rfl⟩)
-  | back _ hx =>
+  | frame =>
+    refine .inr (.inl ⟨rfl, fun c₂ t₁ F₁ h₁ => ?_⟩)
+    cases h₁ with
+    | frameFinish hr =>
+      rw [Step.ticks_append, hone.response hr]
+      exact Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_add_right _ _)
+    | frameCallback hr =>
+      rw [Step.ticks_append, hone.response hr]
+      exact Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_add_right _ _)
+    | frameBack hr =>
+      rw [Step.ticks_append, hone.response hr]
+      exact Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_add_right _ _)
+  | finish | frameFinish | callback | frameCallback => exact .inr (.inr ⟨rfl, _, rfl⟩)
+  | back _ hx | frameBack _ hx =>
     have := enter_ret_pos hooks hone hx
     rw [Step.ticks_append] at ht
     omega

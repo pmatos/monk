@@ -38,49 +38,18 @@ because the world would then see the raw argument and the raw result types.
 
 ## The ledger of this stage
 
-The interpreter's dispatch is shared by every interaction, so the run
-theorems below are stated for modules in which no declaration carries a
-marker. This is an honest interim hypothesis, not a claim about a module:
-`Module.Unmarked M` says no external declaration of `M` has a marked place
-(`lean/Koan/Execution/ExtCall.lean`). Validation accepts `byval`/`sret`
-declarations since stage 4, so these theorems cover only the modules
-without one. Stage 5 removes the hypothesis from the reference machine's
-theorems (below); the interpreter's callback theorems keep it until #353.
-
-The theorems restated with `Module.Unmarked`, and the lemma
-`CallInteraction.interactCall_unmarked` that rewrites the dispatcher to the
-world's rule under it:
-
-* `CallInteraction.runOps_up`, `dispatch_up`, `resume_up`, `enter_up`,
-  `CCfg.up` (`CallbackBudget.lean`, `CallbackDispatches.lean`,
-  `CallbackMoves.lean`), and `CallbackMoves.dispatch_decl` and
-  `CCfg.Move.ub` (`CallbackMoves.lean:31,150`);
-* `CallInteraction.runOpsRespond`, `runRespond` (`CallbackSound.lean`);
-* `CallInteraction.runOps_finite`, `run_finite`, `observedRuns_finite`
-  (`CallbackFinite.lean`); `runOps_tracks` (`CallbackRecording.lean`);
-  `projects_run`, `projects_marked`, `observed_projects`
-  (`CallbackObservation.lean`);
-* `runOps_cut`, `enter_cut` (`CallbackCut.lean`), `CCfg.Move.tStep`,
-  `program_paced` and `enter_paced` (`CallbackPace.lean`,
-  `CallbackSteps.lean`), and `CCfg.exh_succ` (`CallbackFirst.lean:108`);
-* `Next.allowed`, `Keeps.advance`, `matchCaller`, `frameStep`,
-  `Conditions.site`, `enterBody_up`, `program_allowed`,
-  `completed_refines`, `completed_refines_self`,
-  `replaceBody_completed` (`CallbackControl.lean`, `CallbackSites.lean`,
-  `CallbackContracts.lean`, `CallbackRequests.lean`,
-  `CallbackCompleted.lean`, `CallbackSelf.lean`,
-  `CallbackObservedEnds.lean`);
-* `Script.Sound.run_sound` (`Gpu/CallbackRun.lean`), `Gpu.Callback.admitted`
-  (`Gpu/CallbackRules.lean`), and the reference machine's
-  `pause_eq` (`CallbackPause.lean`), `drive_eq`/`entry_eq`
-  (`CallbackMachineProof.lean`), `RunWorld.entry_eq`/`entry_admitted`
-  (`RunWorld.lean`).
+The interpreter's dispatch is shared by every interaction, so this stage
+stated its run theorems for modules in which no declaration carries a
+marker, an interim hypothesis `Module.Unmarked`. Stage 5 removed it from
+the reference machine's theorems (below), and #353 removed it, and the
+definition with it, from the interpreter's callback theorems (the last
+section).
 
 The `CallInteraction.ofResponsesFramed` definition of the first attempt is
 gone: the frame lives in the interpreter, so a separate protocol would
 frame twice. `requestedResults`, `fillSlots`, `Func.extCallAwait` and
-`Func.extCallAwait_unmarked` live in `ExternalCallPlaces.lean:42,51,62,88`,
-next to `interactCall`; `CallPlaces.lean` is unchanged by this stage.
+`Func.extCallAwait_unmarked` live in `ExternalCallPlaces.lean`, next to
+`interactCall`; `CallPlaces.lean` is unchanged by this stage.
 
 The atomic `DialectExtCall` path, the set and memory layers and the traced
 step characterisations are unchanged; the core's traced rule takes the
@@ -104,8 +73,8 @@ parameters. `CallbackPause.external_eq` proves the step equal to the
 interpreter's `interactCall`, so `pause_eq`, `drive_eq` and the three
 `entry_eq` (`CallbackMachineProof.lean`, `RunWorld.lean`,
 `AsmCallbackRun.lean`) hold for every module and lose `Module.Unmarked`;
-`entry_admitted` keeps it, since it goes through the interpreter's
-callback theorems.
+`entry_admitted` kept it until #353, since it goes through the
+interpreter's callback theorems.
 
 Two fixes to the spec's frame come with it. The world was handed the
 mapped arguments only, so an `sret` slot never escaped and a world could
@@ -114,3 +83,37 @@ as Q2 A rules. And `CallbackWorld.noCallback` looked the promise up with
 the requested result types, which a marked declaration does not declare,
 so an `sret` declaration's `nocallback` was lost; it now matches the
 declaration by name and operand types.
+
+## #353: the callback theorems frame a marked call
+
+The configurations of a run with callbacks (`CCfg`, `CallbackCfg.lean`)
+gain `framed`: a marked declaration's call that waits on the world inside
+its frame, keeping its caller. Its body is what is left of the call
+(`framedCall`: the exchange, the results that leave the slots, and the
+frame left, `CallbackFrameCall.lean`) and then the caller. The moves gain
+`frame` (from a frame: the call's slots and entered arguments),
+`frameFinish` (the world's answer leaves the slots and the frame),
+`frameCallback` and `frameBack`; `request` now asks that the declaration
+be unmarked. A first attempt that detached the frame into a configuration of
+its own failed: the cut of a run at a smaller budget (`CCfg.exh_succ`) only
+handles a caller that resumes from a function's return.
+
+The single-run theorems (budgets, cuts, pace, half steps, finiteness,
+branches, chains, answers) cover the new moves. `CallbackFrameRuns.lean`,
+`CallbackFrameSteps.lean` and `CallbackListed.lean` hold the framed runs,
+their steps and the finiteness of the world's callbacks. Every run theorem
+that assumed `Module.Unmarked` drops it, `Gpu.Callback.run_sound`,
+`Gpu.Callback.admitted` and `RunWorld.entry_admitted` included.
+
+The replacement theorems compare two modules. `Setting` and
+`completed_refines` replace the pair of `Unmarked` hypotheses with
+`externs`: the two modules find the same declaration at every call, which
+`Module.externOf?_replaceBody` gives for a replaced body. A marked call then
+frames in both. `Conditions` gains `frames`: across a frame's entry, the
+source has an entry with the same slots whose acts the target's refine and
+whose phase the gate pairs with the target's. `Conditions.self` meets it
+with the target's own entry. `Conditions.site` follows a marked call that
+returns through `Func.extCallAwait_tAllowed` (`ExternalCallAllowed.lean`,
+over the paths of `ExternalCallPaths.lean`), and the source follows a
+target's framed call move by move (`Conditions.stepFrame`,
+`Setting.stepFramed`, `CallbackFollowFramed.lean`).

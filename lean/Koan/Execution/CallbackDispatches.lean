@@ -119,18 +119,17 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM (Step A) (TraceState N w))]
   (respond : Respond d (TraceM (Step A) (TraceState N w))) (M : Module d)
 
-theorem dispatch_up (j n : Nat) (name : Name) (ts : List d.Ty) (vs : List (DVal d)) (rs : List d.Ty)
-    (hU : M.Unmarked) :
+theorem dispatch_up (j n : Nat) (name : Name) (ts : List d.Ty) (vs : List (DVal d)) (rs : List d.Ty) :
     Up j (dispatch respond M n name ts vs rs) (dispatch respond M (n+j) name ts vs rs) := by
   have body : ∀ i g args, Up j (enter respond M i g args) (enter respond M (i+j) g args) := by
     intro i g args
-    exact Up.callWith fun g env ops => runOps_up j respond M hU i g env ops
+    exact Up.callWith fun g env ops => runOps_up j respond M i g env ops
   unfold dispatch
   split
   · apply body
   · split
-    · simp only [CallInteraction.interactCall_unmarked (m := TraceM (Step A) (TraceState N w)) hU]
-      exact exchange_up j _ _ n (fun i _ g args => body i g args) n (Nat.le_refl _) _
+    · exact interactCall_up fun _ _ _ =>
+        exchange_up j _ _ n (fun i _ g args => body i g args) n (Nat.le_refl _) _
     · apply Up.stuck
 
 theorem resume_ret (n k : Nat) (f : Func d) (env next : Env d) (o : Operation d) (os : List (Operation d))

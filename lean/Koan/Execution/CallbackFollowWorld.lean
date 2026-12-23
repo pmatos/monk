@@ -6,7 +6,9 @@ import Koan.Execution.CallbackGuard
 
 A target's exchange with the world that the target's branch never finishes
 is followed move by move. At a request, the source selects a call of the
-same declaration whose phases the gate relates (`Conditions.stepRequest`).
+same declaration whose phases the gate relates (`Conditions.stepRequest`);
+at a marked declaration's call, a call that enters the same frame with the
+same slots (`Conditions.stepFrame`).
 At a guarded waiting pair the world makes the same transfer
 (`Conditions.matches_wait`), and a callback that returns in the target is
 answered by a source callback that returns with the gate at the next phases
@@ -81,6 +83,8 @@ theorem Conditions.stepRequest
     (sel' : letI := markedOps (d := d) lay ρ items
       Func.TCallsAt tgt o args' s' δ sym ts vs' 0 u' before')
     (hg' : tgt.func? sym = none) (hd' : tgt.declares sym ts (returnTypes o.op) = true)
+    (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
+    (hm' : ∀ e, tgt.externOf? sym ts (returnTypes o.op) = some e → e.marked = false)
     (T : Nat → Option (Acts d)) :
     letI := markedOps (d := d) lay ρ items
     let response := markedResponse (d := d) lay names surface access
@@ -99,17 +103,88 @@ theorem Conditions.stepRequest
     | none => rfl
     | some g => simp [tables.lookup, h] at hg'
   have hd : src.declares sym ts (returnTypes o.op) = true := (decs _ _ _).trans hd'
+  have hm : ∀ e, src.externOf? sym ts (returnTypes o.op) = some e → e.marked = false :=
+    fun e he => hm' e ((externs _ _ _).symm.trans he)
   rcases sel'.source hr matched.s admit hpick with candidate | ⟨picked, r, u, h, pre⟩
   · obtain ⟨vs, u, before, ⟨sel, hvs, tr, hbefore⟩, accepted⟩ :=
       guards.select hc.run_guarded hargs hargs' hreg hT sel' candidate
     simp only [hg] at accepted
-    exact .inr ⟨_, u, _, .request hreg hargs hT sel hg hd,
+    exact .inr ⟨_, u, _, .request hreg hargs hT sel hg hd hm,
       .wait rfl matched.env rfl rfl rfl rfl accepted, Step.actsOf_isRefinedBy tr⟩
   · have hhead : Head response src 0 f env o os s (.error (r, u)) :=
       .call hreg hargs hT picked (.fault picked h)
     exact .inl (CCfg.Allows.ofUB (M := src) (c := CCfg.run f env (o :: os) s)
       ((head_iff (M := src) response (TraceEnd.notStuck_error _ _)).2 hhead)
       (Stream.ShowsRefined.of_prefix (Step.actsOf_isRefinedPrefix pre) T))
+
+/-- A target's call of a marked declaration at a guarded pair of frames,
+which frames its slots and arguments, is followed by the source's framed call
+of the same declaration with the same slots, whose phases the gate relates,
+or the source allows the target's stream when its pick hits UB first. -/
+theorem Conditions.stepFrame
+    (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
+    (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
+    (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
+    (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
+    {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
+    {s s' : TraceState N (unitsOf lay)}
+    (hc : CCfg.Guard G gate (.run f env (o :: os) s) (.run f env' (o :: os) s'))
+    (hpick : letI := markedOps (d := d) lay ρ items
+      callee? o.op = some .picked →
+        OpTracePickMonotone (B := Step (Acts d)) (σ := TraceState N (unitsOf lay)) o.op)
+    (hreg : o.ownsCoreRegion = false) {args' : HVector toType (sig o.op)}
+    (hargs' : env'.operands (sig o.op) o.operands = .ok args') (hT : isTerminator o.op = false)
+    {δ : Nat} {sym : Name} {ts : List d.Ty} {vs' : HVector toType ts} {u' : List (Step (Acts d))}
+    {before' : TraceState N (unitsOf lay)}
+    (sel' : letI := markedOps (d := d) lay ρ items
+      Func.TCallsAt tgt o args' s' δ sym ts vs' 0 u' before')
+    (hg' : tgt.func? sym = none) (hd' : tgt.declares sym ts (returnTypes o.op) = true) {e : Extern d}
+    (he' : tgt.externOf? sym ts (returnTypes o.op) = some e) (hmk : e.marked = true)
+    {slots : List (Option (DVal d))} {t₁' t₂' : List (Step (Acts d))} {s₁' s₂' : TraceState N (unitsOf lay)}
+    {a' : List (DVal d)}
+    (hsl' : letI := markedOps (d := d) lay ρ items
+      resultSlots (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))
+      (padAttrs (returnTypes o.op).length e.resultAttrs) (returnTypes o.op) before' (.ok (slots, t₁', s₁')))
+    (ha' : letI := markedOps (d := d) lay ρ items
+      enterArgs (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) (Func.paramAttrsAll e.func)
+      vs'.toDVals { s₁' with mem := s₁'.mem.enter } (.ok (a', t₂', s₂')))
+    (T : Nat → Option (Acts d)) :
+    letI := markedOps (d := d) lay ρ items
+    let response := markedResponse (d := d) lay names surface access
+    CCfg.Allows response src (.run f env (o :: os) s) (Stream.cat (Step.actsOf (u' ++ (t₁' ++ t₂'))) T) ∨
+      ∃ (c₁ : CCfg d N (unitsOf lay)) (t : List (Step (Acts d))) (F : Nat),
+        CCfg.Move response src (.run f env (o :: os) s) c₁ t F ∧
+        CCfg.Guard G gate c₁ (.framed f env' o os sym ts (padAttrs (returnTypes o.op).length e.resultAttrs)
+          slots (.invoke (hiddenSlots slots ++ a')) s₂') ∧
+        Step.actsOf t ⊑ Step.actsOf (u' ++ (t₁' ++ t₂')) := by
+  letI := markedOps (d := d) lay ρ items
+  let response := markedResponse (d := d) lay names surface access
+  dsimp only
+  have matched := hc.run_matched
+  obtain ⟨args, hargs, hr⟩ := matched.env.operands hargs'
+  have hg : src.func? sym = none := by
+    cases h : src.func? sym with
+    | none => rfl
+    | some g => simp [tables.lookup, h] at hg'
+  have hd : src.declares sym ts (returnTypes o.op) = true := (decs _ _ _).trans hd'
+  have he : src.externOf? sym ts (returnTypes o.op) = some e := (externs _ _ _).trans he'
+  rcases sel'.source hr matched.s admit hpick with candidate | ⟨picked, r, u, h, pre⟩
+  · obtain ⟨vs, u, before, ⟨sel, hvs, tr, hbefore⟩, accepted⟩ :=
+      guards.select hc.run_guarded hargs hargs' hreg hT sel' candidate
+    simp only [hg] at accepted
+    obtain ⟨t₁, s₁, a, t₂, s₂, hsl, ha, ht₁, ht₂, hgate⟩ := guards.frames he hmk accepted hsl' ha'
+    refine .inr ⟨_, u ++ (t₁ ++ t₂), _, .frame hreg hargs hT sel hg hd he hmk hsl ha,
+      .framed matched.env hgate, ?_⟩
+    simp only [Step.actsOf_append]
+    exact List.IsRefinedBy.append (Step.actsOf_isRefinedBy tr)
+      (List.IsRefinedBy.append (Step.actsOf_isRefinedBy ht₁) (Step.actsOf_isRefinedBy ht₂))
+  · have hhead : Head response src 0 f env o os s (.error (r, u)) :=
+      .call hreg hargs hT picked (.fault picked h)
+    exact .inl (CCfg.Allows.ofUB (M := src) (c := CCfg.run f env (o :: os) s)
+      ((head_iff (M := src) response (TraceEnd.notStuck_error _ _)).2 hhead)
+      (Stream.ShowsRefined.of_prefix (by
+        rw [Step.actsOf_append]
+        exact (Step.actsOf_isRefinedPrefix pre).append_right _) T))
 
 /-- A target's callback that returns, at a guarded waiting pair, is
 followed by a source callback that returns, whose acts the target's refine,

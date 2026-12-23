@@ -1,4 +1,5 @@
 import Koan.Execution.CallbackSilent
+import Koan.Execution.ExternalCallPaths
 
 /-!
 # The fuel of a callback run that returns
@@ -46,7 +47,7 @@ theorem enter_ret_inv (hooks : HooksNoStep A (TraceState N w) d) {n : Nat} {g : 
 /-- An exchange with the world spends at most `W` steps of fuel on each step
 it shows after its first response's, when the functions it calls back do. -/
 theorem exchange_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep respond)
-    (hU : M.Unmarked) {name : Name} {ts rs : List d.Ty} (limit : Nat)
+    {name : Name} {ts rs : List d.Ty} (limit : Nat)
     (ent : ∀ n, n ≤ limit → ∀ g vs s ret k t s₁,
       (enter respond M n g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁)) → n ≤ k + W * Step.ticks t) :
     ∀ n, n ≤ limit → ∀ phase s ret k t s₁,
@@ -78,7 +79,7 @@ theorem exchange_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneSt
           | zero => cases (TraceM.run_except_pure _ _ _).1 hr'
           | succ m =>
             have hpos := enter_ret_pos hooks hone hen
-            have hup : j + Step.ticks t₂ ≤ m + 1 := enter_paced respond M hooks hone hU _ _ _ _ _ hen
+            have hup : j + Step.ticks t₂ ≤ m + 1 := enter_paced respond M hooks hone _ _ _ _ _ hen
             have hlo := ent _ hn _ _ _ _ _ _ _ hen
             replace hr' : (exchange (respond M name ts rs) (m + 1) (fun k _ => enter respond M k)
               (min j m) (by omega) (.returned vals)).run s₂ (.ok (.ok (.ret (ret, k)), t₃, s₁)) := hr'
@@ -94,7 +95,7 @@ theorem exchange_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneSt
 each step it shows, and before the first, only on the chain of calls that its
 ops start, when `W` exceeds the length of every chain by at least two. -/
 theorem program_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep respond)
-    (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hU : M.Unmarked) (n : Nat) :
+    (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (n : Nat) :
     ∀ (f : Func d) env os (s : TraceState N w) ret k t s₁,
       (program respond M n f env os).run s (.ok (.ok (.ret (ret, k)), t, s₁)) →
       ∃ c, M.CallChain os c ∧ n + W ≤ k + W * Step.ticks t + c + 1 := by
@@ -183,7 +184,7 @@ theorem program_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneSte
             cases hg : M.func? sym with
             | some g =>
               rw [dispatch_func respond M hg] at hd
-              have hup : j + Step.ticks t₂ ≤ m := enter_paced respond M hooks hone hU _ _ _ _ _ hd
+              have hup : j + Step.ticks t₂ ≤ m := enter_paced respond M hooks hone _ _ _ _ _ hd
               rw [Nat.min_eq_left (by omega)] at hler
               obtain ⟨body, genv, cb, hen, hcb, hleb⟩ := entered m (by omega) _ _ _ _ _ _ _ hd
               have hWb := hW _ _ hcb
@@ -195,14 +196,16 @@ theorem program_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneSte
                 exact ⟨0, .stop (Module.callHead?_picked os hc), by rw [ht]; omega⟩
             | none =>
               by_cases hdec : M.declares sym ts (returnTypes o.op) = true
-              · rw [dispatch_decl respond M hU hg hdec] at hd
+              · simp only [dispatch, hg, hdec, ite_true] at hd
+                obtain ⟨_, _, _, _, _, _, hd, hticks⟩ := CallInteraction.interactCall_ret_ticks hooks hd
                 have hj := exchange_left_le _ _ m _ _ _ _ _ _ hd
                 rw [Nat.min_eq_left hj] at hler
-                have hle := exchange_ret_le (W := W) hooks hone hU m (fun m' hm' g vs s ret k t s₁ h => by
+                have hle := exchange_ret_le (W := W) hooks hone m (fun m' hm' g vs s ret k t s₁ h => by
                   obtain ⟨_, _, c, _, hc, hle⟩ := entered m' (by omega) _ _ _ _ _ _ _ h
                   have := hW _ _ hc
                   omega) m (Nat.le_refl _) _ _ _ _ _ _ hd
                 simp only [CallBoundary.ticks, Nat.mul_one] at hle
+                rw [← hticks] at hle
                 have hos : M.callHead? (o :: os) = none := by
                   cases hc with
                   | fixed hc => exact Module.callHead?_noFunc os hc hg
@@ -222,11 +225,11 @@ theorem program_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneSte
 /-- A function that is entered and returns spends at most `W` steps of fuel on
 each step it shows. -/
 theorem enter_ret_le (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep respond)
-    (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) (hU : M.Unmarked) {n : Nat}
+    (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W) {n : Nat}
     {g : Func d} {vs ret : List (DVal d)} {k : Nat} {t : List (Step A)} {s s₁ : TraceState N w}
     (h : (enter respond M n g vs).run s (.ok (.ok (.ret (ret, k)), t, s₁))) : n ≤ k + W * Step.ticks t := by
   obtain ⟨_, _, _, _, _, _, _, -, hp, ht⟩ := enter_ret_inv hooks h
-  obtain ⟨c, hc, hle⟩ := program_ret_le hooks hone hW hU n _ _ _ _ _ _ _ _ hp
+  obtain ⟨c, hc, hle⟩ := program_ret_le hooks hone hW n _ _ _ _ _ _ _ _ hp
   have := hW _ _ hc
   rw [ht]
   omega

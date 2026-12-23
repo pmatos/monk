@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "One scripted world for calls, callbacks, volatile accesses and assembly" =>
 
-:::moduleDocs (fingerprint := "3934196276895936489")
+:::moduleDocs (fingerprint := "1316800091631492771")
 :::
 
 :::readable Koan.Gpu.AsmCallback.Scripted Koan.Gpu.AsmCallback.volatilePhase Koan.Gpu.AsmCallback.volatileRead_fits Koan.Gpu.AsmCallback.Fits (fingerprint := "8674040776627488280")
@@ -18,6 +18,6 @@ A scripted run with callbacks and assembly records the phases of callback traces
 The scripted rules work at a keyed oracle and have three branches. An assembly block answers from the world's assembly reader when it is observable, and from its keyed row when it is not. A volatile access reads a plain answer through the callback reader. Every other op follows its memory rule. All three take their words from the same cursor. What a call does at the places of a signature follows its memory rule too. Each scripted rule follows the traced rule of the callback runs at the same oracle, with the combined fit.
 :::
 
-:::readable Koan.Gpu.AsmCallback.run_sound Koan.Gpu.AsmCallback.worldTree (fingerprint := "14925960372406638245")
+:::readable Koan.Gpu.AsmCallback.run_sound Koan.Gpu.AsmCallback.worldTree (fingerprint := "13124321534501087399")
 Every path of the scripted run that returns, exhausts its budget, gets stuck or faults follows the relational callback run at the same oracle. It invokes the same functions on the same typed values and keeps every phase of its nested trace. The executable world tree runs a function of an unmarked module from the module's start memories. It follows the script at every external call, callback request, volatile access and observable assembly block, and re-enters the same function interpreter for a callback. One keyed oracle serves the whole run, at every callback depth.
 :::

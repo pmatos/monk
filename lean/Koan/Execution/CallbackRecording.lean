@@ -7,7 +7,7 @@ import Koan.Execution.CallRelation
 /-!
 # Recording callback phases through a program
 
-The record keeps the depth of pending callback returns. Ordinary instructions leave that depth unchanged. A declaration enters a requested body and records its result when it returns. A fault or exhaustion leaves every active callback visible at the end of the recorded prefix.
+The record keeps the depth of pending callback returns. Ordinary instructions leave that depth unchanged. A declaration enters a requested body and records its result when it returns. A marked declaration's frame adds only its hooks, which keep the depth (`Tracks.interactCall`). A fault or exhaustion leaves every active callback visible at the end of the recorded prefix.
 -/
 
 namespace Koan.CallbackTrace
@@ -234,8 +234,40 @@ theorem tracks_stuck {ε A R T σ V : Type} (n : Nat) (q : V → Nat → Prop) (
   cases (TraceM.run_liftExcept _ _ _).1 path
   exact ⟨n,history,trivial⟩
 
+omit [DialectCall d] in
+/-- An interactive call keeps the depth of its record when the world's rule
+does, on every arguments and result types: a marked declaration's frame
+adds only its hooks, which keep it. -/
+theorem Tracks.interactCall
+    (hooks : HooksKeep (E := E) (A := A) (R := CallbackWorld.Request d)
+      (T := CallbackWorld.Returned d) (σ := TraceState N w) d) {base : Nat}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty → (fuel : Nat) →
+      ((k : Nat) → k ≤ fuel → Func d → List (DVal d) →
+        BodyResult d (PublicM d E A (TraceState N w))) → BodyResult d (PublicM d E A (TraceState N w))}
+    {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {fuel : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) →
+      BodyResult d (PublicM d E A (TraceState N w))}
+    (h : ∀ name args rs, Tracks base (returnedAt base) (apply M name ts args rs fuel enter)) :
+    Tracks base (returnedAt base) (CallInteraction.interactCall apply M name ts args rs fuel enter) := by
+  unfold CallInteraction.interactCall
+  split
+  · next e _ =>
+    unfold Func.extCallAwait
+    split
+    · refine Tracks.bindSame (hooks.resultSlots Keeps.bindRelation _ _ base) fun _ => Tracks.frame ?_
+      refine Tracks.bindSame (hooks.enterArgs Keeps.bindRelation _ _ base) fun _ =>
+        Tracks.bindResult (h _ _ _) ?_ ?_
+      · rintro ⟨vs, k⟩
+        dsimp only
+        split
+        · exact Tracks.bindSame (hooks.leaveResults Keeps.bindRelation _ _ _ base) fun _ => Tracks.pure _ rfl
+        · exact tracks_stuck _ _ _
+      · exact fun _ => Tracks.pure _ trivial
+    · exact h _ _ _
+  · exact h _ _ _
+
 theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules : Recording resp)
-    (mod : Module d) (hU : mod.Unmarked) (fuel : Nat) : ∀ base f env os,
+    (mod : Module d) (fuel : Nat) : ∀ base f env os,
     Tracks base (returnedAt base) (Func.runOps (protocol := .ofResponses resp) mod fuel f env os) := by
   induction fuel using Nat.strongRecOn with
   | ind fuel ih =>
@@ -252,8 +284,7 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         apply exchange_tracks _ base (rules.respond base mod g ts rs)
         intro k hk g vs
         exact Tracks.callWith rules.hooks fun _ _ _ => ih k (by omega) _ _ _ _
-      simp only [Func.runOps, ofResponses,
-        CallInteraction.interactCall_unmarked (m := PublicM d E A (TraceState N w)) hU]
+      simp only [Func.runOps, ofResponses]
       all_goals repeat' first
         | apply Tracks.pure; first | rfl | trivial
         | apply tracks_stuck
@@ -264,6 +295,7 @@ theorem runOps_tracks (resp : Respond d (PublicM d E A (TraceState N w))) (rules
         | apply Tracks.bindResult; rotate_left; intro _; rotate_left; intro _; exact Tracks.pure _ trivial; rotate_left
         | (apply Tracks.callWith rules.hooks; intro _ _ _)
         | (apply Tracks.tailBody rules.hooks; intro _ _ _)
+        | (apply Tracks.interactCall rules.hooks; intro _ _ _; exact ext _ (by omega) _ _ _ (.invoke _))
         | exact ext _ (by omega) _ _ _ (.invoke _)
         | exact ih _ (by omega) _ _ _ _
         | split

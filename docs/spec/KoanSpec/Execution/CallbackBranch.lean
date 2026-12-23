@@ -7,13 +7,13 @@ open KoanSpecSite
 
 #doc (Manual) "The target's branch of moves, with callbacks" =>
 
-:::moduleDocs (fingerprint := "2113378207414553363")
+:::moduleDocs (fingerprint := "17853215729612346582")
 :::
 
-:::readable Koan.CallInteraction.CCfg.tShows_of_half Koan.CallInteraction.CCfg.tShows_moves Koan.CallInteraction.CCfg.silent_moves (fingerprint := "9415089038421702528")
-A configuration that shows a stream over half steps shows it over budgets, with the same deadlines. Configurations that go on by moves, one to the next, each show the acts of all the moves after them. When no later move shows a step, the moves enter callees forever and a later configuration shows nothing. These hold for a module whose external declarations carry no marked place (`Module.Unmarked`).
+:::readable Koan.CallInteraction.CCfg.tShows_of_half Koan.CallInteraction.CCfg.tShows_moves Koan.CallInteraction.CCfg.silent_moves (fingerprint := "11229796656557994950")
+A configuration that shows a stream over half steps shows it over budgets, with the same deadlines. Configurations that go on by moves, one to the next, each show the acts of all the moves after them. When no later move shows a step, the moves enter callees forever and a later configuration shows nothing.
 :::
 
-:::readable Koan.CallInteraction.CCfg.good_branch Koan.CallInteraction.CCfg.tShows_branch (fingerprint := "3674938856236889680")
-A configuration whose run shows a stream at unboundedly many budgets starts a branch of moves. Each configuration of the branch shows, at unboundedly many budgets, the stream after the moves before it. With its stream closed, each one shows the stream at every budget, with the deadlines of the moves after it. These hold for a module whose external declarations carry no marked place (`Module.Unmarked`).
+:::readable Koan.CallInteraction.CCfg.good_branch Koan.CallInteraction.CCfg.tShows_branch (fingerprint := "2641359190034206619")
+A configuration whose run shows a stream at unboundedly many budgets starts a branch of moves. Each configuration of the branch shows, at unboundedly many budgets, the stream after the moves before it. With its stream closed, each one shows the stream at every budget, with the deadlines of the moves after it.
 :::

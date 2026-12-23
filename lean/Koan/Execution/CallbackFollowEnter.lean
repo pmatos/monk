@@ -37,7 +37,7 @@ the move goes, allows it before the move. -/
 theorem allows_of_move (hooks : CallbackHooksLaws lay ρ items)
     (hone : letI := markedOps (d := d) lay ρ items
       OneStep (markedResponse (d := d) lay names surface access))
-    (hU : src.Unmarked) {c c₁ : CCfg d N (unitsOf lay)} {t t' : List (Step (Acts d))} {F : Nat}
+    {c c₁ : CCfg d N (unitsOf lay)} {t t' : List (Step (Acts d))} {F : Nat}
     (hmv : letI := markedOps (d := d) lay ρ items
       CCfg.Move (markedResponse (d := d) lay names surface access) src c c₁ t F)
     (ht : Step.actsOf t ⊑ Step.actsOf t') {T : Nat → Option (Acts d)}
@@ -47,7 +47,7 @@ theorem allows_of_move (hooks : CallbackHooksLaws lay ρ items)
     CCfg.Allows (markedResponse (d := d) lay names surface access) src c
       (Stream.cat (Step.actsOf t') T) :=
   letI := markedOps (d := d) lay ρ items
-  CCfg.Allows.lift hooks.silent hone hU (.single hmv) ht h
+  CCfg.Allows.lift hooks.silent hone (.single hmv) ht h
 
 /-- A target's call that enters a function, at a guarded pair of frames, is
 followed by the source's entry of the function that the guard selects, or
@@ -207,7 +207,6 @@ theorem Conditions.stepTail (hooks : CallbackHooksLaws lay ρ items)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     (hone : letI := markedOps (d := d) lay ρ items
       OneStep (markedResponse (d := d) lay names surface access))
-    (hU : src.Unmarked)
     {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s s' : TraceState N (unitsOf lay)}
     (hc : CCfg.Guard G gate (.run f env (o :: os) s) (.run f env' (o :: os) s'))
@@ -273,7 +272,7 @@ theorem Conditions.stepTail (hooks : CallbackHooksLaws lay ρ items)
         ⟨sym, hg⟩ same (hd.1.func hg) (hd.2.func hg') hvals (TraceState.IsRefinedBy.exit hbefore) (accepted.2 same) hen' hshow hcl
       have hgenv : genv = g.bindParams vs.toDVals := Func.enter_env hen
       subst hgenv
-      exact .inl (allows_of_move lay names ρ items surface access hooks hone hU
+      exact .inl (allows_of_move lay names ρ items surface access hooks hone
         (.tail hreg hargs hT hos sel hg hgr hen (Func.TTailEnters.default (hd.1.func hg)))
         (Step.actsOf_isRefinedBy (by simpa only [List.append_nil] using tr)) hal)
   · have hhead : Head response src 0 f env o os s (.error (r, u)) :=

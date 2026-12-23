@@ -7,7 +7,8 @@ The hypotheses of `CallbackWorld.completed_refines` can hold together. With
 the same module on both sides and no function renamed, equality guards
 every configuration, every entry and every phase at a declaration, when a
 call enters its callee in one way (`EntersOnce`), as with the default hooks.
-Each condition then follows from determinism of entry and of the world's
+A marked call enters its frame in the source with the target's own slots
+and arguments. Each condition then follows from determinism of entry and of the world's
 step on equal inputs, and from reflexive refinement of values, acts and
 states.
 No function changes, so no black box is needed.
@@ -102,6 +103,11 @@ theorem Conditions.self (M : Module d) (atCall : ReplacedAt d N (unitsOf lay))
     exact ⟨vs',u',before',⟨target,HVector.forall₂_refl (fun v => values v) vs',
       Step.list_isRefinedBy_refl acts u',TraceState.isRefinedBy_refl _⟩,
       fun _ => tailEntry_self once,fun changed => (changed rfl).elim⟩
+  frames := by
+    rintro _ _ _ _ _ _ _ _ _ t₁' s₁' a' t₂' s₂' _ _ ⟨same, rfl⟩ slots args
+    cases same
+    exact ⟨t₁', s₁', a', t₂', s₂', slots, args, Step.list_isRefinedBy_refl acts _,
+      Step.list_isRefinedBy_refl acts _, rfl, rfl⟩
   agrees := by
     rintro _ _ _ p s _ _ ⟨rfl,rfl⟩
     refine ⟨?_,TraceState.isRefinedBy_refl _,rfl⟩
@@ -128,7 +134,7 @@ call does at the places of a signature, and calls that enter their callees
 in one way, as with the default hooks. -/
 theorem completed_refines_self (hooks : CallbackHooksLaws lay ρ items)
     (once : letI := markedOps (d := d) lay ρ items; EntersOnce (Step (Acts d)) N (unitsOf lay) d)
-    (M : Module d) (hU : M.Unmarked)
+    (M : Module d)
     (values : ∀ {ty : d.Ty} (v : ⟦ty⟧), TyRefinement.IsRefinedBy v v)
     (acts : ∀ a : Acts d, a ⊑ a) (mono : surface.Monotone)
     {f : Func d} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
@@ -140,7 +146,7 @@ theorem completed_refines_self (hooks : CallbackHooksLaws lay ρ items)
   completed_refines lay names ρ items surface access hooks (.inr fun _ _ => rfl)
     (Conditions.self lay names ρ items surface access M (fun _ => ExtAgree.always) values acts
       once)
-    (Tables.self access M) (fun _ _ _ => rfl) (fun _ _ _ h => h) hU hU mono (dvals_refl values)
+    (Tables.self access M) (fun _ _ _ => rfl) (fun _ _ _ h => h) (fun _ _ _ => rfl) mono (dvals_refl values)
     (BlackBoxes.self lay names ρ items surface access M (fun _ => ExtAgree.always)) ordinary
     (dvals_refl values vals) (TraceState.isRefinedBy_refl s)
     (entry_self once) complete path

@@ -250,14 +250,14 @@ theorem entry_eq (mod : Module CoreGpu)
 /-- Each interpreter path at a supplied callback script has its original
 trace, returned memory or exhausted prefix in the relational semantics at
 the same budget. Its acts consume the typed words of that script in order. -/
-theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked)
+theorem entry_admitted (mod : Module CoreGpu)
     (access : CallbackWorld.Permissions CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (words : List Raw)
     {p : Gpu.WorldPath Gpu.Callback.Phases (Gpu.RunEnd mod)} (h : (entry mod access f args fuel words).toSet (.ok p)) :
     p.Admitted (CallbackWorld.observedRuns mod.layout.entry id Gpu.memName mod.runItems
       Gpu.Callback.surface access id mod f args fuel) ∧ p.Follows (reader.Fits Gpu.Callback.surface) words := by
   rw [← entry_eq mod] at h
-  exact Gpu.Callback.admitted reader access mod hU f args fuel words h
+  exact Gpu.Callback.admitted reader access mod f args fuel words h
 
 def valuesJson (values : List (DVal CoreGpu)) :=
   jsonArray (values.map fun v => worldValueJson (Gpu.coreVal v))

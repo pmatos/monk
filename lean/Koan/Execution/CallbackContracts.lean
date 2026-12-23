@@ -1,10 +1,13 @@
 import Koan.Execution.ExternalCallPlaces
 import Koan.Execution.CallbackEntry
+import Koan.Execution.CallbackFrameCall
+import Koan.Execution.CallbackMoves
+import Koan.Execution.ExternalCallAllowed
 
 /-!
 # Contracts at program and callback entries
 
-The changed body supplies its local behavior. An unchanged body inherits the program guard at its entry. A world request applies the same entry test to the function actually reached, and a suspended declaration selects a compatible callback return before continuing.
+The changed body supplies its local behavior. An unchanged body inherits the program guard at its entry. A world request applies the same entry test to the function actually reached, and a suspended declaration selects a compatible callback return before continuing. A marked declaration's call enters its frame in the source as in the target, with the same slots (`Conditions.frames`).
 -/
 
 namespace Koan.CallInteraction
@@ -111,6 +114,19 @@ structure Conditions (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (u
       (∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before') →
       ∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before' ∧
         TailEntryFor lay ρ items G atCall rename g vs.toDVals before vs'.toDVals before'
+  frames : letI := markedOps (d := d) lay ρ items
+    ∀ {sym ts rs e vs vs' s t slots t₁' s₁' a' t₂' s₂'}, src.externOf? sym ts rs = some e →
+      e.marked = true → gate sym ts rs (.invoke vs) s (.invoke vs') t →
+      resultSlots (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))
+        (padAttrs rs.length e.resultAttrs) rs t (.ok (slots, t₁', s₁')) →
+      enterArgs (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) (Func.paramAttrsAll e.func) vs'
+        { s₁' with mem := s₁'.mem.enter } (.ok (a', t₂', s₂')) →
+      ∃ t₁ s₁ a t₂ s₂, resultSlots (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))
+          (padAttrs rs.length e.resultAttrs) rs s (.ok (slots, t₁, s₁)) ∧
+        enterArgs (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) (Func.paramAttrsAll e.func) vs
+          { s₁ with mem := s₁.mem.enter } (.ok (a, t₂, s₂)) ∧ t₁ ⊑ t₁' ∧ t₂ ⊑ t₂' ∧
+        gate sym ts (requestedResults rs slots) (.invoke (hiddenSlots slots ++ a)) s₂
+          (.invoke (hiddenSlots slots ++ a')) s₂'
   agrees : ∀ sym ts rs p s q t, gate sym ts rs p s q t → boundaryGuard (d := d) lay names p s q t
   invites : ∀ sym ts rs g vals s t, Invited (gate sym ts rs) surface access names src tgt rename sym ts rs g vals s t →
     EntryFor lay ρ items G atCall rename g vals s vals t
@@ -133,7 +149,9 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 
 theorem Conditions.site (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
-    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
+    (hm : letI := markedOps (d := d) lay ρ items
+      HooksTraceMonotone (Step (Acts d)) (TraceState N (unitsOf lay)) d)
+    (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
@@ -157,22 +175,59 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
   | none =>
     have h' : tgt.func? sym = none := by simp [tables.lookup,h]
     simp only [h] at accepted
-    simp only [dispatch,h,h',decs]
-    split
-    · intro out reached
-      rw [CallInteraction.interactCall_unmarked unmarkedTgt] at reached
-      simp only [CallInteraction.interactCall_unmarked unmarked]
-      apply exchange_allowed rename (Invited (gate sym ts rs) surface access names src tgt rename sym ts rs) (gate sym ts rs) refl
-        (enterBody_up lay names ρ items surface access src unmarked) _ k _ (guards.resumes sym ts rs) k (Nat.le_refl _) _ _ _ _ accepted _ reached
+    -- The world's exchange at phases that the gate relates, at any result types.
+    have exchanges : ∀ rs' p a q b, gate sym ts rs' p a q b → ∀ out,
+        (AtExchange (markedResponse (d := d) lay names surface access tgt sym ts rs')
+          (fun j => enterBody lay names ρ items surface access tgt j) k q).run b out →
+        TAllowed (ExchangeRuns (markedResponse (d := d) lay names surface access src sym ts rs')
+          (enterBody lay names ρ items surface access src) p a) out := by
+      intro rs' p a q b atGate out reached
+      apply exchange_allowed rename (Invited (gate sym ts rs') surface access names src tgt rename sym ts rs')
+        (gate sym ts rs') refl (enterBody_up lay names ρ items surface access src) _ k _
+        (guards.resumes sym ts rs') k (Nat.le_refl _) _ _ _ _ atGate _ reached
       · intro p a q b atPhase
-        obtain ⟨related,states,escaped⟩ := guards.agrees sym ts rs p a q b atPhase
-        cases related <;> apply matches_invited (gate sym ts rs) _ surface mono access names tables sym ts rs states _ atPhase escaped
+        obtain ⟨related,states,escaped⟩ := guards.agrees sym ts rs' p a q b atPhase
+        cases related <;> apply matches_invited (gate sym ts rs') _ surface mono access names tables sym ts rs'
+          states _ atPhase escaped
         all_goals constructor <;> assumption
       · intro g vals a b invited j younger out run
-        exact bodies g vals a vals b invited.named (refl _) (by obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,refined⟩ := invited; exact refined)
-          (guards.invites sym ts rs g vals a b invited) j (Nat.le_trans younger within) out run
+        exact bodies g vals a vals b invited.named (refl _)
+          (by obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,refined⟩ := invited; exact refined)
+          (guards.invites sym ts rs' g vals a b invited) j (Nat.le_trans younger within) out run
+    by_cases hd : tgt.declares sym ts rs = true
+    · have hds : src.declares sym ts rs = true := (decs sym ts rs).trans hd
+      intro out reached
+      by_cases marked : ∃ e, tgt.externOf? sym ts rs = some e ∧ e.marked = true
+      · obtain ⟨e, he', hmk⟩ := marked
+        have he : src.externOf? sym ts rs = some e := (externs sym ts rs).trans he'
+        have hname := Module.externOf?_name he
+        rw [dispatch_marked _ _ h' hd he'] at reached
+        refine TAllowed.mono (c := fun m => (Func.extCallAwait src
+          (worldRule (markedResponse (d := d) lay names surface access)) e rs ts vs.toDVals m
+            (fun j _ => enter (markedResponse (d := d) lay names surface access) src j)).run before)
+          (fun m x _ hx => by rw [dispatch_marked _ _ h hds he]; exact hx) ?_
+        have states : before ⊑ before' := matchAt.2.2.2
+        refine Func.extCallAwait_tAllowed hm refl hmk states
+          (fun slots a s₂ a' s₂' => gate sym ts (requestedResults rs slots) (.invoke (hiddenSlots slots ++ a)) s₂
+            (.invoke (hiddenSlots slots ++ a')) s₂')
+          (fun slots t₁' s₁' a' t₂' s₂' hs' ha' => guards.frames he hmk accepted hs' ha')
+          (fun slots a s₂ a' s₂' atGate e₀ path => by
+            rw [hname] at path ⊢
+            exact exchanges _ _ _ _ _ atGate e₀ path)
+          (HVector.toDVals_isRefinedBy matchAt.2.1) reached
+      · have unmarked : ∀ (M : Module d) (e : Extern d), M.externOf? sym ts rs = tgt.externOf? sym ts rs → M.externOf? sym ts rs = some e →
+            e.marked = false := fun M e hM he => by
+          rw [hM] at he
+          simpa using fun h => marked ⟨e, he, h⟩
+        rw [dispatch_decl _ _ h' hd (unmarked tgt · rfl)] at reached
+        refine TAllowed.mono (c := ExchangeRuns (markedResponse (d := d) lay names surface access src sym ts rs)
+          (enterBody lay names ρ items surface access src) (.invoke vs.toDVals) before)
+          (fun m x _ hx => by rw [dispatch_decl _ _ h hds (unmarked src · (externs sym ts rs))]; exact hx) ?_
+        exact exchanges rs _ _ _ _ accepted out reached
     · intro out noDecl
-      cases noDecl
+      have hd' : tgt.declares sym ts (returnTypes o.op) = false := by simpa using hd
+      simp only [dispatch, h', hd', Bool.false_eq_true, ite_false] at noDecl
+      cases (TraceM.run_liftExcept _ _ _).1 noDecl
       trivial
 
 /-- A tail call's guard gives an unchanged function's guarded tail entries,

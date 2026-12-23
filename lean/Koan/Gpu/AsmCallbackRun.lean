@@ -141,7 +141,7 @@ variable (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) (access
 with callbacks and assembly follows the relational run at the same oracle,
 invoking the same functions on the same typed values and keeping every
 phase of its nested trace. -/
-theorem run_sound (oracle : Core.AsmOracle N) (mod : Module CoreGpu) (hU : mod.Unmarked) (f : Func CoreGpu)
+theorem run_sound (oracle : Core.AsmOracle N) (mod : Module CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     letI := CallbackRunsWith.tracedOps lay (opsAt lay names items oracle)
     letI := scriptDenote lay names items reader readAsm oracle
@@ -154,7 +154,7 @@ theorem run_sound (oracle : Core.AsmOracle N) (mod : Module CoreGpu) (hU : mod.U
   letI := scriptDenote lay names items reader readAsm oracle
   exact Script.Sound.runRespond (opRules lay names items reader readAsm oracle) _ _
     (fun m g ts rs phase => (CallbackWorld.scripted_sound reader surface access _ m g ts rs phase).mono
-      fun _ _ => .inl) mod hU f args fuel
+      fun _ _ => .inl) mod f args fuel
 
 /-- The executable semantics follows the supplied script at every external
 call, callback request, volatile access and observable assembly block,

@@ -76,6 +76,12 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallBodyAllowed "A call's body allows another, whatever runs its ops" KoanSpec.Execution.CallBodyAllowed (level := 1)}
 
+{includeReadable "." Koan.Execution.ExternalCallRelation "Relating two interactive external calls" KoanSpec.Execution.ExternalCallRelation (level := 1)}
+
+{includeReadable "." Koan.Execution.ExternalCallPaths "A marked external call, one place at a time" KoanSpec.Execution.ExternalCallPaths (level := 1)}
+
+{includeReadable "." Koan.Execution.ExternalCallAllowed "A marked external call allows another" KoanSpec.Execution.ExternalCallAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackTails "A tail call in the caller’s place" KoanSpec.Execution.CallbackTails (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackSites "Selecting a call in the caller’s frame" KoanSpec.Execution.CallbackSites (level := 1)}
@@ -106,11 +112,19 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackSteps "The moves of a callback run are steps" KoanSpec.Execution.CallbackSteps (level := 1)}
 
+{includeReadable "." Koan.Execution.CallbackFrameCall "A marked declaration's call, from inside its frame" KoanSpec.Execution.CallbackFrameCall (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFrameRuns "Runs of a marked call that waits inside its frame" KoanSpec.Execution.CallbackFrameRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFrameSteps "The moves into and out of a marked call's frame are steps" KoanSpec.Execution.CallbackFrameSteps (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackSlow "The fuel of a callback run that returns" KoanSpec.Execution.CallbackSlow (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackCutExchange "Cutting a returning exchange with the world" KoanSpec.Execution.CallbackCutExchange (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackCutRet "Cutting a callback run that returns" KoanSpec.Execution.CallbackCutRet (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackListed "Finitely many calls of a callback run" KoanSpec.Execution.CallbackListed (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackMoveFinite "Finitely many moves of a callback run" KoanSpec.Execution.CallbackMoveFinite (level := 1)}
 
@@ -149,6 +163,8 @@ configurations and moves by which a run that diverges is followed.
 {includeReadable "." Koan.Execution.CallbackFollowStep "The source's step at a guarded pair of frames" KoanSpec.Execution.CallbackFollowStep (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFollowWait "The source's step at a guarded waiting pair" KoanSpec.Execution.CallbackFollowWait (level := 1)}
+
+{includeReadable "." Koan.Execution.CallbackFollowFramed "The source's step at a guarded pair of framed calls" KoanSpec.Execution.CallbackFollowFramed (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFollowAllows "The source allows every stream that the target shows" KoanSpec.Execution.CallbackFollowAllows (level := 1)}
 

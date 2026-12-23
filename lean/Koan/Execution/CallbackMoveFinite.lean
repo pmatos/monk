@@ -1,6 +1,4 @@
-import Koan.Execution.CallbackFinite
-import Koan.Execution.CallbackFirst
-import Koan.Execution.TraceCallsFinite
+import Koan.Execution.CallbackListed
 import Koan.Execution.TraceEntersFinite
 
 /-!
@@ -10,49 +8,10 @@ Given the world's answers, a configuration of a run with callbacks calls
 finitely many functions (`CCfg.calls_finite`) and has finitely many moves of
 at most two steps of fuel (`CCfg.moves_finite`), when ops, rules that pick a
 callee and responses of the world have finitely many outcomes (`Finite`).
-`Listed` is the property that one list holds every value of a predicate. The
-moves are a union of such predicates, one for each way to go on.
+The moves are a union of `Listed` predicates, one for each way to go on.
 -/
 
 namespace Koan
-
-/-- A list holds every value that meets `P`. -/
-def Listed {α : Type} (P : α → Prop) : Prop := ∃ L : List α, ∀ a, P a → a ∈ L
-
-namespace Listed
-
-variable {α β : Type} {P : α → Prop} {Q : β → Prop}
-
-theorem mono {P' : α → Prop} (h : Listed P) (hP : ∀ a, P' a → P a) : Listed P' :=
-  h.imp fun _ hL a ha => hL a (hP a ha)
-
-theorem or {P' : α → Prop} (h : Listed P) (h' : Listed P') : Listed fun a => P a ∨ P' a := by
-  obtain ⟨L, hL⟩ := h
-  obtain ⟨L', hL'⟩ := h'
-  exact ⟨L ++ L', fun a ha => List.mem_append.2 (ha.imp (hL a) (hL' a))⟩
-
-/-- At most one value meets `P`. -/
-theorem unique (h : ∀ a b, P a → P b → a = b) : Listed P := by
-  by_cases hp : ∃ a, P a
-  · obtain ⟨a, ha⟩ := hp
-    exact ⟨[a], fun b hb => List.mem_singleton.2 (h b a hb ha)⟩
-  · exact ⟨[], fun a ha => absurd ⟨a, ha⟩ hp⟩
-
-/-- Listed values, each with a list of those it goes on to. -/
-theorem bind {R : α → β → Prop} (h : Listed P) (hR : ∀ a, P a → Listed (R a)) :
-    Listed fun b => ∃ a, P a ∧ R a b := by
-  obtain ⟨L, hL⟩ := h
-  obtain ⟨C, hC⟩ := List.exists_cover (L := L) (P := fun a b => P a ∧ R a b) fun a _ => by
-    by_cases ha : P a
-    · obtain ⟨C, hC⟩ := hR a ha
-      exact ⟨C, fun b hb => hC b hb.2⟩
-    · exact ⟨[], fun b hb => absurd hb.1 ha⟩
-  exact ⟨C, fun b ⟨a, ha, hb⟩ => hC a (hL a ha) b ⟨ha, hb⟩⟩
-
-theorem map (h : Listed P) (f : α → β) : Listed fun b => ∃ a, P a ∧ b = f a :=
-  h.bind fun _ _ => unique fun _ _ h₁ h₂ => h₁.trans h₂.symm
-
-end Listed
 
 namespace CallInteraction
 
@@ -63,66 +22,6 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState N w))]
   {respond : Respond d (TraceM (Step (Act E Ans)) (TraceState N w))} {M : Module d}
 
-/-- An entered function has finitely many outcomes at one budget, given the
-world's answers. -/
-theorem enter_finite (hfin : Finite respond) (hU : M.Unmarked) (n : Nat) (g : Func d) (vs : List (DVal d)) :
-    ExceptStepFinite (enter respond M n g vs) :=
-  ExceptStepFinite.callWith hfin.hooks fun g env body => runOps_finite respond hfin M hU n g env body
-
-omit [DecidableEq N] in
-/-- An op calls finitely many symbols on finitely many arguments, after
-finitely many acts that agree with an answer stream, from finitely many
-traced states. -/
-theorem listed_calls (hfin : Finite respond) (o : Operation d) (args : HVector toType (sig o.op))
-    (s : TraceState N w) (ans : Nat → Option Ans) :
-    Listed fun κ : Nat × List (Step (Act E Ans)) × TraceState N w × Name × List d.Ty × List (DVal d) =>
-      ∃ ts, ∃ cargs : HVector toType ts, Func.TCallsAt M o args s κ.1 κ.2.2.2.1 ts cargs 0 κ.2.1 κ.2.2.1 ∧
-        κ.2.2.2.2 = (ts, cargs.toDVals) ∧ Act.Agrees ans (Step.actsOf κ.2.1) := by
-  by_cases hp : callee? o.op = some .picked
-  · obtain ⟨L, hL⟩ := hfin.pick o.op (M.callable (sig o.op).tail (returnTypes o.op)) args hp s ans
-    refine ⟨L.map fun p => (1, p.2.1, p.2.2, p.1, (sig o.op).tail, args.tail.toDVals), ?_⟩
-    rintro ⟨δ, t₀, s₁, sym, _⟩ ⟨ts, cargs, hc, rfl, hag⟩
-    cases hc with
-    | fixed hf => rw [hp] at hf; cases hf
-    | picked _ hs => exact List.mem_map.2 ⟨_, hL _ _ _ hs hag, rfl⟩
-  · refine Listed.unique ?_
-    rintro ⟨δ, t₀, s₁, sym, _⟩ ⟨δ', t₀', s₁', sym', _⟩ ⟨ts, cargs, hc, rfl, -⟩ ⟨ts', cargs', hc', rfl, -⟩
-    cases hc with
-    | picked hf => exact absurd hf hp
-    | fixed hf =>
-      cases hc' with
-      | picked hf' => exact absurd hf' hp
-      | fixed hf' =>
-        rw [hf] at hf'
-        cases hf'
-        rfl
-
-omit [DecidableEq N] in
-/-- And so does a tail call. -/
-theorem listed_tails (hfin : Finite respond) (f : Func d) (o : Operation d)
-    (args : HVector toType (sig o.op)) (s : TraceState N w) (ans : Nat → Option Ans) :
-    Listed fun κ : List (Step (Act E Ans)) × TraceState N w × Name × List (DVal d) =>
-      ∃ δ ts, ∃ cargs : HVector toType ts, Func.TTailsAt M f o args s δ κ.2.2.1 ts cargs 0 κ.1 κ.2.1 ∧
-        κ.2.2.2 = cargs.toDVals ∧ Act.Agrees ans (Step.actsOf κ.1) := by
-  by_cases hp : callee? o.op = some .picked
-  · obtain ⟨L, hL⟩ := hfin.pick o.op (M.tailCallable (sig o.op).tail f.results f.resultAttrsAll) args hp s ans
-    refine ⟨L.map fun p => (p.2.1, p.2.2, p.1, args.tail.toDVals), ?_⟩
-    rintro ⟨t₀, s₁, sym, vs⟩ ⟨δ, ts, cargs, hc, rfl, hag⟩
-    cases hc with
-    | fixed hf => rw [hp] at hf; cases hf
-    | picked _ hs => exact List.mem_map.2 ⟨_, hL _ _ _ hs hag, rfl⟩
-  · refine Listed.unique ?_
-    rintro ⟨t₀, s₁, sym, vs⟩ ⟨t₀', s₁', sym', vs'⟩ ⟨δ, ts, cargs, hc, rfl, -⟩ ⟨δ', ts', cargs', hc', rfl, -⟩
-    cases hc with
-    | picked hf => exact absurd hf hp
-    | fixed hf =>
-      cases hc' with
-      | picked hf' => exact absurd hf' hp
-      | fixed hf' =>
-        rw [hf] at hf'
-        cases hf'
-        rfl
-
 omit [DecidableEq N] in
 /-- A configuration calls finitely many functions, after finitely many acts
 that agree with an answer stream, from finitely many traced states. -/
@@ -131,17 +30,16 @@ theorem CCfg.calls_finite (hfin : Finite respond) (c : CCfg d N w) (ans : Nat �
       c.Calls respond M κ.1 κ.2.1 κ.2.2.1 κ.2.2.2.1 κ.2.2.2.2 ∧ Act.Agrees ans (Step.actsOf κ.2.1) := by
   cases c with
   | wait f env o os name ts phase s =>
-    obtain ⟨L, hL⟩ := hfin.response M name ts (returnTypes o.op) phase s ans
-    refine (Listed.map (P := fun p => p ∈ L) ⟨L, fun _ h => h⟩ fun p => (0, p.2.1, p.2.2, p.1)).bind
-      (R := fun p κ => ∃ g vs, p.2.2.2 = CallResponse.invoke g vs ∧ κ = (p.1, p.2.1, p.2.2.1, g, vs))
-      (fun p _ => Listed.unique ?_) |>.mono ?_
-    · rintro _ _ ⟨g, vs, h, rfl⟩ ⟨g', vs', h', rfl⟩
-      rw [h] at h'
-      cases h'
-      rfl
-    · rintro ⟨δ, t₀, s₁, g, vs⟩ ⟨hc, hag⟩
-      cases hc with
-      | callback hr => exact ⟨_, ⟨_, hL _ _ _ hr hag, rfl⟩, g, vs, rfl, rfl⟩
+    refine (listed_callbacks (M := M) hfin name ts (returnTypes o.op) phase s ans).mono ?_
+    rintro ⟨δ, t₀, s₁, g, vs⟩ ⟨hc, hag⟩
+    cases hc with
+    | callback hr => exact ⟨rfl, hr, hag⟩
+  | framed f env o os name ts as slots phase s =>
+    refine (listed_callbacks (M := M) hfin name ts (requestedResults (returnTypes o.op) slots) phase s
+      ans).mono ?_
+    rintro ⟨δ, t₀, s₁, g, vs⟩ ⟨hc, hag⟩
+    cases hc with
+    | frameCallback hr => exact ⟨rfl, hr, hag⟩
   | run f env os s =>
     cases os with
     | nil => exact ⟨[], fun κ h => by cases h.1⟩
@@ -169,7 +67,7 @@ theorem CCfg.calls_finite (hfin : Finite respond) (c : CCfg d N w) (ans : Nat �
 
 /-- A configuration has finitely many moves of at most two steps of fuel whose
 acts agree with an answer stream. -/
-theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d N w) (ans : Nat → Option Ans) :
+theorem CCfg.moves_finite (hfin : Finite respond) (c : CCfg d N w) (ans : Nat → Option Ans) :
     Listed fun p : CCfg d N w × List (Step (Act E Ans)) =>
       ∃ F, CCfg.Move respond M c p.1 p.2 F ∧ F ≤ 2 ∧ Act.Agrees ans (Step.actsOf p.2) := by
   -- The moves that enter a function that the configuration calls, or go past its return.
@@ -201,7 +99,7 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
     · refine (Listed.bind (P := fun U => U < 2) ⟨[0, 1], fun U h => ?_⟩ fun U _ => ?_)
       · simp only [List.mem_cons, List.not_mem_nil, or_false]
         omega
-      · obtain ⟨L, hL⟩ := enter_finite hfin hU U κ.2.2.2.1 κ.2.2.2.2 κ.2.2.1
+      · obtain ⟨L, hL⟩ := enter_finite hfin U κ.2.2.2.1 κ.2.2.2.2 κ.2.2.1
           fun i => ans ((Step.actsOf κ.2.1).length + i)
         refine (Listed.bind (P := fun r => r ∈ L) ⟨L, fun _ h => h⟩
           (R := fun r p => ∃ ret k, r.1 = .ret (ret, k) ∧ p = (c.after ret r.2.2, κ.2.1 ++ r.2.1))
@@ -232,6 +130,36 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
       | @back _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ U _ hr hx =>
         obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
         exact .inl ⟨(0, _, _, _, _), ⟨.callback hr, h₁⟩, .inr ⟨U, by omega, _, _, _, _, hx, h₂, rfl⟩⟩
+  | framed f env o os name ts as slots phase s =>
+    obtain ⟨L, hL⟩ := hfin.response M name ts (requestedResults (returnTypes o.op) slots) phase s ans
+    have hR := ExceptStepFinite.bindRelation (E := E) (Ans := Ans) (σ := TraceState N w)
+    refine (called.or (Listed.bind (P := fun r => r ∈ L) ⟨L, fun _ h => h⟩
+      (R := fun r p => ∃ vs ws t' s₂, r.1 = .finish vs ∧
+        leaveResults (m := TraceM (Step (Act E Ans)) (TraceState N w)) as slots (fillSlots slots vs) r.2.2
+          (.ok (ws, t', s₂)) ∧ Act.Agrees (fun i => ans ((Step.actsOf r.2.1).length + i)) (Step.actsOf t') ∧
+        p = (CCfg.run f ((o.results.map (·.1)).zip ws ++ env) os { s₂ with mem := s₂.mem.exit }, r.2.1 ++ t'))
+      fun r _ => ?_)).mono ?_
+    · cases hr : r.1 with
+      | invoke => exact ⟨[], fun _ ⟨_, _, _, _, h, _⟩ => by cases h⟩
+      | finish vs =>
+        obtain ⟨C, hC⟩ := ExceptStepFinite.lift_cover (hfin.hooks.leaveResults hR as slots (fillSlots slots vs))
+          r.2.2 fun i => ans ((Step.actsOf r.2.1).length + i)
+        refine ⟨C.map fun q => (CCfg.run f ((o.results.map (·.1)).zip q.1 ++ env) os
+          { q.2.2 with mem := q.2.2.mem.exit }, r.2.1 ++ q.2.1), ?_⟩
+        rintro p ⟨vs', ws, t', s₂, h, hl, hag, rfl⟩
+        cases h
+        exact List.mem_map.2 ⟨(ws, t', s₂), hC _ _ _ hl hag, rfl⟩
+    · rintro ⟨c₁, t⟩ ⟨F, hm, hF, hag⟩
+      cases hm with
+      | frameFinish hr _ hl =>
+        obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+        exact .inr ⟨_, hL _ _ _ hr h₁, _, _, _, _, rfl, hl, h₂, rfl⟩
+      | frameCallback hr hen hE =>
+        obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+        exact .inl ⟨(0, _, _, _, _), ⟨.frameCallback hr, h₁⟩, .inl ⟨_, hen, _, _, _, hE, h₂, rfl⟩⟩
+      | @frameBack _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ U _ hr hx =>
+        obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+        exact .inl ⟨(0, _, _, _, _), ⟨.frameCallback hr, h₁⟩, .inr ⟨U, by omega, _, _, _, _, hx, h₂, rfl⟩⟩
   | run f env os s =>
     cases os with
     | nil => exact ⟨[], fun _ ⟨_, h, _⟩ => by cases h⟩
@@ -299,7 +227,31 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
                 exact ⟨q, hq, _, hL _ _ _ hE hag, rfl⟩
         have requests := (listed_calls (M := M) hfin o args s ans).map fun κ =>
           (CCfg.wait f env o os κ.2.2.2.1 κ.2.2.2.2.1 (.invoke κ.2.2.2.2.2) κ.2.2.1, κ.2.1)
-        refine (called.or (denotes.or (exits.or (tails.or requests)))).mono ?_
+        have frames := (listed_calls (M := M) hfin o args s ans).bind
+          (R := fun κ (p : CCfg d N w × List (Step (Act E Ans))) =>
+            ∃ e, M.externOf? κ.2.2.2.1 κ.2.2.2.2.1 (returnTypes o.op) = some e ∧ ∃ slots t₁ s₂ args' t₂ s₃,
+              resultSlots (m := TraceM (Step (Act E Ans)) (TraceState N w))
+                (padAttrs (returnTypes o.op).length e.resultAttrs) (returnTypes o.op) κ.2.2.1
+                (.ok (slots, t₁, s₂)) ∧
+              enterArgs (m := TraceM (Step (Act E Ans)) (TraceState N w)) (Func.paramAttrsAll e.func)
+                κ.2.2.2.2.2 { s₂ with mem := s₂.mem.enter } (.ok (args', t₂, s₃)) ∧
+              Act.Agrees (fun i => ans ((Step.actsOf κ.2.1).length + i)) (Step.actsOf (t₁ ++ t₂)) ∧
+              p = (.framed f env o os κ.2.2.2.1 κ.2.2.2.2.1 (padAttrs (returnTypes o.op).length e.resultAttrs)
+                slots (.invoke (hiddenSlots slots ++ args')) s₃, κ.2.1 ++ (t₁ ++ t₂)))
+          fun κ _ => by
+            cases hx : M.externOf? κ.2.2.2.1 κ.2.2.2.2.1 (returnTypes o.op) with
+            | none => exact ⟨[], fun _ ⟨_, h, _⟩ => by cases h⟩
+            | some e =>
+              obtain ⟨L, hL⟩ := frameEnters_finite hfin.hooks (padAttrs (returnTypes o.op).length e.resultAttrs)
+                (returnTypes o.op) (Func.paramAttrsAll e.func) κ.2.2.2.2.2 κ.2.2.1
+                fun i => ans ((Step.actsOf κ.2.1).length + i)
+              refine ⟨L.map fun q => (CCfg.framed f env o os κ.2.2.2.1 κ.2.2.2.2.1
+                (padAttrs (returnTypes o.op).length e.resultAttrs) q.1 (.invoke (hiddenSlots q.1 ++ q.2.1))
+                q.2.2.2, κ.2.1 ++ q.2.2.1), ?_⟩
+              rintro p ⟨e', he, slots, t₁, s₂, args', t₂, s₃, hs, hen, hag, rfl⟩
+              cases Option.some.inj he
+              exact List.mem_map.2 ⟨_, hL _ _ _ _ _ _ hs hen hag, rfl⟩
+        refine (called.or (denotes.or (exits.or (tails.or (requests.or frames))))).mono ?_
         rintro ⟨c₁, t⟩ ⟨F, hm, hF, hag⟩
         cases hm with
         | denote _ ha hT hc hx _ =>
@@ -316,10 +268,16 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
           obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
           exact .inr (.inr (.inr (.inl ⟨(_, _, _, _), ⟨_, _, _, hc, rfl, h₁⟩, _, _, hg, hen, _, _, _, hE, h₂,
             rfl⟩)))
-        | request _ ha _ hc _ _ =>
+        | request _ ha _ hc _ _ _ =>
           rw [hargs] at ha
           cases ha
-          exact .inr (.inr (.inr (.inr ⟨(_, _, _, _, _, _), ⟨_, _, hc, rfl, hag⟩, rfl⟩)))
+          exact .inr (.inr (.inr (.inr (.inl ⟨(_, _, _, _, _, _), ⟨_, _, hc, rfl, hag⟩, rfl⟩))))
+        | frame _ ha _ hc _ _ hx _ hs hen =>
+          rw [hargs] at ha
+          cases ha
+          obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+          exact .inr (.inr (.inr (.inr (.inr ⟨(_, _, _, _, _, _), ⟨_, _, hc, rfl, h₁⟩, _, hx, _, _, _, _, _, _, hs,
+            hen, h₂, rfl⟩))))
         | enter hreg ha hT hc hg hen hE =>
           obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
           exact .inl ⟨(_, _, _, _, _), ⟨.call hreg ha hT hc hg, h₁⟩, .inl ⟨_, hen, _, _, _, hE, h₂, rfl⟩⟩

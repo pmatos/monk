@@ -14,8 +14,7 @@ word through the assembly reader, and a block without `observable` takes
 its keyed row from one oracle for the whole run. All of them share one
 cursor, inside callbacks and around them. The machine's tree is
 `Gpu.AsmCallback.worldTree` for every module, a marked external call's
-frame included; for a module with no marked declaration (until #353),
-every reported path is admitted by the observed callback runs with
+frame included, and every reported path is admitted by the observed callback runs with
 assembly, and every reported end has a public projection of its nested
 trace.
 -/
@@ -159,7 +158,7 @@ theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions Core
 /-- Each machine path at a script has its trace, returned memory, fault or
 exhausted prefix in the observed callback runs with assembly at the same
 budget and oracle. Its acts consume the words of that script in order. -/
-theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked) (access : CallbackWorld.Permissions CoreGpu)
+theorem entry_admitted (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu)
     (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (words : List W)
     {p : Gpu.WorldPath Gpu.AsmCallback.Phases (Gpu.RunEnd mod)}
@@ -167,7 +166,7 @@ theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked) (access : Call
     p.Admitted (Gpu.AsmCallback.observedRuns mod.layout.entry Gpu.memName mod.runItems oracle id access id
       mod f args fuel) ∧ p.Follows (Gpu.AsmCallback.Fits reader readAsm) words := by
   rw [← entry_eq _ _ _ mod] at h
-  exact Gpu.AsmCallback.admitted reader readAsm access oracle mod hU f args fuel words h
+  exact Gpu.AsmCallback.admitted reader readAsm access oracle mod f args fuel words h
 
 end KoanRef.AsmCallbackCalls
 

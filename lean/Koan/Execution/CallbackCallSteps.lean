@@ -104,6 +104,20 @@ theorem CCfg.Calls.tStep (hone : OneStep respond) {c : CCfg d N w} {δ : Nat} {t
       (.inl ⟨.invoke g vs, t₀, s₁, .ok (.ok .fuelExhausted, mt₁, s₂), hresp, ?_, rfl⟩)
     exact (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨.fuelExhausted, mt₁, s₂,
       .ok (.ok .fuelExhausted, [], s₂), h₁, (TraceM.run_except_pure _ _ _).2 rfl, by simp [TraceEnd.after]⟩)
+  | @frameCallback f env o os name ts as slots phase s s₁ g vs t₀ hresp =>
+    have ht := hone.response hresp
+    have hph : phase.ticks ≤ 1 := by cases phase <;> simp [CallBoundary.ticks]
+    refine CCfg.tStep_halfRun respond M (by simp only [CCfg.pend]; omega)
+      fun n => .inr ⟨n, by simp [CCfg.pend], by (try simp only [CCfg.pend] at *); omega, fun mt₁ ⟨s₂, h₁⟩ => ?_⟩
+    have hx : (exchange (respond M name ts (requestedResults (returnTypes o.op) slots)) n
+        (fun k _ => CallInteraction.enter respond M k) n (Nat.le_refl _) phase).run s (.ok (.ok .fuelExhausted, t₀ ++ mt₁, s₂)) := by
+      rw [exchange.eq_def]
+      refine (TraceM.run_lift_bind _ _ _ _).2
+        (.inl ⟨.invoke g vs, t₀, s₁, .ok (.ok .fuelExhausted, mt₁, s₂), hresp, ?_, rfl⟩)
+      exact (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨.fuelExhausted, mt₁, s₂,
+        .ok (.ok .fuelExhausted, [], s₂), h₁, (TraceM.run_except_pure _ _ _).2 rfl, by simp [TraceEnd.after]⟩)
+    exact ⟨_, CCfg.framed_of_exchange respond M (f := f) (env := env) (os := os) (as := as) hx
+      (fun _ _ _ h => by cases h)⟩
 
 /-- UB of the dispatch of a function that a configuration calls is UB of the
 configuration, after the call's acts. -/
@@ -125,6 +139,15 @@ theorem CCfg.Calls.ub {c : CCfg d N w} {δ : Nat} {t₀ : List (Step A)} {s₁ :
     refine (TraceM.run_lift_bind _ _ _ _).2
       (.inl ⟨.invoke g vs, t₀, s₁, .error (r, mt), hresp, ?_, rfl⟩)
     exact (TraceM.run_except_bind _ _ _ _).2 (.inr (.inr ⟨r, mt, he, rfl⟩))
+  | @frameCallback f env o os name ts as slots phase s s₁ g vs t₀ hresp =>
+    refine ⟨n, ?_⟩
+    have hx : (exchange (respond M name ts (requestedResults (returnTypes o.op) slots)) n
+        (fun k _ => CallInteraction.enter respond M k) n (Nat.le_refl _) phase).run s (.error (r, t₀ ++ mt)) := by
+      rw [exchange.eq_def]
+      refine (TraceM.run_lift_bind _ _ _ _).2
+        (.inl ⟨.invoke g vs, t₀, s₁, .error (r, mt), hresp, ?_, rfl⟩)
+      exact (TraceM.run_except_bind _ _ _ _).2 (.inr (.inr ⟨r, mt, he, rfl⟩))
+    exact (CCfg.framed_of_exchange respond M (f := f) (env := env) (os := os) (as := as) hx (fun _ _ _ h => by cases h))
 
 variable {respond M} in
 /-- A dispatch shows every stream that its function's ops show at every

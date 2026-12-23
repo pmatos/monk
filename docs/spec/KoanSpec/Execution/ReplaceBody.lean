@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17444469949442893616")
+:::moduleDocs (fingerprint := "15172194173389359777")
 :::
 
 :::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "11049383093511567150")
@@ -71,10 +71,12 @@ with $`g`'s body replaced by $`b`, $`s` finds $`g` with the body $`b`, and
 every other symbol finds what it finds in $`M`.
 :::
 
-:::readable Koan.Module.declares_replaceBody Koan.Module.replaceBody_unmarked (pin := Koan.Module.declares) (pin := Koan.Module.Unmarked) (fingerprint := "10095365703638399967")
+:::readable Koan.Module.externOf?_replaceBody Koan.Module.declares_replaceBody (pin := Koan.Module.declares) (pin := Koan.Module.externOf?) (fingerprint := "11152889314778002917")
 *Theorem: replacing a body keeps the declarations.* A module with the body
 of a function replaced declares each symbol for the same types as the
-module does: replacing a body changes no external declaration.
+module does, and each call of an external symbol finds the same
+declaration, marked or not: replacing a body changes no external
+declaration.
 :::
 
 :::readable Koan.Module.callable_replaceBody (pin := Koan.Module.callable) (fingerprint := "17514625686578928590")

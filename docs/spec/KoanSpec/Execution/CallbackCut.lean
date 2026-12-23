@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Cutting a callback run to a smaller budget" =>
 
-:::moduleDocs (fingerprint := "4832896148373579490")
+:::moduleDocs (fingerprint := "18297418888925502249")
 :::
 
 :::readable Koan.CallInteraction.CutEnd Koan.CallInteraction.Cut Koan.CallInteraction.CutEnd.after Koan.CallInteraction.CutEnd.of_prefix Koan.CallInteraction.CutEnd.map Koan.CallInteraction.notStuck_of_map (fingerprint := "3350350746491385967")
@@ -19,6 +19,10 @@ Cutting follows the parts of a program. A first part that does not depend on fue
 A tail call's hop keeps it when its callee's bodies do.
 :::
 
-:::readable Koan.CallInteraction.exchange_cut Koan.CallInteraction.runOps_cut Koan.CallInteraction.enter_cut (fingerprint := "12681520434600417912")
+:::readable Koan.CallInteraction.exchange_cut Koan.CallInteraction.runOps_cut Koan.CallInteraction.enter_cut (fingerprint := "1451963866574363197")
 Every path of a program with callbacks that is not stuck cuts to a smaller budget. That includes its exchanges with the world and the functions the world calls back.
+:::
+
+:::readable Koan.CallInteraction.interactCall_cut (fingerprint := "9364354385867384233")
+An interactive call's paths cut to a smaller budget when the world's rule's do: a marked declaration's frame runs the same slots, copies and results around it, at either budget.
 :::

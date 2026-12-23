@@ -63,23 +63,23 @@ variable {respond M}
 
 /-- A chain of moves is a step over half steps. -/
 theorem CCfg.Moves.tStep (hsil : HooksSilent (Step A) (TraceState N w) d) (hone : OneStep respond)
-    (hU : M.Unmarked) {c c₁ : CCfg d N w} {t : List (Step A)} {H : Nat}
+    {c c₁ : CCfg d N w} {t : List (Step A)} {H : Nat}
     (h : CCfg.Moves respond M c c₁ t H) : TStep (c.half respond M) (c₁.half respond M) t H := by
   induction h with
-  | single hmv => exact hmv.tStep hsil hone hU
-  | cons hmv _ ih => exact (hmv.tStep hsil hone hU).append ih
+  | single hmv => exact hmv.tStep hsil hone
+  | cons hmv _ ih => exact (hmv.tStep hsil hone).append ih
 
 /-- UB of the configuration that a chain goes on to is UB of the
 configuration, after the chain's marked trace. -/
-theorem CCfg.Moves.ub (hU : M.Unmarked)
+theorem CCfg.Moves.ub
     {c c₁ : CCfg d N w} {t : List (Step A)} {H : Nat} (h : CCfg.Moves respond M c c₁ t H)
     {n : Nat} {r : String} {mt₁ : List (Step A)} (h₁ : c₁.ub respond M n r mt₁) :
     ∃ n', c.ub respond M n' r (t ++ mt₁) := by
   induction h generalizing n mt₁ with
-  | single hmv => exact hmv.ub respond M hU h₁
+  | single hmv => exact hmv.ub respond M h₁
   | cons hmv _ ih =>
     obtain ⟨n₁, h₂⟩ := ih h₁
-    obtain ⟨n', h₃⟩ := hmv.ub respond M hU h₂
+    obtain ⟨n', h₃⟩ := hmv.ub respond M h₂
     exact ⟨n', by rwa [List.append_assoc]⟩
 
 /-- A configuration whose run shows a stream at every budget shows it over
@@ -104,16 +104,16 @@ variable [HRefinement A A]
 /-- A source that allows a stream after a chain of moves allows it before,
 with the chain's acts first, when the target's refine them. -/
 theorem CCfg.Allows.lift (hsil : HooksSilent (Step A) (TraceState N w) d) (hone : OneStep respond)
-    (hU : M.Unmarked) {c c₁ : CCfg d N w} {t t' : List (Step A)} {H : Nat}
+    {c c₁ : CCfg d N w} {t t' : List (Step A)} {H : Nat}
     (h : CCfg.Moves respond M c c₁ t H) (ht : Step.actsOf t ⊑ Step.actsOf t')
     {T : Nat → Option A} (h₁ : c₁.Allows respond M T) :
     c.Allows respond M (Stream.cat (Step.actsOf t') T) := by
   rcases h₁ with ⟨n, r, mt₁, hu, hs⟩ | ⟨S, K, hS, hr⟩
-  · obtain ⟨n', hu'⟩ := h.ub hU hu
+  · obtain ⟨n', hu'⟩ := h.ub hu
     refine .inl ⟨n', r, t ++ mt₁, hu', ?_⟩
     rw [Step.actsOf_append]
     exact hs.cat ht
-  · exact .inr ⟨_, _, CCfg.tShows_of_half (TShows.step (h.tStep hsil hone hU) (CCfg.tShows_half hS)),
+  · exact .inr ⟨_, _, CCfg.tShows_of_half (TShows.step (h.tStep hsil hone) (CCfg.tShows_half hS)),
       hr.cat ht⟩
 
 end Koan.CallInteraction

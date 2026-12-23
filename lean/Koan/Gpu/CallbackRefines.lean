@@ -29,7 +29,6 @@ variable [WorkItem] {N : Type} [DecidableEq N] (lay : N → MemLayout)
 callers, returns, UB and divergence alike. -/
 theorem replaceBody_refines
     (M : Module CoreGpu) (symbol : Name) (body : Region CoreGpu) (μ : Nat → N)
-    (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay (fun n => names (.inl n)) names items surface access G atCall gate M
       (M.replaceBody symbol body) (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
@@ -55,7 +54,7 @@ theorem replaceBody_refines
   have h := @CallbackWorld.replaceBody_refines CoreGpu _ _ _ _ _ _ _ _ _ N _ lay (fun n => names (.inl n))
     names items surface access G atCall gate (CallbackHooksLaws.ofLift (d := CoreGpu) lay names items traceHooksLift
       ordinary_memHooksMonotone)
-    traceHooksLaws.finite M symbol body μ _ (.inl (traceHooksDefaultOn copies)) hU hU' guards link surface_monotone refl
+    traceHooksLaws.finite M symbol body μ _ (.inl (traceHooksDefaultOn copies)) guards link surface_monotone refl
     trans boxes ordinary answer_injective (opsTraceFinite lay names items) args entry
   exact h path
 
