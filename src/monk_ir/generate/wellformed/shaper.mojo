@@ -10,7 +10,7 @@ later, in another block or in a region. A region an op owns is kept in the
 body.
 """
 
-from monk_ir.dialects.core.types import int_type, ptr_type
+from monk_ir.dialects.core.types import int_type, memory, ptr_type
 from monk_ir.generate.draw import Widths, constant, name, pick, symbol, width
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.wellformed.attr import attr
@@ -78,10 +78,11 @@ struct Shaper(Movable):
     """Whether `TOY_OP` may be used."""
     var values: List[Def]
     """Every value the function defines, at any depth, with its type, but
-    the pointers of `field_addr`, `global_addr` and `func_addr`."""
+    its pointers."""
     var pointers: List[PointerDef]
-    """The pointers that `field_addr`, `global_addr` and `func_addr`
-    define, with their memories."""
+    """The pointers that the function defines, with their memories: those
+    of the valid module it starts from (`pointers.mojo`) and those that
+    `field_addr`, `global_addr` and `func_addr` define."""
     var taken: List[String]
     """Every value name taken: defined, or named as undefined."""
     var labels: List[String]
@@ -100,15 +101,21 @@ struct Shaper(Movable):
         self.symbols = symbols.copy()
         self.keys = keys.copy()
         self.toy = toy
-        self.values = f.params.copy()
+        var defs = f.params.copy()
         for b in f.body.blocks:
-            self.values.extend(b.params.copy())
+            defs.extend(b.params.copy())
             for op in b.ops:
-                self.values.extend(op.results.copy())
-        self.taken = List[String]()
-        for v in self.values:
-            self.taken.append(v.name)
+                defs.extend(op.results.copy())
+        self.values = List[Def]()
         self.pointers = List[PointerDef]()
+        self.taken = List[String]()
+        for d in defs:
+            self.taken.append(d.name)
+            var n = memory(d.ty)
+            if n:
+                self.pointers.append(PointerDef(d.name, n.value()))
+            else:
+                self.values.append(d.copy())
         self.labels = List[String]()
         for b in f.body.blocks:
             self.labels.append(b.label)

@@ -141,5 +141,25 @@ def test_only_a_call_indirect_signature_is_left_out_of_the_toy_counts() raises:
     assert_true(attr_kinds(other)[1])
 
 
+def test_only_the_core_memory_ops_own_applied_attributes_are_left_out() raises:
+    var one: List[Attr] = [Attr.int(1)]
+    var align = Attr.app("align", one)
+    var alloca = (
+        Op("alloca", LocRef(0))
+        .attr(Attr.word("stack"))
+        .attr(Attr.app("ptr", one))
+        .attr(align.copy())
+    )
+    assert_true(not attr_kinds(alloca)[1])
+    var load = (
+        Op("load", LocRef(0)).attr(Attr.word("nonatomic")).attr(align.copy())
+    )
+    assert_true(not attr_kinds(load)[1])
+    assert_true(attr_kinds(alloca.copy().attr(Attr.app("toy", one)))[1])
+    var elsewhere = Op("alloca", LocRef(0)).attr(Attr.app("ptr", one))
+    assert_true(attr_kinds(elsewhere)[1])
+    assert_true(attr_kinds(Op("add", LocRef(0)).attr(align^))[1])
+
+
 def main() raises:
     TestSuite.discover_tests[__functions_in_module()]().run()

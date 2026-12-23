@@ -112,8 +112,11 @@ def nested(
 def add_addresses(mut rng: Rng, mut items: List[Item]):
     """Adds `fieldaddr` ops to two in three of the functions of `items`, a
     nested module's, which may name the layouts of `items`, `globaladdr` ops
-    to one in three, which may name the globals of `items`, and `funcaddr`
-    ops to one in three, which may name the functions of `items`."""
+    to one in two, which may name the globals of `items`, and `funcaddr`
+    ops to one in two, which may name the functions of `items`. One in
+    three for each of the last two left them in only about a tenth of the
+    modules, and in fewer for some seeds once the valid modules drew
+    memories (#97)."""
     var symbols = List[String]()
     var layouts = List[String]()
     var globals = List[String]()
@@ -135,9 +138,9 @@ def add_addresses(mut rng: Rng, mut items: List[Item]):
                 var s = Shaper(f, symbols, List[LocRef](), False)
                 if not rng.one_in(3):
                     add_field_addrs(s, rng, f, layouts)
-                if rng.one_in(3):
+                if rng.one_in(2):
                     add_global_addrs(s, rng, f, globals)
-                if rng.one_in(3):
+                if rng.one_in(2):
                     add_func_addrs(s, rng, f)
             case _:
                 pass
