@@ -7,11 +7,13 @@ Tier: direction; area: process
 
 - Every check is a hook of `.pre-commit-config.yaml`. CI runs each suite of
   hooks as its own job of `.github/workflows/ci.yml`, each its own check:
-  `static`, `lean`, `lean-test`, `mojo` and `cross`. The suites run in
-  parallel. A hook that does not need another's output runs in a job of its
-  own when it would otherwise wait for it: `koan-ref-test` needs only
-  `lean/`, so it does not wait in `lean` for `koan-spec` to render the
-  document.
+  `static`, `lean`, `lean-test`, `mojo`, `mojo-test`, `cross`, `harness`
+  and `random`. The suites run in parallel. A slow hook that does not need
+  another's output runs in a job of its own rather than wait for it:
+  `koan-ref-test` needs only `lean/`, so it does not wait in `lean` for
+  `koan-spec` to render the document, and `koan-round-trip`, `koan-harness`
+  and `koan-random` each have a job. `mojo-test` runs in two shards, a matrix
+  that sets only `MOJO_TEST_SHARD`.
 - One step per hook, in one form:
   `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`.
   Slow hooks add `--hook-stage manual`. Each step runs even when one before
@@ -33,6 +35,9 @@ The human asked on 2026-11-05, in pmatos/funk#148, for one CI job per suite, eac
 check, with each suite's counts in the job summary and the log. They ruled
 the smoke test on 2026-11-12, in pmatos/funk#346, and moved the slow suites off
 local commits on 2026-12-11 in [#330](https://github.com/pmatos/monk/issues/330).
+They approved the `lean-test` job on 2026-11-09 ([#58](https://github.com/pmatos/monk/issues/58)), and splitting the
+cross-language suite and sharding `mojo-test` on 2026-12-23, for
+[PR 359](https://github.com/pmatos/monk/pull/359).
 What each job holds, the counts, the
 caches and the smoke test are on
 [process-ci.md](../decisions/process-ci.md).
@@ -53,9 +58,9 @@ not the sum: the first run of this layout took 10 min 32 s, against 19 min
   hook failed, and `ci-hooks` would have to parse the loop.
 - **`koan-ref-test` after `koan-spec` in `lean`.** It waited 20 to 40
   minutes for a document it does not read.
-- **`koan-ref-test` in `cross`.** `cross` is already the slowest job.
-- **A matrix job.** Its setup steps would branch on the matrix, and its hook
-  lists would reach `run` through expressions.
+- **`koan-ref-test` in `cross`.** `cross` was already the slowest job.
+- **A matrix over suites.** Its setup steps would branch on the matrix, and
+  its hook lists would reach `run` through expressions.
 - **Hand the built `lean/` to `cross` as an artifact.** `cross` would wait for
   `lean`, so the run would take longer.
 - **A full `pre-commit run --all-files` before every push.** It took 20
