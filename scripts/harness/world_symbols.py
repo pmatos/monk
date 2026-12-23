@@ -73,14 +73,14 @@ def initializer_records(globals_, items):
 
 
 def write(path: Path, text: str, image):
-    reader = koantext.Reader(text)
-    funcs = [f for f in reader.module() if not f.scope]
+    module = koantext.read_top_level(text)
+    funcs = module.functions
     linked = image.functions
     if isinstance(linked, str):
         raise OSError(linked)
     actual = {f.name: f.address for f in linked}
     definitions = {link_name(f.symbol) for f in funcs}
-    declarations = [d for name, d in reader.declarations.items() if name == d.symbol]
+    declarations = module.declarations.values()
     imports = {link_name(d.symbol) for d in declarations}
     if not definitions <= actual.keys() or actual.keys() - definitions - imports:
         raise ValueError("the module functions and the linked symbols disagree")
@@ -100,7 +100,7 @@ def write(path: Path, text: str, image):
     for f in funcs:
         symbol = link_name(f.symbol)
         records.append((0, actual[symbol], 0, 0, 1, int(symbol in public)))
-    for i, attrs in enumerate(reader.globals.values()):
+    for i, attrs in enumerate(module.globals.values()):
         nums = {}
         for attr in attrs:
             if m := re.fullmatch(r"(memory|size|align)\(([0-9]+)\)", attr):
@@ -116,11 +116,11 @@ def write(path: Path, text: str, image):
             )
         )
     items = {link_name(f.symbol): (0, i) for i, f in enumerate(funcs)}
-    items.update({link_name(symbol): (1, i) for i, symbol in enumerate(reader.globals)})
+    items.update({link_name(symbol): (1, i) for i, symbol in enumerate(module.globals)})
     for i, d in enumerate(declarations):
         symbol = link_name(d.symbol)
         if symbol in actual:
             records.append((2, i, actual[symbol], 0, 0, 0))
             items[symbol] = (2, i)
-    records.extend(initializer_records(reader.globals, items))
+    records.extend(initializer_records(module.globals, items))
     path.write_bytes(b"".join(struct.pack("<6Q", *record) for record in records))

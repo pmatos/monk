@@ -65,22 +65,20 @@ class Trap:
         return "__monk_world_addr_" + self.name.hex()
 
 
-def taken(reader: koantext.Reader, functions) -> set[str]:
+def taken(module: koantext.TopLevelItems) -> set[str]:
     """The declarations whose address the module takes, by `funcaddr` or
     in a global's initializer."""
     out = set()
-    for f in functions:
-        if f.scope:
-            continue
+    for f in module.functions:
         for op in f.ops:
             if op.name == "funcaddr" and op.attrs:
                 out.add(op.attrs[0])
-    for attrs in reader.globals.values():
+    for attrs in module.globals.values():
         for attr in attrs:
             tokens = koantext.tokens(attr)
             if tokens[0].text == "addr":
                 out.add(tokens[2].text)
-    return out & set(reader.declarations)
+    return out & module.declarations.keys()
 
 
 def accepts(decl, op) -> bool:
@@ -94,12 +92,9 @@ def accepts(decl, op) -> bool:
 
 
 def calls(text: str) -> dict[str, Stub | Trap]:
-    reader = koantext.Reader(text)
+    module = koantext.read_top_level(text)
     found = {}
-    functions = reader.module()
-    declarations = {
-        name: decl for name, decl in reader.declarations.items() if name == decl.symbol
-    }
+    declarations = module.declarations
 
     def add(decl, operands):
         extras = operands[len(decl.params) :] if decl.variadic else None
@@ -113,16 +108,14 @@ def calls(text: str) -> dict[str, Stub | Trap]:
         )
         found[stub.label] = stub
 
-    addressed = [declarations[n] for n in sorted(taken(reader, functions))]
+    addressed = [declarations[n] for n in sorted(taken(module))]
     for decl in addressed:
         if decl.variadic:
             trap = Trap(name_bytes(decl.symbol))
             found[trap.label] = trap
         else:
             add(decl, tuple(t for _, t in decl.params))
-    for f in functions:
-        if f.scope:
-            continue
+    for f in module.functions:
         for op in f.ops:
             if op.name == "call" and op.attrs:
                 decl = declarations.get(op.attrs[0])
