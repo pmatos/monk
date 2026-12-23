@@ -35,7 +35,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     generalize b.body[i].op = op at hT h hvalid ⊢
     rcases op with op | op
-    · obtain ⟨ts, rs, rfl⟩ | ⟨ts, rfl⟩ := Core.Op.eq_call_of_callee h
+    · obtain ⟨ts, rs, bv, rfl⟩ | ⟨ts, rfl⟩ := Core.Op.eq_call_of_callee h
       case inr => cases hT
       change Dialect.sum.BaseValidOp _ _ at hvalid
       unfold Dialect.sum.BaseValidOp Dialect.sum.baseContext at hvalid
@@ -43,7 +43,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
       · rename_i c hc
         obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp hc
         apply (M.callable_iff_valid s (ts.map .inl) (rs.map .inl)).2
-        rcases hvalid with hvalid | hdecl
+        rcases hvalid.2 with hvalid | hdecl
         · left
           obtain ⟨t, ht, hb⟩ := Option.bind_eq_some_iff.mp hvalid
           obtain ⟨ps, hps, hb⟩ := Option.bind_eq_some_iff.mp hb
@@ -103,7 +103,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     generalize b.body[i].op = op at hT h hvalid ⊢
     rcases op with op | op
-    · obtain ⟨ts, rs, rfl⟩ | ⟨ts, rfl⟩ := Core.Op.eq_call_of_callee h
+    · obtain ⟨ts, rs, bv, rfl⟩ | ⟨ts, rfl⟩ := Core.Op.eq_call_of_callee h
       case inl => cases hT
       change Dialect.sum.BaseValidOp _ _ at hvalid
       unfold Dialect.sum.BaseValidOp Dialect.sum.baseContext at hvalid

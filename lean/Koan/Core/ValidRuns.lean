@@ -40,8 +40,8 @@ namespace Koan.Core
 that function. -/
 theorem Op.eq_call_of_callee {op : Op} {s : Name}
     (h : callee? (d := CoreDialect) op = some (.fixed s)) :
-    (∃ ts rs, op = .call s ts rs) ∨ ∃ ts, op = .tailCall s ts := by
-  cases op <;> cases h <;> first | exact .inl ⟨_, _, rfl⟩ | exact .inr ⟨_, rfl⟩
+    (∃ ts rs bv, op = .call s ts rs bv) ∨ ∃ ts, op = .tailCall s ts := by
+  cases op <;> cases h <;> first | exact .inl ⟨_, _, _, rfl⟩ | exact .inr ⟨_, rfl⟩
 
 /-- Every core op with no callee that touches no
 memory and reads no item of the run is total in the set monad: every core
@@ -62,16 +62,16 @@ and its terminators keep to their rules. -/
 theorem inModule_of_valid {M : Module CoreDialect} {f : Func CoreDialect}
     (hv : f.Valid M.context) : f.InModule M where
   calls b hb o ho hT s h := by
-    obtain ⟨ts, rs, hop⟩ | ⟨ts, hop⟩ := Op.eq_call_of_callee h
+    obtain ⟨ts, rs, bv, hop⟩ | ⟨ts, hop⟩ := Op.eq_call_of_callee h
     case inr => rw [hop] at hT; cases hT
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
     have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     rw [hop] at hvalid ⊢
-    exact (M.callable_iff_valid s ts rs).2 hvalid
+    exact (M.callable_iff_valid s ts rs).2 hvalid.2
   picks _ _ o _ _ hc args s picked := setPicked_callable o.op hc _ args s picked
   tails b hb o ho hT s h := by
-    obtain ⟨ts, rs, hop⟩ | ⟨ts, hop⟩ := Op.eq_call_of_callee h
+    obtain ⟨ts, rs, bv, hop⟩ | ⟨ts, hop⟩ := Op.eq_call_of_callee h
     · rw [hop] at hT; cases hT
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ho
     have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=

@@ -49,6 +49,8 @@ import KoanSpec.Core.CallCopyPlaces
 import KoanSpec.Core.CallFree
 import KoanSpec.Core.CallMarkers
 import KoanSpec.Core.CallRefine
+import KoanSpec.Core.CallText
+import KoanSpec.Core.CallTextLaws
 import KoanSpec.Core.CallUnmarked
 import KoanSpec.Core.CallbackRefines
 import KoanSpec.Core.CallbackRules

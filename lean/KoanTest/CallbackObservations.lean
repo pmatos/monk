@@ -17,7 +17,7 @@ private abbrev function (name : Name) (ops : List (Operation CoreGpu)) : Func Co
   { name, params := [], results := [], body := {blocks := [{label := "entry",params := [],body := ops}]} }
 
 private def target := function "cb" [instr (.ret [])]
-private abbrev caller := function "start" [instr (.call "outside" [] []),instr (.ret [])]
+private abbrev caller := function "start" [instr (.call "outside" [] [] []),instr (.ret [])]
 private def mod : Module CoreGpu :=
   { items := [.func caller,.func target,.extern {name := "outside",params := [],results := []}],locs := [] }
 

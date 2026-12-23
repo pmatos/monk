@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3371074404040556137")
+:::moduleDocs (fingerprint := "16136637563687660252")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -50,7 +50,7 @@ in every module, and $`\mathsf{ptr}\langle N \rangle` with $`N \ge 1` is in
 a module whose layout declares memory $`N` (ADR-2026-11-12-1821).
 :::
 
-:::readable Koan.Core.Op.symbolRefs (fingerprint := "9694903487307388063")
+:::readable Koan.Core.Op.symbolRefs (fingerprint := "7284034021932754815")
 *Definition: the symbols a core op refers to.* $`\mathsf{call}~f : t^* \to r^*`
 and $`\mathsf{tail\_call}~f : t^*` refer to the symbol $`f` of their
 callee, in the callee role, and
@@ -69,7 +69,7 @@ Each reference accepts a function definition or an external declaration in the e
 the op rule of $`\mathsf{tail\_call}` then rejects a declaration.
 :::
 
-:::readable Koan.Core.Op.attrTypes (fingerprint := "14658106567136429215")
+:::readable Koan.Core.Op.attrTypes (fingerprint := "2161331014434226605")
 *Definition: the types a core op carries.* $`\mathsf{alloca}_N~k~t~c~a`
 carries the type $`t` that it allocates values of in its attributes, when
 $`t` is valid:
@@ -85,7 +85,7 @@ core op carries a type of its own: $`\mathsf{call}`'s are its callee's, and
 $`\mathsf{ret}`'s the function's results.
 :::
 
-:::readable Koan.Core.Op.addrWidths (fingerprint := "15021706181818545011")
+:::readable Koan.Core.Op.addrWidths (fingerprint := "8127597574805944765")
 *Definition: the pointer widths a core op asks.*
 $`\mathsf{ptr\_expose}_N~W` and $`\mathsf{ptr\_from\_int}_N~W` turn
 pointers of memory $`N` into integers of $`\mathsf{i}W`, or back, so each
@@ -100,7 +100,7 @@ $`\mathsf{ptr}` into an $`\mathsf{i32}` is not valid where memory 0 has
 64-bit pointers, and neither is one of a non-integral memory.
 :::
 
-:::readable Koan.Core.Op.unitWidths (fingerprint := "5406304771292170292")
+:::readable Koan.Core.Op.unitWidths (fingerprint := "9402791988552728644")
 *Definition: the unit widths a core op asks.* $`\mathsf{memset}_N~o~V~W`
 writes values of $`\mathsf{i}V` in the units of memory $`N`, so it asks
 that they be $`V` bits wide (the human's ruling on pmatos/funk#251: a fill writes
@@ -114,14 +114,14 @@ $`\mathsf{memset}` of an $`\mathsf{i16}` into memory 0, of bytes, is not
 valid.
 :::
 
-:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "15390441897609239215")
+:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "14245667692847547306")
 *Definition: the core rules of an op.* Beyond its signature, which the
 {ref "The-koan-specification--Validation--The-general-rules"}[general rules]
 check, a core op obeys these rules in its op context $`C`:
 
 $$`\frac{t^* = \mathrm{results}_C}{C \vdash \mathsf{ret}~t^*~\text{valid}}`
 
-$$`\frac{\mathrm{callable}_C(f,t^*,r^*)}{C \vdash \mathsf{call}~f : t^* \to r^*~\text{valid}}`
+$$`\frac{\mathrm{callable}_C(f,t^*,r^*)}{C \vdash \mathsf{call}~f : t^* \to r^*~\text{valid}}` (a call with no marker $`\mathsf{byval}(i,L)`)
 
 $$`\frac{M < N}{C \vdash \mathsf{zext}_{M \to N}~\text{valid}}`
 
@@ -187,7 +187,9 @@ $`\mathrm{globals}_C` the memory of each global of the op's table.
 * $`\mathsf{call}` passes and receives the types that the symbol table gives
   its callee. A definition requires exact inputs and results. A declaration
   with a variadic tail accepts additional inputs after its fixed parameter
-  types. Its results must still match exactly.
+  types. Its results must still match exactly. A call that marks an extra operand
+  `byval(i, @L)` is not valid yet: the text reads the marker, and its
+  meaning comes in the next stage of #53.
 * $`\mathsf{call\_indirect}` has no rule beyond its signature: its first
   operand is a pointer of memory 0, and the types it states are those of
   its other operands and of its results. The function it calls is picked

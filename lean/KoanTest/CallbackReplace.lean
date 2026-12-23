@@ -21,7 +21,7 @@ private def callbackBody (n : BitVec 8) :=
 
 private def callback : Func CoreGpu := {name := "cb",params := [],results := [.inl (.int 8)],body := callbackBody 3}
 private def caller : Func CoreGpu := {name := "root",params := [],results := [],body := region [
-  instr (.call "outside" [] []),instr (.ret [])]}
+  instr (.call "outside" [] [] []),instr (.ret [])]}
 private def src : Module CoreGpu :=
   {items := [.func caller,.func callback,.extern {name := "outside",params := [],results := []}],locs := []}
 private def tgt := src.replaceBody "cb" (callbackBody 4)

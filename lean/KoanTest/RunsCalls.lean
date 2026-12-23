@@ -49,7 +49,7 @@ def factFn : Func CoreDialect where
     ⟨"rec", [], [
       op [("one1", i 64)] (.const 64 1) [] 0,
       op [("m", i 64)] (.sub 64 {}) ["n", "one1"] 0,
-      op [("r", i 64)] (.call "fact" [i 64] [i 64]) ["m"] 0,
+      op [("r", i 64)] (.call "fact" [i 64] [i 64] []) ["m"] 0,
       op [("p", i 64)] (.mul 64 {}) ["n", "r"] 0,
       op [] (.ret [i 64]) ["p"] 0]⟩]⟩
 
@@ -70,7 +70,7 @@ def parityFn (name other : String) (base : BitVec 1) : Func CoreDialect where
     ⟨"no", [], [
       op [("one", i 32)] (.const 32 1) [] 0,
       op [("m", i 32)] (.sub 32 {}) ["n", "one"] 0,
-      op [("r", i 1)] (.call other [i 32] [i 1]) ["m"] 0,
+      op [("r", i 1)] (.call other [i 32] [i 1] []) ["m"] 0,
       op [] (.ret [i 1]) ["r"] 0]⟩]⟩
 
 /-- `@even`, which calls `@odd`. -/
