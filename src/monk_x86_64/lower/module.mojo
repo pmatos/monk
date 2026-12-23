@@ -277,7 +277,10 @@ def func(
         out.append(at(f, entry, None, why^))
         return None
     if cx.provenance:
-        provenance.received(cx, f.params, "in")
+        var copies = List[Bool]()
+        for b in own.byval:
+            copies.append(Bool(b))
+        provenance.received(cx, f.params, "in", copies)
     try:
         enter(cx, f, own.byval)
     except u:
