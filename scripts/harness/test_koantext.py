@@ -2,6 +2,7 @@
 
 import unittest
 
+import koantext
 from koantext import Op, TextError, read, tokens
 
 LOOP = """func @sum(%n: i32) -> i32 {
@@ -210,6 +211,89 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(TextError) as e:
                     read(text)
                 self.assertIn(needle, str(e.exception))
+
+
+class TopLevelItems(unittest.TestCase):
+    def test_root_items_keep_source_order_and_signature_details(self):
+        text = """extern @first() { }
+global @before() size(8) align(8) addr(@first) { }
+func @start() {
+^e:
+  ret @0
+}
+module @"dev::ice"() {
+  extern @first(%x: i64) { }
+  extern @nested() { }
+  global @before() size(1) align(1) units(99) { }
+  func @start(%x: i64) {
+  ^e:
+    ret @0
+  }
+}
+extern nocallback @"last::decl"(%x: i8 sext, ...) -> i8 zext { }
+global @after() size(2) align(1) units(1, 2) { }
+func export @"last::func"(%x: i8 sext) -> i8 zext {
+^e:
+  ret %x @0
+}
+locs { @0 = unknown }
+"""
+        module = koantext.read_top_level(text)
+        self.assertEqual(
+            [f.symbol for f in module.functions], ["@start", '@"last::func"']
+        )
+        self.assertEqual(module.functions[0].params, ())
+        last = module.functions[1]
+        self.assertTrue(last.exported)
+        self.assertEqual(
+            (last.param_attrs, last.result_attrs), ((("sext",),), (("zext",),))
+        )
+        self.assertEqual(list(module.declarations), ["@first", '@"last::decl"'])
+        self.assertEqual(module.declarations["@first"].params, ())
+        decl = module.declarations['@"last::decl"']
+        self.assertTrue(decl.variadic)
+        self.assertTrue(decl.nocallback)
+        self.assertEqual(decl.params, (("%x", "i8"),))
+        self.assertEqual(
+            (decl.param_attrs, decl.result_attrs), ((("sext",),), (("zext",),))
+        )
+        self.assertEqual(
+            module.globals,
+            {
+                "@before": ("size(8)", "align(8)", "addr(@first)"),
+                "@after": ("size(2)", "align(1)", "units(1, 2)"),
+            },
+        )
+        self.assertEqual(list(module.globals), ["@before", "@after"])
+        functions, declarations = koantext.read_items(text)
+        self.assertEqual(
+            list(functions), ["@start", '@"dev::ice"::@start', '@"last::func"']
+        )
+        self.assertEqual(
+            declarations,
+            {"@first", '@"dev::ice"::@first', '@"dev::ice"::@nested', '@"last::decl"'},
+        )
+
+    def test_a_root_without_items_can_still_hold_nested_items(self):
+        nested = (
+            "module @m() { extern @e() { } "
+            "global @g() size(0) align(1) { } "
+            "func @f() { ^e: ret @0 } } locs { @0 = unknown }"
+        )
+        for text in ("locs { }", nested):
+            with self.subTest(text=text):
+                module = koantext.read_top_level(text)
+                self.assertEqual(module.functions, ())
+                self.assertEqual(module.declarations, {})
+                self.assertEqual(module.globals, {})
+
+    def test_unreadable_nested_items_and_trailing_text_still_fail(self):
+        for text, why in (
+            ("module @m() { unexpected @f() { } } locs { }", "an item of kind"),
+            ("locs { } trailing", "text after the location table"),
+        ):
+            with self.subTest(text=text), self.assertRaisesRegex(TextError, why):
+                koantext.read_top_level(text)
 
 
 if __name__ == "__main__":

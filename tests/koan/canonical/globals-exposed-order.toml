@@ -1,0 +1,16 @@
+# Tests of globals-exposed-order.koan: under koan-ref's canonical policy,
+# an exposed global's address is below an exposed stack allocation's in
+# the same memory (#105). A run makes its table's globals first, before
+# anything it allocates, and the canonical layout lays a memory's blocks
+# out in the order they were made, so the order holds whichever of the
+# two the function exposes first. @global_exposed_first exposes @g, then
+# an alloca of memory 0; @alloca_exposed_first exposes the alloca first.
+# @other_memory does the same in memory 1, with @h. Each returns whether
+# the global's address is the lower one. The tests are interpreter-only,
+# as address-dependent tests are (the human's ruling of 2026-11-21, which
+# #105 cites): the order is the canonical layout's, not every policy's.
+tests = [
+  { func = "@global_exposed_first", expect = ["true"] },
+  { func = "@alloca_exposed_first", expect = ["true"] },
+  { func = "@other_memory", expect = ["true"] },
+]

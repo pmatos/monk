@@ -12,7 +12,9 @@ reach it, which is UB, and others pass it by. Every block but the entry may
 take arguments, and each branch passes values of their types: values in
 scope, often the block's own arguments in another order, or new ones.
 
-A block's ops may call any function of the module (`calls.mojo`), and the
+A block's ops may call any function of the module (`calls.mojo`) and, in a
+module that may hold them, be the pointer and memory ops of `pointers.mojo`
+(#97), whose pointers are in scope as values are. The
 last block returns the values of the function's result types, which were
 chosen with its symbol.
 
@@ -25,10 +27,12 @@ it in the chain, so the blocks are filled in order.
 """
 
 from monk_ir.dialects.core.types import int_type
+from monk_ir.dialects.core.types import memory as memory_of
 from monk_ir.generate.body import Body
 from monk_ir.generate.calls import call
 from monk_ir.generate.define import define, value
 from monk_ir.generate.draw import name, pick, width
+from monk_ir.generate.pointers import memory_op
 from monk_ir.generate.rng import Rng
 from monk_ir.ir.attr import Type
 from monk_ir.ir.body import Def, Op
@@ -75,16 +79,22 @@ def build(mut rng: Rng, mut body: Body, var f: Func) -> Func:
         to_trap(rng, exits[k], k, n)
     var fparams = body.values.copy()
     var defs = List[List[Def]]()
+    var pointer_defs = List[List[Def]]()
     for k in range(total):
         body.values = fparams.copy()
+        body.pointers = List[Def]()
         for d in range(len(defs)):
             if dominates(exits, d, k):
                 body.values.extend(defs[d].copy())
+                body.pointers.extend(pointer_defs[d].copy())
         body.values.extend(params[k].copy())
         body.ops = List[Op]()
         for _ in range(Int(rng.below(4))):
             if len(body.funcs) > 0 and rng.one_in(5):
                 call(rng, body)
+                continue
+            if body.memory_ops and rng.one_in(3):
+                memory_op(rng, body)
                 continue
             var t: Type
             if len(body.values) > 0 and rng.one_in(2):
@@ -101,10 +111,15 @@ def build(mut rng: Rng, mut body: Body, var f: Func) -> Func:
             term = branch(rng, body, exits[k], labels, params)
         var block = body.take_block(labels[k], params[k], term^)
         var ds = params[k].copy()
+        var ps = List[Def]()
         for op in block.ops:
             for d in op.results:
-                ds.append(d.copy())
+                if memory_of(d.ty):
+                    ps.append(d.copy())
+                else:
+                    ds.append(d.copy())
         defs.append(ds^)
+        pointer_defs.append(ps^)
         f = f^.block(block^)
     return f^
 

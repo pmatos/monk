@@ -85,13 +85,13 @@ private theorem traced_return {m : Module CoreGpu} {n : BitVec 8} (hU : m.Unmark
 set_option maxRecDepth 10000 in
 example : ∃ endState, traceObservable (observed src) (.ret [grant,returned 3] endState) := by
   apply traced_return src_unmarked
-  apply Eq.trans (congrArg (retTrace (m := src)) (CallbackCalls.entry_eq src src_unmarked rights caller .nil 4 words).symm)
+  apply Eq.trans (congrArg (retTrace (m := src)) (CallbackCalls.entry_eq src rights caller .nil 4 words).symm)
   cbv
 
 set_option maxRecDepth 10000 in
 example : ∃ endState, traceObservable (observed tgt) (.ret [grant,returned 4] endState) := by
   apply traced_return tgt_unmarked
-  apply Eq.trans (congrArg (retTrace (m := tgt)) (CallbackCalls.entry_eq tgt tgt_unmarked rights caller .nil 4 words).symm)
+  apply Eq.trans (congrArg (retTrace (m := tgt)) (CallbackCalls.entry_eq tgt rights caller .nil 4 words).symm)
   cbv
 
 -- The two runs differ in the callback's return, 3 against 4, and each

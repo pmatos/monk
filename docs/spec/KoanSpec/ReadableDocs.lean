@@ -143,6 +143,7 @@ import KoanSpec.Core.Runs
 import KoanSpec.Core.ScalarEffectLaws
 import KoanSpec.Core.ScriptCall
 import KoanSpec.Core.Semantics
+import KoanSpec.Core.SigAttrs
 import KoanSpec.Core.Signature
 import KoanSpec.Core.Store
 import KoanSpec.Core.StoreFloatLaws

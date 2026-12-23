@@ -1,8 +1,9 @@
 # Must-reject texts of a function's signature (#51): the attributes
 # after a parameter's or a result's type, which the dialect of that type
 # reads, and `...` at the end of the parameters. The core accepts one
-# marker, sext or zext, on an integer narrower than 32 bits, and nothing
-# else (ADR-2026-11-09-1547). A koan function is not variadic: only an
+# marker, sext or zext, on an integer narrower than 32 bits
+# (ADR-2026-11-09-1547), and one marker of an aggregate passed by value on
+# a pointer, whose texts aggregate-markers.toml rejects, and nothing else. A koan function is not variadic: only an
 # external declaration will be (ADR-2026-11-09-1548). Only a func's
 # parameters and results carry attributes, and only its parameters end
 # in `...`: any other item is a parse error at the first attribute or at

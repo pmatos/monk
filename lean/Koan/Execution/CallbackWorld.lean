@@ -75,9 +75,12 @@ def granted (access : Permissions d) (names : Nat → N) (mod : Module d) (s : T
     (name : Name) (target : Func d) : Bool :=
   access.exported target || (mod.runItems.func? name).any fun a => s.escaped.contains (names 0, a)
 
-/-- The promise comes from a declaration matching this call's signature. -/
-def noCallback (access : Permissions d) (mod : Module d) (name : Name) (params results : List d.Ty) : Bool :=
-  mod.table.externs.any fun e => e.name == name && e.accepts params results && access.promised e
+/-- The promise comes from the declaration that names this call and accepts
+its operand types. The result types the world is asked for do not select
+it: the frame of a marked declaration asks only for the results that its
+places leave, and none for an `sret` result (#53, Q2 A). -/
+def noCallback (access : Permissions d) (mod : Module d) (name : Name) (params : List d.Ty) : Bool :=
+  mod.table.externs.any fun e => e.name == name && e.accepts params e.results && access.promised e
 
 structure StepResult (d : Dialect) [TyDenote d.Ty] (E A N : Type) (w : N → Nat) where
   transfer : Except String (CallResponse d)
@@ -115,7 +118,7 @@ def step (surface : Surface d E A) (access : Permissions d) (names : Nat → N) 
       | throw s!"@{req.name}'s callback has an invalid argument, handle or action"
     if granted access names mod after req.name f then
       let act := ⟨observable, Sum.inr req⟩
-      if noCallback access mod name params results then
+      if noCallback access mod name params then
         return ⟨.error s!"external declaration @{name} promised nocallback", act, after⟩
       else return ⟨.ok (.invoke f vs), act, after⟩
     else throw s!"@{req.name} is private and its address has not escaped"

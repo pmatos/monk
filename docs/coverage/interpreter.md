@@ -38,7 +38,7 @@ says how to read it.
 | `icmp` | `sle` | 6 | 29 | 6 | 6 | 6 | 29 | 6 | 4 |
 | `icmp` | `sgt` | 6 | 43 | 12 | 9 | 12 | 43 | 9 | 12 |
 | `icmp` | `sge` | 6 | 37 | 8 | 7 | 6 | 37 | 6 | 4 |
-| `icmp` | `ult` | 8 | 31 | 8 | 8 | 9 | 31 | 8 | 6 |
+| `icmp` | `ult` | 8 | 31 | 8 | 8 | 9 | 31 | 11 | 6 |
 | `icmp` | `ule` | 6 | 39 | 9 | 9 | 9 | 39 | 9 | 7 |
 | `icmp` | `ugt` | 6 | 29 | 6 | 6 | 7 | 29 | 6 | 4 |
 | `icmp` | `uge` | 6 | 29 | 6 | 6 | 6 | 29 | 6 | 4 |
@@ -204,7 +204,7 @@ says how to read it.
 | op | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` | `ptr` | `f16` | `bf16` | `f32` | `f64` | `f128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 89 | 1 |  |  |  |  |  |  |
-| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 15 | 8 | 48 | 5 | 2 | 21 | 19 | 4 |
+| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 18 | 8 | 48 | 5 | 2 | 21 | 19 | 4 |
 | `load` | 4 | 4 | 40 | 28 | 89 | 5 | 19 | 6 | 66 | 5 | 6 | 22 | 25 | 4 |
 | `store` | 3 | 3 | 24 | 15 | 69 | 4 | 15 | 3 | 57 | 8 | 4 | 31 | 23 | 6 |
 
@@ -217,7 +217,7 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 444 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
 | `ret` | returns no value | 33 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2572 | 1583 | 854 | 845 | 1016 | 1609 | 851 | 1087 | 830 | 782 | 709 | 612 | 533 |
+| `ret` | returns one value |  | 2575 | 1583 | 854 | 845 | 1016 | 1609 | 851 | 1087 | 830 | 782 | 709 | 612 | 533 |
 | `ret` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 52 | 7 | 8 | 8 | 10 | 7 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 15 |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -227,7 +227,7 @@ says how to read it.
 | `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 9 | 1 | 4 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `func` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2571 | 1583 | 859 | 845 | 1016 | 1609 | 854 | 1087 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns one value |  | 2574 | 1583 | 859 | 845 | 1016 | 1609 | 854 | 1087 | 828 | 780 | 707 | 610 | 531 |
 | `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 50 | 7 | 8 | 8 | 10 | 7 |
 
 ## Ops of the gpu dialect in a dimension
@@ -263,7 +263,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `globaladdr` | 26 |
+| `globaladdr` | 29 |
 
 ## Addresses of functions
 
@@ -283,7 +283,7 @@ says how to read it.
 
 | op | `i32` | `i64` |
 | --- | --- | --- |
-| `ptr_expose` | 2 | 10 |
+| `ptr_expose` | 2 | 13 |
 | `ptr_from_int` | 2 | 10 |
 
 ## Inline assembly

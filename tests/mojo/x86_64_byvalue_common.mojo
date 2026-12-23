@@ -1,6 +1,27 @@
 """The layouts and helper functions that the tests of aggregates passed by
-value share (`test_x86_64_it_byvalue.mojo`, `test_x86_64_it_byvalue_c.mojo`).
+value share (`test_x86_64_it_byvalue.mojo`, `test_x86_64_it_byvalue_c.mojo`,
+`test_x86_64_it_byvalue_cc.mojo`).
 """
+
+from monk_ir.dialects.core.dialect import core_registry
+from monk_ir.ir.module import Module
+from monk_ir.verify.module import verify
+
+from common import parse_ok
+
+
+def valid(text: String) raises -> Module:
+    """Parses a module and checks that monk_ir's verifier accepts it, or
+    fails the test with every diagnostic."""
+    var m = parse_ok(text)
+    var ds = verify(m, core_registry())
+    if len(ds) == 0:
+        return m^
+    var shown = String()
+    for d in ds:
+        shown += String(d.message, "\n")
+    raise Error(String("the verifier rejects the module:\n", shown, text))
+
 
 comptime LAYOUTS = """aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
 }

@@ -65,7 +65,7 @@ theorem Tables.replaceBody (access : Permissions d) (M : Module d) (name : Name)
   resultAttrs _ := rfl
   exported := link
   allocations := funcId_replaceBody M name body
-  promises _ _ _ := by simp [noCallback, Module.externs_replaceBody]
+  promises _ _ := by simp [noCallback, Module.externs_replaceBody]
 
 end Koan.CallbackWorld
 

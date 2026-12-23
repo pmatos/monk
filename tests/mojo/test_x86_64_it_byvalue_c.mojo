@@ -4,15 +4,13 @@ functions share System V's convention for structures, so a C caller
 built by gcc passes its structures to exported monk functions with
 `byval` parameters, and takes back what those with `sret` results return,
 in registers and in memory, with integer, SSE and x87 eightbytes, and a
-structure aligned to 32 bytes. The module is parsed without validation,
-which accepts the markers from #53's stage 4.
+structure aligned to 32 bytes. monk_ir's verifier checks the module first.
 """
 
 from std.testing import TestSuite, assert_equal
 
 from monk_x86_64.files import write_file
-from common import parse_ok
-from x86_64_byvalue_common import LAYOUTS, WORDS
+from x86_64_byvalue_common import LAYOUTS, WORDS, valid
 from x86_64_common import compiled
 from x86_64_run import built_program, fresh_dir, run
 
@@ -166,7 +164,7 @@ int main(void) {
 
 def test_gcc_passes_structures_to_monk_functions_by_value() raises:
     var text = String(LAYOUTS, WORDS, FUNCS, "\nlocs {\n  @0 = unknown\n}\n")
-    var p = compiled(parse_ok(text))
+    var p = compiled(valid(text))
     var dir = fresh_dir("byvalue-c")
     var obj = built_program(p, String(dir, "/module")).object
     var source = String(dir, "/host.c")

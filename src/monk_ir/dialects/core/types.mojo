@@ -17,6 +17,8 @@ wider than `MAX_WIDTH` bits in all does not decode, and validation rejects
 one with fewer than 2 exponent bits or 1 mantissa bit (ADR-2026-11-09-1549).
 """
 
+from monk_ir.dialects.core.markers import ptr_place_effects, ptr_sig_attrs
+from monk_ir.effects import Effects
 from monk_ir.ir.attr import INT, WORD, Attr, Type
 from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.module import SymbolTable
@@ -283,16 +285,31 @@ def check(ty: Type) -> Optional[TypeCheck]:
 def sig_attrs(
     ty: Type, attrs: List[Attr], place: SigPlace, symbols: SymbolTable
 ) -> Bool:
-    """`Core.Ty.sigAttrsAllowed`: an integer narrower than 32 bits may carry
-    one extension marker, `sext` or `zext`, which says how a caller or a
-    callee outside monk extends it (ADR-2026-11-09-1547); no other type
-    carries any attribute."""
+    """`Core.Ty.sigAttrsAllowed` (`lean/Koan/Core/SigAttrs.lean`): an
+    integer narrower than 32 bits may carry one extension marker, `sext` or
+    `zext`, which says how a caller or a callee outside monk extends it
+    (ADR-2026-11-09-1547); a pointer may carry `byval(@L)` on a parameter
+    or `sret(@L)` on a function's only result, for a layout `@L` of the
+    table over its memory (#53, `markers.mojo`); no other type carries any
+    attribute."""
     if len(attrs) == 0:
         return True
+    var m = memory(ty)
+    if m:
+        return ptr_sig_attrs(m.value(), attrs, place, symbols)
     if len(attrs) != 1 or attrs[0].kind() != WORD:
         return False
     var w = int_width(ty)
     return Bool(w) and w.value() < 32 and attrs[0].text() in ext_markers()
+
+
+def place_effects(ty: Type, attrs: List[Attr]) -> Effects:
+    """`Core.placeEffects`: the effects of a place of a signature of type
+    `ty` with the attributes `attrs`, which only a marked pointer has."""
+    var m = memory(ty)
+    if m:
+        return ptr_place_effects(m.value(), attrs)
+    return Effects.pure()
 
 
 def memory(ty: Type) -> Optional[UInt32]:
@@ -353,6 +370,7 @@ def core_types() -> TypeSpec:
     return (
         TypeSpec(check)
         .with_sig_attrs(sig_attrs)
+        .with_place_effects(place_effects)
         .with_memory(memory)
         .with_field_shape(field_shape)
     )

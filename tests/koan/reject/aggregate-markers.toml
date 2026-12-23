@@ -1,0 +1,214 @@
+# Must-reject texts of the markers that pass an aggregate by value (#53,
+# ADR-2026-11-09-1550): `byval(@L)` on a parameter of type `ptr<N>`, and
+# `sret(@L)` on a function's only result of that type (the human's ruling
+# of 2026-12-05 on #53, Q3 A), where `@L` names a layout of the table over
+# the memory N. An external declaration follows the same rule.
+
+[[reject]]
+verdict = "validation-error"
+rule = "byval passes a parameter by value: not a result"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr) -> ptr byval(@pair) {
+^e:
+  ret %p @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "sret returns a result by value: not a parameter"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr sret(@pair)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q3 A: an sret result is the function's only result: not beside an i64"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr, %x: i64) -> ptr sret(@pair), i64 {
+^e:
+  ret %p, %x @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "Q3 A: an extern's sret result is its only result too"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+extern @e() -> i64, ptr sret(@pair) {
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a marker names a layout of the table: @nope names none"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr byval(@nope)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a marker names a layout of the table: @g names a function"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @g() {
+^e:
+  ret @0
+}
+
+func @f(%p: ptr byval(@g)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "the marker's layout lies in the pointer's memory: @pair is in memory 0, the pointer in memory 1"
+text = '''
+layout memory(1, unit(8), pointer(64), little)
+
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr(1) byval(@pair)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "byval and sret mark a pointer: not an i64"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%x: i64 byval(@pair)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a marker names one layout: byval(@pair, @pair) names two"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr byval(@pair, @pair)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a marker names its layout by a symbol: byval(16) gives a number"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr byval(16)) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a pointer carries one marker: not byval(@pair) beside sext"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr byval(@pair) sext) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a marker names its layout: a bare byval names none"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @f(%p: ptr byval) {
+^e:
+  ret @0
+}
+
+locs {
+  @0 = unknown
+}
+'''

@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Checking the data layout: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9774837742414194538")
+:::moduleDocs (fingerprint := "1638874268106878831")
 :::
 
 :::readable Koan.need Koan.need_eq_nil (fingerprint := "9440831212075602336")
@@ -67,9 +67,22 @@ $`P` bits". The check gives no problem exactly when the memories of $`T`
 are in $`L`.
 :::
 
-:::readable Koan.Aggregate.decidableInLimits Koan.Aggregate.problem Koan.Field.problems Koan.Field.problems_eq_nil (fingerprint := "5906284820094488126")
+:::readable Koan.SpanApart Koan.spansInOrder Koan.sortedSpans Koan.spansInOrder_iff Koan.pairwise_spanApart_iff Koan.Field.spans Koan.Field.pairwise_apart_iff (fingerprint := "11895717850890997104")
+*Definition: spans that share no unit.* A span is an offset $`o` and a
+number of units $`u`. Two spans are apart when one ends by the offset of
+the other, $`o_1 + u_1 \le o_2` or $`o_2 + u_2 \le o_1`, or one takes no
+units. A list of spans is in order when each ends by the offset of the
+next. The sorted spans of a list are those that take units, sorted by
+offset. No two spans of a list share a unit exactly when its sorted spans
+are in order, so the check sorts once and compares neighbours, not every
+pair, and takes no stack per span. The spans of a layout's fields are
+their offsets and the units they take, and each two fields of a list are
+apart exactly when each two of their spans are.
+:::
+
+:::readable Koan.Aggregate.decidableInLimits Koan.Aggregate.problem Koan.Field.problems Koan.Field.problems_eq_nil (fingerprint := "15625735357361884149")
 *Definition: the check of a field.* Whether a layout is within its limits
-can be decided. A problem about the layout $`A` names its symbol. The
+can be decided, field by field, with no stack per field. A problem about the layout $`A` names its symbol. The
 problems of a field $`F` at the offset $`o` of $`A` are one, "the field at
 offset $`o` has a type that may not be a field: an integer, a float or a pointer",
 when its type has no shape; and otherwise, in order, "the field at offset
@@ -79,13 +92,14 @@ $`o` has a type aligned to $`a` units, more than the layout's $`A`" and
 breaks that rule. A field has no problem exactly when it is placed.
 :::
 
-:::readable Koan.Aggregate.problems Koan.Aggregate.problems_eq_nil Koan.Aggregate.decidableValid (fingerprint := "12637167303196993597")
+:::readable Koan.Aggregate.problems Koan.Aggregate.problems_eq_nil Koan.Aggregate.decidableValid (fingerprint := "16328318996727139136")
 *Definition: the check of an aggregate's layout.* The problems of a layout
 $`A` in a module whose data layout is $`\ell` are, in order: one when a
 number of $`A` is above $`2^{64} - 1`; one when $`\ell` does not declare
 its memory; one when its alignment is not valid; one when a type of $`A` is
 not valid; one, as for a function, when a type of $`A` names a memory that
 $`\ell` does not declare; the problems of each field, in order; and "two
-fields of the layout share a unit" when two fields are not apart. A layout
+fields of the layout share a unit" when the sorted spans of its fields are
+not in order, that is when two fields are not apart. A layout
 has no problem exactly when it is valid, so validity can be decided.
 :::

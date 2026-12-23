@@ -72,6 +72,16 @@ def dup(fd: Int) -> Int:
     return Int(n)
 
 
+def dup2(fd: Int, onto: Int) -> Int:
+    """Makes the descriptor `onto` a duplicate of `fd`, closing what `onto`
+    was open on, as libc's `dup2` does. Returns 0, or the errno."""
+    # Safe: dup2 takes and returns plain integers.
+    var n = external_call["dup2", c_int](c_int(fd), c_int(onto))
+    if n < 0:
+        return errno()
+    return 0
+
+
 def is_cloexec(fd: Int) -> Bool:
     """Whether the open descriptor `fd` is closed on exec."""
     # Safe: fcntl with F_GETFD takes and returns plain integers. Every call

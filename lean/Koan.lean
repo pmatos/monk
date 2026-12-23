@@ -143,6 +143,7 @@ import Koan.Core.Runs
 import Koan.Core.ScalarEffectLaws
 import Koan.Core.ScriptCall
 import Koan.Core.Semantics
+import Koan.Core.SigAttrs
 import Koan.Core.Signature
 import Koan.Core.Store
 import Koan.Core.StoreFloatLaws

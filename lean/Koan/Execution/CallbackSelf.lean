@@ -59,7 +59,7 @@ theorem Tables.self (M : Module d) : Tables access id M M where
   resultAttrs _ := rfl
   exported _ := rfl
   allocations _ := rfl
-  promises _ _ _ := rfl
+  promises _ _ := rfl
 
 /-- No function of a module compared with itself changes. -/
 theorem BlackBoxes.self (M : Module d) (atCall : ReplacedAt d N (unitsOf lay)) :

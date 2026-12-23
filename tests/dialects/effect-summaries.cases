@@ -9,7 +9,9 @@ The module's text follows. Each case gives the summary of every function of
 every symbol table of its module.
 
 A summary joins what a caller sees of each op of each function that the
-function reaches through calls: every effect of those ops but control. A
+function reaches through calls, and of the places of each one's signature,
+where a call runs its dialect's hooks, such as the core's copies of a
+`byval` or `sret` aggregate: every effect of those but control. A
 call resolves in the symbol table that holds its function, a tail call
 calls its callee as a call does, and a call of a symbol that names no
 definition has every effect but control, including a call to a declared
@@ -328,6 +330,46 @@ func @dispatch(%p: ptr, %a: i32) -> i32 {
 func @forward(%p: ptr, %a: i32) -> i32 {
 ^entry:
   tail_call @dispatch %p, %a @0
+}
+
+locs {
+  @0 = unknown
+}
+
+=== aggregate-markers
+@sum reads(0),writes(0),allocates(0),may-ub
+@make reads(1),writes(1),allocates(1),may-ub
+@round reads(0+1),writes(0+1),allocates(0+1),may-ub
+@plain pure
+layout memory(1, unit(8), pointer(64), little)
+
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+aggregate @cell() memory(1) size(8) align(8) field(0, i64) {
+}
+
+func @sum(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = const 1 @0
+  ret %a @0
+}
+
+func @make(%p: ptr(1)) -> ptr(1) sret(@cell) {
+^entry:
+  ret %p @0
+}
+
+func @round(%p: ptr, %q: ptr(1)) -> i64 {
+^entry:
+  %r: ptr(1) = call @make %q @0
+  %s: i64 = call @sum %p @0
+  ret %s @0
+}
+
+func @plain(%p: ptr) -> ptr {
+^entry:
+  ret %p @0
 }
 
 locs {

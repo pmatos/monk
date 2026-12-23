@@ -174,6 +174,18 @@ message. A run that writes nothing to a stream it cannot use exits as usual, as
 
 A panic writes its place and message to standard error, as a Rust panic did
 for funk, and exits with 2 (`src/monk_sys/panic.mojo`). A failed check of
-Mojo's runtime, such as the value of an empty `Optional`, also exits with 2,
-but Mojo writes its message on standard output
-([#37](https://github.com/pmatos/monk/issues/37)).
+Mojo's runtime, such as the value of an empty `Optional`, and Mojo's `abort`
+also exit with 2. Mojo writes their message to descriptor 1, and has no
+option to send it elsewhere, so `run` in `src/monk/driver.mojo` moves monk's
+standard output off descriptor 1 before it runs a command
+([#37](https://github.com/pmatos/monk/issues/37)). `move_stdout` in
+`streams` makes the duplicate of descriptor 1 that monk's standard output
+owns, and then makes descriptor 1 a duplicate of 2, so the message goes to
+standard error, after monk's own lines there. It runs where monk made that
+duplicate before, after the one of standard error, so monk holds the same
+descriptors, in the same order. monk runs no other program, so no child sees
+the swapped descriptor. If the duplicate cannot be made, descriptor 1 stays as
+it was, and monk reports "Too many open files" as before.
+`tests/mojo/test_panic.mojo` checks where the message goes. Rejected: waiting
+for Mojo to write `abort`'s message to standard error, an upstream change
+that has no date.

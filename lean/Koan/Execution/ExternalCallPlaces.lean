@@ -11,8 +11,10 @@ the human ruled on 2026-12-05, on #53 (Q2 A):
 
 * The slots of the results are made first, in the caller's frame.
 * Inside the call's frame, each argument becomes what the callee receives at
-  its parameter, by `enterArg`, and the world is asked for the result types
-  that the places leave: every result whose slot is none.
+  its parameter, by `enterArg`. The world is handed the results' slots
+  first, as C passes its hidden pointer first, and then those arguments
+  (`hiddenSlots`), and it is asked for the result types that the places
+  leave: every result whose slot is none.
 * When the world answers, the call's results are given by `leaveResult` for
   each result, whose value is its slot's where it has one and the world's
   answer otherwise.
@@ -24,9 +26,11 @@ branch on the declaration's marked signature (`Extern.marked`) is made by
 calls: so an ordinary interactive run frames a marked declaration, and an
 unmarked one keeps the world's rule.
 
-None of this takes a step of fuel. A marked external call's copies and slot
-escape to the world, as #51's escape rules say, and the frame frees them
-when the call returns. The layers with no world keep the external call UB:
+None of this takes a step of fuel. A marked external call's slot and copies
+escape to the world in that order, as #51's escape rules say for the values
+a call hands it, so the world fills an `sret` result by its actions on the
+slot (Q2 A). The frame frees the copies when the call returns; the slot is
+the caller's. The layers with no world keep the external call UB:
 the core's traced rule and its frames come with stage 4 of #53.
 -/
 
@@ -45,6 +49,13 @@ def requestedResults : List d.Ty → List (Option (DVal d)) → List d.Ty
   | t :: ts, [] => t :: requestedResults ts []
   | [], _ => []
 
+/-- The slots that a marked external call hands the world ahead of its
+arguments: every result's slot that is a memory, in order. The world sees
+each as a pointer argument, so the slot escapes to it before the arguments
+do, as C passes its hidden pointer first (#53, Q2 A). -/
+def hiddenSlots : List (Option (DVal d)) → List (DVal d) :=
+  List.filterMap id
+
 /-- The values that a call's results are given before the places act: the
 slot's value for a result that has a slot, since the call's result is that
 memory, and the world's answer for a result that has none. -/
@@ -56,8 +67,9 @@ def fillSlots : List (Option (DVal d)) → List (DVal d) → List (DVal d)
 
 /-- What an external call of the declaration `e` does when a world may call
 back into the module: its results' slots, then, in the call's frame, the
-arguments that the declaration receives, the world's answer for the results
-whose slots are none, and the call's results. The world keeps the fuel that
+arguments that the declaration receives, the world's answer, given the slots
+and then those arguments, for the results whose slots are none, and the
+call's results. The world keeps the fuel that
 the call leaves. An unmarked declaration is the world's rule itself. -/
 def Func.extCallAwait (M : Module d)
     (apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
@@ -72,7 +84,7 @@ def Func.extCallAwait (M : Module d)
     inFrame do
       let args' ← ExceptT.lift (enterArgs (m := m) (Func.paramAttrsAll e.func) args)
       let want := requestedResults rs slots
-      match ← apply M e.name ts args' want n enter with
+      match ← apply M e.name ts (hiddenSlots slots ++ args') want n enter with
       | .fuelExhausted => pure .fuelExhausted
       | .ret (vs, k) =>
         if vs.map (·.1) = want then do
@@ -113,8 +125,8 @@ the ordinary run. -/
 
 /-- When no declaration of the module carries a marker, the interpreter's
 interactive dispatch is the world's rule itself: the frame of #53 is not
-reached, so a theorem about the modeled machine may use the old rule. This
-is the interim assumption that stage 5 (with 3d-3) removes. -/
+reached, so a callback theorem may use the old rule. This is the interim
+assumption that #353 removes from the interpreter's callback theorems. -/
 theorem CallInteraction.interactCall_unmarked {M : Module d} (hM : M.Unmarked)
     {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty →
       (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
