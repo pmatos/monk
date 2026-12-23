@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "What following a run with callbacks assumes" =>
 
-:::moduleDocs (fingerprint := "9701746206002443069")
+:::moduleDocs (fingerprint := "17150080041409651853")
 :::
 
-:::readable Koan.CallbackWorld.Setting (fingerprint := "14194370644878839443")
+:::readable Koan.CallbackWorld.Setting (fingerprint := "11514421525622907331")
 The setting of the source's following gathers the assumptions of `completed_refines`: the laws of the hooks, the default hooks where a tail call may reach a black box (#293), the conditions and tables of the replacement, the declarations and callable symbols that both modules agree on, unmarked modules, a monotone surface, reflexive refinement of values and the black boxes. It adds which functions are eligible: every function that the source can call is, and the blocks of an eligible function run ordinary ops. The body of each function that the source can call meets the local contract: on refined values and states that its entry conditions relate, every run of the target's replaced body, at every budget, is allowed by the source's body. The marked rules take one step for each op and request and have finitely many outcomes.
 :::
 

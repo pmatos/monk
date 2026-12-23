@@ -194,7 +194,8 @@ theorem Conditions.tailSite (guards : Conditions lay names ρ items surface acce
       ∀ k, k ≤ n → ∀ out,
       letI := markedOps (d := d) lay ρ items
       tailRun (markedResponse (d := d) lay names surface access) tgt g args' b k out →
-      TAllowedExit (tailRun (markedResponse (d := d) lay names surface access) src g args a) out) :
+      TAllowedExit (HooksDefault d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))))
+        (tailRun (markedResponse (d := d) lay names surface access) src g args a) out) :
     letI := markedOps (d := d) lay ρ items
     TailSite (markedResponse (d := d) lay names surface access) src tgt n f env env' o s t := by
   letI := markedOps (d := d) lay ρ items

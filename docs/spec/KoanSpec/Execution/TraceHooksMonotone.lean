@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Places of a call, monotone in the traced layer: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15577095840487269669")
+:::moduleDocs (fingerprint := "6211333362102891226")
 :::
 
 :::readable Koan.TraceRefinedBy.pure Koan.TraceRefinedBy.bind (pin := Koan.TraceRefinedBy) (fingerprint := "8833681833173671571")
@@ -37,14 +37,21 @@ default hooks are monotone, and so are the places of a whole signature
 when each is. The theorems that compare a call in two traced runs take it.
 :::
 
-:::readable Koan.HooksLeaveExit Koan.HooksLeaveExit.of_default (fingerprint := "11417329814029900501")
-*Definition and theorem: results monotone once the frame is left.* What a
-call gives as its results, given their slots, is monotone from traced
-states compared once the innermost frame is left: on results that refine
-others, from traced states whose frames, left, refine the others', each way
-it may end is allowed by a way it may end on those others, the traced
-states again compared once the frame is left. A black box speaks of a
-traced state only once the frame is left (#293), so this is what a call
-needs to be followed through one. The default hooks give a call's results
-as they are, from any traced states.
+:::readable Koan.TraceState.ExitRefined Koan.TraceState.ExitRefined.exit Koan.TraceEnd.Allows.exit Koan.HooksLeaveExit Koan.HooksTraceMonotone.leaveExit (fingerprint := "13506789510026173362")
+*Definitions and theorems: results monotone once the frame is left.*
+Traced states $`s` and $`s'` are compared as they are, $`s \sqsubseteq s'`,
+or, when a condition $`Q` holds, once their innermost frames are left; both
+give $`s \sqsubseteq s'` once the frames are left, and ways of ending that
+allow others still do with their frames left. What a call gives as its
+results, given their slots, is monotone once the innermost frame is left:
+on results that refine others, from traced states that refine the others',
+or, with the default hooks, whose frames, left, refine the others', each
+way it may end is allowed by a way it may end on those others, the traced
+states compared once the frame is left. Monotone places give it: from
+traced states that refine others by their monotonicity, and with the
+default hooks because the results are given as they are. A black box
+speaks of a traced state only once the frame is left, and only with the
+default hooks (#293); a call that copies a result out of the callee's
+frame, as an `sret` result is (#53), needs that frame's units, which the
+frame, left, no longer shows, so no weaker comparison would do.
 :::

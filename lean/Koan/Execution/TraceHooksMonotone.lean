@@ -15,10 +15,10 @@ traced form of `HooksStateMonotone`. The default hooks are monotone
 (`HooksTraceMonotone.of_default`), and so are the places of a whole
 signature when each is (`HooksTraceMonotone.resultSlots`,
 `HooksTraceMonotone.enterArgs`, `HooksTraceMonotone.leaveResults`).
-The theorems that compare a call in two traced runs take it, and, as a
-black box compares traced states once the callee's frame is left, that
-what a call gives as results is monotone so compared too
-(`HooksLeaveExit`).
+The theorems that compare a call in two traced runs take it. A black box
+compares traced states once the callee's frame is left, and only with the
+default hooks (#293), so what a call gives as results is monotone so
+compared too (`HooksLeaveExit`, `HooksTraceMonotone.leaveExit`).
 -/
 
 namespace Koan
@@ -138,32 +138,66 @@ variable {A : Type} [HRefinement A A] {Mem : Type} {unit : Mem → Nat} [Decidab
   {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   [DialectDenote d (TraceM (Step A) (TraceState Mem unit))] [TyRefinement d.Ty]
 
+/-- Traced states that refine others, or, when `Q` holds, whose frames,
+left, refine the others'. A black box speaks of a traced state only once
+the frame is left (#293), and only with the default hooks, which `Q` then
+says (`TAllowedExit`). -/
+def TraceState.ExitRefined (Q : Prop) (s s' : TraceState Mem unit) : Prop :=
+  s ⊑ s' ∨ Q ∧ ({ s with mem := s.mem.exit } : TraceState Mem unit) ⊑ { s' with mem := s'.mem.exit }
+
+/-- Traced states compared once the frame is left, or that refine others,
+refine those others once the frame is left. -/
+theorem TraceState.ExitRefined.exit {Q : Prop} {s s' : TraceState Mem unit}
+    (h : s.ExitRefined Q s') :
+    ({ s with mem := s.mem.exit } : TraceState Mem unit) ⊑ { s' with mem := s'.mem.exit } :=
+  h.elim TraceState.IsRefinedBy.exit (·.2)
+
+/-- Ways of ending that allow others still do with their frames left. -/
+theorem TraceEnd.Allows.exit {α β : Type} {r : α → β → Prop}
+    {e : TraceEnd (Step A) (TraceState Mem unit) α} {e' : TraceEnd (Step A) (TraceState Mem unit) β}
+    (h : TraceEnd.Allows r e e') :
+    TraceEnd.Allows r
+      (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))
+      (e'.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit))) := by
+  rcases e with ⟨_, _⟩ | ⟨_, _, _⟩ <;> rcases e' with ⟨_, _⟩ | ⟨_, _, _⟩
+  · exact h
+  · exact h
+  · exact h.elim
+  · exact ⟨h.1, h.2.1, TraceState.IsRefinedBy.exit h.2.2⟩
+
 variable (A Mem unit d) in
 /-- What a call gives as its results, given their slots, is monotone from
 traced states compared once the innermost frame is left: on results that
-refine others, from traced states whose frames, left, refine the others',
-each way it may end is allowed by a way it may end on those others, with
-the traced states compared once the frame is left. A black box speaks of a
-traced state only once the frame is left (#293). -/
+refine others, from traced states that refine the others', or, with the
+default hooks, whose frames, left, refine the others', each way it may end
+is allowed by a way it may end on those others, with the traced states
+compared once the frame is left. Monotone places give it
+(`HooksTraceMonotone.leaveExit`): with hooks that copy a result out of the
+callee's frame, as an `sret` result is (#53), it needs the frame's units,
+which a black box's frame, left, no longer shows. -/
 def HooksLeaveExit : Prop :=
   ∀ (ass : List (List Attr)) (slots : List (Option (DVal d))) {vs vs' : List (DVal d)}, vs ⊑ vs' →
     ∀ s s' : TraceState Mem unit,
-      ({ s with mem := s.mem.exit } : TraceState Mem unit) ⊑ { s' with mem := s'.mem.exit } →
+      s.ExitRefined (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) s' →
       ∀ e', leaveResults (m := TraceM (Step A) (TraceState Mem unit)) ass slots vs' s' e' →
         ∃ e, leaveResults (m := TraceM (Step A) (TraceState Mem unit)) ass slots vs s e ∧
           TraceEnd.Allows (· ⊑ ·)
             (e.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))
             (e'.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))
 
-/-- The default hooks give a call's results as they are, from any traced
-states. -/
-theorem HooksLeaveExit.of_default [LawfulMonad (TraceM (Step A) (TraceState Mem unit))]
-    (h : HooksDefault d (TraceM (Step A) (TraceState Mem unit))) : HooksLeaveExit A Mem unit d := by
+/-- Monotone places give a call's results monotone once the frame is left:
+from traced states that refine others by their monotonicity, and with the
+default hooks as they are. -/
+theorem HooksTraceMonotone.leaveExit [LawfulMonad (TraceM (Step A) (TraceState Mem unit))]
+    (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d) : HooksLeaveExit A Mem unit d := by
   intro ass slots vs vs' hvs s s' hS e' he'
-  rw [h.leaveResults_eq] at he' ⊢
-  have he' : e' = .ok (vs', [], s') := he'
-  subst he'
-  exact ⟨.ok (vs, [], s), rfl, hvs, trivial, hS⟩
+  rcases hS with hS | ⟨h, hS⟩
+  · obtain ⟨e, he, hle⟩ := hm.leaveResults ass slots hvs s s' hS e' he'
+    exact ⟨e, he, hle.exit⟩
+  · rw [h.leaveResults_eq] at he' ⊢
+    have he' : e' = .ok (vs', [], s') := he'
+    subst he'
+    exact ⟨.ok (vs, [], s), rfl, hvs, trivial, hS⟩
 
 end
 

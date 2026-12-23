@@ -28,11 +28,11 @@ variable {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 /-- A path of the configuration that a step of a frame goes on to, allowing
 the target's path, gives one of the configuration, allowing the target's
 path after acts that refine the step's: the step, then the path. -/
-theorem TCfg.Next.tAllowed {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
+theorem TCfg.Next.tAllowed {Q : Prop} {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
     (h : TCfg.Next A M c c₁ t F) (ht : Step.actsOf t ⊑ Step.actsOf t')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (ha : TAllowedExit (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
-    TAllowedExit (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
+    (ha : TAllowedExit Q (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
+    TAllowedExit Q (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
   cases h with
   | denote hreg hargs hT hc hx hlen =>
     refine TAllowedExit.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
@@ -99,12 +99,11 @@ theorem TCfg.Guard.call {M M' : Module d} (hG : TCfg.Guard A agree M M' G atCall
 /-- A return or UB of a call's callee in the target, in its frame, is
 allowed by the source's callee in its frame: the same function, by the
 induction `ih`, which compares traced states once the callee's frame is
-left, as the call leaves it, from the callee's entries paired in the guard
-`G`, with hooks that are monotone and give results monotone once the frame
-is left, or a black box. The induction is asked only of a function of the source module, whose
+left with the default hooks, as the call leaves it, from the callee's
+entries paired in the guard `G`, with monotone hooks, or a black box. The induction is asked only of a function of the source module, whose
 ops are monotone, from the ops of its entry block. -/
 theorem TraceCallsRefined.callee_allowed (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
-    (hl : HooksLeaveExit A Mem unit d) {M M' : Module d}
+    {M M' : Module d}
     (hc : TraceCallsRefined A Mem unit M M' atCall)
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     {sym : Name} {g₀ : Func d} (hg' : M'.func? sym = some g₀) {ts : List d.Ty}
@@ -121,7 +120,8 @@ theorem TraceCallsRefined.callee_allowed (hm : HooksTraceMonotone (Step A) (Trac
       env.IsRefinedBy env' → ∀ (t t' : TraceState Mem unit), t ⊑ t' →
       G ⟨g₀, env, p'.1, t⟩ ⟨g₀, env', p'.1, t'⟩ →
       ∀ e', Func.traceOps (Step A) M' n g₀ env' p'.1 t' e' →
-        TAllowedExit (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
+        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit)))
+          (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : Func.traceCall (Step A) M' n g₀ args'.toDVals p'.1 s' e') (hd : e'.Done) :
     ∃ g p, M.func? sym = some g ∧ g.enter args.toDVals = .ok p ∧
@@ -130,7 +130,7 @@ theorem TraceCallsRefined.callee_allowed (hm : HooksTraceMonotone (Step A) (Trac
   · obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? sym = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.traceCall_tAllowed hm hl (HVector.toDVals_isRefinedBy hr) hs
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.traceCall_tAllowed hm (HVector.toDVals_isRefinedBy hr) hs
       (fun t u env t' u' env' hE hE' henv hu e₀ he₀ => ih hf (hf.enter hen') env env' henv u u' hu
         (hG hsame t u env t' u' env' hE hE' henv hu) e₀ he₀) he'⟩
   · obtain ⟨g, g', hg, hg'', bb⟩ := (hc.1 sym).resolve_left hsame

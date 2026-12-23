@@ -78,7 +78,7 @@ ops of the source module's functions, of the function `f` that runs, and of
 the ops `os` it runs. The source takes, at each step, a step that the guard
 picks. -/
 theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
-    (hl : HooksLeaveExit A Mem unit d) {M M' : Module d}
+    {M M' : Module d}
     (h293 : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) (n : Nat) :
@@ -87,7 +87,7 @@ theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
       TraceMonotoneOps (Step A) (TraceState Mem unit) os agree → env.IsRefinedBy env' → s ⊑ s' →
       G ⟨f, env, os, s⟩ ⟨f, env', os, s'⟩ →
       ∀ e', Func.traceOps (Step A) M' n f env' os s' e' →
-        TAllowedExit (fun N => Func.traceOps (Step A) M N f env os s) e' := by
+        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) (fun N => Func.traceOps (Step A) M N f env os s) e' := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro f env env' os s s' hf hops henv hS hGc e' he'
@@ -116,7 +116,7 @@ theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
       have early : ∀ {r : String} {t₀ : List (Step A)},
           Func.TStepPath M 0 f env o os s (.error (r, t₀)) →
           List.IsRefinedPrefix t₀ (TraceEnd.trace e') →
-          TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) e' :=
+          TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) (fun N => Func.traceOps (Step A) M N f env (o :: os) s) e' :=
         fun h hle => TAllowedExit.of_someUB ⟨1, _, _, hub h, Step.actsOf_isRefinedPrefix hle⟩
       -- The target's step of its frame, which the source follows by a step the guard picks.
       have go : ∀ {c₁' : TCfg d Mem unit} {t' : List (Step A)} {F' m : Nat} {e₁'}, m < n + 1 →
@@ -125,7 +125,7 @@ theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
           Func.traceOps (Step A) M' m c₁'.f c₁'.env c₁'.os c₁'.s e₁' →
           (∃ c₁ t F, TCfg.Next A M ⟨f, env, o :: os, s⟩ c₁ t F ∧ c₁.Matched c₁' ∧
             Step.actsOf t ⊑ Step.actsOf t') →
-          TAllowedExit (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e₁'.after t') := by
+          TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) (fun N => Func.traceOps (Step A) M N f env (o :: os) s) (e₁'.after t') := by
         intro c₁' t' F' m e₁' hm hn' hf₁ hops₁ he₁ hsrc
         obtain ⟨⟨f₂, env₂, os₂, s₂⟩, t₂, F₂, hn₂, hm₂, ht₂, hG₂⟩ := hG.next hGc hn' hsrc
         rcases c₁' with ⟨f₁, env₁', os₁, s₁'⟩
@@ -153,7 +153,7 @@ theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
         · obtain ⟨rfl, ht, hs₀⟩ := hle
           exact .inr ⟨1, _, 0, t₀, s₀, (Func.tStepPath_iff (TraceEnd.notStuck_ok _ _ _)).2
             (.ret hreg hargs hT hos he₀ hs hc), HVector.toDVals_isRefinedBy hr,
-            Step.actsOf_isRefinedBy ht, TraceState.IsRefinedBy.exit hs₀⟩
+            Step.actsOf_isRefinedBy ht, .inl hs₀⟩
       | goto hreg hargs' hT hos hx hj he hc =>
         obtain ⟨args, hargs, hr⟩ := henv.operands hargs'
         obtain ⟨e₀, he₀, hle⟩ := (hmo hc args _ hr).2 hT s s' hS _ hx
@@ -208,7 +208,7 @@ theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
           exact htp.append_right _
         obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
           hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hc hg' hen' hc₀ hcr ht₀ hs₁
-        obtain ⟨g, p, hg, hen, ⟨N, r, mt, hN, hle⟩⟩ := hcalls.callee_allowed hm hl hmono hg' hcr hs₁
+        obtain ⟨g, p, hg, hen, ⟨N, r, mt, hN, hle⟩⟩ := hcalls.callee_allowed hm hmono hg' hcr hs₁
           (p' := (_, _)) hen' hGe hbox
           (fun hgm hbm e₁ e₁' h t t' ht hGt e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ e₁ e₁' _ t t' hgm hbm h ht hGt e' he') hx
@@ -234,7 +234,7 @@ theorem Func.traceOps_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
           exact htp.append_right _
         obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
           hG.call hcalls hGc rfl rfl hargs hargs' hreg hT hc hg' hen' hc₀ hcr ht₀ hs₁
-        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hm hl hmono hg' hcr hs₁ (p' := (_, _)) hen'
+        obtain ⟨g, p, hg, hen, hm⟩ := hcalls.callee_allowed hm hmono hg' hcr hs₁ (p' := (_, _)) hen'
           hGe hbox (fun hgm hbm e₁ e₁' h t t' ht hGt e' he' =>
             ih _ (Nat.lt_succ_of_le hc.le.1) _ e₁ e₁' _ t t' hgm hbm h ht hGt e' he') hx
           trivial

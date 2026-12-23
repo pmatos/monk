@@ -14,17 +14,16 @@ changes under it.
 
 #doc (Manual) "One move of the source: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3350010182875702304")
+:::moduleDocs (fingerprint := "2981599166553113176")
 :::
 
-:::readable Koan.TCfg.Follows.step (fingerprint := "3350010182875702304")
+:::readable Koan.TCfg.Follows.step (fingerprint := "2981599166553113176")
 *Theorem: the source follows a move.* Let every path of every op and
 of every external call show exactly
 one step, the target $`M'` run each call as the source $`M` does, by the same
 function or a traced black box, and the ops of $`M`'s functions that run by
 their own rule be monotone, and what a call does at the places of a
-signature show nothing, be monotone, give results monotone once the frame
-is left, and be the default wherever a tail call reaches a black box
+signature show nothing and be monotone, and be the default wherever a tail call reaches a black box
 (#293). Take a guard closed under matching steps,
 external agreement and the black-box entry condition. Let the source configuration $`c` follow the
 target's $`c'`, which goes on by a move of the marked trace $`t'` to a

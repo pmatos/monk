@@ -75,7 +75,7 @@ theorem tail_of_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : M
     {e : CompletedEnd d (Step A) (TraceState N w)}
     (allowed : TAllowed (fun m => (enter respond M m g vs).run { before with mem := before.mem.exit })
       (exitEnd e)) :
-    TAllowedExit (tailRun respond M g vs before) e := by
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (tailRun respond M g vs before) e := by
   have source : ∀ {m x₀}, (enter respond M m g vs).run { before with mem := before.mem.exit } x₀ →
       x₀.NotStuck → ∃ x, tailRun respond M g vs before m x ∧ x₀ = exitEnd x := by
     intro m x₀ h ne
@@ -99,7 +99,7 @@ theorem tail_of_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {M : M
     rcases x with ⟨_, _⟩ | ⟨_, _, s₂⟩
     · cases hxe
     · cases hxe
-      exact .inr ⟨m, _, _, _, s₂, hx, hv, hmt, hs⟩
+      exact .inr ⟨m, _, _, _, s₂, hx, hv, hmt, .inr ⟨inferInstance, hs⟩⟩
   · trivial
 
 /-- A source tail call that matches the one the target selects: the same symbol on
@@ -125,7 +125,7 @@ def TailSite (src tgt : Module d) (n : Nat) (f : Func d) (env env' : Env d) (o :
     ∃ vs u before g, TailSelected src f args s n k sym vs vs' u u' before before' ∧
       src.func? sym = some g ∧ g.results = f.results ∧
       ∀ out, tailRun respond tgt g' vs'.toDVals before' k out →
-        TAllowedExit (tailRun respond src g vs.toDVals before) out
+        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (tailRun respond src g vs.toDVals before) out
 
 /-- A source tail call allows each target path that its callee, in its
 caller's place, allows, after acts that refine the target's, once the
@@ -139,8 +139,8 @@ theorem tail_allowed
     (sel : Func.TTailsAt M f o args s n sym ts vs k u before) (found : M.func? sym = some g)
     (results : g.results = f.results) (refines : Step.actsOf u ⊑ Step.actsOf u')
     {e : CompletedEnd d (Step A) (TraceState N w)}
-    (allowed : TAllowedExit (tailRun respond M g vs.toDVals before) e) :
-    TAllowedExit (fun m => (program respond M m f env (o :: os)).run s) (e.after u') := by
+    (allowed : TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (tailRun respond M g vs.toDVals before) e) :
+    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond M m f env (o :: os)).run s) (e.after u') := by
   refine Koan.TAllowedExit.of_step (N₀ := n - k) (k := 0) (c := tailRun respond M g vs.toDVals before)
     refines (fun m x done hx => ?_) allowed
   obtain ⟨body, genv, hen, ht⟩ := hx

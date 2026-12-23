@@ -14,10 +14,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs from a given traced state: readable blocks" =>
 
-:::moduleDocs (fingerprint := "581899635953099879")
+:::moduleDocs (fingerprint := "7522413190078376834")
 :::
 
-:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "15954953417356658485")
+:::readable Koan.Func.traceRunsFrom_tAllowed Koan.Func.traceRunsFrom_ret_allowed Koan.Func.traceRunsFrom_ub_allowed (fingerprint := "5540739748488641371")
 *Theorems: returns and UB from a traced state, call by call.* For a dialect
 whose ops show events, let the target module $`M'` run each call in the
 traced layer as the source $`M` does, and every op with no callee of $`f` and of
@@ -25,8 +25,7 @@ $`M`'s functions be monotone in the traced
 layer. Let operations running their own rules and external calls be monotone under
 their respective agreements, and the entries be paired in a guard that supplies them and each black box's entry
 condition, and let the dialect's hooks meet their laws (they show nothing,
-have finitely many outcomes, are monotone and give results monotone once
-the frame is left) and be the default wherever a tail call reaches a black
+have finitely many outcomes and are monotone) and be the default wherever a tail call reaches a black
 box (#293). On arguments $`\vec{v} \sqsubseteq \vec{v}'` and from traced states
 $`s \sqsubseteq s'`, each path of $`f`'s entry block's ops in its frame in
 $`M'` is allowed at some budget by $`f`'s in $`M`. So each
@@ -42,7 +41,7 @@ refined prefix of $`t'`.
 *Theorem.* A stream refined by a closed stream is closed.
 :::
 
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "7597475742156406510")
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_calls (fingerprint := "5655211251275984136")
 *Theorem: refinement when calls are refined.* For a dialect whose ops show
 events, let $`M'` run each call in the traced layer as $`M` does, every op with
 no callee of $`f` and of $`M`'s functions be
@@ -61,7 +60,7 @@ UB is allowed call by call; a divergence, silent or with acts forever, by
 divergence across black boxes.
 :::
 
-:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "1695873175548984456")
+:::readable Koan.Func.traceRunsFrom_isRefinedBy_of_args (fingerprint := "7246563413158010229")
 *Theorem.* In one module every lookup finds the same callee on both sides.
 If the arguments and traced states refine, their entries are guarded and
 the dialect's hooks meet their laws,
