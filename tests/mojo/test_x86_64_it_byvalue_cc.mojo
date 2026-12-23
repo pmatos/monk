@@ -4,15 +4,13 @@ function calls C functions that take structures by value and return them,
 in registers and in memory, with integer, SSE and x87 eightbytes and a
 structure aligned to 32 bytes, directly and through a pointer; and C calls
 back monk functions that take and return structures through function
-pointers. The module is parsed without validation, which accepts the
-markers from #53's stage 4.
+pointers. monk_ir's verifier checks the module first.
 """
 
 from std.testing import TestSuite, assert_equal
 
 from monk_x86_64.files import write_file
-from common import parse_ok
-from x86_64_byvalue_common import LAYOUTS, WORDS
+from x86_64_byvalue_common import LAYOUTS, WORDS, valid
 from x86_64_common import compiled
 from x86_64_run import fresh_dir, run
 
@@ -287,7 +285,7 @@ def test_monk_and_gcc_pass_structures_both_ways() raises:
     )
     var dir = fresh_dir("byvalue-cc")
     var assembly = String(dir, "/module.s")
-    write_file(assembly, compiled(parse_ok(text)).module)
+    write_file(assembly, compiled(valid(text)).module)
     var source = String(dir, "/host.c")
     write_file(source, HOST)
     var host = String(dir, "/host")

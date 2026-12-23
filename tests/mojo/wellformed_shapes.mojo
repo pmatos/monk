@@ -16,6 +16,7 @@ from monk_ir.dialects.core.dialect import core_registry
 from monk_ir.registry.registry import Registry
 from monk_ir.verify.module import verify
 from generated import all_ops, blocks, funcs
+import wellformed_externs
 
 
 def registry() raises -> Registry:
@@ -123,9 +124,12 @@ def funcs_of(items: List[Item]) -> List[Func]:
 
 def attr_kinds(op: Op) -> Tuple[Bool, Bool, Bool]:
     """Whether the attributes of `op` hold a string, an applied attribute
-    with arguments and one without. A `call_indirect`'s core signature,
-    its first attribute `params(...)` and its second `results(...)`, is
-    left out; any other attribute of it counts."""
+    with arguments and one without. The applied attributes of the core's
+    own ops are left out: a `call_indirect`'s signature, its first
+    attribute `params(...)` and its second `results(...)`, the `align(A)` of
+    an `alloca`, a `load` or a `store`, and the pointer type `ptr(N)` that an
+    `alloca` allocates, its second attribute (#97); any other attribute of
+    them counts."""
     var strings = False
     var applied = False
     var applied_to_none = False
@@ -134,6 +138,10 @@ def attr_kinds(op: Op) -> Tuple[Bool, Bool, Bool]:
         if op.name == "call_indirect" and (
             (i == 0 and a.is_app("params")) or (i == 1 and a.is_app("results"))
         ):
+            continue
+        if op.name in ["alloca", "load", "store"] and a.is_app("align"):
+            continue
+        if op.name == "alloca" and i == 1 and a.is_app("ptr"):
             continue
         for node in a.nodes:
             strings = strings or node.kind == STR
@@ -360,7 +368,9 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         has(n, "calls_through_externs", through_externs)
         has(n, "externs", externs)
         has(n, "nested_externs", nested_externs)
-        has(n, "rejected", len(verify(m, reg)) > 0)
+        var diagnostics = verify(m, reg)
+        wellformed_externs.count(m, diagnostics, n)
+        has(n, "rejected", len(diagnostics) > 0)
     return n^
 
 
