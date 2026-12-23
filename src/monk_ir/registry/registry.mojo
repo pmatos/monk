@@ -322,6 +322,18 @@ struct Registry(Copyable, Movable):
                     return t.sig_attrs(ty, attrs, place, symbols)
         return len(attrs) == 0
 
+    def place_effects(self, ty: Type, attrs: List[Attr]) -> Effects:
+        """The effects of a call at a place of a signature of type `ty`
+        with the attributes `attrs`, as the dialect that its head word
+        names says (`placeEffects`). A type that no registered dialect
+        claims declares none."""
+        var i = self.dialect_index(self.head_dialect(ty))
+        if i:
+            for t in self.dialects[i.value()].types:
+                if t.check(ty):
+                    return t.place_effects(ty, attrs)
+        return Effects.pure()
+
     def field_shape(
         self, ty: Type, entries: MemEntries, n: UInt64
     ) -> Optional[Tuple[UInt128, UInt128]]:

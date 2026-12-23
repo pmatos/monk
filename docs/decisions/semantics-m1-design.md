@@ -224,6 +224,17 @@ own signature and in an external declaration. The x86-64 backend classifies them
 by the System V rules from the layout's fields. A variadic call may pass a
 `byval` aggregate (ADR-2026-11-09-1550).
 
+The text writes them `ptr byval(@L)` and `ptr sret(@L)`, after a pointer
+type: validation accepts `byval(@L)` on a parameter and `sret(@L)` on a
+function's only result (the human's ruling of 2026-12-05 on #53, Q3 A),
+where `@L` names a layout of the table over the pointer's memory
+(`lean/Koan/Core/SigAttrs.lean`). A direct tail call's callee returns
+through `sret` exactly where its caller does, of the same layout, since
+the call that began the chain copies the last callee's result (the
+human's ruling of 2026-12-09 on #260, option (b)). Rejected: an `sret`
+result beside other results, which no frontend needs and the C ABI cannot
+declare.
+
 Dialects may add value types such as vectors and tensors. First-class aggregate
 values in the core may be added later if a frontend needs them
 (ADR-2026-11-09-1550).

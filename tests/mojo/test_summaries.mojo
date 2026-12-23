@@ -136,7 +136,7 @@ def show(paths: List[List[String]]) -> String:
 def test_each_summary_is_the_one_lean_gives() raises:
     var reg = core_registry()
     var cs = cases()
-    assert_equal(len(cs), 15)
+    assert_equal(len(cs), 16)
     for c in cs:
         var m: Module
         try:

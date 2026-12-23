@@ -39,10 +39,10 @@ The interpreter's dispatch is shared by every interaction, so the run
 theorems below are stated for modules in which no declaration carries a
 marker. This is an honest interim hypothesis, not a claim about a module:
 `Module.Unmarked M` says no external declaration of `M` has a marked place
-(`lean/Koan/Execution/ExtCall.lean`). The core and GPU dialects carry no
-`byval`/`sret` declaration before stage 4, so the modeled machine satisfies
-it. Stage 5 (with 3d-3) removes the hypothesis by running the frame in the
-machine and proves the framed statements.
+(`lean/Koan/Execution/ExtCall.lean`). Validation accepts `byval`/`sret`
+declarations since stage 4, so these theorems cover only the modules
+without one until stage 5, which proves the framed statements and removes
+the hypothesis; the machine runs the frame since 3d-3.
 
 The theorems restated with `Module.Unmarked`, and the lemma
 `CallInteraction.interactCall_unmarked` that rewrites the dispatcher to the

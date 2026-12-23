@@ -1,0 +1,58 @@
+layout memory(1, unit(16), pointer(32), little)
+
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+aggregate @wide() memory(1) size(4) align(2) field(0, i32) {
+}
+
+extern @c_sum(%p: ptr byval(@pair)) -> i64 {
+}
+
+extern @c_make(%x: i64) -> ptr sret(@pair) {
+}
+
+extern @c_print(%fmt: ptr, %p: ptr byval(@pair), ...) -> i32 {
+}
+
+func @sum(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  %b: i64 = load nonatomic %q @0
+  %s: i64 = add %a, %b @0
+  ret %s @0
+}
+
+func @make(%x: i64) -> ptr sret(@pair) {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %x, %q @0
+  ret %p @0
+}
+
+func @remake(%x: i64) -> ptr sret(@pair) {
+^entry:
+  tail_call @make %x @0
+}
+
+func @wide_first(%p: ptr(1) byval(@wide), %n: i8 sext) -> i32 {
+^entry:
+  %v: i32 = load nonatomic %p @0
+  ret %v @0
+}
+
+func @round(%x: i64) -> i64 {
+^entry:
+  %p: ptr = call @make %x @0
+  %s: i64 = call @sum %p @0
+  ret %s @0
+}
+
+locs {
+  @0 = unknown
+}

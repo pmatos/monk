@@ -291,6 +291,11 @@ struct SigPlace(Copyable, Movable):
         return Bool(self.results)
 
 
+def no_place_effects(ty: Type, attrs: List[Attr]) -> Effects:
+    """A type whose places of a signature declare no effects."""
+    return Effects.pure()
+
+
 def no_sig_attrs(
     ty: Type, attrs: List[Attr], place: SigPlace, symbols: SymbolTable
 ) -> Bool:
@@ -322,6 +327,11 @@ struct TypeSpec(Copyable, Movable):
     (`DialectValidation.validSigAttrs`). The Lean rule sees each layout as
     its memory and its fields' counts (`LayoutRef`), so the rule reads only
     those, through `SymbolTable.layout`, and nothing else of the table."""
+    var place_effects: def(Type, List[Attr]) thin -> Effects
+    """The effects of the hooks of a call at a place of a signature of the
+    type, with its attributes, as its callee sees them
+    (`DialectEffects.placeEffects`). A call has them beside its callee's
+    ops, so a function's summary joins them."""
     var field_shape: def(Type, MemEntries, UInt64) thin -> Optional[
         Tuple[UInt128, UInt128]
     ]
@@ -334,6 +344,7 @@ struct TypeSpec(Copyable, Movable):
         self.check = check
         self.memory = no_memory
         self.sig_attrs = no_sig_attrs
+        self.place_effects = no_place_effects
         self.field_shape = no_field_shape
 
     def with_memory(
@@ -348,6 +359,14 @@ struct TypeSpec(Copyable, Movable):
     ) -> TypeSpec:
         """The types with the signature attributes that `f` allows."""
         self.sig_attrs = f
+        return self^
+
+    def with_place_effects(
+        var self, f: def(Type, List[Attr]) thin -> Effects
+    ) -> TypeSpec:
+        """The types with the effects at a signature's places that `f`
+        gives."""
+        self.place_effects = f
         return self^
 
     def with_field_shape(
