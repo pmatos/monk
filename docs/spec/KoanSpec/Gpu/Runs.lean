@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3221970123966982112")
+:::moduleDocs (fingerprint := "16226164344590213427")
 :::
 
 :::readable Koan.Gpu.coreGpu_lawfulEffects Koan.Gpu.coreGpu_lawfulTotal Koan.Gpu.coreGpu_lawfulMemPoison (fingerprint := "195552342925287075")
@@ -48,7 +48,7 @@ GPU extension operations have finitely many results per operation. The ordinary 
 A GPU operation whose effects touch no memory preserves memory and its result is independent of memory contents. The combined dialect retains that property for ordinary instructions.
 :::
 
-:::readable Koan.Gpu.replaceBody_isRefinedBy_of_from (fingerprint := "18165091419033171962")
+:::readable Koan.Gpu.replaceBody_isRefinedBy_of_from (fingerprint := "13716847694434811460")
 *Theorem: congruence in the callee.* At every work-item, wherever a run
 names the sum's memories, let $`t` be a table of a valid module $`M` and
 $`g` a function of $`t`. Replace the body of $`g` in $`M.\mathrm{nest}(t)`
@@ -59,20 +59,28 @@ whatever the parameter types of $`g` and whatever its new body does to the
 memories.
 
 The theorem asks that $`f`, $`g` and their replacements reach no
-inline assembly (`AssemblyFreeReplacement`).
+inline assembly (`AssemblyFreeReplacement`). Until a black box can speak
+of a tail call (#293), it also asks that no function of the module hold a
+$`\mathsf{byval}` or $`\mathsf{sret}` marker (`Core.copyFree`): a chain of
+tail calls that reaches a black box gives its results at the places of the
+function whose call began it.
 :::
 
-:::readable Koan.Gpu.caller_isRefinedBy_of_from (fingerprint := "3257225255993245279")
+:::readable Koan.Gpu.caller_isRefinedBy_of_from (fingerprint := "12463749315499982301")
 *Theorem: the callers.* Under the hypotheses of congruence in the callee
 from given memories, every function of $`t` other than $`g`, a caller of
 $`g` or not, is refined with memory by itself in the module with $`g`'s new
 body.
 
 The theorem asks that $`f`, $`g` and their replacements reach no
-inline assembly (`AssemblyFreeReplacement`).
+inline assembly (`AssemblyFreeReplacement`). Until a black box can speak
+of a tail call (#293), it also asks that no function of the module hold a
+$`\mathsf{byval}` or $`\mathsf{sret}` marker (`Core.copyFree`): a chain of
+tail calls that reaches a black box gives its results at the places of the
+function whose call began it.
 :::
 
-:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "11033333703296330984")
+:::readable Koan.Gpu.replaceBody_isRefinedBy Koan.Gpu.caller_isRefinedBy (fingerprint := "8981354434012566007")
 *Theorems: congruence for a callee that reaches no memory.* At every
 work-item, wherever a run names the sum's memories, let $`t` be a table of
 a valid module $`M` and $`g` a function of $`t` that reaches no memory in
@@ -85,5 +93,9 @@ of $`g`: every op of the sum has finitely many outcomes and ignores the
 memories where it touches none.
 
 The theorem asks that $`f`, $`g` and their replacements reach no
-inline assembly (`AssemblyFreeReplacement`).
+inline assembly (`AssemblyFreeReplacement`). Until a black box can speak
+of a tail call (#293), it also asks that no function of the module hold a
+$`\mathsf{byval}` or $`\mathsf{sret}` marker (`Core.copyFree`): a chain of
+tail calls that reaches a black box gives its results at the places of the
+function whose call began it.
 :::

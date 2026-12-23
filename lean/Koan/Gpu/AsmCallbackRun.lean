@@ -76,21 +76,6 @@ rule. All three share the same cursor. -/
     enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
     leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
-/-- The scripted rule's hooks are the defaults: no slot, and each argument
-and result as it is. -/
-instance scriptHooks (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W)
-    (oracle : Core.AsmOracle N) :
-    @HooksDefault CoreGpu _ _ (Scripted (W := W) (unitsOf lay)) _
-      (scriptDenote lay names items reader readAsm oracle) :=
-  letI := memTreeDenote lay names items
-  letI := scriptDenote lay names items reader readAsm oracle
-  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
-      (Script.liftMem_pure _),
-    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
-      (Script.liftMem_pure _),
-    fun as t s x => (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
-      (Script.liftMem_pure _)⟩
-
 /-- Every scripted rule follows the callback runs' traced rule at the same
 oracle: assembly, volatile accesses and ordinary ops. -/
 theorem opRules (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) (oracle : Core.AsmOracle N) :
@@ -130,33 +115,25 @@ theorem opRules (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) 
       (TraceM.mapActs CallbackRunsWith.inject ((opsAt lay names items oracle).pick o good args))
     rw [opsAt_pick, TraceM.mapActs_liftMem, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
-  · letI := memTreeDenote lay names items
-    letI := scriptDenote lay names items reader readAsm oracle
-    refine Script.Sound.hooks_of_default ?_ ?_
-    · exact ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
-          (Script.liftMem_pure _),
-        fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
-          (Script.liftMem_pure _),
-        fun as t s x => (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
-          (Script.liftMem_pure _)⟩
-    · letI := DialectTrace.traceAt (d := CoreGpu) lay names items
-      have ht := TraceHooksDefault.traceAt (d := CoreGpu) lay names items
-      refine ⟨?_, ?_, ?_⟩
-      · intro as t
-        change TraceM.mapActs CallbackRunsWith.inject
-          (TraceM.mapActs callAct (DialectDenote.resultSlot (d := CoreGpu)
-            (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t)) = pure none
-        rw [ht.resultSlot, TraceM.mapActs_pure, TraceM.mapActs_pure]
-      · intro as t x
-        change TraceM.mapActs CallbackRunsWith.inject
-          (TraceM.mapActs callAct (DialectDenote.enterArg (d := CoreGpu)
-            (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t x)) = pure x
-        rw [ht.enterArg, TraceM.mapActs_pure, TraceM.mapActs_pure]
-      · intro as t s x
-        change TraceM.mapActs CallbackRunsWith.inject
-          (TraceM.mapActs callAct (DialectDenote.leaveResult (d := CoreGpu)
-            (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t s x)) = pure x
-        rw [ht.leaveResult, TraceM.mapActs_pure, TraceM.mapActs_pure]
+  · have hl := traceHooksLift lay names items
+    letI := DialectTrace.traceAt (d := CoreGpu) lay names items
+    refine ⟨fun as t => ?_, fun as t x => ?_, fun as t s x => ?_⟩
+    · change Script.Sound _ (Script.liftMem _) (TraceM.mapActs CallbackRunsWith.inject
+        (TraceM.mapActs callAct (DialectDenote.resultSlot (d := CoreGpu)
+          (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t)))
+      rw [hl.resultSlot as t, TraceM.mapActs_liftMem, TraceM.mapActs_liftMem, ← mapped.resultSlot as t]
+      exact Script.Sound.liftMem _
+    · change Script.Sound _ (Script.liftMem _) (TraceM.mapActs CallbackRunsWith.inject
+        (TraceM.mapActs callAct (DialectDenote.enterArg (d := CoreGpu)
+          (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t x)))
+      rw [hl.enterArg as t x, TraceM.mapActs_liftMem, TraceM.mapActs_liftMem, ← mapped.enterArg as t x]
+      exact Script.Sound.liftMem _
+    · change Script.Sound _ (Script.liftMem _) (TraceM.mapActs CallbackRunsWith.inject
+        (TraceM.mapActs callAct (DialectDenote.leaveResult (d := CoreGpu)
+          (m := TraceM (DialectTrace.Acts CoreGpu) (TraceState N (unitsOf lay))) as t s x)))
+      rw [hl.leaveResult as t s x, TraceM.mapActs_liftMem, TraceM.mapActs_liftMem,
+        ← mapped.leaveResult as t s x]
+      exact Script.Sound.liftMem _
 
 variable (reader : CallbackWorld.Reader CoreGpu W) (readAsm : ReadAsm W) (access : CallbackWorld.Permissions CoreGpu)
 

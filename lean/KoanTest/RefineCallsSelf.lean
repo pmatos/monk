@@ -38,7 +38,8 @@ theorem even_replace_isRefinedBy :
       evenFn.memRuns lay ρ L (recModule.replaceBody oddFn.name oddFn.body) :=
   Core.caller_isRefinedBy lay ρ L recModule_valid (g := oddFn) (by simp [recModule, Module.funcs])
     oddFn.body (scalarReplacement (by decide +kernel) (by decide +kernel)
-      (by simp [recModule, Module.funcs]) (by simp [recModule, Module.funcs])) (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
+      (by simp [recModule, Module.funcs]) (by simp [recModule, Module.funcs])) (by decide +kernel)
+    (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
     (odd_self_isRefinedBy lay ρ L)
     (by simp [recModule, Module.funcs]) (by decide)
 

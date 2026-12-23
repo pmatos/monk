@@ -69,10 +69,11 @@ others, refine its traced runs on those others from a traced state that it
 refines, the traced state each return ends in included. -/
 theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     [DialectSignature d] [DialectCall d] [DialectEffects d] [DialectTrace d]
-    [TraceHooksDefault d] [TyRefinement d.Ty]
+    [TyRefinement d.Ty]
     {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
     {M : Module d} {f : Func d}
     {agree : TraceAgree d (TraceState N (unitsOf lay))}
+    (hooks : TraceHooksLaws d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -85,7 +86,7 @@ theorem traceRunsFrom_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [Decidab
       f.GuardedEntry (DialectTrace.Acts d) agree M M a.toDVals s a'.toDVals s') :
     traceObservable (f.traceRunsFrom lay ρ L M (a, s)) ⊑
       traceObservable (f.traceRunsFrom lay ρ L M (a', s')) :=
-  Func.traceRunsFrom_isRefinedBy_of_args lay ρ L TraceHooksLaws.of_default hfin hmono hf ha hs entry
+  Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hooks hfin hmono hf ha hs entry
 
 /-- For every dialect whose ops show events, replacing the body of a function
 `@g` of a module whose symbols are unique with one under which `@g`, run in

@@ -149,10 +149,10 @@ instead of `HooksDefault`/`MemHooksDefault`; the three
 `Func.memRuns_replaceBody_isRefinedBy_*` theorems that also need stage 3b
 keep their default-hooks hypothesis next to the new one, since they still
 follow the tail call's frame through the default hooks. Every shipped
-dialect discharges the new obligations from its existing
-`MemHooksDefault`: `Core.memHooksDefault`, `Gpu.memHooksDefault`,
-`Dialect.sum.memHooksDefault`, `Gpu.coreGpu_memHooksDefault` and the
-`ordinary_memHooksDefault` of the core and of gpu.
+dialect discharges the new obligations: the core from the laws of its
+copies (`Core.lawfulPlaces`, `Core.placesIgnoreMemory`), gpu from its
+`MemHooksDefault`, and a sum from its sides' (`Dialect.sum.lawfulPlaces`,
+`Dialect.sum.placesIgnoreMemory`).
 
 ## A marked external call at the world
 

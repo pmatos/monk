@@ -78,20 +78,6 @@ made by earlier calls. -/
     enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
     leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
-/-- The scripted rules do the default at the places of a signature, as the
-rules over the tree do. -/
-instance scriptHooks (read : ReadAnswer W) :
-    @HooksDefault CoreGpu _ _ (Scripted (W := W) (unitsOf lay)) _ (scriptDenote lay names items read) :=
-  letI := memTreeDenote lay names items
-  letI := scriptDenote lay names items read
-  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
-      (Script.liftMem_pure _),
-    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
-      (Script.liftMem_pure _),
-    fun as t s x =>
-      (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
-        (Script.liftMem_pure _)⟩
-
 /-- The real executable rules supply every hypothesis of the generic
 function simulation, including declarations and indirect calls. -/
 theorem scriptRules (read : ReadAnswer W) :
@@ -122,8 +108,14 @@ theorem scriptRules (read : ReadAnswer W) :
   · intro o good args
     rw [← (opExitPickLift lay names items o args).2 good, ← mapped.pick o good args]
     exact Script.Sound.liftMem _
-  · exact Script.Sound.hooks_of_default (scriptHooks lay names items read)
-      (TraceHooksDefault.traceAt lay names items)
+  · have hl := traceHooksLift lay names items
+    refine ⟨fun as t => ?_, fun as t x => ?_, fun as t s x => ?_⟩
+    · rw [hl.resultSlot as t, ← mapped.resultSlot as t]
+      exact Script.Sound.liftMem _
+    · rw [hl.enterArg as t x, ← mapped.enterArg as t x]
+      exact Script.Sound.liftMem _
+    · rw [hl.leaveResult as t s x, ← mapped.leaveResult as t s x]
+      exact Script.Sound.liftMem _
 
 end Koan.Gpu
 

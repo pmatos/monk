@@ -147,7 +147,8 @@ theorem g_ub (a : HVector toType (gFn.params.map (·.2))) :
   obtain ⟨r, hr⟩ := hdiv
   refine ⟨r, (Func.memRuns_ub_iff lay ρ L).2 ((Func.memRunsFrom_run (Ev.notStuck_ub r)).2
     ⟨_, Func.enter_ok (f := gFn) rfl rfl (HVector.toDVals_types _), .ub r, ?_, rfl⟩)⟩
-  erw [Func.memCall_eq_default ((Core.memHooksDefault lay ρ L).at _) _ _
+  erw [Func.memCall_eq_default (Core.memHooksDefaultOn (fs := [gFn])
+      (fun _ hg => by rw [List.mem_singleton.1 hg]; rfl) lay ρ L gFn (List.mem_singleton_self _)) _ _
     (Func.enter_ok (f := gFn) rfl rfl (HVector.toDVals_types _))]
   refine (SetM.run_map _ _ _).2 (.inr (.inr ⟨r, ?_, rfl⟩))
   refine (Func.memStepPath_iff (Ev.notStuck_ub r)).2
@@ -306,7 +307,8 @@ itself in the module with `@g`'s new body, which calls `@count` back. -/
 theorem count_isRefinedBy : countFn.memRuns lay ρ L ubModule ⊑ countFn.memRuns lay ρ L ubModule' :=
   Core.caller_isRefinedBy lay ρ L ubModule_valid (g := gFn) (by simp [ubModule, Module.funcs])
     gBody (scalarReplacement (by decide +kernel) (by decide +kernel)
-      (by simp [ubModule, Module.funcs]) (by simp [ubModule, Module.funcs])) (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
+      (by simp [ubModule, Module.funcs]) (by simp [ubModule, Module.funcs])) (by decide +kernel)
+    (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
     (g_isRefinedBy lay ρ L) (by simp [ubModule, Module.funcs]) (by decide)
 
 /-- Every function of the module is refined with memory by its counterpart
@@ -314,7 +316,9 @@ with `@g`'s new body. -/
 theorem ubModule_isRefinedBy {f : Func CoreDialect} (hf : f ∈ ubModule.funcs) :
     f.memRuns lay ρ L ubModule ⊑ (f.replaceBody gFn.name gBody).memRuns lay ρ L ubModule' :=
   Core.replaceBody_isRefinedBy lay ρ L ubModule_valid (g := gFn) (by simp [ubModule, Module.funcs])
-    gBody (scalarReplacement (by decide +kernel) (by decide +kernel) hf (by simp [ubModule, Module.funcs])) (reachesNoMemory_of_all _ (by decide +kernel)) (reachesNoMemory_of_all _ (by decide +kernel))
+    gBody (scalarReplacement (by decide +kernel) (by decide +kernel) hf (by simp [ubModule, Module.funcs]))
+    (by decide +kernel) (reachesNoMemory_of_all _ (by decide +kernel))
+    (reachesNoMemory_of_all _ (by decide +kernel))
     (g_isRefinedBy lay ρ L) hf
 
 end KoanTest

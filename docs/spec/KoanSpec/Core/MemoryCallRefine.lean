@@ -14,13 +14,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a core callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3396009174693382721")
+:::moduleDocs (fingerprint := "3220663250365306671")
 :::
 
 
 
 
-:::readable Koan.Core.replaceBody_isRefinedBy_of_from Koan.Core.caller_isRefinedBy_of_from (fingerprint := "773997213741551528")
+:::readable Koan.Core.replaceBody_isRefinedBy_of_from Koan.Core.caller_isRefinedBy_of_from (fingerprint := "10142751050005460037")
 *Theorem: congruence in a core callee, from given memories.* Let $`M` be a
 valid core module, $`g` a function of $`M` with the symbol $`s`, $`b` a
 region, and $`M[s \leftarrow b]` the module with $`b` in place of $`g`'s
@@ -37,10 +37,14 @@ applies (pmatos/funk#214). So every function of $`M` whose symbol is not $`s`, a
 of $`g` or not, is refined with memory by itself in $`M[s \leftarrow b]`.
 
 The theorem asks that $`f`, $`g` and their replacements reach no
-inline assembly (`AssemblyFreeReplacement`).
+inline assembly (`AssemblyFreeReplacement`). Until a black box can speak
+of a tail call (#293), it also asks that no function of the module hold a
+$`\mathsf{byval}` or $`\mathsf{sret}` marker (`Core.copyFree`): a chain of
+tail calls that reaches a black box gives its results at the places of the
+function whose call began it.
 :::
 
-:::readable Koan.Core.replaceBody_isRefinedBy Koan.Core.caller_isRefinedBy (fingerprint := "11476443404027313733")
+:::readable Koan.Core.replaceBody_isRefinedBy Koan.Core.caller_isRefinedBy (fingerprint := "1055864200135610418")
 *Theorems: congruence in a core callee that touches no memory, with
 memory.* With $`M`, $`g`, $`s` and $`b` as above, let $`s` reach no memory
 both in $`M` and in $`M[s \leftarrow b]`. If the runs with
@@ -74,7 +78,11 @@ module's runs have a stuck path. A body that is stuck at once meets the
 hypothesis with an empty behaviour, which refines every source.
 
 The theorem asks that $`f`, $`g` and their replacements reach no
-inline assembly (`AssemblyFreeReplacement`).
+inline assembly (`AssemblyFreeReplacement`). Until a black box can speak
+of a tail call (#293), it also asks that no function of the module hold a
+$`\mathsf{byval}` or $`\mathsf{sret}` marker (`Core.copyFree`): a chain of
+tail calls that reaches a black box gives its results at the places of the
+function whose call began it.
 :::
 
 :::readable Koan.Core.args_isRefinedBy  (fingerprint := "13803062990073533506")

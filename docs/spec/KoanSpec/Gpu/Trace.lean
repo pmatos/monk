@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The traced runs of the core and gpu: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4008861559991254965")
+:::moduleDocs (fingerprint := "13235239096091024334")
 :::
 
 :::readable Koan.Gpu.coreGpu_instInhabitedAnswer Koan.Gpu.event_isRefinedBy_refl Koan.Gpu.event_isRefinedBy_trans (fingerprint := "6148549746686832779")
@@ -28,6 +28,14 @@ dialect sum. A volatile operation injects its results and ordered acts from the 
 equal ordered escapes and its finite branching at fixed world answers.
 :::
 
+:::readable Koan.Gpu.traceHooksLift Koan.Gpu.traceHooksLaws Koan.Gpu.traceHooksDefaultOn (fingerprint := "8993473196642429980")
+*Theorems: the sum's places in the traced layer.* The sum runs the core's
+$`\mathsf{byval}` and $`\mathsf{sret}` copies in the traced layer by
+lifting their rules with memory, as `gpu` lifts its defaults. So its places
+show nothing, have finitely many outcomes and are monotone, and they do the
+default at the places of functions with no such marker.
+:::
+
 :::readable Koan.Gpu.trace_args_isRefinedBy Koan.Gpu.trace_args_isRefinedBy_world (fingerprint := "3028934985797582229")
 *Refined arguments.* At each work-item, refining arguments give refining
 observable runs under an entry guard that pairs the ordered escapes at
@@ -35,9 +43,12 @@ each declaration call and the grants from the stored value at each volatile
 store. This holds for divergence and at each world.
 :::
 
-:::readable Koan.Gpu.trace_replaceBody_isRefinedBy_of_from Koan.Gpu.trace_replaceBody_isRefinedBy_of_from_world (fingerprint := "5551879825928688728")
+:::readable Koan.Gpu.trace_replaceBody_isRefinedBy_of_from Koan.Gpu.trace_replaceBody_isRefinedBy_of_from_world (fingerprint := "14347678742052819504")
 *Replacing a callee.* In the module of any table of a valid module,
 compare the two bodies from identical arguments and traced states. Each
 other caller has a guard supplying the old body's guarded entries. Its
-observed runs refine after replacement, including at each world.
+observed runs refine after replacement, including at each world. Until a
+black box can speak of a tail call (#293), the functions of the table's
+module hold no $`\mathsf{byval}` or $`\mathsf{sret}` marker
+(`Core.copyFree`).
 :::

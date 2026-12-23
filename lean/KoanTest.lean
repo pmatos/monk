@@ -95,6 +95,7 @@ import KoanTest.Interpreter
 import KoanTest.ItemKinds
 import KoanTest.Lawful
 import KoanTest.LawfulRefine
+import KoanTest.LawfulRefineCalls
 import KoanTest.Layout
 import KoanTest.Lex
 import KoanTest.LiftPlaces

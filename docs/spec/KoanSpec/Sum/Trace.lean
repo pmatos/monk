@@ -14,16 +14,13 @@ when the Lean changes under it.
 
 #doc (Manual) "The traced semantics of a sum: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17593941836047292625")
+:::moduleDocs (fingerprint := "1794904792805903948")
 :::
 
-:::readable Koan.Act.inl Koan.Act.inr Koan.TraceM.mapActs_liftMem (fingerprint := "10267637366491001881")
+:::readable Koan.Act.inl Koan.Act.inr (fingerprint := "18278062899987998040")
 *Definitions: acts of a side.* An act $`\langle e, a\rangle` of the left
 side is the act $`\langle \mathsf{inl}~e, \mathsf{inl}~a\rangle` of a sum,
 and one of the right side $`\langle \mathsf{inr}~e, \mathsf{inr}~a\rangle`.
-
-*Theorem: the lift shows no act.* Mapping the acts of a computation of the
-state layer, lifted onto the memories of the traced state, changes nothing.
 :::
 
 :::readable Koan.Dialect.sum.DVal.ofSum? Koan.Dialect.sum.DVal.toSum (fingerprint := "7163852970078351141")

@@ -1,5 +1,6 @@
 import Koan.Sum.EffectLaws
 import Koan.Execution.TraceObligationLaws
+import Koan.Execution.TraceHooksLift
 
 /-!
 # The traced semantics of a sum
@@ -38,21 +39,6 @@ def Act.inl (a : Act E₁ A₁) : Act (E₁ ⊕ E₂) (A₁ ⊕ A₂) := ⟨.inl
 
 /-- An act of the right side, as an act of a sum. -/
 def Act.inr (a : Act E₂ A₂) : Act (E₁ ⊕ E₂) (A₁ ⊕ A₂) := ⟨.inr a.event, .inr a.answer⟩
-
-/-- Mapping the acts of a computation of the state layer, lifted onto the
-memories of the traced state, changes nothing: it shows no act. -/
-theorem TraceM.mapActs_liftMem {Mem : Type} {unit : Mem → Nat} {A B α : Type} (g : A → List B)
-    (x : StateT (Memories Mem unit) SetM α) :
-    TraceM.mapActs g (TraceM.liftMem (A := A) x) = TraceM.liftMem x := by
-  funext s e
-  apply propext
-  constructor
-  · rintro ⟨e', (⟨a, S', hx, rfl⟩ | ⟨r, hx, rfl⟩), rfl⟩
-    · exact .inl ⟨a, S', hx, rfl⟩
-    · exact .inr ⟨r, hx, rfl⟩
-  · rintro (⟨a, S', hx, rfl⟩ | ⟨r, hx, rfl⟩)
-    · exact ⟨_, .inl ⟨a, S', hx, rfl⟩, rfl⟩
-    · exact ⟨_, .inr ⟨r, hx, rfl⟩, rfl⟩
 
 namespace Dialect.sum
 

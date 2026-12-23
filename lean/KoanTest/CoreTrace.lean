@@ -87,7 +87,7 @@ example (a : HVector toType (factFn.params.map (·.2))) {n e}
   rw [← runs] at h
   letI := Core.ordinaryMemory
   exact Func.traceObservable_of_internalMemEnd _ _ _ (Core.opFollowsMem _ _ _)
-    (HooksFollowMem.of_default _ _ _ Core.ordinary_memHooksDefault) _ _ _ _ _
+    (HooksFollowMem.ofLift Core.traceHooksLift _ _ _) _ _ _ _ _
     (by intro h; cases h) (by intro _ _ h; cases h) h
 
 /-- An ordinary GPU UB is covered at its own budget, even in a module that
@@ -158,7 +158,7 @@ theorem count_traceIsRefinedBy (L : RunItems) :
         (ubModule.replaceBody gFn.name noBlocks) :=
   letI := DialectTrace.stepAt (d := CoreDialect) ubModule.layout.entry id L
   Core.trace_replaceBody_isRefinedBy_of_from _ _ L _ ubModule_valid
-    (by simp [ubModule, Module.funcs]) noBlocks (noBlocks_trace L)
+    (by simp [ubModule, Module.funcs]) noBlocks (by decide +kernel) (noBlocks_trace L)
     (by simp [ubModule, Module.funcs])
     (fun _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) _ (by decide)
       (fun g hg _ _ _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) g
@@ -173,7 +173,7 @@ theorem count_traceIsRefinedBy_world (L : RunItems) :
         s ⊑ t :=
   letI := DialectTrace.stepAt (d := CoreDialect) ubModule.layout.entry id L
   Core.trace_replaceBody_isRefinedBy_of_from_world _ _ L _ ubModule_valid
-    (by simp [ubModule, Module.funcs]) noBlocks (noBlocks_trace L)
+    (by simp [ubModule, Module.funcs]) noBlocks (by decide +kernel) (noBlocks_trace L)
     (by simp [ubModule, Module.funcs])
     (fun _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) _ (by decide)
       (fun g hg _ _ _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) g

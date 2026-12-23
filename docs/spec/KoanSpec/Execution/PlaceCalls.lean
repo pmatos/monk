@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "A call whose places touch no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12692340481987072315")
+:::moduleDocs (fingerprint := "2552056423413692676")
 :::
 
-:::readable Koan.PlacesIgnoreMemory Koan.IgnoresMemory.of_pure Koan.IgnoresMemory.bind (pin := Koan.IgnoresMemory) (pin := Koan.DialectEffects.placeEffects) (fingerprint := "10157091439764175786")
+:::readable Koan.PlacesIgnoreMemory Koan.IgnoresMemory.of_pure Koan.IgnoresMemory.bind (pin := Koan.IgnoresMemory) (pin := Koan.DialectEffects.placeEffects) (fingerprint := "13709157504532401751")
 *Definition and theorems: places that keep the memories.* A dialect's
 hooks at the places of a signature keep the memories where a place touches
 no memory: making a slot, giving an argument and giving a result all do
@@ -25,7 +25,7 @@ nothing to them. A computation that returns at once keeps them, and a bind
 keeps them when both its parts do.
 :::
 
-:::readable Koan.resultSlots_ignoresMemory Koan.enterArgs_ignoresMemory Koan.leaveResults_ignoresMemory (pin := Koan.PlacesIgnoreMemory) (fingerprint := "12433830037270079264")
+:::readable Koan.resultSlots_ignoresMemory Koan.enterArgs_ignoresMemory Koan.leaveResults_ignoresMemory (pin := Koan.PlacesIgnoreMemory) (fingerprint := "14821387746650506203")
 *Theorems: making a signature's places keeps the memories.* When every
 place of a signature that touches no memory keeps the memories, its hooks
 keep them place by place and for the whole signature: the result slots,
@@ -60,7 +60,7 @@ A tail call returns what its callee's ops return, on the arguments its
 places give.
 :::
 
-:::readable Koan.PlacesIgnoreMemory.of_memHooksDefault (pin := Koan.PlacesIgnoreMemory) (pin := Koan.MemHooksDefault) (fingerprint := "5375486298500965574")
+:::readable Koan.PlacesIgnoreMemory.of_memHooksDefault (pin := Koan.PlacesIgnoreMemory) (pin := Koan.MemHooksDefault) (fingerprint := "11046949039668618681")
 *Theorem: places keep the memories under the default call hooks.* When a
 dialect's call hooks do the defaults at every naming of its memories, its
 hooks keep the memories at every place, since doing nothing does.

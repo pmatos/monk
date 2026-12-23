@@ -98,7 +98,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 /-- A run with memory of a function, once it has entered its entry block,
 whose ops return `vs` with no choice and no UB from the memories of the
 call: the run returns `vs`. -/
-theorem memRuns_of_ret (hd : MemHooksDefault d) {M : Module d} {f : Func d}
+theorem memRuns_of_ret {M : Module d} {f : Func d} (hd : MemHooksDefaultOn [f])
     {args : HVector toType (f.params.map (·.2))} {body : List (Operation d)} {env : Env d}
     (hen : f.enter args.toDVals = .ok (body, env))
     {n : Nat} {vs : List (DVal d)}
@@ -110,7 +110,8 @@ theorem memRuns_of_ret (hd : MemHooksDefault d) {M : Module d} {f : Func d}
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
   obtain ⟨k, h⟩ := h
   rw [Func.memRuns_enter lay ρ L M f args n hen, Func.callOps,
-    Func.callBody_defaults (hd lay ρ L) hen, runFrom_inFrame, h, runFrom_ret]
+    Func.callBody_defaults_at (hd lay ρ L f (List.mem_singleton_self _)) hen, runFrom_inFrame, h,
+    runFrom_ret]
   simp [Result.finish]
   rfl
 
