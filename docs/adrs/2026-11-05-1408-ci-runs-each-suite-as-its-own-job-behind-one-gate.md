@@ -7,7 +7,11 @@ Tier: direction; area: process
 
 - Every check is a hook of `.pre-commit-config.yaml`. CI runs each suite of
   hooks as its own job of `.github/workflows/ci.yml`, each its own check:
-  `static`, `lean`, `mojo` and `cross`. The suites run in parallel.
+  `static`, `lean`, `lean-test`, `mojo` and `cross`. The suites run in
+  parallel. A hook that does not need another's output runs in a job of its
+  own when it would otherwise wait for it: `koan-ref-test` needs only
+  `lean/`, so it does not wait in `lean` for `koan-spec` to render the
+  document.
 - One step per hook, in one form:
   `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`.
   Slow hooks add `--hook-stage manual`. Each step runs even when one before
@@ -47,6 +51,9 @@ not the sum: the first run of this layout took 10 min 32 s, against 19 min
   ruleset change; the gate needs none.
 - **One step that loops over a job's hooks.** The step would not show which
   hook failed, and `ci-hooks` would have to parse the loop.
+- **`koan-ref-test` after `koan-spec` in `lean`.** It waited 20 to 40
+  minutes for a document it does not read.
+- **`koan-ref-test` in `cross`.** `cross` is already the slowest job.
 - **A matrix job.** Its setup steps would branch on the matrix, and its hook
   lists would reach `run` through expressions.
 - **Hand the built `lean/` to `cross` as an artifact.** `cross` would wait for

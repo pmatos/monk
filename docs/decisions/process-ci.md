@@ -13,16 +13,22 @@ as its own job in `.github/workflows/ci.yml` (ADR-2026-11-05-1408). Each job is
 its own check. The suites run in parallel, so a run takes as long as its slowest
 job. The human asked for this on 2026-11-05, in pmatos/funk#148: one CI job per suite, each
 its own check, with each suite's counts in the job summary and in the log. The
-four jobs are:
+five jobs are:
 
 - `static`, "Static checks". Its hooks include `file-size-budget`, `adr-ids`,
   `g0` and `ci-hooks`. They also include `typos`, `ruff-check`, `shellcheck`,
   `actionlint` and `zizmor`. Only the `zizmor` step holds `GH_TOKEN`.
   It also holds `mojo-speed-test`, `mojo-placeholders`, `mojo-unsafe`,
   `mojo-code-test`, `koan-harness-test` and `coverage-matrix`.
-- `lean`, "Lean suite". It holds `koan-spec` and `koan-ref-test`. It installs elan
+- `lean`, "Lean suite". It holds `koan-spec`. It installs elan
   and the pinned Lean toolchain. It restores the Verso build and is the one job
   that saves it.
+- `lean-test`, "Lean test suite". It holds `koan-ref-test`, which needs only
+  `lean/`, and builds `lean/` again, so it does not wait for `koan-spec` to
+  render the document. The human approved this performance ticket on
+  2026-11-09, in pmatos/funk#257
+  ([#58](https://github.com/pmatos/monk/issues/58)). Rejected: running it in
+  `cross`, already the slowest job.
 - `mojo`, "Mojo suite". It holds `mojo-probes`, `mojo-format`, `mojo-build`,
   `mojo-test` and `mojo-speed`. It installs uv, GNU binutils and valgrind,
   and uv installs the pinned Mojo (ADR-2026-10-30-1030).
@@ -251,7 +257,8 @@ own key, since it installs only its own hooks' (ADR-2026-11-05-1408). The `mojo`
 job has no cache step.
 
 `pages.yml` copies the `lean` job's Lean setup steps. The copy is four steps,
-without the save. Comments say to change both together.
+without the save. Comments say to change both together. The `lean-test` and
+`cross` jobs run the same steps by their YAML anchors, so they need no copy.
 
 ### Lean builds
 
