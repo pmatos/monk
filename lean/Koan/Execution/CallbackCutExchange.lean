@@ -46,12 +46,12 @@ theorem CutRet.interactCall (hooks : HooksNoStep A (TraceState N w) d)
       (apply M name ts args rs n' enter').run s (.ok (.ok (.ret (ret, k)), t, s₁)) →
       CutRet (apply M name ts args rs n enter) j P s ret k t s₁)
     {s : TraceState N w} {ws : List (DVal d)} {k : Nat} {t : List (Step A)} {s₁ : TraceState N w}
-    (h : (CallInteraction.interactCall apply M name ts args rs n' enter').run s
+    (h : (CallInteraction.interactCall apply M name ts args rs site n' enter').run s
       (.ok (.ok (.ret (ws, k)), t, s₁))) :
-    CutRet (CallInteraction.interactCall apply M name ts args rs n enter) j P s ws k t s₁ := by
+    CutRet (CallInteraction.interactCall apply M name ts args rs site n enter) j P s ws k t s₁ := by
   have hp := HooksNoStep.places hooks
   unfold CallInteraction.interactCall at h ⊢
-  cases hx : M.externOf? name ts rs with
+  cases hx : M.externAt? name ts rs site with
   | none =>
     simp only [hx] at h ⊢
     exact hin _ _ _ _ _ _ _ _ h

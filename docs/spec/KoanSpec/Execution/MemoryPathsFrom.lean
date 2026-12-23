@@ -67,7 +67,7 @@ those values. The callee keeps that frame when it returns, for the call
 that began the chain of tail calls to leave (#260).
 :::
 
-:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "4170682758265665584")
+:::readable Koan.Func.run_memOps_zero Koan.Func.run_memOps_nil (pin := Koan.Func.runOps) (pin := Koan.Ev.NotStuck) (fingerprint := "15135032291133788690")
 *Theorems: no fuel, and no op left.* From any memories, a run with no
 fuel runs out of fuel, and only so; a block with no op left is stuck.
 :::

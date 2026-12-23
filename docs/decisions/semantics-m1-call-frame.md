@@ -117,3 +117,33 @@ returns through `Func.extCallAwait_tAllowed` (`ExternalCallAllowed.lean`,
 over the paths of `ExternalCallPaths.lean`), and the source follows a
 target's framed call move by move (`Conditions.stepFrame`,
 `Setting.stepFramed`, `CallbackFollowFramed.lean`).
+
+## Stage 7b: a call marks an extra operand
+
+A call to a variadic declaration may mark an extra operand
+`byval(i, @L)` (the text of stage 7b-1). Its meaning is the declaration's at
+the call: `Extern.atSite` (`lean/Koan/Syntax/FuncAttrs.lean`) gives the
+declaration a parameter for each extra operand, with the call's attributes
+for it, and `Module.externAt?` (`lean/Koan/Execution/ExtCall.lean`) finds
+the declaration at the call. A dialect says how its calls mark their
+arguments with `DialectCall.siteAttrs`, one list of attributes for each
+argument (default none); the core's direct call gives operand `i` the
+parameter's marker `[byval(@L)]` (`Core.siteMarks`). The interpreter hands
+`siteAttrs` to `CallInteraction.interactCall`, which frames the call when
+the declaration at the call is marked, so a marked extra operand is copied
+into the call's frame exactly as a `byval` parameter is, and a call that
+marks nothing keeps its run (`Extern.atSite_nil`). The generic code never
+names `byval` (G0). Rejected: a second list of attributes beside the
+declaration's in `Func.extCallAwait`, which would change every theorem
+about the frame instead of only the lookup.
+
+Validation (`Core.sitesAllowed`, `lean/Koan/Core/SigAttrs.lean`, and
+`src/monk_ir/dialects/core/call.mojo`) admits a marker only at a call to a
+declaration, on an extra operand of type `ptr<N>` with `@L` a layout of the
+table over memory `N`, as a parameter's `byval(@L)`, with the markers in
+ascending order of their operands. The callback theorems and the reference
+machine (`KoanRef/CallbackMachine.lean`) read the declaration at the call;
+their statements keep `externs`, the equality of `externOf?`, from which
+`Module.externAt?_congr` gives the equality at every call. No headline pin
+changes. `scripts/check-koan-ref-places.sh` checks that the world sees the
+copy, not the caller's allocation, and that the frame frees it.

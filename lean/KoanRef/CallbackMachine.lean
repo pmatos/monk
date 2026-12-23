@@ -61,7 +61,7 @@ variable [DecidableEq N] [DecidableEq d.Ty] [DialectCall d]
 on the arguments `args` names, if any: such a call runs in a frame of its
 own at the world. -/
 def framedExtern? (M : Module d) (fr : Frame d) (args : List (DVal d)) : Option (Extern d) :=
-  match M.externOf? fr.s (args.map (·.1)) (returnTypes fr.o.op) with
+  match M.externAt? fr.s (args.map (·.1)) (returnTypes fr.o.op) (siteAttrs fr.o.op) with
   | some e => if e.marked then some e else none
   | none => none
 

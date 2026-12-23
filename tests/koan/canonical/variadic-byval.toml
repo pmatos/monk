@@ -1,0 +1,9 @@
+# A call to a variadic declaration marks an extra operand byval(i, @L)
+# (#53, stage 7b): the world sees a fresh copy of the aggregate, which the
+# call's frame frees when it returns (scripts/check-koan-ref-places.sh
+# checks the event and the end). Interpreter-only until the backend lowers
+# such a call.
+tests = [
+  { func = "@send", world = "answer 7", expect = ["7"] },
+  { func = "@plain", world = "answer 7", expect = ["7"] },
+]

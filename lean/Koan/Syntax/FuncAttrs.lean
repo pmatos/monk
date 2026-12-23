@@ -7,7 +7,9 @@ rest, with no empty list at the end, so a function that carries none holds
 an empty list (ADR-2026-11-21-1307). The text writes the attributes of
 every place, and decoding gives back that short form. An external
 declaration holds them in the same way, and writes the header of a
-function with no blocks.
+function with no blocks. At a call that marks its extra operands, the
+declaration at the call has a parameter for each of them, with the call's
+attributes (`Extern.atSite`).
 -/
 
 namespace Koan
@@ -66,5 +68,27 @@ def Func.marked (f : Func d) : Bool :=
 
 /-- An external declaration is marked when its signature is. -/
 def Extern.marked (e : Extern d) : Bool := e.func.marked
+
+/-- The declaration `e` at a call on operands of the types `ts` that marks
+its arguments with the attributes `site`, one list for each operand. An
+extra operand of a call to a variadic declaration has no parameter to carry
+a marker, so the call carries it (#53, stage 7b). The declaration at the
+call has a parameter for each extra operand, with the call's attributes for
+it, and accepts no more. A call that marks no extra operand gives `e`. -/
+def Extern.atSite (e : Extern d) (ts : List d.Ty) (site : List (List Attr)) : Extern d :=
+  if (site.drop e.params.length).all List.isEmpty then e
+  else { e with
+    params := e.params ++ (ts.drop e.params.length).map ("", ·)
+    paramAttrs := padAttrs e.params.length e.paramAttrs ++ site.drop e.params.length
+    variadic := false }
+
+/-- The declaration at a call has the declaration's symbol. -/
+@[simp] theorem Extern.atSite_name (e : Extern d) (ts : List d.Ty) (site : List (List Attr)) :
+    (e.atSite ts site).name = e.name := by
+  unfold Extern.atSite; split <;> rfl
+
+/-- A call that marks no operand gives the declaration itself. -/
+@[simp] theorem Extern.atSite_nil (e : Extern d) (ts : List d.Ty) : e.atSite ts [] = e := by
+  simp [Extern.atSite]
 
 end Koan

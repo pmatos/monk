@@ -245,10 +245,11 @@ theorem Tracks.interactCall
       ((k : Nat) → k ≤ fuel → Func d → List (DVal d) →
         BodyResult d (PublicM d E A (TraceState N w))) → BodyResult d (PublicM d E A (TraceState N w))}
     {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {fuel : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) →
       BodyResult d (PublicM d E A (TraceState N w))}
     (h : ∀ name args rs, Tracks base (returnedAt base) (apply M name ts args rs fuel enter)) :
-    Tracks base (returnedAt base) (CallInteraction.interactCall apply M name ts args rs fuel enter) := by
+    Tracks base (returnedAt base) (CallInteraction.interactCall apply M name ts args rs site fuel enter) := by
   unfold CallInteraction.interactCall
   split
   · next e _ =>

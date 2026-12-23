@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The core's signature markers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7337714292417013022")
+:::moduleDocs (fingerprint := "18330145176784368157")
 :::
 
 :::readable Koan.Core.layoutOver Koan.Core.Ty.sigAttrsAllowed (fingerprint := "6267211525361495294")
@@ -38,6 +38,20 @@ $`\vdash t~a^*~\text{valid}`.
 `ptr` parameter by value and `sret(@pair)` the one result of type `ptr`,
 while each marker on the other kind of place, on a pointer of memory 1,
 beside a second result or naming a layout the table lacks is rejected.
+:::
+
+:::readable Koan.Core.ascending Koan.Core.sitesAllowed (fingerprint := "10513642445403151912")
+*Definition: the markers a call may carry.* A call on operands of the
+types $`t_0, \dots, t_{n-1}` to a declaration with $`p` parameters may
+carry the markers `byval(i, @L)` (#53, stage 7b) when each marks an extra
+operand, $`p \le i < n`, whose type may carry the parameter's marker
+`byval(@L)`: $`t_i` is $`\mathsf{ptr}\langle N\rangle` and $`@L` a layout of the
+table over the memory $`N`; and when the markers name their operands in
+strictly ascending order, so each operand at most once. A call with no
+markers carries none that is wrong. The example after it checks that a
+call to a declaration of one parameter may mark its second operand, and
+rejects a marker on its first, on an integer, on an operand it does not
+pass, on a pointer of another memory, and markers out of order or twice.
 :::
 
 :::readable Koan.Core.layoutOver_some Koan.Core.layoutArg?_eq Koan.Core.markedLayout?_eq Koan.Core.markedLayout?_writable Koan.Core.Ty.sigAttrsAllowed_writable (fingerprint := "13583781721656646194")

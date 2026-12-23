@@ -14,7 +14,7 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "What a call step needs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18038384064755056201")
+:::moduleDocs (fingerprint := "1213537154689695448")
 :::
 
 :::readable Koan.HasPath.bind (pin := Koan.HasPath) (fingerprint := "8354061845829692564")
@@ -43,6 +43,12 @@ $`x` is the callee's run and $`g` what the caller does after it returns.
 
 :::readable Koan.Module.callable_iff_valid (fingerprint := "9782110648730416948")
 *Theorem.* For a symbol and two type lists, validation and evaluation resolve a direct call in the same table. Its first matching function name supplies the exact signature. If there is no such definition, some declaration of that name must accept the argument and result lists.
+:::
+
+:::readable Koan.SymbolTable.declarations_of_and (fingerprint := "7245281937226597486")
+*Lemma.* A declaration that accepts a call by two tests accepts it by the
+first. So a call that validation admits by its types and its markers is a
+call that the run resolves by its types alone.
 :::
 
 :::readable Koan.Module.func?_of_symbols (pin := Koan.Module.symbols) (pin := Koan.Module.func?) (fingerprint := "6288900704324466832")

@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The external-call rule: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2244430725579293766")
+:::moduleDocs (fingerprint := "7441290969020218915")
 :::
 
 :::readable Koan.DialectExtCall (fingerprint := "18042849512650875328")
@@ -82,4 +82,12 @@ world's rule runs the call through it.
 `externOf?_some_mem` says the declaration that `externOf?` finds is an
 external item of the module, and `externOf?_name` says its symbol is the
 call's.
+:::
+
+:::readable Koan.Module.externAt? Koan.Module.externAt?_name Koan.Module.externAt?_congr (fingerprint := "9657903706378153226")
+*Definition: the declaration that a module gives a call that marks its
+arguments.* At a call whose attributes mark its arguments, the module gives
+the declaration that `externOf?` finds, at the call (`Koan.Extern.atSite`).
+Its symbol is the call's, and two modules that give a symbol the same
+declarations give it the same declarations at every call.
 :::

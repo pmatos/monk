@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Moves of a run with callbacks go on and hit UB" =>
 
-:::moduleDocs (fingerprint := "1875776098993089402")
+:::moduleDocs (fingerprint := "13058276018241357585")
 :::
 
-:::readable Koan.CallInteraction.dispatch_func Koan.CallInteraction.dispatch_decl (fingerprint := "4689384844539362457")
+:::readable Koan.CallInteraction.dispatch_func Koan.CallInteraction.dispatch_decl (fingerprint := "8170065105347570370")
 A call of a function of the module dispatches to that function’s entry. A call of a declaration that the module declares at the call’s types dispatches to an exchange with the world on the call’s arguments.
 :::
 

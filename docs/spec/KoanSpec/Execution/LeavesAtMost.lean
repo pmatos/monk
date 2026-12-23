@@ -59,7 +59,7 @@ the bound can be followed through a run step by step.
 So does a tail call's hop.
 :::
 
-:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "14636353103648064170")
+:::readable Koan.Func.runOps_left_le (pin := Koan.Func.runOps) (fingerprint := "3173776878808925040")
 *Theorem: a run gives back at most the fuel it was given.* For every module
 $`M`, budget $`n`, function $`f`, environment $`E` and list of ops
 $`o^*`, the run $`\mathrm{run}_M(n, f, E, o^*)` leaves at most $`n` steps.

@@ -235,7 +235,8 @@ instance instDialectMemOver {μ : DialectEffects.Mem dep → DialectEffects.Mem 
 
 end
 
-/-- An op of the lift calls what it calls in `e`. A signature place of one
+/-- An op of the lift calls what it calls in `e`, and marks its arguments as
+it does there. A signature place of one
 of `e`'s own types asks for the extension that `e` gives; the sum gives a
 place of `big`'s types to `big`, so the lift marks none of them. -/
 instance instDialectCall [DialectCall (dep.over e)] : DialectCall (big.over (e.lift dep ι μ)) where
@@ -243,6 +244,7 @@ instance instDialectCall [DialectCall (dep.over e)] : DialectCall (big.over (e.l
   extMarker?
     | .inl _, _ => none
     | .inr t, as => extMarker? (d := dep.over e) (.inr t) as
+  siteAttrs o := siteAttrs (d := dep.over e) o
 
 /-- An op of the lift runs by `e`'s rule: it takes its operands moved down
 to `dep`'s types, and its results move up to `big`'s. A place of a

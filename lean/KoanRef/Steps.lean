@@ -170,7 +170,8 @@ def callAt (M : Module d) (n : Nat) (f : Func d) (env : Env d) (o : Operation d)
       | .interact apply => do
         let enter := fun k (_hk : k ≤ n) (target : Func d) (vs : List (DVal d)) =>
           Func.callWith (fun g env os => Func.runOps M k g env os) target vs
-        match ← CallInteraction.interactCall apply M s ts cargs.toDVals (returnTypes o.op) n enter with
+        match ← CallInteraction.interactCall apply M s ts cargs.toDVals (returnTypes o.op) (siteAttrs o.op) n
+            enter with
         | .fuelExhausted => pure .fuelExhausted
         | .ret (vs,k) => afterExt M (min k n) f env o os s vs
     else liftExcept (stuck s!"@{s} is not a function or a declaration of the call's types")

@@ -15,10 +15,10 @@ when the Lean changes under it.
 
 #doc (Manual) "The interpreter: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2472738688189606118")
+:::moduleDocs (fingerprint := "331062934556258036")
 :::
 
-:::readable Koan.Func.runOps Koan.Func.tailOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "4271990528138690174")
+:::readable Koan.Func.runOps Koan.Func.tailOps Koan.Func.callOps (pin := Koan.Module.callable) (pin := Koan.Module.tailCallable) (pin := Koan.Result) (pin := Koan.Exit) (pin := Koan.Stuck) (pin := Koan.Env.operands) (pin := Koan.Env.bind) (pin := Koan.Func.jump) (pin := Koan.Module.func?) (pin := Koan.Func.enter) (pin := Koan.Func.callWith) (pin := Koan.Module.declares) (pin := Koan.DialectExtCall) (fingerprint := "3817654405669439308")
 *Definition: running the ops of a block.* For every dialect, for every way
 of computing in which the dialect's ops have their
 {ref "The-koan-specification--Execution--Effects-and-op-semantics"}[semantics],
@@ -89,7 +89,9 @@ check that fails makes the path stuck:
    declaration’s interaction. An atomic call runs the dialect’s external
    rule on typed arguments. An interactive call can request a function of
    this module, run it in its own frame and receive its result before giving
-   the declaration’s final values. An exhausted body exhausts the caller.
+   the declaration’s final values; it frames the call when the declaration
+   at the call, with the arguments $`o` marks ($`\mathrm{siteAttrs}(o)`),
+   is marked. An exhausted body exhausts the caller.
    Check the returned types against the results of $`o` and bind the names
    of its results to those values. Continue with the remaining budget of
    the interaction, bounded by $`n`.
@@ -136,7 +138,7 @@ arguments go through their places in the frame that replaces its caller's,
 and its body runs.
 :::
 
-:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "976542743083702880")
+:::readable Koan.Func.run (pin := Koan.Run) (pin := Koan.Func.callWith) (pin := Koan.Func.runOps) (fingerprint := "11841846935846014010")
 *Definition: the run of a function.* For a function $`f` of the module
 $`M`, values $`v^*` of its parameter types and $`\mathit{fuel}` steps of
 fuel, the run {ref "The-koan-specification--Execution--Where-a-call-starts-its-callee"}[calls]

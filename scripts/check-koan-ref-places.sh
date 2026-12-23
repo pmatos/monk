@@ -125,4 +125,53 @@ printf 'callback @cb\n' >"$tmp/callback.world"
 attempt='"callbacks":[{"callee":"cb","args":[],"actions":[],"trace":[]}]'
 runs 0 "{\"kind\":\"ub\",\"reason\":\"external declaration @c_make promised nocallback\",\"trace\":[{$make_event,$attempt}],\"choices\":0}" \
     --world "$tmp/callback.world" "$tmp/places.koan" @get || status=1
+
+# A call to a variadic declaration marks an extra operand byval(i, @L)
+# (stage 7b): the operand passes as a byval parameter does, through a fresh
+# copy in the call's frame. @vsend, @vplain and @c_show occupy function IDs
+# 0 through 2, so @vsend's alloca is allocation 3 and the copy allocation 4.
+cat >"$tmp/variadic.koan" <<'KOAN'
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+extern @c_show(%n: i64, ...) -> i64 {
+}
+
+func @vsend() -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %a: i64 = const 3 @0
+  store nonatomic %a, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  %b: i64 = const 4 @0
+  store nonatomic %b, %q @0
+  %n: i64 = const 1 @0
+  %s: i64 = call @c_show byval(1, @pair) %n, %p @0
+  ret %s @0
+}
+
+func @vplain() -> i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  %n: i64 = const 1 @0
+  %s: i64 = call @c_show %n, %p @0
+  ret %s @0
+}
+
+locs {
+  @0 = unknown
+}
+KOAN
+show_args='"args":[{"type":"i64","value":"1"},{"type":"ptr","value":"ptr(0, 0)"}]'
+show_answer='"answer":{"values":[{"type":"i64","value":"7"}],"actions":[]}'
+show_event="\"event\":{\"kind\":\"call\",\"callee\":\"c_show\",$show_args,\"seen\":[[$units]]}"
+show_copy='"escaped":[{"memory":0,"alloc":4}],"memory":[{"memory":0,"alloc":4,"kind":"stack","align":8,"size":16,"live":false}]'
+runs 0 "{\"kind\":\"return\",\"values\":[\"7\"],\"trace\":[{$show_event,$show_answer}],$show_copy,\"choices\":0}" \
+    --world "$tmp/sum.world" "$tmp/variadic.koan" @vsend || status=1
+# Unmarked, the same operand is the caller's own allocation, which escapes.
+plain_event="\"event\":{\"kind\":\"call\",\"callee\":\"c_show\",$show_args,\"seen\":[[${poison%,}]]}"
+plain_alloc='"escaped":[{"memory":0,"alloc":3}],"memory":[{"memory":0,"alloc":3,"kind":"stack","align":8,"size":16,"live":false}]'
+runs 0 "{\"kind\":\"return\",\"values\":[\"7\"],\"trace\":[{$plain_event,$show_answer}],$plain_alloc,\"choices\":0}" \
+    --world "$tmp/sum.world" "$tmp/variadic.koan" @vplain || status=1
 exit "$status"

@@ -93,9 +93,10 @@ theorem framedCall_up (j n : Nat) (name : Name) (ts : List d.Ty) (as : List (Lis
 /-- A call of a declaration that the module gives a marked signature runs
 the declaration's frame around the exchange with the world. -/
 theorem dispatch_marked {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {e : Extern d} (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
-    (he : M.externOf? sym ts rs = some e) :
-    dispatch respond M n sym ts vs rs =
+    (he : M.externAt? sym ts rs site = some e) :
+    dispatch respond M n sym ts vs rs site =
       Func.extCallAwait M (worldRule respond) e rs ts vs n (fun k _ => enter respond M k) := by
   simp only [dispatch, hg, hd, ite_true]
   unfold CallInteraction.interactCall
@@ -111,8 +112,9 @@ theorem map_exit_after {α : Type} (t : List (Step A)) (e : TraceEnd (Step A) (T
 frame, after the slots and the arguments that the frame gives, is a path of
 the whole call. -/
 theorem dispatch_framed {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {e : Extern d} (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
-    (he : M.externOf? sym ts rs = some e) (hm : e.marked = true) {s s₁ s₂ : TraceState N w}
+    (he : M.externAt? sym ts rs site = some e) (hm : e.marked = true) {s s₁ s₂ : TraceState N w}
     {slots : List (Option (DVal d))} {t₁ t₂ : List (Step A)} {args' : List (DVal d)}
     (hs : resultSlots (m := TraceM (Step A) (TraceState N w)) (padAttrs rs.length e.resultAttrs) rs s
       (.ok (slots, t₁, s₁)))
@@ -121,10 +123,10 @@ theorem dispatch_framed {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal
     {E : CompletedEnd d (Step A) (TraceState N w)}
     (hx : (framedCall respond M n sym ts (padAttrs rs.length e.resultAttrs) slots rs
       (.invoke (hiddenSlots slots ++ args'))).run s₂ E) :
-    (dispatch respond M n sym ts vs rs).run s (E.after (t₁ ++ t₂)) := by
+    (dispatch respond M n sym ts vs rs site).run s (E.after (t₁ ++ t₂)) := by
   rw [dispatch_marked respond M hg hd he]
   obtain ⟨E₀, hx, rfl⟩ := hx
-  rw [← Module.externOf?_name he] at hx
+  rw [← Module.externAt?_name he] at hx
   have hpath : ∀ {e' : CompletedEnd d (Step A) (TraceState N w)}, (exchange (respond M e.name ts
       (requestedResults rs slots)) n (fun k _ => enter respond M k) n (Nat.le_refl _)
       (.invoke (hiddenSlots slots ++ args'))).run s₂ e' → (∀ p t s', e' ≠ .ok (.ok (.ret p), t, s')) →
@@ -161,8 +163,9 @@ theorem dispatch_framed {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal
 
 /-- And so, with what the caller does next. -/
 theorem dispatch_framed_bind {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {e : Extern d} (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
-    (he : M.externOf? sym ts rs = some e) (hm : e.marked = true) {s s₁ s₂ : TraceState N w}
+    (he : M.externAt? sym ts rs site = some e) (hm : e.marked = true) {s s₁ s₂ : TraceState N w}
     {slots : List (Option (DVal d))} {t₁ t₂ : List (Step A)} {args' : List (DVal d)}
     (hs : resultSlots (m := TraceM (Step A) (TraceState N w)) (padAttrs rs.length e.resultAttrs) rs s
       (.ok (slots, t₁, s₁)))
@@ -172,7 +175,7 @@ theorem dispatch_framed_bind {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List 
     {E : CompletedEnd d (Step A) (TraceState N w)}
     (hx : (framedCall respond M n sym ts (padAttrs rs.length e.resultAttrs) slots rs
       (.invoke (hiddenSlots slots ++ args')) >>= k).run s₂ E) :
-    (dispatch respond M n sym ts vs rs >>= k).run s (E.after (t₁ ++ t₂)) := by
+    (dispatch respond M n sym ts vs rs site >>= k).run s (E.after (t₁ ++ t₂)) := by
   rcases (TraceM.run_except_bind _ _ _ _).1 hx with
     ⟨a, t, s', e', hf, hk, rfl⟩ | ⟨er, t, s', hf, rfl⟩ | ⟨r, t, hf, rfl⟩
   · have hd' := dispatch_framed respond M hg hd he hm hs ha hf
@@ -189,9 +192,10 @@ theorem dispatch_framed_bind {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List 
 its slot or the declaration receives its arguments, or goes on inside the
 frame after them. -/
 theorem dispatch_marked_inv {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {e : Extern d} (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
-    (he : M.externOf? sym ts rs = some e) (hm : e.marked = true) {s : TraceState N w}
-    {E : CompletedEnd d (Step A) (TraceState N w)} (h : (dispatch respond M n sym ts vs rs).run s E) :
+    (he : M.externAt? sym ts rs site = some e) (hm : e.marked = true) {s : TraceState N w}
+    {E : CompletedEnd d (Step A) (TraceState N w)} (h : (dispatch respond M n sym ts vs rs site).run s E) :
     (∃ r t, E = .error (r, t)) ∨ ∃ slots t₁ s₁ args' t₂ s₂ E',
       resultSlots (m := TraceM (Step A) (TraceState N w)) (padAttrs rs.length e.resultAttrs) rs s
         (.ok (slots, t₁, s₁)) ∧
@@ -200,7 +204,7 @@ theorem dispatch_marked_inv {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (
       (framedCall respond M n sym ts (padAttrs rs.length e.resultAttrs) slots rs
         (.invoke (hiddenSlots slots ++ args'))).run s₂ E' ∧ E = E'.after (t₁ ++ t₂) := by
   rw [dispatch_marked respond M hg hd he] at h
-  have hname := Module.externOf?_name he
+  have hname := Module.externAt?_name he
   subst hname
   cases (Func.extCallAwait_iff hm).1 h with
   | slotUB => exact .inl ⟨_, _, rfl⟩
@@ -244,10 +248,10 @@ theorem dispatch_marked_inv {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (
 /-- And so with what the caller does next: a path that hits no UB goes on
 inside the frame. -/
 theorem dispatch_marked_bind_inv {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)}
-    {rs : List d.Ty} {e : Extern d} (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
-    (he : M.externOf? sym ts rs = some e) (hm : e.marked = true) {s : TraceState N w}
+    {rs : List d.Ty} {site : List (List Attr)} {e : Extern d} (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
+    (he : M.externAt? sym ts rs site = some e) (hm : e.marked = true) {s : TraceState N w}
     {k : Result (List (DVal d) × Nat) → BodyResult d (TraceM (Step A) (TraceState N w))}
-    {E : CompletedEnd d (Step A) (TraceState N w)} (h : (dispatch respond M n sym ts vs rs >>= k).run s E)
+    {E : CompletedEnd d (Step A) (TraceState N w)} (h : (dispatch respond M n sym ts vs rs site >>= k).run s E)
     (hne : ∀ r t, E ≠ .error (r, t)) :
     ∃ slots t₁ s₁ args' t₂ s₂ E',
       resultSlots (m := TraceM (Step A) (TraceState N w)) (padAttrs rs.length e.resultAttrs) rs s

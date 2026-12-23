@@ -32,7 +32,7 @@ from $`f`, $`\mathrm{tailCallable}_M(\ldots, \mathrm{res}(f), \mathrm{resAttrs}(
 (ADR-2026-11-09-1553).
 :::
 
-:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "297880212493074073")
+:::readable Koan.Func.MemStepPath (pin := Koan.Func.runOps) (pin := Koan.Func.memCall) (pin := Koan.Func.memTail) (fingerprint := "10825797715323551747")
 *Definition: the ways a step with memory goes on.* A path of
 $`\mathrm{ops}_M(n + 1, f, E, o~o^*) \mathbin{@} S` goes on by its first
 op $`o` in one of these ways. In each, $`o` owns no region of the core's

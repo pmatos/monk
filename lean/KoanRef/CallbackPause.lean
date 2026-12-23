@@ -68,10 +68,10 @@ theorem external_eq {select : d.Op → Bool}
   simp only [callAt, hg, hd, ite_true]
   unfold CallInteraction.interactCall externalSem framedExtern?
   simp only [HVector.toDVals_types]
-  cases he : M.externOf? name ts (returnTypes o.op) with
+  cases he : M.externAt? name ts (returnTypes o.op) (siteAttrs o.op) with
   | none => rfl
   | some e =>
-    have hname := Module.externOf?_name he
+    have hname := Module.externAt?_name he
     cases hm : e.marked with
     | false =>
       simp only [hm, Bool.false_eq_true, ite_false, Func.extCallAwait_unmarked (m := ScriptMonad A N W ε unit) hm,

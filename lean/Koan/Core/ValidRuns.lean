@@ -68,7 +68,10 @@ theorem inModule_of_valid {M : Module CoreDialect} {f : Func CoreDialect}
     have hvalid : validOp ⟨M.context.symbols, f.results, M.context.layouts, M.context.globals, M.context.declarations, M.context.target⟩ b.body[i].op :=
       (hv.ops b hb i b.body[i] (List.getElem?_eq_getElem hi)).2.2.2.2.2.2.2.2.2.1
     rw [hop] at hvalid ⊢
-    exact (M.callable_iff_valid s ts rs).2 hvalid.2
+    rcases hvalid with ⟨-, h⟩ | h
+    · exact (M.callable_iff_valid s ts rs).2 (.inl h)
+    · exact (M.callable_iff_valid s ts rs).2 (.inr (SymbolTable.declarations_of_and (t := M.table)
+        (q := fun ps _ _ => sitesAllowed M.context.layouts ps.length ts bv) h))
   picks _ _ o _ _ hc args s picked := setPicked_callable o.op hc _ args s picked
   tails b hb o ho hT s h := by
     obtain ⟨ts, rs, bv, hop⟩ | ⟨ts, hop⟩ := Op.eq_call_of_callee h

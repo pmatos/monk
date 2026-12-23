@@ -140,9 +140,10 @@ The core rules of an op beyond its signature.
 * `ret` returns values of the function's result types, any number of them.
 * A direct call requires the fixed input types of its definition or declaration
   and the exact result types. A variadic declaration accepts additional operands.
-  A call carries no `byval(i, @L)` marker on an extra operand yet: the text
-  reads one (#53 stage 7b), and its meaning, with the rule that admits it,
-  comes in the next stage.
+  A call to a variadic declaration may mark an extra operand
+  `byval(i, @L)`, when the operand may carry the marker `byval(@L)` of a
+  parameter, and names its operands in ascending order (`sitesAllowed`,
+  #53 stage 7b). A call to a definition carries no marker.
 * `tail_call @g` names a function of the module, never a declaration (the
   human's ruling of 2026-12-05 on #54, Q3 A), whose parameter types are its
   operand types and whose result types are the caller's
@@ -241,8 +242,9 @@ Every other op has no rule beyond its signature.
 def Op.Valid (ctx : OpContext CoreDialect) : Op → Prop
   | .ret ts => ts = ctx.results
   | .asmBlock b _ _ => ctx.target = some b.target
-  | .call f ts rs bv => bv = [] ∧ (ctx.symbols f = some ⟨ts, rs⟩ ∨
-      ctx.declarations f (acceptsCall (d := CoreDialect) ts rs) = true)
+  | .call f ts rs bv => bv = [] ∧ ctx.symbols f = some ⟨ts, rs⟩ ∨
+      ctx.declarations f (fun ps qs v => acceptsCall (d := CoreDialect) ts rs ps qs v &&
+        sitesAllowed ctx.layouts ps.length ts bv) = true
   | .tailCall f ts => ctx.symbols f = some ⟨ts, ctx.results⟩
   | .zext m n | .sext m n => m < n
   | .trunc m n => n < m

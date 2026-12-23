@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Replaying a callback at a larger budget" =>
 
-:::moduleDocs (fingerprint := "7134548370579315983")
+:::moduleDocs (fingerprint := "4452984458977431066")
 :::
 
 :::readable Koan.CallInteraction.Budget Koan.CallInteraction.Up Koan.CallInteraction.Up.ret Koan.CallInteraction.Up.exhausted Koan.CallInteraction.Up.stuck (fingerprint := "10445919010251502502")
@@ -23,6 +23,6 @@ A tail call's hop keeps it when its callee's bodies do.
 Replay follows all calls, including a declaration that invokes a Koan function and then receives its return. Increasing the initial fuel preserves each selected response and the trace of the resumed declaration.
 :::
 
-:::readable Koan.CallInteraction.interactCall_up (fingerprint := "8657822296639709017")
+:::readable Koan.CallInteraction.interactCall_up (fingerprint := "11232548979584171044")
 An interactive call keeps its paths at a larger budget when the world's rule does: a marked declaration's frame runs the same slots, copies and results around it, at either budget.
 :::

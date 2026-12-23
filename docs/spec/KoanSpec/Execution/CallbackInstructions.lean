@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Paths through an instruction" =>
 
-:::moduleDocs (fingerprint := "1884188720411523797")
+:::moduleDocs (fingerprint := "9049214759717225524")
 :::
 
-:::readable Koan.CallInteraction.CallPath Koan.CallInteraction.picked_zero Koan.CallInteraction.callPath_iff (fingerprint := "16883095523413170607")
+:::readable Koan.CallInteraction.CallPath Koan.CallInteraction.picked_zero Koan.CallInteraction.callPath_iff (fingerprint := "13905319633471065174")
 Selection of a fixed or indirect callee has three possible paths. It can exhaust the budget during a pick, fault during selection, or reach a particular symbol and run its call and continuation. The characterization also accounts for the case where a pick has no instruction left.
 :::
 

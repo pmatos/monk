@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The markers of a call's aggregates: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2953391377769500966")
+:::moduleDocs (fingerprint := "3340680342320001149")
 :::
 
 :::readable Koan.Core.layoutArg? Koan.Core.markedLayout? Koan.Core.byvalLayout? Koan.Core.sretLayout? Koan.Core.copyMarked (fingerprint := "10005551505576718090")
@@ -23,6 +23,15 @@ $`[w(@L)]`: one marker, whose arguments are exactly the symbol $`@L`. A paramete
 layouts this way; any other list of attributes, the core's extension
 markers such as `sext` included, names none. A place holds a _marker of a
 copy_ when it names a layout by `byval` or by `sret`.
+:::
+
+:::readable Koan.Core.siteMarks Koan.Core.siteMarks_nil (fingerprint := "680123210680394432")
+*Definition: the marks of a call's arguments.* A direct call's markers
+`byval(i, @L)` (#53, stage 7b) give its operand $`i` the attributes
+$`[\mathsf{byval}(@L)]`, the marker of a parameter, and an operand that no
+marker names none. These are the core's `siteAttrs` of a call, through
+which an extra operand passes by value as a `byval` parameter does. A call
+with no markers marks none of its arguments.
 :::
 
 :::readable Koan.Core.placeEffects (fingerprint := "14938481020653184035")

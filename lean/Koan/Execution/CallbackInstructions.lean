@@ -21,7 +21,7 @@ inductive CallPath (n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os : 
     (args : HVector toType (sig o.op)) (s : TraceState N w) : CompletedEnd d (Step A) (TraceState N w) → Prop
   | invoke {name : Name} {ts : List d.Ty} {vals : HVector toType ts} {k : Nat} {t : List (Step A)}
       {after : TraceState N w} {out} : Func.TCallsAt M o args s n name ts vals k t after →
-      (dispatch respond M k name ts vals.toDVals (returnTypes o.op) >>= resume respond M k f env o os name).run after out →
+      (dispatch respond M k name ts vals.toDVals (returnTypes o.op) (siteAttrs o.op) >>= resume respond M k f env o os name).run after out →
       CallPath n f env o os args s (out.after t)
   | fault {why : String} {t : List (Step A)} : callee? o.op = some .picked →
       DialectDenote.pick (m := TraceM (Step A) (TraceState N w)) o.op (M.callable (sig o.op).tail (returnTypes o.op))

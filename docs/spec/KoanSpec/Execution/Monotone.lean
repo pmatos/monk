@@ -101,7 +101,7 @@ places of a signature take no fuel.
 So does a tail call's hop.
 :::
 
-:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "2320456116234737248")
+:::readable Koan.Func.runOps_ahead (pin := Koan.Func.runOps) (fingerprint := "10736268536787097658")
 *Theorem: a run with $`j` more steps of fuel is ahead by $`j` steps.* For
 every module $`M`, budget $`n`, number $`j`, function $`f`, environment
 $`E` and list of ops $`o^*`, the run $`\mathrm{run}_M(n + j, f, E, o^*)`

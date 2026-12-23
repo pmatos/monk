@@ -14,7 +14,8 @@ in UB, through a poison pointer or a layout that the run does not know.
 They give no poison: the argument a callee receives and the result a call
 gives are pointers to the copies, which are never poison. A place with no
 marker, or a marker on another type, declares no effect, as it does
-nothing.
+nothing. A direct call's own markers `byval(i, @L)` give its extra operand
+`i` the parameter's marker `byval(@L)` (`siteMarks`, stage 7b).
 -/
 
 namespace Koan.Core
@@ -49,6 +50,17 @@ result, and the core's extension markers name no layout. -/
 example : byvalLayout? [.app "byval" [.sym "pair"]] = some "pair" ∧
     sretLayout? [.app "byval" [.sym "pair"]] = none ∧ byvalLayout? [.word "sext"] = none := by
   decide
+
+/-- The attributes that a call's markers `byval(i, @L)` give each of its `n`
+arguments (#53, stage 7b): `[byval(@L)]`, the marker of a parameter, for
+operand `i`, and none for an operand that no marker names. -/
+def siteMarks (n : Nat) (bv : List (Nat × String)) : List (List Attr) :=
+  (List.range n).map fun i =>
+    bv.filterMap fun m => if m.1 = i then some (.app "byval" [.sym m.2]) else none
+
+/-- A call with no markers marks none of its arguments. -/
+theorem siteMarks_nil (n : Nat) : siteMarks n [] = (List.range n).map fun _ => [] := by
+  simp [siteMarks]
 
 /-- The place holds a marker of a copy: `byval(@L)` or `sret(@L)`. -/
 def copyMarked (as : List Attr) : Bool :=

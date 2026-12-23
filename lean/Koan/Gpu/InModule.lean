@@ -43,7 +43,7 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
       · rename_i c hc
         obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp hc
         apply (M.callable_iff_valid s (ts.map .inl) (rs.map .inl)).2
-        rcases hvalid.2 with hvalid | hdecl
+        rcases hvalid with ⟨-, hvalid⟩ | hdecl
         · left
           obtain ⟨t, ht, hb⟩ := Option.bind_eq_some_iff.mp hvalid
           obtain ⟨ps, hps, hb⟩ := Option.bind_eq_some_iff.mp hb
@@ -65,7 +65,8 @@ theorem inModule_of_valid {M : Module CoreGpu} {f : Func CoreGpu} (hv : f.Valid 
           split at hcall
           · rename_i ps qs hp hq
             rw [Dialect.sum.eq_map_of_mapM_getLeft hp, Dialect.sum.eq_map_of_mapM_getLeft hq]
-            exact acceptsCall_map (a := CoreDialect) (b := CoreGpu) Sum.inl hcall
+            exact acceptsCall_map (a := CoreDialect) (b := CoreGpu) Sum.inl
+              (by first | exact ((Bool.and_eq_true _ _).mp hcall).1 | exact hcall.1)
           · contradiction
       · exact hvalid.elim
     · cases op <;> cases h

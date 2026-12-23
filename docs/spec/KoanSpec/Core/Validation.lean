@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6324241205668093997")
+:::moduleDocs (fingerprint := "6300222688534889953")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -114,7 +114,7 @@ $`\mathsf{memset}` of an $`\mathsf{i16}` into memory 0, of bytes, is not
 valid.
 :::
 
-:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "14245667692847547306")
+:::readable Koan.Core.FBin.mode Koan.Core.FUnary.mode Koan.LayoutRef.admits Koan.Core.Op.Valid (pin := Koan.isPowerOfTwo) (pin := Koan.MemLayout.limit) (pin := Koan.MemLayout.ValidAlign) (fingerprint := "15607515985660120806")
 *Definition: the core rules of an op.* Beyond its signature, which the
 {ref "The-koan-specification--Validation--The-general-rules"}[general rules]
 check, a core op obeys these rules in its op context $`C`:
@@ -122,6 +122,12 @@ check, a core op obeys these rules in its op context $`C`:
 $$`\frac{t^* = \mathrm{results}_C}{C \vdash \mathsf{ret}~t^*~\text{valid}}`
 
 $$`\frac{\mathrm{callable}_C(f,t^*,r^*)}{C \vdash \mathsf{call}~f : t^* \to r^*~\text{valid}}` (a call with no marker $`\mathsf{byval}(i,L)`)
+
+$$`\frac{\mathrm{decl}_C(f) = e \qquad e \text{ accepts } t^* \to r^* \qquad \mathrm{sitesAllowed}_C(|\mathrm{params}(e)|, t^*, b^*)}{C \vdash \mathsf{call}~f~b^* : t^* \to r^*~\text{valid}}`
+
+A call's markers $`b^*`, each $`\mathsf{byval}(i,L)`, are admitted only at a
+call to an external declaration $`e` of $`f`, with no definition of $`f`
+(#53, stage 7b; `Koan.Core.sitesAllowed`).
 
 $$`\frac{M < N}{C \vdash \mathsf{zext}_{M \to N}~\text{valid}}`
 

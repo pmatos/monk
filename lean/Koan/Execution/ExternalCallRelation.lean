@@ -40,11 +40,11 @@ theorem CallInteraction.interactCall_related
     {apply' : Module d → Name → List d.Ty → List (DVal d) → List d.Ty → (fuel : Nat) →
       ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n) → BodyResult d n}
     {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
-    {fuel fuel' : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
+    {site : List (List Attr)} {fuel fuel' : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
     {enter' : (k : Nat) → k ≤ fuel' → Func d → List (DVal d) → BodyResult d n}
     (h : ∀ name args rs, Q (apply M name ts args rs fuel enter) (apply' M name ts args rs fuel' enter')) :
-    Q (CallInteraction.interactCall apply M name ts args rs fuel enter)
-      (CallInteraction.interactCall apply' M name ts args rs fuel' enter') := by
+    Q (CallInteraction.interactCall apply M name ts args rs site fuel enter)
+      (CallInteraction.interactCall apply' M name ts args rs site fuel' enter') := by
   unfold CallInteraction.interactCall
   split
   · next e _ =>
