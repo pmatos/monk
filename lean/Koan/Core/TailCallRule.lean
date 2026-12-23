@@ -1,3 +1,4 @@
+import Koan.Core.CallMarkers
 import Koan.Core.Signature
 import Koan.Syntax.FuncAttrs
 import Koan.Validation.Scope
@@ -16,7 +17,10 @@ ADR-2026-11-09-1553), as the human ruled them on 2026-12-05:
   caller's (Q2 A). The hidden result-area pointer counts first, as for a
   call;
 * a direct tail call's callee marks each result that the caller marks, with
-  the same `sext` or `zext` (Q2 A). The indirect form states no markers:
+  the same `sext` or `zext` (Q2 A), and returns an aggregate through `sret`
+  exactly where the caller does, of the same layout (#53): under the
+  human's ruling of 2026-12-09 on #260, option (b), the chain's first call
+  copies the last callee's result into the memory it made. The indirect form states no markers:
   its pick admits only a function whose markers agree with the caller's,
   and any other pick is UB (`Module.tailCallable`, the human's ruling of
   2026-12-09 on #248). It checks the stack bytes of the
@@ -129,13 +133,23 @@ def stackFits (v : DialectView CoreDialect host) (f : Func host) (ts : List Ty) 
   let hidden := hostResultsInMemory v f
   decide (stackBytes hidden ts ≤ hostStackOf v f)
 
-/-- Whether the callee `s` marks each result that the caller marks. A
-context that does not give the callee's attributes gives no marker, and the
-rule then holds: a module's check gives them for every function. -/
+/-- The layout that each result comes back in through `sret`, if any. -/
+def sretLayouts (as : List (List Attr)) : List (Option Name) := as.map sretLayout?
+
+/-- Whether the callee `s` marks each result that the caller marks with the
+same extension marker, and returns an aggregate through `sret` exactly where
+the caller does, of the same layout: the chain's first call makes the
+memory of the result and copies into it, so the callee's result must come
+back as the caller's does (the human's ruling of 2026-12-09 on #260,
+option (b)). A context that does not give the callee's attributes gives no
+marker, and the rule then holds: a module's check gives them for every
+function. -/
 def calleeMarkersOk (ctx : FuncContext host) (f : Func host) (s : Name) : Bool :=
   match ctx.resultAttrs s with
   | none => true
-  | some as => markersAgree (markers f.resultAttrsAll) (markers (padAttrs f.results.length as))
+  | some as =>
+    markersAgree (markers f.resultAttrsAll) (markers (padAttrs f.results.length as)) &&
+      sretLayouts f.resultAttrsAll == sretLayouts (padAttrs f.results.length as)
 
 /-!
 # Values derived from an allocation

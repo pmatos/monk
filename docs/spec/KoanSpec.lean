@@ -150,6 +150,8 @@ functions, blocks and ops.
 
 {includeReadable "." Koan.Core.Validation "Core rules" KoanSpec.Core.Validation (level := 2) (more := KoanSpec.Core.ValidationMore)}
 
+{includeReadable "." Koan.Core.SigAttrs "The core's signature markers" KoanSpec.Core.SigAttrs (level := 2)}
+
 {includeLiterate "." Koan.Core.TailCallRule "The rules of a tail call" (level := 2)}
 
 {includeReadable "." Koan.Core.Rejects "A rejected function" KoanSpec.Core.Rejects (level := 2)}

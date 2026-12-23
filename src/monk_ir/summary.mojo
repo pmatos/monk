@@ -4,8 +4,10 @@ ADR-2026-11-09-1541). The port of funk's `summary.rs`.
 
 An op's `Effects` are those of its own rule; an op that calls a function
 has its callee's too. A function's summary joins what a caller sees of each
-op of each function that it reaches through calls: every effect of those ops
-but control, since a terminator of a callee ends a block of the callee. A
+op of each function that it reaches through calls, and of the places of
+each one's signature, where a call runs its dialect's hooks, such as the
+core's copies of `byval` and `sret` aggregates: every effect of those but
+control, since a terminator of a callee ends a block of the callee. A
 call to an external declaration has every effect but control. Even a call
 with no pointer operands can access allocations that escaped at an earlier
 call. Without a narrower declaration, the world may allocate in any memory,
@@ -98,6 +100,21 @@ def op_info(reg: Registry, types: Dict[String, Type], op: Op) -> OpInfo:
     return OpInfo(own^, s.callee(s.name, ty))
 
 
+def signature_effects(reg: Registry, f: Func) -> Effects:
+    """The effects of a call of `f` at the places of its signature
+    (`Func.signatureEffects`): the join of what a caller sees of the
+    dialect's place effects over each parameter and each result, such as
+    the core's copies of `byval` and `sret` aggregates."""
+    var e = Effects.pure()
+    for i in range(len(f.params)):
+        var p = reg.place_effects(f.params[i].ty, f.param_attrs_of(i))
+        e = e.join(p.caller_view())
+    for i in range(len(f.results)):
+        var r = reg.place_effects(f.results[i], f.result_attrs_of(i))
+        e = e.join(r.caller_view())
+    return e^
+
+
 def all_ops(f: Func) -> List[Op]:
     """The ops of `f` at any depth, in the spec's order (`Func.allOps`):
     the ops of each block, each block before the blocks of its ops'
@@ -137,7 +154,7 @@ struct Summaries(Copyable, Equatable, Movable):
                 case .func(f):
                     names.append(f.name)
                     var types = value_types(f)
-                    var sees = Effects.pure()
+                    var sees = signature_effects(reg, f)
                     var calls = List[Int]()
                     for op in all_ops(f):
                         var info = op_info(reg, types, op)

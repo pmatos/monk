@@ -103,9 +103,10 @@ def Module.externOf? (M : Module d) (g : Name) (ts rs : List d.Ty) : Option (Ext
     | none => none
 
 /-- The module `M` gives no marked signature to any external declaration:
-no call to one runs the frame of #53. The core has no marked declaration
-before stage 4, so the machine's run theorems assume this; stage 5 (with
-3d-3) removes the assumption by running the frame in the machine. -/
+no call to one runs the frame of #53. Some of the machine's run theorems
+assume this, an interim hypothesis that covers only the modules with no
+marked declaration, which validation accepts since #53's stage 4; stage 5
+removes it by proving the framed statements. -/
 def Module.Unmarked (M : Module d) : Prop :=
   ∀ i ∈ M.items, ∀ e, i.extern? = some e → e.marked = false
 

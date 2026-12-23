@@ -12,7 +12,10 @@ of `lean/Koan/Core/TailCallRule.lean`.
   stack bytes, padded to 16, are at most the caller's incoming ones, with
   the hidden result-area pointer first when the results go in memory; and
   a direct tail call's callee marks each result that the caller marks, with
-  the same `sext` or `zext`. An indirect tail call states only parameter
+  the same `sext` or `zext`, and returns an aggregate through `sret`
+  exactly where the caller does, of the same layout (#53): the chain's
+  first call copies the last callee's result (the human's ruling of
+  2026-12-09 on #260, option (b)). An indirect tail call states only parameter
   types, so it checks their stack bytes; its pick admits only a function
   that marks the caller's marked results, and any other pick is UB (the
   human's ruling of 2026-12-09 on #248), which no validator can check.
@@ -28,6 +31,7 @@ not decode is left to the op's own rule.
 from std.collections import Dict
 
 from monk_ir.dialects.core.common import type_list
+from monk_ir.dialects.core.markers import SRET, marked_layout
 from monk_ir.dialects.core.types import (
     FLOAT_KIND,
     INT_KIND,
@@ -155,8 +159,10 @@ def marker(attrs: List[Attr]) -> Int:
 
 
 def markers_ok(f: Func, callee: Optional[List[List[Attr]]]) -> Bool:
-    """Whether every marker on the caller's results appears on the
-    callee's result at the same place. A callee may mark a result that the
+    """Whether every extension marker on the caller's results appears on
+    the callee's result at the same place, and the callee returns an
+    aggregate through `sret` exactly where the caller does, of the same
+    layout (`calleeMarkersOk`). A callee may extend a result that the
     caller does not."""
     if not callee:
         return True
@@ -164,6 +170,9 @@ def markers_ok(f: Func, callee: Optional[List[List[Attr]]]) -> Bool:
     for i in range(len(f.results)):
         var mine = marker(f.result_attrs_of(i))
         if mine != NO_MARKER and marker(attrs_of(theirs, i)) != mine:
+            return False
+        var sret = marked_layout(f.result_attrs_of(i), SRET)
+        if sret != marked_layout(attrs_of(theirs, i), SRET):
             return False
     return True
 

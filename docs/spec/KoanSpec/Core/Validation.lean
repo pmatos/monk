@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3874831209623580829")
+:::moduleDocs (fingerprint := "3371074404040556137")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")
@@ -295,16 +295,4 @@ layout of its memory with the field it asks, $`\mathsf{globaladdr}` names
 a global of its own table in its memory, and $`\mathsf{funcaddr}` gives a
 pointer of memory 0. $`\mathsf{alloca}`, the loads and the stores have the
 rules given above, and the other ops have no core rule of their own.
-:::
-
-:::readable Koan.Core.Ty.sigAttrsAllowed (fingerprint := "4462961750780696279")
-*Definition: the attributes a core type allows in a signature.* A
-parameter or a result of a core type $`t` may carry the attributes $`a^*`
-after its type when $`a^*` is empty, or when $`t` is
-$`\mathsf{i}N` with $`N < 32` and $`a^*` is one word, `sext` or `zext`
-(ADR-2026-11-09-1547). The word is an extension marker: a marked
-parameter is extended by the caller, and a marked result by the callee,
-by its sign with `sext` and with zeros with `zext`, and the other side may
-rely on it. No other type carries an attribute. This is the core's rule
-$`\vdash t~a^*~\text{valid}`.
 :::
