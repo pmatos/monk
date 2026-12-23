@@ -87,11 +87,7 @@ def effect(action):
 
 def source(script: str, report_path, module_text="") -> str:
     answers = world_script.read(script)
-    functions = (
-        [f for f in koantext.Reader(module_text).module() if not f.scope]
-        if module_text
-        else []
-    )
+    functions = koantext.read_top_level(module_text).functions if module_text else ()
     by_name = {f.symbol: (i, f) for i, f in enumerate(functions)}
     targets = {a.callback for a in answers if a.callback is not None}
     missing = targets - by_name.keys()
