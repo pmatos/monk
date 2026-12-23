@@ -79,12 +79,17 @@ has neither operands nor attributes, is a cell at each width of its result
 - `tail_call` and `tail_call_indirect` are one cell each, on the
   interpreter-only side until the backend lowers them (`tail_cells.py`,
   #54).
+- The markers `byval` and `sret` are a cell for each place that copies:
+  a function's parameter or result, and a call of an external
+  declaration, read from the signatures rather than from an op
+  (`by_value_cells.py`, #53).
 """
 
 from typing import Any
 
 from address_cells import ADDRESS_OPS, address_cell, addresses_table
 from asm_cells import ASM, asm_cell, asm_table
+from by_value_cells import by_value_table
 from cell_types import Cell, CellError, Row, Table
 from conversion_cells import (
     CONVERSIONS,
@@ -257,6 +262,7 @@ def catalog(
     func_addrs: bool = False,
     assembly: bool = False,
     tail_calls: bool = False,
+    by_value: tuple[str, ...] = (),
 ) -> tuple[Table, ...]:
     """One side's taxonomy, expanded once for enumeration and display.
 
@@ -414,6 +420,8 @@ def catalog(
         tables.append(asm_table())
     if tail_calls:
         tables.append(tail_table())
+    if by_value:
+        tables.append(by_value_table(by_value))
     return tuple(tables)
 
 

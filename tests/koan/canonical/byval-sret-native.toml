@@ -1,0 +1,20 @@
+# The x86-64 backend lowers byval and sret between monk functions, so these
+# runs are differential (#53, stage 8): @round passes a pair in registers,
+# @round_tail gets its sret result through a tail call, @copies checks that
+# a callee's store to its byval copy leaves the caller's memory alone,
+# @through picks a byval callee through call_indirect, and @fresh makes a
+# new sret result on each pass of a loop. @big_round takes the MEMORY class
+# both ways, @mixed_round an SSE and an INTEGER eightbyte, and @short_round
+# an aggregate of 6 bytes in one register.
+tests = [
+  { func = "@round", args = ["5"] },
+  { func = "@round", args = ["-1"] },
+  { func = "@round_tail", args = ["41"] },
+  { func = "@copies", args = ["7"] },
+  { func = "@through", args = ["20"] },
+  { func = "@fresh", args = ["4"] },
+  { func = "@big_round", args = ["3", "45"] },
+  { func = "@mixed_round", args = ["2.5", "10", "3"] },
+  { func = "@mixed_round", args = ["-0.0", "-2147483648", "1"] },
+  { func = "@short_round", args = ["1", "2", "-3"] },
+]

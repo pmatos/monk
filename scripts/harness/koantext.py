@@ -488,6 +488,14 @@ def read_items(text: str) -> tuple[dict[str, Function], set[str]]:
     return functions, set(reader.declarations)
 
 
+def read_declared(text: str) -> tuple[dict[str, Function], dict[str, Header]]:
+    """Definitions and declared callees with their signatures, qualified by
+    their enclosing modules."""
+    reader = Reader(text)
+    functions = {f.symbol: f for f in reader.module()}
+    return functions, dict(reader.declarations)
+
+
 def read_top_level(text: str) -> TopLevelItems:
     """Read the complete text before returning its root symbol table.
 
