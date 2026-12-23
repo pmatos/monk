@@ -5,7 +5,8 @@ as an `alloca` does, so one made in a loop leaves the need unbounded; a
 call whose stack arguments need 32-byte alignment counts the bytes that
 aligning may skip; a scripted build passes aggregates to C only when it
 tracks pointer provenance, whose services copy a `byval` source, name an
-`sret` slot and fill it (#53's stage 8). A
+`sret` slot and fill it (#53's stage 8), at a call through a pointer
+as at a direct one. A
 module the backend must refuse is parsed without validation, so the test
 reaches the backend's own check even where monk_ir's verifier would
 reject the module first.
@@ -193,6 +194,42 @@ func @f(%x: i64) -> i64 {
     assert_equal(asm.count("call\t__monk_prov_give"), 1, asm)
     assert_equal(asm.count("call\t__monk_prov_byval"), 1, asm)
     assert_equal(asm.count("call\t__monk_prov_tail"), 1, asm)
+
+
+def test_a_scripted_call_through_a_pointer_passes_a_declarations_aggregates() raises:
+    # koan-ref's pick copies by the picked declaration's markers, as a
+    # direct call does, so the site compares with each stub that passes
+    # an aggregate and calls it by the declaration's convention.
+    var m = valid(
+        text_of(
+            """extern @send(%s: ptr byval(@pair)) -> i64 {
+}
+
+extern @fill(%x: i64) -> ptr sret(@pair) {
+}
+
+func @f(%p: ptr, %x: i64) -> i64 {
+^e:
+  %s: ptr = funcaddr @send @0
+  %r: i64 = call_indirect params(ptr) results(i64) %s, %p @0
+  %g: ptr = funcaddr @fill @0
+  %b: ptr = call_indirect params(i64) results(ptr) %g, %x @0
+  ret %r @0
+}
+"""
+        )
+    )
+    var asm: String
+    try:
+        asm = compile(m, True, False, True).module.copy()
+    except ds:
+        raise Error(shown(ds))
+    for stub in ["__monk_world_call_73656e64", "__monk_world_call_66696c6c"]:
+        assert_true(
+            String("leaq\t", stub, "(%rip), %rax\n\tcmpq\t") in asm, asm
+        )
+        assert_equal(asm.count(String("call\t", stub, "\n")), 1, asm)
+    assert_equal(asm.count("call\t__monk_prov_slot"), 1, asm)
 
 
 def test_a_build_that_observes_memory_registers_copies_and_slots() raises:
