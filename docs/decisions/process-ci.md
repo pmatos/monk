@@ -284,7 +284,8 @@ and declared inputs are unchanged keeps `main`'s result, so its `#guard`s and
 theorems do not run again; `--wfail` still fails on its replayed warnings. Lake
 sees no other read at elaboration, so each one is declared: the `.cases` files
 and `citation-cases.json` as `input_file`s, `lean/Koan` for `{includeLiterate}`
-as an `input_dir`, and the list of `lean/`'s `.lean` files that
+as an `input_dir`, the literate JSON that `{includeReadable}` reads as
+`@koan/Koan:literate` in `needs`, and the list of `lean/`'s `.lean` files that
 `#check_axioms` walks as the target `sourcePaths`
 ([spec-site-lean-build.md](spec-site-lean-build.md#what-lean-code-in-lean-may-not-do)).
 Code that adds a read at elaboration, of a file, a directory, the environment

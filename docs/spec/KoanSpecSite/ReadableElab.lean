@@ -274,6 +274,24 @@ def checkModuleDocs (lit : VersoLiterate.LitMod) (doc : Name) (more : Array Name
     unless pin == now do
       logError m!"{lit.name}: the Lean under its module docs has changed: {doc} pins \"{pin}\", and the fingerprint is now \"{now}\". Read the /-! -/ docs of the module again against the Lean, correct them, then set (fingerprint := \"{now}\") in the moduleDocs directive of {doc}."
 
+/--
+The literate JSON of the module `mod`, for the Lean project at `path`. Lake
+builds the literate facet of every module of the library `Koan` before any
+module of `KoanSpec`, by its `needs` in `docs/spec/lakefile.toml`, so the JSON
+of such a module is read from Lake's build directory. That saves a `lake query`
+process per section, which took about 1.7 s each, one after another
+([#56](https://github.com/pmatos/monk/issues/56)). Any other module, such as
+one of `KoanRef`, and a module whose JSON is not there yet, as when an editor
+elaborates the document, is built with `lake query`.
+-/
+def literateJson (path : String) (mod : Name) : IO String := do
+  if mod.getRoot == `Koan then
+    let rel := System.mkFilePath (mod.components.map (·.toString (escape := false)))
+    let file := (← IO.currentDir) / path / ".lake" / "build" / "literate" / rel.addExtension "json"
+    if ← file.pathExists then
+      return ← IO.FS.readFile file
+  VersoLiterate.loadModuleJson path mod.toString
+
 /-- The `VersoDoc` of the Lean module `mod` as a readable section, with the blocks of `doc`. -/
 def readableModule (path : StrLit) (mod : Ident) (title : StrLit) (doc : Ident)
     (more : Option Ident := none) : TermElabM Name := do
@@ -288,7 +306,7 @@ def readableModule (path : StrLit) (mod : Ident) (title : StrLit) (doc : Ident)
   let g := ctx.genre
   let (titleTerm, _) ← DocElabM.run ctx {} initState <| do
     titleParts.mapM (elabInline ⟨·⟩)
-  let modJson ← VersoLiterate.loadModuleJson path.getString mod.getId.toString
+  let modJson ← literateJson path.getString mod.getId
   let lit ← match VersoLiterate.loadJsonString modJson s!"JSON for {mod.getId}" with
     | .ok lit => pure lit
     | .error e => throwErrorAt mod e
