@@ -44,4 +44,8 @@ frame is left, and a tail hop keeps the slot. The run's first function's
 slot lives for the whole run. A scripted build's world stubs take and
 give aggregates as C does through the call's packet, so a scripted
 build passes an aggregate to C only when it tracks provenance
-(`scripts/harness/world_aggregates.py`).
+(`scripts/harness/world_aggregates.py`). A `call_indirect` that may pick
+a declaration whose address the module takes, and that passes an
+aggregate, compares the pointer with that declaration's stub and calls it
+by the declaration's markers, as koan-ref copies by the picked callee's
+(`picked_call` in `lower/call.mojo`).

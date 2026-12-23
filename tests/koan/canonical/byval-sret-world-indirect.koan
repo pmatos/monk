@@ -1,0 +1,54 @@
+aggregate @a() memory(0) size(16) align(8) field(0, i64) field(8, i32) {
+}
+
+aggregate @b() memory(0) size(12) align(4) field(0, i32) field(4, i16) field(8, f32) {
+}
+
+extern @send(%k: i64, %a: ptr byval(@a)) -> i64 {
+}
+
+extern @fill(%x: i64) -> ptr sret(@b) {
+}
+
+func export @peek(%p: ptr byval(@a)) -> i64 {
+^entry:
+  %v: i64 = load nonatomic %p @0
+  %c: i64 = const 90 @0
+  store nonatomic %c, %p @0
+  ret %v @0
+}
+
+func export @build(%x: i32) -> ptr sret(@b) {
+^entry:
+  %p: ptr = alloca stack i8 12 align(4) @0
+  store nonatomic %x, %p @0
+  ret %p @0
+}
+
+func @main(%x: i64, %y: i32) -> i64, i64, i32, i32, i16, i32 {
+^entry:
+  %a: ptr = alloca stack i8 16 align(8) @0
+  store nonatomic %x, %a @0
+  %e: i64 = const 8 @0
+  %ay: ptr = ptradd %a, %e @0
+  store nonatomic %y, %ay @0
+  %k: i64 = const 7 @0
+  %f: ptr = funcaddr @send @0
+  %r: i64 = call_indirect params(i64, ptr) results(i64) %f, %k, %a @0
+  %x2: i64 = load nonatomic %a @0
+  %y2: i32 = load nonatomic %ay @0
+  %g: ptr = funcaddr @fill @0
+  %b: ptr = call_indirect params(i64) results(ptr) %g, %x @0
+  %b0: i32 = load nonatomic %b @0
+  %f4: i64 = const 4 @0
+  %bp4: ptr = ptradd %b, %f4 @0
+  %b1: i16 = load nonatomic %bp4 @0
+  %f8: i64 = const 8 @0
+  %bp8: ptr = ptradd %b, %f8 @0
+  %b2: i32 = load nonatomic %bp8 @0
+  ret %r, %x2, %y2, %b0, %b1, %b2 @0
+}
+
+locs {
+  @0 = unknown
+}
