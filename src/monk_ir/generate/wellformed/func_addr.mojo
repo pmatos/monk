@@ -107,10 +107,10 @@ def take_every_name(mut s: Shaper, f: Func):
 
 def call_through(mut s: Shaper, mut rng: Rng, decl: Extern, p: String) -> Op:
     """`call_indirect` through the pointer `p` with `decl`'s result types,
-    on one value per parameter of `decl`: one of the parameter's type when
-    the function defines one, else one of any core type it defines, else
-    `p`, and when `decl` is variadic, in one draw of two, one or two more
-    values of core types. Its `params` spell the values' types, as decoding
+    a `ptr` for each that is not a core type, on one value per parameter of
+    `decl`: one of the parameter's type when the function defines one, else
+    one of any core type it defines, else `p`, and when `decl` is variadic,
+    in one draw of two, one or two more values of core types. Its `params` spell the values' types, as decoding
     requires, so they are `decl`'s exactly when the function has values of
     them."""
     var op = Op("call_indirect", s.loc(rng)).operand(p)
@@ -151,8 +151,11 @@ def call_through(mut s: Shaper, mut rng: Rng, decl: Extern, p: String) -> Op:
             params.append(type_attr(ty))
     var results = List[Attr]()
     for t in decl.results:
-        results.append(type_attr(t))
-        op.results.append(s.define(rng, t.copy()))
+        # A signature spells core types alone, so a result of another
+        # dialect's type (#106) is a `ptr` here.
+        var ty = t.copy() if core_type(t) else ptr_type(0)
+        results.append(type_attr(ty))
+        op.results.append(s.define(rng, ty^))
     op.attrs.append(Attr.app("params", params))
     op.attrs.append(Attr.app("results", results))
     return op^
