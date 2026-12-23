@@ -19,12 +19,12 @@ d` with memory, `TraceHooksDefault d` or `HooksDefault d (TraceM (Step A)
 named removes it, and the PR that closes #53 leaves none but the tail
 theorems, which keep it by the human's ruling on #260 of 2026-12-09
 ([semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md);
-#293 tracks removing it). Each shipped
-dialect discharges it: `Core.memHooksDefault`, `Gpu.memHooksDefault`,
-`Dialect.sum.memHooksDefault`, `Gpu.coreGpu_memHooksDefault`, the
-`ordinary_memHooksDefault` of the core and of gpu, `Core.traceHooksDefault`,
-`Gpu.gpu_traceHooksDefault` and `Dialect.sum.traceHooksDefault`, so the
-theorems about the core and gpu keep their statements.
+#293 tracks removing it). Until stage 4c each shipped
+dialect discharged it with its dialect-wide defaults; since the core's
+calls copy their `byval` and `sret` aggregates, the core and gpu pass the
+laws of the copies instead, and the default at unmarked functions where a
+theorem still asks it
+([semantics-m1-call-ledger-copies.md](semantics-m1-call-ledger-copies.md)).
 
 ### Removed or replaced outright
 
@@ -279,11 +279,10 @@ theorem below has lost `HooksDefault d m`.
   script monad is its run in the memory monad, lifted, as an op's is.
   `Machine.Callback.ask_at` now takes the `QuietRules`.
 
-The command line's rules still give `HooksDefault` as instances:
-`Core.memTreeHooks` and `Gpu.memTreeHooks` in the tree, and
-`Gpu.scriptHooks`, `Gpu.Callback.scriptHooks`, `Gpu.AsmCallback.scriptHooks`
-and `Gpu.asmScriptHooks` in the scripted worlds. The machine no longer
-needs them; each `QuietRules` that `RunWorld.lean` and
+The command line's rules gave `HooksDefault` as instances until stage 4c
+removed them with the core's copies
+([semantics-m1-call-ledger-copies.md](semantics-m1-call-ledger-copies.md)).
+The machine no longer needed them; each `QuietRules` that `RunWorld.lean` and
 `AsmCallbackRun.lean` give proves the three new fields by `rfl`, so the
 `@[csimp]` theorems of `KoanRef/Run.lean` and `RunWorld.lean` keep their
 statements.

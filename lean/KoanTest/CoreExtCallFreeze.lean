@@ -16,8 +16,6 @@ private abbrev S := TraceState Nat w
 private abbrev lay : Nat → MemLayout := fun _ => MemLayout.default
 local instance : DialectRun CoreDialect (TraceM (Step A) S) :=
   DialectTrace.stepAt (d := CoreDialect) lay id RunItems.empty
-local instance : HooksDefault CoreDialect (TraceM (Step A) S) :=
-  TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
 private abbrev agree := ExtAgree.escaped (d := CoreDialect) (w := w) id
 
 private def params : List (Name × Ty) := [("flag", .int 1), ("p", .ptr 0), ("q", .ptr 0)]
@@ -36,6 +34,17 @@ private def dispatch : Func CoreDialect :=
       [{ label := "entry", params := [], body := [branch] }, send] } }
 private def M : Module CoreDialect :=
   { items := [.func caller, .func dispatch, .extern { name := "g", params := send.params, results := [] }], locs := [] }
+
+/-- No function of the module marks a copy. -/
+private theorem copies : ∀ g ∈ M.funcs, copyFree g = true := by decide
+
+/-- A function with no marker of a copy does the default at its places. -/
+private theorem dflt {g : Func CoreDialect} (h : copyFree g = true) :
+    g.HooksDefaultAt (TraceM (Step A) S) :=
+  defaultAt lay h
+
+/-- Core calls enter their callees in one way. -/
+private theorem once : EntersOnce (Step A) Nat w CoreDialect := Core.entersOnce lay id RunItems.empty
 
 private def vs (x : PoisonOr (BitVec 1)) : List (DVal CoreDialect) :=
   [⟨.int 1, x⟩, ⟨.ptr 0, .value ⟨some 0, 0⟩⟩, ⟨.ptr 0, .value ⟨some 1, 0⟩⟩]
@@ -133,7 +142,7 @@ private theorem fixed_invoke {av : HVector toType (sig invoke.op)} {s u : S} {n 
 
 private theorem guard : TCfg.Guard A agree M M G := by
   have eqGuard : TCfg.Guard A (TraceAgree.calls agree) M M (fun (c d : TCfg CoreDialect Nat w) => c = d) :=
-    TCfg.Guard.eq (A := A) EntersOnce.of_default (agree := TraceAgree.calls agree)
+    TCfg.Guard.eq (A := A) once (agree := TraceAgree.calls agree)
       (fun _ _ => rfl) Ty.isRefinedBy_refl
       (Act.isRefinedBy_refl Event.isRefinedBy_refl) (fun _ _ _ => trivial)
   constructor
@@ -167,8 +176,8 @@ private theorem guard : TCfg.Guard A agree M M G := by
         Step.list_isRefinedBy_refl (Act.isRefinedBy_refl Event.isRefinedBy_refl) _,
         TraceState.isRefinedBy_refl _, ?_, fun _ => trivial⟩
       intro _ t s₂ e t' s₂' e' hE hE' _ _
-      obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (HooksDefault.at inferInstance _)
-      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (HooksDefault.at inferInstance _)
+      obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (dflt (copies _ (List.mem_of_find?_eq_some hs')))
+      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (dflt (copies _ (List.mem_of_find?_eq_some hs')))
       exact .inl rfl
     · rw [last] at hos'; cases hos'; cases ht
   · intro c d o os av bv n n' sym ts ca tr s₁ g g' body genv hg hos hos' ha hb hr ht ct hs hs' hen source
@@ -195,8 +204,8 @@ The guard follows the called function to its external declaration. -/
 private theorem guarded_entry (s : S) : caller.GuardedEntry A agree M M (vs .poison) s (vs (.value 1)) s := by
   refine ⟨G, guard, ?_⟩
   intro body e t s₁ e₁ t' s₁' e₁' h hE hE' _ _
-  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (HooksDefault.at inferInstance _)
-  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (HooksDefault.at inferInstance _)
+  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (dflt (by decide))
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (dflt (by decide))
   cases h
   exact .inr (.inl ⟨_, rfl, rfl⟩)
 
@@ -222,7 +231,7 @@ private theorem source_path (b : Bool) (s : S) :
   · let av : HVector toType (sig invoke.op) := .cons (.value (bit b))
       (.cons (.value ⟨some 0, 0⟩) (.cons (.value ⟨some 1, 0⟩) .nil))
     exact .enter (o := invoke) (args := av) (sym := "dispatch") rfl rfl rfl (.fixed rfl) rfl rfl
-      (Func.TEnters.default (HooksDefault.at inferInstance _))
+      (Func.TEnters.default (dflt (by decide)))
   · refine .goto (o := branch) (args := single (.value (bit b))) (b := send) (i := index b)
       rfl rfl rfl rfl ?_ (by cases b <;> rfl) rfl
     exact (TraceM.bind_apply _ _ _ _).2 (.inl ⟨(), [.tick], entered s, _, rfl,

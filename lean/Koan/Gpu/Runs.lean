@@ -136,7 +136,7 @@ theorem args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
   exact @Func.memRuns_isRefinedBy_of_from CoreGpu _ _ _ _ _ ordinaryMemory _ N _ lay ρ L
     M M f f a a' (Func.memRunsFrom_args_isRefinedBy M
       (fun g _ => ordinary_memOpsMonotone lay ρ L g)
-      (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L)) f (ordinary_memOpsMonotone lay ρ L f) h
+      (ordinary_memHooksMonotone lay ρ L) f (ordinary_memOpsMonotone lay ρ L f) h
       (Memory.Memories.isRefinedBy_refl _))
 
 /-- Each op of `gpu` has one outcome with memory, at every layout and naming:
@@ -194,6 +194,7 @@ whatever the parameter types of `@g` and whatever its new body does to the
 memories: every op of the sum has finitely many outcomes. -/
 theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
     (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (h : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L;
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) (M.nest t) ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
@@ -207,8 +208,8 @@ theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g 
     rw [← quiet_memRuns lay ρ L (M.nest t) f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L (MemHooksMonotone.of_default ordinary_memHooksDefault)
-      (MemHooksDefault.on ordinary_memHooksDefault _) isRefinedBy_refl
+    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L ordinary_memHooksMonotone
+      (ordinary_memHooksDefaultOn hU) isRefinedBy_refl
       isRefinedBy_trans (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf).2
 
 /-- Every function of the table other than `@g`, a caller of it or not, is
@@ -216,13 +217,14 @@ refined with memory by itself in the module with `@g`'s new body, under the
 hypotheses of congruence in the callee from given memories. -/
 theorem caller_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
     (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (h : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L;
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) (M.nest t) ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
           ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs) (hfg : f.name ≠ g.name) :
     f.memRuns lay ρ L (M.nest t) ⊑ f.memRuns lay ρ L ((M.nest t).replaceBody g.name b) := by
-  have := replaceBody_isRefinedBy_of_from lay ρ L hM ht hg b quiet h hf
+  have := replaceBody_isRefinedBy_of_from lay ρ L hM ht hg b quiet hU h hf
   change f.memRuns lay ρ L (M.nest t) ⊑
     Func.memRuns lay ρ L _ { f with body := if f.name = g.name then b else f.body } at this
   rwa [ite_eq_right hfg] at this
@@ -237,7 +239,8 @@ sum's memories. It asks for no budget and nothing of the parameter types of
 `@g`: every op of the sum has finitely many outcomes and ignores the
 memories where it touches none. -/
 theorem replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
-    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b) (hold : (M.nest t).table.ReachesNoMemory g.name)
+    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true) (hold : (M.nest t).table.ReachesNoMemory g.name)
     (hmem : ((M.nest t).replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b))
@@ -249,9 +252,9 @@ theorem replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func C
     rw [← quiet_memRuns lay ρ L (M.nest t) f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L (MemHooksMonotone.of_default ordinary_memHooksDefault)
-      (MemHooksDefault.on ordinary_memHooksDefault _)
-      (PlacesIgnoreMemory.of_memHooksDefault ordinary_memHooksDefault lay ρ L) isRefinedBy_refl
+    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksMonotone
+      (ordinary_memHooksDefaultOn hU)
+      (ordinary_placesIgnoreMemory lay ρ L) isRefinedBy_refl
       isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
 
 /-- Every function of the table other than `@g`, a caller of it or not, is
@@ -259,13 +262,14 @@ refined with memory by itself in the module with `@g`'s new body, under the
 hypotheses of congruence in the callee for a callee that reaches no
 memory. -/
 theorem caller_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
-    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b) (hold : (M.nest t).table.ReachesNoMemory g.name)
+    (hg : g ∈ t.funcs) (b : Region CoreGpu) (quiet : AssemblyFreeReplacement (M.nest t) f g b)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true) (hold : (M.nest t).table.ReachesNoMemory g.name)
     (hmem : ((M.nest t).replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs) (hfg : f.name ≠ g.name) :
     f.memRuns lay ρ L (M.nest t) ⊑ f.memRuns lay ρ L ((M.nest t).replaceBody g.name b) := by
-  have := replaceBody_isRefinedBy lay ρ L hM ht hg b quiet hold hmem h hf
+  have := replaceBody_isRefinedBy lay ρ L hM ht hg b quiet hU hold hmem h hf
   change f.memRuns lay ρ L (M.nest t) ⊑
     Func.memRuns lay ρ L _ { f with body := if f.name = g.name then b else f.body } at this
   rwa [ite_eq_right hfg] at this

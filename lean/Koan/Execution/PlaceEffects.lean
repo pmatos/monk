@@ -189,24 +189,26 @@ theorem Effects.TouchesNoMemory_empty {Mem : Type} :
 
 omit [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d] in
 /-- A signature all of whose places declare no effect has no effect. -/
-theorem signatureEffectsOf_of_empty (h : ∀ (as : List Attr) (t : d.Ty),
-    placeEffects (d := d) as t = {}) :
-    ∀ (ass : List (List Attr)) (ts : List d.Ty), signatureEffectsOf (d := d) ass ts = {}
-  | as :: ass, t :: ts => by
-    rw [signatureEffectsOf, h as t, signatureEffectsOf_of_empty h ass ts]
+theorem signatureEffectsOf_of_empty : ∀ (ass : List (List Attr)) (ts : List d.Ty),
+    (∀ as ∈ ass, ∀ t : d.Ty, placeEffects (d := d) as t = {}) →
+    signatureEffectsOf (d := d) ass ts = {}
+  | as :: ass, t :: ts, h => by
+    rw [signatureEffectsOf, h as List.mem_cons_self t,
+      signatureEffectsOf_of_empty ass ts fun a ha => h a (List.mem_cons_of_mem _ ha)]
     rfl
-  | [], _ => rfl
-  | _ :: _, [] => rfl
+  | [], _, _ => rfl
+  | _ :: _, [], _ => rfl
 
 omit [TyDenote d.Ty] [TyPoison d.Ty] [DialectSignature d] in
-/-- A function whose dialect declares no effect at any place has no
-signature effects. -/
+/-- A function each of whose places declares no effect has no signature
+effects. -/
 theorem Func.signatureEffects_of_empty {f : Func d}
-    (h : ∀ (as : List Attr) (t : d.Ty), placeEffects (d := d) as t = {}) :
+    (hp : ∀ as ∈ f.paramAttrsAll, ∀ t : d.Ty, placeEffects (d := d) as t = {})
+    (hr : ∀ as ∈ f.resultAttrsAll, ∀ t : d.Ty, placeEffects (d := d) as t = {}) :
     f.signatureEffects = {} := by
   rw [Func.signatureEffects,
-    signatureEffectsOf_of_empty h f.paramAttrsAll (f.params.map (·.2)),
-    signatureEffectsOf_of_empty h f.resultAttrsAll f.results]
+    signatureEffectsOf_of_empty f.paramAttrsAll (f.params.map (·.2)) hp,
+    signatureEffectsOf_of_empty f.resultAttrsAll f.results hr]
   rfl
 
 

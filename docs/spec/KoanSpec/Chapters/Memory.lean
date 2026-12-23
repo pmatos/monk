@@ -217,6 +217,12 @@ world outside a run.
 
 {includeReadable "." Koan.Core.RuleMaps "The core's rules in another monad" KoanSpec.Core.RuleMaps (level := 1)}
 
+{includeReadable "." Koan.Core.CallMarkers "The markers of a call's aggregates" KoanSpec.Core.CallMarkers (level := 1)}
+
+{includeReadable "." Koan.Core.CallCopies "The copies of a call's aggregates" KoanSpec.Core.CallCopies (level := 1)}
+
+{includeReadable "." Koan.Core.CallCopyMaps "The copies of a call's aggregates under a morphism" KoanSpec.Core.CallCopyMaps (level := 1)}
+
 {includeReadable "." Koan.Core.MemRules "The core's rules with memory" KoanSpec.Core.MemRules (level := 1)}
 
 {includeReadable "." Koan.Core.IndirectCallMemory "Indirect calls with memory" KoanSpec.Core.IndirectCallMemory (level := 1)}
@@ -258,6 +264,12 @@ world outside a run.
 {includeReadable "." Koan.Core.TreeRules "The core dialect in the tree of choices" KoanSpec.Core.TreeRules (level := 1)}
 
 {includeReadable "." Koan.Core.Modes "The core dialect's modes" KoanSpec.Core.Modes (level := 1)}
+
+{includeReadable "." Koan.Core.CallCopyLaws "The laws of the copies of a call's aggregates" KoanSpec.Core.CallCopyLaws (level := 1)}
+
+{includeReadable "." Koan.Core.CallCopyPlaces "The declared effects of the copies of a call's aggregates" KoanSpec.Core.CallCopyPlaces (level := 1)}
+
+{includeReadable "." Koan.Core.CallUnmarked "Functions with no copy marker" KoanSpec.Core.CallUnmarked (level := 1)}
 
 {includeReadable "." Koan.Core.MemoryRuns "Core functions with memory" KoanSpec.Core.MemoryRuns (level := 1)}
 

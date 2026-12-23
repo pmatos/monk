@@ -42,6 +42,8 @@ configurations and moves by which a run that diverges is followed.
 
 {includeReadable "." Koan.Execution.CallbackHooks "The hooks in a run with callbacks" KoanSpec.Execution.CallbackHooks (level := 1)}
 
+{includeReadable "." Koan.Execution.CallbackHooksLift "Hooks lifted from memory in a run with callbacks" KoanSpec.Execution.CallbackHooksLift (level := 1)}
+
 {includeReadable "." Koan.Execution.CallbackRunsWith "Callback runs over a chosen traced semantics" KoanSpec.Execution.CallbackRunsWith (level := 1)}
 
 {includeReadable "." Koan.Execution.CallbackFinite "Fixed-answer finiteness through callbacks" KoanSpec.Execution.CallbackFinite (level := 1)}

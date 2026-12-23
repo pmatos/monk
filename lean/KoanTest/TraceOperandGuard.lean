@@ -17,6 +17,9 @@ private abbrev lay : Nat → MemLayout := fun _ => MemLayout.default
 local instance : DialectRun CoreDialect (TraceM (Step A) S) :=
   DialectTrace.stepAt (d := CoreDialect) lay id RunItems.empty
 
+/-- Core calls enter their callees in one way. -/
+private theorem once : EntersOnce (Step A) Nat w CoreDialect := Core.entersOnce lay id RunItems.empty
+
 private def p : Pointer := ⟨some 0, 0⟩
 private def s : S := st [blk (List.replicate 8 .poison)] []
 private def write := op [] (.storePtr .nonatomic 0 (some 1) 0) ["value", "location"]
@@ -55,10 +58,7 @@ example {G : TCfg CoreDialect Nat w → _ → Prop} (guard : TCfg.Guard A agree 
 /-- Identical inputs admit this guard even with an operation-specific
 escape condition. -/
 example : TCfg.Guard A agree M M Eq := by
-  refine TCfg.Guard.eq (A := A) (by
-    letI : HooksDefault CoreDialect (TraceM (Step A) S) :=
-      TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
-    exact EntersOnce.of_default) (agree := agree) (fun _ _ => rfl) Ty.isRefinedBy_refl
+  refine TCfg.Guard.eq (A := A) once (agree := agree) (fun _ _ => rfl) Ty.isRefinedBy_refl
     (Act.isRefinedBy_refl Event.isRefinedBy_refl) ?_
   intro op vs s'
   by_cases h : op = write.op <;> simp [agree, h, ExtAgree.always]

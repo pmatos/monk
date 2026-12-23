@@ -63,16 +63,6 @@ op of `gpu` by its rule. -/
   letI := treeDenote lay ρ
   Dialect.sum.instDialectDenote
 
-/-- So does the semantics of the sum over the tree. -/
-instance memTreeHooks {N : Type} [DecidableEq N] (lay : N → MemLayout)
-    (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
-    @HooksDefault CoreGpu _ _ (StateT (Memories N (unitsOf lay)) (ChoiceTree Core.Op)) _
-      (memTreeDenote lay ρ L) :=
-  letI := Core.memTreeDenote lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L
-  letI := treeDenote lay ρ
-  Dialect.sum.hooksDefault (Core.memTreeHooks lay _ L)
-    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
-
 variable {N : Type} [DecidableEq N] (lay : N → MemLayout)
 
 /-- The rules of `gpu` in the layer over the tree denote its semantics with

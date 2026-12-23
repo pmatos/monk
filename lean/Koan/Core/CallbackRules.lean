@@ -29,6 +29,6 @@ successful outcomes for each fixed stream of world responses. -/
 theorem finite :
     letI := CallbackWorld.markedOps (d := CoreDialect) lay names items
     CallInteraction.Finite (d := CoreDialect) (CallbackWorld.markedResponse (d := CoreDialect) lay names surface access) := by
-  exact CallbackWorld.finite_rules (d := CoreDialect) lay names names items surface access TraceHooksFinite.of_default answer_injective (opsTraceFinite lay names items)
+  exact CallbackWorld.finite_rules (d := CoreDialect) lay names names items surface access Core.traceHooksLaws.finite answer_injective (opsTraceFinite lay names items)
 
 end Koan.Core.Callback

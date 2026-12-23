@@ -3,6 +3,8 @@ import Koan.Gpu.WorkGroup
 import Koan.Core.AsmOrdinaryRefine
 import Koan.Sum.MonotoneLaws
 import Koan.Sum.RunLaws
+import Koan.Sum.HookLaws
+import Koan.Core.CallUnmarked
 
 /-! # The ordinary memory interpreter for an assembly-free mixed module
 
@@ -87,16 +89,38 @@ theorem ordinary_lawfulMonotone : letI := ordinaryMemory; LawfulDialectMonotone 
   letI := Core.ordinary_lawfulMonotone
   Dialect.sum.lawfulMonotone fun _ h => h
 
-/-- The sum's calls do the default at the places of a signature, wherever a
-run names its memories: neither the core nor `gpu` names a hook. -/
-theorem coreGpu_memHooksDefault : MemHooksDefault CoreGpu :=
-  Dialect.sum.memHooksDefault Core.memHooksDefault memHooksDefault
+/-- The restriction's calls are monotone with memory at the places of a
+signature, as the core's copies are and as `gpu`'s defaults are. -/
+theorem ordinary_memHooksMonotone : letI := ordinaryMemory; MemHooksMonotone CoreGpu :=
+  letI := ordinaryMemory
+  ordinary_lawfulMonotone.hooksMonotone
 
-/-- The restriction's calls do the default at the places of a signature, as
-the full interpreter's do. -/
-theorem ordinary_memHooksDefault : letI := ordinaryMemory; MemHooksDefault CoreGpu :=
+/-- The restriction does the default at the places of each function of a
+list none of whose functions holds a marker of a copy: the core does at its
+unmarked places, and `gpu` everywhere. -/
+theorem ordinary_memHooksDefaultOn {fs : List (Func CoreGpu)}
+    (h : ∀ g ∈ fs, Core.copyFree g = true) : letI := ordinaryMemory; MemHooksDefaultOn fs := by
+  letI := ordinaryMemory
+  intro N _ lay ρ L g hg
+  letI := Core.ordinaryMemory.denoteAt lay (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L
+  letI := DialectMemDenote.denoteAt (d := GpuDialect) lay ρ L
+  have u := fun {as : List Attr} {t : Core.Ty} =>
+    Core.copyRules_unmarked (m := StateT (Memories N (unitsOf lay)) SetM) lay
+      (ρ ∘ DialectMemOver.ofBase (base := CoreDialect) (e := GpuExt)) L (as := as) (t := t)
+  exact Dialect.sum.hooksDefaultAt (base := CoreDialect) (e := GpuExt)
+    ⟨fun as ha t => ⟨(u fun _ _ => Core.copyFree_result (h g hg) ha).1,
+        (u fun _ _ => Core.copyFree_result (h g hg) ha).2.2⟩,
+      fun as ha t x => (u fun _ _ => Core.copyFree_param (h g hg) ha).2.1 x⟩
+    (memHooksDefault lay ρ L)
+
+/-- What the restriction does at a place that declares no memory ignores the
+memories: the core's copies do there, and `gpu` does the default. -/
+theorem ordinary_placesIgnoreMemory (ρ : DialectEffects.Mem CoreGpu → N) (L : RunItems) :
+    letI := ordinaryMemory.denoteAt lay ρ L
+    PlacesIgnoreMemory CoreGpu N (unitsOf lay) :=
   letI := Core.ordinaryMemory
-  Dialect.sum.memHooksDefault Core.ordinary_memHooksDefault memHooksDefault
+  Dialect.sum.placesIgnoreMemory lay ρ L (Core.ordinary_placesIgnoreMemory lay _ L)
+    (PlacesIgnoreMemory.of_memHooksDefault memHooksDefault lay ρ L)
 
 /-- Every op of the sum that runs by its own rule is monotone with memory, at
 every width, valid or not. -/

@@ -198,4 +198,17 @@ example (s : TraceState Nat w) : ∃ vs t s', traceExtCall id "g" q4tgt [.int 32
 /-- info: 'Koan.Core.traceExtCall_types' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Koan.Core.traceExtCall_types
 
+
+/-! # Calls with no copies -/
+
+/-- A core function with no marker of a copy does the default at the places
+of its signature, in the layer of marked traces over memories of the layouts
+`lay` with no layouts of the run: the copies of `byval` and `sret` (#53)
+happen only at marked places. -/
+theorem defaultAt (lay : Nat → MemLayout) {g : Func CoreDialect} (h : Core.copyFree g = true) :
+    letI := DialectTrace.stepAt (d := CoreDialect) lay id RunItems.empty
+    g.HooksDefaultAt (TraceM (Step (DialectTrace.Acts CoreDialect)) (TraceState Nat (unitsOf lay))) :=
+  TraceHooksDefaultOn.stepAt (Core.traceHooksDefaultOn (fs := [g])
+    fun _ hg => (List.mem_singleton.1 hg).symm ▸ h) lay id RunItems.empty g (List.mem_singleton_self _)
+
 end KoanTest.CoreExtCallRule

@@ -119,6 +119,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceHooksLaws "What the traced refinement theorems ask of a dialect's hooks" KoanSpec.Execution.TraceHooksLaws (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceHooksLift "Hooks lifted from memory to the traced layer" KoanSpec.Execution.TraceHooksLift (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEntersOnce "Calls that enter their callees in one way" KoanSpec.Execution.TraceEntersOnce (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceGuard "Guards: the source path that a proof of refinement picks" KoanSpec.Execution.TraceGuard (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceGuardInstances "Guards that hold of every run" KoanSpec.Execution.TraceGuardInstances (level := 1)}
@@ -192,6 +196,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
 
+{includeReadable "." Koan.Core.CallCopyOnce "The copies of a call's aggregates have one outcome" KoanSpec.Core.CallCopyOnce (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first world interaction" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
 {includeReadable "." Koan.Execution.MemoryEndModes "Modes that see the end of a return" KoanSpec.Execution.MemoryEndModes (level := 1)}
@@ -249,6 +255,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Core.VolatileDispatch "Selecting a volatile access" KoanSpec.Core.VolatileDispatch (level := 1)}
 
 {includeReadable "." Koan.Sum.TraceOperation "Injecting an operation into a traced sum" KoanSpec.Sum.TraceOperation (level := 1)}
+
+{includeReadable "." Koan.Sum.HookLaws "What a sum's calls do at the places of a signature" KoanSpec.Sum.HookLaws (level := 1)}
 
 {includeReadable "." Koan.Gpu.ScriptedVolatile "Answering a volatile operation in a script" KoanSpec.Gpu.ScriptedVolatile (level := 1)}
 

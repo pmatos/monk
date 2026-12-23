@@ -25,9 +25,7 @@ It now asks it only of the ops that a run can reach. So `CoreProbe` gets
 both function-level refinement theorems, for every function of every
 valid module, by the lawful classes alone: on refined arguments, over its
 runs with memory (`coreProbe_args`), and on replacing a callee's body, with
-memory: under a bound on the new callee's runs (`coreProbe_memReplaceBody`),
-and with no bound for a callee with finitely many argument vectors that
-touches no memory (`coreProbe_replaceBody`). Neither asks that the ops have
+memory (`KoanTest.LawfulRefineCalls`). Neither asks that the ops have
 finitely many outcomes, which `CoreProbe` does not prove; these are the
 forms that such a dialect uses. Each op of the sum that declares no memory
 effect ignores the memories, since it runs by its rule in the set monad
@@ -280,63 +278,6 @@ theorem coreProbe_opsIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLay
         (Effects.TouchesNoMemory.of_map (f := Sum.inl) h) ok (HVector.ofSum args)
     | inr o => exact nomatch hc
 
-/-- A call of `CoreProbe` does the default at the places of a signature:
-neither side names a hook. -/
-theorem coreProbe_memHooksDefault : MemHooksDefault CoreProbe :=
-  Dialect.sum.memHooksDefault Core.ordinary_memHooksDefault fun lay ρ L => by
-    letI := DialectMemDenote.denoteAt (d := CoreDialect.over (Ext Probe.Op)) lay ρ L
-    refine ⟨fun _ t => ?_, fun _ t _ => ?_, fun _ t _ _ => ?_⟩ <;> cases t <;>
-      first | rfl | exact funext fun S => SetM.pure_bind _ fun b => (pure (b, S) : SetM _)
-
-/-- Congruence in the callee, with memory, for every valid module of
-`CoreProbe` and a callee with no pointer parameter that reaches no memory
-before or after, wherever a run names the sum's memories, by the
-lawful class alone, with no bound, whatever the new body. The core's
-congruence kept this form, by the human's ruling on pmatos/funk#373, until pmatos/funk#214 gave
-it one that asks no finitely many argument vectors. -/
-theorem coreProbe_replaceBody {N : Type} [DecidableEq N] (lay : N → MemLayout)
-    (ρ : DialectEffects.Mem CoreProbe → N) (L : RunItems) {M : Module CoreProbe} (hM : M.Valid)
-    {g : Func CoreProbe} (hg : g ∈ M.funcs) (hfin : ∀ t ∈ g.params.map (·.2), Finite t)
-    (b : Region CoreProbe) (hold : M.table.ReachesNoMemory g.name)
-    (hmem : (M.replaceBody g.name b).table.ReachesNoMemory g.name)
-    (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
-    {f : Func CoreProbe} (hf : f ∈ M.funcs) :
-    f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  Func.memRuns_replaceBody_isRefinedBy_of_memRuns lay ρ
-    L (MemHooksMonotone.of_default coreProbe_memHooksDefault)
-      (MemHooksDefault.on coreProbe_memHooksDefault _)
-    (PlacesIgnoreMemory.of_memHooksDefault coreProbe_memHooksDefault lay ρ L)
-    (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
-      fun {t} => Empty.elim t)
-    (Dialect.sum.isRefinedBy_trans (e := Ext Probe.Op) Core.Ty.isRefinedBy_trans
-      fun {t} => Empty.elim t)
-    (coreProbe_opsIgnoreMemory lay ρ L) hM hg b ⟨argVectors _ hfin, mem_argVectors hfin⟩ hold hmem
-    h hf
-
-/-- Congruence in the callee, with memory, for every valid module of
-`CoreProbe`, wherever a run names the sum's memories, by the class of
-monotonicity with memory alone, when the new callee's runs from given
-memories refine the old one's and are bounded. -/
-theorem coreProbe_memReplaceBody {N : Type} [DecidableEq N] (lay : N → MemLayout)
-    (ρ : DialectEffects.Mem CoreProbe → N) (L : RunItems) {M : Module CoreProbe} (hM : M.Valid)
-    {g : Func CoreProbe} (hg : g ∈ M.funcs) (b : Region CoreProbe)
-    (hbound : letI := DialectMemDenote.denoteAt (d := CoreProbe) lay ρ L
-      ∃ B, ((g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
-        (M.replaceBody g.name b)).BoundedBy B)
-    (h : letI := DialectMemDenote.denoteAt (d := CoreProbe) lay ρ L;
-      g.memRunsFrom (Mem := N) (unit := unitsOf lay) M ⊑
-        (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
-          (M.replaceBody g.name b))
-    {f : Func CoreProbe} (hf : f ∈ M.funcs) :
-    f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L (MemHooksMonotone.of_default coreProbe_memHooksDefault)
-      (MemHooksDefault.on coreProbe_memHooksDefault _)
-    (Dialect.sum.isRefinedBy_refl (e := Ext Probe.Op) Core.Ty.isRefinedBy_refl
-      fun {t} => Empty.elim t)
-    (Dialect.sum.isRefinedBy_trans (e := Ext Probe.Op) Core.Ty.isRefinedBy_trans
-      fun {t} => Empty.elim t)
-    hM hg b hbound h hf).2
-
 /-! # Axioms -/
 
 /-- info: 'Koan.Func.OpsMonotone.enter' depends on axioms: [propext, Quot.sound] -/
@@ -377,11 +318,5 @@ theorem coreProbe_memReplaceBody {N : Type} [DecidableEq N] (lay : N → MemLayo
 
 /-- info: 'KoanTest.coreProbe_opsIgnoreMemory' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms KoanTest.coreProbe_opsIgnoreMemory
-
-/-- info: 'KoanTest.coreProbe_replaceBody' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.coreProbe_replaceBody
-
-/-- info: 'KoanTest.coreProbe_memReplaceBody' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms KoanTest.coreProbe_memReplaceBody
 
 end KoanTest

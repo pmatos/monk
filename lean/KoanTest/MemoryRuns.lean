@@ -330,15 +330,16 @@ example : allocMain ∈ allocModule.funcs := by simp [allocModule, Module.funcs]
 
 /-! # A run that touches no memory
 
-A core function with no reachable world-free memory operation and no volatile
-access declares no memory effects. Its return from given memories carries
-those same memories. Item queries such as `fieldAddr`, `globalAddr` and
+A core function with no marker of a copy, no reachable world-free memory
+operation and no volatile access declares no memory effects. Its return
+from given memories carries those same memories. Item queries such as `fieldAddr`, `globalAddr` and
 `funcAddr` can still read the module's items. -/
 
 local instance : DialectMemDenote CoreDialect := Core.ordinaryMemory
 
 example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func? s = some f)
-    (hno : ∀ g ∈ M.funcs, ∀ o ∈ g.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false)
+    (hno : ∀ g ∈ M.funcs, Core.copyFree g = true ∧
+      ∀ o ∈ g.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false)
     (args : HVector toType (f.params.map (·.2)))
     (S S' : Memories Unit (unitsOf fun _ : Unit => MemLayout.default)) (n : Nat)
     (vs : List (DVal CoreDialect)) :
@@ -349,7 +350,7 @@ example (M : Module CoreDialect) {s : Name} {f : Func CoreDialect} (hf : M.func?
           n).outcomes
         (.ret vs) :=
   Func.memRunsFrom_ret_iff _ _ RunItems.empty
-    (PlacesIgnoreMemory.of_memHooksDefault Core.ordinary_memHooksDefault _ _ _)
+    (Core.ordinary_placesIgnoreMemory _ _ _)
       (Core.ordinary_opsIgnoreMemory _ _ _) hf
       (Core.reachesNoMemory_of_all s hno)
     args S n

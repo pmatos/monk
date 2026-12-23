@@ -41,8 +41,15 @@ import KoanSpec.Core.BitwiseLaws
 import KoanSpec.Core.Branch
 import KoanSpec.Core.BranchLaws
 import KoanSpec.Core.Call
+import KoanSpec.Core.CallCopies
+import KoanSpec.Core.CallCopyLaws
+import KoanSpec.Core.CallCopyMaps
+import KoanSpec.Core.CallCopyOnce
+import KoanSpec.Core.CallCopyPlaces
 import KoanSpec.Core.CallFree
+import KoanSpec.Core.CallMarkers
 import KoanSpec.Core.CallRefine
+import KoanSpec.Core.CallUnmarked
 import KoanSpec.Core.CallbackRefines
 import KoanSpec.Core.CallbackRules
 import KoanSpec.Core.Check
@@ -210,6 +217,7 @@ import KoanSpec.Execution.CallbackFollowWorld
 import KoanSpec.Execution.CallbackGuard
 import KoanSpec.Execution.CallbackHalf
 import KoanSpec.Execution.CallbackHooks
+import KoanSpec.Execution.CallbackHooksLift
 import KoanSpec.Execution.CallbackInstructions
 import KoanSpec.Execution.CallbackMoveFinite
 import KoanSpec.Execution.CallbackMoveSel
@@ -369,6 +377,7 @@ import KoanSpec.Execution.TraceDiverge
 import KoanSpec.Execution.TraceEnters
 import KoanSpec.Execution.TraceEntersAllowed
 import KoanSpec.Execution.TraceEntersFinite
+import KoanSpec.Execution.TraceEntersOnce
 import KoanSpec.Execution.TraceEntryGood
 import KoanSpec.Execution.TraceEscape
 import KoanSpec.Execution.TraceEscapeLaws
@@ -387,6 +396,7 @@ import KoanSpec.Execution.TraceHookSteps
 import KoanSpec.Execution.TraceHooks
 import KoanSpec.Execution.TraceHooksDialect
 import KoanSpec.Execution.TraceHooksLaws
+import KoanSpec.Execution.TraceHooksLift
 import KoanSpec.Execution.TraceHooksMonotone
 import KoanSpec.Execution.TraceHooksSilent
 import KoanSpec.Execution.TraceKonig
@@ -480,6 +490,7 @@ import KoanSpec.Prelude
 import KoanSpec.Sum.AddressLaws
 import KoanSpec.Sum.Dialect
 import KoanSpec.Sum.EffectLaws
+import KoanSpec.Sum.HookLaws
 import KoanSpec.Sum.Inclusion
 import KoanSpec.Sum.Lift
 import KoanSpec.Sum.LiftEffectLaws
