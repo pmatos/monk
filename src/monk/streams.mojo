@@ -13,6 +13,7 @@ from monk_sys.libc import (
     O_RDONLY,
     close,
     dup,
+    dup2,
     open_path,
     os_error,
     read,
@@ -88,6 +89,13 @@ struct Output(Movable):
         self.by_line = by_line
         self.pending = List[Byte]()
 
+    def __init__(out self, *, owning: Int, by_line: Bool):
+        """A stream on `owning`, a duplicate that the stream now owns and
+        closes, or minus the errno of the dup that made it."""
+        self.fd = owning
+        self.by_line = by_line
+        self.pending = List[Byte]()
+
     def write(mut self, data: Span[Byte, _]) -> Int:
         """Writes `data`. Returns 0, or the errno of the failed write. A
         stream buffered by line passes on, at once, every line that `data`
@@ -152,9 +160,32 @@ struct Output(Movable):
             close(self.fd)
 
 
-def stdout() -> Output:
-    """Standard output, buffered by line."""
-    return Output(1, True)
+def move_stdout() -> Int:
+    """Moves standard output off descriptor 1, which then writes to standard
+    error, and returns the descriptor that monk's standard output is now on:
+    a duplicate of descriptor 1, closed on exec, or minus the errno of the
+    dup, which leaves descriptor 1 as it was. `run` in `monk.driver`
+    calls it once, before it runs a command, and hands the result to
+    `stdout`.
+
+    Mojo's `abort`, and the runtime's own checks such as the value of an
+    empty `Optional`, write their message to descriptor 1, and no option
+    of Mojo's sends it elsewhere. funk reported every panic on standard
+    error, so this keeps such a message out of monk's output, such as the
+    text that `monk fmt` writes (#37)."""
+    var fd = dup(1)
+    if fd >= 0:
+        # Descriptor 2 is open, as main opens /dev/null on it if it was
+        # closed, so this fails only if the kernel cannot do it. Then
+        # descriptor 1 stays as it was, and monk's output is still right.
+        _ = dup2(2, 1)
+    return fd
+
+
+def stdout(moved: Int) -> Output:
+    """Standard output, buffered by line, on `moved`, the descriptor that
+    `move_stdout` returned, which the stream now owns."""
+    return Output(owning=moved, by_line=True)
 
 
 def stderr() -> Output:

@@ -64,10 +64,17 @@ def test_a_panic_without_the_handling_ends_by_sigabrt() raises:
     assert_true(":\na bug\n" in ended.stderr, ended.stderr)
 
 
-def test_a_failed_check_of_the_runtime_exits_with_2() raises:
+def test_a_failed_check_of_the_runtime_reports_on_standard_error() raises:
+    # Mojo writes the message to descriptor 1, which monk's `main` points
+    # at standard error, as funk reported a panic there (#37).
     var ended = probe("value")
     assert_equal(ended.status, 2)
-    assert_true("empty `Optional`" in ended.stdout, ended.stdout)
+    assert_equal(ended.stdout, "before the check\n")
+    assert_true(
+        ended.stderr.startswith("ABORT: ")
+        and "empty `Optional`" in ended.stderr,
+        ended.stderr,
+    )
 
 
 def test_the_place_of_a_panic_is_named_from_src() raises:
