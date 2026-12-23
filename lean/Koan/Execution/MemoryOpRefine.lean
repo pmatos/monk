@@ -207,6 +207,22 @@ theorem MemHooksMonotone.of_default (h : MemHooksDefault d) : MemHooksMonotone d
     letI := DialectMemDenote.denoteAt (d := d) lay ρ L
     exact HooksStateMonotone.of_default (h lay ρ L)
 
+/-- What a call does is the default with memory at the places of each
+function of `fs`, wherever a run names the dialect's memories: what a black
+box needs of a tail call until #293 lets it speak of one. -/
+def MemHooksDefaultOn (fs : List (Func d)) : Prop :=
+  ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems),
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    ∀ g ∈ fs, g.HooksDefaultAt (StateT (Memories N (unitsOf lay)) SetM)
+
+omit [TyRefinement d.Ty] in
+/-- Calls that do the default at the places of a signature do it at those
+of every function. -/
+theorem MemHooksDefault.on (h : MemHooksDefault d) (fs : List (Func d)) : MemHooksDefaultOn fs :=
+  fun lay ρ L =>
+    letI := DialectMemDenote.denoteAt (d := d) lay ρ L
+    fun g _ => (h lay ρ L).at g
+
 /-- A dialect lawful in its monotonicity: every valid instance that runs by
 own rule, an op with no callee, is monotone with
 memory, and so is the rule of every valid instance whose callee is picked,

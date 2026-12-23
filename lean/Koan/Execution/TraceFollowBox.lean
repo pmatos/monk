@@ -15,7 +15,8 @@ A black box speaks only of whole calls, from the traced state the call
 starts in. With hooks that show nothing, the target's callee shows its
 stream from its entry as its call does (`TCfg.exh_iff_traceFrom`). A tail
 call's callee, from the traced state with its caller's frame left, is a
-call's only with the default hooks, which `TCfg.Allows.tailBox` keeps until
+call's only when the places of the functions that run do the default,
+which `TCfg.Allows.tailBox` keeps until
 #293 lets a black box speak of tail calls.
 -/
 
@@ -95,11 +96,11 @@ budget in the target, from its entry, after acts that refine the source's
 tail call's, on arguments and from a traced state that refine the source's,
 whose caller's frames left meet the black box's entry condition: the
 source's tail call allows the stream, after the tail call's acts, when
-every path of every op shows one step, with the default hooks or no black
-box (#293). -/
+every path of every op shows one step, with the default hooks at the places
+of both modules' functions or no black box (#293). -/
 theorem TCfg.Allows.tailBox (hsil : HooksSilent (Step A) (TraceState Mem unit) d)
     (hone : OpsOneStep d A (TraceState Mem unit))
-    (h293 : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : M.HooksDefaultOn₂ (TraceM (Step A) (TraceState Mem unit)) M' ∨ ∀ x, M.func? x = M'.func? x)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall)
     {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
     {s s₁ s'₁ s'₂ : TraceState Mem unit} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
@@ -118,9 +119,8 @@ theorem TCfg.Allows.tailBox (hsil : HooksSilent (Step A) (TraceState Mem unit) d
     {T₁ : Nat → Option A} {K₁ : Nat → Nat}
     (hshow : TShows (TCfg.exh A M' ⟨g', env'₁, body', s'₂⟩) T₁ K₁) (hcl : Stream.Closed T₁) :
     TCfg.Allows M ⟨f, env, o :: os, s⟩ (Stream.cat (Step.actsOf (t₀' ++ t₁')) T₁) := by
-  haveI : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) :=
-    h293.resolve_right fun h => hsame (h sym).symm
-  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default
+  have hQ := h293.resolve_right fun h => hsame (h sym).symm
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (hQ.2.func hg')
   rw [List.append_nil]
   rw [← Func.enter_env hen'] at hshow
   obtain ⟨g₁, g'', hg₁, hg'', bb⟩ := (hcalls.1 sym).resolve_left hsame
@@ -134,7 +134,7 @@ theorem TCfg.Allows.tailBox (hsil : HooksSilent (Step A) (TraceState Mem unit) d
   have hen'' : g'.enter ((cargs'.cast hsig).cast bb.params.symm).toDVals = .ok (body', genv') :=
     hcast' ▸ hen'
   have hshow' := hshow.congr
-    (TCfg.exh_iff_traceFrom_default (s := { s'₁ with mem := s'₁.mem.exit }) hen'')
+    (TCfg.exh_iff_traceFrom_default (hQ.2.func hg') (s := { s'₁ with mem := s'₁.mem.exit }) hen'')
   obtain ⟨t₁, ht₁, hdiv, hact⟩ := hshow'.toObservable hcl
   obtain ⟨to, hto, hle⟩ := bb.refines _ _ _ _ (HVector.forall₂_cast hsig hcr)
     (TraceState.IsRefinedBy.exit hs₁) (by simpa only [HVector.toDVals_cast] using hbox) t₁ ht₁
@@ -142,7 +142,7 @@ theorem TCfg.Allows.tailBox (hsil : HooksSilent (Step A) (TraceState Mem unit) d
   | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
     obtain ⟨body, genv, hen, h⟩ := Func.traceFrom_ub_iff.1 hN
     rw [hcast] at hen h
-    obtain ⟨e, he, hee⟩ := Func.traceTail_of_call hen h
+    obtain ⟨e, he, hee⟩ := Func.traceTail_of_call (hQ.1.func hg) hen h
     obtain rfl : e = .error (r, mt) := by
       rcases e with ⟨_, _⟩ | ⟨_, _, _⟩
       · cases hee
@@ -163,11 +163,11 @@ theorem TCfg.Allows.tailBox (hsil : HooksSilent (Step A) (TraceState Mem unit) d
     obtain ⟨body, genv, -, hen, -⟩ := Func.traceFrom_exhausted_iff.1 hmt₀
     have hen₀ := hen
     rw [hcast] at hen₀
-    have hK' := hK.congr fun n mt => (TCfg.exh_iff_traceFrom_default (M := M) hen n mt).symm
+    have hK' := hK.congr fun n mt => (TCfg.exh_iff_traceFrom_default (M := M) (hQ.1.func hg) hen n mt).symm
     have hE : Func.TTailEnters (Step A) g cargs.toDVals s₁ [] { s₁ with mem := s₁.mem.exit.enter }
         genv := by
       rw [show genv = g.bindParams cargs.toDVals from Func.enter_env hen₀]
-      exact Func.TTailEnters.default
+      exact Func.TTailEnters.default (hQ.1.func hg)
     have := TShows.step ((TCfg.Move.tail (M := M) (f := f) (env := env) (os := os)
       (s := s) hreg hargs hT hos hc₀ hg hgr hen₀ hE).tStep hsil hone) hK'
     rw [List.append_nil] at this

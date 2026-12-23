@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "A traced call, one place at a time: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6539636103997391501")
+:::moduleDocs (fingerprint := "17165428927658956972")
 :::
 
 :::readable Koan.TraceM.run_bind_leave (fingerprint := "3322261638881406927")
@@ -54,9 +54,9 @@ each after the acts of every step before it:
 It is the traced counterpart of the ways a call with memory ends.
 :::
 
-:::readable Koan.Func.callBody_traceRun_default Koan.Func.traceCall_iff_default (fingerprint := "16586755537501581285")
-*Theorems: a traced call with the default places.* When a dialect's places
-do the default in the traced layer, what a call does once its callee is
+:::readable Koan.Func.callBody_traceRun_default Koan.Func.traceCall_iff_default (fingerprint := "16613425328750684020")
+*Theorems: a traced call with the default places.* When a callee's places do
+the default in the traced layer, what a call does once its callee is
 entered, from the traced state $`s`, ends exactly as the callee's body
 does from $`s` with a frame entered, each end with the frame left; and so
 does a traced call of $`g`, entered at the ops $`o^*` with the environment

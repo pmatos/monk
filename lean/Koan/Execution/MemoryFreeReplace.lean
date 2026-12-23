@@ -167,7 +167,8 @@ module, refines every function of the module, from given
 memories and so with memory, wherever a run names the dialect's memories
 and its ops ignore the memories where they touch none, calls and recursion
 included. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_finite (hd : MemHooksDefault d)
+theorem Func.memRuns_replaceBody_isRefinedBy_of_finite (hm : MemHooksMonotone d)
+    (hd : MemHooksDefaultOn M.funcs)
     (hp : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       PlacesIgnoreMemory d N (unitsOf lay))
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
@@ -189,7 +190,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_finite (hd : MemHooksDefault d)
             g.name b)) ∧
       f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
   letI := DialectMemDenote.denoteAt (d := d) lay ρ L
-  Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hd hrefl htrans hM hg b
+  Func.memRuns_replaceBody_isRefinedBy_of_bound lay ρ L hm hd hrefl htrans hM hg b
     (Func.memRunsFrom_boundedBy_of_finite hp hfree
       (Module.func?_replaceBody_self hM.symbolsUnique hg b) hmem hfin) h hf
 
@@ -197,7 +198,8 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_finite (hd : MemHooksDefault d)
 memory before or after, by the class alone: as above, when `@g` reaches no
 memory in the old module too, it is enough that `@g`, run
 with memory in the new module, refine `@g` in the old. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_memRuns (hd : MemHooksDefault d)
+theorem Func.memRuns_replaceBody_isRefinedBy_of_memRuns (hm : MemHooksMonotone d)
+    (hd : MemHooksDefaultOn M.funcs)
     (hp : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       PlacesIgnoreMemory d N (unitsOf lay))
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
@@ -212,7 +214,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_memRuns (hd : MemHooksDefault d)
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_finite lay ρ L hd hp hrefl htrans hfree hM hg b hfin hmem
+  (Func.memRuns_replaceBody_isRefinedBy_of_finite lay ρ L hm hd hp hrefl htrans hfree hM hg b hfin hmem
     (Func.memRunsFrom_isRefinedBy_of_memRuns lay ρ L hp hfree
       (Module.func?_of_mem hM.symbolsUnique hg) hold
       (Module.func?_replaceBody_self hM.symbolsUnique hg b) hmem h) hf).2
@@ -223,7 +225,8 @@ outcomes: as above, it is enough that `@g`, run with memory in the new
 module, refine `@g` in the old, and nothing is asked of the parameter types
 of `@g`, pointers included, when every op that runs by its own rule has
 finitely many outcomes at that naming. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hd : MemHooksDefault d)
+theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hm : MemHooksMonotone d)
+    (hd : MemHooksDefaultOn M.funcs)
     (hp : letI := DialectMemDenote.denoteAt (d := d) lay ρ L
       PlacesIgnoreMemory d N (unitsOf lay))
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
@@ -238,7 +241,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hd : MemHooks
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     {f : Func d} (hf : f ∈ M.funcs) :
     f.memRuns lay ρ L M ⊑ (f.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b) :=
-  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hd hrefl htrans hfin hM hg b
+  (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L hm hd hrefl htrans hfin hM hg b
     (Func.memRunsFrom_isRefinedBy_of_memRuns lay ρ L hp hfree
       (Module.func?_of_mem hM.symbolsUnique hg) hold
       (Module.func?_replaceBody_self hM.symbolsUnique hg b) hmem h) hf).2

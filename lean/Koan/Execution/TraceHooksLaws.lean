@@ -16,14 +16,15 @@ names its memories (`TraceHooksLaws`):
   target's run goes on through one of finitely many entries;
 * it is monotone (`TraceHooksMonotone`), so the source's entry allows the
   target's, and what it gives as a call's results is monotone once the
-  callee's frame is left, from traced states that refine others or, with
-  the default hooks, as a black box compares them
+  callee's frame is left, from traced states that refine others or, at
+  places that do the default, as a black box compares them
   (`HooksTraceMonotone.leaveExit`).
 
 A dialect whose hooks do the default satisfies all three
 (`TraceHooksLaws.of_default`). Where a tail call reaches a black box, the
-theorems keep the default hooks as an alternative hypothesis to there being
-no black box, until a black box can speak of tail calls (#293).
+theorems keep the default hooks at the places of the function that runs
+and of both modules' functions (`TraceHooksDefaultOn`) as an alternative hypothesis to there being no
+black box, until a black box can speak of tail calls (#293).
 -/
 
 namespace Koan
@@ -48,17 +49,19 @@ refinement theorems ask of them. -/
 theorem TraceHooksLaws.of_default [TraceHooksDefault d] : TraceHooksLaws d :=
   ⟨TraceHooksSilent.of_default, TraceHooksFinite.of_default, TraceHooksMonotone.of_default⟩
 
-omit [DecidableEq d.Ty] [DialectCall d] [TyRefinement d.Ty] in
-/-- The default hooks in the traced layer, or no black box: as the traced
-layer of marked traces needs it where a tail call reaches a black box
-(#293). -/
-theorem TraceHooksDefault.or_stepAt {M M' : Module d} {N : Type} [DecidableEq N]
+omit [DialectCall d] [TyRefinement d.Ty] in
+/-- The default hooks in the traced layer at the places of the function that
+runs and of both modules' functions, or no black box: as the traced layer
+of marked traces needs it where a tail call reaches a black box (#293). -/
+theorem TraceHooksDefaultOn.or_stepAt {f : Func d} {M M' : Module d} {N : Type} [DecidableEq N]
     (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems)
-    (h : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x) :
+    (h : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x) :
     letI := DialectTrace.stepAt (d := d) lay ρ L
-    HooksDefault d (TraceM (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay))) ∨
+    (M.HooksDefaultOn₂ (TraceM (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay))) M' ∧
+      f.HooksDefaultAt (TraceM (Step (DialectTrace.Acts d)) (TraceState N (unitsOf lay)))) ∨
       ∀ x, M.func? x = M'.func? x :=
-  letI := DialectTrace.stepAt (d := d) lay ρ L
-  h.imp (fun h => TraceHooksDefault.stepAt (h := h) lay ρ L) id
+  h.imp (fun h =>
+    have h := h.stepAt lay ρ L
+    ⟨⟨fun g hg => h g (by simp [hg]), fun g hg => h g (by simp [hg])⟩, h f (by simp)⟩) id
 
 end Koan

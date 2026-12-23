@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced call enters its callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18232821313158109965")
+:::moduleDocs (fingerprint := "5899178164777503269")
 :::
 
 :::readable Koan.Func.TEnters Koan.Func.TTailEnters Koan.EntersOnce (fingerprint := "3414907602365131177")
@@ -38,12 +38,11 @@ after an entry, is UB of the call. So for a tail call, whose frame its
 callee keeps.
 :::
 
-:::readable Koan.Func.TEnters.eq_default Koan.Func.TEnters.default Koan.Func.TTailEnters.eq_default Koan.Func.TTailEnters.default Koan.EntersOnce.of_default (pin := Koan.HooksDefault) (fingerprint := "4238739399586363222")
-*Theorems: the default entry.* With the default hooks, a call's entry
+:::readable Koan.Func.TEnters.eq_default Koan.Func.TEnters.default Koan.Func.TTailEnters.eq_default Koan.Func.TTailEnters.default Koan.EntersOnce.of_default (pin := Koan.HooksDefault) (fingerprint := "197200400333429462")
+*Theorems: the default entry.* When the callee's places do the default, a call's entry
 shows nothing and enters a frame, with the callee's environment of its
 arguments as `Func.enter` binds them, and that entry is one; a tail call's
-replaces its caller's frame. So with the default hooks calls enter their
-callees in one way.
+replaces its caller's frame. So calls enter such callees in one way.
 :::
 
 :::readable Koan.Func.TEnters.silent Koan.Func.TTailEnters.silent Koan.Func.TEnters.ticks Koan.Func.TTailEnters.ticks Koan.Func.TCallsAt.ticks Koan.Func.TTailsAt.ticks (pin := Koan.HooksSilent) (pin := Koan.HooksNoStep) (fingerprint := "13466440023000528555")

@@ -125,7 +125,7 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at (hooks : TraceHooksLaws d)
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (htransE : ∀ {e₁ e₂ e₃ : DialectTrace.Event d}, e₁ ⊑ e₂ → e₂ ⊑ e₃ → e₁ ⊑ e₃)
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
+    (h293 : TraceHooksDefaultOn M.funcs ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs) (p : HVector toType (f.params.map (·.2)) × TraceState N (unitsOf lay))
@@ -144,7 +144,11 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy_at (hooks : TraceHooksLaws d)
   change _ ⊑ traceObservable (Func.traceRunsFrom lay ρ L _
     { f with body := if f.name = g.name then b else f.body } p)
   rw [ite_eq_right hfg]
-  exact Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L hooks h293 hfin hmono
+  exact Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L hooks
+    (h293.imp_left fun h => TraceHooksDefaultOn.replaceBody
+      (TraceHooksDefaultOn.mono (fs' := f :: M.funcs) h fun g' hg' =>
+        (List.mem_cons.1 hg').elim (· ▸ hf) id) g.name b)
+    hfin hmono
     (Module.replaceBody_traceCallsRefined lay ρ L hooks hfin hmono htrans htransE hnd hg b h
       (fun callee a s a' s' => callee.GuardedEntry (DialectTrace.Acts d) agree M M a s a' s')
       (fun _ _ _ _ hentry => hentry)) (hmono f hf)
@@ -162,7 +166,7 @@ theorem Func.traceRunsFrom_replaceBody_isRefinedBy (hooks : TraceHooksLaws d)
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (htransE : ∀ {e₁ e₂ e₃ : DialectTrace.Event d}, e₁ ⊑ e₂ → e₂ ⊑ e₃ → e₁ ⊑ e₃)
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
+    (h293 : TraceHooksDefaultOn M.funcs ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs)
@@ -193,7 +197,7 @@ theorem Func.traceRuns_replaceBody_isRefinedBy (hooks : TraceHooksLaws d)
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (htransE : ∀ {e₁ e₂ e₃ : DialectTrace.Event d}, e₁ ⊑ e₂ → e₂ ⊑ e₃ → e₁ ⊑ e₃)
     (hnd : (M.funcs.map (·.name)).Nodup) {g : Func d} (hg : g ∈ M.funcs) (b : Region d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
+    (h293 : TraceHooksDefaultOn M.funcs ∨ ∀ x, M.func? x = (M.replaceBody g.name b).func? x)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs)

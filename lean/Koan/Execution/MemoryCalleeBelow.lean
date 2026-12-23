@@ -9,12 +9,13 @@ runs out of fuel or returns is allowed below
 (`Koan.Execution.MemoryRefineBelow`) that are about one call. They are
 those of `Koan.Execution.MemoryCalleeAllowed`, for a source that allows a
 path at a budget: runs of ops are related as `MemTailCase` says, by their
-memories once the innermost frame is left with the default hooks, or in
+memories once the innermost frame is left when the places of both
+modules' functions do the default, or in
 full when every call names the same function in both modules; a call's
 callee is allowed in its frame; and a tail call's callee is allowed as its
 ops are related, the same function from the memories with the caller's
-frame left, its arguments given through monotone places, or, with the default hooks, a black box once the callee's frame
-is left (#53's stage 3b, the human's ruling on #260; #293).
+frame left, its arguments given through monotone places, or, with the default
+at those places, a black box once the callee's frame is left (#53's stage 3b, the human's ruling on #260; #293).
 -/
 
 namespace Koan
@@ -186,8 +187,9 @@ is allowed at `N₀` by the call in the source, when its body's is once the
 memories are related as `F` says, as `Func.memCall_allowedOut` says of a
 return or UB. -/
 theorem Func.memCall_allowedBelowOut {M M' : Module d} {F : Memories Mem unit → Memories Mem unit}
-    (hF : MemTailCase Mem unit M M' F) (hh : HooksStateMonotone (Memories Mem unit) d)
-    {n B N₀ : Nat} {g : Func d} {body : List (Operation d)} {args args' : List (DVal d)}
+    {g : Func d} (hF : (F = Memories.exit ∧ g.HooksDefaultAt (StateT (Memories Mem unit) SetM)) ∨ F = id)
+    (hh : HooksStateMonotone (Memories Mem unit) d)
+    {n B N₀ : Nat} {body : List (Operation d)} {args args' : List (DVal d)}
     (hr : args ⊑ args') {genv genv' : Env d} (hen : g.enter args = .ok (body, genv))
     (hen' : g.enter args' = .ok (body, genv')) (henv : genv.IsRefinedBy genv')
     {S S' : Memories Mem unit} (hS : S ⊑ S')
@@ -197,7 +199,7 @@ theorem Func.memCall_allowedBelowOut {M M' : Module d} {F : Memories Mem unit �
     {e' : Ev (Except Stuck (Result ((List (DVal d) × Memories Mem unit) × Nat)))}
     (he' : (Func.memCall M' n g args' body S').run e') :
     MemAllowedBelow B (fun N => Func.memCall M N g args body S) N₀ e' := by
-  rcases hF with ⟨rfl, hd⟩ | ⟨rfl, -⟩
+  rcases hF with ⟨rfl, hd⟩ | rfl
   · rw [Func.memCall_eq_default hd M' n hen' S'] at he'
     obtain ⟨e₀, he₀, rfl⟩ := run_outMem_inv (F := Memories.exit) he'
     have hsrc : (fun N => Func.memCall M N g args body S) =
@@ -258,7 +260,8 @@ theorem MemCallsRefined.callee_allowedBelow {M M' : Module d} {bound : Nat}
   · obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? s = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowedBelowOut hF hh
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.memCall_allowedBelowOut
+      (hF.imp (fun h => ⟨h.1, h.2.2.func hg'⟩) (·.1)) hh
       (HVector.toDVals_isRefinedBy hr) hen hen' hgenv hS (ih hf (hf.enter hen')) he'⟩
   rcases hc.1 s with h | ⟨g, g', hg, hg'', bb⟩
   · exact absurd h hsame
@@ -273,7 +276,8 @@ returns, at a large enough budget, is allowed by the source's callee at
 `N₀`, once the memories are related as `F` says, from memories of which the
 target's refine the source's: its ops, from the memories with the caller's
 frame left and a fresh one entered, which keeps refinement; or, with the
-default hooks, a black box once the callee's frame is left. -/
+default hooks at the places of both modules' functions, a black box once
+the callee's frame is left. -/
 theorem MemCallsRefined.tail_callee_allowedBelow {M M' : Module d} {bound : Nat}
     {F : Memories Mem unit → Memories Mem unit} (hF : MemTailCase Mem unit M M' F)
     (hc : MemCallsRefined Mem unit M M') (hbnd : MemCallsBounded Mem unit M M' bound)
@@ -307,7 +311,7 @@ theorem MemCallsRefined.tail_callee_allowedBelow {M M' : Module d} {bound : Nat}
   rw [hg''] at hg'
   cases hg'
   have hcall : (Func.memCall M' n g₀ args'.toDVals p'.1 S'.exit).run (Ev.outMem Memories.exit e') := by
-    rw [Func.memCall_eq_tail hd M' n hen' S']
+    rw [Func.memCall_eq_tail (hd.2.func hg'') M' n hen' S']
     exact run_outMem he'
   obtain ⟨hne₀, hub₀⟩ := Ev.outMem_goodBelow (F := Memories.exit) hne hub
   obtain ⟨⟨body, genv⟩, hen, hm⟩ := bb.allowedBelow hbdd hr hS.exit hn hen' hcall hne₀ hub₀
@@ -315,7 +319,7 @@ theorem MemCallsRefined.tail_callee_allowedBelow {M M' : Module d} {bound : Nat}
   have hsrc : (fun N => Result.mapVal (outMem Memories.exit) <$>
       Func.memTail M N g args.toDVals body S) =
       fun N => Func.memCall M N g args.toDVals body S.exit :=
-    funext fun N => (Func.memCall_eq_tail hd M N hen S).symm
+    funext fun N => (Func.memCall_eq_tail (hd.1.func hg) M N hen S).symm
   rw [hsrc]
   exact hm
 

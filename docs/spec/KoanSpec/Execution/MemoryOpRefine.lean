@@ -14,7 +14,7 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Monotonicity with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14185563909100190582")
+:::moduleDocs (fingerprint := "8046246913002874956")
 :::
 
 :::readable Koan.StateRefinedBy (pin := Koan.SetM.IsRefinedBy) (pin := Koan.Ev.IsRefinedBy) (fingerprint := "406672534011653730")
@@ -93,4 +93,17 @@ set monad, and the core dialect is, op by op, from each op's own tie. The
 alloc dialect of the tests, whose op allocates, lifts no semantics in the
 set monad; it is lawful in its monotonicity by its semantics with memory
 alone.
+:::
+
+:::readable Koan.MemHooksDefaultOn Koan.MemHooksDefault.on (pin := Koan.Func.HooksDefaultAt) (pin := Koan.MemHooksDefault) (fingerprint := "15491696482503568621")
+*Definition and theorem: the default with memory at some functions'
+places.* A dialect's places do the
+{ref "The-koan-specification--Execution--The-defaults-at-the-places-of-one-function"}[default]
+with memory at the places of each function of a list when, at every
+layout, naming of memories and items of the run, its semantics with memory
+does the default at that function's places. A dialect whose places do the
+default with memory everywhere does it at the places of every list. The
+replacement theorems with memory ask it of the module's functions, where a
+tail call may reach the changed function, a black box, until #293 lets a
+black box speak of a tail call.
 :::

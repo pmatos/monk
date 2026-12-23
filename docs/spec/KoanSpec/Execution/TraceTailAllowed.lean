@@ -14,17 +14,18 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced tail call, allowed: readable blocks" =>
 
-:::moduleDocs (fingerprint := "12315843115806075721")
+:::moduleDocs (fingerprint := "6547059938173957260")
 :::
 
-:::readable Koan.Func.traceOps_tAllowed_tail (pin := Koan.TCfg.Guard) (pin := Koan.TAllowedExit) (fingerprint := "6108223383040498180")
+:::readable Koan.Func.traceOps_tAllowed_tail (pin := Koan.TCfg.Guard) (pin := Koan.TAllowedExit) (fingerprint := "15710055544047114265")
 *Theorem: every return and UB of a target's tail call, allowed.* Every
 return and UB of a proper tail call of the target is allowed by the
 source's run of the same op, with traced states compared as they are or,
-with the default hooks, once the innermost frame is left, from a pair of the guard $`G`, when every run of
+with the default at the places of the functions that run,
+once the innermost frame is left, from a pair of the guard $`G`, when every run of
 the target at a smaller budget is, what a call does at the places of a
-signature is monotone, and the hooks are the default wherever the tail
-call reaches a black box (#293): either the source's rule that picks the
+signature is monotone, and the hooks do the default at the places of both modules' functions
+wherever the tail call reaches a black box (#293): either the source's rule that picks the
 callee hits UB first, or the source tail-calls the same symbol on
 arguments that the target's refine, which is the guard's tail clause, and
 its callee allows the target's. The callee keeps the frame it enters in

@@ -1,5 +1,5 @@
 import Koan.Execution.TraceObligations
-import Koan.Execution.CallPlaces
+import Koan.Execution.CallDefaultsAt
 
 /-!
 # Places of a call, monotone in the traced layer
@@ -17,8 +17,9 @@ signature when each is (`HooksTraceMonotone.resultSlots`,
 `HooksTraceMonotone.enterArgs`, `HooksTraceMonotone.leaveResults`).
 The theorems that compare a call in two traced runs take it. A black box
 compares traced states once the callee's frame is left, and only with the
-default hooks (#293), so what a call gives as results is monotone so
-compared too (`HooksLeaveExit`, `HooksTraceMonotone.leaveExit`).
+default hooks at the places of its callee (#293), so what a call gives as
+results is monotone so compared too, at places that do the default there
+(`HooksLeaveExit`, `HooksTraceMonotone.leaveExit`).
 -/
 
 namespace Koan
@@ -166,19 +167,19 @@ theorem TraceEnd.Allows.exit {α β : Type} {r : α → β → Prop}
   · exact ⟨h.1, h.2.1, TraceState.IsRefinedBy.exit h.2.2⟩
 
 variable (A Mem unit d) in
-/-- What a call gives as its results, given their slots, is monotone from
-traced states compared once the innermost frame is left: on results that
-refine others, from traced states that refine the others', or, with the
-default hooks, whose frames, left, refine the others', each way it may end
-is allowed by a way it may end on those others, with the traced states
-compared once the frame is left. Monotone places give it
+/-- What a call gives as its results at the places whose attributes are
+`ass`, given their slots, is monotone from traced states compared once the
+innermost frame is left: on results that refine others, from traced states
+that refine the others', or, when `Q` holds, whose frames, left, refine the
+others', each way it may end is allowed by a way it may end on those
+others, with the traced states compared once the frame is left. Monotone
+places give it when `Q` makes the places do the default
 (`HooksTraceMonotone.leaveExit`): with hooks that copy a result out of the
 callee's frame, as an `sret` result is (#53), it needs the frame's units,
 which a black box's frame, left, no longer shows. -/
-def HooksLeaveExit : Prop :=
-  ∀ (ass : List (List Attr)) (slots : List (Option (DVal d))) {vs vs' : List (DVal d)}, vs ⊑ vs' →
-    ∀ s s' : TraceState Mem unit,
-      s.ExitRefined (HooksDefault d (TraceM (Step A) (TraceState Mem unit))) s' →
+def HooksLeaveExit (Q : Prop) (ass : List (List Attr)) : Prop :=
+  ∀ (slots : List (Option (DVal d))) {vs vs' : List (DVal d)}, vs ⊑ vs' →
+    ∀ s s' : TraceState Mem unit, s.ExitRefined Q s' →
       ∀ e', leaveResults (m := TraceM (Step A) (TraceState Mem unit)) ass slots vs' s' e' →
         ∃ e, leaveResults (m := TraceM (Step A) (TraceState Mem unit)) ass slots vs s e ∧
           TraceEnd.Allows (· ⊑ ·)
@@ -186,15 +187,19 @@ def HooksLeaveExit : Prop :=
             (e'.map fun p => (p.1, p.2.1, ({ p.2.2 with mem := p.2.2.mem.exit } : TraceState Mem unit)))
 
 /-- Monotone places give a call's results monotone once the frame is left:
-from traced states that refine others by their monotonicity, and with the
-default hooks as they are. -/
+from traced states that refine others by their monotonicity, and, when `Q`
+makes the places do the default, as they are. -/
 theorem HooksTraceMonotone.leaveExit [LawfulMonad (TraceM (Step A) (TraceState Mem unit))]
-    (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d) : HooksLeaveExit A Mem unit d := by
-  intro ass slots vs vs' hvs s s' hS e' he'
+    (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d) {Q : Prop} {ass : List (List Attr)}
+    (hQ : Q → ∀ as ∈ ass, ∀ t sl x,
+      DialectDenote.leaveResult (d := d) (m := TraceM (Step A) (TraceState Mem unit)) as t sl x =
+        pure x) :
+    HooksLeaveExit A Mem unit d Q ass := by
+  intro slots vs vs' hvs s s' hS e' he'
   rcases hS with hS | ⟨h, hS⟩
   · obtain ⟨e, he, hle⟩ := hm.leaveResults ass slots hvs s s' hS e' he'
     exact ⟨e, he, hle.exit⟩
-  · rw [h.leaveResults_eq] at he' ⊢
+  · rw [leaveResults_eq_at ass (hQ h)] at he' ⊢
     have he' : e' = .ok (vs', [], s') := he'
     subst he'
     exact ⟨.ok (vs, [], s), rfl, hvs, trivial, hS⟩

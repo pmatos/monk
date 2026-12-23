@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A call's body allows another, whatever runs its ops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17953721172157139544")
+:::moduleDocs (fingerprint := "10664372447045417393")
 :::
 
 :::readable Koan.TAllowed.mono Koan.TAllowedExit.mono (fingerprint := "16859771824114547475")
@@ -23,13 +23,13 @@ a run with every path of the first, whether traced states are compared as
 they are or, under any condition, once the innermost frame is left.
 :::
 
-:::readable Koan.Func.callBody_tAllowed Koan.Func.tailBody_tAllowed (fingerprint := "16634095511848512281")
+:::readable Koan.Func.callBody_tAllowed Koan.Func.tailBody_tAllowed (fingerprint := "16237135249443158568")
 *Theorems: a call's body allows another.* When what a call does at the
 places of a signature is monotone, a call's body on arguments and from a
 traced state that refine others allows the other's paths, once the frame is
 left, when its callee's ops, from each of its entries, allow the other's
 from each entry that refines it, with traced states compared as they are
-or, with the default hooks, once the frame is left. The ops may run by any
+or, with the default at the callee's places, once the frame is left. The ops may run by any
 rule, such as a run with callbacks. So for a tail call's body, its traced
 states compared as the condition says.
 :::

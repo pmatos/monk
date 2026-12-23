@@ -160,3 +160,63 @@ Statements that change: `TAllowedExit` and the lemmas on it
 `Func.traceTail_tAllowed`, `Func.callBody_tAllowed`,
 `Func.tailBody_tAllowed`, `TraceCallsRefined.callee_allowed` and the
 callback entries and tails above them.
+
+### Stage 4b: the tail hypothesis asks the defaults at the functions it runs
+
+The interim tail hypothesis (e) asked for the default hooks everywhere or
+for every call to name the same function in both modules. The core's
+copies (stage 4c) act only at `byval` and `sret` places, so no shipped
+dialect would keep the defaults everywhere. A black box reached by a tail
+call needs only that the call it stands for gives what the chain gives: the
+default at the places of the functions that run. `tailCallable` checks that
+the caller's and callee's extension markers agree, not their attributes, so
+the chain's `leaveResult` runs at the result places of the function whose
+call began it, which may be the function that the run starts in, outside
+both modules. So the first alternative is now "the default at the places of
+each function of both modules and of the function that runs".
+
+New: `Func.HooksDefaultAt`, `Module.HooksDefaultOn` (by membership),
+`Module.HooksDefaultOn₂`, `HooksDefault.at`, `.on`, `.on₂` and the `_at`
+forms of the default call lemmas (`CallDefaultsAt.lean`);
+`TraceHooksDefaultOn fs` in the traced layer (`TraceHooks.lean`) and
+`MemHooksDefaultOn fs` with memory (`MemoryOpRefine.lean`), each discharged
+by the dialect-wide defaults through `.on`; `.replaceBody` forms, since a
+replacement keeps the places; `MemTailCase.of_or_at`.
+`TraceHooksDefault.or_stepAt` becomes `TraceHooksDefaultOn.or_stepAt`.
+
+Restated, the generic traced induction over `TAllowedExit Q` with
+`Q → M.HooksDefaultOn₂ … M'`: `Func.traceOps_tAllowed`,
+`Func.traceOps_tAllowed_tail`, `TraceCallsRefined.callee_allowed`,
+`Func.traceCall_tAllowed`, `Func.callBody_tAllowed`,
+`TAllowedExit.tailOfCall`, `HooksLeaveExit` and
+`HooksTraceMonotone.leaveExit`, and the callback ones over `Q`
+(`entry_allowed`, `tail_entry_allowed`, `Next.allowed`, `Keeps.advance`,
+`matchCaller`, `frameStep`, `TailSite`, `tail_of_enter`, `tail_allowed`,
+`Conditions.tailSite`, `program_allowed`). The (e) hypothesis becomes
+`M.HooksDefaultOn₂ … M'` (with `f.HooksDefaultAt` where a run starts in
+`f`) or `TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs)`: `TCfg.Follows.*`,
+`TCfg.Allows.tailBox`, `Func.traceRunsFrom_*`, `Func.traceRuns_calls_*`,
+`Conditions.stepTail`, `Setting.ofConditions`, `completed_refines`, and with
+memory `MemTailCase.of_or`, `Func.memCall_allowedOut`,
+`Func.memCall_allowedBelowOut`, `Func.memRunsFrom_retUB_allowed`,
+`Func.memRunsFrom_isRefinedBy_of_calls`,
+`Func.memRunsFrom_isRefinedBy_of_opsFinite`,
+`Func.memOps_notExhausted_of_finite`, `Func.memTail_notExhausted_of_finite`,
+`Func.memOps_notExhausted_tail`, `Func.memCall_eq_tail`. Each lemma that
+read a default call, `Func.memCall_*_default`, `Func.memTail_*_default`,
+`Func.traceCall_iff_default`, `Func.traceTail_*_default`,
+`Func.TEnters.*default`, `Func.TTailEnters.*default`,
+`TCfg.exh_iff_traceFrom_default`, `CallInteraction.enter_iff_default`,
+`tail_enter`, `CCfg.exh_iff_enter`, `BlackBoxes.allows_box`, asks the
+default at its callee's places only.
+
+The replacement theorems lose `HooksDefault` and `MemHooksDefault`
+outright: they take monotone places (`HooksStateMonotone`,
+`MemHooksMonotone`) and the default at the places of the module's functions
+(`M.HooksDefaultOn`, `MemHooksDefaultOn M.funcs`, `TraceHooksDefaultOn
+M.funcs`, or `f :: M.funcs` for a callback run from `f`), or the same
+functions: `Func.memRunsFrom_replaceBody_isRefinedBy(_of_opsFinite)`,
+`Func.memRuns_replaceBody_isRefinedBy_of_{bound,opsFinite,finite,memRuns,opsFinite_memRuns}`,
+`Func.traceRuns_replaceBody_isRefinedBy_of_{bound,opsFinite}`, the traced
+`replaceBody` theorems and `CallbackWorld.replaceBody_{completed,refines}`.
+The core and gpu pass the dialect-wide defaults through `.on` until 4c.

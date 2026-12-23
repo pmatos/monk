@@ -10,7 +10,8 @@ import Koan.Execution.TraceExitAllowed
 callees are entered: when the places of a call are monotone, a call allows
 another if its callee's ops, from each of its entries, allow the other's
 from each entry that refines it, with traced states compared as they are
-or, with the default hooks, once the frame is left. Nothing in that comparison
+or, with the default at the callee's places, once the frame is left.
+Nothing in that comparison
 reads how the ops run, so it holds for any run of them
 (`Func.callBody_tAllowed`, `Func.tailBody_tAllowed`), such as a run with
 callbacks, whose ops run by its own protocol. A run allows what a run with
@@ -79,19 +80,19 @@ monotone, and each path of the target's callee's ops is allowed by the
 source's once the innermost frame is left, from each pair of entries whose
 source refines the target: the call leaves it. -/
 theorem Func.callBody_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
-    {run : Nat → Func d → Env d → List (Operation d) → ExceptT Stuck (TraceM (Step A) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {Q : Prop} {run : Nat → Func d → Env d → List (Operation d) → ExceptT Stuck (TraceM (Step A) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
     {run' : Func d → Env d → List (Operation d) → ExceptT Stuck (TraceM (Step A) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
-    {g : Func d} {args args' : List (DVal d)}
+    {g : Func d} (hQ : Q → g.HooksDefaultAt (TraceM (Step A) (TraceState Mem unit)))
+    {args args' : List (DVal d)}
     {body : List (Operation d)} {s s' : TraceState Mem unit} (hargs : args ⊑ args') (hS : s ⊑ s')
     (h : ∀ t u env t' u' env', Func.TEnters (Step A) g args s t u env →
       Func.TEnters (Step A) g args' s' t' u' env' → env.IsRefinedBy env' → u ⊑ u' → ∀ e₀,
       (run' g env' body).run u' e₀ →
-      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState Mem unit)))
-        (fun N => (run N g env body).run u) e₀)
+      TAllowedExit Q (fun N => (run N g env body).run u) e₀)
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : (Func.callBody run' g args' body).run s' e') :
     TAllowed (fun N => (Func.callBody (run N) g args body).run s) e' := by
-  have hl := hm.leaveExit
+  have hl := hm.leaveExit (Q := Q) (ass := g.resultAttrsAll) fun h => (hQ h).leaveResult
   have h := fun {slots t₁ s₁ a t₂ s₂ slots' t₁' s₁' a' t₂' s₂'}
       (hs : resultSlots (m := TraceM (Step A) (TraceState Mem unit)) g.resultAttrsAll g.results s
         (.ok (slots, t₁, s₁)))
@@ -173,7 +174,7 @@ theorem Func.callBody_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
         acts ht₁ (acts ht₂ ?_)⟩
       rw [Step.actsOf_append]
       exact hp.append_right _
-    obtain ⟨e₄, hl, hle₄⟩ := hl g.resultAttrsAll slots hvs _ _ hs₃ _ hl'
+    obtain ⟨e₄, hl, hle₄⟩ := hl slots hvs _ _ hs₃ _ hl'
     rcases e₄ with ⟨r₄, t₄⟩ | ⟨_, _, _⟩
     · refine ⟨N, r₄, t₁ ++ (t₂ ++ (mt ++ t₄)), Func.callBody_iff.2 (.leaveUB hs he hN hl),
         acts ht₁ (acts ht₂ ?_)⟩
@@ -188,7 +189,7 @@ theorem Func.callBody_tAllowed (hm : HooksTraceMonotone (Step A) (TraceState Mem
         Func.callBody_iff.2 (.body hs he hN fun _ _ _ h => nomatch h), acts ht₁ (acts ht₂ ?_)⟩
       rw [Step.actsOf_append]
       exact hp.append_right _
-    obtain ⟨e₄, hl, hle₄⟩ := hl g.resultAttrsAll slots hvs _ _ hs₃ _ hl'
+    obtain ⟨e₄, hl, hle₄⟩ := hl slots hvs _ _ hs₃ _ hl'
     rcases e₄ with ⟨r₄, t₄⟩ | ⟨ws, t₄, s₄⟩
     · refine .inl ⟨N, r₄, t₁ ++ (t₂ ++ (mt ++ t₄)), Func.callBody_iff.2 (.leaveUB hs he hN hl),
         acts ht₁ (acts ht₂ ?_)⟩

@@ -87,7 +87,7 @@ by a return after acts that its own refine one by one, whose end of a
 return its own refines, when every call names the same function in both
 modules or a traced black box, and refinement of values is transitive. -/
 theorem Func.traceRuns_calls_ret_allowed (hooks : TraceHooksLaws d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -121,7 +121,7 @@ the source on those others, after acts that it first shows, refined, when
 every call names the same function in both modules or a traced black
 box. -/
 theorem Func.traceRuns_calls_ub_allowed (hooks : TraceHooksLaws d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L

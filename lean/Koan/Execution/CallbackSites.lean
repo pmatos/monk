@@ -36,7 +36,7 @@ theorem someUB_selected {n k : Nat} {f : Func d} {env : Env d} {o : Operation d}
 contract compares the selected dispatch, including all its callbacks.
 The enclosing guard then chooses the source continuation after the result
 bindings, so a later declaration can impose its own handle agreement. -/
-theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
+theorem matchCaller {Q : Prop} {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {args args' : HVector toType (sig o.op)} {sym : Name} {ts : List d.Ty} {vals vals' : HVector toType ts}
     {s t before before' : TraceState N w} {u u' : List (Step A)} {e' : CompletedEnd d (Step A) (TraceState N w)}
     (region : o.ownsCoreRegion = false) (nonterm : isTerminator o.op = false)
@@ -48,9 +48,9 @@ theorem matchCaller {n k : Nat} {f : Func d} {env env' : Env d} {o : Operation d
       TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run before) out)
     (follow : ∀ (c c' : TCfg d N w), c.Matched c' → G c c' → c'.f = f → c'.os = os →
       ∀ m, m ≤ k → ∀ out, (program respond tgt m c'.f c'.env c'.os).run c'.s out →
-      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun j => (program respond src j c.f c.env c.os).run c.s) out)
+      TAllowedExit Q (fun j => (program respond src j c.f c.env c.os).run c.s) out)
     (done : e'.Done) (path : Following respond tgt k f env' o os sym ts vals'.toDVals before' e') :
-    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) (e'.after u') := by
+    TAllowedExit Q (fun m => (program respond src m f env (o::os)).run s) (e'.after u') := by
   cases path with
   | fault h => exact someUB_selected respond region operands nonterm sel tr (localCall _ h)
   | @returns vs' k' v' after' next' rest ret ty bound next =>
@@ -107,7 +107,7 @@ def Site (src tgt : Module d) (n : Nat) (env env' : Env d) (o : Operation d) (s 
       ∀ out, (dispatch respond tgt k sym ts vs'.toDVals (returnTypes o.op)).run before' out →
         TAllowed (fun m => (dispatch respond src m sym ts vs.toDVals (returnTypes o.op)).run before) out
 
-theorem frameStep
+theorem frameStep {Q : Prop}
     {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s s' : TraceState N w} {e' : CompletedEnd d (Step A) (TraceState N w)}
     (henv : env.IsRefinedBy env') (hS : s ⊑ s') (Gnext : Keeps respond src tgt G)
@@ -116,21 +116,21 @@ theorem frameStep
     (hpick : callee? o.op = some .picked → OpTracePickMonotone (B := Step A) (σ := TraceState N w) o.op)
     (admit : ∀ ts rs x, src.callable ts rs x = true → tgt.callable ts rs x = true)
     (tailAdmit : ∀ ts rs as x, src.tailCallable ts rs as x = true → tgt.tailCallable ts rs as x = true)
-    (hU : src.Unmarked) (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond src tgt n f env env' o s s')
+    (hU : src.Unmarked) (site : Site respond src tgt n env env' o s s') (tailSite : TailSite respond Q src tgt n f env env' o s s')
     (follow : ∀ c c' : TCfg d N w, c.Matched c' → G c c' → c'.f = f →
       (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) → ∀ m, m ≤ n → ∀ out,
       (program respond tgt m c'.f c'.env c'.os).run c'.s out →
-      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun j => (program respond src j c.f c.env c.os).run c.s) out)
+      TAllowedExit Q (fun j => (program respond src j c.f c.env c.os).run c.s) out)
     (hd : e'.Done) (path : Head respond tgt n f env' o os s' e') :
-    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) e' := by
+    TAllowedExit Q (fun m => (program respond src m f env (o::os)).run s) e' := by
   have early : ∀ {r : String} {u : List (Step A)}, Head respond src 0 f env o os s (.error (r,u)) →
-      List.IsRefinedPrefix u e'.trace → TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) e' :=
+      List.IsRefinedPrefix u e'.trace → TAllowedExit Q (fun m => (program respond src m f env (o::os)).run s) e' :=
     fun h hp => Koan.TAllowedExit.of_someUB ⟨1,_,_,(head_iff respond (TraceEnd.notStuck_error _ _)).2 h,Step.actsOf_isRefinedPrefix hp⟩
   have go : ∀ {c' : TCfg d N w} {u' : List (Step A)} {F'} {q},
       Next respond tgt ⟨f,env',o::os,s'⟩ c' u' F' → c'.f = f → (c'.os = os ∨ ∃ b ∈ f.blocks, c'.os = b.body) →
       (program respond tgt n c'.f c'.env c'.os).run c'.s q →
       (∃ c u F, Next respond src ⟨f,env,o::os,s⟩ c u F ∧ c.Matched c' ∧ Step.actsOf u ⊑ Step.actsOf u') →
-      TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
+      TAllowedExit Q (fun m => (program respond src m f env (o::os)).run s) (q.after u') :=
     fun edge fn block tail candidate => Gnext.advance respond src tgt G hU hGc edge candidate
       (fun c hm hg => follow c _ hm hg fn block n (Nat.le_refl _) _ tail)
   cases path with

@@ -14,7 +14,7 @@ build fails when the Lean changes under it.
 
 #doc (Manual) "Replacing a callee, with memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4607109527350147426")
+:::moduleDocs (fingerprint := "9071498805824407171")
 :::
 
 :::readable Koan.Module.replaceBody_memCallsRefined (pin := Koan.MemBlackBox) (pin := Koan.MemCallsRefined) (fingerprint := "5781100399217574263")
@@ -30,7 +30,7 @@ whose refinement is refined arguments and memories for $`g` in $`M`, then
 the hypothesis.
 :::
 
-:::readable Koan.Func.memRunsFrom_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.FuncRuns.BoundedBy) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.MemCallsBounded) (fingerprint := "3764232535895246812")
+:::readable Koan.Func.memRunsFrom_replaceBody_isRefinedBy (pin := Koan.FuncRuns.IsRefinedBy) (pin := Koan.FuncRuns.BoundedBy) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.MemCallsBounded) (fingerprint := "6123339939274827835")
 *Theorem: congruence in the callee, with memory.* In a module $`M` whose
 symbols are unique, let every op of its functions that runs by its own rule
 be monotone with memory, and the refinement of values be reflexive and
@@ -54,6 +54,12 @@ outcomes, no budget is needed:
 {ref "The-koan-specification--Memory--Congruence-in-the-callee-with-ops-of-finitely-many-outcomes"}[congruence with ops of finitely many outcomes],
 as for the core. This theorem asks no finitely many outcomes, so it stays
 for a dialect whose ops may have infinitely many.
+
+It also asks that what a call does at the places of a signature be
+monotone with memory, and do the
+{ref "The-koan-specification--Execution--The-defaults-at-the-places-of-one-function"}[default]
+at the places of $`M`'s functions: a tail call may reach $`g`, a black box
+that speaks only of whole calls, until #293 lets it speak of a tail call.
 :::
 
 :::readable Koan.Func.Valid.memOpsMonotone (fingerprint := "2963827421956571503")
@@ -75,13 +81,15 @@ its behaviour with memory on $`\vec{v}`, calls and recursion included,
 whatever its ops do to the memories.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_bound (fingerprint := "15131746332059090817")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_bound (fingerprint := "315977355642630831")
 *Theorem: congruence in the callee, with memory, for a lawful dialect.*
 For a dialect lawful in its monotonicity, in a valid module, at every
 naming of the dialect's memories, the class gives that every op is
 monotone with memory. The rest is asked as above: that refinement of
 values be reflexive and transitive, that $`g'` refine $`g` from given
-memories, and that its runs from given memories be bounded by one budget.
+memories, that its runs from given memories be bounded by one budget, and
+that the places be monotone with memory and do the default at the places
+of the module's functions.
 Then replacing the body of $`g` refines every function of the module from
 given memories, and so with memory, calls and recursion included, whatever
 the new body.

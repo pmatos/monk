@@ -52,9 +52,10 @@ function and of the source module's functions is monotone with memory. No
 black box needs a budget. -/
 theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
     (hcalls : MemCallsRefined Mem unit M M')
     (f : Func d) (hf : f.MemOpsMonotone Mem unit)
+    (hd : (M.HooksDefaultOn₂ (StateT (Memories Mem unit) SetM) M' ∧ f.HooksDefaultAt (StateT (Memories Mem unit) SetM)) ∨
+      ∀ s, M.func? s = M'.func? s)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
     ∀ t, t ≠ .fuelExhausted → observable (f.memRunsFrom M' (a', S')) t →
@@ -71,9 +72,9 @@ theorem Func.memRunsFrom_retUB_allowed {M M' : Module d}
       ∀ n e', (Func.memCall M' n f a'.toDVals p'.1 S').run e' →
         MemAllowed (fun N => Func.memCall M N f a.toDVals p'.1 S) e' :=
     fun hen' n _ he' => by
-      obtain ⟨F, hF⟩ := MemTailCase.of_or hd
+      obtain ⟨F, hF, hFf⟩ := MemTailCase.of_or_at hd
       obtain ⟨genv, hen, hgenv⟩ := start hen'
-      exact Func.memCall_allowedOut hF hh (HVector.toDVals_isRefinedBy ha) hen hen' hgenv hS
+      exact Func.memCall_allowedOut hFf hh (HVector.toDVals_isRefinedBy ha) hen hen' hgenv hS
         (fun _ _ henv _ _ hT e₀ he₀ =>
           Func.memOps_allowed hmono hh hF hcalls n f _ _ _ _ _ hf (hf.enter hen') henv hT e₀ he₀) he'
   intro t hnx ht
@@ -108,10 +109,11 @@ memory, and the runs of each black box's target are bounded by one
 budget. -/
 theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit) (hh : HooksStateMonotone (Memories Mem unit) d)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
     {bound : Nat}
     (hcalls : MemCallsRefined Mem unit M M') (hbnd : MemCallsBounded Mem unit M M' bound)
     (f : Func d) (hf : f.MemOpsMonotone Mem unit)
+    (hd : (M.HooksDefaultOn₂ (StateT (Memories Mem unit) SetM) M' ∧ f.HooksDefaultAt (StateT (Memories Mem unit) SetM)) ∨
+      ∀ s, M.func? s = M'.func? s)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M' (a', S')) := by
@@ -126,7 +128,7 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
   intro t ht
   match t, ht with
   | .ret _, ht | .ub _, ht =>
-    exact Func.memRunsFrom_retUB_allowed hmono hh hd hcalls f hf ha hS _ (fun h => nomatch h) ht
+    exact Func.memRunsFrom_retUB_allowed hmono hh hcalls f hf hd ha hS _ (fun h => nomatch h) ht
   | .fuelExhausted, ht =>
     by_cases hU : ∃ N r, (f.memRunsFrom M (a, S) N).outcomes (.ub r)
     · obtain ⟨N, r, h⟩ := hU
@@ -137,8 +139,8 @@ theorem Func.memRunsFrom_isRefinedBy_of_calls {M M' : Module d}
     match e', he', hx with
     | .ok (.ok .fuelExhausted), he', _ =>
       obtain ⟨genv, hen, hgenv⟩ := start hen'
-      obtain ⟨F, hF⟩ := MemTailCase.of_or hd
-      have hm := Func.memCall_allowedBelowOut hF hh (HVector.toDVals_isRefinedBy ha) hen hen' hgenv hS
+      obtain ⟨F, hF, hFf⟩ := MemTailCase.of_or_at hd
+      have hm := Func.memCall_allowedBelowOut hFf hh (HVector.toDVals_isRefinedBy ha) hen hen' hgenv hS
         (fun _ _ henv _ _ hT e₀ he₀ => Func.memOps_allowedBelow hmono hh hF hcalls hbnd _
           f _ _ _ _ _ N hf (hf.enter hen') henv hT (Nat.le_refl _) e₀ he₀) he'
       rcases hm with h | ⟨N', r, h⟩
@@ -157,9 +159,9 @@ theorem Func.memRunsFrom_args_isRefinedBy (M : Module d)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M (a', S')) :=
-  Func.memRunsFrom_isRefinedBy_of_calls hmono hh (.inr fun _ => rfl) (bound := 0)
+  Func.memRunsFrom_isRefinedBy_of_calls hmono hh (bound := 0)
     ⟨fun _ => .inl rfl, fun _ _ _ h => h, fun _ _ _ h => h⟩
-    (fun _ _ _ h => absurd rfl h) f hf ha hS
+    (fun _ _ _ h => absurd rfl h) f hf (.inr fun _ => rfl) ha hS
 
 
 end Koan

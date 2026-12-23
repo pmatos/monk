@@ -16,8 +16,8 @@ speaks of whole dispatches, whichever of the call's entries they take (#53),
 so the source follows the dispatch into it, not one entered frame
 (`CCfg.Calls.allows`).
 
-A tail call's callee is a dispatch only with the default hooks (#293). With
-them, the paths of an entered frame that run out of fuel are those of its
+A tail call's callee is a dispatch only with the default hooks at its
+places (#293). With them, the paths of an entered frame that run out of fuel are those of its
 dispatch (`CCfg.exh_iff_enter`), and the source's entered frame allows the
 target's stream (`BlackBoxes.allows_box`).
 -/
@@ -30,18 +30,18 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {A N : Type} [DecidableEq N] {w : N → Nat} [DialectDenote d (TraceM (Step A) (TraceState N w))]
   {respond : Respond d (TraceM (Step A) (TraceState N w))} {M : Module d}
 
-/-- The paths of an entered frame that run out of fuel are those of the
-function's entry. -/
-theorem CCfg.exh_iff_enter [HooksDefault d (TraceM (Step A) (TraceState N w))] {g : Func d}
+/-- With the default hooks at a function's places, the paths of an entered
+frame that run out of fuel are those of the function's entry. -/
+theorem CCfg.exh_iff_enter {g : Func d} (hg : g.HooksDefaultAt (TraceM (Step A) (TraceState N w)))
     {vs : List (DVal d)} {body : List (Operation d)} {genv : Env d} {s : TraceState N w}
     (hen : g.enter vs = .ok (body, genv)) (n : Nat) (mt : List (Step A)) :
     CCfg.exh respond M (.run g genv body { s with mem := s.mem.enter }) n mt ↔
       ∃ s₂, (enter respond M n g vs).run s (.ok (.ok .fuelExhausted, mt, s₂)) := by
   constructor
   · rintro ⟨s₁, h⟩
-    exact ⟨_, (enter_iff_default respond (TraceEnd.notStuck_ok _ _ _)).2 ⟨body, genv, _, hen, h, rfl⟩⟩
+    exact ⟨_, (enter_iff_default respond hg (TraceEnd.notStuck_ok _ _ _)).2 ⟨body, genv, _, hen, h, rfl⟩⟩
   · rintro ⟨s₂, h⟩
-    obtain ⟨body', genv', e, hen', he, heq⟩ := (enter_iff_default respond (TraceEnd.notStuck_ok _ _ _)).1 h
+    obtain ⟨body', genv', e, hen', he, heq⟩ := (enter_iff_default respond hg (TraceEnd.notStuck_ok _ _ _)).1 h
     rw [hen] at hen'
     cases hen'
     rcases e with ⟨_, _⟩ | ⟨y, t₁, s₁⟩
@@ -102,12 +102,17 @@ theorem BlackBoxes.allows_call
     rw [← hact i]
     exact TOutcome.stream_isRefinedBy (by exact trivial) hdiv hle i
 
-/-- With the default hooks, a changed function that the target enters and
-that shows a closed stream at every budget is entered by the source too,
-and the source's entered frame allows the stream. -/
-theorem BlackBoxes.allows_box [TraceHooksDefault d]
+/-- With the default hooks at the places of a changed function in both
+modules, a changed function that the target enters and that shows a closed
+stream at every budget is entered by the source too, and the source's
+entered frame allows the stream. -/
+theorem BlackBoxes.allows_box
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     {g : Func d} (hg : ∃ sym, src.func? sym = some g) (hne : g ≠ rename g)
+    (hd : letI := markedOps (d := d) lay ρ items
+      g.HooksDefaultAt (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))))
+    (hd' : letI := markedOps (d := d) lay ρ items
+      (rename g).HooksDefaultAt (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))))
     {vs vs' : List (DVal d)} {s t : TraceState N (unitsOf lay)} (hvs : vs ⊑ vs') (hs : s ⊑ t)
     (hat : atCall g vs s vs' t) {body' : List (Operation d)} {genv' : Env d}
     (hen' : (rename g).enter vs' = .ok (body', genv'))
@@ -123,10 +128,10 @@ theorem BlackBoxes.allows_box [TraceHooksDefault d]
   letI := markedOps (d := d) lay ρ items
   let response := markedResponse (d := d) lay names surface access
   rcases boxes.allows_call lay names ρ items surface access hg hne hvs hs hat
-      (hshow.congr fun n mt => CCfg.exh_iff_enter hen' n mt) hcl with
+      (hshow.congr fun n mt => CCfg.exh_iff_enter hd' hen' n mt) hcl with
     ⟨n, r, mt, hn, hsr⟩ | ⟨S, K₀, hK, hr⟩
   · obtain ⟨body, genv, e, hen, he, heq⟩ :=
-      (enter_iff_default response (TraceEnd.notStuck_error _ _)).1 hn
+      (enter_iff_default response hd (TraceEnd.notStuck_error _ _)).1 hn
     rcases e with ⟨r', mt'⟩ | ⟨_, _, _⟩
     · simp only [Except.map, Except.error.injEq, Prod.mk.injEq] at heq
       obtain ⟨rfl, rfl⟩ := heq
@@ -134,7 +139,7 @@ theorem BlackBoxes.allows_box [TraceHooksDefault d]
     · cases heq
   · obtain ⟨mt₀, ⟨s₂, hmt₀⟩, -⟩ := hK 0
     obtain ⟨body, genv, e, hen, -, -⟩ :=
-      (enter_iff_default response (TraceEnd.notStuck_ok _ _ _)).1 hmt₀
-    exact ⟨body, genv, hen, .inr ⟨S, K₀, hK.congr fun n mt => (CCfg.exh_iff_enter hen n mt).symm, hr⟩⟩
+      (enter_iff_default response hd (TraceEnd.notStuck_ok _ _ _)).1 hmt₀
+    exact ⟨body, genv, hen, .inr ⟨S, K₀, hK.congr fun n mt => (CCfg.exh_iff_enter hd hen n mt).symm, hr⟩⟩
 
 end Koan.CallbackWorld

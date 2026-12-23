@@ -149,7 +149,10 @@ Stage 3b runs a tail callee's `enterArg` and keeps its frame for the call
 that began the chain. These keep their hypothesis, by the human's ruling on
 #260, until a black box states its tail run (#293);
 [semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md) lists
-the inner theorems 3b restates.
+the inner theorems 3b restates. Stage 4b narrows the hypothesis to the
+default at the places of the functions that run, and the replacement
+theorems below drop the dialect-wide defaults
+([semantics-m1-call-ledger-traced.md](semantics-m1-call-ledger-traced.md)).
 
 - `Func.runOps_allowed` (e), `CallsRefined.tailCallee_allowed` (e),
   `Func.runOps_allowedBelow` (e), `CallsRefined.tailCallee_allowedBelow`

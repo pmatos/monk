@@ -1,5 +1,5 @@
 import Koan.Execution.TraceObligations
-import Koan.Execution.CallPlaces
+import Koan.Execution.CallDefaultsAt
 
 /-!
 # Paths of the interpreter in the traced layer

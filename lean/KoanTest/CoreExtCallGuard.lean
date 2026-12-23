@@ -102,7 +102,7 @@ example : ¬ f.GuardedEntry A agree M M poisonPtr.toDVals q4 livePtr.toDVals q4 
     TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
   have hr : poisonPtr.Forall₂ TyRefinement.IsRefinedBy livePtr := ⟨trivial, rfl, trivial⟩
   have initial : G (cfg poisonPtr u) (cfg livePtr u) := enters _ _ _ _ _ _ _ _ rfl
-    Func.TEnters.default Func.TEnters.default
+    (Func.TEnters.default (HooksDefault.at inferInstance _)) (Func.TEnters.default (HooksDefault.at inferInstance _))
     (Env.isRefinedBy_bindParams f (HVector.toDVals_isRefinedBy (d := CoreDialect) hr)) (TraceState.isRefinedBy_refl _)
   have bad := guard_requires_agreement guard initial ⟨trivial, rfl, trivial⟩ (TraceState.isRefinedBy_refl _)
   unfold agree ExtAgree.escaped TraceState.escapeCall at bad
@@ -211,8 +211,8 @@ example (s : S) : f.GuardedEntry A agree M M
   letI : HooksDefault CoreDialect (TraceM (Step A) S) :=
     TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
   intro body env₀ t s₁ env₁ t' s₁' env₁' h₀ hE hE' _ _
-  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default
-  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default
+  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (HooksDefault.at inferInstance _)
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (HooksDefault.at inferInstance _)
   cases h₀
   exact start
 

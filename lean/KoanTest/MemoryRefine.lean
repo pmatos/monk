@@ -177,7 +177,8 @@ example {f : Func AllocDialect} (hf : f ∈ allocModule.funcs)
           MemLayout.default) id
         RunItems.empty (allocModule.replaceBody allocMain.name noBlocks) a) := by
   have h := Func.memRuns_replaceBody_isRefinedBy_of_bound (fun _ : Unit => MemLayout.default) id
-    RunItems.empty alloc_memHooksDefault Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans allocModule_valid (g :=
+    RunItems.empty (MemHooksMonotone.of_default alloc_memHooksDefault)
+      (MemHooksDefault.on alloc_memHooksDefault _) Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans allocModule_valid (g :=
         allocMain)
     (by simp [allocModule, Module.funcs]) noBlocks ?hb ?hr hf
   case hb => exact noBlocks_bounded
@@ -217,7 +218,8 @@ example {f : Func AllocDialect} (hf : f ∈ allocModule.funcs)
           MemLayout.default) id
         RunItems.empty (allocModule.replaceBody allocMain.name noBlocks) a) := by
   have h := Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (fun _ : Unit => MemLayout.default)
-    id RunItems.empty alloc_memHooksDefault Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans
+    id RunItems.empty (MemHooksMonotone.of_default alloc_memHooksDefault)
+      (MemHooksDefault.on alloc_memHooksDefault _) Core.Ty.isRefinedBy_refl Core.Ty.isRefinedBy_trans
     (alloc_opsFinite _ _ _) allocModule_valid
     (g := allocMain) (by simp [allocModule, Module.funcs]) noBlocks ?hr hf
   case hr => exact noBlocks_refines

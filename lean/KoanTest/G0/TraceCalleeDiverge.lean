@@ -54,7 +54,7 @@ theorem traceRunsFrom_isRefinedBy_of_calls (d : Dialect) [TyDenote d.Ty] [Decida
     traceObservable (f.traceRunsFrom lay ρ L M (a, s)) ⊑
       traceObservable (f.traceRunsFrom lay ρ L M' (a', s')) :=
   Func.traceRunsFrom_isRefinedBy_of_calls lay ρ L TraceHooksLaws.of_default
-    (.inl inferInstance) hfin hmono hcalls hf ha hs entry
+    (.inl (TraceHooksDefault.on _)) hfin hmono hcalls hf ha hs entry
 
 /-- For every dialect whose ops show events, replacing the body of a function
 `@g` of a module whose symbols are unique with one under which `@g`, run in
@@ -86,7 +86,7 @@ theorem traceRunsFrom_replaceBody_isRefinedBy_at (d : Dialect) [TyDenote d.Ty] [
     traceObservable (f.traceRunsFrom lay ρ L M p) ⊑
       traceObservable ((f.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b) p) :=
   Func.traceRunsFrom_replaceBody_isRefinedBy_at lay ρ L TraceHooksLaws.of_default hfin hmono
-    hrefl htrans htransE hnd hg b (.inl inferInstance) h hf p entry
+    hrefl htrans htransE hnd hg b (.inl (TraceHooksDefault.on _)) h hf p entry
 
 /-- For every dialect whose ops show events, the same replacement refines every
 guarded caller over its traced runs, divergence included. -/
@@ -117,7 +117,7 @@ theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (d : Dialect) [TyDenote
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ ar TraceHooksLaws.of_default hfin hmono
-    hrefl htrans htransE hnd hg b (.inl inferInstance) h hf entries
+    hrefl htrans htransE hnd hg b (.inl (TraceHooksDefault.on _)) h hf entries
 
 /-- For every dialect whose traced semantics lifts its semantics with memory,
 a function's runs from the memories of a traced state that refine

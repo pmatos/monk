@@ -9,8 +9,9 @@ observed outcome of its callers, the world able to reach the changed
 function through a callback: a return or UB (`replaceBody_completed`), and a
 divergence, silent or with acts forever (`Setting.diverges_refines`). It
 holds for any hooks that obey the laws of what a call does at the places of
-a signature and have finitely many outcomes (#53), with the default hooks
-where a tail call may reach the changed function (#293).
+a signature and have finitely many outcomes (#53), with the default at
+the places of the function that runs and of the module's functions where a
+tail call may reach the changed function (#293).
 -/
 
 namespace Koan.CallbackWorld
@@ -31,7 +32,8 @@ reach the changed function through a callback. The ops have finitely many
 outcomes, and the answer that the world records determines its choice. -/
 theorem replaceBody_refines (hooks : CallbackHooksLaws lay ρ items) (hfinH : TraceHooksFinite d)
     (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
-    (h293 : TraceHooksDefault d ∨ ∀ g, (∃ sym, M.func? sym = some g) → g = g.replaceBody symbol body)
+    {f : Func d} (h293 : TraceHooksDefaultOn (f :: M.funcs) ∨
+      ∀ g, (∃ sym, M.func? sym = some g) → g = g.replaceBody symbol body)
     (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay names ρ items surface access G atCall gate M (M.replaceBody symbol body)
       (Func.replaceBody symbol body))
@@ -41,7 +43,7 @@ theorem replaceBody_refines (hooks : CallbackHooksLaws lay ρ items) (hfinH : Tr
       TyRefinement.IsRefinedBy a c)
     (boxes : BlackBoxes lay names ρ items surface access M (M.replaceBody symbol body)
       (Func.replaceBody symbol body) atCall)
-    {f : Func d} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
+    (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
       ∀ block ∈ g.blocks, Ordinary lay ρ items block.body)
     (encode : ∀ a b, surface.answer a = surface.answer b → a = b)
     (hops : letI := DialectTrace.traceAt (d := d) lay ρ items
@@ -63,7 +65,7 @@ theorem replaceBody_refines (hooks : CallbackHooksLaws lay ρ items) (hfinH : Tr
   obtain ⟨target, reached, rfl⟩ := (observable_view _ _ _).1 path
   have hdiv : target.Diverges := by
     cases target <;> simp only [outcomeView, TOutcome.Diverges] at complete ⊢
-  have hs := Setting.ofConditions lay names ρ items surface access hooks h293 hfinH guards
+  have hs := Setting.ofConditions lay names ρ items surface access hooks (h293.imp_left (·.replaceBody symbol body)) hfinH guards
     (Tables.replaceBody access M symbol body link)
     (fun x ts rs => (Module.declares_replaceBody M symbol body x ts rs).symm)
     (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) hU hU' mono refl boxes ordinary

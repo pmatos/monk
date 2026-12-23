@@ -178,12 +178,13 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
 /-- A tail call's guard gives an unchanged function's guarded tail entries,
 and a replaced one's contract at the states with the caller's frame left. A
 replaced function's contract speaks of a call, and gives one of a tail call
-only with the default hooks (#293): without them, no function is replaced. -/
+only with the default hooks at the places of both modules' functions
+(#293), which `Q` gives: without them, no function is replaced. -/
 theorem Conditions.tailSite (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
-    (tables : Tables access rename src tgt)
-    (h293 : (letI := markedOps (d := d) lay ρ items
-      HooksDefault d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))) ∨
-      ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
+    (tables : Tables access rename src tgt) {Q : Prop}
+    (hQ : Q → letI := markedOps (d := d) lay ρ items
+      src.HooksDefaultOn₂ (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) tgt)
+    (h293 : Q ∨ ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
     {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
       EntryFor lay ρ items G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
@@ -194,10 +195,9 @@ theorem Conditions.tailSite (guards : Conditions lay names ρ items surface acce
       ∀ k, k ≤ n → ∀ out,
       letI := markedOps (d := d) lay ρ items
       tailRun (markedResponse (d := d) lay names surface access) tgt g args' b k out →
-      TAllowedExit (HooksDefault d (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))))
-        (tailRun (markedResponse (d := d) lay names surface access) src g args a) out) :
+      TAllowedExit Q (tailRun (markedResponse (d := d) lay names surface access) src g args a) out) :
     letI := markedOps (d := d) lay ρ items
-    TailSite (markedResponse (d := d) lay names surface access) src tgt n f env env' o s t := by
+    TailSite (markedResponse (d := d) lay names surface access) Q src tgt n f env env' o s t := by
   letI := markedOps (d := d) lay ρ items
   intro args args' operands operands' reg term k sym ts vs' u' before' target g' found' results' candidate
   cases hg : src.func? sym with
@@ -212,14 +212,15 @@ theorem Conditions.tailSite (guards : Conditions lay names ρ items surface acce
     by_cases same : g = rename g
     · rw [← same] at run
       exact tails g _ _ _ _ ⟨sym,hg⟩ values matchAt.2.2.2 same (accepted.1 same) k target.le.1 out run
-    rcases h293 with hd | none
+    rcases h293 with hq | none
     case inr => exact (same (none g ⟨sym,hg⟩)).elim
     by_cases done : out.Done
     case neg => rcases out with ⟨_,_⟩ | ⟨(_ | (⟨_,_⟩ | _)),_,_⟩ <;> first | trivial | exact (done trivial).elim
     obtain ⟨body, genv, entered, path⟩ := run
-    exact tail_of_enter _ (bodies g _ _ _ _ ⟨sym,hg⟩ values (TraceState.IsRefinedBy.exit matchAt.2.2.2)
+    exact tail_of_enter _ hq ((hQ hq).1.func hg) (bodies g _ _ _ _ ⟨sym,hg⟩ values
+      (TraceState.IsRefinedBy.exit matchAt.2.2.2)
       ⟨fun h => (same h).elim, fun _ => accepted.2 same⟩ k target.le.1 _
-      (tail_enter _ entered done.notStuck path))
+      (tail_enter _ ((hQ hq).2.func found') entered done.notStuck path))
 
 omit [TyDenote d.Ty] [DialectSignature d] [DialectEffects d] [DialectTrace d]
   [TyRefinement d.Ty] [TyPointers d.Ty] in
