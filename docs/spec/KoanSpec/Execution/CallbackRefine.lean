@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "World choices at refining callback boundaries" =>
 
-:::moduleDocs (fingerprint := "7150643617532265912")
+:::moduleDocs (fingerprint := "7909232678980610385")
 :::
 
 :::readable Koan.CallbackWorld.step_answer Koan.CallbackWorld.Choice.answerOf_injective Koan.CallbackWorld.respond_finite (fingerprint := "16952264546012871160")
@@ -18,7 +18,7 @@ A world fixes the answer at a position. A callback request identifies its functi
 Pair original call arguments with original arguments and callback returns with callback returns. The respective values refine. Apply the same world actions at related states, then translate pointers using the common escaped-handle table. The translated argument or result values agree and the resulting states still refine.
 :::
 
-:::readable Koan.CallbackWorld.Tables Koan.CallbackWorld.Tables.grant Koan.CallResponse.mapFunc (fingerprint := "224936437849226813")
+:::readable Koan.CallbackWorld.Tables Koan.CallbackWorld.Tables.grant Koan.CallResponse.mapFunc (fingerprint := "6110197233287024308")
 Corresponding modules agree on declaration permissions, parameter and result types, result attributes, exported status and function allocations. Looking up a granted function in one selects its corresponding function in the other. A final response keeps its original values, and an invocation changes only its program function.
 :::
 

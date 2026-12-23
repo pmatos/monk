@@ -82,9 +82,10 @@ world's rule runs the call through it.
 *Definition: a module whose external declarations carry no marked place.*
 `Module.Unmarked M` says no external declaration of $`M` has a marked
 place, so no call to one runs the frame of a marked external call. The
-core's declarations carry no marker before stage 4 of #53, so the machine's
-run theorems assume this interim property; stage 5 (with 3d-3) removes the
-assumption by running the frame in the machine. `externOf?_some_mem` says
+core's declarations carry no marker before stage 4 of #53, so the
+interpreter's callback theorems assume this interim property. Stage 5 runs
+the frame in the reference machine and drops it from the machine's
+theorems; #353 removes it from the rest. `externOf?_some_mem` says
 the declaration that `externOf?` finds is an external item of the module,
 `externOf?_name` says its symbol is the call's, and
 `marked_false_of_externOf?` says it carries no marked place under

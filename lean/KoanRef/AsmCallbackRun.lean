@@ -13,9 +13,11 @@ that handler (`withAssembly`): an observable block takes the next ordered
 word through the assembly reader, and a block without `observable` takes
 its keyed row from one oracle for the whole run. All of them share one
 cursor, inside callbacks and around them. The machine's tree is
-`Gpu.AsmCallback.worldTree`, so every reported path is admitted by the
-observed callback runs with assembly, and every reported end has a public
-projection of its nested trace.
+`Gpu.AsmCallback.worldTree` for every module, a marked external call's
+frame included; for a module with no marked declaration (until #353),
+every reported path is admitted by the observed callback runs with
+assembly, and every reported end has a public projection of its nested
+trace.
 -/
 
 namespace KoanRef.AsmCallbackCalls
@@ -42,8 +44,8 @@ def operations (mod : Module CoreGpu) :
 /-- An external call or a callback reads its word through the callback reader. -/
 def operation (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) :
     Machine.Callback.Response CoreGpu Gpu.AsmCallback.Phases Nat W (unitsOf mod.layout.entry) :=
-  fun frame params boundary =>
-    reader.word Gpu.AsmCallback.surface access id mod frame.s params (returnTypes frame.o.op) boundary
+  fun frame params results boundary =>
+    reader.word Gpu.AsmCallback.surface access id mod frame.s params results boundary
 
 /-- A volatile access records one ordinary phase, so the nesting depth is unchanged. -/
 theorem volatileOps_record (mod : Module CoreGpu) : Machine.Callback.RecordsOps (volatileOps reader mod) := by
@@ -82,13 +84,13 @@ response, state update and act as the semantic scripted world. -/
 theorem operation_implements (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) :
     Machine.Callback.Implements (ε := Core.Op) mod
       (CallbackWorld.scripted reader Gpu.AsmCallback.surface access id) (operation reader mod access) := by
-  intro fr params phase s
+  intro fr params results phase s
   simp only [CallbackWorld.scripted, ExceptT.run_mk, Machine.Callback.consume, operation]
   cases s.remaining with
   | nil => rfl
   | cons word _ =>
     dsimp only
-    cases reader.word Gpu.AsmCallback.surface access id mod fr.s params (returnTypes fr.o.op) phase word s.state with
+    cases reader.word Gpu.AsmCallback.surface access id mod fr.s params results phase word s.state with
     | error _ => rfl
     | ok r => rcases r with ⟨next, act, after⟩; rfl
 
@@ -96,7 +98,7 @@ theorem operation_implements (mod : Module CoreGpu) (access : CallbackWorld.Perm
 together with the actual grant or final answer. -/
 theorem operation_records (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu) :
     Machine.Callback.RecordsPhase (operation reader mod access) :=
-  fun _ _ _ _ _ _ _ _ h => CallbackWorld.Reader.word_depth h
+  fun _ _ _ _ _ _ _ _ _ h => CallbackWorld.Reader.word_depth h
 
 /-- Every reported end of the machine, including one whose trace holds
 assembly and volatile accesses inside callbacks, has a public projection
@@ -115,7 +117,7 @@ theorem run_projects (mod : Module CoreGpu) (access : CallbackWorld.Permissions 
 
 /-- The machine's tree is exactly the scripted world tree with callbacks and
 assembly, including assembly and calls from inside callbacks. -/
-theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked) (access : CallbackWorld.Permissions CoreGpu)
+theorem entry_eq (mod : Module CoreGpu) (access : CallbackWorld.Permissions CoreGpu)
     (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (script : List W) :
     Gpu.AsmCallback.worldTree reader readAsm access oracle mod f args fuel script =
@@ -148,7 +150,7 @@ theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked) (access : CallbackWo
       rw [dite_eq_right ha, dite_eq_left hv]
       simp only [ops, operations, withAssembly, dite_eq_right ha]
       rfl
-  have h := Machine.Callback.entry_eq ops agrees quiet mod hU response (operation reader mod access)
+  have h := Machine.Callback.entry_eq ops agrees quiet mod response (operation reader mod access)
     (operation_implements reader mod access) f args fuel initial
   change Gpu.worldEnd mod script.length <$> _ = _ <$> _
   rw [h, Functor.map_map]
@@ -164,7 +166,7 @@ theorem entry_admitted (mod : Module CoreGpu) (hU : mod.Unmarked) (access : Call
     (h : (entry reader readAsm oracle mod access f args fuel words).toSet (.ok p)) :
     p.Admitted (Gpu.AsmCallback.observedRuns mod.layout.entry Gpu.memName mod.runItems oracle id access id
       mod f args fuel) ∧ p.Follows (Gpu.AsmCallback.Fits reader readAsm) words := by
-  rw [← entry_eq _ _ _ mod hU] at h
+  rw [← entry_eq _ _ _ mod] at h
   exact Gpu.AsmCallback.admitted reader readAsm access oracle mod hU f args fuel words h
 
 end KoanRef.AsmCallbackCalls

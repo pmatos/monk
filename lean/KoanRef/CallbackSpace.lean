@@ -71,10 +71,11 @@ omit [DecidableEq d.Ty] [DialectCall d] [DecidableEq N] [DialectDenote d (StateT
 the frame that the pause holds, then the program's callers that waited
 below it. -/
 theorem space_external {c : Cur d ε (Memories N u)} {callers stack : List (Wait d)}
-    {saved : List (Suspended d × Nat)} {fr : Frame d} {params : List d.Ty}
+    {saved : List (Suspended d × Nat)} {fr : Frame d} {params results : List d.Ty}
+    {framing : Option (List (List Attr) × List (Option (DVal d)))}
     {boundary : CallBoundary d} {fuel : Nat} {mem : Memories N u}
     (hstack : callers = stack) :
-    space (ε := ε) (Control.respond (ε := ε) ⟨fr, stack, params⟩ boundary fuel mem) saved =
+    space (ε := ε) (Control.respond (ε := ε) ⟨fr, stack, params, results, framing⟩ boundary fuel mem) saved =
       some fr :: space (Control.program c callers) saved := by
   subst hstack
   rfl
