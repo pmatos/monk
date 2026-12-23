@@ -17,10 +17,16 @@ each predicate on two values of any one type, `select` at any type, the
 branches `br` and `cond_br`, `ret`, `unreachable` in a trap block that a
 branch may go to, and `call` of any function of the module, the caller
 itself included, with any number of arguments and results (`calls.mojo`).
-Every value is an integer: the float types, float constants, `fcmp` and the
-float arithmetic (pmatos/funk#229) are not generated. A division may be by zero, a run
-may reach `unreachable`, and a loop or a recursion may never end: that is UB
-or a run out of fuel, not invalid, and no check runs these modules. The
+A module of any widths also has a data layout and aggregates' layouts
+(`memories.mojo`), and its blocks hold pointer and memory ops on them:
+`alloca`, `ptradd`, `fieldaddr`, `load`, `store`, `memcpy`, `memmove` and
+`memset` (`pointers.mojo`, #97). Every other value is an integer: the
+float types, float constants, `fcmp` and the float arithmetic
+(pmatos/funk#229) are not generated, but for the types that an allocation or
+a field holds. A division may be by zero, a run may reach `unreachable`, a
+memory access may be out of bounds, and a loop or a recursion may never end:
+that is UB or a run out of fuel, not invalid, and no check runs these
+modules. The
 generator is deterministic: one seed gives one module.
 
 `program.mojo` builds on it the programs that the differential harness runs
@@ -35,11 +41,14 @@ from monk_ir.generate.blocks import build
 from monk_ir.generate.body import Body, Callee
 from monk_ir.generate.calls import signature
 from monk_ir.generate.draw import Widths, loc_table, symbol
+from monk_ir.generate.memories import aggregates, layout
 from monk_ir.generate.rng import Rng
+from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Def
 from monk_ir.ir.extern_decl import Extern
 from monk_ir.ir.globals import EXPORTED
+from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Func, Item, Module
 
@@ -59,7 +68,9 @@ def named(funcs: List[Callee], s: String) -> Bool:
 
 def module_of(mut rng: Rng, widths: Widths) -> Module:
     """A random valid module whose types take `widths`. With
-    `Widths.BACKEND` it has at least one function."""
+    `Widths.BACKEND` it has at least one function, and neither memories
+    nor memory ops, so it draws as before they came: the harness runs those
+    modules natively."""
     var locs = loc_table(rng)
     var keys = List[LocRef]()
     for e in locs.entries:
@@ -77,29 +88,41 @@ def module_of(mut rng: Rng, widths: Widths) -> Module:
         while named(funcs, s):
             s = symbol(rng)
         funcs.append(signature(rng, s^, widths))
+    var aggs = List[Aggregate]()
+    var taken = List[String]()
+    for f in funcs:
+        taken.append(f.name)
+    if widths != Widths.BACKEND:
+        m.layout = layout(rng)
+        aggs = aggregates(rng, m.layout, taken)
     for k in range(len(funcs)):
-        m = m^.func(func(rng, funcs, k, keys, widths))
+        m = m^.func(func(rng, funcs, k, keys, widths, m.layout, aggs))
     var decl: Optional[Extern] = None
     if len(m.items) > 0:
         match m.items[0]:
             case .func(first):
-                decl = declaration(first, funcs)
+                decl = declaration(first, funcs, taken)
             case _:
                 pass
     if decl:
         m.items.append(Item.extern_(decl.take()))
+    for a in aggs:
+        m.items.append(Item.aggregate(a.copy()))
     return m^
 
 
-def declaration(first: Func, funcs: List[Callee]) -> Extern:
+def declaration(
+    first: Func, funcs: List[Callee], taken: List[String]
+) -> Extern:
     """An external declaration beside the functions, which draws nothing
     from the generator, so the functions are those of the same seed without
     it: the signature of the first function `first`, with its markers, under
-    a symbol that no function has, and variadic when the module has two
-    functions or more (ADR-2026-11-09-1547). No op calls it: a call to a
-    declaration waits on the external call rule (#51)."""
+    a symbol that no function or aggregate's layout, `taken`, has, and
+    variadic when the module has two functions or more
+    (ADR-2026-11-09-1547). No op calls it: a call to a declaration waits on
+    the external call rule (#51)."""
     var name = String(first.name, ".ext")
-    while named(funcs, name):
+    while name in taken:
         name += "x"
     var e = Extern(name^)
     e.params = first.params.copy()
@@ -116,9 +139,15 @@ def func(
     k: Int,
     keys: List[LocRef],
     widths: Widths,
+    layout: List[MemLayout],
+    aggs: List[Aggregate],
 ) -> Func:
-    """The `k`-th function of `funcs`, with the type chosen for it."""
+    """The `k`-th function of `funcs`, with the type chosen for it. With
+    any widths, its blocks may hold memory ops on the memories that `layout`
+    declares and with the aggregates' layouts `aggs`."""
     var body = Body(widths, False, keys.copy(), funcs.copy())
+    if widths != Widths.BACKEND:
+        body.with_memories(layout, aggs)
     var f = start(rng, funcs[k], body)
     # Exercise both linkages without changing the functions drawn from a seed.
     if k % 2 == 1:
