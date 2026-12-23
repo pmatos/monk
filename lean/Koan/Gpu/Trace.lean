@@ -216,7 +216,7 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.table
       (f.replaceBody g.name b).observedRuns lay ρ L μ ((M.nest t).replaceBody g.name b) :=
   Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ TraceHooksLaws.of_default
     (opsTraceFinite lay ρ L) (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl
-    isRefinedBy_trans event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b (.inl inferInstance)
+    isRefinedBy_trans event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b (.inl (TraceHooksDefault.on _))
     h hf entries
 
 /-- The guarded replacement theorem at every world. -/

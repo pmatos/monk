@@ -10,16 +10,16 @@ gets its slot, a frame is entered, the callee receives its arguments
 through their places, its ops run with callbacks, and on a return the call
 gives its results and leaves the frame. A dispatch runs out of fuel, or
 hits UB in its callee's ops, exactly where the ops do after one of its
-entries (`enter_exh_iff`, `enter_of_enters_ub`). With the default hooks an
-entry is a frame entered with the callee's environment of `Func.enter`
+entries (`enter_exh_iff`, `enter_of_enters_ub`). When the
+function's places do the default, an entry is a frame entered with the
+callee's environment of `Func.enter`
 (`enter_iff_default`).
 
 An unchanged function's entry guard (`Entry`) pairs each of the source's
 entries with each of the target's that it refines, as `Func.GuardedEntry`
 does for traced calls. A guarded dispatch then allows the target's paths
 when the callee's ops do from each guarded pair of entries
-(`entry_allowed`), if the places of a call are monotone and its results'
-places are so once the frame is left. A tail call's entry guard
+(`entry_allowed`), if the places of a call are monotone. A tail call's entry guard
 (`TailEntry`) pairs its entries in the caller's place, and a guarded tail
 call's callee there allows the target's when the callee's ops do from each
 guarded pair (`tail_entry_allowed`).
@@ -47,11 +47,11 @@ theorem enter_iff {mod : Module d} {n : Nat} {g : Func d} {vs : List (DVal d)}
   · rintro ⟨ops, genv, hen, hp⟩
     exact ⟨_, hen, Func.callBody_iff.2 hp⟩
 
-/-- With the default hooks, the paths of a dispatch to a function, that do
-not get stuck, are those of its ops from the traced state with a frame
-entered, each leaving it. -/
-theorem enter_iff_default [HooksDefault d (TraceM (Step A) (TraceState N w))] {mod : Module d}
-    {n : Nat} {g : Func d} {vs : List (DVal d)} {s : TraceState N w}
+/-- With the default hooks at a function's places, the paths of a dispatch
+to it, that do not get stuck, are those of its ops from the traced state
+with a frame entered, each leaving it. -/
+theorem enter_iff_default {mod : Module d}
+    {n : Nat} {g : Func d} (hg : g.HooksDefaultAt (TraceM (Step A) (TraceState N w))) {vs : List (DVal d)} {s : TraceState N w}
     {out : CompletedEnd d (Step A) (TraceState N w)} (h : out.NotStuck) :
     (enter respond mod n g vs).run s out ↔ ∃ ops env e,
       g.enter vs = .ok (ops,env) ∧ (program respond mod n g env ops).run {s with mem := s.mem.enter} e ∧
@@ -59,10 +59,10 @@ theorem enter_iff_default [HooksDefault d (TraceM (Step A) (TraceState N w))] {m
   constructor
   · intro path
     obtain ⟨⟨ops,env⟩,hen,body⟩ := (Func.callWith_traceRun h).1 path
-    obtain ⟨e,he,rfl⟩ := (Func.callBody_traceRun_default hen).1 body
+    obtain ⟨e,he,rfl⟩ := (Func.callBody_traceRun_default hg hen).1 body
     exact ⟨ops,env,e,hen,he,rfl⟩
   · rintro ⟨ops,env,e,hen,he,rfl⟩
-    exact (Func.callWith_traceRun h).2 ⟨_,hen,(Func.callBody_traceRun_default hen).2 ⟨_,he,rfl⟩⟩
+    exact (Func.callWith_traceRun h).2 ⟨_,hen,(Func.callBody_traceRun_default hg hen).2 ⟨_,he,rfl⟩⟩
 
 /-- A dispatch to a function runs out of fuel exactly where the function's
 ops do, after one of its entries, its frame left. -/
@@ -107,15 +107,16 @@ def Entry (G : Guarded d N w) (g : Func d) (vs : List (DVal d)) (s : TraceState 
 /-- A guarded dispatch allows each path of the target's, when the places of
 a call are monotone and the callee's ops in the source allow the target's
 from each guarded pair of entries, with traced states compared as they are
-or, with the default hooks, once the frame is left. -/
-theorem entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
-    {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)} {s t : TraceState N w}
+or, when `Q` makes the callee's places do the default, once the frame is
+left. -/
+theorem entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d) {Q : Prop}
+    {G : Guarded d N w} {g : Func d} (hQ : Q → g.HooksDefaultAt (TraceM (Step A) (TraceState N w))) {vs vs' : List (DVal d)} {s t : TraceState N w}
     (values : vs ⊑ vs') (states : s ⊑ t) (guarded : Entry A G g vs s vs' t) {n : Nat}
     (body : ∀ ops genv' t₁ s₁ env₁ t₁' s₁' env₁', g.enter vs' = .ok (ops, genv') →
       Func.TEnters (Step A) g vs s t₁ s₁ env₁ → Func.TEnters (Step A) g vs' t t₁' s₁' env₁' →
       env₁.IsRefinedBy env₁' → s₁ ⊑ s₁' → G ⟨g, env₁, ops, s₁⟩ ⟨g, env₁', ops, s₁'⟩ →
       ∀ e, (program respond tgt n g env₁' ops).run s₁' e →
-        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun k => (program respond src k g env₁ ops).run s₁) e)
+        TAllowedExit Q (fun k => (program respond src k g env₁ ops).run s₁) e)
     {out : CompletedEnd d (Step A) (TraceState N w)} (path : (enter respond tgt n g vs').run t out) :
     TAllowed (fun k => (enter respond src k g vs).run s) out := by
   by_cases completed : out.Done
@@ -124,7 +125,7 @@ theorem entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
   obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy values hen'
   refine TAllowed.mono (c := fun k => (Func.callBody (program respond src k) g vs ops).run s)
     (fun k x done hx => (Func.callWith_traceRun done.notStuck).2 ⟨_, hen, hx⟩) ?_
-  exact Func.callBody_tAllowed hm values states
+  exact Func.callBody_tAllowed hm hQ values states
     (fun t₁ s₁ env₁ t₁' s₁' env₁' hE hE' henv hs e he =>
       body ops genv' t₁ s₁ env₁ t₁' s₁' env₁' hen' hE hE' henv hs
         (guarded ops genv' t₁ s₁ env₁ t₁' s₁' env₁' hen' hE hE' henv hs) e he) raw
@@ -144,7 +145,7 @@ def TailEntry (G : Guarded d N w) (g : Func d) (vs : List (DVal d)) (s : TraceSt
 the target's once the innermost frame is left, when the places of a call
 are monotone and the callee's ops in the source allow the target's from
 each guarded pair of tail entries. -/
-theorem tail_entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
+theorem tail_entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d) {Q : Prop}
     {M M' : Module d} {G : Guarded d N w} {g : Func d} {vs vs' : List (DVal d)}
     {s t : TraceState N w} (values : vs ⊑ vs') (states : s ⊑ t) (guarded : TailEntry A G g vs s vs' t)
     {n : Nat}
@@ -152,9 +153,9 @@ theorem tail_entry_allowed (hm : HooksTraceMonotone (Step A) (TraceState N w) d)
       Func.TTailEnters (Step A) g vs s t₁ s₁ env₁ → Func.TTailEnters (Step A) g vs' t t₁' s₁' env₁' →
       env₁.IsRefinedBy env₁' → s₁ ⊑ s₁' → G ⟨g, env₁, ops, s₁⟩ ⟨g, env₁', ops, s₁'⟩ →
       ∀ e, (program respond M' n g env₁' ops).run s₁' e →
-        TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (fun k => (program respond M k g env₁ ops).run s₁) e)
+        TAllowedExit Q (fun k => (program respond M k g env₁ ops).run s₁) e)
     {out : CompletedEnd d (Step A) (TraceState N w)} (path : tailRun respond M' g vs' t n out) :
-    TAllowedExit (HooksDefault d (TraceM (Step A) (TraceState N w))) (tailRun respond M g vs s) out := by
+    TAllowedExit Q (tailRun respond M g vs s) out := by
   obtain ⟨ops, genv', hen', raw⟩ := path
   obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy values hen'
   refine TAllowedExit.mono (c := fun k => (Func.tailBody (program respond M k) g vs ops).run s)

@@ -10,8 +10,8 @@ it (#53's stage 3b). There the callee receives its arguments through their
 places, and its ops run on them (`Func.memTail_iff`). So a tail call of the
 same function in the target is allowed by the source's as the callee's ops
 are, when the places are monotone with memory, from the memories with the
-caller's frame left, which keeps refinement, as entering a frame does. With the default hooks, a call
-from those memories is the tail call's callee with its frame then left
+caller's frame left, which keeps refinement, as entering a frame does. When its places do the
+default, a call from those memories is the tail call's callee with its frame then left
 (`Func.memCall_eq_tail`): a black box speaks of the memories after that
 frame is left, so a tail call of a black box is allowed only once the
 callee's frame is left, which the call that began the chain does. Besides:
@@ -34,18 +34,18 @@ variable {Mem : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (StateT (Memories Mem unit) SetM)] [TyRefinement d.Ty]
 
 omit [TyRefinement d.Ty] in
-/-- With the default hooks, a call from the memories with the caller's
+/-- With the default hooks at the callee's places, a call from the memories with the caller's
 frame left is a tail call's callee from the caller's memories, each return
 then leaving the callee's frame. -/
-theorem Func.memCall_eq_tail (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    (M : Module d) (n : Nat) {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memCall_eq_tail {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    (M : Module d) (n : Nat) {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
     Func.memCall M n g args body S.exit =
       Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) <$>
         Func.memTail M n g args body S := by
-  rw [Func.memTail_eq_default hd M n hen]
+  rw [Func.memTail_eq_default hg M n hen]
   show runFrom (Func.callBody _ g args body) S.exit = _
-  rw [Func.callBody_defaults hd hen, runFrom_inFrame]
+  rw [Func.callBody_defaults_at hg hen, runFrom_inFrame]
 
 /-! # Allowed once the memories are mapped -/
 

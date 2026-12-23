@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in the callee over traced runs: returns and UB: readable blocks" =>
 
-:::moduleDocs (fingerprint := "7049607547904050914")
+:::moduleDocs (fingerprint := "15870153842925601266")
 :::
 
 :::readable Koan.Func.traceRuns_ret_iff_from Koan.Func.traceRuns_ub_iff_from (fingerprint := "2798863746177018955")
@@ -24,13 +24,14 @@ memories that hold $`L`'s starting allocations, with nothing escaped, its values
 the traced state it ends in, and the global roots named by $`L`. UB keeps the same marked trace.
 :::
 
-:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "10636923726220386826")
+:::readable Koan.Func.traceRuns_calls_ret_allowed Koan.Func.traceRuns_calls_ub_allowed (fingerprint := "15102687438939985402")
 *Theorems: returns and UB of the traced runs.* Suppose calls in the target
 refine those in the source, with black boxes accepting every refining input
 pair. The operations of the caller and all source functions are monotone in
 the traced layer, including unconditional monotonicity of external calls,
-and the dialect's hooks meet their laws and are the default wherever a
-tail call reaches a black box (#293).
+and the dialect's hooks meet their laws and do the default at the places of
+$`f` and of both modules' functions wherever a tail call reaches a black
+box (#293).
 Then on arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value, each
 $`\mathsf{ret}~t'~o'` of the traced runs of $`f` in $`M'` is allowed by
 UB after a refined prefix of $`t'`, or by some $`\mathsf{ret}~t~o` in $`M`

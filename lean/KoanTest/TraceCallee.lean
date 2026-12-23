@@ -79,7 +79,7 @@ example (tr : List (DialectTrace.Acts EmitDialect))
     ∃ t, traceObservable (runs .nil) t ∧
       t ⊑ (.ret tr o : TOutcome (DialectTrace.Acts EmitDialect) _) :=
   Func.traceRuns_calls_ret_allowed lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
-    TraceHooksLaws.of_default (.inl inferInstance) Core.Ty.isRefinedBy_trans (fun g _ => traceOpsMonotone g) callsRefined
+    TraceHooksLaws.of_default (.inl (TraceHooksDefault.on _)) Core.Ty.isRefinedBy_trans (fun g _ => traceOpsMonotone g) callsRefined
     (traceOpsMonotone emitMain) (by exact trivial) h
 
 /-- And each UB of `emitMain`'s traced runs in that module is allowed by UB
@@ -91,6 +91,6 @@ example (tr : List (DialectTrace.Acts EmitDialect)) (r : String)
       t ⊑ (.ub tr r : TOutcome (DialectTrace.Acts EmitDialect)
         (ObservedEnd (unitsOf lay) (fun _ => ()) (List (DVal EmitDialect)))) :=
   Func.traceRuns_calls_ub_allowed lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
-    TraceHooksLaws.of_default (.inl inferInstance) (fun g _ => traceOpsMonotone g) callsRefined (traceOpsMonotone emitMain) (by exact trivial) h
+    TraceHooksLaws.of_default (.inl (TraceHooksDefault.on _)) (fun g _ => traceOpsMonotone g) callsRefined (traceOpsMonotone emitMain) (by exact trivial) h
 
 end KoanTest.TraceCallee

@@ -171,6 +171,7 @@ import Koan.Execution.BlackBox
 import Koan.Execution.CallBodyAllowed
 import Koan.Execution.CallBodyPaths
 import Koan.Execution.CallBodySteps
+import Koan.Execution.CallDefaultsAt
 import Koan.Execution.CallPlaces
 import Koan.Execution.CallPlacesSet
 import Koan.Execution.CallRefine

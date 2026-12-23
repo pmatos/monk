@@ -14,7 +14,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Congruence in a callee that touches no memory: readable blocks" =>
 
-:::moduleDocs (fingerprint := "997671786691735758")
+:::moduleDocs (fingerprint := "16660441544490214397")
 :::
 
 :::readable Koan.Func.memRunsFrom_ret_iff Koan.Func.memRunsFrom_ub_iff Koan.Func.memRunsFrom_exhausted_iff_memRuns (pin := Koan.Func.memRuns) (fingerprint := "13449767310913626759")
@@ -37,11 +37,13 @@ they end with included: from $`S`, both end with $`S`, which refines
 itself.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_finite Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns (pin := Koan.LawfulDialectMonotone) (fingerprint := "816034509900019005")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_finite Koan.Func.memRuns_replaceBody_isRefinedBy_of_memRuns (pin := Koan.LawfulDialectMonotone) (fingerprint := "18153202433447129256")
 *Theorems: congruence in the callee, with no budget, for a callee that
 touches no memory.* For a dialect lawful in its monotonicity, whose values'
-refinement is reflexive and transitive, at a layout and naming at which its
-ops ignore the memories where they touch none: let $`M` be a valid module,
+refinement is reflexive and transitive, whose places are monotone with
+memory and do the default at the places of the module's functions, at a
+layout and naming at which its ops ignore the memories where they touch
+none: let $`M` be a valid module,
 $`g` a function of $`M` whose parameter types have finitely many argument
 vectors, $`b` a new body, and $`M'` the module with $`g`'s body replaced by
 $`b`, in which $`g` reaches no memory. If $`g` in $`M'`
@@ -65,12 +67,13 @@ vectors. These theorems ask no finitely many
 outcomes, so they stay for a dialect whose ops may have infinitely many.
 :::
 
-:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (pin := Koan.OpsFinite) (fingerprint := "17442800872186272496")
+:::readable Koan.Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (pin := Koan.OpsFinite) (fingerprint := "9807352183166280406")
 *Theorem: congruence in the callee, with memory, for a callee that touches
 no memory, with ops of finitely many outcomes.* For a dialect lawful in its
-monotonicity, whose values' refinement is reflexive and transitive, at a
-layout and naming at which its ops ignore the memories where they touch
-none and each op that runs by its own rule has
+monotonicity, whose values' refinement is reflexive and transitive and
+whose places are monotone with memory and do the default at the places of
+the module's functions, at a layout and naming at which its ops ignore the
+memories where they touch none and each op that runs by its own rule has
 {ref "The-koan-specification--Memory--Ops-of-finitely-many-outcomes"}[finitely many outcomes]:
 let $`M` be a valid module, $`g` a function of $`M`, $`b` a new body, and
 $`M'` the module with $`g`'s body replaced by $`b`, and let $`g` reach no

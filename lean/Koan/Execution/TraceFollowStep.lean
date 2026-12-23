@@ -39,7 +39,7 @@ traced black box, and the ops of the source module's functions that run by
 their own rule are monotone. -/
 theorem TCfg.Follows.step (hsil : HooksSilent (Step A) (TraceState Mem unit) d)
     (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
-    (h293 : HooksDefault d (TraceM (Step A) (TraceState Mem unit)) ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : M.HooksDefaultOn₂ (TraceM (Step A) (TraceState Mem unit)) M' ∨ ∀ x, M.func? x = M'.func? x)
     (hone : OpsOneStep d A (TraceState Mem unit))
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     (hcalls : TraceCallsRefined A Mem unit M M' atCall) (hG : TCfg.Guard A agree M M' G atCall) {c c' c'₁ : TCfg d Mem unit}
@@ -158,8 +158,8 @@ theorem TCfg.Follows.step (hsil : HooksSilent (Step A) (TraceState Mem unit) d)
         (Step.actsOf_isRefinedPrefix (htp.append_right _)))
     obtain ⟨cargs, t₀, s₁, hc₀, hcr, ht₀, hs₁, hGe, hbox⟩ :=
       hG.call hcalls hGc hos rfl hargs hargs' hreg hT hcs hg' hen' hc₀ hcr ht₀ hs₁
-    obtain ⟨g, p, hg, hen, hal⟩ := hcalls.callee_allowed hm hmono hg' hcr hs₁ (p' := (_, _)) hen'
-      hGe hbox (fun hgm hbm env₀ env₀' h t₀ t₀' ht hGt e₀ he₀ => Func.traceOps_tAllowed hm h293
+    obtain ⟨g, p, hg, hen, hal⟩ := hcalls.callee_allowed hm And.right hmono hg' hcr hs₁ (p' := (_, _)) hen'
+      hGe hbox (fun hgm hbm env₀ env₀' h t₀ t₀' ht hGt e₀ he₀ => Func.traceOps_tAllowed hm id h293
         hmono hcalls hG _ _ env₀ env₀' _ t₀ t₀' hgm hbm h ht hGt e₀ he₀) hx' trivial
     rcases hal with ⟨N, r, mt, hN, hle⟩ | ⟨N, vs, k, t, s₂, hN, hvs, ht, hs₂⟩
     · refine .inl (ubActs (mk hos (.callUB hreg hargs hT (hc₀.at N) hg hen hN)

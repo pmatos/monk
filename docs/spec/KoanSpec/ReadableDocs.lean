@@ -171,6 +171,7 @@ import KoanSpec.Execution.BlackBox
 import KoanSpec.Execution.CallBodyAllowed
 import KoanSpec.Execution.CallBodyPaths
 import KoanSpec.Execution.CallBodySteps
+import KoanSpec.Execution.CallDefaultsAt
 import KoanSpec.Execution.CallPlaces
 import KoanSpec.Execution.CallPlacesSet
 import KoanSpec.Execution.CallRefine

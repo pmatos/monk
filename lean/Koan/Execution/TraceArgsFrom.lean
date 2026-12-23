@@ -32,7 +32,7 @@ both modules or a traced black box, and every op with no callee of the function
 and of the source module's functions is monotone
 in the traced layer under the agreement supplied by the guard. -/
 theorem Func.traceRunsFrom_tAllowed (hooks : TraceHooksLaws d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -56,9 +56,9 @@ theorem Func.traceRunsFrom_tAllowed (hooks : TraceHooksLaws d)
   have hm := TraceHooksMonotone.stepAt lay ρ L hooks.monotone
   obtain ⟨env, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy ha) hen'
   obtain ⟨G, hG, initial⟩ := entry
-  exact ⟨env, hen, Func.traceCall_tAllowed hm (HVector.toDVals_isRefinedBy ha) hs
-    (fun t u e t' u' e' hE hE' he hu e₀ he₀ => Func.traceOps_tAllowed hm
-      (TraceHooksDefault.or_stepAt lay ρ L h293) hmono' hcalls hG n f e e' body u u' hf'
+  exact ⟨env, hen, Func.traceCall_tAllowed hm And.right (HVector.toDVals_isRefinedBy ha) hs
+    (fun t u e t' u' e' hE hE' he hu e₀ he₀ => Func.traceOps_tAllowed hm And.left
+      (TraceHooksDefaultOn.or_stepAt lay ρ L h293) hmono' hcalls hG n f e e' body u u' hf'
       (hf'.enter hen') he hu (initial _ _ t u e t' u' e' hen' hE hE' he hu) e₀ he₀) he'⟩
 
 /-- Each return of a function's traced runs from a traced state in the
@@ -67,7 +67,7 @@ traced state that the target's refine: by UB after acts that it first shows,
 refined, or by a return after acts that its own refine one by one, of values
 and a traced state that its own refine. -/
 theorem Func.traceRunsFrom_ret_allowed (hooks : TraceHooksLaws d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -95,7 +95,7 @@ theorem Func.traceRunsFrom_ret_allowed (hooks : TraceHooksLaws d)
 allowed by UB of its traced runs in the source, from arguments and a traced
 state that the target's refine, after acts that it first shows, refined. -/
 theorem Func.traceRunsFrom_ub_allowed (hooks : TraceHooksLaws d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)) agree)
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -139,7 +139,7 @@ condition at changed callees. It asks that every op with no callee of the
 function and of the source module's functions be monotone in the traced layer,
 and that every op have finitely many outcomes given the world's answers. -/
 theorem Func.traceRunsFrom_isRefinedBy_of_calls (hooks : TraceHooksLaws d)
-    (h293 : TraceHooksDefault d ∨ ∀ x, M.func? x = M'.func? x)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -182,7 +182,8 @@ theorem Func.traceRunsFrom_isRefinedBy_of_calls (hooks : TraceHooksLaws d)
     have hc : TCfg.Follows (DialectTrace.Acts d) ⟨f, env, body, u⟩ ⟨f, env', body, u'⟩ agree G :=
       ⟨⟨rfl, rfl, henv, hu⟩, hf', hf'.enter hen, initial _ _ _ _ _ _ _ _ hen' hE hE' henv hu⟩
     rcases hc.allows_of_good hsil hfinH hm
-        (TraceHooksDefault.or_stepAt lay ρ L h293) (DialectTrace.stepAt_oneStep lay ρ L)
+        ((TraceHooksDefaultOn.or_stepAt lay ρ L h293).imp_left And.left)
+        (DialectTrace.stepAt_oneStep lay ρ L)
         (OpsTraceFinite.stepAt lay ρ L hfin)
         (fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg)) hcalls hG hcl hgood with
       ⟨n, r, mt, hub, hsr⟩ | ⟨S, K₀, hS, hr⟩

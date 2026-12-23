@@ -111,7 +111,8 @@ theorem traceRuns_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Decidab
     {f : Func d} (hf : f ∈ M.funcs) :
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy_of_bound lay ρ L μ ar hd hrefl htrans hM hg b hbound h hf
+  Func.traceRuns_replaceBody_isRefinedBy_of_bound lay ρ L μ ar (MemHooksMonotone.of_default hd)
+      (MemHooksDefault.on hd _) hrefl htrans hM hg b hbound h hf
 
 /-- Congruence in the callee over traced runs, with no budget, for every
 function of a valid module of every dialect lawful in its monotonicity whose
@@ -138,7 +139,8 @@ theorem traceRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d
         (M.replaceBody g.name b) a)).atWorld w t →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar M a) s ∧ s ⊑ t :=
   FuncTraceRuns.isRefinedBy_iff_world.1
-    (Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L μ ar hd hrefl htrans hfin hM hg b h
+    (Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L μ ar (MemHooksMonotone.of_default hd)
+      (MemHooksDefault.on hd _) hrefl htrans hfin hM hg b h
       hf)
 
 /-! # A dialect with events -/

@@ -194,14 +194,14 @@ theorem Func.memTail_iff {e : Ev (Except Stuck (Result ((List (DVal d) × Memori
   show (runFrom (Func.tailBody (m := StateT (Memories Mem unit) SetM) _ g args body) S).run e ↔ _
   rw [Func.tailBody, runFrom_inTail, runFrom_lift_bind, or_comm]
 
-/-- With the default hooks, a tail call with memory, once its callee is
+/-- With the default hooks at the callee's places, a tail call with memory, once its callee is
 entered, is the run of its ops from the memories with the caller's frame
 left and a fresh one entered, which the callee keeps. -/
-theorem Func.memTail_eq_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    (M : Module d) (n : Nat) {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memTail_eq_default {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    (M : Module d) (n : Nat) {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
     Func.memTail M n g args body S = Func.memOps M n g genv body S.exit.enter := by
   show runFrom (Func.tailBody (m := StateT (Memories Mem unit) SetM) _ g args body) S = _
-  rw [Func.tailBody_defaults hd hen, runFrom_inTail]
+  rw [Func.tailBody_defaults_at hg hen, runFrom_inTail]
 
 end Koan

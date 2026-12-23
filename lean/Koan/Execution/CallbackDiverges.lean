@@ -60,8 +60,9 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
 the hooks' outcomes and the world's recorded answer determining its choice,
 give the `Setting` of the divergence proof, for the functions that the
 source can call and the entry `f`. -/
-theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items)
-    (h293 : TraceHooksDefault d ∨ ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
+theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items) {f : Func d}
+    (h293 : TraceHooksDefaultOn (f :: src.funcs ++ tgt.funcs) ∨
+      ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
     (hfinH : TraceHooksFinite d)
     (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
@@ -69,7 +70,7 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items)
     (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
-    {f : Func d} (ordinary : ∀ g, g = f ∨ (∃ sym, src.func? sym = some g) →
+    (ordinary : ∀ g, g = f ∨ (∃ sym, src.func? sym = some g) →
       ∀ block ∈ g.blocks, Ordinary lay ρ items block.body)
     (encode : ∀ a b, surface.answer a = surface.answer b → a = b)
     (hops : letI := DialectTrace.traceAt (d := d) lay ρ items
@@ -77,7 +78,9 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items)
     Setting lay names ρ items surface access G atCall gate src tgt rename
       (fun g => g = f ∨ ∃ sym, src.func? sym = some g) where
   hooks := hooks
-  h293 := h293
+  h293 := h293.imp_left fun h =>
+    have h := TraceHooksDefaultOn.marked lay ρ items h
+    ⟨fun g hg => h g (by simp [hg]), fun g hg => h g (by simp [hg])⟩
   guards := guards
   tables := tables
   decs := decs
@@ -95,12 +98,16 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items)
     by_cases same : g = rename g
     · rw [← same] at run
       refine entry_allowed (markedResponse (d := d) lay names surface access) hooks.monotone
-        values memory (entry.1 same) ?_ run
+        (Q := src.HooksDefaultOn₂ (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) tgt)
+        (fun h => h.1.func found.choose_spec) values memory (entry.1 same) ?_ run
       intro ops genv' _ _ _ _ _ _ hen' _ _ hr hs hG e he
       obtain ⟨sym, hg⟩ := found
       obtain ⟨block, member, _, _, bodyEq⟩ := Func.enter_eq_ok hen'
       cases bodyEq
-      exact program_allowed lay names ρ items surface access hooks h293 guards tables decs admit
+      exact program_allowed lay names ρ items surface access hooks id
+        (h293.imp_left fun h =>
+          have h := TraceHooksDefaultOn.marked lay ρ items h
+          ⟨fun g hg => h g (by simp [hg]), fun g hg => h g (by simp [hg])⟩) guards tables decs admit
         unmarked unmarkedTgt mono refl boxes (fun g => g = f ∨ ∃ sym, src.func? sym = some g)
         (fun sym _ h => .inr ⟨sym, h⟩) ordinary k g (.inr ⟨sym, hg⟩) block.body
         (ordinary g (.inr ⟨sym, hg⟩) _ (List.mem_of_mem_head? member)) _ _ _ _ hr hs hG e he

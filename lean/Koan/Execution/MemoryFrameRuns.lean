@@ -39,41 +39,41 @@ theorem Func.memCall_left_le (M : Module d) (n : Nat) (g : Func d) (args : List 
     LeavesAtMost n (Func.memCall M n g args body S) :=
   LeavesAtMost.runFrom_callBody (fun g env os S => Func.runOps_memLeft_le M n g env os S) S
 
-/-- With the default hooks, a call with memory, once its callee is entered,
+/-- With the default hooks at the callee's places, a call with memory, once its callee is entered,
 is the run of its ops from the memories with a frame entered, each return
 leaving it. -/
-theorem Func.memCall_eq_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    (M : Module d) (n : Nat) {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memCall_eq_default {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    (M : Module d) (n : Nat) {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) (S : Memories Mem unit) :
     Func.memCall M n g args body S =
       Result.mapVal (fun p : List (DVal d) × Memories Mem unit => (p.1, p.2.exit)) <$>
         Func.memOps M n g genv body S.enter := by
   show runFrom (Func.callBody _ g args body) S = _
-  rw [Func.callBody_defaults hd hen, runFrom_inFrame]
+  rw [Func.callBody_defaults_at hg hen, runFrom_inFrame]
 
-/-- With the default hooks, a call with memory hits UB only where its
+/-- With the default hooks at the callee's places, a call with memory hits UB only where its
 callee's ops do. -/
-theorem Func.memCall_ub_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memCall_ub_default {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    {M : Module d} {n : Nat} {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit} {r : String}
     (h : (Func.memCall M n g args body S).run (.ub r)) :
     (Func.memOps M n g genv body S.enter).run (.ub r) := by
-  rw [Func.memCall_eq_default hd M n hen] at h
+  rw [Func.memCall_eq_default hg M n hen] at h
   rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
   · cases he
   · cases he
   · cases he
     exact hu
 
-/-- With the default hooks, a call with memory returns what its callee's
+/-- With the default hooks at the callee's places, a call with memory returns what its callee's
 ops return. -/
-theorem Func.memCall_ret_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memCall_ret_default {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    {M : Module d} {n : Nat} {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit}
     {vs : List (DVal d)} {S' : Memories Mem unit} {k : Nat}
     (h : (Func.memCall M n g args body S).run (.ok (.ok (.ret ((vs, S'), k))))) :
     ∃ T, (Func.memOps M n g genv body S.enter).run (.ok (.ok (.ret ((vs, T), k)))) := by
-  rw [Func.memCall_eq_default hd M n hen] at h
+  rw [Func.memCall_eq_default hg M n hen] at h
   rcases (SetM.run_map _ _ _).1 h with ⟨a, ha, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
   · match a, ha, he with
     | .ret ((_, T), _), ha, he =>
@@ -97,26 +97,26 @@ theorem Func.memTail_left_le (M : Module d) (n : Nat) (g : Func d) (args : List 
     LeavesAtMost n (Func.memTail M n g args body S) :=
   LeavesAtMost.runFrom_tailBody (fun g env os S => Func.runOps_memLeft_le M n g env os S) S
 
-/-- With the default hooks, a tail call with memory hits UB only where its
+/-- With the default hooks at the callee's places, a tail call with memory hits UB only where its
 callee's ops hit UB, from the memories with the caller's frame left and a
 fresh one entered. -/
-theorem Func.memTail_ub_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memTail_ub_default {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    {M : Module d} {n : Nat} {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit} {r : String}
     (h : (Func.memTail M n g args body S).run (.ub r)) :
     (Func.memOps M n g genv body S.exit.enter).run (.ub r) := by
-  rwa [Func.memTail_eq_default hd M n hen] at h
+  rwa [Func.memTail_eq_default hg M n hen] at h
 
-/-- With the default hooks, a tail call with memory returns what its
+/-- With the default hooks at the callee's places, a tail call with memory returns what its
 callee's ops return, from the memories with the caller's frame left and a
 fresh one entered. -/
-theorem Func.memTail_ret_default (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+theorem Func.memTail_ret_default {g : Func d} (hg : g.HooksDefaultAt (StateT (Memories Mem unit) SetM))
+    {M : Module d} {n : Nat} {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) {S : Memories Mem unit}
     {vs : List (DVal d)} {S' : Memories Mem unit} {k : Nat}
     (h : (Func.memTail M n g args body S).run (.ok (.ok (.ret ((vs, S'), k))))) :
     (Func.memOps M n g genv body S.exit.enter).run (.ok (.ok (.ret ((vs, S'), k)))) := by
-  rwa [Func.memTail_eq_default hd M n hen] at h
+  rwa [Func.memTail_eq_default hg M n hen] at h
 
 /-- A run with memory that runs out of fuel with `j` more steps runs out of
 fuel with fewer, from the same memories: it takes the same path, and runs

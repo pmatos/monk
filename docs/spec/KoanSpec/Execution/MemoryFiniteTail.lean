@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A tail call's callee that does not run out of fuel: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8264619819348508490")
+:::moduleDocs (fingerprint := "7614935957210747287")
 :::
 
 :::readable Koan.Func.memTail_notExhausted_of_ops (pin := Koan.HooksStateMonotone) (pin := Koan.HooksFinite) (fingerprint := "12819777057598939027")
@@ -30,7 +30,7 @@ receives finitely many arguments, each refined by the source's or UB in
 the source, and the largest of their budgets serves (#53's stage 3b).
 :::
 
-:::readable Koan.Func.memTail_notExhausted_of_finite (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (fingerprint := "11085202642692117992")
+:::readable Koan.Func.memTail_notExhausted_of_finite (pin := Koan.MemCallsRefined) (pin := Koan.SomeUB) (fingerprint := "2393458164761945523")
 *Theorem: a tail call's callee of the target with a budget.* A tail call's
 callee in the target, on arguments that refine the source's, from memories
 that refine the source's, has a budget at which it does not run out of
@@ -41,7 +41,7 @@ same function by that hypothesis, and a
 because its target cannot diverge where its source does not. A tail call
 runs the places of its arguments in both modules, so it asks that the
 places be monotone with memory and have finitely many outcomes. A black box
-speaks of whole calls, so the places also do the default, unless the two
+speaks of whole calls, so the places of both modules' functions also do the default, unless the two
 modules name the same function at every symbol (the human's ruling on
 #260; #293 tracks a black box's tail run).
 :::
@@ -53,7 +53,7 @@ the arguments $`\vec{a}`, from the memories $`S_1`, runs out of fuel in the
 callee. With fewer steps for its callee it runs out of fuel too.
 :::
 
-:::readable Koan.Func.memOps_notExhausted_tail (pin := Koan.OpsFinite) (pin := Koan.SomeUB) (fingerprint := "17983010242134732284")
+:::readable Koan.Func.memOps_notExhausted_tail (pin := Koan.OpsFinite) (pin := Koan.SomeUB) (fingerprint := "5165700511266886466")
 *Theorem: a tail call bounds its target.* Let the ops $`o~o^*` start with
 a proper tail call, the source's run of them with memory never hit UB and
 not run out of fuel at $`N + 1`, and its rule that picks a callee have

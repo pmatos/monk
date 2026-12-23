@@ -1,4 +1,5 @@
 import Koan.Execution.RefineRuns
+import Koan.Execution.CallDefaultsAt
 
 /-!
 # Replacing a body
@@ -86,6 +87,22 @@ theorem Module.funcs_replaceBody (M : Module d) (s : Name) (b : Region d) :
   congr 1
   funext i
   cases i <;> rfl
+
+/-- Replacing a body keeps a function's places, so what a call does is the
+default at them when it was. -/
+theorem Func.HooksDefaultAt.replaceBody [TyDenote d.Ty] [DialectSignature d] {m : Type → Type}
+    [Monad m] [DialectDenote d m] {s : Name} {b : Region d} {f : Func d}
+    (h : f.HooksDefaultAt m) : (f.replaceBody s b).HooksDefaultAt m :=
+  ⟨h.resultSlot, h.enterArg, h.leaveResult⟩
+
+/-- Replacing a body keeps what a call does at the places of every function
+of a module the default when it was. -/
+theorem Module.HooksDefaultOn.replaceBody [TyDenote d.Ty] [DialectSignature d]
+    {m : Type → Type} [Monad m] [DialectDenote d m] {M : Module d} (h : M.HooksDefaultOn m)
+    (s : Name) (b : Region d) : (M.replaceBody s b).HooksDefaultOn m := fun g hg => by
+  rw [Module.funcs_replaceBody] at hg
+  obtain ⟨f, hf, rfl⟩ := List.mem_map.1 hg
+  exact (h f hf).replaceBody
 
 /-- A function whose symbol is not `s` keeps its body. -/
 theorem Func.replaceBody_of_ne {s : Name} {b : Region d} {f : Func d} (h : f.name ≠ s) :

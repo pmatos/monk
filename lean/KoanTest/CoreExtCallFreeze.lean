@@ -167,8 +167,8 @@ private theorem guard : TCfg.Guard A agree M M G := by
         Step.list_isRefinedBy_refl (Act.isRefinedBy_refl Event.isRefinedBy_refl) _,
         TraceState.isRefinedBy_refl _, ?_, fun _ => trivial⟩
       intro _ t s₂ e t' s₂' e' hE hE' _ _
-      obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default
-      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default
+      obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (HooksDefault.at inferInstance _)
+      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (HooksDefault.at inferInstance _)
       exact .inl rfl
     · rw [last] at hos'; cases hos'; cases ht
   · intro c d o os av bv n n' sym ts ca tr s₁ g g' body genv hg hos hos' ha hb hr ht ct hs hs' hen source
@@ -195,8 +195,8 @@ The guard follows the called function to its external declaration. -/
 private theorem guarded_entry (s : S) : caller.GuardedEntry A agree M M (vs .poison) s (vs (.value 1)) s := by
   refine ⟨G, guard, ?_⟩
   intro body e t s₁ e₁ t' s₁' e₁' h hE hE' _ _
-  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default
-  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default
+  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (HooksDefault.at inferInstance _)
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (HooksDefault.at inferInstance _)
   cases h
   exact .inr (.inl ⟨_, rfl, rfl⟩)
 
@@ -222,7 +222,7 @@ private theorem source_path (b : Bool) (s : S) :
   · let av : HVector toType (sig invoke.op) := .cons (.value (bit b))
       (.cons (.value ⟨some 0, 0⟩) (.cons (.value ⟨some 1, 0⟩) .nil))
     exact .enter (o := invoke) (args := av) (sym := "dispatch") rfl rfl rfl (.fixed rfl) rfl rfl
-      Func.TEnters.default
+      (Func.TEnters.default (HooksDefault.at inferInstance _))
   · refine .goto (o := branch) (args := single (.value (bit b))) (b := send) (i := index b)
       rfl rfl rfl rfl ?_ (by cases b <;> rfl) rfl
     exact (TraceM.bind_apply _ _ _ _).2 (.inl ⟨(), [.tick], entered s, _, rfl,
