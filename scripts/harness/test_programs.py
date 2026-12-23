@@ -86,6 +86,10 @@ class WorldModule(unittest.TestCase):
     def test_a_world_module_names_its_seed(self):
         self.assertEqual(programs.SEED.fullmatch("program-7-world.koan").group(1), "7")
 
+    def test_a_byvalue_module_names_its_seed(self):
+        name = "program-7-byvalue.koan"
+        self.assertEqual(programs.SEED.fullmatch(name).group(1), "7")
+
     def test_an_assembly_module_names_its_seed(self):
         self.assertEqual(programs.SEED.fullmatch("program-7-asm.koan").group(1), "7")
 
