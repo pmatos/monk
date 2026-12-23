@@ -108,7 +108,7 @@ structure Tables (access : Permissions d) (rename : Func d → Func d) (src tgt 
   resultAttrs : ∀ f, (rename f).resultAttrs = f.resultAttrs
   exported : ∀ f, access.exported (rename f) = access.exported f
   allocations : ∀ name, tgt.runItems.func? name = src.runItems.func? name
-  promises : ∀ name ts rs, noCallback access tgt name ts rs = noCallback access src name ts rs
+  promises : ∀ name ts, noCallback access tgt name ts = noCallback access src name ts
 
 def _root_.Koan.CallResponse.mapFunc (rename : Func d → Func d) : CallResponse d → CallResponse d
   | .finish vs => .finish vs
@@ -183,7 +183,7 @@ theorem step_refines (surface : Surface d E A) (mono : surface.Monotone) (access
         have grant := tables.grant names hr.2 req.name f
         by_cases allowed : granted access names tgt after' req.name (rename f) = true
         · have allowSrc := grant.trans allowed
-          by_cases marked : noCallback access src name params results = true
+          by_cases marked : noCallback access src name params = true
           · simp [allowed, tables.promises, marked] at target; cases target
             exact ⟨⟨.error s!"external declaration @{name} promised nocallback", ⟨event surface names name s₁ phase, .inr req⟩, after⟩,
               by simp [step, hg, ha, allowSrc, marked, s₁]; rfl, rfl, ⟨views, rfl⟩, hr⟩

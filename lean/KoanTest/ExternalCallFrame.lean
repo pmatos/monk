@@ -12,9 +12,9 @@ and result types, and the guards below would fail. The runs show each part
 of the frame to the world:
 
 * a `bump` parameter's argument is the bumped value when the world sees it;
-* a `slot` result is not asked of the world, and the call's result is the
-  slot's value acted on by `leaveResult` (the dialect's `slot` is `100`, so
-  `@plain`'s value `100` gives `200`);
+* a `slot` result is not asked of the world, which is handed the slot
+  (`100`) ahead of the arguments, and the call's result is the slot's value
+  acted on by `leaveResult` (`100` gives `200`);
 * a callback the world makes runs inside the call's frame, and the frame
   still gives the call's result after it.
 
@@ -63,14 +63,21 @@ def argValue : List (DVal PlaceDialect) → Nat
   | [⟨.inl (.int 8), .value v⟩] => v.toNat
   | _ => 0
 
-/-- The world of a `slot` result: it sees the bumped argument `6`, asks for
-no result, and finishes with none; the frame gives the call's result. A raw
-argument and the raw result type make it answer `99`, so an unframed run
-gives `99` rather than `200`. -/
+/-- The `i8` values that the world sees in the argument list, in order; a
+value of another type or a poison is `0`. -/
+def argValues : List (DVal PlaceDialect) → List Nat
+  | ⟨.inl (.int 8), .value v⟩ :: vs => v.toNat :: argValues vs
+  | _ :: vs => 0 :: argValues vs
+  | [] => []
+
+/-- The world of a `slot` result: it sees the slot `100` and then the bumped
+argument `6`, asks for no result, and finishes with none; the frame gives
+the call's result. A raw argument, a missing slot or the raw result type
+make it answer `99`, so an unframed run gives `99` rather than `200`. -/
 def slotWorld (_mod : Module PlaceDialect) (name : Name) (_params : List PlaceDialect.Ty)
     (results : List PlaceDialect.Ty) : CallBoundary PlaceDialect → ChoiceTree Empty (CallResponse PlaceDialect)
   | .invoke args =>
-    if name = "world" ∧ results = [] ∧ argValue args = 6 then pure (.finish [])
+    if name = "world" ∧ results = [] ∧ argValues args = [100, 6] then pure (.finish [])
     else pure (.finish [⟨int 8, .value 99⟩])
   | .returned _ => pure (.finish [])
 
@@ -84,12 +91,13 @@ def plainWorld (_mod : Module PlaceDialect) (name : Name) (params : List PlaceDi
     else pure (.finish [])
   | _, .returned _ => pure (.finish [])
 
-/-- The world that calls back inside the frame: it sees the bumped argument
-`6`, asks for no result, invokes `@cb`, and finishes after it returns. -/
+/-- The world that calls back inside the frame: it sees the slot `100` and
+the bumped argument `6`, asks for no result, invokes `@cb`, and finishes
+after it returns. -/
 def callbackWorld (_mod : Module PlaceDialect) (name : Name) (_params : List PlaceDialect.Ty)
     (results : List PlaceDialect.Ty) : CallBoundary PlaceDialect → ChoiceTree Empty (CallResponse PlaceDialect)
   | .invoke args =>
-    if name = "world" ∧ results = [] ∧ argValue args = 6 then
+    if name = "world" ∧ results = [] ∧ argValues args = [100, 6] then
       pure (.invoke cb [⟨int 8, .value 6⟩])
     else pure (.finish [⟨int 8, .value 99⟩])
   | .returned _ => pure (.finish [])

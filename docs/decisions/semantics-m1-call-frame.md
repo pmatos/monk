@@ -21,7 +21,10 @@ asks the module for the declaration that accepts the call
 * in the call's frame, the arguments the declaration receives
   (`enterArg`), the world's answer for the result types whose slots are none
   (`requestedResults`), and the call's results (`leaveResult`, on the
-  `fillSlots` values);
+  `fillSlots` values). The world is handed the slots first and then those
+  arguments (`hiddenSlots`, stage 5), so an `sret` slot escapes to it as C
+  passes its hidden pointer first, and the world fills it by its actions
+  (Q2 A);
 * and leaves the frame, which frees the copies and the slot.
 
 An unmarked declaration is the world's rule itself, with no frame
@@ -41,8 +44,8 @@ marker. This is an honest interim hypothesis, not a claim about a module:
 `Module.Unmarked M` says no external declaration of `M` has a marked place
 (`lean/Koan/Execution/ExtCall.lean`). Validation accepts `byval`/`sret`
 declarations since stage 4, so these theorems cover only the modules
-without one until stage 5, which proves the framed statements and removes
-the hypothesis; the machine runs the frame since 3d-3.
+without one. Stage 5 removes the hypothesis from the reference machine's
+theorems (below); the interpreter's callback theorems keep it until #353.
 
 The theorems restated with `Module.Unmarked`, and the lemma
 `CallInteraction.interactCall_unmarked` that rewrites the dispatcher to the
@@ -81,13 +84,33 @@ next to `interactCall`; `CallPlaces.lean` is unchanged by this stage.
 
 The atomic `DialectExtCall` path, the set and memory layers and the traced
 step characterisations are unchanged; the core's traced rule takes the
-frame in stage 4, and the reference machine in stage 5 (where the interim
-hypothesis above is removed). `KoanRef`'s machine still answers the world
-with the raw rule in `place`, so its scripts keep the old rule until stage
-5.
+frame in stage 4, and the reference machine in stage 5 (below).
 
 The test dialect `KoanTest.PlaceFrame` runs a marked declaration through
 the ordinary interpreter: a bumped argument reaches the world as `6`, a
 slotted result is not asked of the world and gives `200` through
 `leaveResult`, a callback runs inside the frame and still gives `200`, and
 an unmarked declaration sees the raw argument and its result type.
+
+## Stage 5: the reference machine
+
+`koan-ref run --world` runs the same frame. `CallbackMachine.drive` finds
+the marked declaration (`framedExtern?`), places the slots in the caller's
+frame and the arguments in a frame of their own, and suspends with the
+requested result types and the slots (`Suspended.framing`); the world's
+final answer is checked against those types and leaves the frame through
+`leaveResults`. `Response` takes the call's result types beside its
+parameters. `CallbackPause.external_eq` proves the step equal to the
+interpreter's `interactCall`, so `pause_eq`, `drive_eq` and the three
+`entry_eq` (`CallbackMachineProof.lean`, `RunWorld.lean`,
+`AsmCallbackRun.lean`) hold for every module and lose `Module.Unmarked`;
+`entry_admitted` keeps it, since it goes through the interpreter's
+callback theorems.
+
+Two fixes to the spec's frame come with it. The world was handed the
+mapped arguments only, so an `sret` slot never escaped and a world could
+not fill it; `Func.extCallAwait` now hands it `hiddenSlots slots ++ args'`,
+as Q2 A rules. And `CallbackWorld.noCallback` looked the promise up with
+the requested result types, which a marked declaration does not declare,
+so an `sret` declaration's `nocallback` was lost; it now matches the
+declaration by name and operand types.

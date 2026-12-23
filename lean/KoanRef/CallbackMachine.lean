@@ -1,5 +1,6 @@
 import KoanRef.ScriptStart
 import Koan.Execution.CallbackScript
+import Koan.Execution.ExternalCallPlaces
 
 /-!
 # Running callbacks on the external-call stack
@@ -9,6 +10,18 @@ own frame. A callback can suspend for another genuine event. Returning
 re-enters the original world invocation with the same per-path cursor.
 A selected operation, such as a volatile access, answers from that cursor in
 its own frame, inside a callback body or outside one.
+
+A declaration whose signature carries a marked place (`byval`, `sret`)
+meets the world in a frame of its own, as `Func.extCallAwait` says (#53's
+stage 5): the machine makes its results' slots in the caller's frame,
+enters the call's frame, where each argument becomes what the declaration
+receives, hands the world the slots and then those arguments
+(`hiddenSlots`), so an `sret` slot escapes first and the world fills it by
+its actions, and asks the world only for the results whose slots are none
+(`requestedResults`). The suspended invocation keeps the results'
+attributes and slots, so the world's final answer gives the call's results
+through `leaveResults` and leaves the frame, after every callback that ran
+inside it.
 -/
 
 namespace KoanRef.Machine.Callback
@@ -17,17 +30,24 @@ open Koan Memory
 
 variable {d : Dialect} [TyDenote d.Ty] [DialectSignature d] {N A W ε : Type} {u : N → Nat}
 
+/-- An external call that waits on the world: the call's frame, the
+functions that wait for its caller, the types of the arguments it passed,
+the result types it asks of the world and, for a declaration with a marked
+signature, its results' attributes and slots, which its answer goes
+through. -/
 structure Suspended (d : Dialect) [TyDenote d.Ty] where
   frame : Frame d
   callers : List (Wait d)
   params : List d.Ty
+  results : List d.Ty
+  framing : Option (List (List Attr) × List (Option (DVal d)))
 
 inductive Control (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (N ε : Type) (u : N → Nat) where
   | program (cur : Cur d ε (Memories N u)) (callers : List (Wait d))
   | respond (outer : Suspended d) (boundary : CallBoundary d) (fuel : Nat) (mem : Memories N u)
 
 abbrev Response (d : Dialect) [TyDenote d.Ty] (A N W : Type) (u : N → Nat) :=
-  Frame d → List d.Ty → CallBoundary d → W → TraceState N u →
+  Frame d → List d.Ty → List d.Ty → CallBoundary d → W → TraceState N u →
     Except String (Except String (CallResponse d) × A × TraceState N u)
 
 def Control.rank : Control d N ε u → Nat × Nat × Nat
@@ -37,6 +57,19 @@ def Control.rank : Control d N ε u → Nat × Nat × Nat
 variable [DecidableEq N] [DecidableEq d.Ty] [DialectCall d]
   [DialectDenote d (StateT (Memories N u) (ChoiceTree ε))]
 
+/-- The declaration with a marked signature that the call of the frame `fr`
+on the arguments `args` names, if any: such a call runs in a frame of its
+own at the world. -/
+def framedExtern? (M : Module d) (fr : Frame d) (args : List (DVal d)) : Option (Extern d) :=
+  match M.externOf? fr.s (args.map (·.1)) (returnTypes fr.o.op) with
+  | some e => if e.marked then some e else none
+  | none => none
+
+/-- The results' attributes of a call to the declaration `e`, one list for
+each of the call's results. -/
+def resultPads (fr : Frame d) (e : Extern d) : List (List Attr) :=
+  padAttrs (returnTypes fr.o.op).length e.resultAttrs
+
 def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N ε u)
     (world : WorldCursor A N W) (suspended : List (Suspended d × Nat))
     (ops : OpHandler d A N W u) : ScriptTree d A N W ε u :=
@@ -44,7 +77,15 @@ def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N
   | .program c callers =>
     match _hp : pauseWith ops.select mod (fun vs k mem => (vs,k,mem)) c callers with
     | .external fr args mem stack =>
-      drive mod handler (.respond ⟨fr, stack, args.map (·.1)⟩ (.invoke args) fr.n mem) world suspended ops
+      match framedExtern? mod fr args with
+      | none => drive mod handler (.respond ⟨fr, stack, args.map (·.1), returnTypes fr.o.op, none⟩
+          (.invoke args) fr.n mem) world suspended ops
+      | some e =>
+        quietAt world (placeSlots (ε := ε) (resultPads fr e) (returnTypes fr.o.op) mem) fun slots s =>
+          quietAt world (placeArgs (ε := ε) (Func.paramAttrsAll e.func) args s.state.mem.enter) fun args' s' =>
+            drive mod handler (.respond ⟨fr, stack, args.map (·.1),
+              requestedResults (returnTypes fr.o.op) slots, some (resultPads fr e, slots)⟩
+              (.invoke (hiddenSlots slots ++ args')) fr.n s'.state.mem) world suspended ops
     | .stopped (.choose w kind k) =>
       .choose w kind fun b => drive mod handler (.program (k b).1 (k b).2) world suspended ops
     | .stopped (.leaf l) =>
@@ -67,17 +108,28 @@ def drive (mod : Module d) (handler : Response d A N W u) (control : Control d N
     match _words : world.remaining with
     | [] => .pure (.error (.misfit s!"there is no answer for the call to @{outer.frame.s}"), world)
     | word :: words =>
-      match handler outer.frame outer.params boundary word ⟨mem, world.escaped⟩ with
+      match handler outer.frame outer.params outer.results boundary word ⟨mem, world.escaped⟩ with
       | .error msg => .pure (.error (.misfit msg), world)
       | .ok (how, act, after) =>
         let next : WorldCursor A N W := ⟨after.escaped, words, act :: world.revActs⟩
         match how with
         | .error msg => .pure (.error (.ub msg), next)
         | .ok (.finish vs) =>
-          match outer.frame.resume vs with
-          | .error e => .pure (.ok (.error e), next)
-          | .ok env => drive mod handler (.program (.ops (min fuel outer.frame.n) outer.frame.f env
-              outer.frame.os after.mem) outer.callers) next suspended ops
+          match outer.framing with
+          | none =>
+            match outer.frame.resume vs with
+            | .error e => .pure (.ok (.error e), next)
+            | .ok env => drive mod handler (.program (.ops (min fuel outer.frame.n) outer.frame.f env
+                outer.frame.os after.mem) outer.callers) next suspended ops
+          | some (pads, slots) =>
+            if vs.map (·.1) = outer.results then
+              quietAt next (placeLeaves (ε := ε) pads slots (fillSlots slots vs) after.mem) fun ws s =>
+                match outer.frame.resume ws with
+                | .error e => .pure (.ok (.error e), next)
+                | .ok env => drive mod handler (.program (.ops (min fuel outer.frame.n) outer.frame.f env
+                    outer.frame.os s.state.mem.exit) outer.callers) next suspended ops
+            else .pure (.ok (stuck s!"@{outer.frame.s} gives values of types other than its call's result types"),
+              next)
         | .ok (.invoke target vs) =>
           match target.enter vs with
           | .error e => .pure (.ok (.error e), next)
