@@ -73,3 +73,10 @@ in the scripted test build each address is the declaration's stub, and in
 `monk build` its canonical PLT entry. `reject/global.toml` no
 longer rejects such an initializer, and rejects a nested global that
 names its parent's declaration.
+
+`globals-exposed-order` checks the order that the canonical layout gives
+exposed globals (#105): a run makes its table's globals before anything
+it allocates, so under `koan-ref`'s canonical policy an exposed global's
+address is below an exposed `alloca`'s in the same memory, whichever of
+the two is exposed first, in memory 0 and in a second memory of bytes.
+Its tests are interpreter-only, as tests that depend on an address are.

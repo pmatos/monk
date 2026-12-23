@@ -1,0 +1,43 @@
+layout memory(1, unit(8), pointer(64), little)
+
+global @g() size(8) align(8) {
+}
+
+global @h() memory(1) size(8) align(8) {
+}
+
+func @global_exposed_first() -> i1 {
+^entry:
+  %s: ptr = alloca stack i64 @0
+  %g: ptr = globaladdr @g @0
+  %a: i64 = ptr_expose %g @0
+  %b: i64 = ptr_expose %s @0
+  %lower: i1 = icmp ult %a, %b @0
+  ret %lower @0
+}
+
+func @alloca_exposed_first() -> i1 {
+^entry:
+  %s: ptr = alloca stack i64 @1
+  %b: i64 = ptr_expose %s @1
+  %g: ptr = globaladdr @g @1
+  %a: i64 = ptr_expose %g @1
+  %lower: i1 = icmp ult %a, %b @1
+  ret %lower @1
+}
+
+func @other_memory() -> i1 {
+^entry:
+  %s: ptr(1) = alloca stack i64 @2
+  %b: i64 = ptr_expose %s @2
+  %h: ptr(1) = globaladdr @h @2
+  %a: i64 = ptr_expose %h @2
+  %lower: i1 = icmp ult %a, %b @2
+  ret %lower @2
+}
+
+locs {
+  @0 = unknown
+  @1 = unknown
+  @2 = unknown
+}
