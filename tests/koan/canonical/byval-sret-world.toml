@@ -1,0 +1,34 @@
+# Tests of byval-sret-world.koan: aggregates that pass by value between
+# native code and a scripted world (#53's stage 8). The world gets an sret
+# call's slot first and fills it by its actions, then a pointer to each
+# byval argument's copy, which keeps the source's pointer fragments (@mix
+# holds a pointer to @round's slot). @big passes in memory both ways. A
+# callback's byval argument is copied from the world's memory, and its sret
+# slot is a stack object of the frame that the world answers in, which
+# @main's return retires.
+[[tests]]
+func = "@round"
+args = ["3"]
+world = """
+answer
+store 0 0 0x05 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x07 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+answer 100
+"""
+
+[[tests]]
+func = "@grow"
+args = ["4"]
+world = """
+answer
+store 0 0 0x09 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+"""
+
+[[tests]]
+func = "@main"
+world = """
+callback @first ptr(2, 0)
+alloc 0 16 3
+store 2 0 0x2a 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+callback @mk 6
+answer
+"""

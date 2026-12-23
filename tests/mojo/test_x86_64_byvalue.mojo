@@ -3,8 +3,9 @@ need, and what it refuses (#53's stage 6,
 `docs/decisions/x86-64-backend-abi.md#aggregates`): an `sret` slot counts
 as an `alloca` does, so one made in a loop leaves the need unbounded; a
 call whose stack arguments need 32-byte alignment counts the bytes that
-aligning may skip; a scripted build's calls to C that pass aggregates,
-and a build that tracks pointer provenance, wait for #53's stage 8. A
+aligning may skip; a scripted build passes aggregates to C only when it
+tracks pointer provenance, whose services copy a `byval` source, name an
+`sret` slot and fill it (#53's stage 8). A
 module the backend must refuse is parsed without validation, so the test
 reaches the backend's own check even where monk_ir's verifier would
 reject the module first.
@@ -113,7 +114,7 @@ func @calls_plain(%p: ptr) -> i64 {
     assert_true(needs[2].bytes >= needs[3].bytes + 64 + 16)
 
 
-def test_a_scripted_call_to_c_that_passes_an_aggregate_waits() raises:
+def test_a_scripted_call_to_c_passes_an_aggregate_only_with_provenance() raises:
     var said = rejected(
         """extern @ext(%s: ptr byval(@pair)) -> i64 {
 }
@@ -126,7 +127,7 @@ func @f(%p: ptr) -> i64 {
 """,
         scripted=True,
     )
-    assert_true("#53's stage 8" in said, said)
+    assert_true("only when it tracks pointer provenance" in said, said)
 
 
 def test_a_marker_that_names_no_layout_is_reported() raises:
@@ -155,20 +156,43 @@ def test_a_tail_call_must_return_as_its_caller_does() raises:
     assert_true("returns its sret result otherwise" in said, said)
 
 
-def test_a_provenance_build_waits_for_stage_8() raises:
-    var said = rejected(
-        String(
-            MKPAIR,
-            """func @f(%x: i64) -> ptr {
+def test_a_provenance_build_copies_sources_and_fills_slots() raises:
+    var m = valid(
+        text_of(
+            String(
+                MKPAIR,
+                """func @take(%s: ptr byval(@pair)) -> i64 {
 ^e:
-  %r: ptr = call @mkpair %x @0
-  ret %r @0
+  %z: i64 = const 0 @0
+  ret %z @0
+}
+
+func @remake(%x: i64) -> ptr sret(@pair) {
+^e:
+  tail_call @mkpair %x @0
+}
+
+func @f(%x: i64) -> i64 {
+^e:
+  %r: ptr = call @remake %x @0
+  %y: i64 = call @take %r @0
+  ret %y @0
 }
 """,
-        ),
-        True,
+            )
+        )
     )
-    assert_true("#53's stage 8" in said, said)
+    var asm: String
+    try:
+        asm = compile(m, True, False, True).module.copy()
+    except ds:
+        raise Error(shown(ds))
+    # `@f`'s slot, `@mkpair`'s `ret` into it, `@take`'s copy of its
+    # source, and `@remake`'s hop, which keeps the slot.
+    assert_equal(asm.count("call\t__monk_prov_slot"), 1, asm)
+    assert_equal(asm.count("call\t__monk_prov_give"), 1, asm)
+    assert_equal(asm.count("call\t__monk_prov_byval"), 1, asm)
+    assert_equal(asm.count("call\t__monk_prov_tail"), 1, asm)
 
 
 def test_a_build_that_observes_memory_registers_copies_and_slots() raises:
