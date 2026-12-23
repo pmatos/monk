@@ -19,7 +19,14 @@ alloca, `item` for a function, global or declaration address, `add` for
 `clear` for accesses, `copy_begin` and `copy_end` around a copy, and
 `begin`, `arg`, `in`, `out`, `result` and `end` for a call's packet. A
 tail call ends its caller's packet and begins its callee's in its place
-(`tail_call.mojo`).
+(`tail_call.mojo`), with `tail` when the chain's call owns an `sret` slot.
+
+An aggregate that passes by value (#53) is copied as the spec copies it.
+A `byval` argument's packet entry is the caller's source pointer: the
+callee registers its copy as a stack object and `byval` copies the
+source's units and fragments into it. An `sret` call registers its slot
+and names it with `slot`, and the callee's `ret` copies its aggregate
+into the slot with `give`, which is also the call's result entry.
 `scripts/harness/world_provenance.h` declares them.
 """
 
@@ -63,10 +70,15 @@ def capture(mut cx: Cx, name: String) raises Unlowered:
 
 
 def argument_tags(
-    mut cx: Cx, operands: List[String], first: Int
+    mut cx: Cx, operands: List[String], first: Int, routine: String = "begin"
 ) raises Unlowered:
-    """Open one call packet before preparing hardware argument registers."""
-    service(cx, "begin")
+    """Open one call packet before preparing hardware argument registers,
+    by `routine`: `begin`, or `tail` for a tail hop that keeps the slot.
+    The packet keeps the caller's frame, which a world stub's callback
+    makes an `sret` slot in, as koan-ref makes it in the frame that the
+    world answers in."""
+    cx.asm.ins("movq", "%rbp, %rdi")
+    service(cx, routine)
     for i in range(first, len(operands)):
         ref v = operands[i]
         if v in cx.frame.tags:
@@ -75,9 +87,17 @@ def argument_tags(
             service(cx, "arg")
 
 
-def received(mut cx: Cx, defs: List[Def], routine: String):
-    """C checks the tag against each real, already spilled pointer."""
+def received(
+    mut cx: Cx,
+    defs: List[Def],
+    routine: String,
+    skip: List[Bool] = List[Bool](),
+):
+    """C checks the tag against each real, already spilled pointer, but
+    those that `skip` marks, whose tags come from a copy of their own."""
     for i in range(len(defs)):
+        if i < len(skip) and skip[i]:
+            continue
         ref name = defs[i].name
         var token = cx.frame.tags.get(name)
         if token:
@@ -95,6 +115,31 @@ def returning(mut cx: Cx, operands: List[String]) raises Unlowered:
             cx.asm.ins("movl", String("$", i, ", %edi"))
             read_tag(cx, v, Reg.Rsi)
             service(cx, "out")
+
+
+def slot(mut cx: Cx, result: String) raises Unlowered:
+    """Names the `sret` slot that `result` points to in the open packet."""
+    read_tag(cx, result, Reg.Rdi)
+    service(cx, "slot")
+
+
+def byval(mut cx: Cx, index: Int, param: String, size: Int) raises Unlowered:
+    """Copies the source of the `byval` argument at `index` into the copy
+    that the parameter `param` points to, whose tag is already its own."""
+    cx.asm.ins("movl", String("$", index, ", %edi"))
+    read_tag(cx, param, Reg.Rsi)
+    cx.load(Reg.Rdx, param)
+    cx.asm.ins("movabsq", String("$", size, ", %rcx"))
+    service(cx, "byval")
+
+
+def give(mut cx: Cx, pointer: String, size: Int) raises Unlowered:
+    """Copies the aggregate that `pointer` points to into the caller's
+    `sret` slot, before the callee's frame is left."""
+    read_tag(cx, pointer, Reg.Rdi)
+    cx.load(Reg.Rsi, pointer)
+    cx.asm.ins("movabsq", String("$", size, ", %rdx"))
+    service(cx, "give")
 
 
 def item(mut cx: Cx, result: String, symbol: String) raises Unlowered:

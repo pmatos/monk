@@ -171,7 +171,7 @@ def ret(mut cx: Cx, op: Op) raises Unlowered:
             raise Unlowered.why("ret gives an sret result one pointer")
         _ = cx.width(op.operands[0])
         if cx.provenance:
-            provenance.returning(cx, op.operands)
+            provenance.give(cx, op.operands[0], cx.frame.sret.value().size)
         if cx.observe_memory:
             leave(cx)
         give_back(cx, op.operands[0], cx.frame.sret.value().copy())

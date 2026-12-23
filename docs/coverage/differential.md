@@ -7,8 +7,8 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 796 | 450 | 819 | 912 | 642 |
-| `add` |  | 205 | 367 | 316 | 307 | 446 | 534 |
+| `const` |  | 519 | 796 | 450 | 819 | 914 | 642 |
+| `add` |  | 205 | 367 | 316 | 307 | 447 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
 | `add` | `nuw nsw` | 8 | 31 | 29 | 29 | 29 | 35 |
@@ -50,7 +50,7 @@ says how to read it.
 
 | op | predicate, attribute or flag | `f32` | `f64` |
 | --- | --- | --- | --- |
-| `const` |  | 3 | 3 |
+| `const` |  | 3 | 4 |
 | `fcmp` | `oeq` | 21 | 21 |
 | `fcmp` | `one` | 20 | 20 |
 | `fcmp` | `olt` | 20 | 20 |
@@ -178,10 +178,10 @@ says how to read it.
 
 | op | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `ptr` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 2 | 4 | 4 | 4 | 185 | 6 |  |  |  |
-| `alloca` | 2 | 23 | 7 | 61 | 188 | 7 | 14 | 20 | 17 |
-| `load` | 3 | 50 | 12 | 49 | 197 | 6 | 45 | 17 | 18 |
-| `store` | 5 | 17 | 11 | 63 | 193 | 6 | 20 | 22 | 21 |
+| `ptradd` | 2 | 4 | 4 | 4 | 187 | 6 |  |  |  |
+| `alloca` | 2 | 23 | 7 | 61 | 190 | 7 | 14 | 20 | 17 |
+| `load` | 3 | 50 | 12 | 49 | 199 | 6 | 45 | 17 | 18 |
+| `store` | 5 | 17 | 11 | 63 | 194 | 6 | 22 | 22 | 22 |
 
 ## Passed and returned values
 
@@ -191,18 +191,18 @@ says how to read it.
 | `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
 | `cond_br` | a successor passes nothing | 873 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
-| `ret` | returns no value | 84 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1644 | 1281 | 1738 | 1660 | 2492 | 546 | 473 |
+| `ret` | returns no value | 85 |  |  |  |  |  |  |  |  |
+| `ret` | returns one value |  | 2953 | 1644 | 1281 | 1738 | 1662 | 2492 | 546 | 473 |
 | `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 543 | 14 | 15 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
-| `call` | gives no result | 50 |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 89 | 88 | 81 | 89 | 98 | 130 | 2 | 2 |
+| `call` | gives no result | 51 |  |  |  |  |  |  |  |  |
+| `call` | gives one result |  | 89 | 88 | 81 | 89 | 99 | 130 | 2 | 2 |
 | `call` | gives several results |  | 171 | 223 | 128 | 113 | 191 | 280 | 3 | 5 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
 | `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 3 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
-| `func` | returns no value | 51 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1645 | 1281 | 1738 | 1661 | 2492 | 544 | 471 |
+| `func` | returns no value | 52 |  |  |  |  |  |  |  |  |
+| `func` | returns one value |  | 2953 | 1645 | 1281 | 1738 | 1663 | 2492 | 544 | 471 |
 | `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 507 | 14 | 15 |
 
 ## Field addresses, with no index or by an index
@@ -221,7 +221,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 33 |
+| `funcaddr` | 34 |
 
 ## Copies, moves and fills, by the width of their length
 

@@ -47,8 +47,9 @@ makes the `sret` memory first, places each `byval` aggregate by its
 classes, and stores an `sret` aggregate that comes back in registers in
 that memory. A call through a pointer compares with each such callee, as
 with one whose arguments it extends. A C function takes and returns them
-the same way; a scripted build's stubs do not take them until #53's
-stage 8.
+the same way, and so do a scripted build's world stubs, which find the
+`sret` slot through the call's provenance packet, so such a build passes
+an aggregate to the world only when it tracks provenance.
 
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
@@ -117,16 +118,18 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
 
 def by_value(cx: Cx, c: Callee, name: String) raises Unlowered:
     """Raises why a call cannot pass the aggregates of the callee `c`,
-    named `name`, by value, if it cannot: a scripted build's stubs for
-    C functions do not take aggregates until #53's stage 8."""
+    named `name`, by value, if it cannot: a scripted build's world stub
+    finds an `sret` slot and each `byval` source through the call's
+    provenance packet, so only a build that tracks provenance has one."""
     if not c.aggregates():
         return
-    if not c.index and cx.scripted:
+    if not c.index and cx.scripted and not cx.provenance:
         raise Unlowered.why(
             String(
-                "a scripted build cannot call the external declaration ",
+                "a scripted build passes an aggregate to the external",
+                " declaration ",
                 print_symbol(name),
-                " with an aggregate by value yet (#53's stage 8)",
+                " only when it tracks pointer provenance",
             )
         )
     try:
@@ -224,6 +227,9 @@ def sret_call(
     except e:
         raise why(e)
     take_back(cx, d.name, by)
+    if cx.provenance:
+        # The slot's tag is the result's: `give` filled the packet's entry.
+        provenance.service(cx, "end")
     return outgoing
 
 

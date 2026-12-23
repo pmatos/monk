@@ -13,7 +13,7 @@ text it cannot read is an error.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # A number: an integer, or a float literal with its exponent's sign
 # (ADR-2026-11-11-1438). Any name characters after it are read with it.
@@ -98,6 +98,9 @@ class TopLevelItems:
     functions: tuple[Function, ...]
     declarations: dict[str, Header]
     globals: dict[str, tuple[str, ...]]
+    aggregates: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    """Each top-level aggregate's attributes as written, which the native
+    world reads to pass it by value (`world_aggregates.py`)."""
 
 
 def tokens(text: str) -> list[Token]:
@@ -181,6 +184,7 @@ class Reader:
         self.toks = tokens(text)
         self.declarations: dict[str, Header] = {}
         self.globals: dict[str, tuple[str, ...]] = {}
+        self.aggregates: dict[str, tuple[str, ...]] = {}
         self.i = 0
 
     def peek(self) -> Token | None:
@@ -278,6 +282,8 @@ class Reader:
         self.take("}")
         if kind == "global" and not scope:
             self.globals[symbol] = tuple(attrs)
+        if kind == "aggregate" and not scope:
+            self.aggregates[symbol] = tuple(attrs)
 
     def declaration(self) -> Header:
         self.take("word")
@@ -496,7 +502,7 @@ def read_top_level(text: str) -> TopLevelItems:
         for name, header in reader.declarations.items()
         if name == header.symbol
     }
-    return TopLevelItems(functions, declarations, reader.globals)
+    return TopLevelItems(functions, declarations, reader.globals, reader.aggregates)
 
 
 def read(text: str) -> dict[str, Function]:
