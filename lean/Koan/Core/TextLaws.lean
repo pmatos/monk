@@ -367,14 +367,7 @@ theorem Core.lawfulDialectText : LawfulDialectText CoreDialect where
   opName_isWord := Core.Op.name_isWord
   opAttrs_writable := Core.Op.attrs_writable
   tyAttr_isType := Core.Ty.attr_isType
-  sigAttrs_writable _ _ t as h := by
-    change Core.Ty.sigAttrsAllowed t as = true at h
-    unfold Core.Ty.sigAttrsAllowed at h
-    split at h
-    · trivial
-    · simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq] at h
-      rcases h.2 with rfl | rfl <;> exact ⟨rfl, trivial⟩
-    · cases h
+  sigAttrs_writable L p _ _ h := Core.Ty.sigAttrsAllowed_writable (layouts := L) (p := p) h
 
 instance : LawfulDialectText CoreDialect := Core.lawfulDialectText
 

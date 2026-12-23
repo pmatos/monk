@@ -79,3 +79,25 @@ The tests restate the same: `KoanTest/G0` takes the laws as hypotheses in
 place of `MemHooksDefault` and `TraceHooksDefault`, and the core's guard
 tests use `Core.entersOnce` and the default at their own unmarked
 functions.
+
+## Stage 4d: validation accepts the markers
+
+Stage 4d makes the markers valid now that their copies have a meaning. No
+run theorem changes its statement. The definitions that change:
+
+* moved and widened: `Core.Ty.sigAttrsAllowed`, from `Core/Validation.lean`
+  to `Core/SigAttrs.lean`. It now reads the table's layouts and the place,
+  as `validSigAttrs` already passes them, and allows `byval(@L)` on a
+  `ptr<N>` parameter and `sret(@L)` on a function's only result of type
+  `ptr<N>`, for a layout `@L` of the table over memory `N` (#53's stage
+  plan, Q3 A). The core's `DialectValidation` and
+  `DecidableDialectValidation` instances and `Core.lawfulDialectText`
+  follow; the text law's proof is `Core.Ty.sigAttrsAllowed_writable`;
+* widened: `Core.calleeMarkersOk` (`Core/TailCallRule.lean`) asks that a
+  direct tail call's callee return through `sret` exactly where the caller
+  does, of the same layout (`Core.sretLayouts`), since the chain's first
+  call copies the last callee's result (#260, option (b)).
+
+`monk_ir` follows both rules (`dialects/core/markers.mojo`), and its
+function summaries now join the place effects of each signature, as
+`SymbolTable.funcOwn` does, through the new `TypeSpec.place_effects`.

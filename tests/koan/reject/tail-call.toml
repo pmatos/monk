@@ -7,9 +7,10 @@
 # (Op.symbolRefs and Op.Valid in lean/Koan/Core/Validation.lean). An
 # indirect one states its parameters as call_indirect does, and states no
 # results. The rules on stack allocations (Q1 A), the System V stack bytes
-# and the direct callee's result markers (Q2 A), and the rejection of a
-# declaration (Q3 A) are below, each with an accepted neighbour in
-# canonical/tail-call.koan or the Lean and Mojo tests.
+# and the direct callee's result markers (Q2 A), with its `sret` result
+# (#53), and the rejection of a declaration (Q3 A) are below, each with
+# an accepted neighbour in canonical/tail-call.koan, canonical/byval-sret.koan
+# or the Lean and Mojo tests.
 
 [[reject]]
 verdict = "validation-error"
@@ -554,6 +555,75 @@ func @g(%a: i32) -> i8 {
 func @f(%a: i32) -> i8 zext {
 ^entry:
   tail_call @g %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: the caller returns its result through sret and its direct callee does not"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @g(%p: ptr) -> ptr {
+^entry:
+  ret %p @0
+}
+
+func @f(%p: ptr) -> ptr sret(@pair) {
+^entry:
+  tail_call @g %p @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: the direct callee returns its result through sret and the caller does not"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @g(%p: ptr) -> ptr sret(@pair) {
+^entry:
+  ret %p @0
+}
+
+func @f(%p: ptr) -> ptr {
+^entry:
+  tail_call @g %p @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: the caller and its direct callee return through sret aggregates of different layouts"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+aggregate @twin() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @g(%p: ptr) -> ptr sret(@twin) {
+^entry:
+  ret %p @0
+}
+
+func @f(%p: ptr) -> ptr sret(@pair) {
+^entry:
+  tail_call @g %p @0
 }
 
 locs {

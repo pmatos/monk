@@ -1,3 +1,4 @@
+import Koan.Core.SigAttrs
 import Koan.Core.Signature
 import Koan.Core.TailCallRule
 import Koan.Validation.Layout
@@ -23,8 +24,9 @@ memory of `funcAddr` (#48), the rule of `asmBlock`, whose target is the
 one its enclosing table declares, and the memories its effects name, which
 the module's data layout checks (#52), the
 units and alignment of a field of an aggregate's layout
-(ADR-2026-11-16-1546), and the extension markers that a parameter or a
-result may carry (ADR-2026-11-09-1547).
+(ADR-2026-11-16-1546), and the markers that a parameter or a result may
+carry: the extension markers (ADR-2026-11-09-1547) and the markers of an
+aggregate passed by value (#53), whose rule `Koan.Core.SigAttrs` states.
 An indirect call names its parameter and result types at the site. Its
 leading operand is a pointer in memory zero. Target lookup, which may
 select a definition or an external declaration, and the check against its
@@ -315,18 +317,6 @@ def Op.Valid (ctx : OpContext CoreDialect) : Op → Prop
   | .funcAddr _ n => n = 0
   | _ => True
 
-/--
-Whether a parameter or a result of a core type may carry the attributes
-`as` after its type: none, or one extension marker, `sext` or `zext`, on an
-integer narrower than 32 bits (ADR-2026-11-09-1547). A marked parameter is
-extended by the caller and a marked result by the callee, to 32 bits, by
-its sign with `sext` and with zeros with `zext`.
--/
-def Ty.sigAttrsAllowed : Ty → List Attr → Bool
-  | _, [] => true
-  | .int w, [.word m] => decide (w < 32) && (m == "sext" || m == "zext")
-  | _, _ => false
-
 end Koan.Core
 
 namespace Koan
@@ -341,6 +331,6 @@ instance : DialectValidation CoreDialect where
   opUnits := Core.Op.unitWidths
   opAddrs := Core.Op.addrWidths
   fieldShape := Core.Ty.fieldShape
-  validSigAttrs _ _ t as := Core.Ty.sigAttrsAllowed t as = true
+  validSigAttrs L p t as := Core.Ty.sigAttrsAllowed L p t as = true
 
 end Koan

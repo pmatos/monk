@@ -1,7 +1,7 @@
 """A dialect's rule for the attributes of a signature sees their place, a
 parameter or one of `n` results, and the layouts of the function's table
-(`validSigAttrs` in `lean/Koan/Validation/Scope.lean`), as #53's markers
-`byval` and `sret` will need. The core's rule ignores both.
+(`validSigAttrs` in `lean/Koan/Validation/Scope.lean`), as the core's
+markers `byval` and `sret` of #53 need (`lean/Koan/Core/SigAttrs.lean`).
 
 The test dialect `mark` has one type, `mark.v`, which allows `inp` after a
 parameter's type, `out` after the type of a function's one result, and

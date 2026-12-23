@@ -204,13 +204,16 @@ parameter comes before: `func @f(%c: i8 sext, %n: i32) -> i8 zext {`,
 the attributes as generic terms, and the dialect of each parameter's or
 result's type says which it allows (`validSigAttrs`): the core allows one
 marker, `sext` or `zext`, on an integer narrower than 32 bits
-([semantics-m1-design.md](semantics-m1-design.md#external-declarations)).
-The rule sees the place of the attributes, a parameter or one of `n`
-results, and the layouts of the function's table, so that the markers
-`byval` and `sret` of #53, each naming a layout and each belonging to one
-place, can be checked there (ADR-2026-11-09-1550); until #53 gives them
-their meaning, the core allows neither. This is the agent's choice in
-#53's stage 1. Rejected: a second rule for markers that name layouts,
+([semantics-m1-design.md](semantics-m1-design.md#external-declarations)),
+and one marker that passes an aggregate by value on a pointer,
+`byval(@L)` on a parameter and `sret(@L)` on a function's only result,
+where `@L` names a layout of the function's table over the pointer's
+memory (#53, ADR-2026-11-09-1550, `lean/Koan/Core/SigAttrs.lean`). The
+rule sees the place of the attributes, a parameter or one of `n` results,
+and the layouts of the function's table, so that those markers, each
+naming a layout and each belonging to one place, are checked there. This
+is the agent's choice in #53's stage 1; stage 4 made the markers valid
+once their copies had a meaning. Rejected: a second rule for markers that name layouts,
 beside `validSigAttrs`, which would split one question in two. A
 `func` whose parameters end in `...` does not validate: only an external
 declaration may be variadic. An item other than a `func` or an `extern`
