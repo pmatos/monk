@@ -29,8 +29,8 @@ private abbrev env : Env CoreDialect := ["absent", "live"].zip args.toDVals
 private def pick (result : Name) : Func CoreDialect :=
   { name := "pick", params, results := [P],
     body := { blocks := [{ label := "entry", params := [], body := [op [] (.ret [P]) [result]] }] } }
-private def call := op [("p", P)] (.call "pick" [P, P] [P]) ["absent", "live"]
-private def ext := op [] (.call "outside" [P] []) ["p"]
+private def call := op [("p", P)] (.call "pick" [P, P] [P] []) ["absent", "live"]
+private def ext := op [] (.call "outside" [P] [] []) ["p"]
 private def rest := [ext, op [] (.ret []) []]
 private def caller : Func CoreDialect :=
   { name := "caller", params, results := [], body := { blocks :=

@@ -44,22 +44,22 @@ theorem udiv0_not_typesValid : ¬ TypesValid (d := CoreDialect) (.udiv 0 false) 
 
 /-- A `call` with an operand of a memory above `2^24 - 1` is not. -/
 theorem callPtrHigh_not_typesValid :
-    ¬ TypesValid (d := CoreDialect) (.call "f" [.ptr (maxMemory + 1)] []) := by
+    ¬ TypesValid (d := CoreDialect) (.call "f" [.ptr (maxMemory + 1)] [] []) := by
   unfold TypesValid; decide
 
 /-- A `call` with a `ptr(1)` operand is: the module's data layout, not the
 type, says whether memory 1 exists. -/
-theorem callPtr1_typesValid : TypesValid (d := CoreDialect) (.call "f" [.ptr 1] []) := by
+theorem callPtr1_typesValid : TypesValid (d := CoreDialect) (.call "f" [.ptr 1] [] []) := by
   unfold TypesValid; decide
 
 /-- A `call` with a `ptr` operand is: every module has the default
 memory. -/
-theorem callPtr_typesValid : TypesValid (d := CoreDialect) (.call "f" [.ptr 0] []) := by
+theorem callPtr_typesValid : TypesValid (d := CoreDialect) (.call "f" [.ptr 0] [] []) := by
   unfold TypesValid; decide
 
 /-- A `call` with an `i8` result is a valid op instance, so validity alone
 does not leave `call` out of the obligations. -/
-theorem call_typesValid : TypesValid (d := CoreDialect) (.call "f" [] [i 8]) := by
+theorem call_typesValid : TypesValid (d := CoreDialect) (.call "f" [] [i 8] []) := by
   unfold TypesValid; decide
 
 /-- Its obligations give `udiv` at `i8` a result on defined operands. -/
@@ -84,7 +84,7 @@ theorem ret_byRule :
 
 /-- `call` does not: it runs its callee. -/
 theorem call_not_byRule :
-    ¬ (callee? (d := CoreDialect) (.call "f" [] [i 8]) = none) := by
+    ¬ (callee? (d := CoreDialect) (.call "f" [] [i 8] []) = none) := by
   decide
 
 /-- Nor does `tail_call`, though it is a terminator: it runs its callee in
@@ -96,13 +96,13 @@ theorem tailCall_not_byRule :
 
 /-- In the set monad, `call` has no outcome: it has no rule at op level. -/
 theorem call_noOutcome (args : HVector toType [i 8]) (e : Ev (HVector toType [i 8])) :
-    ¬ DialectDenote.denote (m := SetM) (d := CoreDialect) (.call "f" [i 8] [i 8]) args e :=
+    ¬ DialectDenote.denote (m := SetM) (d := CoreDialect) (.call "f" [i 8] [i 8] []) args e :=
   fun h => h
 
 /-- So `call` is not total at op level, at a valid instance
 (`call_typesValid`): an unguarded `total` would be false, and the class
 does not ask it. -/
-theorem call_not_total : ¬ OpTotal (d := CoreDialect) (.call "f" [] [i 8]) := fun h => by
+theorem call_not_total : ¬ OpTotal (d := CoreDialect) (.call "f" [] [i 8] []) := fun h => by
   obtain ⟨_, he⟩ := (h .nil).1 rfl
   exact he
 

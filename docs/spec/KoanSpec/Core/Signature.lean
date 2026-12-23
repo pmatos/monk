@@ -15,7 +15,7 @@ changes under it.
 
 #doc (Manual) "Core signatures: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15106445046444471146")
+:::moduleDocs (fingerprint := "1517568758788958821")
 :::
 
 :::readable Koan.CoreDialect Koan.Core.i (fingerprint := "1557082874835606469")
@@ -30,7 +30,7 @@ specification is written in. The Lean writes $`\mathsf{i}N` as `i N`, a
 shorthand for the type `int N`.
 :::
 
-:::readable Koan.Core.Op.sig Koan.Core.Op.returnTypes (pin := Koan.Core.Op) (pin := Koan.Func.OpValid) (fingerprint := "4402668264682509840")
+:::readable Koan.Core.Op.sig Koan.Core.Op.returnTypes (pin := Koan.Core.Op) (pin := Koan.Func.OpValid) (fingerprint := "12871852744696939435")
 *Definition: the types of each core op's operands and results.* Each core op
 takes operands and gives results of fixed types, which follow from the op
 instance. As in the WebAssembly specification, $`[t_1^*] \to [t_2^*]`
@@ -84,7 +84,7 @@ no values. An inline assembly block $`\mathsf{asm}~b : t^* \to r^*`
 results of the types $`r^*`.
 :::
 
-:::readable Koan.Core.Op.isTerminator Koan.Core.Op.succCount (pin := Koan.instDialectSignatureCoreDialect) (fingerprint := "13812535845023808868")
+:::readable Koan.Core.Op.isTerminator Koan.Core.Op.succCount (pin := Koan.instDialectSignatureCoreDialect) (fingerprint := "8729852857244947350")
 *Definition: the core terminators and their successors.* $`\mathsf{br}`,
 $`\mathsf{cond\_br}`, $`\mathsf{ret}~t^*`, $`\mathsf{unreachable}` and
 the two tail calls, $`\mathsf{tail\_call}~f : t^*` and

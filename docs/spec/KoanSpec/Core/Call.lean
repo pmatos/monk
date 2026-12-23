@@ -14,10 +14,10 @@ changes under it.
 
 #doc (Manual) "Call rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10289389998777665918")
+:::moduleDocs (fingerprint := "4335492312497698300")
 :::
 
-:::readable Koan.Core.Op.callTarget? (fingerprint := "10289389998777665918")
+:::readable Koan.Core.Op.callTarget? (fingerprint := "4335492312497698300")
 *Definition of a named call target.* A direct call supplies its callee symbol.
 An indirect call supplies an operand and declares a signature, so this
 static name lookup yields no symbol. The interpreter resolves the operand

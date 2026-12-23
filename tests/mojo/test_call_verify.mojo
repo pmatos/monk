@@ -236,13 +236,11 @@ def does_not_decode(var op: Op, why: String) raises:
 
 
 def test_the_verifier_rejects_a_built_call_that_does_not_decode() raises:
-    does_not_decode(call(), "call takes one attribute, its callee's symbol")
-    does_not_decode(call().attr(Attr.word("g")), "call takes one attribute")
-    does_not_decode(call().attr(Attr.string("g")), "call takes one attribute")
-    does_not_decode(
-        call().attr(Attr.sym("g")).attr(Attr.sym("g")),
-        "call takes one attribute",
-    )
+    var why = "call takes its callee's symbol, such as @f, then only markers"
+    does_not_decode(call(), why)
+    does_not_decode(call().attr(Attr.word("g")), why)
+    does_not_decode(call().attr(Attr.string("g")), why)
+    does_not_decode(call().attr(Attr.sym("g")).attr(Attr.sym("g")), why)
 
 
 def test_the_verifier_rejects_a_built_call_that_does_not_match_its_callee() raises:
@@ -281,7 +279,8 @@ def rejected_at(op: String, at: String, needle: String) raises:
 
 def test_a_call_without_one_symbol_does_not_decode() raises:
     var why = (
-        "op call does not decode: call takes one attribute, its callee's symbol"
+        "op call does not decode: call takes its callee's symbol, such as @f,"
+        " then only markers byval(i, @L)"
     )
     var ops: List[String] = [
         "%r: i32 = call %n, %m",

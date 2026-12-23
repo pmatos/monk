@@ -68,13 +68,39 @@ def test_call_names_its_callee_by_one_symbol_and_uses_core_types() raises:
     ]
     for attrs in attr_lists:
         var why = decode_error(attrs, one, empty)
-        assert_true(why.startswith("call takes one attribute"), why)
+        assert_true(why.startswith("call takes its callee's symbol"), why)
     var f: List[Attr] = [Attr.sym("f")]
     var tok = Type.word("toy.tok")
     var why = decode_error(f, [i8.copy(), tok.copy()], empty)
     assert_equal(why, "call passes values of core types, not toy.tok")
     why = decode_error(f, empty, [i8.copy(), tok.copy()])
     assert_equal(why, "call defines values of core types, not toy.tok")
+
+
+def byval(i: Int, layout: String) -> Attr:
+    """The call's marker `byval(i, @layout)`."""
+    return Attr.app("byval", [Attr.int(Int128(i)), Attr.sym(layout)])
+
+
+def test_call_reads_byval_markers_after_its_callee() raises:
+    var ptr = Type.word("ptr")
+    var two: List[Type] = [ptr.copy(), ptr.copy()]
+    var empty = List[Type]()
+    var marked: List[Attr] = [Attr.sym("printf"), byval(1, "pair")]
+    var shape = decode(marked, two, [int_type(32)])
+    assert_true(shape.symbols == ["printf"])
+    var twice: List[Attr] = [Attr.sym("f"), byval(0, "a"), byval(1, "b")]
+    assert_true(decode(twice, two, empty).symbols == ["f"])
+    var bad: List[List[Attr]] = [
+        [Attr.sym("f"), byval(-1, "pair")],
+        [Attr.sym("f"), Attr.app("byval", [Attr.int(1)])],
+        [Attr.sym("f"), Attr.app("byval", [Attr.sym("pair"), Attr.int(1)])],
+        [Attr.sym("f"), Attr.app("sret", [Attr.int(0), Attr.sym("pair")])],
+        [byval(0, "pair"), Attr.sym("f")],
+    ]
+    for attrs in bad:
+        var why = decode_error(attrs, two, empty)
+        assert_true(why.startswith("call takes its callee's symbol"), why)
 
 
 def main() raises:

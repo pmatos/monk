@@ -4,6 +4,7 @@ import Koan.Core.Validation
 import Koan.Text.RoundTrip
 import Koan.Core.TypeTextLaws
 import Koan.Core.IndirectCallTextLaws
+import Koan.Core.CallTextLaws
 import Koan.Core.TextAttrLaws
 import Koan.Core.AllocaTextLaws
 import Koan.Core.StoreTextLaws
@@ -103,6 +104,7 @@ theorem Op.decode_encode (o : Op) : Op.decode o.name o.attrs o.sig o.returnTypes
     cases k <;> simpa [Op.name, CopyKind.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using
       decodeMemCopy_loadAttrs _ o w n
   | callIndirect ts rs => exact decodeIndirectCall_attrs ts rs
+  | call f ts rs bv => exact decodeCall_attrs f ts rs bv
   | tailCallIndirect ts => exact decodeTailCallIndirect_attrs ts
   | memSet o v w n =>
     simpa [Op.name, Op.attrs, Op.sig, Op.returnTypes, Op.decode] using decodeMemSet_loadAttrs o v w n
@@ -236,7 +238,7 @@ theorem Op.encode_decode {n : String} {as : List Attr} {ts rs : List Ty} {o : Op
   · obtain ⟨_, rfl, rfl, rfl, rfl⟩ := decodeTailCallIndirect_eq h
     exact ⟨rfl, rfl, rfl, rfl⟩
   · -- call
-    split at h <;> cases h
+    obtain ⟨_, _, rfl, rfl⟩ := decodeCall_eq h
     exact ⟨rfl, rfl, rfl, rfl⟩
   · -- poison
     split at h <;> (try cases h)
@@ -340,7 +342,7 @@ theorem Op.attrs_writable (o : Op) : Attr.AllWritable o.attrs := by
   | asmBlock b _ _ => exact b.attrs_writable
   | callIndirect ts rs => exact indirectCallAttrs_writable ts rs
   | tailCallIndirect ts => exact tailCallAttrs_writable ts
-  | call => exact ⟨trivial, trivial⟩
+  | call _ _ _ bv => exact ⟨trivial, byvalSiteAttrs_writable bv⟩
   | fieldAddr => exact ⟨trivial, trivial, trivial⟩
   | globalAddr => exact ⟨trivial, trivial⟩
   | funcAddr => exact ⟨trivial, trivial⟩
