@@ -1,0 +1,15 @@
+# Tests of byval-sret-world-indirect.koan: calls through funcaddr of
+# external declarations that pass aggregates by value, in a scripted world
+# (#53's stage 8). koan-ref copies by the picked declaration's markers, as
+# a direct call does, so @send's world gets a pointer to a copy of @a and
+# @fill's world fills an sret slot; the caller's @a is unchanged.
+tests = [
+  { func = "@main", args = ["3", "4"], world = """
+callback @peek ptr(0, 0)
+callback @build 77
+answer 5
+store 0 0 0x11 0x00 0x00 0x00
+answer
+store 2 0 0x2a 0x00 0x00 0x00 0x34 0x12 0x00 0x00 0x01 0x02 0x03 0x04
+""" },
+]

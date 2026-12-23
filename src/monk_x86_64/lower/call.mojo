@@ -267,9 +267,11 @@ def picked_call(mut cx: Cx, op: Op) raises Unlowered:
         by_value(cx, c, name)
         var scripted = not c.index and Bool(cx.scripted)
         if scripted:
-            # Only the module hands out a declaration's stub address.
+            # Only the module hands out a declaration's stub address. Its
+            # stub takes the declaration's own convention: extended
+            # arguments, aggregates by value, or a variadic one's extras.
             if name not in cx.scripted.value().taken or not (
-                c.variadic or c.marked()
+                c.variadic or c.conventional()
             ):
                 continue
         # A declaration that no C symbol spells has no address to compare.
