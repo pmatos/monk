@@ -3,8 +3,8 @@
 # koan-ref that it builds: scripts/check-koan-ref-deep.sh KOAN_REF. On a 256
 # KiB stack, koan-ref fmt and validate give texts nested a million levels
 # deep in attributes, in functions, in modules and in regions, and a block
-# of a million ops and a global of a million pieces, their verdicts, never
-# an abort, and validate accepts
+# of a million ops, a global of a million pieces and an aggregate's layout
+# of a million fields, their verdicts, never an abort, and validate accepts
 # valid modules nested a million levels deep and checks an item of a
 # dialect's kind whose attribute is nested a million levels deep.
 set -euo pipefail
@@ -83,6 +83,11 @@ awk -v end="$ending" 'BEGIN {
     for (i = 0; i < 1000000; i++) printf " zeros(1)"
     printf " {\n%s", end
 }' >"$tmp/pieces.koan"
+awk -v end="$ending" 'BEGIN {
+    printf "aggregate @a() memory(0) size(1000000) align(1)"
+    for (i = 999999; i >= 0; i--) printf " field(%d, i8)", i
+    printf " {\n%s", end
+}' >"$tmp/fields.koan"
 # deep [--validate-only] [--invalid DIAGNOSTICS] NAME WHAT [LINE COLUMN
 # MESSAGE]: on a 256 KiB stack, koan-ref fmt --check and validate give
 # $tmp/NAME.koan, WHAT, the parse error at LINE and COLUMN with MESSAGE, or,
@@ -149,6 +154,10 @@ deep ops "a block of a million ops" || status=1
 # A global's initializer of a million pieces: koan-ref reads, checks and
 # prints its pieces with no stack per piece (ADR-2026-11-19-0124).
 deep pieces "a global of a million pieces" || status=1
+# An aggregate's layout of a million fields, listed from the last offset
+# to the first: koan-ref checks each field, and that no two share a unit,
+# with no stack per field (pmatos/monk#98).
+deep fields "an aggregate's layout of a million fields" || status=1
 # An item of a dialect's kind keeps its attributes at any depth, and
 # validate walks them by loops (ADR-2026-11-09-1543). The core registers no
 # kind and the module names no dialect, so validate rejects the item.
