@@ -21,6 +21,8 @@ this page and an ADR disagree, the page wins, and the ADR is fixed or deleted
 - semantics-m1-call-hooks.md: what a call does at its callee's signature;
 - semantics-m1-call-ledger.md: the ledger of the run theorems the call hooks change;
 - semantics-m1-call-ledger-tail.md: a tail call's frame and hooks, and the tail theorems' interim hypotheses;
+- semantics-m1-call-ledger-traced.md: the traced theorems' laws of the hooks after #53's stage 3d-2, and what 3d-2b leaves;
+- semantics-m1-call-ledger-copies.md: the run theorems' laws once the core's calls copy their `byval` and `sret` aggregates (#53, stage 4c);
 - semantics-m1-call-frame.md: the frame of an external call with a marked place;
 - semantics-m1-memory.md: M1's memory and its pointer ops;
 - semantics-m1-stack.md: stack allocation in M1;

@@ -35,6 +35,17 @@ private def dispatch : Func CoreDialect :=
 private def M : Module CoreDialect :=
   { items := [.func caller, .func dispatch, .extern { name := "g", params := send.params, results := [] }], locs := [] }
 
+/-- No function of the module marks a copy. -/
+private theorem copies : ∀ g ∈ M.funcs, copyFree g = true := by decide
+
+/-- A function with no marker of a copy does the default at its places. -/
+private theorem dflt {g : Func CoreDialect} (h : copyFree g = true) :
+    g.HooksDefaultAt (TraceM (Step A) S) :=
+  defaultAt lay h
+
+/-- Core calls enter their callees in one way. -/
+private theorem once : EntersOnce (Step A) Nat w CoreDialect := Core.entersOnce lay id RunItems.empty
+
 private def vs (x : PoisonOr (BitVec 1)) : List (DVal CoreDialect) :=
   [⟨.int 1, x⟩, ⟨.ptr 0, .value ⟨some 0, 0⟩⟩, ⟨.ptr 0, .value ⟨some 1, 0⟩⟩]
 private def env (x : PoisonOr (BitVec 1)) : Env CoreDialect := (params.map (·.1)).zip (vs x)
@@ -131,7 +142,8 @@ private theorem fixed_invoke {av : HVector toType (sig invoke.op)} {s u : S} {n 
 
 private theorem guard : TCfg.Guard A agree M M G := by
   have eqGuard : TCfg.Guard A (TraceAgree.calls agree) M M (fun (c d : TCfg CoreDialect Nat w) => c = d) :=
-    TCfg.Guard.eq (A := A) (agree := TraceAgree.calls agree) (fun _ _ => rfl) Ty.isRefinedBy_refl
+    TCfg.Guard.eq (A := A) once (agree := TraceAgree.calls agree)
+      (fun _ _ => rfl) Ty.isRefinedBy_refl
       (Act.isRefinedBy_refl Event.isRefinedBy_refl) (fun _ _ _ => trivial)
   constructor
   · intros; trivial
@@ -150,7 +162,8 @@ private theorem guard : TCfg.Guard A agree M M G := by
     rcases hg with same | ⟨s, rfl, rfl⟩ | ⟨s, rfl, rfl⟩ | last
     · obtain ⟨_, _, _, cs, hv, htr, hu, inside, box⟩ :=
         eqGuard.enter same hos hos' ha hb hr ht ct hs hs' hen source
-      exact ⟨_, _, _, cs, hv, htr, hu, fun eq e he => .inl (inside eq e he), box⟩
+      exact ⟨_, _, _, cs, hv, htr, hu, fun eq t s₂ e t' s₂' e' hE hE' he hs =>
+        .inl (inside eq t s₂ e t' s₂' e' hE hE' he hs), box⟩
     · cases hos'; exact (cannotCall ct rfl).elim
     · cases hos'
       have h₀ : (after .poison one s).env.operands (sig invoke.op) invoke.operands = .ok args := rfl
@@ -162,16 +175,17 @@ private theorem guard : TCfg.Guard A agree M M G := by
       refine ⟨ca, tr, s₁, ct, HVector.forall₂_refl (fun v => Ty.isRefinedBy_refl v) _,
         Step.list_isRefinedBy_refl (Act.isRefinedBy_refl Event.isRefinedBy_refl) _,
         TraceState.isRefinedBy_refl _, ?_, fun _ => trivial⟩
-      intro _ e he
-      rw [hen] at he
-      cases he
+      intro _ t s₂ e t' s₂' e' hE hE' _ _
+      obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (dflt (copies _ (List.mem_of_find?_eq_some hs')))
+      obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (dflt (copies _ (List.mem_of_find?_eq_some hs')))
       exact .inl rfl
     · rw [last] at hos'; cases hos'; cases ht
   · intro c d o os av bv n n' sym ts ca tr s₁ g g' body genv hg hos hos' ha hb hr ht ct hs hs' hen source
     rcases hg with same | ⟨s, rfl, rfl⟩ | ⟨s, rfl, rfl⟩ | last
     · obtain ⟨_, _, _, cs, hv, htr, hu, inside, box⟩ :=
         eqGuard.tail same hos hos' ha hb hr ht ct hs hs' hen source
-      exact ⟨_, _, _, cs, hv, htr, hu, fun eq e he => .inl (inside eq e he), box⟩
+      exact ⟨_, _, _, cs, hv, htr, hu, fun eq t s₂ e t' s₂' e' hE hE' he hs =>
+        .inl (inside eq t s₂ e t' s₂' e' hE hE' he hs), box⟩
     · cases hos'; cases ht
     · cases hos'; cases ht
     · rw [last] at hos'; cases hos'
@@ -189,9 +203,10 @@ private theorem guard : TCfg.Guard A agree M M G := by
 The guard follows the called function to its external declaration. -/
 private theorem guarded_entry (s : S) : caller.GuardedEntry A agree M M (vs .poison) s (vs (.value 1)) s := by
   refine ⟨G, guard, ?_⟩
-  intro body e e' h h'
+  intro body e t s₁ e₁ t' s₁' e₁' h hE hE' _ _
+  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (dflt (by decide))
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (dflt (by decide))
   cases h
-  cases h'
   exact .inr (.inl ⟨_, rfl, rfl⟩)
 
 private abbrev bit (b : Bool) : BitVec 1 := if b then 1 else 0
@@ -216,6 +231,7 @@ private theorem source_path (b : Bool) (s : S) :
   · let av : HVector toType (sig invoke.op) := .cons (.value (bit b))
       (.cons (.value ⟨some 0, 0⟩) (.cons (.value ⟨some 1, 0⟩) .nil))
     exact .enter (o := invoke) (args := av) (sym := "dispatch") rfl rfl rfl (.fixed rfl) rfl rfl
+      (Func.TEnters.default (dflt (by decide)))
   · refine .goto (o := branch) (args := single (.value (bit b))) (b := send) (i := index b)
       rfl rfl rfl rfl ?_ (by cases b <;> rfl) rfl
     exact (TraceM.bind_apply _ _ _ _).2 (.inl ⟨(), [.tick], entered s, _, rfl,

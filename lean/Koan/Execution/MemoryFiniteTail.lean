@@ -68,12 +68,13 @@ source's, from memories that refine the source's, has a budget at which it
 does not run out of fuel, when the source's callee never hits UB and does
 not run out of fuel at `N`, and the run of the same function at `N` has
 such a budget (`ih`). A black box speaks of whole calls, so a tail call of
-one asks for the default hooks, under which a call is the tail call's
-callee with its frame then left (#260, #293). -/
+one asks for the default hooks at the places of both modules' functions,
+under which a call is the tail call's callee with its frame then left
+(#260, #293). -/
 theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
     (hh : HooksStateMonotone (Memories Mem unit) d) (hk : HooksFinite (Memories Mem unit) d)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hd : M.HooksDefaultOn₂ (StateT (Memories Mem unit) SetM) M' ∨ ∀ s, M.func? s = M'.func? s)
     (hcalls : MemCallsRefined Mem unit M M')
     {N : Nat} {s : Name} {ts : List d.Ty} {cargs cargs' : HVector toType ts}
     {S₁ S₁' : Memories Mem unit} (hcr : cargs.Forall₂ TyRefinement.IsRefinedBy cargs')
@@ -106,14 +107,14 @@ theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
   cases hg'
   obtain ⟨n₁, h₁⟩ := bb.notExhausted (N := N) hcr hS₁.exit hen'
     (fun {p _ r} hen h => tailUB (p := p) hg hen (by
-      rw [Func.memCall_eq_tail hd M _ hen] at h
+      rw [Func.memCall_eq_tail (hd.1.func hg) M _ hen] at h
       rcases (SetM.run_map _ _ _).1 h with ⟨_, _, he⟩ | ⟨_, _, he⟩ | ⟨_, hu, he⟩
       · cases he
       · cases he
       · cases he
         exact hu))
     (fun {p} hen h => tailExh (p := p) hg hen (by
-      rw [Func.memCall_eq_tail hd M _ hen] at h
+      rw [Func.memCall_eq_tail (hd.1.func hg) M _ hen] at h
       rcases (SetM.run_map _ _ _).1 h with ⟨r, hr, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
       · match r, hr, he with
         | .fuelExhausted, hr, _ => exact hr
@@ -121,7 +122,7 @@ theorem Func.memTail_notExhausted_of_finite {M M' : Module d}
       · cases he
       · cases he))
   refine ⟨n₁, fun h => h₁ ?_⟩
-  rw [Func.memCall_eq_tail hd M' _ hen']
+  rw [Func.memCall_eq_tail (hd.2.func hg'') M' _ hen']
   exact (SetM.run_map _ _ _).2 (.inl ⟨_, h, rfl⟩)
 
 /-- A path of a tail call of `f`, with `n` steps for its callee, to the
@@ -153,7 +154,7 @@ function has such a budget (`ih`). -/
 theorem Func.memOps_notExhausted_tail {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
     (hh : HooksStateMonotone (Memories Mem unit) d)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
+    (hd : M.HooksDefaultOn₂ (StateT (Memories Mem unit) SetM) M' ∨ ∀ s, M.func? s = M'.func? s)
     (hfin : OpsFinite d Mem unit)
     (hcalls : MemCallsRefined Mem unit M M') {N : Nat} {f : Func d} {env env' : Env d}
     {o : Operation d} {os : List (Operation d)} {S S' : Memories Mem unit}

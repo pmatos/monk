@@ -81,7 +81,10 @@ the end of a run are designed (pmatos/funk#233).
 given memories, an op's tree gives the memories after each of its paths, and
 a function returns with its memories. The machine enters a frame where it
 starts a callee and the function a run starts with, and leaves it where the
-callee returns, as the interpreter's frame does. `Machine.advance_tree`
+callee returns, as the interpreter's frame does, and runs the dialect's call
+hooks where `Func.callBody` and `Func.tailBody` run them: a call's result
+slots before its frame, its arguments in it, and its results after the frame
+is left (#53's stage 3d-3). `Machine.advance_tree`
 proves that it computes the spec's tree of the run with memory, so the
 `@[csimp]` theorems of `KoanRef.Run` hold as before
 ([Running](koan-ref-fast-paths.md#running)). `KoanRef.Steps` holds for any lawful

@@ -14,10 +14,10 @@ fails when the Lean changes under it.
 
 #doc (Manual) "Refined arguments and memories: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5842390923356486756")
+:::moduleDocs (fingerprint := "14993058904935969375")
 :::
 
-:::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "17691119591475228672")
+:::readable Koan.Func.memRunsFrom_retUB_allowed (pin := Koan.MemCallsRefined) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "17287226941110285406")
 *Theorem: every return and UB of the target from given memories, allowed.*
 Let the target module $`M'` run each call with memory as the source $`M`
 does, and every op of $`M`'s functions and of $`f` that runs by its own
@@ -29,7 +29,7 @@ the target's refine. It is the theorem on returns and UB with memory, for
 the entry block's ops in a frame. No black box needs a budget.
 :::
 
-:::readable Koan.Func.memRunsFrom_isRefinedBy_of_calls (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "16315665180340663962")
+:::readable Koan.Func.memRunsFrom_isRefinedBy_of_calls (pin := Koan.MemCallsRefined) (pin := Koan.MemCallsBounded) (pin := Koan.Func.MemOpsMonotone) (pin := Koan.Func.memRunsFrom) (pin := Koan.observable) (fingerprint := "10063457277215937111")
 *Theorem: two modules with memory, compared call by call.* Let the target
 module $`M'` run each call with memory as the source $`M` does, with its
 calls bounded by $`\mathit{bound}`, and every

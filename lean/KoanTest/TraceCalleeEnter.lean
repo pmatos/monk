@@ -79,7 +79,7 @@ theorem h_ub (s : St) :
     (Func.tStepPath_iff (TraceEnd.notStuck_error _ _)).2
       (.denoteUB (args := .nil) rfl rfl rfl rfl (step_ub _))
   exact Func.traceFrom_ub_iff.2 ⟨_, _, rfl,
-    (Func.traceCall_iff_default (genv := []) rfl).2 ⟨_, hops, rfl⟩⟩
+    (Func.traceCall_iff_default (HooksDefault.at inferInstance _) (genv := []) rfl).2 ⟨_, hops, rfl⟩⟩
 
 /-- The old `@h` is refined by the new one, from every traced state: its UB
 after no act allows whatever the new one does. -/
@@ -116,9 +116,11 @@ theorem caller_moves (s : St) (i : Nat) :
     letI := stepSem
     TCfg.Move (DialectTrace.Acts CallDialect) loopModule (cs s i) (cs s (i + 1)) (ct i) 1 := by
   letI := stepSem
+  haveI := TraceHooksDefault.stepAt (d := CallDialect) lay Empty.elim RunItems.empty
   cases i with
   | zero =>
     exact .enter (args := .nil) (o := mkOp (.call "h")) rfl rfl rfl (.fixed rfl) new_h rfl
+      (Func.TEnters.default (HooksDefault.at inferInstance _))
   | succ i =>
     exact .goto (args := .nil) (i := 0) (env₁ := []) (b := ⟨"loop", [], [brLoop]⟩) rfl rfl rfl rfl
       ((step_pure _ _ _).2 rfl) rfl rfl
@@ -128,10 +130,12 @@ theorem caller_diverges :
     traceObservable (caller.traceRuns lay Empty.elim RunItems.empty (fun _ => ()) AddrRule.ignore
       loopModule .nil) (.diverge []) := by
   letI := stepSem
+  haveI := TraceHooksDefault.stepAt (d := CallDialect) lay Empty.elim RunItems.empty
   have hb := TBranch.tShows (R := fun i => (cs { s₀ with mem := s₀.mem.enter } i).exh _ loopModule)
-    (fun i => (caller_moves _ i).tStep (DialectTrace.stepAt_oneStep lay Empty.elim RunItems.empty)) 0
+    (fun i => (caller_moves _ i).tStep (HooksSilent.of_default inferInstance)
+      (DialectTrace.stepAt_oneStep lay Empty.elim RunItems.empty)) 0
   rw [acts_silent fun i => by cases i <;> rfl] at hb
-  have hb' := hb.congr (TCfg.exh_iff_traceFrom (M := loopModule) (g := caller) (a := .nil)
+  have hb' := hb.congr (TCfg.exh_iff_traceFrom_default (hd := (HooksDefault.at inferInstance _)) (M := loopModule) (g := caller) (a := .nil)
     (s := s₀) rfl)
   exact (Func.traceRuns_diverge_iff_from lay Empty.elim RunItems.empty _ _).2 (diverge_of_tShows hb')
 
@@ -144,8 +148,9 @@ theorem replace_isRefinedBy {f : Func CallDialect} (hf : f ∈ ubModule.funcs) :
       (f.replaceBody h.name loopBody).observedRuns lay Empty.elim RunItems.empty (fun _ => ())
         loopModule :=
   Func.traceRuns_replaceBody_isRefinedBy lay Empty.elim RunItems.empty (fun _ => ())
-    AddrRule.ignore call_traceFinite (fun g _ => traceOpsMonotone g) Core.Ty.isRefinedBy_refl
-    Core.Ty.isRefinedBy_trans (fun h₁ h₂ => h₁.trans h₂) nodup h_mem loopBody h_isRefinedBy hf
+    AddrRule.ignore TraceHooksLaws.of_default call_traceFinite (fun g _ => traceOpsMonotone g) Core.Ty.isRefinedBy_refl
+    Core.Ty.isRefinedBy_trans (fun h₁ h₂ => h₁.trans h₂) nodup h_mem loopBody
+    (.inl (TraceHooksDefault.on _)) h_isRefinedBy hf
 
 /-- So `@caller`'s silent divergence inside the new `@h` is allowed by its traced
 runs around the old one. -/

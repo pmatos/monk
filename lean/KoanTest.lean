@@ -95,6 +95,7 @@ import KoanTest.Interpreter
 import KoanTest.ItemKinds
 import KoanTest.Lawful
 import KoanTest.LawfulRefine
+import KoanTest.LawfulRefineCalls
 import KoanTest.Layout
 import KoanTest.Lex
 import KoanTest.LiftPlaces
@@ -121,6 +122,7 @@ import KoanTest.ParseWellFormed
 import KoanTest.PickDialect
 import KoanTest.PickMachine
 import KoanTest.PlaceDialect
+import KoanTest.PlaceMachine
 import KoanTest.PointerAccess
 import KoanTest.PointerOffset
 import KoanTest.PoisonOp

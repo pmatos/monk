@@ -1,4 +1,5 @@
 import Koan.Syntax.Dialect
+import Koan.Syntax.Module
 
 /-!
 # Effect sets

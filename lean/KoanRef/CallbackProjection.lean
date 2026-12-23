@@ -90,7 +90,8 @@ theorem entry_projects (M : Module d) (handler : Response d (Phase E A R T) N W 
   split at h
   · cases h; exact Recorded.empty.project
   · rename_i body env he
-    obtain ⟨_,valid⟩ := drive_recorded (ε := ε) M handler sh ops so (.program (.ops fuel f (Bindings.ofEnv env) body initial.mem.enter) [])
+    obtain ⟨_,valid⟩ := drive_recorded (ε := ε) M handler sh ops so (.program (.slot none fuel f body args.toDVals
+      ((resultSlots (m := StateT (Memories N unit) (ChoiceTree ε)) f.resultAttrsAll f.results).run initial.mem)) [])
       ⟨initial.escaped,words,[]⟩ [] Recorded.empty _ h
     exact valid.project
 

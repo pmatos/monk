@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Ops of finitely many outcomes, given the world's answers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10922014571564918066")
+:::moduleDocs (fingerprint := "198351343772218499")
 :::
 
 :::readable Koan.Act.Agrees Koan.Act.Agrees.of_prefix Koan.Act.agrees_append Koan.Act.Agrees.of_isRefinedPrefix (fingerprint := "2622790414986581090")
@@ -29,7 +29,7 @@ by a prefix of one that agrees with $`\alpha` agrees with it, since
 refinement of acts keeps their answers.
 :::
 
-:::readable Koan.TraceFinitelyMany Koan.StepFinitelyMany Koan.Step.actsOf_flatMap_act Koan.TraceFinitelyMany.step Koan.FinitelyMany.liftMem (fingerprint := "10405318757623384680")
+:::readable Koan.TraceFinitelyMany Koan.StepFinitelyMany Koan.Step.actsOf_flatMap_act Koan.TraceFinitelyMany.step Koan.FinitelyMany.liftMem Koan.TraceFinitelyMany.acts Koan.TraceFinitelyMany.pure (fingerprint := "3428296939672221653")
 *Definition: finitely many outcomes, given the world's answers.* A
 computation $`c` of the traced layer has finitely many outcomes when, from
 each traced state $`s` and for each answer stream $`\alpha`, the results
@@ -41,6 +41,8 @@ the acts of each marked trace must agree.
 are the trace. A computation with finitely many outcomes still has after a
 step. A computation with finitely many outcomes with memory, lifted onto
 the memories of the traced state, has finitely many in the traced layer.
+A computation with finitely many outcomes still has with each act of its
+traces made an act of the marked trace, and a value has one outcome.
 :::
 
 :::readable Koan.TraceFinitelyMany.ub (fingerprint := "12192445495830883844")

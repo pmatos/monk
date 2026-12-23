@@ -14,7 +14,7 @@ fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "A call with memory, one place at a time: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9812580566280810868")
+:::moduleDocs (fingerprint := "8167996825340789543")
 :::
 
 :::readable Koan.runFrom_bind_leave (pin := Koan.runFrom) (fingerprint := "9607414524486698142")
@@ -30,7 +30,7 @@ hits UB, which is $`e`, or gives $`w^*` with the memories $`S_4`, and $`e`
 returns $`w^*` with $`S_4` and the $`k` steps.
 :::
 
-:::readable Koan.Func.MemCallPath Koan.Func.memCall_iff Koan.Func.memTail_iff Koan.Func.memTail_eq_default (pin := Koan.Func.memCall) (fingerprint := "16734232688606892471")
+:::readable Koan.Func.MemCallPath Koan.Func.memCall_iff Koan.Func.memTail_iff Koan.Func.memTail_eq_default (pin := Koan.Func.memCall) (fingerprint := "8937978079712651676")
 *Definition and theorem: the ways a call with memory ends.* Let a call of
 $`g` on $`w^*` be entered at the ops $`o^*` of its entry block, from the
 memories $`S`. It ends with $`e` exactly when $`e` is one of these:

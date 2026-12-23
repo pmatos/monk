@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Fixed-answer finiteness through callbacks" =>
 
-:::moduleDocs (fingerprint := "16980593425471363065")
+:::moduleDocs (fingerprint := "13997424188378872112")
 :::
 
 :::readable Koan.CallInteraction.Marked Koan.CallInteraction.Finite Koan.CallInteraction.exchange_finite (fingerprint := "13100547695607093940")
@@ -18,7 +18,7 @@ Fix a sequence of world answers. An operation, terminator, function-pointer sele
 Following a block combines finite sets of possible next instructions, function entries and declaration responses. The whole function therefore has finitely many possible results at this budget, including the remaining fuel and traced state.
 :::
 
-:::readable Koan.CallbackWorld.finite_inject Koan.CallbackWorld.finite_mark Koan.CallbackWorld.finite_rules (fingerprint := "12751285749136401827")
+:::readable Koan.CallbackWorld.finite_inject Koan.CallbackWorld.finite_mark Koan.CallbackWorld.finite_rules (fingerprint := "7422730352897845382")
 Injecting ordinary acts into callback phases or adding timing marks leaves fixed-answer choices finite. The declaration response rule supplies its own finiteness from the injectivity of final answers and the exact callback request.
 :::
 

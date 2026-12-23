@@ -95,10 +95,11 @@ included. It asks that every op with no callee of the
 old module's functions be monotone with memory, that the refinement of
 values be reflexive and transitive, and for one budget past which no run
 of the new `@g` runs out of fuel unless it diverges; and, until tail calls
-run the hooks (#53), that the call hooks be the defaults. -/
+run the hooks (#53), that the call hooks be monotone with memory and the
+defaults at the places of the module's functions (#293). -/
 theorem Func.memRunsFrom_replaceBody_isRefinedBy {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM))
+    (hh : HooksStateMonotone (Memories Mem unit) d) (hd : M.HooksDefaultOn (StateT (Memories Mem unit) SetM))
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -116,7 +117,6 @@ theorem Func.memRunsFrom_replaceBody_isRefinedBy {M : Module d}
   show f.memRunsFrom M ⊑ Func.memRunsFrom _ { f with body := if f.name = g.name then b else f.body }
   rw [ite_eq_right hfg]
   obtain ⟨bound, hbound⟩ := hbound
-  have hh := HooksStateMonotone.of_default hd
   have hcalls := Module.replaceBody_memCallsRefined (Mem := Mem) (unit := unit) hmono hh htrans
     hnd hg b h
   have hbnd : MemCallsBounded Mem unit M (M.replaceBody g.name b) bound := fun x g' hx hne => by
@@ -126,7 +126,8 @@ theorem Func.memRunsFrom_replaceBody_isRefinedBy {M : Module d}
       cases hx
       exact hbound
     · exact absurd (Module.func?_replaceBody_of_ne hxg) hne
-  exact fun p => Func.memRunsFrom_isRefinedBy_of_calls hmono hh (.inl hd) hcalls hbnd f (hmono f hf)
+  exact fun p => Func.memRunsFrom_isRefinedBy_of_calls hmono hh hcalls hbnd f (hmono f hf)
+    (.inl ⟨⟨hd, hd.replaceBody g.name b⟩, hd f hf⟩)
     (HVector.forall₂_refl (fun v => hrefl v) p.1) (Memories.isRefinedBy_refl p.2)
 
 variable [DialectValidation d]
@@ -187,9 +188,10 @@ run in the new module from given memories, refines `@g` in the old, refines
 every function of the module, from given memories and so with memory,
 wherever a run names the dialect's memories, calls and recursion included,
 whatever the new body. It asks what the theorem on runs from given
-memories asks, the budget for the new `@g` and the default call hooks
-included. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_bound (hd : MemHooksDefault d)
+memories asks, the budget for the new `@g` and the call hooks, monotone and
+the defaults at the places of the module's functions, included. -/
+theorem Func.memRuns_replaceBody_isRefinedBy_of_bound (hm : MemHooksMonotone d)
+    (hd : MemHooksDefaultOn M.funcs)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -211,7 +213,7 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_bound (hd : MemHooksDefault d)
   have hmono := fun g (hg : g ∈ M.funcs) => (hM.funcs g hg).memOpsMonotone
     (fun op hvo hc => LawfulDialectMonotone.monotone op hvo hc lay ρ L)
     (fun op hvo hc => LawfulDialectMonotone.pickMonotone op hvo hc lay ρ L)
-  have hr := Func.memRunsFrom_replaceBody_isRefinedBy hmono (hd lay ρ L) hrefl htrans
+  have hr := Func.memRunsFrom_replaceBody_isRefinedBy hmono (hm lay ρ L) (hd lay ρ L) hrefl htrans
     hM.symbolsUnique hg b hbound h hf
   exact ⟨hr, fun a => Func.memRuns_isRefinedBy_of_from lay ρ L (hr (a, RunItems.start d lay ρ L))⟩
 

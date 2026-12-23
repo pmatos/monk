@@ -101,6 +101,14 @@ theorem summary_least (t : SymbolTable CoreGpu) : t.Closed t.summary ∧
 
 variable {M : Module CoreGpu} {t : SymbolTable CoreGpu}
 
+/-- The sum's places are sound in their effects: the core's copies of
+`byval` and `sret` are, and `gpu` does the default. -/
+theorem lawfulPlaces :
+    letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+    LawfulDialectPlaces CoreGpu N (unitsOf lay) :=
+  Dialect.sum.lawfulPlaces (base := CoreDialect) (e := GpuExt) lay ρ L (Core.lawfulPlaces lay _ L)
+    (LawfulDialectPlaces.of_memHooksDefault Gpu.memHooksDefault lay ρ L)
+
 /-- A function of each table of a valid module of the sum, nested at any
 depth, whose summary leaves out may-UB never ends in UB in its runs with
 memory, in the module of its table. -/
@@ -108,7 +116,7 @@ theorem summary_neverUB (hM : M.Valid) (ht : t ∈ M.tables) {s : Name} {f : Fun
     (hf : (M.nest t).func? s = some f) (hs : ((M.nest t).table.summary s).mayUB = false)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) (r : String) :
     ¬ f.memRuns lay ρ L (M.nest t) args fuel (.ub r) :=
-  G0.summary_neverUB CoreGpu lay ρ L Gpu.coreGpu_memHooksDefault (hM.nest ht).funcs hf hs args fuel r
+  G0.summary_neverUB CoreGpu lay ρ L (lawfulPlaces lay ρ L) (hM.nest ht).funcs hf hs args fuel r
 
 /-- A function of each table of a valid module of the sum whose summary
 leaves out may produce poison returns no poison on arguments with none, in
@@ -118,6 +126,6 @@ theorem summary_noPoison (hM : M.Valid) (ht : t ∈ M.tables) {s : Name} {f : Fu
     (args : HVector toType (f.params.map (·.2))) (hargs : ¬ args.Any TyPoison.IsPoison)
     (fuel : Nat) (vs : List (DVal CoreGpu)) :
     f.memRuns lay ρ L (M.nest t) args fuel (.ok (.ok (.ret vs))) → DVals.Clean vs :=
-  G0.summary_noPoison CoreGpu lay ρ L Gpu.coreGpu_memHooksDefault (hM.nest ht).funcs hf hs args hargs fuel vs
+  G0.summary_noPoison CoreGpu lay ρ L (lawfulPlaces lay ρ L) (hM.nest ht).funcs hf hs args hargs fuel vs
 
 end KoanTest.GpuG0

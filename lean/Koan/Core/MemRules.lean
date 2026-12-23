@@ -6,6 +6,7 @@ import Koan.Core.FloatConvertLaws
 import Koan.Core.Alloca
 import Koan.Core.FloatAccess
 import Koan.Core.MemCopy
+import Koan.Core.CallCopyMaps
 import Koan.Core.MemSet
 import Koan.Core.PtrInt
 import Koan.Core.FieldAddr
@@ -118,10 +119,16 @@ def Op.memExit? (lay : N → MemLayout) (_ : Mem → N) [MonadMemory N (unitsOf 
 the entries `lay`, the run names the core's memories by `ρ` and gives each
 op the items `L`: each op's rule with memory, and `z p` for an op `p` that
 has none. An indirect call looks its callee up by the placed ids that
-`funcaddr` gives (`RunItems.placeFunctions`). -/
+`funcaddr` gives (`RunItems.placeFunctions`). A call copies its `byval`
+arguments and `sret` results at the places of its callee's signature
+(`slotRule`, `byvalRule`, `sretRule`). -/
 @[reducible] def memDenoteIn [DecidableEq N] (lay : N → MemLayout) (ρ : Mem → N) (L : RunItems)
     [MonadMemory N (unitsOf lay) m] (z : {α : Type} → Op → m α) : DialectDenote CoreDialect m :=
-  denoteWith (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) z (L.placeFunctions ρ)
+  { denoteWith (m := m) (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ) @z
+      (L.placeFunctions ρ) with
+    resultSlot := slotRule lay ρ L
+    enterArg := byvalRule lay ρ L
+    leaveResult := sretRule lay ρ L }
 
 /-- A morphism that keeps choice, UB, loads and stores maps the rule of a
 copy or a move in the one monad to the same rule in the other. -/
@@ -241,9 +248,8 @@ theorem memDenoteIn_mapsDenote [DecidableEq N] {μ ν : Type → Type} [Monad μ
           (denoteIn @zn) h _ args)
     (@MonadMorphism.MapsDenote.exit μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
     (pickIn_map φ hk (L.placeFunctions ρ) @zm @zn @hz)
-    (@MonadMorphism.MapsDenote.resultSlot μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
-    (@MonadMorphism.MapsDenote.enterArg μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
-    (@MonadMorphism.MapsDenote.leaveResult μ ν _ _ φ CoreDialect _ _ (denoteIn @zm) (denoteIn @zn) h)
+    (slotRule_map lay ρ φ hk L ha) (byvalRule_map lay ρ φ hk L ha hl hs)
+    (sretRule_map lay ρ φ hk L hl hs)
 
 /-- The core's semantics with memory: in the state layer over the set monad,
 each op runs by its rule with memory, assembly by the projection of every

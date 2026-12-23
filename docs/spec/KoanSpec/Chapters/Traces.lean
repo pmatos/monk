@@ -53,6 +53,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceObligationLaws "Ops monotone in the traced layer" KoanSpec.Execution.TraceObligationLaws (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceHooksSilent "Places of a call that show nothing" KoanSpec.Execution.TraceHooksSilent (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceHooksMonotone "Places of a call, monotone in the traced layer" KoanSpec.Execution.TraceHooksMonotone (level := 1)}
+
 {includeReadable "." Koan.Execution.TracePaths "Paths of the interpreter in the traced layer" KoanSpec.Execution.TracePaths (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceTailsAt "A traced tail call and its callee" KoanSpec.Execution.TraceTailsAt (level := 1)}
@@ -73,6 +77,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceFinite "Ops of finitely many outcomes, given the world's answers" KoanSpec.Execution.TraceFinite (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceHookSteps "The places of a call show no step" KoanSpec.Execution.TraceHookSteps (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceHooksDialect "A dialect's hooks in the traced layer" KoanSpec.Execution.TraceHooksDialect (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceKonig "Divergence of a traced run, by König's lemma" KoanSpec.Execution.TraceKonig (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceChain "Calls between two steps" KoanSpec.Execution.TraceChain (level := 1)}
@@ -81,11 +89,17 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceCut "Truncated paths and cuts" KoanSpec.Execution.TraceCut (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceCutCall "Cutting a traced call through its hooks" KoanSpec.Execution.TraceCutCall (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceTruncateTail "Truncating a traced tail call" KoanSpec.Execution.TraceTruncateTail (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceTruncate "Truncating a traced run" KoanSpec.Execution.TraceTruncate (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceFiniteRuns "Finitely many traces at one budget" KoanSpec.Execution.TraceFiniteRuns (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEnters "A traced call enters its callee" KoanSpec.Execution.TraceEnters (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEntersFinite "Finitely many entries of a call" KoanSpec.Execution.TraceEntersFinite (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceDiverge "Refined arguments over traced runs, divergence included" KoanSpec.Execution.TraceDiverge (level := 1)}
 
@@ -99,9 +113,19 @@ traced runs, on which refined arguments and congruence in the callee hold.
 
 {includeReadable "." Koan.Execution.TraceMoves "Configurations and their moves" KoanSpec.Execution.TraceMoves (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceEntersAllowed "An entry allowed by an entry" KoanSpec.Execution.TraceEntersAllowed (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceExitAllowed "Allowed once the innermost frame is left" KoanSpec.Execution.TraceExitAllowed (level := 1)}
 
+{includeReadable "." Koan.Execution.TraceHooksLaws "What the traced refinement theorems ask of a dialect's hooks" KoanSpec.Execution.TraceHooksLaws (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceHooksLift "Hooks lifted from memory to the traced layer" KoanSpec.Execution.TraceHooksLift (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEntersOnce "Calls that enter their callees in one way" KoanSpec.Execution.TraceEntersOnce (level := 1)}
+
 {includeReadable "." Koan.Execution.TraceGuard "Guards: the source path that a proof of refinement picks" KoanSpec.Execution.TraceGuard (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceGuardInstances "Guards that hold of every run" KoanSpec.Execution.TraceGuardInstances (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceGuardCall "Selecting the source call at callee entry" KoanSpec.Execution.TraceGuardCall (level := 1)}
 
@@ -130,6 +154,10 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Execution.TraceShowsObs "Streams and outcomes that diverge" KoanSpec.Execution.TraceShowsObs (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceFollow "The source follows the target" KoanSpec.Execution.TraceFollow (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceEntryGood "A diverging run through one of its entries" KoanSpec.Execution.TraceEntryGood (level := 1)}
+
+{includeReadable "." Koan.Execution.TraceFollowBox "A black box whose callee diverges in the target" KoanSpec.Execution.TraceFollowBox (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceFollowStep "One move of the source" KoanSpec.Execution.TraceFollowStep (level := 1)}
 
@@ -167,6 +195,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Gpu.TraceExtCall "External calls of the core and GPU" KoanSpec.Gpu.TraceExtCall (level := 1)}
 
 {includeReadable "." Koan.Core.Trace "The core's traced runs" KoanSpec.Core.Trace (level := 1)}
+
+{includeReadable "." Koan.Core.CallCopyOnce "The copies of a call's aggregates have one outcome" KoanSpec.Core.CallCopyOnce (level := 1)}
 
 {includeReadable "." Koan.Execution.TraceMemPaths "Memory paths before the first world interaction" KoanSpec.Execution.TraceMemPaths (level := 1)}
 
@@ -225,6 +255,8 @@ traced runs, on which refined arguments and congruence in the callee hold.
 {includeReadable "." Koan.Core.VolatileDispatch "Selecting a volatile access" KoanSpec.Core.VolatileDispatch (level := 1)}
 
 {includeReadable "." Koan.Sum.TraceOperation "Injecting an operation into a traced sum" KoanSpec.Sum.TraceOperation (level := 1)}
+
+{includeReadable "." Koan.Sum.HookLaws "What a sum's calls do at the places of a signature" KoanSpec.Sum.HookLaws (level := 1)}
 
 {includeReadable "." Koan.Gpu.ScriptedVolatile "Answering a volatile operation in a script" KoanSpec.Gpu.ScriptedVolatile (level := 1)}
 

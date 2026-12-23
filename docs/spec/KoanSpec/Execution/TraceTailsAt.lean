@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A traced tail call and its callee: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18232275943374473656")
+:::moduleDocs (fingerprint := "2259908361665171476")
 :::
 
 :::readable Koan.TraceM.run_inTail (pin := Koan.MonadFrame) (fingerprint := "2422743192088526314")
@@ -24,7 +24,7 @@ frame left and a fresh one entered, and keeps that frame for the call that
 began the chain to leave (ADR-2026-11-09-1553, #260).
 :::
 
-:::readable Koan.Func.traceTail Koan.Func.traceTail_iff Koan.Func.traceTail_iff_default Koan.Func.traceTail_eq_default Koan.Func.tailBody_traceRun_default (fingerprint := "5263310216017566728")
+:::readable Koan.Func.traceTail Koan.Func.traceTail_iff Koan.Func.traceTail_iff_default Koan.Func.traceTail_eq_default Koan.Func.tailBody_traceRun_default (fingerprint := "14210330953264607920")
 *Definition: a tail call's callee, traced.* The run of a tail call's
 callee's ops in the traced layer, from the traced state $`s`, in its
 caller's place.

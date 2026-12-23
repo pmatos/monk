@@ -23,10 +23,11 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {respond : Respond d (TraceM (Step A) (TraceState N w))} {M : Module d}
 
 /-- Every move of a callback run is a step over half steps. -/
-theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
+theorem CCfg.Move.tStep (hsil : HooksSilent (Step A) (TraceState N w) d)
     (hone : OneStep respond) (hU : M.Unmarked) {c c₁ : CCfg d N w} {t : List (Step A)} {F : Nat}
     (h : CCfg.Move respond M c c₁ t F) :
     TStep (c.half respond M) (c₁.half respond M) t (c.halfFuel c₁ F) := by
+  have hooks := HooksSilent.noStep hsil
   cases h with
   | denote hreg hargs hT hc hx hlen =>
     have ht := hone.denote _ _ _ _ hx
@@ -48,42 +49,48 @@ theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
     | succ n =>
       exact .inr (.inr ⟨n, by simp only [CCfg.pend]; omega, by omega, fun mt₁ ⟨s₂, h₁⟩ =>
         ⟨s₂, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2 (.goto hreg hargs hT hos hc hx hj h₁)⟩⟩)
-  | @enter f env o os s s₁ args δ sym ts cargs t₀ g body genv hreg hargs hT hc hg hen =>
+  | @enter f env o os s s₁ args δ sym ts cargs t₀ g body genv t₁ s₂ env₁ hreg hargs hT hc hg hen hE =>
     have ht := (hone.calls hc).2
-    refine CCfg.tStep_half respond M (by simp only [CCfg.halfFuel, CCfg.pend]; omega)
+    have ht₁ := hE.ticks hooks
+    refine CCfg.tStep_half respond M (by simp only [CCfg.halfFuel, CCfg.pend, Step.ticks_append]; omega)
       (by simp only [CCfg.pend]; omega) fun n => ?_
     rcases Nat.lt_trichotomy n δ with hn | rfl | hn
     · have := hc.le
       obtain rfl : n = 0 := by omega
       exact .inl ⟨by simp only [CCfg.pend]; omega, [], CCfg.exh_zero respond M _ _ _ _, List.nil_prefix⟩
-    · exact .inl ⟨by simp only [CCfg.pend]; omega, t, CCfg.pick_exh hreg hargs hT hc, List.prefix_refl _⟩
+    · exact .inl ⟨by simp only [CCfg.pend]; omega, t₀, CCfg.pick_exh hreg hargs hT hc, List.prefix_append _ _⟩
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + (δ - 0) + 1 := ⟨n - δ - 1, by omega⟩
       refine .inr (.inr ⟨m, by simp only [CCfg.pend]; omega, by omega, fun mt₁ h₁ => ?_⟩)
-      obtain ⟨s₂, h₂⟩ := enter_exh respond M hen h₁
-      refine ⟨s₂, selectedPath respond (out := .ok (.ok .fuelExhausted, mt₁, s₂)) hreg hargs hT (hc.at m) ?_⟩
+      obtain ⟨s₃, h₂⟩ := enter_exh respond M hen hE h₁
+      rw [List.append_assoc]
+      refine ⟨s₃, selectedPath respond (out := .ok (.ok .fuelExhausted, t₁ ++ mt₁, s₃)) hreg hargs hT (hc.at m)
+        ?_⟩
       rw [dispatch_func respond M hg]
       exact resume_exh respond M h₂
-  | @tail f env o os s s₁ args δ sym ts cargs t₀ g body genv hreg hargs hT hos hc hg hgr hen =>
+  | @tail f env o os s s₁ args δ sym ts cargs t₀ g body genv t₁ s₂ env₁ hreg hargs hT hos hc hg hgr hen
+      hE =>
     have ht := (hone.tails hc).2
-    refine CCfg.tStep_half respond M (by simp only [CCfg.halfFuel, CCfg.pend]; omega)
+    have ht₁ := hE.ticks hooks
+    refine CCfg.tStep_half respond M (by simp only [CCfg.halfFuel, CCfg.pend, Step.ticks_append]; omega)
       (by simp only [CCfg.pend]; omega) fun n => ?_
     rcases Nat.lt_trichotomy n δ with hn | rfl | hn
     · have := hc.le
       obtain rfl : n = 0 := by omega
       exact .inl ⟨by simp only [CCfg.pend]; omega, [], CCfg.exh_zero respond M _ _ _ _, List.nil_prefix⟩
-    · refine .inl ⟨by simp only [CCfg.pend]; omega, t, ?_, List.prefix_refl _⟩
+    · refine .inl ⟨by simp only [CCfg.pend]; omega, t₀, ?_, List.prefix_append _ _⟩
       cases hc with
       | fixed _ => exact CCfg.exh_zero respond M _ _ _ _
       | picked hp hs =>
         exact ⟨_, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2
           (.tailExhausted hreg hargs hT hos hp rfl hs)⟩
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + (δ - 0) + 1 := ⟨n - δ - 1, by omega⟩
-      exact .inr (.inr ⟨m, by simp only [CCfg.pend]; omega, by omega, fun mt₁ ⟨s₂, h₁⟩ =>
-        ⟨_, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2 (.tail hreg hargs hT hos (hc.at m) hg hgr hen
-          ((Func.tailBody_traceRun_default hen).2 h₁))⟩⟩)
+      refine .inr (.inr ⟨m, by simp only [CCfg.pend]; omega, by omega, fun mt₁ ⟨s₃, h₁⟩ => ?_⟩)
+      rw [List.append_assoc]
+      exact ⟨_, (head_iff respond (TraceEnd.notStuck_ok _ _ _)).2 (.tail hreg hargs hT hos (hc.at m) hg hgr hen
+        (Func.tailBody_exh_iff.2 ⟨_, _, _, _, hE, h₁, rfl⟩))⟩
   | @ret f env o os s s₁ s₂ args δ sym ts cargs t₀ g U k vs t hreg hargs hT hc hg hx hty hlen =>
     have ht₀ := (hone.calls hc).2
-    have ht : k + Step.ticks t ≤ U := enter_paced respond M hone hU U _ _ _ _ hx
+    have ht : k + Step.ticks t ≤ U := enter_paced respond M hooks hone hU U _ _ _ _ hx
     refine CCfg.tStep_half respond M
       (by simp only [CCfg.halfFuel, CCfg.pend, Step.ticks_append]; omega)
       (by simp only [CCfg.pend]; omega) fun n => ?_
@@ -150,22 +157,24 @@ theorem CCfg.Move.tStep [HooksDefault d (TraceM (Step A) (TraceState N w))]
       simp [TraceEnd.after]
     · rw [resume_ret respond M _ _ f env _ o os name vs hty (Env.bind_ok _ _ hlen), Nat.min_self]
       exact h₁
-  | @callback f env o os name ts phase s s₁ g vs t body genv hresp hen =>
+  | @callback f env o os name ts phase s s₁ g vs t body genv t₁ s₂ env₁ hresp hen hE =>
     have ht := hone.response hresp
+    have ht₁ := hE.ticks hooks
     have hph : phase.ticks ≤ 1 := by cases phase <;> simp [CallBoundary.ticks]
-    refine CCfg.tStep_half respond M (by simp only [CCfg.halfFuel, CCfg.pend]; omega)
+    refine CCfg.tStep_half respond M (by simp only [CCfg.halfFuel, CCfg.pend, Step.ticks_append]; omega)
       (by simp [CCfg.pend]) fun n => .inr (.inr ⟨n, by simp [CCfg.pend], by omega, fun mt₁ h₁ => ?_⟩)
-    obtain ⟨s₂, h₂⟩ := enter_exh respond M hen h₁
-    refine ⟨s₂, resume_exh respond M ?_⟩
+    obtain ⟨s₃, h₂⟩ := enter_exh respond M hen hE h₁
+    rw [List.append_assoc]
+    refine ⟨s₃, resume_exh respond M ?_⟩
     rw [exchange.eq_def]
     refine (TraceM.run_lift_bind _ _ _ _).2
-      (.inl ⟨.invoke g vs, t, s₁, .ok (.ok .fuelExhausted, mt₁, s₂), hresp, ?_, rfl⟩)
-    exact (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨.fuelExhausted, mt₁, s₂, .ok (.ok .fuelExhausted, [], s₂),
-      h₂, (TraceM.run_except_pure _ _ _).2 rfl, by simp [TraceEnd.after]⟩)
+      (.inl ⟨.invoke g vs, t, s₁, .ok (.ok .fuelExhausted, t₁ ++ mt₁, s₃), hresp, ?_, rfl⟩)
+    exact (TraceM.run_except_bind _ _ _ _).2 (.inl ⟨.fuelExhausted, t₁ ++ mt₁, s₃,
+      .ok (.ok .fuelExhausted, [], s₃), h₂, (TraceM.run_except_pure _ _ _).2 rfl, by simp [TraceEnd.after]⟩)
   | @back f env o os name ts phase s s₁ s₂ g vs ret t t' U k hresp hx =>
     have ht := hone.response hresp
     have hph : phase.ticks ≤ 1 := by cases phase <;> simp [CallBoundary.ticks]
-    have ht' : k + Step.ticks t' ≤ U := enter_paced respond M hone hU U _ _ _ _ hx
+    have ht' : k + Step.ticks t' ≤ U := enter_paced respond M hooks hone hU U _ _ _ _ hx
     -- A callback that runs out of fuel, or returns with none left to go on.
     have short : ∀ {n : Nat} {t₁ : List (Step A)} {s' : TraceState N w},
         (CallInteraction.enter respond M n g vs).run s₁ (.ok (.ok .fuelExhausted, t₁, s')) →

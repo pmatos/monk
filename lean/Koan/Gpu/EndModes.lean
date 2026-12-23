@@ -171,7 +171,7 @@ theorem observedRuns_of_memEnd (M : Module CoreGpu) (f : Func CoreGpu)
   letI := ordinaryMemory
   exact Func.traceObservable_of_internalMemEnd M.layout.entry memName M.runItems
     (opFollowsMem M.layout.entry memName M.runItems)
-    (HooksFollowMem.of_default _ _ _ ordinary_memHooksDefault) id AddrRule.ignore M f args ho
+    (HooksFollowMem.ofLift traceHooksLift _ _ _) id AddrRule.ignore M f args ho
     hinternal h
 
 end Koan.Gpu

@@ -38,7 +38,7 @@ private theorem guardNoDecl {N : Type} [DecidableEq N] {lay : N → MemLayout} {
     f.GuardedEntry (DialectTrace.Acts CoreDialect) (Core.traceAgree lay names) M M'
       v s v' s' atCall := by
   refine ⟨fun c _ => quietFunction c.f = true ∧ ∀ o ∈ c.os, o.op.isVolatile = false, ?_,
-    fun _ _ _ h _ => ⟨hf, quietEntry hf h⟩⟩
+    fun _ _ _ _ _ _ _ _ h _ _ _ _ => ⟨hf, quietEntry hf h⟩⟩
   constructor
   · intro c c' o os xs ys good hos _ _ _ _ _ _
     have hc := good.2 o (hos ▸ List.mem_cons_self)
@@ -53,18 +53,18 @@ private theorem guardNoDecl {N : Type} [DecidableEq N] {lay : N → MemLayout} {
       obtain ⟨_, _, _, hb, _⟩ := Func.jump_eq_ok hj
       exact ⟨good.1, fun _ ho => quietBlock good.1 (Func.block?_some hb).1 ho⟩
     | _ => exact ⟨good.1, fun o ho => good.2 o (.tail _ ho)⟩
-  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ _ ex
+  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ hen ex
     obtain ⟨a, t, u, hc, hr, ht, hs⟩ := ex
     have hm := List.mem_of_find?_eq_some hf
     have hq := List.all_eq_true.mp quiet _ hm
     exact ⟨a, t, u, hc, hr, ht, hs,
-      fun eq _ hen => eq ▸ ⟨hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
-  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ _ ex
+      fun eq _ _ _ _ _ _ _ _ _ _ => ⟨eq ▸ hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf _ hen ex
     obtain ⟨a, t, u, hc, hr, ht, hs⟩ := ex
     have hm := List.mem_of_find?_eq_some hf
     have hq := List.all_eq_true.mp quiet _ hm
     exact ⟨a, t, u, hc, hr, ht, hs,
-      fun eq _ hen => eq ▸ ⟨hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
+      fun eq _ _ _ _ _ _ _ _ _ _ => ⟨eq ▸ hq, quietEntry (eq ▸ hq) hen⟩, fun _ => all _ hm _ _ _ _⟩
   · exact fun _ _ _ _ _ _ _ _ _ declared _ => by
       rw [noDecl] at declared
       contradiction
@@ -87,7 +87,7 @@ example (a : HVector toType (factFn.params.map (·.2))) {n e}
   rw [← runs] at h
   letI := Core.ordinaryMemory
   exact Func.traceObservable_of_internalMemEnd _ _ _ (Core.opFollowsMem _ _ _)
-    (HooksFollowMem.of_default _ _ _ Core.ordinary_memHooksDefault) _ _ _ _ _
+    (HooksFollowMem.ofLift Core.traceHooksLift _ _ _) _ _ _ _ _
     (by intro h; cases h) (by intro _ _ h; cases h) h
 
 /-- An ordinary GPU UB is covered at its own budget, even in a module that
@@ -158,7 +158,7 @@ theorem count_traceIsRefinedBy (L : RunItems) :
         (ubModule.replaceBody gFn.name noBlocks) :=
   letI := DialectTrace.stepAt (d := CoreDialect) ubModule.layout.entry id L
   Core.trace_replaceBody_isRefinedBy_of_from _ _ L _ ubModule_valid
-    (by simp [ubModule, Module.funcs]) noBlocks (noBlocks_trace L)
+    (by simp [ubModule, Module.funcs]) noBlocks (by decide +kernel) (noBlocks_trace L)
     (by simp [ubModule, Module.funcs])
     (fun _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) _ (by decide)
       (fun g hg _ _ _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) g
@@ -173,7 +173,7 @@ theorem count_traceIsRefinedBy_world (L : RunItems) :
         s ⊑ t :=
   letI := DialectTrace.stepAt (d := CoreDialect) ubModule.layout.entry id L
   Core.trace_replaceBody_isRefinedBy_of_from_world _ _ L _ ubModule_valid
-    (by simp [ubModule, Module.funcs]) noBlocks (noBlocks_trace L)
+    (by simp [ubModule, Module.funcs]) noBlocks (by decide +kernel) (noBlocks_trace L)
     (by simp [ubModule, Module.funcs])
     (fun _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) _ (by decide)
       (fun g hg _ _ _ _ => guardNoDecl (fun _ _ _ => rfl) (by decide) g

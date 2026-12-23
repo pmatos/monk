@@ -99,7 +99,8 @@ struct Cx(Movable):
     """The fields of the module's aggregates' layouts, placed."""
     var looping: Set[String]
     """The labels of the blocks on a cycle of branches, when the function
-    has an `alloca` (`looping.looping`)."""
+    has an `alloca` or a call, which may make an `sret` slot
+    (`looping.looping`)."""
     var results: List[Type]
     """The function's result types, which a proper tail call's callee
     returns."""

@@ -1,5 +1,5 @@
 import Koan.Execution.ExternalCallPlaces
-import Koan.Execution.CallbackSites
+import Koan.Execution.CallbackEntry
 
 /-!
 # Contracts at program and callback entries
@@ -72,7 +72,18 @@ abbrev ReplacedAt (d : Dialect) [TyDenote d.Ty] (N : Type) (w : N → Nat) :=
 
 def EntryFor (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (unitsOf lay)) (rename : Func d → Func d)
     (f : Func d) (args : List (DVal d)) (s : TraceState N (unitsOf lay)) (args' : List (DVal d)) (t : TraceState N (unitsOf lay)) : Prop :=
-  (f = rename f → Entry G f args s args' t) ∧ (f ≠ rename f → atCall f args s args' t)
+  letI := markedOps (d := d) lay ρ items
+  (f = rename f → Entry (Acts d) G f args s args' t) ∧ (f ≠ rename f → atCall f args s args' t)
+
+/-- A tail call's entry condition: an unchanged function's tail entries are
+guarded; a replaced one's contract applies at the states with the caller's
+frame left. -/
+def TailEntryFor (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (unitsOf lay))
+    (rename : Func d → Func d) (f : Func d) (args : List (DVal d)) (s : TraceState N (unitsOf lay))
+    (args' : List (DVal d)) (t : TraceState N (unitsOf lay)) : Prop :=
+  letI := markedOps (d := d) lay ρ items
+  (f = rename f → TailEntry (Acts d) G f args s args' t) ∧
+    (f ≠ rename f → atCall f args { s with mem := s.mem.exit } args' { t with mem := t.mem.exit })
 
 /-- The caller selects typed inputs to a definition or declaration. The
 suspended declaration selects one matching source callback return when
@@ -90,7 +101,7 @@ structure Conditions (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (u
       (∃ vs u before, Selected src args s n k sym vs vs' u u' before before') →
       ∃ vs u before, Selected src args s n k sym vs vs' u u' before before' ∧
         match src.func? sym with
-        | some g => EntryFor lay G atCall rename g vs.toDVals before vs'.toDVals before'
+        | some g => EntryFor lay ρ items G atCall rename g vs.toDVals before vs'.toDVals before'
         | none => gate sym ts (returnTypes o.op) (.invoke vs.toDVals) before (.invoke vs'.toDVals) before'
   tailSelect : letI := markedOps (d := d) lay ρ items
     ∀ {f env env' o os s t args args' n k sym ts g} {vs' : HVector toType ts} {u' : List (Step (Acts d))} {before'},
@@ -99,11 +110,10 @@ structure Conditions (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (u
       Func.TTailsAt tgt f o args' t n sym ts vs' k u' before' → src.func? sym = some g →
       (∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before') →
       ∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before' ∧
-        EntryFor lay G atCall rename g vs.toDVals { before with mem := before.mem.exit }
-          vs'.toDVals { before' with mem := before'.mem.exit }
+        TailEntryFor lay ρ items G atCall rename g vs.toDVals before vs'.toDVals before'
   agrees : ∀ sym ts rs p s q t, gate sym ts rs p s q t → boundaryGuard (d := d) lay names p s q t
   invites : ∀ sym ts rs g vals s t, Invited (gate sym ts rs) surface access names src tgt rename sym ts rs g vals s t →
-    EntryFor lay G atCall rename g vals s vals t
+    EntryFor lay ρ items G atCall rename g vals s vals t
   resumes : ∀ sym ts rs, ReturnGuard rename (Invited (gate sym ts rs) surface access names src tgt rename sym ts rs)
     (gate sym ts rs) (enterBody lay names ρ items surface access src) (enterBody lay names ρ items surface access tgt)
 
@@ -127,7 +137,7 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
-      EntryFor lay G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
+      EntryFor lay ρ items G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
       (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
       TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out) :
     letI := markedOps (d := d) lay ρ items
@@ -165,16 +175,29 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
       cases noDecl
       trivial
 
-/-- A tail call's guard gives the selected function's entry condition at
-the states with the caller's frame left. -/
+/-- A tail call's guard gives an unchanged function's guarded tail entries,
+and a replaced one's contract at the states with the caller's frame left. A
+replaced function's contract speaks of a call, and gives one of a tail call
+only with the default hooks at the places of both modules' functions
+(#293), which `Q` gives: without them, no function is replaced. -/
 theorem Conditions.tailSite (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
-    (tables : Tables access rename src tgt) {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
+    (tables : Tables access rename src tgt) {Q : Prop}
+    (hQ : Q → letI := markedOps (d := d) lay ρ items
+      src.HooksDefaultOn₂ (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) tgt)
+    (h293 : Q ∨ ∀ g, (∃ sym, src.func? sym = some g) → g = rename g)
+    {n f env env' o os s t} (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
     (bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
-      EntryFor lay G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
+      EntryFor lay ρ items G atCall rename g args a args' b → ∀ k, k ≤ n → ∀ out,
       (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
-      TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out) :
+      TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out)
+    (tails : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
+      g = rename g → (letI := markedOps (d := d) lay ρ items; TailEntry (Acts d) G g args a args' b) →
+      ∀ k, k ≤ n → ∀ out,
+      letI := markedOps (d := d) lay ρ items
+      tailRun (markedResponse (d := d) lay names surface access) tgt g args' b k out →
+      TAllowedExit Q (tailRun (markedResponse (d := d) lay names surface access) src g args a) out) :
     letI := markedOps (d := d) lay ρ items
-    TailSite (markedResponse (d := d) lay names surface access) src tgt n f env env' o s t := by
+    TailSite (markedResponse (d := d) lay names surface access) Q src tgt n f env env' o s t := by
   letI := markedOps (d := d) lay ρ items
   intro args args' operands operands' reg term k sym ts vs' u' before' target g' found' results' candidate
   cases hg : src.func? sym with
@@ -184,9 +207,20 @@ theorem Conditions.tailSite (guards : Conditions lay names ρ items surface acce
     rw [found'] at h'
     cases h'
     obtain ⟨vs,u,before,matchAt,accepted⟩ := guards.tailSelect paired operands operands' reg term target hg candidate
-    refine ⟨vs,u,before,g,matchAt,rfl,(tables.results g).symm.trans results',?_⟩
-    exact bodies g _ _ _ _ ⟨sym,hg⟩ (HVector.toDVals_isRefinedBy matchAt.2.1)
-      (TraceState.IsRefinedBy.exit matchAt.2.2.2) accepted k target.le.1
+    refine ⟨vs,u,before,g,matchAt,rfl,(tables.results g).symm.trans results',fun out run => ?_⟩
+    have values := HVector.toDVals_isRefinedBy matchAt.2.1
+    by_cases same : g = rename g
+    · rw [← same] at run
+      exact tails g _ _ _ _ ⟨sym,hg⟩ values matchAt.2.2.2 same (accepted.1 same) k target.le.1 out run
+    rcases h293 with hq | none
+    case inr => exact (same (none g ⟨sym,hg⟩)).elim
+    by_cases done : out.Done
+    case neg => rcases out with ⟨_,_⟩ | ⟨(_ | (⟨_,_⟩ | _)),_,_⟩ <;> first | trivial | exact (done trivial).elim
+    obtain ⟨body, genv, entered, path⟩ := run
+    exact tail_of_enter _ hq ((hQ hq).1.func hg) (bodies g _ _ _ _ ⟨sym,hg⟩ values
+      (TraceState.IsRefinedBy.exit matchAt.2.2.2)
+      ⟨fun h => (same h).elim, fun _ => accepted.2 same⟩ k target.le.1 _
+      (tail_enter _ ((hQ hq).2.func found') entered done.notStuck path))
 
 omit [TyDenote d.Ty] [DialectSignature d] [DialectEffects d] [DialectTrace d]
   [TyRefinement d.Ty] [TyPointers d.Ty] in

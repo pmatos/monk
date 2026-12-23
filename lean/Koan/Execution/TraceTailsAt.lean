@@ -38,18 +38,18 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectExtCall d (TraceM B (TraceState Mem unit))]
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] in
-/-- With the default hooks, the paths of what a tail call does once its
-callee is entered are those of its callee's body from the traced state with
-the caller's frame left and a fresh one entered. -/
-theorem Func.tailBody_traceRun_default [HooksDefault d (TraceM B (TraceState Mem unit))]
+/-- With the default hooks at the callee's places, the paths of what a tail
+call does once its callee is entered are those of its callee's body from
+the traced state with the caller's frame left and a fresh one entered. -/
+theorem Func.tailBody_traceRun_default
     {run : Func d → Env d → List (Operation d) →
       ExceptT Stuck (TraceM B (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
-    {g : Func d} {args : List (DVal d)} {body : List (Operation d)} {genv : Env d}
+    {g : Func d} (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit))) {args : List (DVal d)} {body : List (Operation d)} {genv : Env d}
     (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
     {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))} :
     (Func.tailBody run g args body).run s e ↔
       (run g genv body).run { s with mem := s.mem.exit.enter } e := by
-  rw [Func.tailBody_defaults inferInstance hen]
+  rw [Func.tailBody_defaults_at hg hen]
   exact TraceM.run_inTail _ _ _
 
 variable (B) in
@@ -80,28 +80,29 @@ theorem Func.traceTail_iff {M : Module d} {n : Nat} {g : Func d} {args : List (D
   show (Func.tailBody (m := TraceM B (TraceState Mem unit)) _ g args body).run s e ↔ _
   rw [Func.tailBody, TraceM.run_inTail, TraceM.run_lift_bind, or_comm]
 
-/-- With the default hooks, the paths of a traced tail call, once its
-callee is entered, are those of its ops from the traced state with the
-caller's frame left and a fresh one entered. -/
-theorem Func.traceTail_iff_default [HooksDefault d (TraceM B (TraceState Mem unit))]
-    {M : Module d} {n : Nat} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+/-- With the default hooks at the callee's places, the paths of a traced
+tail call, once its callee is entered, are those of its ops from the traced
+state with the caller's frame left and a fresh one entered. -/
+theorem Func.traceTail_iff_default
+    {M : Module d} {n : Nat} {g : Func d} (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit)))
+    {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) {s : TraceState Mem unit}
     {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))} :
     Func.traceTail B M n g args body s e ↔
       (Func.runOps (m := TraceM B (TraceState Mem unit)) M n g genv body).run
         { s with mem := s.mem.exit.enter } e :=
-  Func.tailBody_traceRun_default hen
+  Func.tailBody_traceRun_default hg hen
 
-/-- With the default hooks, a traced tail call, once its callee is entered,
-is at every budget the run of its callee's ops from the traced state with
-the caller's frame left and a fresh one entered. -/
-theorem Func.traceTail_eq_default [HooksDefault d (TraceM B (TraceState Mem unit))]
-    {M : Module d} {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+/-- With the default hooks at the callee's places, a traced tail call, once
+its callee is entered, is at every budget the run of its callee's ops from
+the traced state with the caller's frame left and a fresh one entered. -/
+theorem Func.traceTail_eq_default
+    {M : Module d} {g : Func d} (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit))) {args : List (DVal d)} {body : List (Operation d)}
     {genv : Env d} (hen : g.enter args = .ok (body, genv)) (s : TraceState Mem unit) :
     (fun N => Func.traceTail B M N g args body s) = fun N =>
       (Func.runOps (m := TraceM B (TraceState Mem unit)) M N g genv body).run
         { s with mem := s.mem.exit.enter } :=
-  funext fun _ => funext fun _ => propext (Func.traceTail_iff_default hen)
+  funext fun _ => funext fun _ => propext (Func.traceTail_iff_default hg hen)
 
 /-- The tail call `o` of the function `f`, on the operands `args`, from the
 traced state `s`, with `n` steps left after its own, calls the symbol `sym`

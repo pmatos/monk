@@ -224,6 +224,15 @@ def enterFast (f : Func d) (args : List (DVal d)) : Except Stuck (List (Operatio
 
 @[csimp] theorem enter_eq_enterFast : @Func.enter = @enterFast := rfl
 
+/-- `Func.bindParams`, with `List.zipWith` in place of the spec's `List.zip`,
+for the same reason: the machine binds a callee's parameters to what it
+receives with it (#53's stage 3d-3), and a function of 100,000 parameters
+must take no stack for each. -/
+def bindParamsFast (f : Func d) (args : List (DVal d)) : Env d :=
+  List.zipWith Prod.mk (f.params.map (·.1)) args
+
+@[csimp] theorem bindParams_eq_bindParamsFast : @Func.bindParams = @bindParamsFast := rfl
+
 /-! # Bindings stand for a spec environment -/
 
 section Meaning

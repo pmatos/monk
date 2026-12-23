@@ -1,4 +1,5 @@
 import Koan.Execution.TraceCallsFinite
+import Koan.Execution.TraceEntersFinite
 
 /-!
 # Finitely many moves
@@ -47,6 +48,50 @@ theorem List.exists_often_of_mem {α : Type} {Q : Nat → α → Prop} :
 variable {E Ans : Type} [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
   [DialectExtCall d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
 
+omit [DecidableEq Mem] [DialectCall d] [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+  [DialectExtCall d (TraceM (Step (Act E Ans)) (TraceState Mem unit))] in
+/-- From each of finitely many calls, each of a symbol on arguments after
+acts and in a traced state, a function of the module is entered in finitely
+many ways whose acts agree with an answer stream, when it is entered in
+finitely many ways from each (`enters`): each with the configuration it
+goes on to, after the call's acts and the entry's. -/
+theorem TCfg.entries_finite
+    (enters : Func d → List (DVal d) → TraceState Mem unit → List (Step (Act E Ans)) →
+      TraceState Mem unit → Env d → Prop)
+    (hfinE : ∀ g args s (ans : Nat → Option Ans), ∃ L : List (List (Step (Act E Ans)) ×
+      TraceState Mem unit × Env d), ∀ t s' env, enters g args s t s' env →
+        Act.Agrees ans (Step.actsOf t) → (t, s', env) ∈ L)
+    (Lk : List (Nat × List (Step (Act E Ans)) × TraceState Mem unit × Name × List (DVal d)))
+    (ans : Nat → Option Ans) :
+    ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))), ∀ κ ∈ Lk, ∀ (g : Func d) body genv t s'
+      env, M.func? κ.2.2.2.1 = some g → g.enter κ.2.2.2.2 = .ok (body, genv) →
+      enters g κ.2.2.2.2 κ.2.2.1 t s' env →
+      Act.Agrees (fun i => ans ((Step.actsOf κ.2.1).length + i)) (Step.actsOf t) →
+      ((⟨g, env, body, s'⟩ : TCfg d Mem unit), κ.2.1 ++ t) ∈ L := by
+  obtain ⟨C, hC⟩ := List.exists_cover (L := Lk) (P := fun κ p =>
+      ∃ (g : Func d) (body : List (Operation d)) (genv : Env d) (t : List (Step (Act E Ans)))
+        (s' : TraceState Mem unit) (env : Env d),
+        M.func? κ.2.2.2.1 = some g ∧ g.enter κ.2.2.2.2 = .ok (body, genv) ∧
+        enters g κ.2.2.2.2 κ.2.2.1 t s' env ∧
+        Act.Agrees (fun i => ans ((Step.actsOf κ.2.1).length + i)) (Step.actsOf t) ∧
+        p = ((⟨g, env, body, s'⟩ : TCfg d Mem unit), κ.2.1 ++ t))
+    fun κ _ => by
+      cases hg : M.func? κ.2.2.2.1 with
+      | none => exact ⟨[], fun _ ⟨_, _, _, _, _, _, h, _⟩ => by simp_all⟩
+      | some g =>
+      cases hen : g.enter κ.2.2.2.2 with
+      | error _ => exact ⟨[], fun _ ⟨_, _, _, _, _, _, h, h', _⟩ => by simp_all⟩
+      | ok p =>
+      obtain ⟨L₁, hL₁⟩ := hfinE g κ.2.2.2.2 κ.2.2.1 fun i => ans ((Step.actsOf κ.2.1).length + i)
+      refine ⟨L₁.map fun q => (⟨g, q.2.2, p.1, q.2.1⟩, κ.2.1 ++ q.1),
+        fun p' ⟨g', body, genv, t, s', env, hg', hen', hE, hag, hp⟩ => ?_⟩
+      cases hg'
+      rw [hen] at hen'
+      cases hen'
+      exact hp ▸ List.mem_map.2 ⟨_, hL₁ _ _ _ hE hag, rfl⟩
+  exact ⟨C, fun κ hκ g body genv t s' env hg hen hE hag =>
+    hC _ hκ _ ⟨g, body, genv, t, s', env, hg, hen, hE, hag, rfl⟩⟩
+
 /-- When every op that runs by its own rule, every external call and every
 rule that picks a callee has finitely many outcomes, given the world's
 answers, a configuration has finitely many moves of at most two steps of
@@ -54,7 +99,7 @@ fuel whose acts agree with an answer stream: the outcomes of its first op,
 each with the configuration it goes on to; the outcomes of its external
 call; the callee it may enter, by a call or a tail call; and the returns of
 a callee with one step of fuel. -/
-theorem TCfg.moves_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+theorem TCfg.moves_finite (hooks : HooksStepFinite d E Ans (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit))
     (c : TCfg d Mem unit) (ans : Nat → Option Ans) :
     ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))), ∀ c₁ t F,
@@ -116,17 +161,16 @@ theorem TCfg.moves_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState
         obtain ⟨h₀, h₁⟩ := Act.agrees_actsOf_append hag
         exact hC _ (hLk _ _ _ _ _ _ hc h₀) _ ⟨vs, t, s₂, hx, h₁, rfl⟩
       have Lc : ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))),
-          ∀ δ sym ts (cargs : HVector toType ts) t₀ s₁ (g : Func d) body genv,
+          ∀ δ sym ts (cargs : HVector toType ts) t₀ s₁ (g : Func d) body genv t₁ s₂ env₁,
             Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ → M.func? sym = some g →
-            g.enter cargs.toDVals = .ok (body, genv) → Act.Agrees ans (Step.actsOf t₀) →
-            ((⟨g, genv, body, { s₁ with mem := s₁.mem.enter }⟩ : TCfg d Mem unit), t₀) ∈ L := by
-        refine ⟨Lk.filterMap fun κ => match M.func? κ.2.2.2.1 with
-          | some g => match g.enter κ.2.2.2.2 with
-            | .ok (body, genv) => some (⟨g, genv, body, { κ.2.2.1 with mem := κ.2.2.1.mem.enter }⟩,
-                κ.2.1)
-            | .error _ => none
-          | none => none, fun δ sym ts cargs t₀ s₁ g body genv hc hg hen hag => ?_⟩
-        exact List.mem_filterMap.2 ⟨_, hLk _ _ _ _ _ _ hc hag, by simp [hg, hen]⟩
+            g.enter cargs.toDVals = .ok (body, genv) →
+            Func.TEnters (Step (Act E Ans)) g cargs.toDVals s₁ t₁ s₂ env₁ →
+            Act.Agrees ans (Step.actsOf (t₀ ++ t₁)) →
+            ((⟨g, env₁, body, s₂⟩ : TCfg d Mem unit), t₀ ++ t₁) ∈ L := by
+        obtain ⟨C, hC⟩ := TCfg.entries_finite (M := M) _ (Func.TEnters.finite hooks) Lk ans
+        refine ⟨C, fun δ sym ts cargs t₀ s₁ g body genv t₁ s₂ env₁ hc hg hen hE hag => ?_⟩
+        obtain ⟨h₀, h₁⟩ := Act.agrees_actsOf_append hag
+        exact hC _ (hLk _ _ _ _ _ _ hc h₀) _ _ _ _ _ _ hg hen hE h₁
       have Lr : ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))),
           ∀ δ sym ts (cargs : HVector toType ts) t₀ s₁ (g : Func d) body genv
             (vs : List (DVal d)) k t s₂,
@@ -150,32 +194,31 @@ theorem TCfg.moves_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState
             cases hen : g.enter κ.2.2.2.2 with
             | error _ => exact ⟨[], fun _ ⟨_, _, _, _, _, _, _, h, h', _⟩ => by simp_all⟩
             | ok p =>
-            obtain ⟨L₁, hL₁⟩ := (ExceptStepFinite.inFrame (Func.traceOps_finite hfin M 1 g p.2 p.1))
-              κ.2.2.1 (fun i => ans ((Step.actsOf κ.2.1).length + i))
+            obtain ⟨L₁, hL₁⟩ := (ExceptStepFinite.callBody hooks (Func.traceOps_finite hooks hfin M 1)
+              (g := g) (args := κ.2.2.2.2) (body := p.1)) κ.2.2.1
+              (fun i => ans ((Step.actsOf κ.2.1).length + i))
             refine ⟨L₁.filterMap fun q => match q.1 with
               | .ret (vs, _) => some (⟨f, (o.results.map (·.1)).zip vs ++ env, os, q.2.2⟩, κ.2.1 ++ q.2.1)
               | .fuelExhausted => none, fun p' ⟨g', body, genv, vs, k, t, s₂, hg', hen', hx, hag, hp⟩ => ?_⟩
             cases hg'
             rw [hen] at hen'
             cases hen'
-            rw [Func.traceCall, Func.callOps, Func.callBody_defaults inferInstance hen] at hx
             exact hp ▸ List.mem_filterMap.2 ⟨_, hL₁ _ _ _ hx hag, rfl⟩
         refine ⟨C, fun δ sym ts cargs t₀ s₁ g body genv vs k t s₂ hc hg hen hx hag => ?_⟩
         obtain ⟨h₀, h₁⟩ := Act.agrees_actsOf_append hag
         exact hC _ (hLk _ _ _ _ _ _ hc h₀) _ ⟨g, body, genv, vs, k, t, s₂, hg, hen, hx, h₁, rfl⟩
       obtain ⟨Lt, hLt⟩ := Func.TTailsAt.finite (M := M) (f := f) hfin o args s ans
       have Lt : ∃ L : List (TCfg d Mem unit × List (Step (Act E Ans))),
-          ∀ δ sym ts (cargs : HVector toType ts) t₀ s₁ (g : Func d) body genv,
+          ∀ δ sym ts (cargs : HVector toType ts) t₀ s₁ (g : Func d) body genv t₁ s₂ env₁,
             Func.TTailsAt M f o args s δ sym ts cargs 0 t₀ s₁ → M.func? sym = some g →
-            g.enter cargs.toDVals = .ok (body, genv) → Act.Agrees ans (Step.actsOf t₀) →
-            ((⟨g, genv, body, { s₁ with mem := s₁.mem.exit.enter }⟩ : TCfg d Mem unit), t₀) ∈ L := by
-        refine ⟨Lt.filterMap fun κ => match M.func? κ.2.2.2.1 with
-          | some g => match g.enter κ.2.2.2.2 with
-            | .ok (body, genv) =>
-              some (⟨g, genv, body, { κ.2.2.1 with mem := κ.2.2.1.mem.exit.enter }⟩, κ.2.1)
-            | .error _ => none
-          | none => none, fun δ sym ts cargs t₀ s₁ g body genv hc hg hen hag => ?_⟩
-        exact List.mem_filterMap.2 ⟨_, hLt _ _ _ _ _ _ hc hag, by simp [hg, hen]⟩
+            g.enter cargs.toDVals = .ok (body, genv) →
+            Func.TTailEnters (Step (Act E Ans)) g cargs.toDVals s₁ t₁ s₂ env₁ →
+            Act.Agrees ans (Step.actsOf (t₀ ++ t₁)) →
+            ((⟨g, env₁, body, s₂⟩ : TCfg d Mem unit), t₀ ++ t₁) ∈ L := by
+        obtain ⟨C, hC⟩ := TCfg.entries_finite (M := M) _ (Func.TTailEnters.finite hooks) Lt ans
+        refine ⟨C, fun δ sym ts cargs t₀ s₁ g body genv t₁ s₂ env₁ hc hg hen hE hag => ?_⟩
+        obtain ⟨h₀, h₁⟩ := Act.agrees_actsOf_append hag
+        exact hC _ (hLt _ _ _ _ _ _ hc h₀) _ _ _ _ _ _ hg hen hE h₁
       obtain ⟨Ld, hLd⟩ := Ld
       obtain ⟨Le, hLe⟩ := Le
       obtain ⟨Lx, hLx⟩ := Lx
@@ -194,29 +237,27 @@ theorem TCfg.moves_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState
         cases hargs'
         simp only [List.mem_append]
         exact .inl (.inr (hLx _ _ _ _ _ _ _ _ _ hc hx hag))
-      | tail _ hargs' _ _ hc hg _ hen =>
+      | tail _ hargs' _ _ hc hg _ hen hE =>
         rw [hargs] at hargs'
         cases hargs'
         simp only [List.mem_append]
-        exact .inl (.inl (hLt _ _ _ _ _ _ _ _ _ hc hg hen hag))
+        exact .inl (.inl (hLt _ _ _ _ _ _ _ _ _ _ _ _ hc hg hen hE hag))
       | goto _ hargs' hT _ hx hj hc =>
         rw [hargs] at hargs'
         cases hargs'
         simp only [List.mem_append]
         exact .inr (.inl (.inl (.inr (hLe hT hc _ _ _ _ _ hx hj hag))))
-      | enter _ hargs' _ hc hg hen =>
+      | enter _ hargs' _ hc hg hen hE =>
         rw [hargs] at hargs'
         cases hargs'
         simp only [List.mem_append]
-        exact .inr (.inl (.inr (hLc _ _ _ _ _ _ _ _ _ hc hg hen hag)))
+        exact .inr (.inl (.inr (hLc _ _ _ _ _ _ _ _ _ _ _ _ hc hg hen hE hag)))
       | @ret _ _ _ _ _ _ _ _ δ _ _ _ _ _ _ _ U _ _ _ _ hargs' _ hc hg hen hx =>
         rw [hargs] at hargs'
         cases hargs'
         cases U with
         | zero =>
-          obtain ⟨e₁, h₁, he₁⟩ := (Func.traceCall_iff_default hen).1 hx
-          cases Func.traceOps_zero.1 h₁
-          cases he₁
+          exact absurd hx Func.traceCall_zero_ne_ret
         | succ U =>
           obtain rfl : U = 0 := by omega
           simp only [List.mem_append]

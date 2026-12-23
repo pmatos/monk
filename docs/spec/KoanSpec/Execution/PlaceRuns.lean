@@ -37,7 +37,7 @@ at once never ends in UB. When the first part of a bind never ends in UB
 and its second part never does either, the whole never does.
 :::
 
-:::readable Koan.resultSlots_noUB Koan.enterArgs_noUB Koan.leaveResults_noUB (pin := Koan.LawfulDialectPlaces) (fingerprint := "10585974227516424337")
+:::readable Koan.resultSlots_noUB Koan.enterArgs_noUB Koan.leaveResults_noUB (pin := Koan.LawfulDialectPlaces) (fingerprint := "8612574659308462848")
 *Theorems: making a signature's places never ends in UB.* When a
 signature's effects leave out may-UB, the dialect's hooks at its parameter
 and result places never end in UB, place by place and for the whole
@@ -45,7 +45,7 @@ signature: making the result slots, giving the parameters and leaving the
 results.
 :::
 
-:::readable Koan.resultSlots_clean Koan.enterArgs_clean Koan.leaveResults_clean (pin := Koan.LawfulDialectPlaces) (pin := Koan.SlotsClean) (pin := Koan.DVals.Clean) (fingerprint := "8480897109847995735")
+:::readable Koan.resultSlots_clean Koan.enterArgs_clean Koan.leaveResults_clean (pin := Koan.LawfulDialectPlaces) (pin := Koan.SlotsClean) (pin := Koan.DVals.Clean) (fingerprint := "8315067554658654934")
 *Theorems: making a signature's places gives no poison.* When a
 signature's effects leave out may produce poison, the hooks at its places
 give no poison on operands with none: the result slots it makes are clean,

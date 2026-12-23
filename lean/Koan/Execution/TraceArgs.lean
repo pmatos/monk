@@ -1,6 +1,7 @@
 import Koan.Execution.TraceOpsRefine
 import Koan.Execution.TraceHooks
 import Koan.Execution.TraceObligationLaws
+import Koan.Execution.TraceHooksDialect
 
 /-!
 # Refined arguments over traced runs: returns, UB and each budget
@@ -125,7 +126,7 @@ is allowed by a path of its traced run on those others, from that other
 state, at the same budget, when every op with no callee of the function and of
 the module's functions is monotone in the
 traced layer. -/
-theorem Func.traceRun_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] {M : Module d}
+theorem Func.traceRun_allowed (hm : HooksTraceMonotone B (TraceState Mem unit) d) {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone B (TraceState Mem unit)) {f : Func d}
     (hf : f.TraceOpsMonotone B (TraceState Mem unit)) {a a' : HVector toType (f.params.map (·.2))}
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') {s s' : TraceState Mem unit} (hS : s ⊑ s') (n : Nat)
@@ -135,13 +136,13 @@ theorem Func.traceRun_allowed [HooksDefault d (TraceM B (TraceState Mem unit))] 
     ∃ e, (f.run M (m := TraceM B (TraceState Mem unit)) a n).run s e ∧
       TraceEnd.Allows Result.Finished e e' := by
   obtain ⟨body, env', hen', e₀', h₀', rfl⟩ := (Func.traceRun_iff hne).1 he'
-  obtain ⟨env, hen, henv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy ha) hen'
+  obtain ⟨env, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy ha) hen'
   have hne₀ : TraceEnd.NotStuck e₀' := by
     rintro st t s₁ rfl
     exact hne st t s₁ rfl
-  obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed hen hen' (fun e₁' he₁' hne₁ =>
-    Func.traceOps_allowed hmono n f env env' body _ _ hf (hf.enter hen') henv
-      (TraceState.IsRefinedBy.enter hS) e₁' he₁' hne₁) h₀' hne₀
+  obtain ⟨e₀, he₀, hle⟩ := Func.traceCall_allowed hm (HVector.toDVals_isRefinedBy ha) hS
+    (fun _ _ _ _ hb hu e₁' he₁' hne₁ => Func.traceOps_allowed hm hmono n f _ _ body _ _ hf (hf.enter hen')
+      (Env.isRefinedBy_bindParams _ hb) hu e₁' he₁' hne₁) h₀' hne₀
   have hfin := hle.finishEnd
   exact ⟨_, (Func.traceRun_iff (hfin.notStuck fun _ _ h => h)).2 ⟨body, env, hen, e₀, he₀, rfl⟩, hfin⟩
 
@@ -188,7 +189,7 @@ layer of marked traces that is allowed by a path of its run on those
 others, which its traced runs on those others come from, when every op with no
 callee of the function and of the module's
 functions is monotone in the traced layer. -/
-theorem Func.traceRuns_path_allowed [TraceHooksDefault d]
+theorem Func.traceRuns_path_allowed (hm : TraceHooksMonotone d)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -209,7 +210,7 @@ theorem Func.traceRuns_path_allowed [TraceHooksDefault d]
   have hne' : TraceEnd.NotStuck e' := by
     rintro st t s rfl
     exact hne st t rfl
-  obtain ⟨e, he, hle⟩ := Func.traceRun_allowed
+  obtain ⟨e, he, hle⟩ := Func.traceRun_allowed (hm.stepAt lay ρ L)
     (fun g hg => Func.TraceOpsMonotone.stepAt lay ρ L (hmono g hg))
     (Func.TraceOpsMonotone.stepAt lay ρ L hf) ha (TraceState.isRefinedBy_refl _) n he' hne'
   exact ⟨e, e', he, he', rfl, hle⟩
@@ -222,7 +223,7 @@ refine others that runs out of fuel is allowed by a path of its traced runs
 on those others at the same budget: one that runs out of fuel after acts
 that its own refine one by one, or UB after acts that it first shows,
 refined. -/
-theorem Func.traceRuns_exhausted_allowed [TraceHooksDefault d]
+theorem Func.traceRuns_exhausted_allowed (hm : TraceHooksMonotone d)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -233,7 +234,7 @@ theorem Func.traceRuns_exhausted_allowed [TraceHooksDefault d]
     (∃ mt, f.traceRuns lay ρ L μ ar M a n (.ok (.ok .fuelExhausted, mt)) ∧ mt ⊑ mt') ∨
       ∃ r mt, f.traceRuns lay ρ L μ ar M a n (.error (r, mt)) ∧ List.IsRefinedPrefix mt mt' := by
   obtain ⟨e, e', he, -, ho, hle⟩ :=
-    Func.traceRuns_path_allowed lay ρ L μ ar hmono hf ha hx (fun _ _ h => by cases h)
+    Func.traceRuns_path_allowed lay ρ L μ ar hm hmono hf ha hx (fun _ _ h => by cases h)
   rcases e' with ⟨_, _⟩ | ⟨y', t', s'⟩
   · cases ho
   rcases y' with _ | (_ | _) <;>
@@ -252,7 +253,7 @@ variable [TyPointers d.Ty]
 /-- Each UB of a function's traced runs on arguments that refine others is
 allowed by UB of its traced runs on those others, after acts that it first
 shows, refined. -/
-theorem Func.traceRuns_ub_allowed [TraceHooksDefault d]
+theorem Func.traceRuns_ub_allowed (hm : TraceHooksMonotone d)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hf : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -264,7 +265,7 @@ theorem Func.traceRuns_ub_allowed [TraceHooksDefault d]
         s ⊑ (.ub tr r' : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d)))) := by
   obtain ⟨n, mt', hx, rfl⟩ := h
   obtain ⟨e, e', he, -, ho, hle⟩ :=
-    Func.traceRuns_path_allowed lay ρ L μ ar hmono hf ha hx (fun _ _ h => by cases h)
+    Func.traceRuns_path_allowed lay ρ L μ ar hm hmono hf ha hx (fun _ _ h => by cases h)
   rcases e' with ⟨_, t'⟩ | ⟨_, _, _⟩ <;> simp only [Except.map, Except.error.injEq, Prod.mk.injEq,
     reduceCtorEq] at ho
   obtain ⟨rfl, rfl⟩ := ho
@@ -279,7 +280,7 @@ a poison by any value, is allowed by its traced runs on those others: by UB
 after acts that it first shows, refined, or by a return after acts that its
 own refine one by one, whose end of a return its own refines, when the
 refinement of values is transitive. -/
-theorem Func.traceRuns_ret_allowed [TraceHooksDefault d]
+theorem Func.traceRuns_ret_allowed (hm : TraceHooksMonotone d)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -294,7 +295,7 @@ theorem Func.traceRuns_ret_allowed [TraceHooksDefault d]
         s ⊑ (.ret tr o' : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d)))) := by
   obtain ⟨n, mt', hx, rfl⟩ := h
   obtain ⟨e, e', he, -, ho, hle⟩ :=
-    Func.traceRuns_path_allowed lay ρ L μ ar hmono hf ha hx (fun _ _ h => by cases h)
+    Func.traceRuns_path_allowed lay ρ L μ ar hm hmono hf ha hx (fun _ _ h => by cases h)
   rcases e' with ⟨_, _⟩ | ⟨y', t', s'⟩
   · cases ho
   rcases y' with _ | (vs' | _) <;>

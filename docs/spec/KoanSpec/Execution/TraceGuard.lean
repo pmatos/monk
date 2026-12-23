@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Guards: the source path that a proof of refinement picks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2232698576805425047")
+:::moduleDocs (fingerprint := "1115703361350854100")
 :::
 
 :::readable Koan.TCfg.Next Koan.TCfg.Next.move (fingerprint := "8318925094604284321")
@@ -36,7 +36,7 @@ with the target's when both run the same ops of the same function, from
 an environment and a traced state that the target's refine.
 :::
 
-:::readable Koan.TCfg.Guard Koan.TCfg.Guard.of_always Koan.TCfg.Guard.always Koan.TCfg.Guard.eq (fingerprint := "5228586004365172642")
+:::readable Koan.TCfg.Guard (fingerprint := "8707701695165872794")
 *Definition: a guard.* A guard of the source module $`M` and the target
 module $`M'`, is a set $`G` of pairs of configurations with five requirements:
 
@@ -51,16 +51,18 @@ module $`M'`, is a set $`G` of pairs of configurations with five requirements:
 * when the target enters a callee that both modules run, and the source
   calls it on arguments that the target's refine, with acts that the
   target's refine and from a traced state that the target's refines, the
-  source has such a call whose entry into the callee is paired with the
-  target's in $`G`. At a different callee the selected source call meets
-  the old callee's black-box entry condition;
+  source has such a call each of whose entries into the callee, after
+  what the call does at the places of its signature (#53), is paired in
+  $`G` with each of the target's entries that it refines. At a different
+  callee the selected source call meets the old callee's black-box entry
+  condition;
 * when the target's proper tail call enters a callee that both modules
   run, and the source tail-calls it in the same way, the source has such
-  a tail call whose entry into the callee, with the caller's frame left
-  and a fresh one entered, is paired with the target's in $`G`. At a
-  different callee the selected source call meets the old callee's
-  black-box entry condition, from the states with the caller's frame left
-  (ADR-2026-11-09-1553);
+  a tail call each of whose entries into the callee, with the caller's
+  frame left and a fresh one entered, is paired in $`G` with each of the
+  target's entries that it refines. At a different callee the selected
+  source call meets the old callee's black-box entry condition, from the
+  states with the caller's frame left (ADR-2026-11-09-1553);
 * when the target calls an external declaration, and the source calls it
   in the same way, the source has such a call where the two agree.
 
@@ -69,20 +71,4 @@ a call. An unknown symbol or mismatching declaration signature stops there.
 
 No clause says that the source has a step: each says only which of its
 steps to take.
-
-*Theorems.* Where external calls and operations always agree, the set of all pairs is
-a guard when all black boxes accept every entry. In one module, when every call and operation agrees with
-itself, the pairs of equal configurations form a guard, when the
-refinement of values and of acts is reflexive: the source takes the
-target's own step.
-:::
-
-:::readable Koan.Func.GuardedEntry Koan.Func.GuardedEntry.always Koan.Func.GuardedEntry.replacementAlways (fingerprint := "17946705680026363024")
-*Definition.* A function has a guarded entry for two argument lists and
-traced states when some guard contains its two successful entries, each in
-its new stack frame. The guard can depend on the input pair.
-
-*Theorems.* If external calls always agree, all inputs admit the universal
-guard. In a caller of a replaced function the same guard also supplies an
-old-module guard for every selected callee input.
 :::

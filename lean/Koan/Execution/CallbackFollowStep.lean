@@ -21,7 +21,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
   {eligible : Func d → Prop}
 
 /-- At a guarded pair of frames, the source follows the target's move. -/
-theorem Setting.stepFrame [TraceHooksDefault d]
+theorem Setting.stepFrame
     (hs : Setting lay names ρ items surface access G atCall gate src tgt rename eligible)
     {cs : Nat → CCfg d N (unitsOf lay)} {ts : Nat → List (Step (Acts d))} {Fs : Nat → Nat}
     {Ts : Nat → Nat → Option (Acts d)}
@@ -90,18 +90,19 @@ theorem Setting.stepFrame [TraceHooksDefault d]
         rw [show c₁.f = f from hm₁.f, show c₁.os = _ from hm₁.os]
         exact hs.framed_block helig (Func.block?_some hb).1
       exact Followed.next hm (by rw [hc1]; exact hgd) hfr (Unfinished.run hc1) (htj ▸ hact)
-  | enter hreg hargs' hT hcs hg' hen' =>
+  | enter hreg hargs' hT hcs hg' hen' hE' =>
     obtain ⟨K, hK⟩ := showsNext hc1
-    rcases hs.guards.stepEnter lay names ρ items surface access hs.tables hs.boxes hs.admit hs.hone
-        hs.unmarked hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hcs hg' hen' hK
+    rcases hs.guards.stepEnter lay names ρ items surface access hs.hooks hs.tables hs.boxes hs.admit
+        hs.hone hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hcs hg' hen' hE' hK
         (hcl (j + 1)) with hal | ⟨c₁, t, F, hmove, hgd, hact, hcalled⟩
     · exact lift htj rfl hal
     · exact Followed.next (.single hmove) (by rw [hc1]; exact hgd) (hs.framed_guard hgd hcalled hen')
         (Unfinished.run hc1) (htj ▸ hact)
-  | tail hreg hargs' hT hos' hcs hg' hgr' hen' =>
+  | tail hreg hargs' hT hos' hcs hg' hgr' hen' hE' =>
     obtain ⟨K, hK⟩ := showsNext hc1
-    rcases hs.guards.stepTail lay names ρ items surface access hs.tables hs.boxes hs.hone
-        hs.unmarked hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hos' hcs hg' hgr' hen' hK
+    rcases hs.guards.stepTail lay names ρ items surface access hs.hooks hs.h293 hs.tables hs.boxes
+        hs.hone hs.unmarked hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hos' hcs hg' hgr' hen'
+        hE' hK
         (hcl (j + 1)) with hal | ⟨c₁, t, F, hmove, hgd, hact, hcalled⟩
     · exact lift htj rfl hal
     · exact Followed.next (.single hmove) (by rw [hc1]; exact hgd) (hs.framed_guard hgd hcalled hen')

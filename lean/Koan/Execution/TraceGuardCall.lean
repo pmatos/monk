@@ -1,4 +1,5 @@
 import Koan.Execution.TraceGuard
+import Koan.Execution.TraceHooksMonotone
 
 /-!
 # Entering callees under a trace guard
@@ -27,11 +28,11 @@ variable {atCall : Func d → CallInputRel d (TraceState Mem unit)}
 /-- A path of the configuration that a step of a frame goes on to, allowing
 the target's path, gives one of the configuration, allowing the target's
 path after acts that refine the step's: the step, then the path. -/
-theorem TCfg.Next.tAllowed {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
+theorem TCfg.Next.tAllowed {Q : Prop} {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {F : Nat}
     (h : TCfg.Next A M c c₁ t F) (ht : Step.actsOf t ⊑ Step.actsOf t')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
-    (ha : TAllowedExit (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
-    TAllowedExit (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
+    (ha : TAllowedExit Q (fun N => Func.traceOps (Step A) M N c₁.f c₁.env c₁.os c₁.s) e') :
+    TAllowedExit Q (fun N => Func.traceOps (Step A) M N c.f c.env c.os c.s) (e'.after t') := by
   cases h with
   | denote hreg hargs hT hc hx hlen =>
     refine TAllowedExit.of_step (k := 0) (N₀ := 0) ht (fun N x hd hx₁ => ?_) ha
@@ -77,8 +78,9 @@ theorem TCfg.Guard.call {M M' : Module d} (hG : TCfg.Guard A agree M M' G atCall
     ∃ (ca₂ : HVector toType ts) (t₂ : List (Step A)) (s₂ : TraceState Mem unit),
       Func.TCallsAt M o args c.s n sym ts ca₂ n' t₂ s₂ ∧
       ca₂.Forall₂ TyRefinement.IsRefinedBy ca' ∧ t₂ ⊑ t' ∧ s₂ ⊑ s' ∧
-      (M'.func? sym = M.func? sym → ∀ env, g'.enter ca₂.toDVals = .ok (body, env) →
-        G ⟨g', env, body, { s₂ with mem := s₂.mem.enter }⟩ ⟨g', env', body, { s' with mem := s'.mem.enter }⟩) ∧
+      (M'.func? sym = M.func? sym → ∀ t u env t' u' env', Func.TEnters (Step A) g' ca₂.toDVals s₂ t u env →
+        Func.TEnters (Step A) g' ca'.toDVals s' t' u' env' → env.IsRefinedBy env' → u ⊑ u' →
+        G ⟨g', env, body, u⟩ ⟨g', env', body, u'⟩) ∧
       (∀ g, M.func? sym = some g → g ≠ g' → atCall g ca₂.toDVals s₂ ca'.toDVals s') := by
   have found : ∃ g, M.func? sym = some g := by
     rcases hcalls.1 sym with heq | ⟨g, _, hg, _⟩
@@ -97,19 +99,21 @@ theorem TCfg.Guard.call {M M' : Module d} (hG : TCfg.Guard A agree M M' G atCall
 /-- A return or UB of a call's callee in the target, in its frame, is
 allowed by the source's callee in its frame: the same function, by the
 induction `ih`, which compares traced states once the callee's frame is
-left, as the call leaves it, from the callee's entry paired in the guard
-`G`, or a black box. The induction is asked only of a function of the source module, whose
+left when `Q` makes the target's functions do the default at their places,
+as the call leaves it, from the callee's
+entries paired in the guard `G`, with monotone hooks, or a black box. The induction is asked only of a function of the source module, whose
 ops are monotone, from the ops of its entry block. -/
-theorem TraceCallsRefined.callee_allowed [HooksDefault d (TraceM (Step A) (TraceState Mem unit))]
-    {M M' : Module d}
+theorem TraceCallsRefined.callee_allowed (hm : HooksTraceMonotone (Step A) (TraceState Mem unit) d)
+    {Q : Prop} {M M' : Module d} (hQ : Q → M'.HooksDefaultOn (TraceM (Step A) (TraceState Mem unit)))
     (hc : TraceCallsRefined A Mem unit M M' atCall)
     (hmono : ∀ g ∈ M.funcs, g.TraceOpsMonotone (Step A) (TraceState Mem unit) agree)
     {sym : Name} {g₀ : Func d} (hg' : M'.func? sym = some g₀) {ts : List d.Ty}
     {args args' : HVector toType ts} (hr : args.Forall₂ TyRefinement.IsRefinedBy args')
     {s s' : TraceState Mem unit} (hs : s ⊑ s') {p' : List (Operation d) × Env d}
     (hen' : g₀.enter args'.toDVals = .ok p')
-    (hG : M'.func? sym = M.func? sym → ∀ genv, g₀.enter args.toDVals = .ok (p'.1, genv) →
-      G ⟨g₀, genv, p'.1, { s with mem := s.mem.enter }⟩ ⟨g₀, p'.2, p'.1, { s' with mem := s'.mem.enter }⟩)
+    (hG : M'.func? sym = M.func? sym → ∀ t u env t' u' env', Func.TEnters (Step A) g₀ args.toDVals s t u env →
+      Func.TEnters (Step A) g₀ args'.toDVals s' t' u' env' → env.IsRefinedBy env' → u ⊑ u' →
+      G ⟨g₀, env, p'.1, u⟩ ⟨g₀, env', p'.1, u'⟩)
     (hbox : ∀ g, M.func? sym = some g → g ≠ g₀ → atCall g args.toDVals s args'.toDVals s')
     {n : Nat}
     (ih : g₀.TraceOpsMonotone (Step A) (TraceState Mem unit) agree →
@@ -117,18 +121,18 @@ theorem TraceCallsRefined.callee_allowed [HooksDefault d (TraceM (Step A) (Trace
       env.IsRefinedBy env' → ∀ (t t' : TraceState Mem unit), t ⊑ t' →
       G ⟨g₀, env, p'.1, t⟩ ⟨g₀, env', p'.1, t'⟩ →
       ∀ e', Func.traceOps (Step A) M' n g₀ env' p'.1 t' e' →
-        TAllowedExit (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
+        TAllowedExit Q (fun N => Func.traceOps (Step A) M N g₀ env p'.1 t) e')
     {e' : TraceEnd (Step A) (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))}
     (he' : Func.traceCall (Step A) M' n g₀ args'.toDVals p'.1 s' e') (hd : e'.Done) :
     ∃ g p, M.func? sym = some g ∧ g.enter args.toDVals = .ok p ∧
       TAllowed (fun N => Func.traceCall (Step A) M N g args.toDVals p.1 s) e' := by
   by_cases hsame : M'.func? sym = M.func? sym
-  · obtain ⟨genv, hen, hgenv⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
+  · obtain ⟨genv, hen, -⟩ := Func.enter_isRefinedBy (HVector.toDVals_isRefinedBy hr) hen'
     have hg : M.func? sym = some g₀ := hsame ▸ hg'
     have hf := hmono g₀ (List.mem_of_find?_eq_some hg)
-    exact ⟨g₀, (p'.1, genv), hg, hen, Func.traceCall_tAllowed hen hen'
-      (fun e₀ he₀ => ih hf (hf.enter hen') genv p'.2 hgenv _ _ (TraceState.IsRefinedBy.enter hs)
-        (hG hsame genv hen) e₀ he₀) he'⟩
+    exact ⟨g₀, (p'.1, genv), hg, hen, Func.traceCall_tAllowed hm (fun h => (hQ h).func hg') (HVector.toDVals_isRefinedBy hr) hs
+      (fun t u env t' u' env' hE hE' henv hu e₀ he₀ => ih hf (hf.enter hen') env env' henv u u' hu
+        (hG hsame t u env t' u' env' hE hE' henv hu) e₀ he₀) he'⟩
   · obtain ⟨g, g', hg, hg'', bb⟩ := (hc.1 sym).resolve_left hsame
     rw [hg''] at hg'
     cases hg'

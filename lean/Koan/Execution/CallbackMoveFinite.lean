@@ -1,6 +1,7 @@
 import Koan.Execution.CallbackFinite
 import Koan.Execution.CallbackFirst
 import Koan.Execution.TraceCallsFinite
+import Koan.Execution.TraceEntersFinite
 
 /-!
 # Finitely many moves of a callback run
@@ -175,17 +176,28 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
   have called : Listed fun p : CCfg d N w × List (Step (Act E Ans)) => ∃ κ : Nat × List (Step (Act E Ans)) ×
       TraceState N w × Func d × List (DVal d),
       (c.Calls respond M κ.1 κ.2.1 κ.2.2.1 κ.2.2.2.1 κ.2.2.2.2 ∧ Act.Agrees ans (Step.actsOf κ.2.1)) ∧
-      ((∃ q, κ.2.2.2.1.enter κ.2.2.2.2 = .ok q ∧
-        p = (.run κ.2.2.2.1 q.2 q.1 { κ.2.2.1 with mem := κ.2.2.1.mem.enter }, κ.2.1)) ∨
+      ((∃ q, κ.2.2.2.1.enter κ.2.2.2.2 = .ok q ∧ ∃ t₁ s₂ env₁,
+        Func.TEnters (Step (Act E Ans)) κ.2.2.2.1 κ.2.2.2.2 κ.2.2.1 t₁ s₂ env₁ ∧
+        Act.Agrees (fun i => ans ((Step.actsOf κ.2.1).length + i)) (Step.actsOf t₁) ∧
+        p = (.run κ.2.2.2.1 env₁ q.1 s₂, κ.2.1 ++ t₁)) ∨
       ∃ U, U < 2 ∧ ∃ ret k t s₂, (enter respond M U κ.2.2.2.1 κ.2.2.2.2).run κ.2.2.1
         (.ok (.ok (.ret (ret, k)), t, s₂)) ∧
         Act.Agrees (fun i => ans ((Step.actsOf κ.2.1).length + i)) (Step.actsOf t) ∧
         p = (c.after ret s₂, κ.2.1 ++ t)) := by
-    refine (CCfg.calls_finite (M := M) hfin c ans).bind fun κ _ => Listed.or (Listed.unique ?_) ?_
-    · rintro _ _ ⟨q, h, rfl⟩ ⟨q', h', rfl⟩
-      rw [h] at h'
-      cases h'
-      rfl
+    refine (CCfg.calls_finite (M := M) hfin c ans).bind fun κ _ => Listed.or ?_ ?_
+    · obtain ⟨L, hL⟩ := Func.TEnters.finite hfin.hooks κ.2.2.2.1 κ.2.2.2.2 κ.2.2.1
+        fun i => ans ((Step.actsOf κ.2.1).length + i)
+      refine ((Listed.unique (P := fun q => κ.2.2.2.1.enter κ.2.2.2.2 = .ok q) ?_).bind
+        (R := fun q p => ∃ r ∈ L, p = (CCfg.run κ.2.2.2.1 r.2.2 q.1 r.2.1, κ.2.1 ++ r.1))
+        fun q _ => ⟨L.map fun r => (CCfg.run κ.2.2.2.1 r.2.2 q.1 r.2.1, κ.2.1 ++ r.1), ?_⟩).mono ?_
+      · rintro _ _ h h'
+        rw [h] at h'
+        cases h'
+        rfl
+      · rintro p ⟨r, hr, rfl⟩
+        exact List.mem_map.2 ⟨r, hr, rfl⟩
+      · rintro p ⟨q, hq, t₁, s₂, env₁, hE, hag, rfl⟩
+        exact ⟨q, hq, _, hL _ _ _ hE hag, rfl⟩
     · refine (Listed.bind (P := fun U => U < 2) ⟨[0, 1], fun U h => ?_⟩ fun U _ => ?_)
       · simp only [List.mem_cons, List.not_mem_nil, or_false]
         omega
@@ -214,7 +226,9 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
     · rintro ⟨c₁, t⟩ ⟨F, hm, hF, hag⟩
       cases hm with
       | finish hr => exact .inr ⟨_, hL _ _ _ hr hag, _, rfl, rfl⟩
-      | callback hr hen => exact .inl ⟨(0, _, _, _, _), ⟨.callback hr, hag⟩, .inl ⟨_, hen, rfl⟩⟩
+      | callback hr hen hE =>
+        obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+        exact .inl ⟨(0, _, _, _, _), ⟨.callback hr, h₁⟩, .inl ⟨_, hen, _, _, _, hE, h₂, rfl⟩⟩
       | @back _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ U _ hr hx =>
         obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
         exact .inl ⟨(0, _, _, _, _), ⟨.callback hr, h₁⟩, .inr ⟨U, by omega, _, _, _, _, hx, h₂, rfl⟩⟩
@@ -261,15 +275,28 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
           · exact ⟨[], fun p hp => absurd ⟨hp.1, hp.2.1⟩ hk⟩
         have tails := (listed_tails (M := M) hfin f o args s ans).bind
           (R := fun κ (p : CCfg d N w × List (Step (Act E Ans))) => ∃ g q, M.func? κ.2.2.1 = some g ∧
-            g.enter κ.2.2.2 = .ok q ∧
-            p = (.run g q.2 q.1 { κ.2.1 with mem := κ.2.1.mem.exit.enter }, κ.1))
-          fun κ _ => Listed.unique (by
-            rintro _ _ ⟨g, q, h, hq, rfl⟩ ⟨g', q', h', hq', rfl⟩
-            rw [h] at h'
-            cases h'
-            rw [hq] at hq'
-            cases hq'
-            rfl)
+            g.enter κ.2.2.2 = .ok q ∧ ∃ t₁ s₂ env₁,
+              Func.TTailEnters (Step (Act E Ans)) g κ.2.2.2 κ.2.1 t₁ s₂ env₁ ∧
+              Act.Agrees (fun i => ans ((Step.actsOf κ.1).length + i)) (Step.actsOf t₁) ∧
+              p = (.run g env₁ q.1 s₂, κ.1 ++ t₁))
+          fun κ _ => by
+            cases hg : M.func? κ.2.2.1 with
+            | none => exact ⟨[], fun _ ⟨_, _, h, _⟩ => by cases h⟩
+            | some g =>
+              obtain ⟨L, hL⟩ := Func.TTailEnters.finite hfin.hooks g κ.2.2.2 κ.2.1
+                fun i => ans ((Step.actsOf κ.1).length + i)
+              refine ((Listed.unique (P := fun q => g.enter κ.2.2.2 = .ok q) ?_).bind
+                (R := fun q p => ∃ r ∈ L, p = (CCfg.run g r.2.2 q.1 r.2.1, κ.1 ++ r.1))
+                fun q _ => ⟨L.map fun r => (CCfg.run g r.2.2 q.1 r.2.1, κ.1 ++ r.1), ?_⟩).mono ?_
+              · rintro _ _ h h'
+                rw [h] at h'
+                cases h'
+                rfl
+              · rintro p ⟨r, hr, rfl⟩
+                exact List.mem_map.2 ⟨r, hr, rfl⟩
+              · rintro p ⟨g', q, hg', hq, t₁, s₂, env₁, hE, hag, rfl⟩
+                cases Option.some.inj hg'
+                exact ⟨q, hq, _, hL _ _ _ hE hag, rfl⟩
         have requests := (listed_calls (M := M) hfin o args s ans).map fun κ =>
           (CCfg.wait f env o os κ.2.2.2.1 κ.2.2.2.2.1 (.invoke κ.2.2.2.2.2) κ.2.2.1, κ.2.1)
         refine (called.or (denotes.or (exits.or (tails.or requests)))).mono ?_
@@ -283,16 +310,19 @@ theorem CCfg.moves_finite (hfin : Finite respond) (hU : M.Unmarked) (c : CCfg d 
           rw [hargs] at ha
           cases ha
           exact .inr (.inr (.inl ⟨hT, hc, _, _, _, _, hx, hj, hag, rfl⟩))
-        | tail _ ha _ _ hc hg _ hen =>
+        | tail _ ha _ _ hc hg _ hen hE =>
           rw [hargs] at ha
           cases ha
-          exact .inr (.inr (.inr (.inl ⟨(_, _, _, _), ⟨_, _, _, hc, rfl, hag⟩, _, _, hg, hen, rfl⟩)))
+          obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+          exact .inr (.inr (.inr (.inl ⟨(_, _, _, _), ⟨_, _, _, hc, rfl, h₁⟩, _, _, hg, hen, _, _, _, hE, h₂,
+            rfl⟩)))
         | request _ ha _ hc _ _ =>
           rw [hargs] at ha
           cases ha
           exact .inr (.inr (.inr (.inr ⟨(_, _, _, _, _, _), ⟨_, _, hc, rfl, hag⟩, rfl⟩)))
-        | enter hreg ha hT hc hg hen =>
-          exact .inl ⟨(_, _, _, _, _), ⟨.call hreg ha hT hc hg, hag⟩, .inl ⟨_, hen, rfl⟩⟩
+        | enter hreg ha hT hc hg hen hE =>
+          obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
+          exact .inl ⟨(_, _, _, _, _), ⟨.call hreg ha hT hc hg, h₁⟩, .inl ⟨_, hen, _, _, _, hE, h₂, rfl⟩⟩
         | @ret _ _ _ _ _ _ _ _ _ _ _ _ _ _ U _ _ _ hreg ha hT hc hg hx =>
           obtain ⟨h₁, h₂⟩ := Act.agrees_actsOf_append hag
           exact .inl ⟨(_, _, _, _, _), ⟨.call hreg ha hT hc hg, h₁⟩,

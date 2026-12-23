@@ -53,6 +53,11 @@ The core dialect meets what the general theorems ask:
 * the core dialect is lawful in its monotonicity, the refinement of core
   values is reflexive and transitive, and the symbols of a valid module are
   unique.
+* until a black box can speak of a tail call (#293), the module's functions
+  hold no `byval` or `sret` marker (`copyFree`), so the core does the
+  default at their places: a tail call may reach `@g`, a black box, and a
+  chain of tail calls gives its results at the places of the function whose
+  call began it.
 
 A function other than `@g`, a caller of it or not, is refined by itself in
 the new module. Congruence goes through the lawful class, which covers the
@@ -106,6 +111,7 @@ core's memories. It asks for no budget, whatever the parameter types of
 every core op has finitely many outcomes. -/
 theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) {g : Func CoreDialect}
     (hg : g ∈ M.funcs) (b : Region CoreDialect) (quiet : AssemblyFreeReplacement M f g b)
+    (hU : ∀ g' ∈ M.funcs, copyFree g' = true)
     (h : letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L;
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) M ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
@@ -119,7 +125,8 @@ theorem replaceBody_isRefinedBy_of_from (hM : M.Valid) {g : Func CoreDialect}
     rw [← quiet_memRuns lay ρ L M f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L ordinary_memHooksDefault Ty.isRefinedBy_refl
+    exact (Func.memRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L ordinary_memHooksMonotone
+      (ordinary_memHooksDefaultOn hU) Ty.isRefinedBy_refl
       Ty.isRefinedBy_trans (ordinary_opsFinite lay ρ L) hM hg b h hf).2
 
 /-- Every function of the module other than `@g`, a caller of it or not,
@@ -129,13 +136,14 @@ whatever the parameter types of `@g` and whatever its new body does to the
 memories. -/
 theorem caller_isRefinedBy_of_from (hM : M.Valid) {g : Func CoreDialect}
     (hg : g ∈ M.funcs) (b : Region CoreDialect) (quiet : AssemblyFreeReplacement M f g b)
+    (hU : ∀ g' ∈ M.funcs, copyFree g' = true)
     (h : letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L;
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) M ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
           (M.replaceBody g.name b))
     (hf : f ∈ M.funcs) (hfg : f.name ≠ g.name) :
     f.memRuns lay ρ L M ⊑ f.memRuns lay ρ L (M.replaceBody g.name b) := by
-  have := replaceBody_isRefinedBy_of_from lay ρ L hM hg b quiet h hf
+  have := replaceBody_isRefinedBy_of_from lay ρ L hM hg b quiet hU h hf
   change f.memRuns lay ρ L M ⊑
     Func.memRuns lay ρ L _ { f with body := if f.name = g.name then b else f.body } at this
   rwa [ite_eq_right hfg] at this
@@ -149,7 +157,8 @@ core's memories. It asks nothing of the parameter types of `@g`, pointers
 included: its runs from given memories are its runs with memory, and
 every core op has finitely many outcomes. -/
 theorem replaceBody_isRefinedBy (hM : M.Valid) {g : Func CoreDialect} (hg : g ∈ M.funcs)
-    (b : Region CoreDialect) (quiet : AssemblyFreeReplacement M f g b) (hold : M.table.ReachesNoMemory g.name)
+    (b : Region CoreDialect) (quiet : AssemblyFreeReplacement M f g b)
+    (hU : ∀ g' ∈ M.funcs, copyFree g' = true) (hold : M.table.ReachesNoMemory g.name)
     (hmem : (M.replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs) :
@@ -159,8 +168,9 @@ theorem replaceBody_isRefinedBy (hM : M.Valid) {g : Func CoreDialect} (hg : g �
     rw [← quiet_memRuns lay ρ L M f quiet.caller, ← quiet_memRuns lay ρ L _ _ quiet.newCaller]
     letI := ordinaryMemory
     letI := ordinary_lawfulMonotone
-    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksDefault
-      (PlacesIgnoreMemory.of_memHooksDefault ordinary_memHooksDefault lay ρ L) Ty.isRefinedBy_refl
+    exact Func.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns lay ρ L ordinary_memHooksMonotone
+      (ordinary_memHooksDefaultOn hU)
+      (ordinary_placesIgnoreMemory lay ρ L) Ty.isRefinedBy_refl
       Ty.isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) hM hg b hold hmem h hf
 
 /-- Every function of the module other than `@g`, a caller of it or not,
@@ -168,12 +178,13 @@ is refined with memory by itself in the module with `@g`'s new body, under
 the hypotheses of congruence in the callee for a callee that touches no
 memory. -/
 theorem caller_isRefinedBy (hM : M.Valid) {g : Func CoreDialect} (hg : g ∈ M.funcs)
-    (b : Region CoreDialect) (quiet : AssemblyFreeReplacement M f g b) (hold : M.table.ReachesNoMemory g.name)
+    (b : Region CoreDialect) (quiet : AssemblyFreeReplacement M f g b)
+    (hU : ∀ g' ∈ M.funcs, copyFree g' = true) (hold : M.table.ReachesNoMemory g.name)
     (hmem : (M.replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L M ⊑ (g.replaceBody g.name b).memRuns lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs) (hfg : f.name ≠ g.name) :
     f.memRuns lay ρ L M ⊑ f.memRuns lay ρ L (M.replaceBody g.name b) := by
-  have := replaceBody_isRefinedBy lay ρ L hM hg b quiet hold hmem h hf
+  have := replaceBody_isRefinedBy lay ρ L hM hg b quiet hU hold hmem h hf
   change f.memRuns lay ρ L M ⊑
     Func.memRuns lay ρ L _ { f with body := if f.name = g.name then b else f.body } at this
   rwa [ite_eq_right hfg] at this

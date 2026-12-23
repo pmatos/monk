@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Function summaries: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2674779058991441323")
+:::moduleDocs (fingerprint := "11573397472915803431")
 :::
 
 :::readable Koan.MemSet.Sub Koan.Effects.Le (pin := Koan.MemSet.Has) (pin := Koan.instLEEffects) (fingerprint := "13644726120555162739")
@@ -96,7 +96,7 @@ $`f` at any depth, joined with the effects at the places of $`f`'s
 signature.
 :::
 
-:::readable Koan.signatureEffectsOf Koan.signatureEffectsOf_control Koan.Func.signatureEffects Koan.Func.signatureEffects_control (pin := Koan.DialectEffects.placeEffects) (fingerprint := "14006013609346206014")
+:::readable Koan.signatureEffectsOf Koan.signatureEffectsOf_control Koan.Func.signatureEffects Koan.Func.signatureEffects_control (pin := Koan.DialectEffects.placeEffects) (fingerprint := "4955127807286327436")
 *Definition and theorem: a function's signature effects.* A function's
 signature effects are the effects its dialect declares at the places of its
 parameter types and its result types, joined over all of them. They cannot

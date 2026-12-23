@@ -4,12 +4,15 @@ import Koan.Execution.CallbackAnswers
 /-!
 # What following a run with callbacks assumes
 
-The source follows the target's branch move by move, or block by block, under
-the assumptions of `completed_refines`, gathered in `Setting`: the
-`Conditions` and `Tables` of the replacement, the black boxes, the eligible
-functions, which include every function the source can call and run ordinary
-ops, the callee bodies' local contract (`Setting.bodies`), and the pace and
-finiteness of the marked rules.
+The source follows the target's branch move by move, or block by block,
+under the assumptions of `completed_refines`, gathered in `Setting`: the
+laws of what a call does at the places of a signature (#53), the default at
+the places of the function that runs and of both modules' functions where
+a tail call may reach a black box (#293), the `Conditions` and
+`Tables` of the replacement, the black boxes, the eligible functions, which
+include every function the source can call and run ordinary ops, the callee
+bodies' local contract (`Setting.bodies`), and the pace and finiteness of
+the marked rules.
 
 Along the way the source's frame runs an eligible function, from one of its
 blocks or the rest of one (`Framed`).
@@ -30,6 +33,10 @@ callbacks. -/
 structure Setting (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (unitsOf lay))
     (gate : PhasesAt d N (unitsOf lay)) (src tgt : Module d) (rename : Func d → Func d)
     (eligible : Func d → Prop) : Prop where
+  hooks : CallbackHooksLaws lay ρ items
+  h293 : (letI := markedOps (d := d) lay ρ items
+      src.HooksDefaultOn₂ (TraceM (Step (Acts d)) (TraceState N (unitsOf lay))) tgt) ∨
+    ∀ g, (∃ sym, src.func? sym = some g) → g = rename g
   guards : Conditions lay names ρ items surface access G atCall gate src tgt rename
   tables : Tables access rename src tgt
   decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs
@@ -42,7 +49,7 @@ structure Setting (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (unit
   called : ∀ sym g, src.func? sym = some g → eligible g
   ordinary : ∀ g, eligible g → ∀ block ∈ g.blocks, Ordinary lay ρ items block.body
   bodies : ∀ g args a args' b, (∃ sym, src.func? sym = some g) → args ⊑ args' → a ⊑ b →
-    EntryFor lay G atCall rename g args a args' b → ∀ k out,
+    EntryFor lay ρ items G atCall rename g args a args' b → ∀ k out,
     (enterBody lay names ρ items surface access tgt k (rename g) args').run b out →
     TAllowed (fun m => (enterBody lay names ρ items surface access src m g args).run a) out
   hone : letI := markedOps (d := d) lay ρ items
@@ -67,7 +74,7 @@ theorem Ordinary.tail {o : Operation d} {os : List (Operation d)}
   fun o' ho' => h o' (List.mem_cons_of_mem _ ho')
 
 /-- The site of every call of a guarded frame. -/
-theorem Setting.site [TraceHooksDefault d]
+theorem Setting.site
     (hs : Setting lay names ρ items surface access G atCall gate src tgt rename eligible)
     {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}
     {s t : TraceState N (unitsOf lay)} (paired : G ⟨f, env, o :: os, s⟩ ⟨f, env', o :: os, t⟩) :

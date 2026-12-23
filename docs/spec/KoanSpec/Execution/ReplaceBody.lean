@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13265476878185197018")
+:::moduleDocs (fingerprint := "14348215082247113220")
 :::
 
 :::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "11049383093511567150")
@@ -36,7 +36,7 @@ every caller at once: it is what an optimizer does when it rewrites one
 function of a module.
 :::
 
-:::readable Koan.Module.funcs_replaceBody Koan.Func.replaceBody_of_ne Koan.Func.replaceBody_of_eq Koan.Module.func?_replaceBody (pin := Koan.Module.func?) (fingerprint := "740481076707627995")
+:::readable Koan.Module.funcs_replaceBody Koan.Func.replaceBody_of_ne Koan.Func.replaceBody_of_eq Koan.Module.func?_replaceBody Koan.Func.HooksDefaultAt.replaceBody Koan.Module.HooksDefaultOn.replaceBody (pin := Koan.Module.func?) (fingerprint := "8585516179820811749")
 *Theorems: what a replacement changes.* For every module $`M`, symbol
 $`s`, region $`b` and function $`f`:
 
@@ -53,6 +53,11 @@ $`x`, the one that a
 {ref "The-koan-specification--Execution--The-interpreter"}[call]
 of $`x` runs. So a call of any other symbol runs the same function in the
 new module as in the old.
+
+A replacement keeps each function's places, so the places of $`f` do the
+{ref "The-koan-specification--Execution--The-defaults-at-the-places-of-one-function"}[default]
+after it when they did before, and so do the places of every function of
+$`M[s \leftarrow b]` when those of every function of $`M` did.
 :::
 
 :::readable Koan.Module.func?_of_mem Koan.Module.func?_replaceBody_self Koan.Module.func?_replaceBody_of_ne (pin := Koan.Module.func?) (fingerprint := "6976172630971265002")

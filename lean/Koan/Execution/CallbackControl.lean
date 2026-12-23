@@ -48,11 +48,11 @@ inductive Next (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → List (St
 
 variable [HRefinement A A] [TyRefinement d.Ty]
 
-theorem Next.allowed {M : Module d} {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {steps : Nat}
+theorem Next.allowed {Q : Prop} {M : Module d} {c c₁ : TCfg d Mem unit} {t t' : List (Step A)} {steps : Nat}
     (hU : M.Unmarked) (edge : Next respond M c c₁ t steps) (refines : Step.actsOf t ⊑ Step.actsOf t')
     {out : CompletedEnd d (Step A) (TraceState Mem unit)}
-    (rest : TAllowedExit (fun m => (program respond M m c₁.f c₁.env c₁.os).run c₁.s) out) :
-    TAllowedExit (fun m => (program respond M m c.f c.env c.os).run c.s) (out.after t') := by
+    (rest : TAllowedExit Q (fun m => (program respond M m c₁.f c₁.env c₁.os).run c₁.s) out) :
+    TAllowedExit Q (fun m => (program respond M m c.f c.env c.os).run c.s) (out.after t') := by
   cases edge with
   | denote reg args nonterm callee op len =>
     refine Koan.TAllowedExit.of_step (N₀ := 0) (k := 0) refines (fun m x done hx => ?_) rest
@@ -149,13 +149,13 @@ def Keeps : Prop := ∀ {c c' c₁' : TCfg d N w} {u' : List (Step A)} {F'}, G c
   (∃ c₁ u F, Next respond src c c₁ u F ∧ c₁.Matched c₁' ∧ Step.actsOf u ⊑ Step.actsOf u') →
   ∃ c₁ u F, Next respond src c c₁ u F ∧ c₁.Matched c₁' ∧ Step.actsOf u ⊑ Step.actsOf u' ∧ G c₁ c₁'
 
-theorem Keeps.advance (hU : src.Unmarked) (guard : Keeps respond src tgt G) {c c' c₁' : TCfg d N w} (paired : G c c')
+theorem Keeps.advance {Q : Prop} (hU : src.Unmarked) (guard : Keeps respond src tgt G) {c c' c₁' : TCfg d N w} (paired : G c c')
     {u' : List (Step A)} {F'} (target : Next respond tgt c' c₁' u' F')
     (source : ∃ c₁ u F, Next respond src c c₁ u F ∧ c₁.Matched c₁' ∧ Step.actsOf u ⊑ Step.actsOf u')
     {out : CompletedEnd d (Step A) (TraceState N w)}
     (follow : ∀ c₁ : TCfg d N w, c₁.Matched c₁' → G c₁ c₁' →
-      TAllowedExit (fun n => (program respond src n c₁.f c₁.env c₁.os).run c₁.s) out) :
-    TAllowedExit (fun n => (program respond src n c.f c.env c.os).run c.s) (out.after u') := by
+      TAllowedExit Q (fun n => (program respond src n c₁.f c₁.env c₁.os).run c₁.s) out) :
+    TAllowedExit Q (fun n => (program respond src n c.f c.env c.os).run c.s) (out.after u') := by
   obtain ⟨c₁,_,_,edge,matchAt,trace,selected⟩ := guard paired target source
   exact edge.allowed respond hU trace (follow c₁ matchAt selected)
 

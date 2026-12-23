@@ -1,5 +1,7 @@
 import Koan.Core.AsmQuietRuns
 import Koan.Core.MemoryRuns
+import Koan.Core.CallUnmarked
+import Koan.Core.CallCopyPlaces
 
 /-! # Unconditional argument refinement for an assembly-free entry
 
@@ -41,19 +43,37 @@ theorem Op.ordinary_liftsSetM (op : Op) (mem : op.touchesMemory = false) (items 
   intro N _ lay ρ lookup args
   cases op <;> first | exact Op.liftsSetM _ mem items lay ρ lookup args | cases mem
 
-/-- The restriction does the default at the places of a signature, as the
-full interpreter does. -/
-theorem ordinary_memHooksDefault : letI := ordinaryMemory; MemHooksDefault CoreDialect := by
+/-- The restriction copies a call's `byval` arguments and `sret` results as
+the full interpreter does (#53), so what a call does at the places of a
+signature is monotone with memory there too. -/
+theorem ordinary_memHooksMonotone : letI := ordinaryMemory; MemHooksMonotone CoreDialect := by
   letI := ordinaryMemory
   intro N _ lay ρ L
-  letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
-  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+  exact Core.memHooksMonotone lay ρ L
+
+/-- The restriction does the default at the places of each function of a
+list none of whose functions holds a marker of a copy, as the full
+interpreter does. -/
+theorem ordinary_memHooksDefaultOn {fs : List (Func CoreDialect)}
+    (h : ∀ g ∈ fs, copyFree g = true) : letI := ordinaryMemory; MemHooksDefaultOn fs := by
+  letI := ordinaryMemory
+  intro N _ lay ρ L g hg
+  exact hooksDefaultAt_of_copyFree (m := StateT (Memories N (unitsOf lay)) SetM) lay ρ L _ (h g hg)
+
+/-- What the restriction does at a place that declares no memory ignores
+the memories, as in the full interpreter. -/
+theorem ordinary_placesIgnoreMemory {N : Type} [DecidableEq N] (lay : N → MemLayout)
+    (ρ : Mem → N) (L : RunItems) :
+    letI := ordinaryMemory.denoteAt lay ρ L
+    PlacesIgnoreMemory CoreDialect N (unitsOf lay) := by
+  letI := ordinaryMemory.denoteAt lay ρ L
+  exact Core.placesIgnoreMemory lay ρ L
 
 theorem ordinary_lawfulMonotone :
     letI := ordinaryMemory; LawfulDialectMonotone CoreDialect :=
   letI := ordinaryMemory
   ⟨fun op _ own => op.ordinaryMonotone own, fun op _ picked => op.ordinaryPickMonotone picked,
-    MemHooksMonotone.of_default ordinary_memHooksDefault⟩
+    ordinary_memHooksMonotone⟩
 
 theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
     (ρ : Mem → N) (items : RunItems) (M : Module CoreDialect) (f : Func CoreDialect)
@@ -67,7 +87,7 @@ theorem ordinary_args_refined {N : Type} [DecidableEq N] (lay : N → MemLayout)
       fun hc => o.op.ordinaryPickMonotone hc lay ρ items⟩
   exact @Func.memRuns_isRefinedBy_of_from CoreDialect _ _ _ _ _ ordinaryMemory _ N _ lay ρ items
     M M f f a a' (Func.memRunsFrom_args_isRefinedBy M
-    (fun g _ => monotone g) (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ items))
+    (fun g _ => monotone g) (ordinary_memHooksMonotone lay ρ items)
     f (monotone f) h (Memories.isRefinedBy_refl _))
 
 /-- From any argument refinement, the full runs of an entry are refined

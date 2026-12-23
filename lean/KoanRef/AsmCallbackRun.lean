@@ -133,7 +133,8 @@ theorem entry_eq (mod : Module CoreGpu) (hU : mod.Unmarked) (access : CallbackWo
       change (Gpu.opAssembly o || Gpu.opVolatile o) = false at h
       rw [Bool.or_eq_false_iff] at h
       change dite (Gpu.opAssembly o = true) _ _ = _
-      rw [dite_eq_right (by simp [h.1]), dite_eq_right (by simp [h.2])], fun _ _ => rfl, fun _ _ _ => rfl⟩
+      rw [dite_eq_right (by simp [h.1]), dite_eq_right (by simp [h.2])], fun _ _ => rfl, fun _ _ _ => rfl,
+      fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
   have agrees : ops.Agrees (ε := Core.Op) := by
     intro o h args s
     change (dite (Gpu.opAssembly o = true) _ _ : Gpu.AsmCallback.Scripted (W := W) _ _).run s = _

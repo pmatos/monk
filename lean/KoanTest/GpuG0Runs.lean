@@ -94,7 +94,7 @@ theorem memRunsFrom_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M (a', S')) :=
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
   G0.memRunsFrom_args_isRefinedBy CoreGpu M (fun g _ => ordinary_memOpsMonotone lay ρ L g)
-    (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L)) f
+    (ordinary_memHooksMonotone lay ρ L) f
     (ordinary_memOpsMonotone lay ρ L f) ha hS
 
 /-- Refined arguments, with memory, for every function of each table of a
@@ -110,6 +110,7 @@ refines the old one and has one budget past which it runs out of fuel only
 if it diverges. -/
 theorem memRuns_replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g : Func CoreGpu}
     (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (hbound : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
       ∃ B, ((g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
         ((M.nest t).replaceBody g.name b)).BoundedBy B)
@@ -120,14 +121,15 @@ theorem memRuns_replaceBody_isRefinedBy (hM : M.Valid) (ht : t ∈ M.tables) {g 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  G0.memRuns_replaceBody_isRefinedBy CoreGpu lay ρ L ordinary_memHooksDefault isRefinedBy_refl
-    isRefinedBy_trans (hM.nest ht) hg b hbound h hf
+  G0.memRuns_replaceBody_isRefinedBy CoreGpu lay ρ L ordinary_memHooksMonotone isRefinedBy_refl
+    isRefinedBy_trans (hM.nest ht) (ordinary_memHooksDefaultOn hU) hg b hbound h hf
 
 /-- Congruence in the callee, with memory, with no budget, in the module of
 each table of a valid module of the sum: every op of the sum has finitely
 many outcomes. -/
 theorem memRuns_replaceBody_isRefinedBy_of_opsFinite (hM : M.Valid) (ht : t ∈ M.tables)
     {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (h : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
       g.memRunsFrom (Mem := N) (unit := unitsOf lay) (M.nest t) ⊑
         (g.replaceBody g.name b).memRunsFrom (Mem := N) (unit := unitsOf lay)
@@ -135,8 +137,9 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite (hM : M.Valid) (ht : t ∈ 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite CoreGpu lay ρ L ordinary_memHooksDefault
-    isRefinedBy_refl isRefinedBy_trans (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b h hf
+  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite CoreGpu lay ρ L ordinary_memHooksMonotone
+    isRefinedBy_refl isRefinedBy_trans (ordinary_opsFinite lay ρ L) (hM.nest ht)
+    (ordinary_memHooksDefaultOn hU) hg b h hf
 
 /-- Congruence in the callee, with memory, with no budget, in the module of
 each table of a valid module of the sum, when the callee reaches no memory
@@ -145,6 +148,7 @@ of the sum has finitely many outcomes and ignores the memories where it
 touches none. -/
 theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hM : M.Valid) (ht : t ∈ M.tables)
     {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (hold : (M.nest t).table.ReachesNoMemory g.name)
     (hmem : ((M.nest t).replaceBody g.name b).table.ReachesNoMemory g.name)
     (h : g.memRuns lay ρ L (M.nest t) ⊑
@@ -152,22 +156,29 @@ theorem memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns (hM : M.Valid) (ht 
     (hf : f ∈ t.funcs) :
     f.memRuns lay ρ L (M.nest t) ⊑
       (f.replaceBody g.name b).memRuns lay ρ L ((M.nest t).replaceBody g.name b) :=
-  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns CoreGpu lay ρ L ordinary_memHooksDefault
-    isRefinedBy_refl isRefinedBy_trans (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht) hg b hold hmem h hf
+  G0.memRuns_replaceBody_isRefinedBy_of_opsFinite_memRuns CoreGpu lay ρ L ordinary_memHooksMonotone
+    isRefinedBy_refl isRefinedBy_trans (ordinary_placesIgnoreMemory lay ρ L)
+    (ordinary_opsIgnoreMemory lay ρ L) (ordinary_opsFinite lay ρ L) (hM.nest ht)
+    (ordinary_memHooksDefaultOn hU) hg b hold hmem h hf
 
 /-- Refinement from given memories with black boxes that need no budget,
 for every function of every module of the sum. -/
 theorem memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module CoreGpu}
     (hcalls : letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
       MemCallsRefined N (unitsOf lay) M M')
-    (f : Func CoreGpu) {a a' : HVector toType (f.params.map (·.2))}
+    (f : Func CoreGpu) (hU : ∀ g ∈ f :: M.funcs ++ M'.funcs, Core.copyFree g = true)
+    {a a' : HVector toType (f.params.map (·.2))}
     (ha : a.Forall₂ TyRefinement.IsRefinedBy a') {S S' : Memories N (unitsOf lay)} (hS : S ⊑ S') :
     letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M' (a', S')) :=
   letI := DialectMemDenote.denoteAt (d := CoreGpu) lay ρ L
+  have hon := ordinary_memHooksDefaultOn hU lay ρ L
   G0.memRunsFrom_isRefinedBy_of_opsFinite CoreGpu (fun g _ => ordinary_memOpsMonotone lay ρ L g)
-    (HooksStateMonotone.of_default (ordinary_memHooksDefault lay ρ L))
-    (.inl (ordinary_memHooksDefault lay ρ L)) (ordinary_opsFinite lay ρ L) hcalls f (ordinary_memOpsMonotone lay ρ L f) ha hS
+    (ordinary_memHooksMonotone lay ρ L) (ordinary_opsFinite lay ρ L) hcalls f
+    (ordinary_memOpsMonotone lay ρ L f)
+    (.inl ⟨⟨fun g hg => hon g (List.mem_cons_of_mem _ (List.mem_append_left _ hg)),
+      fun g hg => hon g (List.mem_cons_of_mem _ (List.mem_append_right _ hg))⟩,
+      hon f (List.mem_cons.2 (.inl rfl))⟩) ha hS
 
 end
 
@@ -185,13 +196,14 @@ theorem traceRuns_args_isRefinedBy (μ : Nat → N) (ar : AddrRule)
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a) s ∧ s ⊑ t' :=
   TBehaviour.isRefinedBy_iff_world.1 <|
     Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ ar isRefinedBy_trans
-      (G0.traceRunsFrom_isRefinedBy_of_args CoreGpu lay ρ L (opsTraceFinite lay ρ L)
+      (G0.traceRunsFrom_isRefinedBy_of_args CoreGpu lay ρ L traceHooksLaws (opsTraceFinite lay ρ L)
         (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f)
         h (TraceState.isRefinedBy_refl _) entry)
 
 /-- Same-input traced callee refinement preserves callers whose paths admit the replacement guard. -/
 theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (μ : Nat → N) (ar : AddrRule) (hM : M.Valid) (ht : t ∈ M.tables)
     {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (h : g.traceRunsFrom lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs)
@@ -206,9 +218,9 @@ theorem traceRuns_replaceBody_isRefinedBy_of_traceFinite (μ : Nat → N) (ar : 
         ((M.nest t).replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar (M.nest t) a) s ∧ s ⊑ t' :=
   FuncTraceRuns.isRefinedBy_iff_world.1 <|
-    G0.traceRuns_replaceBody_isRefinedBy_of_traceFinite CoreGpu lay ρ L μ ar (opsTraceFinite lay ρ L)
-      (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl isRefinedBy_trans
-      event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b h hf entries
+    G0.traceRuns_replaceBody_isRefinedBy_of_traceFinite CoreGpu lay ρ L μ ar traceHooksLaws
+      (opsTraceFinite lay ρ L) (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl isRefinedBy_trans
+      event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b (.inl (traceHooksDefaultOn hU)) h hf entries
 
 /-! # The obligations -/
 

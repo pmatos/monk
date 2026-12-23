@@ -42,9 +42,10 @@ needs a budget. -/
 theorem Func.memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
     (hh : HooksStateMonotone (Memories Mem unit) d)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM) ∨ ∀ s, M.func? s = M'.func? s)
     (hfin : OpsFinite d Mem unit)
     (hcalls : MemCallsRefined Mem unit M M') (f : Func d) (hf : f.MemOpsMonotone Mem unit)
+    (hd : (M.HooksDefaultOn₂ (StateT (Memories Mem unit) SetM) M' ∧ f.HooksDefaultAt (StateT (Memories Mem unit) SetM)) ∨
+      ∀ s, M.func? s = M'.func? s)
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a')
     {S S' : Memories Mem unit} (hS : S ⊑ S') :
     observable (f.memRunsFrom M (a, S)) ⊑ observable (f.memRunsFrom M' (a', S')) := by
@@ -59,7 +60,7 @@ theorem Func.memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module d}
   intro t ht
   match t, ht with
   | .ret _, ht | .ub _, ht =>
-    exact Func.memRunsFrom_retUB_allowed hmono hh hd hcalls f hf ha hS _ (fun h => nomatch h) ht
+    exact Func.memRunsFrom_retUB_allowed hmono hh hcalls f hf hd ha hS _ (fun h => nomatch h) ht
   | .fuelExhausted, ht =>
     by_cases hU : ∃ N r, (f.memRunsFrom M (a, S) N).outcomes (.ub r)
     · obtain ⟨N, r, h⟩ := hU
@@ -77,7 +78,8 @@ theorem Func.memRunsFrom_isRefinedBy_of_opsFinite {M M' : Module d}
       (HVector.toDVals_isRefinedBy ha) hS
       (fun {N r} h => hU ⟨N, r, back (e := .ub r) (fun _ h => nomatch h) hen h⟩)
       (fun h => hN (back (e := .ok (.ok .fuelExhausted)) (fun _ h => nomatch h) hen h))
-      fun env env' T T' h hT => Func.memOps_notExhausted_of_finite hmono hh hd hfin hcalls N f
+      fun env env' T T' h hT => Func.memOps_notExhausted_of_finite hmono hh (hd.imp_left And.left)
+        hfin hcalls N f
         env env' p'.1 T T' hf (hf.enter hen') h hT
     obtain ⟨p'', hen'', h⟩ := hexh n
     rw [hen'] at hen''
@@ -94,10 +96,12 @@ callee of the old module's functions be monotone with
 memory, and that the refinement of values be reflexive and transitive. It
 asks for no budget, whatever the parameter types of `@g` and whatever its
 new body does to the memories; and, until tail calls run the hooks (#53),
-it asks that the call hooks be the defaults. -/
+it asks that the call hooks be monotone with memory and the defaults at the
+places of the module's functions (#293). -/
 theorem Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite {M : Module d}
     (hmono : ∀ g ∈ M.funcs, g.MemOpsMonotone Mem unit)
-    (hd : HooksDefault d (StateT (Memories Mem unit) SetM)) (hfin : OpsFinite d Mem unit)
+    (hh : HooksStateMonotone (Memories Mem unit) d) (hd : M.HooksDefaultOn (StateT (Memories Mem unit) SetM))
+    (hfin : OpsFinite d Mem unit)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -112,9 +116,9 @@ theorem Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite {M : Module d}
     exact h
   show f.memRunsFrom M ⊑ Func.memRunsFrom _ { f with body := if f.name = g.name then b else f.body }
   rw [ite_eq_right hfg]
-  have hh := HooksStateMonotone.of_default hd
-  exact fun p => Func.memRunsFrom_isRefinedBy_of_opsFinite hmono hh (.inl hd) hfin
+  exact fun p => Func.memRunsFrom_isRefinedBy_of_opsFinite hmono hh hfin
     (Module.replaceBody_memCallsRefined hmono hh htrans hnd hg b h) f (hmono f hf)
+    (.inl ⟨⟨hd, hd.replaceBody g.name b⟩, hd f hf⟩)
     (HVector.forall₂_refl (fun v => hrefl v) p.1) (Memories.isRefinedBy_refl p.2)
 
 end
@@ -134,8 +138,10 @@ from given memories and so with memory, wherever a run names the dialect's
 memories, calls and recursion included, whatever the new body. It asks that
 the refinement of values be reflexive and transitive, and that every op that
 runs by its own rule have finitely many outcomes at that naming, and that
-the call hooks be the defaults; it asks for no budget. -/
-theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (hd : MemHooksDefault d)
+the call hooks be monotone and the defaults at the places of the module's
+functions; it asks for no budget. -/
+theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (hm : MemHooksMonotone d)
+    (hd : MemHooksDefaultOn M.funcs)
     (hrefl : ∀ {t : d.Ty} (v : ⟦t⟧), TyRefinement.IsRefinedBy v v)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
@@ -155,7 +161,8 @@ theorem Func.memRuns_replaceBody_isRefinedBy_of_opsFinite (hd : MemHooksDefault 
   have hmono := fun g (hg : g ∈ M.funcs) => (hM.funcs g hg).memOpsMonotone
     (fun op hvo hc => LawfulDialectMonotone.monotone op hvo hc lay ρ L)
     (fun op hvo hc => LawfulDialectMonotone.pickMonotone op hvo hc lay ρ L)
-  have hr := Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite hmono (hd lay ρ L) hfin hrefl htrans
+  have hr := Func.memRunsFrom_replaceBody_isRefinedBy_of_opsFinite hmono (hm lay ρ L) (hd lay ρ L)
+    hfin hrefl htrans
     hM.symbolsUnique hg b h hf
   exact ⟨hr, fun a => Func.memRuns_isRefinedBy_of_from lay ρ L (hr (a, RunItems.start d lay ρ L))⟩
 

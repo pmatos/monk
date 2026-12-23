@@ -1,4 +1,5 @@
 import Koan.Core.AsmRuns
+import Koan.Core.CallCopyLaws
 import Koan.Core.AsmProgress
 import Koan.Core.EffectLaws
 import Koan.Core.IndirectCallMemory
@@ -27,7 +28,8 @@ as integers obligations):
 
 * _the core dialect is lawful in its totality_: each core op with no callee is
   total with memory: total in the set monad
-  and tied, or one of the ops with their own rules, each total by it;
+  and tied, or one of the ops with their own rules, each total by it, and
+  so are the copies of a call's aggregates;
 * it is lawful in its poison with memory: each valid core op that
   propagates poison propagates it with memory, from any memories, and
   returns a result on some defined operands;
@@ -98,19 +100,15 @@ global starts.
 
 namespace Koan
 
-/-- A call of the core does the default at the places of a signature,
-wherever a run names the core's memories: no slot, and each argument and
-result as it is. Its `byval` and `sret` copies (#53) replace this. -/
-theorem Core.memHooksDefault : MemHooksDefault CoreDialect := fun lay ρ L => by
-  letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
-  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
-
 /-- The core dialect is lawful in its totality: each core op that runs by
 its own rule has an outcome from any memories, at every layout and naming:
 each op that touches no memory and reads no item of the run from its own
 tie and its totality in the set monad, and `alloca`, the loads and stores,
 `fieldAddr`, `globalAddr`, `funcAddr`, `memCopy`, `memSet`, `ptrExpose` and
-`ptrFromInt` each by its own rule. Indirect calls resolve their callee from the module table. -/
+`ptrFromInt` each by its own rule. Indirect calls resolve their callee from the module table.
+What a call does at the places of a signature, its copies of `byval`
+arguments and `sret` results (#53), has an outcome too
+(`Core.memHooksTotal`). -/
 instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
   ⟨fun op _ hc => Core.Op.memCases (P := fun op =>
       (callee? (d := CoreDialect) op = none) →
@@ -131,7 +129,7 @@ instance Core.lawfulDialectTotal : LawfulDialectTotal CoreDialect :=
     (fun o v w n _ => Core.memSet_memTotal o v w n)
     (fun n w _ => Core.ptrExpose_memTotal n w) (fun n w _ => Core.ptrFromInt_memTotal n w)
     (fun b ts rs _ => Core.asm_memTotal b ts rs) hc,
-   fun op _ hc => Core.op_memPickTotal op hc, MemHooksTotal.of_default Core.memHooksDefault⟩
+   fun op _ hc => Core.op_memPickTotal op hc, Core.memHooksTotal⟩
 
 /-- The core dialect is lawful in its poison with memory: each valid core op
 instance that propagates poison propagates it with memory, and returns a

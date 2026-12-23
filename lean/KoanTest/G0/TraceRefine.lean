@@ -111,7 +111,8 @@ theorem traceRuns_replaceBody_isRefinedBy (d : Dialect) [TyDenote d.Ty] [Decidab
     {f : Func d} (hf : f ∈ M.funcs) :
     f.traceRuns lay ρ L μ ar M ⊑
       (f.replaceBody g.name b).traceRuns lay ρ L μ ar (M.replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy_of_bound lay ρ L μ ar hd hrefl htrans hM hg b hbound h hf
+  Func.traceRuns_replaceBody_isRefinedBy_of_bound lay ρ L μ ar (MemHooksMonotone.of_default hd)
+      (MemHooksDefault.on hd _) hrefl htrans hM hg b hbound h hf
 
 /-- Congruence in the callee over traced runs, with no budget, for every
 function of a valid module of every dialect lawful in its monotonicity whose
@@ -138,7 +139,8 @@ theorem traceRuns_replaceBody_isRefinedBy_of_opsFinite (d : Dialect) [TyDenote d
         (M.replaceBody g.name b) a)).atWorld w t →
       ∃ s, traceObservable (f.traceRuns lay ρ L μ ar M a) s ∧ s ⊑ t :=
   FuncTraceRuns.isRefinedBy_iff_world.1
-    (Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L μ ar hd hrefl htrans hfin hM hg b h
+    (Func.traceRuns_replaceBody_isRefinedBy_of_opsFinite lay ρ L μ ar (MemHooksMonotone.of_default hd)
+      (MemHooksDefault.on hd _) hrefl htrans hfin hM hg b h
       hf)
 
 /-! # A dialect with events -/
@@ -165,7 +167,7 @@ theorem traceRuns_ret_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     ∃ s : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d))),
       traceObservable (f.traceRuns lay ρ L μ ar M a) s ∧
         s ⊑ (.ret tr o' : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d)))) :=
-  Func.traceRuns_ret_allowed lay ρ L μ ar htrans hmono hf ha h
+  Func.traceRuns_ret_allowed lay ρ L μ ar TraceHooksMonotone.of_default htrans hmono hf ha h
 
 /-- Refined arguments over traced runs, for each UB, for every function of a
 module of every dialect, events included, whose ops with no callee are monotone
@@ -187,7 +189,7 @@ theorem traceRuns_ub_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d.Ty]
     ∃ s : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d))),
       traceObservable (f.traceRuns lay ρ L μ ar M a) s ∧
         s ⊑ (.ub tr r' : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d)))) :=
-  Func.traceRuns_ub_allowed lay ρ L μ ar hmono hf ha h
+  Func.traceRuns_ub_allowed lay ρ L μ ar TraceHooksMonotone.of_default hmono hf ha h
 
 /-- Refined arguments over traced runs, at each budget, for each path that
 runs out of fuel, for every function of a module of every dialect, events
@@ -207,7 +209,7 @@ theorem traceRuns_exhausted_allowed (d : Dialect) [TyDenote d.Ty] [DecidableEq d
     (hx : f.traceRuns lay ρ L μ ar M a' n (.ok (.ok .fuelExhausted, mt'))) :
     (∃ mt, f.traceRuns lay ρ L μ ar M a n (.ok (.ok .fuelExhausted, mt)) ∧ mt ⊑ mt') ∨
       ∃ r mt, f.traceRuns lay ρ L μ ar M a n (.error (r, mt)) ∧ List.IsRefinedPrefix mt mt' :=
-  Func.traceRuns_exhausted_allowed lay ρ L μ ar hmono hf ha hx
+  Func.traceRuns_exhausted_allowed lay ρ L μ ar TraceHooksMonotone.of_default hmono hf ha hx
 
 /-- Every dialect whose ops show no event meets the obligation of the traced
 layer for every function whose ops are monotone with memory. -/
@@ -290,6 +292,7 @@ theorem traceRuns_isRefinedBy_of_args (d : Dialect) [TyDenote d.Ty] [DecidableEq
       f.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     {a a' : HVector toType (f.params.map (·.2))} (ha : a.Forall₂ TyRefinement.IsRefinedBy a') :
     traceObservable (f.traceRuns lay ρ L μ ar M a) ⊑ traceObservable (f.traceRuns lay ρ L μ ar M a') :=
-  Func.traceRuns_isRefinedBy_of_args lay ρ L μ ar htrans hfin hmono hf ha
+  Func.traceRuns_isRefinedBy_of_args lay ρ L μ ar TraceHooksSilent.of_default
+    TraceHooksFinite.of_default TraceHooksMonotone.of_default htrans hfin hmono hf ha
 
 end KoanTest.G0

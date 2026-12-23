@@ -178,10 +178,10 @@ theorem Func.traceCall_iff
             (.inr ⟨_, _, _, _, hr, .inr ⟨_, _, _, hc, rfl⟩⟩), rfl⟩), rfl⟩, rfl⟩
 
 omit [DialectCall d] [DialectExtCall d (TraceM B (TraceState Mem unit))] in
-/-- With the default hooks, the paths of what a call does once its callee is
-entered are those of the callee's body from the traced state with a frame
-entered, each leaving it. -/
-theorem Func.callBody_traceRun_default [HooksDefault d (TraceM B (TraceState Mem unit))]
+/-- With the default hooks at the callee's places, the paths of what a call
+does once its callee is entered are those of the callee's body from the
+traced state with a frame entered, each leaving it. -/
+theorem Func.callBody_traceRun_default (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit)))
     {run : Func d → Env d → List (Operation d) →
       ExceptT Stuck (TraceM B (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
     {genv : Env d} (hen : g.enter args = .ok (body, genv))
@@ -190,19 +190,20 @@ theorem Func.callBody_traceRun_default [HooksDefault d (TraceM B (TraceState Mem
       ∃ e₁, (run g genv body).run { s with mem := s.mem.enter } e₁ ∧
         e = e₁.map fun r =>
           (r.1, r.2.1, ({ r.2.2 with mem := r.2.2.mem.exit } : TraceState Mem unit)) := by
-  rw [Func.callBody_defaults inferInstance hen]
+  rw [Func.callBody_defaults_at hg hen]
   exact TraceM.run_inFrame _ _ _
 
-/-- With the default hooks, the paths of a traced call, once its callee is
-entered, are those of its ops from the traced state with a frame entered,
-each leaving it. -/
-theorem Func.traceCall_iff_default [HooksDefault d (TraceM B (TraceState Mem unit))] {genv : Env d}
+/-- With the default hooks at the callee's places, the paths of a traced
+call, once its callee is entered, are those of its ops from the traced
+state with a frame entered, each leaving it. -/
+theorem Func.traceCall_iff_default (hg : g.HooksDefaultAt (TraceM B (TraceState Mem unit)))
+    {genv : Env d}
     (hen : g.enter args = .ok (body, genv))
     {e : TraceEnd B (TraceState Mem unit) (Except Stuck (Result (List (DVal d) × Nat)))} :
     Func.traceCall B M n g args body s e ↔
       ∃ e₁, Func.traceOps B M n g genv body { s with mem := s.mem.enter } e₁ ∧
         e = e₁.map fun r =>
           (r.1, r.2.1, ({ r.2.2 with mem := r.2.2.mem.exit } : TraceState Mem unit)) :=
-  Func.callBody_traceRun_default hen
+  Func.callBody_traceRun_default hg hen
 
 end Koan

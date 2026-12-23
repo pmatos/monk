@@ -5,9 +5,10 @@ import KoanRef.MachineSpace
 /-!
 `koan-ref`'s machine on the tail-call dialect of `KoanTest.TailDialect`
 (#54): the machine's runs end as the spec's interpreter ends them, and a
-chain of tail calls keeps the stack of waiting callers empty, as the space
-promise says (ADR-2026-11-09-1553), where the same recursion by `call` and
-`ret` grows it by one caller a level.
+chain of tail calls has no caller waiting, as the space promise says
+(ADR-2026-11-09-1553), where the same recursion by `call` and `ret` grows
+the waiting callers by one a level. The run's first function also waits,
+with no caller, for its results (#53's stage 3d-3).
 -/
 
 namespace KoanTest.Tail
@@ -52,19 +53,26 @@ def machineSel (t : PoisonOr (BitVec 8)) (fuel : Nat := 100) : String :=
 
 /-- The number of callers that wait at each choice of the machine's run
 from the state `p`, at most `k` of them, where each choice goes on with
-the bit `0`. -/
-def waiting (p : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Frame TailDialect)) :
+the bit `0`: the functions that wait for a call that a koan op made. -/
+def waiting (p : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Wait TailDialect)) :
     Nat → List Nat
   | 0 => []
   | k + 1 => match Machine.advance tailModule (fun vs _ => vs) p.1 p.2 with
     | .leaf _ => []
-    | .choose _ _ next => (next 0).2.length :: waiting (next 0) k
+    | .choose _ _ next =>
+      ((next 0).2.filter (·.caller.isSome)).length :: waiting (next 0) k
+
+/-- The state that a run of the one-parameter function `f` on `%x = x`
+starts from, with `10000` steps, when its entry block's ops are `body`. -/
+def start1 (f : Func TailDialect) (x : BitVec 8) (body : List (Operation TailDialect)) :
+    Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Wait TailDialect) :=
+  Machine.start Memories.empty f 10000 body [⟨int 8, (.value x : toType (int 8))⟩]
 
 /-- The callers that wait at each choice of the run of the one-parameter
 function `f` on `%x = x`. -/
 def waitingOf (f : Func TailDialect) (x : BitVec 8) : List Nat :=
   match f.enter [⟨int 8, (.value x : toType (int 8))⟩] with
-  | .ok (body, env) => waiting (.ops 10000 f (Bindings.ofEnv env) body Memories.empty.enter, []) 300
+  | .ok (body, _) => waiting (start1 f x body) 300
   | .error _ => []
 
 -- A chain of tail calls has no caller waiting at any of its 100 choices.
@@ -85,7 +93,7 @@ def depthAt : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) → Optio
 
 /-- The frame depth at each choice of the machine's run from the state `p`,
 at most `k` of them, where each choice goes on with the bit `0`. -/
-def depths (p : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Frame TailDialect)) :
+def depths (p : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Wait TailDialect)) :
     Nat → List (Option Nat)
   | 0 => []
   | k + 1 => match Machine.advance tailModule (fun vs _ => vs) p.1 p.2 with
@@ -96,7 +104,7 @@ def depths (p : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List
 `f` on `%x = x`. -/
 def depthsOf (f : Func TailDialect) (x : BitVec 8) : List (Option Nat) :=
   match f.enter [⟨int 8, (.value x : toType (int 8))⟩] with
-  | .ok (body, env) => depths (.ops 10000 f (Bindings.ofEnv env) body Memories.empty.enter, []) 300
+  | .ok (body, _) => depths (start1 f x body) 300
   | .error _ => []
 
 -- A chain of tail calls leaves the caller's frame before it enters the
@@ -115,28 +123,28 @@ theorem tailOnly_tailCallsOnly : Machine.Module.TailCallsOnly tailOnly := by
   unfold Machine.Module.TailCallsOnly Machine.Func.TailCallsOnly
   decide
 
-/-- The space promise on this module: no state that the machine reaches
-from the start of a run of `@countf` has a caller that waits, whatever the
-fuel and whatever it chooses. -/
+/-- The space promise on this module: each state that the machine reaches
+from the start of a run of `@countf` has at most `@countf`'s first call
+waiting, and no caller, whatever the fuel and whatever it chooses. -/
 theorem countf_noCaller {x : BitVec 8} {body : List (Operation TailDialect)} {env : Env TailDialect}
     (hen : countf.enter [⟨int 8, (.value x : toType (int 8))⟩] = .ok (body, env)) (fuel : Nat)
-    {q : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Frame TailDialect)}
+    {q : Machine.Cur TailDialect Empty (Memories Unit fun _ => 0) × List (Machine.Wait TailDialect)}
     (h : Machine.Reaches tailOnly (fun vs _ => vs)
-      (.ops fuel countf (Bindings.ofEnv env) body Memories.empty.enter, []) q) :
-    q.2 = [] :=
+      (Machine.start Memories.empty countf fuel body [⟨int 8, (.value x : toType (int 8))⟩]) q) :
+    q.2.length ≤ 1 ∧ ∀ w ∈ q.2, w.caller = none :=
   (Machine.reaches_noCaller tailOnly_tailCallsOnly
     (Machine.start_tailOnly tailOnly_tailCallsOnly (by simp [tailOnly, Module.funcs, List.filterMap, Item.func?]) hen fuel _) h).1
 
 /-- In `tailModule`, `@countf`'s tail call to itself runs the callee with
-the callers that wait as they were, whichever callers wait, `@outer`'s
+the functions that wait as they were, whichever wait, `@outer`'s call
 among them. -/
 theorem countf_tailKeeps {n : Nat} {cargs : HVector toType [int 8]} {body : List (Operation TailDialect)}
-    {genv : Bindings TailDialect} {S : Memories Unit fun _ => 0} {st : List (Machine.Frame TailDialect)}
+    {genv : Bindings TailDialect} {S : Memories Unit fun _ => 0} {st : List (Machine.Wait TailDialect)}
     (he : Bindings.enter countf cargs = .ok (body, genv)) :
     Machine.pauseWith (ε := Empty) (fun _ => false) tailModule (fun vs _ _ => vs)
         (.tail n countf "countf" cargs S) st =
       Machine.pauseWith (fun _ => false) tailModule (fun vs _ _ => vs)
-        (.ops n countf genv body S.exit.enter) st :=
-  Machine.pauseWith_tail (by rfl) rfl he
+        (.ops n countf (Bindings.ofEnv (countf.bindParams cargs.toDVals)) body S.exit.enter) st := by
+  rw [Machine.pauseWith_tail (by rfl) rfl he, args_run, Machine.pauseWith_arg]
 
 end KoanTest.Tail

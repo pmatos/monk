@@ -86,7 +86,8 @@ source on those others: by UB after acts that it first shows, refined, or
 by a return after acts that its own refine one by one, whose end of a
 return its own refines, when every call names the same function in both
 modules or a traced black box, and refinement of values is transitive. -/
-theorem Func.traceRuns_calls_ret_allowed [TraceHooksDefault d]
+theorem Func.traceRuns_calls_ret_allowed (hooks : TraceHooksLaws d)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -102,7 +103,7 @@ theorem Func.traceRuns_calls_ret_allowed [TraceHooksDefault d]
   letI := DialectTrace.stepAt (d := d) lay ρ L
   obtain ⟨n, mt', hx, rfl⟩ := h
   obtain ⟨vs', s₁', hx', rfl⟩ := (Func.traceRuns_ret_iff_from lay ρ L μ ar).1 hx
-  obtain ⟨t, ht, hle⟩ := Func.traceRunsFrom_ret_allowed lay ρ L hmono hcalls hf ha
+  obtain ⟨t, ht, hle⟩ := Func.traceRunsFrom_ret_allowed lay ρ L hooks h293 hmono hcalls hf ha
     (TraceState.isRefinedBy_refl _) Func.GuardedEntry.always ⟨n, mt', hx', rfl⟩
   match t, ht, hle with
   | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
@@ -119,7 +120,8 @@ refine others, a poison by any value, is allowed by UB of its traced runs in
 the source on those others, after acts that it first shows, refined, when
 every call names the same function in both modules or a traced black
 box. -/
-theorem Func.traceRuns_calls_ub_allowed [TraceHooksDefault d]
+theorem Func.traceRuns_calls_ub_allowed (hooks : TraceHooksLaws d)
+    (h293 : TraceHooksDefaultOn (f :: M.funcs ++ M'.funcs) ∨ ∀ x, M.func? x = M'.func? x)
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
       ∀ g ∈ M.funcs, g.TraceOpsMonotone (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
     (hcalls : letI := DialectTrace.stepAt (d := d) lay ρ L
@@ -132,7 +134,7 @@ theorem Func.traceRuns_calls_ub_allowed [TraceHooksDefault d]
       t ⊑ (.ub tr r' : TOutcome (DialectTrace.Acts d) (End (unitsOf lay) μ ar (List (DVal d)))) := by
   letI := DialectTrace.stepAt (d := d) lay ρ L
   obtain ⟨n, mt', hx, rfl⟩ := h
-  obtain ⟨t, ht, hle⟩ := Func.traceRunsFrom_ub_allowed lay ρ L hmono hcalls hf ha
+  obtain ⟨t, ht, hle⟩ := Func.traceRunsFrom_ub_allowed lay ρ L hooks h293 hmono hcalls hf ha
     (TraceState.isRefinedBy_refl _) Func.GuardedEntry.always ⟨n, mt', (Func.traceRuns_ub_iff_from lay ρ L μ ar).1 hx, rfl⟩
   match t, ht, hle with
   | .ub tr r, ⟨N, mt, hN, htr⟩, hle =>
@@ -148,11 +150,12 @@ omit [TyPointers d.Ty] in
 runs each call in the traced layer as the module does, when `@g`, run in the
 new module from given traced states, refines `@g` in the old: each symbol
 other than `@g` names the same function in both, and `@g` is a traced black
-box. It asks that every op with no callee of the old
+box. It asks of the hooks what the traced refinement theorems ask
+(`TraceHooksLaws`), and that every op with no callee of the old
 module's functions be monotone in the traced layer, that every op have
 finitely many outcomes given the world's answers, and that the refinement
 of values and of events be transitive. -/
-theorem Module.replaceBody_traceCallsRefined [TraceHooksDefault d]
+theorem Module.replaceBody_traceCallsRefined (hooks : TraceHooksLaws d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (hmono : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -182,7 +185,7 @@ theorem Module.replaceBody_traceCallsRefined [TraceHooksDefault d]
       resultAttrs := rfl
       refines := fun a a' s s' ha hs entry => TBehaviour.isRefinedBy_trans
         (Act.isRefinedBy_trans htransE) hobs
-        (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hfin hmono (hmono g hg) ha hs
+        (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L hooks hfin hmono (hmono g hg) ha hs
           (oldEntry _ _ _ _ entry)) (h (a', s')) }
   refine ⟨fun x => ?_, fun _ _ _ h => by rwa [Module.declares_replaceBody] at h,
     fun _ _ _ h => by rwa [Module.callable_replaceBody]⟩

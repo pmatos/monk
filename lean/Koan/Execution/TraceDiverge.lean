@@ -1,4 +1,5 @@
 import Koan.Execution.TraceRunsFrom
+import Koan.Execution.TraceEnters
 
 /-!
 # Refined arguments over traced runs, divergence included
@@ -42,19 +43,19 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {f : Func d}
 
 /-- A path of a function's traced runs that runs out of fuel is a path of its
-entry block's ops in a frame, from the memories the run starts with and
-nothing escaped, that runs out of fuel after the same marked trace; and each
-such path is one. -/
-theorem Func.traceRuns_exhausted_iff [TraceHooksDefault d]
+entry block's ops, after one of its call's entries from the memories the run
+starts with and nothing escaped, that runs out of fuel, the entry's acts
+first; and each such path is one. -/
+theorem Func.traceRuns_exhausted_iff
     {a : HVector toType (f.params.map (·.2))} {n : Nat}
     {mt : List (Step (DialectTrace.Acts d))} :
     f.traceRuns lay ρ L μ ar M a n (.ok (.ok .fuelExhausted, mt)) ↔
       letI := DialectTrace.stepAt (d := d) lay ρ L
-      ∃ body env s₁, f.enter a.toDVals = .ok (body, env) ∧
-        Func.traceOps (Step (DialectTrace.Acts d)) M n f env body
-          ({ (TraceState.init (RunItems.start d lay ρ L) : TraceState N (unitsOf lay)) with
-              mem := (RunItems.start d lay ρ L).enter } : TraceState N (unitsOf lay))
-          (.ok (.ok .fuelExhausted, mt, s₁)) := by
+      ∃ body env₀ t s₁ env mt₁ s₂, f.enter a.toDVals = .ok (body, env₀) ∧
+        Func.TEnters (Step (DialectTrace.Acts d)) f a.toDVals
+          (TraceState.init (RunItems.start d lay ρ L) : TraceState N (unitsOf lay)) t s₁ env ∧
+        Func.traceOps (Step (DialectTrace.Acts d)) M n f env body s₁
+          (.ok (.ok .fuelExhausted, mt₁, s₂)) ∧ mt = t ++ mt₁ := by
   letI := DialectTrace.stepAt (d := d) lay ρ L
   constructor
   · rintro ⟨e', he', ho⟩
@@ -66,17 +67,17 @@ theorem Func.traceRuns_exhausted_iff [TraceHooksDefault d]
     obtain ⟨-, rfl⟩ := ho
     obtain ⟨body, env, hen, e₀, h₀, he₀⟩ :=
       (Func.traceRun_iff (TraceEnd.notStuck_ok _ _ _)).1 he'
-    obtain ⟨e₁, h₁, rfl⟩ := (Func.traceCall_iff_default hen).1 h₀
-    rcases e₁ with ⟨_, _⟩ | ⟨y₁, t₁, s₁⟩
+    rcases e₀ with ⟨_, _⟩ | ⟨y₁, t₁, s₁⟩
     · cases he₀
     rcases y₁ with _ | (⟨_, _⟩ | _) <;>
-      simp only [Except.map, Result.finishEnd, Except.ok.injEq, Prod.mk.injEq, reduceCtorEq,
-        false_and] at he₀
+      simp only [Result.finishEnd, Except.ok.injEq, Prod.mk.injEq, reduceCtorEq, false_and] at he₀
     obtain ⟨-, rfl, -⟩ := he₀
-    exact ⟨body, env, s₁, hen, h₁⟩
-  · rintro ⟨body, env, s₁, hen, h⟩
+    obtain ⟨t, s₂, env', mt₁, s₃, hE, h, rfl, -⟩ := Func.traceCall_exh_iff.1 h₀
+    exact ⟨body, env, t, s₂, env', mt₁, s₃, hen, hE, h, rfl⟩
+  · rintro ⟨body, env, t, s₁, env', mt₁, s₂, hen, hE, h, rfl⟩
     exact ⟨_, (Func.traceRun_iff (TraceEnd.notStuck_ok _ _ _)).2
-      ⟨body, env, hen, _, (Func.traceCall_iff_default hen).2 ⟨_, h, rfl⟩, rfl⟩, rfl⟩
+      ⟨body, env, hen, _, Func.traceCall_exh_iff.2 ⟨t, s₁, env', mt₁, s₂, hE, h, rfl, rfl⟩, rfl⟩,
+      rfl⟩
 
 /-- A path of a function's traced runs that runs out of fuel is a path of its
 traced runs from the memories the run starts with and nothing escaped that
@@ -104,12 +105,12 @@ theorem Func.traceRuns_exhausted_iff_from {a : HVector toType (f.params.map (·.
 between two steps of a path, for any `W` that exceeds the length of every
 chain of calls of the module by at least one: its traced runs from the
 memories the run starts with do. -/
-theorem Func.traceRuns_truncates [TraceHooksDefault d]
+theorem Func.traceRuns_truncates (hsil : TraceHooksSilent d)
     {W : Nat} (hW : ∀ os c, M.CallChain os c → c + 2 ≤ W)
     (hpos : 0 < W) (a : HVector toType (f.params.map (·.2))) :
     TRun.Truncates W (f.traceRuns lay ρ L μ ar M a) := by
   refine ⟨hpos, fun hle hx => ?_⟩
-  obtain ⟨mt, h, hp, ht, hup⟩ := (Func.traceRunsFrom_truncates lay ρ L hW hpos
+  obtain ⟨mt, h, hp, ht, hup⟩ := (Func.traceRunsFrom_truncates lay ρ L hsil hW hpos
     (a, TraceState.init (RunItems.start d lay ρ L))).cut hle
     ((Func.traceRuns_exhausted_iff_from lay ρ L μ ar).1 hx)
   exact ⟨mt, (Func.traceRuns_exhausted_iff_from lay ρ L μ ar).2 h, hp, ht, hup⟩
@@ -118,13 +119,13 @@ theorem Func.traceRuns_truncates [TraceHooksDefault d]
 given the world's answers, when every op that runs by its own rule has
 finitely many outcomes in the traced layer, given the world's answers: its
 traced runs from the memories the run starts with do. -/
-theorem Func.traceRuns_finitelyMany [TraceHooksDefault d]
+theorem Func.traceRuns_finitelyMany (hooks : TraceHooksFinite d)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
       OpsTraceFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)))
     (a : HVector toType (f.params.map (·.2))) :
     TRun.FinitelyMany (f.traceRuns lay ρ L μ ar M a) := fun n ans => by
   obtain ⟨C, hC⟩ :=
-    Func.traceRunsFrom_finitelyMany lay ρ L hfin (a, TraceState.init (RunItems.start d lay ρ L)) n ans
+    Func.traceRunsFrom_finitelyMany lay ρ L hooks hfin (a, TraceState.init (RunItems.start d lay ρ L)) n ans
   exact ⟨C, fun mt hx hag => hC mt ((Func.traceRuns_exhausted_iff_from lay ρ L μ ar).1 hx) hag⟩
 
 variable [TyRefinement d.Ty] [TyPointers d.Ty] {a a' : HVector toType (f.params.map (·.2))}
@@ -135,7 +136,8 @@ function refine its traced runs on those others, when every op with no callee
 of the function and of the module's functions is
 monotone in the traced layer, every op has finitely many outcomes given the
 world's answers, and refinement of values is transitive. -/
-theorem Func.traceRuns_isRefinedBy_of_args [TraceHooksDefault d]
+theorem Func.traceRuns_isRefinedBy_of_args (hsil : TraceHooksSilent d)
+    (hfinH : TraceHooksFinite d) (hm : TraceHooksMonotone d)
     (htrans : ∀ {t : d.Ty} {u v w : ⟦t⟧}, TyRefinement.IsRefinedBy u v →
       TyRefinement.IsRefinedBy v w → TyRefinement.IsRefinedBy u w)
     (hfin : letI := DialectTrace.traceAt (d := d) lay ρ L
@@ -148,16 +150,16 @@ theorem Func.traceRuns_isRefinedBy_of_args [TraceHooksDefault d]
     traceObservable (f.traceRuns lay ρ L μ ar M a) ⊑ traceObservable (f.traceRuns lay ρ L μ ar M a') := by
   obtain ⟨W, hpos, hW⟩ := M.exists_callBound
   have hstep : TRun.ExhaustedAllowed (f.traceRuns lay ρ L μ ar M a) (f.traceRuns lay ρ L μ ar M a') :=
-    fun _ _ hx => Func.traceRuns_exhausted_allowed lay ρ L μ ar hmono hf ha hx
+    fun _ _ hx => Func.traceRuns_exhausted_allowed lay ρ L μ ar hm hmono hf ha hx
   intro t ht
   cases t with
-  | ret tr o => exact Func.traceRuns_ret_allowed lay ρ L μ ar htrans hmono hf ha ht
-  | ub tr r => exact Func.traceRuns_ub_allowed lay ρ L μ ar hmono hf ha ht
+  | ret tr o => exact Func.traceRuns_ret_allowed lay ρ L μ ar hm htrans hmono hf ha ht
+  | ub tr r => exact Func.traceRuns_ub_allowed lay ρ L μ ar hm hmono hf ha ht
   | diverge tr =>
-    exact TRun.diverge_allowed (Func.traceRuns_truncates lay ρ L μ ar hW hpos a)
-      (Func.traceRuns_finitelyMany lay ρ L μ ar hfin a) hstep ht
+    exact TRun.diverge_allowed (Func.traceRuns_truncates lay ρ L μ ar hsil hW hpos a)
+      (Func.traceRuns_finitelyMany lay ρ L μ ar hfinH hfin a) hstep ht
   | reacts T =>
-    exact TRun.reacts_allowed (Func.traceRuns_truncates lay ρ L μ ar hW hpos a)
-      (Func.traceRuns_finitelyMany lay ρ L μ ar hfin a) hstep ht
+    exact TRun.reacts_allowed (Func.traceRuns_truncates lay ρ L μ ar hsil hW hpos a)
+      (Func.traceRuns_finitelyMany lay ρ L μ ar hfinH hfin a) hstep ht
 
 end Koan

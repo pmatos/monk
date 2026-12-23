@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Refined arguments over traced runs: returns, UB and each budget: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5686309406056174092")
+:::moduleDocs (fingerprint := "11131871369241577703")
 :::
 
 :::readable Koan.Result.Finished Koan.Result.finishEnd Koan.TraceEnd.Allows.finishEnd (fingerprint := "16541655448046755445")
@@ -27,27 +27,28 @@ first's, or both run out of fuel.
 *Theorem.* Finishing keeps one way of ending allowing another in step.
 :::
 
-:::readable Koan.Func.traceRun_iff Koan.Func.traceRun_allowed (fingerprint := "6282517826302071255")
+:::readable Koan.Func.traceRun_iff Koan.Func.traceRun_allowed (fingerprint := "9598832801907320729")
 *Theorem: the traced run of a function.* A path of the traced run of $`f`
 on $`\vec{v}` that is not stuck finishes a path of its entry block's ops,
 run in its frame.
 
 *Theorem: refined arguments, in step.* When every op with no callee of $`f` and
 of the module's functions is unconditionally
-monotone in the traced layer, including the rule at each external call, then on arguments
+monotone in the traced layer, including the rule at each external call,
+and so is what a call does at the places of a signature, then on arguments
 $`\vec{v} \sqsubseteq \vec{v}'`, from
 traced states $`s \sqsubseteq s'`, at every budget $`n`, each path of the
 run of $`f` on $`\vec{v}'` from $`s'` that is not stuck is allowed by a
 path of its run on $`\vec{v}` from $`s` at the same budget.
 :::
 
-:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "14672563824499131149")
+:::readable Koan.List.IsRefinedPrefix.getElem? Koan.List.isRefinedPrefix_of_getElem? Koan.Func.traceRuns_path_allowed (fingerprint := "10887142330140599311")
 *Theorems: a refined prefix, place by place.* A refined prefix of $`l'` is
 refined, at each of its places, by the element of $`l'` there; and a list
 so refined at each of its places is a refined prefix of $`l'`.
 
 *Theorem: the traced runs of a dialect with events.* For a dialect whose
-ops and external calls are unconditionally monotone in the traced layer, at $`\ell`, $`\rho` and
+ops, external calls and call hooks are unconditionally monotone in the traced layer, at $`\ell`, $`\rho` and
 $`L`, each path of a function's traced runs on $`\vec{v}'` that is not
 stuck comes from a path of its run in the traced layer of marked traces
 that a path of its run on $`\vec{v}`, at the same budget, allows, from the
@@ -55,12 +56,12 @@ memories that hold $`L`'s starting allocations, with nothing escaped. At
 return the observer sees the exported roots given by $`L` on both paths.
 :::
 
-:::readable Koan.Func.traceRuns_exhausted_allowed Koan.Func.traceRuns_ub_allowed Koan.Func.traceRuns_ret_allowed (fingerprint := "12278051265880080164")
+:::readable Koan.Func.traceRuns_exhausted_allowed Koan.Func.traceRuns_ub_allowed Koan.Func.traceRuns_ret_allowed (fingerprint := "5122923287487579027")
 *Theorems: returns, UB and each budget.* For a dialect whose ops show
 events, when every op with no callee of $`f` and of
 the module's functions is unconditionally monotone in the traced layer,
-including the rule at each external call, on arguments
-$`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value:
+including the rule at each external call, and so are its hooks, on
+arguments $`\vec{v} \sqsubseteq \vec{v}'`, a poison by any value:
 
 * at each budget, each path of the traced runs on $`\vec{v}'` that runs
   out of fuel with the marked trace $`m'` is allowed by a path on

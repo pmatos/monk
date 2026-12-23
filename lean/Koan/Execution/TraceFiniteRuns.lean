@@ -1,6 +1,7 @@
 import Koan.Execution.TraceFinite
 import Koan.Execution.TraceStepPaths
 import Koan.Execution.CallRelation
+import Koan.Execution.TraceHooks
 
 /-!
 # Finitely many traces at one budget
@@ -138,6 +139,24 @@ abbrev HooksStepFinite (d : Dialect) [TyDenote d.Ty] [DialectSignature d] (E Ans
   HooksRelated d (m := TraceM (Step (Act E Ans)) σ) (n := TraceM (Step (Act E Ans)) σ)
     fun x _ => ExceptStepFinite (ExceptT.lift x)
 
+/-- A call's body, in its frame, has finitely many outcomes when its hooks
+and its callee's bodies have. -/
+theorem ExceptStepFinite.callBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
+    [DialectSignature d] [DialectDenote d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+    (hooks : HooksStepFinite d E Ans (TraceState Mem unit))
+    {run : Func d → Env d → List (Operation d) →
+      ExceptT Stuck (TraceM (Step (Act E Ans)) (TraceState Mem unit)) (Result (List (DVal d) × Nat))}
+    {g : Func d} {args : List (DVal d)} {body : List (Operation d)}
+    (h : ∀ g env os, ExceptStepFinite (run g env os)) :
+    ExceptStepFinite (Func.callBody run g args body) := by
+  have hR := ExceptStepFinite.bindRelation (E := E) (Ans := Ans) (σ := TraceState Mem unit)
+  rw [Func.callBody]
+  refine .bind (hooks.resultSlots hR _ _) fun _ => .inFrame (.bind (hooks.enterArgs hR _ _)
+    fun _ => .bind (h _ _ _) fun r => ?_)
+  cases r with
+  | fuelExhausted => exact .pure _
+  | ret p => exact .bind (hooks.leaveResults hR _ _ _) fun _ => .pure _
+
 /-- A call has finitely many outcomes when its hooks and its callee's bodies
 have. -/
 theorem ExceptStepFinite.callWith {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty]
@@ -173,14 +192,12 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 
 /-- A traced run of ops at one budget has finitely many outcomes, given the
 world's answers, from any environment and traced state, calls and recursion
-included, when every op that runs by its own rule has finitely many and
-the hooks are the defaults. -/
-theorem Func.traceOps_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceState Mem unit))]
+included, when every op that runs by its own rule has finitely many and so
+has what a call does at each place of a signature. -/
+theorem Func.traceOps_finite (hooks : HooksStepFinite d E Ans (TraceState Mem unit))
     (hfin : OpsStepFinite d E Ans (TraceState Mem unit)) (M : Module d)
     (n : Nat) : ∀ (f : Func d) (env : Env d) (os : List (Operation d)),
       ExceptStepFinite (Func.runOps (m := TraceM (Step (Act E Ans)) (TraceState Mem unit)) M n f env os) := by
-  have hooks : HooksStepFinite d E Ans (TraceState Mem unit) :=
-    .of_default ExceptStepFinite.bindRelation inferInstance inferInstance
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro f env os
@@ -203,5 +220,45 @@ theorem Func.traceOps_finite [HooksDefault d (TraceM (Step (Act E Ans)) (TraceSt
         | exact (hfin.1 _ ‹_› _).1 (by simpa using ‹¬isTerminator o.op = true›)
         | exact hfin.2.1 _ _ _
         | exact hfin.2.2 _ ‹_› _ _
+
+/-! # A dialect's hooks -/
+
+variable (d) [DialectEffects d] [DialectTrace d]
+
+/-- What a call does at each place of a signature has finitely many
+outcomes in the dialect's traced layer, given the world's answers, wherever a
+run names its memories. -/
+def TraceHooksFinite : Prop :=
+  ∀ {N : Type} [DecidableEq N] (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N)
+    (L : RunItems),
+    letI := DialectTrace.traceAt (d := d) lay ρ L
+    HooksRelated d (m := TraceM (DialectTrace.Acts d) (TraceState N (unitsOf lay)))
+      (n := TraceM (DialectTrace.Acts d) (TraceState N (unitsOf lay))) fun x _ => TraceFinitelyMany x
+
+variable {d}
+
+omit [DecidableEq d.Ty] [DialectCall d] in
+/-- Hooks with finitely many outcomes in the traced layer have them in its
+layer of marked traces. -/
+theorem TraceHooksFinite.stepAt (h : TraceHooksFinite d) {N : Type} [DecidableEq N]
+    (lay : N → MemLayout) (ρ : DialectEffects.Mem d → N) (L : RunItems) :
+    letI := DialectTrace.stepAt (d := d) lay ρ L
+    HooksStepFinite d (DialectTrace.Event d) (DialectTrace.Answer d) (TraceState N (unitsOf lay)) :=
+  by
+    letI := DialectTrace.traceAt (d := d) lay ρ L
+    have h := h lay ρ L
+    letI := DialectTrace.stepAt (d := d) lay ρ L
+    exact ⟨fun as t => .lift (h.resultSlot as t).acts, fun as t x => .lift (h.enterArg as t x).acts,
+      fun as t s x => .lift (h.leaveResult as t s x).acts⟩
+
+omit [DecidableEq d.Ty] [DialectCall d] in
+/-- Hooks that do the default in the traced layer have finitely many
+outcomes there. -/
+theorem TraceHooksFinite.of_default [hd : TraceHooksDefault d] : TraceHooksFinite d :=
+  fun lay ρ L => by
+    letI := DialectTrace.traceAt (d := d) lay ρ L
+    have h : HooksDefault d (TraceM (DialectTrace.Acts d) _) := hd.traceAt lay ρ L
+    exact ⟨fun as t => h.resultSlot as t ▸ .pure _, fun as t x => h.enterArg as t x ▸ .pure _,
+      fun as t s x => h.leaveResult as t s x ▸ .pure _⟩
 
 end Koan

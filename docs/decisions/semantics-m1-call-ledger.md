@@ -19,12 +19,12 @@ d` with memory, `TraceHooksDefault d` or `HooksDefault d (TraceM (Step A)
 named removes it, and the PR that closes #53 leaves none but the tail
 theorems, which keep it by the human's ruling on #260 of 2026-12-09
 ([semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md);
-#293 tracks removing it). Each shipped
-dialect discharges it: `Core.memHooksDefault`, `Gpu.memHooksDefault`,
-`Dialect.sum.memHooksDefault`, `Gpu.coreGpu_memHooksDefault`, the
-`ordinary_memHooksDefault` of the core and of gpu, `Core.traceHooksDefault`,
-`Gpu.gpu_traceHooksDefault` and `Dialect.sum.traceHooksDefault`, so the
-theorems about the core and gpu keep their statements.
+#293 tracks removing it). Until stage 4c each shipped
+dialect discharged it with its dialect-wide defaults; since the core's
+calls copy their `byval` and `sret` aggregates, the core and gpu pass the
+laws of the copies instead, and the default at unmarked functions where a
+theorem still asks it
+([semantics-m1-call-ledger-copies.md](semantics-m1-call-ledger-copies.md)).
 
 ### Removed or replaced outright
 
@@ -149,7 +149,10 @@ Stage 3b runs a tail callee's `enterArg` and keeps its frame for the call
 that began the chain. These keep their hypothesis, by the human's ruling on
 #260, until a black box states its tail run (#293);
 [semantics-m1-call-ledger-tail.md](semantics-m1-call-ledger-tail.md) lists
-the inner theorems 3b restates.
+the inner theorems 3b restates. Stage 4b narrows the hypothesis to the
+default at the places of the functions that run, and the replacement
+theorems below drop the dialect-wide defaults
+([semantics-m1-call-ledger-traced.md](semantics-m1-call-ledger-traced.md)).
 
 - `Func.runOps_allowed` (e), `CallsRefined.tailCallee_allowed` (e),
   `Func.runOps_allowedBelow` (e), `CallsRefined.tailCallee_allowedBelow`
@@ -239,87 +242,55 @@ gains `HooksStateMonotone d`, with the generic theorem above.
 ### Removed by 3d-2: the traced theorems pair two runs at a callee's entry
 
 The traced proofs follow a call by pairing the callee's run at its entry
-environment with the caller's frame, and a hook between the two breaks the
-pairing. 3d-2 pairs them through `Func.callBody`.
-
-- `Func.traceRun_allowed`, `Func.traceRuns_path_allowed`,
-  `Func.traceRuns_exhausted_allowed`, `Func.traceRuns_ub_allowed`,
-  `Func.traceRuns_ret_allowed`, `Func.traceRunsFrom_tAllowed`,
-  `Func.traceRunsFrom_ret_allowed`, `Func.traceRunsFrom_ub_allowed`,
-  `Func.traceRunsFrom_path_allowed`, `Func.traceCall_tAllowed`,
-  `Func.traceCall_allowed`, `Func.traceOps_tAllowed`,
-  `Func.traceOps_allowed`, `TraceCallsRefined.callee_allowed`.
-- `Func.traceRunsFrom_isRefinedBy_of_calls`,
-  `Func.traceRunsFrom_isRefinedBy_of_args`,
-  `Func.traceRuns_isRefinedBy_of_args`, `Func.traceRuns_calls_ret_allowed`,
-  `Func.traceRuns_calls_ub_allowed`,
-  `Module.replaceBody_traceCallsRefined`,
-  `Func.traceRunsFrom_replaceBody_isRefinedBy_at`,
-  `Func.traceRunsFrom_replaceBody_isRefinedBy`,
-  `Func.traceRuns_replaceBody_isRefinedBy`.
-- `Func.traceCall_retPaced`, `Func.traceCall_retPaced_le`,
-  `Func.traceCall_cut_ret`, `Func.traceOps_retPaced`, `Func.traceOps_cut`,
-  `Func.traceOps_silent`, `Func.traceOps_finite`,
-  `Func.traceRuns_exhausted_iff`, `Func.traceRuns_truncates`,
-  `Func.traceRuns_finitelyMany`, `Func.traceRunsFrom_truncates`,
-  `Func.traceRunsFrom_finitelyMany`.
-- `TCfg.Move.tStep`, `TCfg.Move.ub`, `TCfg.Move.callHead`,
-  `TCfg.exh_succ`, `TCfg.moves_finite`, `TCfg.Allows.lift`,
-  `TCfg.exh_iff_traceFrom`, `TCfg.Follows.step`, `TCfg.Follows.allows`,
-  `TGood.move`, `TGood.branch`, `TBranchT.exhaustive`, `TBranchT.acts_eq`,
-  `TBranchT.tShows`.
-- `CallInteraction.frameStep`, `CallInteraction.enter_iff`,
-  `CallInteraction.entry_allowed`, `CallbackWorld.program_allowed`,
-  `CallbackWorld.completed_refines`, `CallbackWorld.finite_rules`,
-  `CallbackWorld.replaceBody_completed`,
-  `CallbackWorld.completed_refines_self`.
-- The moves of a run with callbacks (#236): `CallInteraction.enter_up`,
-  `CallInteraction.CCfg.up` and `CallInteraction.CCfg.Move.ub`.
-- With #293 as well: `Func.traceTail_of_call`, `TAllowedExit.tailOfCall`,
-  `Func.traceOps_tAllowed_tail`, `Func.traceOps_cut_tail`,
-  `CallInteraction.tail_enter`, `CallInteraction.tail_allowed`.
-
-- `traceRuns_replaceBody_isRefinedBy_of_traceFinite`
-  (`KoanTest/G0/TraceCalleeDiverge.lean:91`) gains `TraceHooksDefault d`;
-  the other G0 traced restatements follow the generic names above.
-- The callback pacing and cut theorems that came with #243 keep the default
-  hooks in the traced layer: `CallInteraction.Paced.callWith`,
-  `CallInteraction.program_paced` and `CallInteraction.enter_paced`
-  (`CallbackPace.lean`), and `Cut.callWith`, `CallInteraction.runOps_cut`
-  and `CallInteraction.enter_cut` (`CallbackCut.lean`), gain
-  `HooksDefault d (TraceM …)`. 3d-2 removes it, as it does for the theorems
-  above.
+with the caller's frame, and a hook between the two breaks the pairing.
+3d-2 pairs them at each of the callee's entries, in two PRs: 3d-2a, the
+traced layer (**done**), and 3d-2b, the moves of a run with callbacks. Its
+ledger, each theorem with the laws of the hooks it now takes, is
+[semantics-m1-call-ledger-traced.md](semantics-m1-call-ledger-traced.md).
 
 ### Removed by 3d-3: the reference machine does not run the hooks yet
 
 The reference machine (`lean/KoanRef`) has its own call and return steps.
+3d-3 (#53) makes it run the hooks: a call runs `resultSlots` in a state of
+its own (`Cur.slot`), then pushes a `Machine.Wait` with the caller, the
+result attributes and the slots, then runs `enterArgs` (`Cur.arg`) and
+binds the callee's parameters. A return pops the `Wait` and runs
+`leaveResults` (`Cur.leave`) before the caller resumes. A tail call runs
+`enterArgs` only. The run's first function waits too, with no caller, so
+its results leave through the hooks. **Done in this stage**: every
+theorem below has lost `HooksDefault d m`.
 
-- `KoanRef.Machine.callAt_call`, `KoanRef.Machine.advance_tree`: gain
-  `HooksDefault d m` at the machine's monad. The new
-  `KoanRef.Machine.callWith_ok_default` states the default call.
-- The run modes over the choice tree, which need it at `StateT (Memories N
-  u) (ChoiceTree ε)`: `Machine.memoryWalker`, `Machine.run_tree`,
-  `Machine.scriptedWith_eq`, `Machine.sampledWith_eq`,
+- `KoanRef.Machine.callAt_call`, `KoanRef.Machine.advance_tree` and
+  `KoanRef.Machine.tailAt_tail`; `Machine.callWith_ok_default` is now
+  `Machine.callWith_ok_eq`, the call through the hooks.
+- The run modes over the choice tree: `Machine.memoryWalker`,
+  `Machine.run_tree`, `Machine.scriptedWith_eq`, `Machine.sampledWith_eq`,
   `Machine.exhaustiveWith_eq`, `Machine.scripted_eq`, `Machine.sampled_eq`,
   `Machine.exhaustive_eq`, `Machine.exhaustiveNaNWith_eq` and
-  `Machine.exhaustiveNaN_eq`. The modes they state, `scriptedWith`,
+  `Machine.exhaustiveNaN_eq`, and the modes they state, `scriptedWith`,
   `sampledWith`, `exhaustiveWith`, `scripted`, `sampled`, `exhaustive`,
-  `exhaustiveNaNWith` and `exhaustiveNaN`, take it as well.
-- The scripted machine, which needs it at `ScriptMonad A N W ε u`:
-  `Machine.Callback.pauseAt_eq`, `Machine.pause_scriptSem`,
-  `Machine.scriptDrive_eq`, `Machine.Callback.pause_eq`,
-  `Machine.scriptEntry_eq`, `Machine.Callback.ask_at`,
-  `Machine.Callback.drive_eq` and `Machine.Callback.entry_eq`.
+  `exhaustiveNaNWith` and `exhaustiveNaN`.
+- The scripted machine: `Machine.Callback.pauseAt_eq`,
+  `Machine.pause_scriptSem`, `Machine.scriptDrive_eq`,
+  `Machine.Callback.pause_eq`, `Machine.scriptEntry_eq`,
+  `Machine.Callback.ask_at`, `Machine.Callback.drive_eq` and
+  `Machine.Callback.entry_eq`. In their place, `Machine.QuietRules`
+  gains `resultSlot`, `enterArg` and `leaveResult`: each hook's run in the
+  script monad is its run in the memory monad, lifted, as an op's is.
+  `Machine.Callback.ask_at` now takes the `QuietRules`.
 
-The command line's rules discharge it as instances: `Core.memTreeHooks`
-and `Gpu.memTreeHooks` in the tree, and `Gpu.scriptHooks`,
-`Gpu.Callback.scriptHooks`, `Gpu.AsmCallback.scriptHooks` and
-`Gpu.asmScriptHooks` in the scripted worlds; `koan-ref run --world` runs
-the one of `Gpu.AsmCallback`, and `Gpu.asmScriptHooks` serves only
-`Gpu.worldAsmTree`. So the `@[csimp]` theorems of `KoanRef/Run.lean` and
-`RunWorld.lean` keep their statements. The one that used
-`Gpu.asmScriptHooks` was in `RunWorldAsm.lean`, removed with that module by
-#197's last PR.
+The command line's rules gave `HooksDefault` as instances until stage 4c
+removed them with the core's copies
+([semantics-m1-call-ledger-copies.md](semantics-m1-call-ledger-copies.md)).
+The machine no longer needed them; each `QuietRules` that `RunWorld.lean` and
+`AsmCallbackRun.lean` give proves the three new fields by `rfl`, so the
+`@[csimp]` theorems of `KoanRef/Run.lean` and `RunWorld.lean` keep their
+statements.
+
+The stack of waiting callers is now a stack of `Machine.Wait`s, and the
+space theorems count them: in a module whose calls are all tail calls, at
+most the run's first function waits, with no caller (`Machine.Wait.Top`,
+`Machine.reaches_noCaller`).
 
 ### The test dialects
 
