@@ -37,11 +37,22 @@ function reference(r) {
   }
   if (r.kind === "outcomes") {
     const made = r.choices === 0 ? "no choices" : `at most ${count(r.choices, "choice")} on a path`;
-    return [
+    const parts = [
       title,
       el("p", { class: "note" }, `${count(r.outcomes.length, "outcome")}, with ${made}.`),
       el("ul", { class: "outcomes" }, ...r.outcomes.map(outcomeRow)),
     ];
+    if (r.complete === false) {
+      parts.push(
+        el(
+          "p",
+          { class: "note" },
+          "This is only part of the outcome set: at each NaN choice, koan-ref tried the positive quiet NaN alone. " +
+            "Comparing with native code also tries the NaNs that native code returns.",
+        ),
+      );
+    }
+    return parts;
   }
   const parts = [title, el("ul", { class: "outcomes" }, outcomeRow(r.outcome))];
   const drew = r.sequence?.length ? `: ${r.sequence.join(", ")}` : "";

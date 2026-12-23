@@ -62,7 +62,8 @@ def test_the_generator_is_deterministic_and_keeps_core_modules_core() raises:
 def test_the_generator_covers_what_validation_rejects() raises:
     """Each shape is in at least a tenth of the modules, and nearly every
     module is one that validation rejects. Toy ops, and so string and
-    applied attributes, are only in the modules that may hold them."""
+    applied attributes, and the toy type of declarations are only in the
+    modules that may hold them."""
     var tenth = Int(WELL_FORMED_MODULES) // 10
     var both: List[Dialects] = [Dialects.CORE, Dialects.CORE_AND_TOY]
     for dialects in both:
@@ -100,9 +101,15 @@ def test_the_generator_covers_what_validation_rejects() raises:
             "func_addrs_of_externs",
             "calls_through_externs",
             "externs",
+            "externs_of_declared_memories",
+            "externs_of_undeclared_memories",
         ]
         assert_true(n["modules_in_modules"] > 0, shown)
         assert_true(n["nested_externs"] > 0, shown)
+        # A set names `toy` in about one table of eight, so a declaration
+        # of the toy type there is rare, but it must be made.
+        var in_set = n["externs_of_toy_types_in_set"]
+        assert_true(in_set > 0 if toy else in_set == 0, shown)
         for k in common:
             assert_true(n[k] >= tenth, String(k, "\n", shown))
         var toy_only: List[String] = [
@@ -110,6 +117,7 @@ def test_the_generator_covers_what_validation_rejects() raises:
             "strings",
             "applied",
             "applied_to_none",
+            "externs_outside_the_set",
         ]
         for k in toy_only:
             if toy:
@@ -139,6 +147,26 @@ def test_only_a_call_indirect_signature_is_left_out_of_the_toy_counts() raises:
     assert_true(attr_kinds(swapped)[1] and attr_kinds(swapped)[2])
     var other = Op("call", LocRef(0)).attr(Attr.app("params", i8))
     assert_true(attr_kinds(other)[1])
+
+
+def test_only_the_core_memory_ops_own_applied_attributes_are_left_out() raises:
+    var one: List[Attr] = [Attr.int(1)]
+    var align = Attr.app("align", one)
+    var alloca = (
+        Op("alloca", LocRef(0))
+        .attr(Attr.word("stack"))
+        .attr(Attr.app("ptr", one))
+        .attr(align.copy())
+    )
+    assert_true(not attr_kinds(alloca)[1])
+    var load = (
+        Op("load", LocRef(0)).attr(Attr.word("nonatomic")).attr(align.copy())
+    )
+    assert_true(not attr_kinds(load)[1])
+    assert_true(attr_kinds(alloca.copy().attr(Attr.app("toy", one)))[1])
+    var elsewhere = Op("alloca", LocRef(0)).attr(Attr.app("ptr", one))
+    assert_true(attr_kinds(elsewhere)[1])
+    assert_true(attr_kinds(Op("add", LocRef(0)).attr(align^))[1])
 
 
 def main() raises:

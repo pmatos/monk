@@ -22,6 +22,10 @@ read back:
 - nested modules, up to three deep, each with its own dialect set and the
   functions of a valid module, which validation checks as symbol tables of
   their own (ADR-2026-11-10-1510);
+- external declarations whose places take pointers of memories that the
+  layout declares and of memories it does not, and, with
+  `Dialects.CORE_AND_TOY`, the toy dialect's type `TOY_TYPE`, which the
+  module's dialect set may not name (#106);
 - items of a kind from `item_kinds`, with parameters, results and
   attributes, which every reader decodes whichever dialect registers the
   kind, and no registry here does (ADR-2026-11-09-1543);
@@ -42,10 +46,11 @@ read back:
 
 Each new op still decodes (`shaper.mojo`).
 
-With `Dialects.CORE` a module holds only core ops, and regions go on core
-ops, so `koan-ref`, which parses with the core dialect, reads it too: the
-cross-language round trip uses those modules. `Dialects.CORE_AND_TOY` adds
-`TOY_OP`, which a registry knows once it registers `toy_dialect`. A module
+With `Dialects.CORE` a module holds only core ops and types, and regions go
+on core ops, so `koan-ref`, which parses with the core dialect, reads it
+too: the cross-language round trip uses those modules.
+`Dialects.CORE_AND_TOY` adds `TOY_OP` and `TOY_TYPE`, which a registry
+knows once it registers `toy_dialect`. A module
 may name one to three dialects in its dialect set, drawn with repeats, which
 the round trips print and read back whatever dialects the reader holds. The
 generator is deterministic: one seed gives one module.
@@ -53,6 +58,7 @@ generator is deterministic: one seed gives one module.
 
 from monk_ir.effects import Effects
 from monk_ir.generate.draw import name, symbol
+from monk_ir.generate.memories import memories
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.valid import module as valid_module
 from monk_ir.generate.wellformed import layout, locs
@@ -71,14 +77,15 @@ from monk_ir.generate.wellformed.items import (
     nested,
 )
 from monk_ir.generate.wellformed.reshape import reshape
-from monk_ir.generate.wellformed.shaper import TOY_OP, Shaper
+from monk_ir.generate.wellformed.shaper import TOY_OP, TOY_TYPE, Shaper
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.body import Block
 from monk_ir.ir.extern_decl import Extern
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import Func, Item, Module
 from monk_ir.registry.registry import CORE, Dialect
-from monk_ir.registry.spec import OpShape, OpSpec, OpTypes
+from monk_ir.ir.attr import Type
+from monk_ir.registry.spec import OpShape, OpSpec, OpTypes, TypeCheck, TypeSpec
 
 
 @fieldwise_init
@@ -113,13 +120,22 @@ def any_effects(name: String, op: OpTypes) -> Effects:
     return Effects.pure()
 
 
+def toy_type(ty: Type) -> Optional[TypeCheck]:
+    """`TOY_TYPE`, with no arguments, is the toy dialect's one type."""
+    if ty.name == TOY_TYPE and not ty.args:
+        return TypeCheck.valid()
+    return None
+
+
 def toy_dialect() -> Dialect:
-    """The test dialect `toy` with its one op, `TOY_OP`, over the core.
-    Test dialects are named `toy`, so their ops are `toy.` and a word
-    (ADR-2026-11-09-1543)."""
+    """The test dialect `toy` with its one op, `TOY_OP`, and its one type,
+    `TOY_TYPE`, which external declarations take (#106), over the core.
+    Test dialects are named `toy`, so their ops and types are `toy.` and a
+    word (ADR-2026-11-09-1543)."""
     return (
         Dialect("toy")
         .depends_on(CORE)
+        .with_types(TypeSpec(toy_type))
         .op(OpSpec(TOY_OP, any_decode, any_effects))
     )
 
@@ -187,13 +203,15 @@ def module(mut rng: Rng, dialects: Dialects) -> Module:
     if glob:
         var at = Int(rng.below(UInt64(len(m.items) + 1)))
         m.items.insert(at, glob.take())
+    var mems = memories(m.layout)
+    var toy = dialects == Dialects.CORE_AND_TOY
     if rng.one_in(4):
-        var n = nested(rng, 3, m.nested)
+        var n = nested(rng, 3, m.nested, mems, toy)
         var idx = m.add_nested(n^)
         m.items.append(Item.module(idx))
     if rng.one_in(3):
         var at = Int(rng.below(UInt64(len(m.items) + 1)))
-        var item = extern_decl(rng)
+        var item = extern_decl(rng, mems, toy)
         var decl: Optional[Extern] = None
         match item:
             case .extern_(e):

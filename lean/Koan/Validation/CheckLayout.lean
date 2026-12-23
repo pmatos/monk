@@ -14,6 +14,13 @@ memory into integers, or back, of a width that is not its pointers', or of
 a non-integral memory, the first such memory. The check of an aggregate's layout
 names each rule of a valid layout that it breaks, and each field that is not
 placed (ADR-2026-11-16-1546).
+
+koan has no limit on the number of fields, so the check takes no stack per
+field (pmatos/monk#98). It decides a rule for every field with `List.all`,
+not with the derived `Decidable` instance, which recurses once per element.
+It decides that no two fields share a unit without comparing every pair: it
+sorts the fields that take units by offset and asks that each end by the
+offset of the next, which `pairwise_spanApart_iff` proves is the same rule.
 -/
 
 namespace Koan
@@ -138,12 +145,98 @@ theorem SymbolTable.memoryProblems_eq_nil (l : DataLayout) (t : SymbolTable d) :
     fun ⟨a, b, e, c, u, x⟩ =>
       ⟨⟨⟨⟨fun f hf ty h => h.elim (a f hf ty) (c f hf ty), b⟩, e⟩, u⟩, x⟩⟩
 
+/-- Two spans, each an offset and a number of units, share no unit: one ends
+before the other starts, or one takes no units. -/
+def SpanApart (p q : Nat × Nat) : Prop :=
+  p.1 + p.2 ≤ q.1 ∨ q.1 + q.2 ≤ p.1 ∨ p.2 = 0 ∨ q.2 = 0
+
+/-- Each span of a list ends by the offset of the span after it. The `&&`
+makes the call a tail call, so the check takes no stack per span. -/
+def spansInOrder : List (Nat × Nat) → Bool
+  | p :: q :: rest => decide (p.1 + p.2 ≤ q.1) && spansInOrder (q :: rest)
+  | _ => true
+
+/-- The spans that take units, sorted by offset. -/
+def sortedSpans (l : List (Nat × Nat)) : List (Nat × Nat) :=
+  (l.filter fun p => p.2 != 0).mergeSort fun p q => p.1 ≤ q.1
+
+theorem spansInOrder_iff (s : List (Nat × Nat)) :
+    spansInOrder s = true ↔ s.Pairwise fun p q => p.1 + p.2 ≤ q.1 := by
+  induction s with
+  | nil => simp [spansInOrder]
+  | cons p s ih =>
+    cases s with
+    | nil => simp [spansInOrder]
+    | cons q s =>
+      simp only [spansInOrder, Bool.and_eq_true, decide_eq_true_eq, ih, List.pairwise_cons,
+        List.mem_cons, forall_eq_or_imp]
+      constructor
+      · rintro ⟨hpq, hq, hs⟩
+        exact ⟨⟨hpq, fun r hr => by have := hq r hr; omega⟩, hq, hs⟩
+      · rintro ⟨⟨hpq, _⟩, hq, hs⟩
+        exact ⟨hpq, hq, hs⟩
+
+/-- No two spans of a list share a unit exactly when, sorted by offset, the
+spans that take units each end by the offset of the next. -/
+theorem pairwise_spanApart_iff (l : List (Nat × Nat)) :
+    l.Pairwise SpanApart ↔ spansInOrder (sortedSpans l) = true := by
+  have hsymm : ∀ {x y : Nat × Nat}, SpanApart x y → SpanApart y x := by
+    intro x y h; unfold SpanApart at *; omega
+  have hfilter : l.Pairwise SpanApart ↔ (l.filter fun p => p.2 != 0).Pairwise SpanApart := by
+    rw [List.pairwise_filter]
+    refine List.Pairwise.iff fun x y => ?_
+    simp only [bne_iff_ne, ne_eq]
+    unfold SpanApart
+    constructor
+    · exact fun h _ _ => h
+    · intro h; by_cases hx : x.2 = 0
+      · exact .inr (.inr (.inl hx))
+      · by_cases hy : y.2 = 0
+        · exact .inr (.inr (.inr hy))
+        · exact h hx hy
+  rw [hfilter, ← (List.mergeSort_perm _ fun p q : Nat × Nat => decide (p.1 ≤ q.1)).pairwise_iff hsymm,
+    spansInOrder_iff]
+  have hsorted := List.pairwise_mergeSort (le := fun p q : Nat × Nat => decide (p.1 ≤ q.1))
+    (by intro a b c h₁ h₂; simp only [decide_eq_true_eq] at *; omega)
+    (by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; omega)
+    (l.filter fun p => p.2 != 0)
+  have hpos : ∀ x ∈ (l.filter fun p => p.2 != 0).mergeSort fun p q => decide (p.1 ≤ q.1),
+      x.2 ≠ 0 := by
+    intro x hx
+    have := (List.mergeSort_perm _ _).mem_iff.mp hx
+    simpa using (List.mem_filter.mp this).2
+  unfold sortedSpans
+  constructor
+  · intro h
+    refine (h.and hsorted).imp_of_mem fun {x y} hx hy ⟨hxy, hle⟩ => ?_
+    have := hpos x hx; have := hpos y hy
+    simp only [decide_eq_true_eq] at hle
+    unfold SpanApart at hxy; omega
+  · intro h
+    exact h.imp fun {x y} hxy => .inl hxy
+
+/-- The span of each field of a layout of the memory `n`: its offset and the
+units it takes. -/
+def Field.spans (l : DataLayout) (n : Nat) (fs : List (Field d)) : List (Nat × Nat) :=
+  fs.map fun f => (f.offset, f.units l n)
+
+/-- No two fields share a unit exactly when their spans pass `spansInOrder`
+once sorted. -/
+theorem Field.pairwise_apart_iff (l : DataLayout) (n : Nat) (fs : List (Field d)) :
+    fs.Pairwise (Field.Apart l n) ↔ spansInOrder (sortedSpans (Field.spans l n fs)) = true := by
+  rw [← pairwise_spanApart_iff, Field.spans, List.pairwise_map]
+  rfl
+
+/-- The numbers of an aggregate's layout are within the limit, decided for
+each field with `List.all`, which takes no stack per field. -/
+instance Aggregate.decidableInLimits (a : Aggregate d) : Decidable a.InLimits :=
+  decidable_of_iff (a.mem ≤ Aggregate.limit ∧ a.size ≤ Aggregate.limit ∧
+      a.align ≤ Aggregate.limit ∧
+      a.fields.all fun f => decide (f.offset ≤ Aggregate.limit ∧ ∀ c ∈ f.count, c ≤ Aggregate.limit))
+    (by simp [Aggregate.InLimits, List.all_eq_true])
+
 section
 variable [DecidableDialectValidation d]
-
-instance Aggregate.decidableInLimits (a : Aggregate d) : Decidable a.InLimits := by
-  unfold Aggregate.InLimits
-  infer_instance
 
 /-- A problem about the aggregate's layout `a`. -/
 def Aggregate.problem (a : Aggregate d) (message : String) : Problem := { message, func := a.name }
@@ -181,10 +274,11 @@ def Aggregate.problems (l : DataLayout) (a : Aggregate d) : List Problem :=
     ", which the data layout does not declare")) ++
   need (MemLayout.ValidAlign a.align) (a.problem ("the layout is aligned to " ++
     toString a.align ++ " units: an alignment is a power of two no larger than 16777215")) ++
-  need (∀ t ∈ a.types, validTy t) (a.problem "a type of the layout is not valid") ++
+  need (a.types.all fun t => decide (validTy t)) (a.problem "a type of the layout is not valid") ++
   (memoryProblem a.name (l.missing a.types)).toList ++
   a.fields.flatMap (Field.problems l a) ++
-  need (a.fields.Pairwise (Field.Apart l a.mem)) (a.problem "two fields of the layout share a unit")
+  need (spansInOrder (sortedSpans (Field.spans l a.mem a.fields)))
+    (a.problem "two fields of the layout share a unit")
 
 /-- The check of an aggregate's layout decides `Aggregate.Valid`. -/
 theorem Aggregate.problems_eq_nil (l : DataLayout) (a : Aggregate d) :
@@ -194,7 +288,8 @@ theorem Aggregate.problems_eq_nil (l : DataLayout) (a : Aggregate d) :
     rw [← DataLayout.missing_eq_nil, ← memoryProblem_eq_none a.name]
     cases memoryProblem a.name (l.missing a.types) <;> simp
   simp only [Aggregate.problems, List.append_eq_nil_iff, need_eq_nil, hm,
-    List.flatMap_eq_nil_iff, Field.problems_eq_nil]
+    List.flatMap_eq_nil_iff, Field.problems_eq_nil, List.all_eq_true, decide_eq_true_eq,
+    ← Field.pairwise_apart_iff]
   exact ⟨fun ⟨⟨⟨⟨⟨⟨z, a⟩, b⟩, c⟩, e⟩, f⟩, g⟩ => ⟨z, a, b, c, e, f, g⟩,
     fun ⟨z, a, b, c, e, f, g⟩ => ⟨⟨⟨⟨⟨⟨z, a⟩, b⟩, c⟩, e⟩, f⟩, g⟩⟩
 

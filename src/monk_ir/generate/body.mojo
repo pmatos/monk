@@ -9,7 +9,9 @@ from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.draw import Widths, name, pick
 from monk_ir.generate.rng import Rng
 from monk_ir.ir.attr import Type
+from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.body import Block, Def, Op
+from monk_ir.ir.layout import MemLayout
 from monk_ir.ir.location import LocRef
 from monk_ir.ir.module import FuncType
 
@@ -40,7 +42,16 @@ struct Body(Copyable, Movable):
     var funcs: List[Callee]
     """The functions that a call may name."""
     var values: List[Def]
-    """The values in scope, with their types."""
+    """The integer values in scope, with their types."""
+    var memory_ops: Bool
+    """Whether the body may hold the ops of `pointers.mojo`."""
+    var layout: List[MemLayout]
+    """The module's data layout, which declares the memories that its
+    pointers may name besides memory 0."""
+    var aggregates: List[Aggregate]
+    """The module's aggregates' layouts, which `fieldaddr` may name."""
+    var pointers: List[Def]
+    """The pointers in scope, with their types."""
     var ops: List[Op]
     """The ops of the block so far."""
     var taken: List[String]
@@ -60,8 +71,22 @@ struct Body(Copyable, Movable):
         self.keys = keys^
         self.funcs = funcs^
         self.values = List[Def]()
+        self.memory_ops = False
+        self.layout = List[MemLayout]()
+        self.aggregates = List[Aggregate]()
+        self.pointers = List[Def]()
         self.ops = List[Op]()
         self.taken = List[String]()
+
+    def with_memories(
+        mut self, layout: List[MemLayout], aggregates: List[Aggregate]
+    ):
+        """Lets the body hold the ops of `pointers.mojo`, on the memories
+        that `layout` declares and with the aggregates' layouts
+        `aggregates`."""
+        self.memory_ops = True
+        self.layout = layout.copy()
+        self.aggregates = aggregates.copy()
 
     def of_type(self, t: Type) -> List[String]:
         """The names of the values of type `t`."""
@@ -105,6 +130,14 @@ struct Body(Copyable, Movable):
         var n = self.fresh_name(rng)
         self.ops.append(op^.result(n, t.copy()))
         self.values.append(Def(n, t.copy()))
+        return n^
+
+    def pointer_of(mut self, mut rng: Rng, var op: Op, t: Type) -> String:
+        """Adds `op`, with one new pointer result of type `t`, and returns
+        the result."""
+        var n = self.fresh_name(rng)
+        self.ops.append(op^.result(n, t.copy()))
+        self.pointers.append(Def(n, t.copy()))
         return n^
 
     def allow_calls(mut self):
