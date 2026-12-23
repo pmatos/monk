@@ -15,12 +15,17 @@ package koan where
     ⟨`doc.verso.suggestions, false⟩
   ]
 
-/-- The spec. -/
+/-- The spec. Its modules are compiled to native code, so that a `#guard` of
+`KoanTest` that calls a spec function runs it natively, not in Lean's
+interpreter ([testing-and-harness-lean-tests.md](../docs/decisions/testing-and-harness-lean-tests.md#precompiled-modules)). -/
 @[default_target]
-lean_lib Koan
+lean_lib Koan where
+  precompileModules := true
 
-/-- What `koan-ref` runs beside the spec: its command line and file input. -/
-lean_lib KoanRef
+/-- What `koan-ref` runs beside the spec: its command line and file input.
+Precompiled like `Koan`, which it imports. -/
+lean_lib KoanRef where
+  precompileModules := true
 
 /-- The reference interpreter's executable. -/
 @[default_target]
@@ -91,9 +96,13 @@ input_file gpuCases where
   path := ".." / "tests" / "dialects" / "gpu.cases"
   text := true
 
-/-- The Lean tests: building them runs their checks. -/
+/-- The Lean tests: building them runs their checks. They run on a thread
+stack of 16 MiB, so that the spec's compiled code, which takes stack per
+level of nesting, overflows on the deep tests that only `koan-ref`'s loops
+pass ([testing-and-harness-lean-tests.md](../docs/decisions/testing-and-harness-lean-tests.md#the-tests-stack-is-pinned)). -/
 @[default_target]
 lean_lib KoanTest where
+  moreLeanArgs := #["--tstack=16384"]
   needs := #[`@/useOnceCases, `@/effectCases, `@/effectAsmCases, `@/effectGpuCases, `@/effectSummaryCases, `@/dialectSetCases,
     `@/nestedModulesCases, `@/regionKindsCases, `@/itemKindsCases, `@/floatTextCases,
     `@/gpuCases]

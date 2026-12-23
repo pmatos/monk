@@ -13,14 +13,13 @@ The checks run on the table alone, through `Module.problems`, through
 once a text parses. The last check pins the axioms of the theorem to Lean's
 standard ones.
 
-These checks test the answers at this size, not the stack. The spec's
-check recurses in core's compiled code, whose frames are small, and the
-elaborator's stack is large: the spec's check passes them too, and aborts
-only when `lean` runs with a `--tstack` of 65,536 KiB or less on the
-entries, or of 16,384 KiB or less on the references, as `lean` ran them
-on 2026-11-05. `scripts/check-koan-ref.sh` tests the stack: it runs
-`koan-ref validate` on such a table and such a location with
-`LEAN_STACK_SIZE_KB=256`.
+These checks test the answers at this size, and the stack too. The spec's
+check recurses in core's compiled code, whose frames are small. On Lean's
+default stack it passes these checks, but `lean/lakefile.lean` gives the
+Lean tests a thread stack of 16 MiB, where it overflows on the entries and
+on the references. `scripts/check-koan-ref.sh` tests the stack of
+`koan-ref` itself: it runs `koan-ref validate` on such a table and such a
+location with `LEAN_STACK_SIZE_KB=256`.
 -/
 
 namespace KoanTest

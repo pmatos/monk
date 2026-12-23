@@ -13,9 +13,10 @@ test the decoder alone; `KoanTest.ReadDeep` reads deep texts. The checks on regi
 1,000,000 levels deep, on a type 1,000,000 levels deep, on a block of
 3,000,000 ops and on an op with 3,000,000 operands need the decoder's loops
 and its copy of `decodeType`: without `decodeModule_eq_decodeModule`, the
-spec's decoder overflows the stack on each, and the build fails. The flat
-checks take 3,000,000 because at 1,000,000 the spec's decoder still fits in
-the stack that Lean gives these checks.
+spec's decoder overflows the stack on each, and the build fails, on the
+thread stack of 16 MiB that `lean/lakefile.lean` gives the Lean tests. The
+flat checks take 3,000,000 because, on Lean's default stack, the spec's
+decoder fits a block of 1,000,000 ops.
 The checks on smaller trees compare the decoded module with a text built
 line by line. The last checks pin the axioms of the two theorems to Lean's
 standard ones.
