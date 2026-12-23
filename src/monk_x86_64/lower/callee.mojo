@@ -5,7 +5,7 @@ the lowering context that holds a frame.
 
 from std.collections import Set
 
-from monk_ir.dialects.core.call import matches_types
+from monk_ir.dialects.core.call import byval_site, matches_types
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.ir.body import Def, Op
@@ -18,10 +18,30 @@ from monk_x86_64.width import MarkedInt
 
 
 def callee(op: Op) -> Optional[String]:
-    """The function that `op` calls, if it is a `call`."""
-    if op.name == "call" and len(op.attrs) == 1 and op.attrs[0].kind() == SYM:
-        return op.attrs[0].text()
-    return None
+    """The function that `op` calls, if it is a `call`: its first
+    attribute, which only markers `byval(i, @L)` of extra operands may
+    follow (#53's stage 7b)."""
+    if op.name != "call" or len(op.attrs) < 1 or op.attrs[0].kind() != SYM:
+        return None
+    for i in range(1, len(op.attrs)):
+        if not byval_site(op.attrs[i]):
+            return None
+    return op.attrs[0].text()
+
+
+def site_index(a: Attr) -> Optional[Int]:
+    """The operand that a call's marker `byval(i, @L)` marks, if `i` is
+    small enough to be one."""
+    var args = a.app_args("byval")
+    if not args or len(args.value()) != 2:
+        return None
+    var i = args.value()[0].as_integer()
+    if not i or i.value().is_negative() or not i.value().fits_signed(32):
+        return None
+    var n = 0
+    for b in i.value().magnitude_digits().as_bytes():
+        n = n * 10 + Int(b) - 48
+    return n
 
 
 struct Callee(Copyable, Movable):
@@ -84,6 +104,43 @@ struct Callee(Copyable, Movable):
         return matches_types(
             op.attrs[0], "params", self.signature.params, 0, self.variadic
         ) and matches_types(op.attrs[1], "results", self.signature.results, 0)
+
+    def at_site(
+        self, op: Op, layouts: Layouts
+    ) raises -> List[Optional[ByValue]]:
+        """How each operand of the call `op` of this callee passes when it
+        passes an aggregate by value: a fixed parameter by its `byval`
+        marker, an extra operand of a variadic declaration by the call's
+        `byval(i, @L)` (#53's stage 7b), as a `byval` parameter does.
+        Raises for a marker that validation rejects."""
+        var out = self.byval.copy()
+        while len(out) < len(op.operands):
+            out.append(None)
+        var fixed = len(self.signature.params)
+        for k in range(1, len(op.attrs)):
+            var i = site_index(op.attrs[k])
+            if not i:
+                raise Error("a call's marker is not byval(i, @L)")
+            var n = i.value()
+            if (
+                self.index
+                or not self.variadic
+                or n < fixed
+                or n >= len(op.operands)
+            ):
+                raise Error(
+                    String(
+                        "a call marks operand ",
+                        n,
+                        " byval, which is not an extra operand of a",
+                        " variadic declaration",
+                    )
+                )
+            if out[n]:
+                raise Error(String("a call marks operand ", n, " twice"))
+            var name = op.attrs[k].app_args("byval").value()[1].text()
+            out[n] = layouts.by_value(name, False)
+        return out^
 
     def marked(self) -> Bool:
         """Whether a caller extends one of this callee's arguments."""

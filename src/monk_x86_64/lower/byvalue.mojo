@@ -85,7 +85,14 @@ def frame_shape(
                 var c = callees.get(n)
                 if not c:
                     continue
-                for by in c.value().byval:
+                var passes = c.value().byval.copy()
+                if name:
+                    try:
+                        passes = c.value().at_site(op, layouts)
+                    except:
+                        # The call's lowering reports the marker.
+                        pass
+                for by in passes:
                     if by and by.value().align > 16:
                         shape.realign = True
     return shape^
