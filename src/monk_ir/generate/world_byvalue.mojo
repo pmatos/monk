@@ -30,9 +30,11 @@ discards them, so only the run's trace shows them.
 
 `koan-ref` runs it at its script, which must fit the run, and must return
 the stated values. The harness also judges the module's scripted native
-build at each run's script against `koan-ref` (#199). The calls to the
-declarations are direct: through `funcaddr`, the native build does not yet
-copy as the declaration's markers say.
+build at each run's script against `koan-ref` (#199). On about half the
+seeds `@byvalue.main` calls `send` through `funcaddr` and `call_indirect`,
+and on about half `fill`, which copies and fills as the declaration's
+markers say, as a direct call does. The seed draws these last, so its runs
+are those of the module with direct calls.
 """
 
 from monk_ir.dialects.core.types import int_type, ptr_type
@@ -133,9 +135,38 @@ def build(s: Shape, loc: LocRef) -> Func:
     return f^.block(b.block.copy())
 
 
-def caller(plan: Plan, filled: Shape, loc: LocRef) -> Func:
+def callee(
+    mut b: Builder,
+    symbol: String,
+    indirect: Bool,
+    params: List[String],
+    result: String,
+    loc: LocRef,
+) -> Op:
+    """A `call` of the declaration `symbol`, or, when `indirect`, a
+    `call_indirect` of its `funcaddr`, with no operands but the callee's
+    address and no results yet."""
+    if not indirect:
+        return Op("call", loc).attr(Attr.sym(symbol))
+    var name = String("to_", symbol[byte=8:])
+    b.op(Op("funcaddr", loc).attr(Attr.sym(symbol)).result(name, ptr_type(0)))
+    var words = List[Attr]()
+    for t in params:
+        words.append(Attr.word(t))
+    return (
+        Op("call_indirect", loc)
+        .attr(Attr.app("params", words))
+        .attr(Attr.app("results", [Attr.word(result)]))
+        .operand(name)
+    )
+
+
+def caller(
+    plan: Plan, filled: Shape, sends: Bool, fills: Bool, loc: LocRef
+) -> Func:
     """`@byvalue.main`: a parameter for each field of its aggregate, then
-    `%x`, which it passes to `@byvalue.fill`."""
+    `%x`, which it passes to `@byvalue.fill`. It calls `send` through its
+    `funcaddr` when `sends`, and `fill` when `fills`."""
     ref sent = plan.shapes[0]
     var b = Builder(loc)
     var f = Func(MAIN)
@@ -145,7 +176,10 @@ def caller(plan: Plan, filled: Shape, loc: LocRef) -> Func:
         f = f^.param(p, sent.slots[i].value_type())
         b.put(base, sent.slots[i], p)
     f = f^.param("x", int_type(64))
-    var call = Op("call", loc).attr(Attr.sym(SEND))
+    var params = List[String]()
+    for k in plan.order:
+        params.append("ptr" if k >= 0 else "i64")
+    var call = callee(b, SEND, sends, params, "i64", loc)
     var c = 0
     for k in plan.order:
         if k >= 0:
@@ -155,12 +189,8 @@ def caller(plan: Plan, filled: Shape, loc: LocRef) -> Func:
             c += 1
     b.op(call^.result("reply", int_type(64)))
     var outs: List[String] = ["reply", b.get(base, sent.slots[0])]
-    b.op(
-        Op("call", loc)
-        .attr(Attr.sym(FILL))
-        .operand("x")
-        .result("filled", ptr_type(0))
-    )
+    var fill = callee(b, FILL, fills, ["i64"], "ptr", loc)
+    b.op(fill^.operand("x").result("filled", ptr_type(0)))
     for slot in filled.slots:
         outs.append(b.get("filled", slot))
     var ret = Op("ret", loc)
@@ -225,7 +255,6 @@ def world_byvalue_program(mut rng: Rng) -> Program:
         module = module^.func(peek(plan.shapes[0], loc))
     if builds:
         module = module^.func(build(filled, loc))
-    module = module^.func(caller(plan, filled, loc))
 
     ref sent = plan.shapes[0]
     var slot = 2 if builds else 1
@@ -278,4 +307,9 @@ def world_byvalue_program(mut rng: Rng) -> Program:
                 script^,
             )
         )
+    # Drawn after every other draw, so the runs are those of the module
+    # with direct calls.
+    var sends = rng.one_in(2)
+    var fills = rng.one_in(2)
+    module = module^.func(caller(plan, filled, sends, fills, loc))
     return Program(module^, runs^)
