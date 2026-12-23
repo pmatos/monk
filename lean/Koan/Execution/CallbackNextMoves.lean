@@ -183,7 +183,7 @@ theorem Next.moves {c c₁ : TCfg d N w} {u : List (Step A)} {F : Nat} (h : Next
       exact ⟨_, .single (.ret reg hargs nonterm hc0 hg disp hty hlen)⟩
     | none =>
       by_cases hd : M.declares sym ts (returnTypes o.op) = true
-      · by_cases hmk : ∃ e, M.externOf? sym ts (returnTypes o.op) = some e ∧ e.marked = true
+      · by_cases hmk : ∃ e, M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e ∧ e.marked = true
         · obtain ⟨e, he, hmk⟩ := hmk
           rcases dispatch_marked_inv respond M hg hd he hmk disp with ⟨_, _, h⟩ |
             ⟨slots, t₁, s₁, args', t₂, s₂, E', hs, ha, hx, hE⟩
@@ -192,7 +192,7 @@ theorem Next.moves {c c₁ : TCfg d N w} {u : List (Step A)} {F : Nat} (h : Next
           obtain ⟨H, hm⟩ := framed_moves (f := f) (env := env) (os := os) _ _ _ _ _ _ _ hx hty hlen
           exact ⟨_, by simpa only [List.append_assoc] using
             CCfg.Moves.cons (.frame reg hargs nonterm hc0 hg hd he hmk hs ha) hm⟩
-        · have hm : ∀ e, M.externOf? sym ts (returnTypes o.op) = some e → e.marked = false :=
+        · have hm : ∀ e, M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e → e.marked = false :=
             fun e he => by simpa using fun h => hmk ⟨e, he, h⟩
           rw [dispatch_decl respond M hg hd hm] at disp
           obtain ⟨H, hm'⟩ := exchange_moves (f := f) (env := env) (os := os) _ _ _ _ _ _ _ disp hty hlen

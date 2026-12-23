@@ -145,9 +145,9 @@ theorem program_cut_ret (hooks : HooksNoStep A (TraceState N w) d) (hone : OneSt
           have hm := hone.calls hc'
           -- The call's own part, up to its return, cuts and spends its fuel on its steps.
           obtain ⟨c, hch, hcut, hslow, hleft⟩ : ∃ c, M.CallChain (o :: os) c ∧
-              CutRet (dispatch respond M m sym ts vals.toDVals (returnTypes o.op)) j
+              CutRet (dispatch respond M m sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op)) j
                 (fun t₄ => n + 1 ≤ W * Step.ticks (t₀ ++ t₄) + c) s' vs i t₂ s₂ ∧
-              (∀ i', (dispatch respond M m sym ts vals.toDVals (returnTypes o.op)).run s'
+              (∀ i', (dispatch respond M m sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op)).run s'
                 (.ok (.ok (.ret (vs, i')), t₂, s₂)) →
                 i' ≤ m ∧ n + W ≤ i' + W * Step.ticks (t₀ ++ t₂) + c + 1) ∧ i ≤ m + j := by
             cases hg : M.func? sym with

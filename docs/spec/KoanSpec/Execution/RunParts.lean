@@ -156,7 +156,7 @@ symbol that names no function, or one of another signature, as the
 human's ruling of 2026-11-19 on #48 asks.
 :::
 
-:::readable Koan.extMarkers Koan.Module.tailTyped Koan.Module.tailCallable Koan.Module.tailTyped_of_tailCallable (pin := Koan.Module.func?) (pin := Koan.markersAgree) (pin := Koan.DialectCall) (fingerprint := "7946685911885145796")
+:::readable Koan.extMarkers Koan.Module.tailTyped Koan.Module.tailCallable Koan.Module.tailTyped_of_tailCallable (pin := Koan.Module.func?) (pin := Koan.markersAgree) (pin := Koan.DialectCall) (fingerprint := "7374425460195036684")
 *Definitions: the symbols a tail call can call.* For types $`t^*` and
 $`r^*`, $`\mathrm{tailTyped}_M(t^*, r^*)(s)` holds when $`s` names a
 function of $`M` whose parameter types are $`t^*` and whose result types

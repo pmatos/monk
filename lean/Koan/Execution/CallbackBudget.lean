@@ -150,13 +150,14 @@ theorem interactCall_up {j : Nat}
       ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d (TraceM B (TraceState Mem unit))) →
       BodyResult d (TraceM B (TraceState Mem unit))}
     {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {n n' : Nat}
     {enter : (k : Nat) → k ≤ n → Func d → List (DVal d) → BodyResult d (TraceM B (TraceState Mem unit))}
     {enter' : (k : Nat) → k ≤ n' → Func d → List (DVal d) →
       BodyResult d (TraceM B (TraceState Mem unit))}
     (h : ∀ name args rs, Up j (apply M name ts args rs n enter) (apply M name ts args rs n' enter')) :
-    Up j (CallInteraction.interactCall apply M name ts args rs n enter)
-      (CallInteraction.interactCall apply M name ts args rs n' enter') := by
+    Up j (CallInteraction.interactCall apply M name ts args rs site n enter)
+      (CallInteraction.interactCall apply M name ts args rs site n' enter') := by
   unfold CallInteraction.interactCall
   split
   · next e _ =>

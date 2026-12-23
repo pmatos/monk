@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "A signature's attributes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "8022416622200042311")
+:::moduleDocs (fingerprint := "5470034348778424149")
 :::
 
 :::readable Koan.padAttrs Koan.trimAttrs Koan.AttrsTrimmed Koan.Func.paramAttrsAll Koan.Func.resultAttrsAll (fingerprint := "17795808718378501734")
@@ -71,4 +71,16 @@ signature is _marked_ when a place of it, a parameter or a result, carries
 an attribute. A signature that carries none runs as it did before the call
 hooks of #53; a declaration whose signature is marked has the frame of a
 marked external call at the world (`Koan.Func.extCallAwait`).
+:::
+
+:::readable Koan.Extern.atSite Koan.Extern.atSite_name Koan.Extern.atSite_nil (fingerprint := "17286099493808523121")
+*Definition: the declaration at a call.* A call on operands of the types
+$`t_1, \dots, t_n` may mark each of its arguments with attributes $`a_i^*`
+(#53, stage 7b): an extra operand of a call to a variadic declaration has
+no parameter to carry a marker, so the call carries it. The declaration
+$`e` at such a call has, after its own parameters, a parameter of type
+$`t_i` with the call's attributes $`a_i^*` for each extra operand $`i`, and
+accepts no more. When the call marks no extra operand it is $`e` itself,
+so a call that marks nothing runs as before. The declaration at a call has
+$`e`'s symbol.
 :::

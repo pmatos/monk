@@ -41,7 +41,7 @@ inductive Next (M : Module d) : TCfg d Mem unit → TCfg d Mem unit → List (St
       {vs : List (DVal d)} {t : List (Step A)} :
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args → isTerminator o.op = false →
       Func.TCallsAt M o args s n sym ts vals k selected before →
-      (dispatch respond M budget sym ts vals.toDVals (returnTypes o.op)).run before (.ok (.ok (.ret (vs,left)),t,after)) →
+      (dispatch respond M budget sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op)).run before (.ok (.ok (.ret (vs,left)),t,after)) →
       vs.map (·.1) = returnTypes o.op →
       env.bind (o.results.map (·.1)) vs "an op names a number of results other than it gives" = .ok next →
       Next M ⟨f,env,o::os,s⟩ ⟨f,next,os,after⟩ (selected++t) (n-k+budget+1)
@@ -64,7 +64,7 @@ theorem Next.allowed {Q : Prop} {M : Module d} {c c₁ : TCfg d Mem unit} {t t' 
     exact (head_iff respond done.notStuck.after).2 (.goto reg args term empty callee op jump hx)
   | @returned f env next o os s before after args n k sym ts vals selected budget left vs t reg operands nonterm sel ret types bind =>
     refine Koan.TAllowedExit.of_step (N₀ := n-k+budget) (k := min left budget) refines (fun m x done hx => ?_) rest
-    have hr := dispatch_up respond M m budget sym ts vals.toDVals (returnTypes o.op) before _ ret
+    have hr := dispatch_up respond M m budget sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op) before _ ret
       (by trivial)
     have hc := sel.at (budget+m)
     have ht := runOps_up (min left budget) respond M m f next os after x hx done
@@ -91,9 +91,9 @@ values and then continues in the same frame at the remaining budget. -/
 inductive Following (n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os : List (Operation d))
     (name : Name) (types : List d.Ty) (vals : List (DVal d)) (s : TraceState N w) :
     CompletedEnd d (Step A) (TraceState N w) → Prop
-  | fault {r u} : (dispatch respond M n name types vals (returnTypes o.op)).run s (.error (r,u)) →
+  | fault {r u} : (dispatch respond M n name types vals (returnTypes o.op) (siteAttrs o.op)).run s (.error (r,u)) →
       Following n f env o os name types vals s (.error (r,u))
-  | returns {vs k u after next out} : (dispatch respond M n name types vals (returnTypes o.op)).run s (.ok (.ok (.ret (vs,k)),u,after)) →
+  | returns {vs k u after next out} : (dispatch respond M n name types vals (returnTypes o.op) (siteAttrs o.op)).run s (.ok (.ok (.ret (vs,k)),u,after)) →
       vs.map (·.1) = returnTypes o.op →
       env.bind (o.results.map (·.1)) vs "an op names a number of results other than it gives" = .ok next →
       (program respond M (min k n) f next os).run after out →
@@ -102,7 +102,7 @@ inductive Following (n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os :
 theorem following_iff {n : Nat} {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
     {name : Name} {types : List d.Ty} {vals : List (DVal d)} {s : TraceState N w}
     {out : CompletedEnd d (Step A) (TraceState N w)} (done : out.Done) :
-    (dispatch respond M n name types vals (returnTypes o.op) >>= resume respond M n f env o os name).run s out ↔
+    (dispatch respond M n name types vals (returnTypes o.op) (siteAttrs o.op) >>= resume respond M n f env o os name).run s out ↔
       Following respond M n f env o os name types vals s out := by
   constructor
   · intro h

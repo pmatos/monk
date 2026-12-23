@@ -283,13 +283,14 @@ theorem MonadMorphism.except_interactCall (h : φ.MapsHooks (d := d)) (hf : φ.M
       (∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) →
       (φ.except Stuck).map (apply mod name params args results fuel enter) =
         apply₂ mod name params args results fuel enter₂)
-    (name : Name) (ts : List d.Ty) (args : List (DVal d)) (rs : List d.Ty) (fuel : Nat)
+    (name : Name) (ts : List d.Ty) (args : List (DVal d)) (rs : List d.Ty)
+    (site : List (List Attr)) (fuel : Nat)
     {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m}
     {enter₂ : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d n}
     (henter : ∀ k hk f vs, (φ.except Stuck).map (enter k hk f vs) = enter₂ k hk f vs) :
     (φ.except Stuck).map
-        (CallInteraction.interactCall (m := m) apply M name ts args rs fuel enter) =
-      CallInteraction.interactCall (m := n) apply₂ M name ts args rs fuel enter₂ := by
+        (CallInteraction.interactCall (m := m) apply M name ts args rs site fuel enter) =
+      CallInteraction.interactCall (m := n) apply₂ M name ts args rs site fuel enter₂ := by
   unfold CallInteraction.interactCall
   split
   · next e _ => exact φ.except_extCallAwait h hf happly e rs ts args fuel henter

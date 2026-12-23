@@ -190,10 +190,11 @@ theorem interactCall {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSi
         BodyResult d (TraceM (Step A) (TraceState Mem unit))) →
       BodyResult d (TraceM (Step A) (TraceState Mem unit))}
     {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {fuel : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) →
       BodyResult d (TraceM (Step A) (TraceState Mem unit))}
     (h : ∀ name args rs, Paced n (apply M name ts args rs fuel enter)) :
-    Paced n (CallInteraction.interactCall apply M name ts args rs fuel enter) := by
+    Paced n (CallInteraction.interactCall apply M name ts args rs site fuel enter) := by
   have hp := HooksNoStep.places hooks
   have none : ∀ {α : Type} {x : TraceM (Step A) (TraceState Mem unit) α}, NoStep x →
       ∀ s a t s', x s (.ok (a, t, s')) → Step.ticks t ≤ 0 :=
@@ -356,7 +357,7 @@ theorem program_paced (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep
         cases hcall with
         | @invoke name ts vals k t after out hc h =>
           obtain ⟨hk, hkt⟩ := hone.calls hc
-          have hd : Paced (k + 1) (dispatch respond M k name ts vals.toDVals (returnTypes o.op)) := by
+          have hd : Paced (k + 1) (dispatch respond M k name ts vals.toDVals (returnTypes o.op) (siteAttrs o.op)) := by
             unfold dispatch
             split
             · exact (entered k (by omega) _ _).mono (by omega)

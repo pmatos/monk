@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Monad morphisms: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11695165846930108919")
+:::moduleDocs (fingerprint := "138600543545589206")
 :::
 
 :::readable Koan.MonadMorphism (fingerprint := "16971032302022782573")
@@ -141,7 +141,7 @@ arguments $`\vec{w}` and result types $`\vec{r}`:
 $$`\varphi(\mathrm{ext}^m(g, \vec{w}, \vec{r})) = \mathrm{ext}^n(g, \vec{w}, \vec{r})`
 :::
 
-:::readable Koan.MonadMorphism.except_extCallAwait Koan.MonadMorphism.except_interactCall Koan.Func.runOps_map Koan.Func.run_map (fingerprint := "5471818825462301842")
+:::readable Koan.MonadMorphism.except_extCallAwait Koan.MonadMorphism.except_interactCall Koan.Func.runOps_map Koan.Func.run_map (fingerprint := "15007284991680177883")
 *Theorem: the interpreter cannot tell the two monads apart.* Take any
 dialect, with what the interpreter needs of it: the values of its types,
 a test of whether two of its types are equal, its signatures, its calls,

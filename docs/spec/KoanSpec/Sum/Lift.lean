@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "Lifting an extension: readable blocks" =>
 
-:::moduleDocs (fingerprint := "40901317486058864")
+:::moduleDocs (fingerprint := "14725913520183667496")
 :::
 
 :::readable Koan.Dialect.lift Koan.Dialect.lift.instDialectName Koan.Dialect.lift.instTyDenote Koan.Dialect.lift.instTyPoison Koan.Dialect.lift.instTyRefinement Koan.Dialect.lift.instDecidableEqOp Koan.Dialect.lift.instDecidableEqTy (fingerprint := "7011575522839648316")
@@ -96,9 +96,9 @@ of $`B`'s types, in $`M_B`, and $`e`'s at one of $`e`'s own, renamed by
 $`\hat\mu`.
 :::
 
-:::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "14018591428683009017")
+:::readable Koan.Dialect.lift.instDialectCall Koan.Dialect.lift.instDialectDenote (fingerprint := "1995880891235850705")
 *Definition: how an op of the lift runs.* An op of the lift calls what it
-calls in $`e`. It runs by $`e`'s rule on its
+calls in $`e`, and marks its arguments as it does there. It runs by $`e`'s rule on its
 operands moved down across $`\hat\iota`, and its results move up:
 
 $$`[\![q]\!](v^*) = \uparrow_{\hat\iota} [\![q]\!]_{d.\mathrm{over}(e)}(\downarrow_{\hat\iota} v^*)`

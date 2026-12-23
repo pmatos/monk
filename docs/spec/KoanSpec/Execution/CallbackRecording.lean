@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Open callbacks during execution" =>
 
-:::moduleDocs (fingerprint := "17263342577654888423")
+:::moduleDocs (fingerprint := "9738501071528090877")
 :::
 
 :::readable Koan.CallbackTrace.RecordedM Koan.CallbackTrace.Post Koan.CallbackTrace.Tracks Koan.CallbackTrace.post_after (fingerprint := "11457565076204720273")
@@ -40,6 +40,6 @@ Any finite list of ordinary instructions’ acts preserves the pending callback 
 A suspended exchange records each body entry and return at the corresponding depth. Combining those exchanges with ordinary instructions preserves the pending stack through the entire interpreter. An invalid program can get stuck with the trace up to its error intact.
 :::
 
-:::readable Koan.CallInteraction.Tracks.interactCall (fingerprint := "10136953265069159509")
+:::readable Koan.CallInteraction.Tracks.interactCall (fingerprint := "6772682120171837583")
 An interactive call keeps the depth of its record when the world's rule does, on all arguments and result types: a marked declaration's frame adds only its hooks, which keep it.
 :::

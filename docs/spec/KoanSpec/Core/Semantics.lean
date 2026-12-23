@@ -120,7 +120,7 @@ tree of choices and the state layer use the same tables, or tables with
 memory, with their own $`z`.
 :::
 
-:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "928308079912251823")
+:::readable Koan.Core.Op.isVolatile Koan.Core.Op.hasRules Koan.Core.Op.touchesMemory Koan.Core.Op.readsItems (pin := Koan.instDialectDenoteCoreDialectSetM) (pin := Koan.instDialectCallCoreDialect) (pin := Koan.Core.Op.callTarget?) (pin := Koan.Core.Op.denote?) (pin := Koan.Core.Op.exit?) (fingerprint := "11103845680627524799")
 *Definition: the core ops that touch memory.* $`\mathsf{alloca}`, which
 allocates, $`\mathsf{load}`, which reads, and $`\mathsf{store}`, which
 writes, an integer, a pointer or a float (`loadPtr`, `storePtr`,

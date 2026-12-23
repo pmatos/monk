@@ -14,7 +14,10 @@ parameter and `sret(@L)` on a result, where `@L` names a layout of the
 function's table over the pointer's memory. An `sret` result is the
 function's only result, as in C (the human's ruling of 2026-12-05 on #53,
 Q3 A). The section on the copies of a call's aggregates gives the two
-markers their meaning. No other type carries an attribute.
+markers their meaning. No other type carries an attribute. A call to a
+variadic declaration may give an extra operand the marker `byval(@L)` of a
+parameter by its own marker `byval(i, @L)`, under the same rule
+(`sitesAllowed`, #53 stage 7b).
 -/
 
 namespace Koan.Core
@@ -42,6 +45,25 @@ def Ty.sigAttrsAllowed (layouts : Name → Option LayoutRef) : SigPlace → Ty �
   | .result c, .ptr n, as => c == 1 && layoutOver layouts n (sretLayout? as)
   | _, _, _ => false
 
+/-- Whether a list of numbers strictly ascends. -/
+def ascending : List Nat → Bool
+  | a :: b :: rest => decide (a < b) && ascending (b :: rest)
+  | _ => true
+
+/--
+Whether a call on operands of the types `ts` to a declaration with `n`
+parameters may carry the markers `bv` (#53, stage 7b): each `byval(i, @L)`
+marks an extra operand, with `n ≤ i`, whose type `ptr<N>` may carry the
+parameter's marker `byval(@L)`, so `@L` is a layout of the table over the
+memory `N`; and the markers name their operands in ascending order, so each
+operand at most once. A call with no markers carries none that is wrong.
+-/
+def sitesAllowed (layouts : Name → Option LayoutRef) (n : Nat) (ts : List Ty)
+    (bv : List (Nat × String)) : Bool :=
+  ascending (bv.map (·.1)) && bv.all fun m => decide (n ≤ m.1) && match ts[m.1]? with
+    | some t => Ty.sigAttrsAllowed layouts .param t [.app "byval" [.sym m.2]]
+    | none => false
+
 /-- A table whose one layout, `@pair`, lies in memory 0. -/
 def pairTable (s : Name) : Option LayoutRef :=
   if s = "pair" then some ⟨0, [none, none]⟩ else none
@@ -58,6 +80,20 @@ example :
     Ty.sigAttrsAllowed pairTable .param (.ptr 1) [.app "byval" [.sym "pair"]] = false ∧
     Ty.sigAttrsAllowed pairTable .param (.ptr 0) [.app "byval" [.sym "nope"]] = false ∧
     Ty.sigAttrsAllowed pairTable .param (.int 8) [.word "sext"] = true := by
+  decide
+
+/-- A call to a declaration with one parameter may mark its second operand,
+a `ptr`, with `@pair`; not its first, a fixed parameter, an operand that is
+not a `ptr` or that it does not have, nor one operand twice. -/
+example :
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 0] [(1, "pair")] = true ∧
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 0] [] = true ∧
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 0] [(0, "pair")] = false ∧
+    sitesAllowed pairTable 1 [.ptr 0, .int 8] [(1, "pair")] = false ∧
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 0] [(2, "pair")] = false ∧
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 1] [(1, "pair")] = false ∧
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 0, .ptr 0] [(2, "pair"), (1, "pair")] = false ∧
+    sitesAllowed pairTable 1 [.ptr 0, .ptr 0] [(1, "pair"), (1, "pair")] = false := by
   decide
 
 /-- A marker that names a layout of the table names one. -/

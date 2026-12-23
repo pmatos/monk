@@ -9,8 +9,10 @@ number of operands and results of core types, none included
 operand that passes an aggregate by value: `byval(i, @L)` after the callee
 marks operand `i`, counted from zero, with the layout `@L`, as in
 `call @printf byval(1, @pair) %fmt, %s @0` (#53, stage 7b;
-`lean/Koan/Core/CallText.lean`). The text reads the markers; validation
-rejects them until their meaning lands, as `Op.Valid` does. It decodes at any types, so a call that does not
+`lean/Koan/Core/CallText.lean`). Validation admits a marker on an extra
+operand of type `ptr<N>` whose layout lies in memory `N`, and markers that
+name their operands in ascending order (`sitesAllowed` in
+`lean/Koan/Core/SigAttrs.lean`). It decodes at any types, so a call that does not
 match its callee still parses; validation rejects it. The callee may be
 a function or an external declaration in the caller's symbol table.
 
@@ -24,7 +26,8 @@ or the call is UB.
 """
 
 from monk_ir.dialects.core.common import type_list
-from monk_ir.dialects.core.types import core_type
+from monk_ir.dialects.core.markers import BYVAL, layout_over
+from monk_ir.dialects.core.types import core_type, memory
 from monk_ir.effects import Effects
 from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.registry.spec import OpContext, OpShape, OpSpec, OpTypes
@@ -64,6 +67,65 @@ def call_callee(op: OpTypes) raises -> String:
     )
 
 
+def site_index(a: Attr) raises -> Int:
+    """The operand that a marker `byval(i, @L)` names, or -1 when `i` does
+    not fit in an `Int`, so that it names no operand of the call."""
+    var i = a.app_args(BYVAL).value()[0].as_integer().value().copy()
+    if not i.fits_signed(64):
+        return -1
+    return atol(i.magnitude_digits())
+
+
+def site_error(
+    cx: OpContext, op: OpTypes, fixed: Int
+) raises -> Optional[String]:
+    """What is wrong with a call's markers `byval(i, @L)` at a declaration
+    with `fixed` parameters (`sitesAllowed`): each marks an extra operand,
+    `fixed <= i`, of type `ptr<N>` with `@L` a layout of the table over the
+    memory `N`, and the markers name their operands in ascending order. None
+    when nothing is."""
+    var last = -1
+    for k in range(1, len(op.attrs)):
+        ref a = op.attrs[k]
+        var i = site_index(a)
+        var layout = a.app_args(BYVAL).value()[1].text()
+        if i < 0 or i >= len(op.operands):
+            return String(
+                "marks operand ",
+                a.app_args(BYVAL).value()[0],
+                ", which it does not pass",
+            )
+        if i <= last:
+            return String(
+                "marks operand ",
+                i,
+                (
+                    " after a later or the same operand; markers name operands"
+                    " in ascending order"
+                ),
+            )
+        last = i
+        if i < fixed:
+            return String(
+                "marks operand ",
+                i,
+                ", a fixed parameter, which only the declaration marks",
+            )
+        var m = memory(op.operands[i])
+        if not m or not layout_over(cx.symbols, m.value(), layout):
+            return String(
+                "marks operand ",
+                i,
+                " byval(",
+                print_symbol(layout),
+                (
+                    "), but the operand is not a ptr of the memory of a layout"
+                    " so named"
+                ),
+            )
+    return None
+
+
 def foreign(tys: List[Type]) -> Optional[Type]:
     """The first type of `tys` that is not a core type."""
     for t in tys:
@@ -85,24 +147,24 @@ def decode(name: String, op: OpTypes) raises -> OpShape:
 
 
 def check(name: String, cx: OpContext, op: OpTypes) raises:
-    """A definition takes precedence. With no definition, the fixed operands
+    """A definition takes precedence, and a call to it carries no marker.
+    With no definition, the fixed operands
     and all result types must match an external declaration in this table."""
     var f = call_callee(op)
     var passes = type_list(op.operands)
     var defines = type_list(op.results)
     var sym = print_symbol(f)
-    if len(op.attrs) > 1:
-        raise Error(
-            String(
-                "call ",
-                sym,
-                (
-                    " marks an extra operand byval, which has no meaning yet"
-                    " (#53, stage 7b)"
-                ),
-            )
-        )
     if case .Some(t) = cx.symbols.func_type(f):
+        if len(op.attrs) > 1:
+            raise Error(
+                String(
+                    "call ",
+                    sym,
+                    " marks an operand byval, but ",
+                    sym,
+                    " is a function, whose signature carries its markers",
+                )
+            )
         if t.params == op.operands and t.results == op.results:
             return
         raise Error(
@@ -122,9 +184,15 @@ def check(name: String, cx: OpContext, op: OpTypes) raises:
             )
         )
     if f in cx.symbols.externs:
+        var wrong = Optional[String]()
         for declaration in cx.symbols.externs[f]:
             if declaration.accepts(op.operands, op.results):
-                return
+                var e = site_error(cx, op, len(declaration.params))
+                if not e:
+                    return
+                wrong = e
+        if wrong:
+            raise Error(String("call ", sym, " ", wrong.value()))
         raise Error(
             String(
                 "call ",

@@ -65,9 +65,10 @@ theorem interactCall_finite (hooks : HooksStepFinite d E A (TraceState N u))
       ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d (Marked E A N u)) →
       BodyResult d (Marked E A N u)}
     {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {fuel : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d (Marked E A N u)}
     (h : ∀ name args rs, ExceptStepFinite (apply M name ts args rs fuel enter)) :
-    ExceptStepFinite (CallInteraction.interactCall apply M name ts args rs fuel enter) :=
+    ExceptStepFinite (CallInteraction.interactCall apply M name ts args rs site fuel enter) :=
   CallInteraction.interactCall_related ExceptStepFinite.bindRelation hooks
     (Q := fun x _ => ExceptStepFinite x) ⟨ExceptStepFinite.pure, fun h k => ExceptStepFinite.bind h k⟩
     ExceptStepFinite.liftExcept (fun h => h) ExceptStepFinite.inFrame (apply' := apply)

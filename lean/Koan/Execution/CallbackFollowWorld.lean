@@ -84,7 +84,7 @@ theorem Conditions.stepRequest
       Func.TCallsAt tgt o args' s' δ sym ts vs' 0 u' before')
     (hg' : tgt.func? sym = none) (hd' : tgt.declares sym ts (returnTypes o.op) = true)
     (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
-    (hm' : ∀ e, tgt.externOf? sym ts (returnTypes o.op) = some e → e.marked = false)
+    (hm' : ∀ e, tgt.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e → e.marked = false)
     (T : Nat → Option (Acts d)) :
     letI := markedOps (d := d) lay ρ items
     let response := markedResponse (d := d) lay names surface access
@@ -103,8 +103,8 @@ theorem Conditions.stepRequest
     | none => rfl
     | some g => simp [tables.lookup, h] at hg'
   have hd : src.declares sym ts (returnTypes o.op) = true := (decs _ _ _).trans hd'
-  have hm : ∀ e, src.externOf? sym ts (returnTypes o.op) = some e → e.marked = false :=
-    fun e he => hm' e ((externs _ _ _).symm.trans he)
+  have hm : ∀ e, src.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e → e.marked = false :=
+    fun e he => hm' e ((Module.externAt?_congr externs _ _ _ _).symm.trans he)
   rcases sel'.source hr matched.s admit hpick with candidate | ⟨picked, r, u, h, pre⟩
   · obtain ⟨vs, u, before, ⟨sel, hvs, tr, hbefore⟩, accepted⟩ :=
       guards.select hc.run_guarded hargs hargs' hreg hT sel' candidate
@@ -139,7 +139,7 @@ theorem Conditions.stepFrame
     (sel' : letI := markedOps (d := d) lay ρ items
       Func.TCallsAt tgt o args' s' δ sym ts vs' 0 u' before')
     (hg' : tgt.func? sym = none) (hd' : tgt.declares sym ts (returnTypes o.op) = true) {e : Extern d}
-    (he' : tgt.externOf? sym ts (returnTypes o.op) = some e) (hmk : e.marked = true)
+    (he' : tgt.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e) (hmk : e.marked = true)
     {slots : List (Option (DVal d))} {t₁' t₂' : List (Step (Acts d))} {s₁' s₂' : TraceState N (unitsOf lay)}
     {a' : List (DVal d)}
     (hsl' : letI := markedOps (d := d) lay ρ items
@@ -167,7 +167,8 @@ theorem Conditions.stepFrame
     | none => rfl
     | some g => simp [tables.lookup, h] at hg'
   have hd : src.declares sym ts (returnTypes o.op) = true := (decs _ _ _).trans hd'
-  have he : src.externOf? sym ts (returnTypes o.op) = some e := (externs _ _ _).trans he'
+  have he : src.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e :=
+    (Module.externAt?_congr externs _ _ _ _).trans he'
   rcases sel'.source hr matched.s admit hpick with candidate | ⟨picked, r, u, h, pre⟩
   · obtain ⟨vs, u, before, ⟨sel, hvs, tr, hbefore⟩, accepted⟩ :=
       guards.select hc.run_guarded hargs hargs' hreg hT sel' candidate

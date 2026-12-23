@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "The pace of a callback run" =>
 
-:::moduleDocs (fingerprint := "2421536496808160538")
+:::moduleDocs (fingerprint := "6068846167969722246")
 :::
 
 :::readable Koan.CallInteraction.RetLe Koan.CallInteraction.RetLe.mono Koan.CallInteraction.RetLe.after Koan.CallInteraction.RetLe.map Koan.CallInteraction.RetLe.of_notStuck Koan.CallInteraction.Paced (fingerprint := "17172812991230495428")
@@ -34,6 +34,6 @@ Under that condition, and when what a call does at the places of a signature sho
 The marked runs with callbacks meet the condition. Each op, each rule that picks a callee and each response to a call’s arguments shows exactly one step, and each response to a callback’s return shows none.
 :::
 
-:::readable Koan.CallInteraction.Paced.interactCall (fingerprint := "2639327274726320793")
+:::readable Koan.CallInteraction.Paced.interactCall (fingerprint := "4354808890535209821")
 An interactive call is paced from a budget when the world's rule is, on all arguments and result types, and the hooks of a marked declaration's frame show no step.
 :::

@@ -241,7 +241,7 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
                 Func.callWith (fun g env os => Func.runOps M (protocol := protocol) k g env os)
                   target vs
               match ← CallInteraction.interactCall apply M s (sig o.op) args.toDVals
-                  (returnTypes o.op) n enter with
+                  (returnTypes o.op) (siteAttrs o.op) n enter with
               | .fuelExhausted => pure .fuelExhausted
               | .ret (vs, k) =>
                 if vs.map (·.1) = returnTypes o.op then
@@ -282,7 +282,7 @@ def Func.runOps (M : Module d) [protocol : CallInteraction d m] : Nat → Func d
                 Func.callWith (fun g env os => Func.runOps M (protocol := protocol) k g env os)
                   target vs
               match ← CallInteraction.interactCall apply M s (sig o.op).tail args.tail.toDVals
-                  (returnTypes o.op) n enter with
+                  (returnTypes o.op) (siteAttrs o.op) n enter with
               | .fuelExhausted => pure .fuelExhausted
               | .ret (vs, k) =>
                 if vs.map (·.1) = returnTypes o.op then

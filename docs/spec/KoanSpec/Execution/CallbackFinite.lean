@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Fixed-answer finiteness through callbacks" =>
 
-:::moduleDocs (fingerprint := "6404768692843016498")
+:::moduleDocs (fingerprint := "15052131940984626256")
 :::
 
 :::readable Koan.CallInteraction.Marked Koan.CallInteraction.Finite Koan.CallInteraction.exchange_finite (fingerprint := "13100547695607093940")
@@ -26,6 +26,6 @@ Injecting ordinary acts into callback phases or adding timing marks leaves fixed
 At any particular budget and fixed world answer stream, every exhausted public trace is a member of a finite list. Different budgets can have different lists.
 :::
 
-:::readable Koan.CallInteraction.interactCall_finite (fingerprint := "11378388318389488297")
+:::readable Koan.CallInteraction.interactCall_finite (fingerprint := "4270101507254914779")
 An interactive call has finitely many outcomes when the world's rule has, on all arguments and result types: a marked declaration's frame adds only its hooks.
 :::

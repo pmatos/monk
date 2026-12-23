@@ -218,12 +218,13 @@ types, from some traced state, showing as many steps. A marked
 declaration's slots, copies and results show none. -/
 theorem CallInteraction.interactCall_ret_ticks (hooks : HooksNoStep A (TraceState Mem unit) d)
     {apply : ExtRule d (Step A) Mem unit} {M : Module d} {name : Name} {ts : List d.Ty}
-    {args : List (DVal d)} {rs : List d.Ty} {n : Nat}
+    {args : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)} {n : Nat}
     {enter : (k : Nat) → k ≤ n → Func d → List (DVal d) →
       BodyResult d (TraceM (Step A) (TraceState Mem unit))}
     {s : TraceState Mem unit} {ws : List (DVal d)} {k : Nat} {t : List (Step A)}
     {s' : TraceState Mem unit}
-    (h : (CallInteraction.interactCall apply M name ts args rs n enter).run s
+    (h : (CallInteraction.interactCall apply M name ts args rs site n enter).run s
       (.ok (.ok (.ret (ws, k)), t, s'))) :
     ∃ (args' : List (DVal d)) (rs' : List d.Ty) (vs : List (DVal d)) (s₁ : TraceState Mem unit)
       (t' : List (Step A)) (s₁' : TraceState Mem unit),
@@ -233,7 +234,7 @@ theorem CallInteraction.interactCall_ret_ticks (hooks : HooksNoStep A (TraceStat
   unfold CallInteraction.interactCall at h
   split at h
   · next e he =>
-    have hname := Module.externOf?_name he
+    have hname := Module.externAt?_name he
     cases hm : e.marked with
     | false =>
       rw [Func.extCallAwait_unmarked hm, hname] at h

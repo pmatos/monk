@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effects and op semantics: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15101549820097509090")
+:::moduleDocs (fingerprint := "17628515426450514698")
 :::
 
 :::readable Koan.MonadChoice (fingerprint := "12027920047840264711")
@@ -125,7 +125,7 @@ symbol when the op runs, from its operands, as a call through a pointer
 does (#48), and the op passes its operands but the first to the callee.
 :::
 
-:::readable Koan.DialectCall (fingerprint := "14770449791171627462")
+:::readable Koan.DialectCall (fingerprint := "17825161095087966142")
 *Definition: the ops that call a function.* Each dialect says which of its
 ops call a function of the module: for an op $`o`, $`\mathrm{callee}(o)`
 is $`\mathsf{fixed}~s` when $`o` names the symbol $`s` of the function it
@@ -148,6 +148,14 @@ module, and that the types of its operands and results match the callee's
 signature, as the
 {ref "The-koan-specification--Validation--Core-rules"}[core rule] for
 $`\mathsf{call}` does.
+
+A call may also mark the arguments it passes, $`\mathrm{siteAttrs}(o)`, one
+list of attributes for each argument (#53, stage 7b): an extra operand of a
+call to a variadic declaration has no parameter to carry a marker. The run
+gives such an argument the place of a parameter with the call's attributes
+(`Koan.Extern.atSite`). In the core, $`\mathsf{call}~s~b^*` marks operand
+$`i` with $`[\mathsf{byval}(@L)]` for each marker $`\mathsf{byval}(i, @L)`
+of $`b^*`; a dialect whose calls mark nothing gives none.
 
 A dialect also says, with $`\mathrm{extMarker?}(t, A)`, which extension
 the attributes $`A` of a signature place of the type $`t` ask for:

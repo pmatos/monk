@@ -149,7 +149,7 @@ inductive CCfg.Move : CCfg d N w → CCfg d N w → List (Step A) → Nat → Pr
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ →
       M.func? sym = none → M.declares sym ts (returnTypes o.op) = true →
-      (∀ e, M.externOf? sym ts (returnTypes o.op) = some e → e.marked = false) →
+      (∀ e, M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e → e.marked = false) →
       CCfg.Move (.run f env (o :: os) s) (.wait f env o os sym ts (.invoke cargs.toDVals) s₁) t₀ (δ + 1)
   | frame {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
       {s s₁ : TraceState N w} {args : HVector toType (sig o.op)} {δ : Nat} {sym : Name}
@@ -159,7 +159,7 @@ inductive CCfg.Move : CCfg d N w → CCfg d N w → List (Step A) → Nat → Pr
       o.ownsCoreRegion = false → env.operands (sig o.op) o.operands = .ok args →
       isTerminator o.op = false → Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁ →
       M.func? sym = none → M.declares sym ts (returnTypes o.op) = true →
-      M.externOf? sym ts (returnTypes o.op) = some e → e.marked = true →
+      M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e → e.marked = true →
       resultSlots (m := TraceM (Step A) (TraceState N w))
         (padAttrs (returnTypes o.op).length e.resultAttrs) (returnTypes o.op) s₁ (.ok (slots, t₁, s₂)) →
       enterArgs (m := TraceM (Step A) (TraceState N w)) (Func.paramAttrsAll e.func) cargs.toDVals

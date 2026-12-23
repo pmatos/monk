@@ -24,7 +24,10 @@ frame, and the world's rule on the call's arguments and result types. The
 branch on the declaration's marked signature (`Extern.marked`) is made by
 `CallInteraction.interactCall`, which the interpreter's interactive dispatch
 calls: so an ordinary interactive run frames a marked declaration, and an
-unmarked one keeps the world's rule.
+unmarked one keeps the world's rule. The declaration is the one at the call
+(`Module.externAt?`): a call to a variadic declaration may mark an extra
+operand `byval` (stage 7b), and the declaration at the call has a parameter
+with that marker for it, so the operand is copied as a parameter is.
 
 None of this takes a step of fuel. A marked external call's slot and copies
 escape to the world in that order, as #51's escape rules say for the values
@@ -108,7 +111,8 @@ theorem Func.extCallAwait_unmarked {M : Module d}
   simp only [Func.extCallAwait, hm, Bool.false_eq_true, ite_false]
 
 /-- An interactive call runs the declaration's frame when the module gives a
-marked signature for it, and the interaction's own rule otherwise. This is
+marked signature for it at the call, whose attributes `site` mark the
+arguments (`Module.externAt?`), and the interaction's own rule otherwise. This is
 the interpreter's dispatch of every external call when a world may call
 back into the module, so a marked `byval`/`sret` declaration is framed in
 the ordinary run. -/
@@ -117,9 +121,10 @@ the ordinary run. -/
       (fuel : Nat) → ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d m) →
       BodyResult d m)
     (M : Module d) (name : Name) (ts : List d.Ty) (args : List (DVal d)) (rs : List d.Ty)
+    (site : List (List Attr))
     (n : Nat) (enter : (k : Nat) → k ≤ n → Func d → List (DVal d) → BodyResult d m) :
     BodyResult d m :=
-  match M.externOf? name ts rs with
+  match M.externAt? name ts rs site with
   | some e => Func.extCallAwait M apply e rs ts args n enter
   | none => apply M name ts args rs n enter
 

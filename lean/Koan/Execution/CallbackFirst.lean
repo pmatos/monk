@@ -197,7 +197,7 @@ theorem CCfg.exh_succ
             · cases he
           | none =>
             by_cases hd : M.declares sym ts (returnTypes o.op) = true
-            · by_cases hmk : ∃ e, M.externOf? sym ts (returnTypes o.op) = some e ∧ e.marked = true
+            · by_cases hmk : ∃ e, M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e ∧ e.marked = true
               · obtain ⟨e, he, hm⟩ := hmk
                 obtain ⟨slots, t₁, s₂, args', t₂, s₃, E', hs, ha, hf, hE'⟩ :=
                   dispatch_marked_bind_inv respond M hg hd he hm hx (fun _ _ h => nomatch h)
@@ -206,7 +206,7 @@ theorem CCfg.exh_succ
                   ?_, by simp [List.append_assoc]⟩
                 rw [show n + 1 - (n - k + 1) = k by omega]
                 exact ⟨s₁, hf⟩
-              have hm : ∀ e, M.externOf? sym ts (returnTypes o.op) = some e → e.marked = false := fun e he => by
+              have hm : ∀ e, M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e → e.marked = false := fun e he => by
                 cases h : e.marked
                 · rfl
                 · exact absurd ⟨e, he, h⟩ hmk

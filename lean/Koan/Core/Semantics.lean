@@ -18,6 +18,7 @@ import Koan.Core.Branch
 import Koan.Core.Call
 import Koan.Core.IndirectCall
 import Koan.Core.TextSamples
+import Koan.Core.CallMarkers
 
 /-!
 # The core dialect's semantics
@@ -342,13 +343,17 @@ instance : DialectDenote CoreDialect SetM := Core.denoteIn fun _ _ => False
 
 /-- Direct calls name their callee. Indirect calls select one at run time. A
 signature place asks for the extension that its `sext` or `zext` marker
-gives (`Core.marker?`). -/
+gives (`Core.marker?`). A direct call's markers `byval(i, @L)` mark its
+extra operands (`Core.siteMarks`). -/
 instance : DialectCall CoreDialect where
   callee? op := match op with
     | .call f _ _ _ | .tailCall f _ => some (.fixed f)
     | .callIndirect .. | .tailCallIndirect _ => some .picked
     | _ => none
   extMarker? _ as := Core.marker? as
+  siteAttrs op := match op with
+    | .call _ ts _ bv => Core.siteMarks ts.length bv
+    | _ => []
 
 /-- Only an indirect call, ordinary or tail, dispatches through the pick
 rule. -/

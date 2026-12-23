@@ -229,7 +229,7 @@ theorem CCfg.moves_finite (hfin : Finite respond) (c : CCfg d N w) (ans : Nat �
           (CCfg.wait f env o os κ.2.2.2.1 κ.2.2.2.2.1 (.invoke κ.2.2.2.2.2) κ.2.2.1, κ.2.1)
         have frames := (listed_calls (M := M) hfin o args s ans).bind
           (R := fun κ (p : CCfg d N w × List (Step (Act E Ans))) =>
-            ∃ e, M.externOf? κ.2.2.2.1 κ.2.2.2.2.1 (returnTypes o.op) = some e ∧ ∃ slots t₁ s₂ args' t₂ s₃,
+            ∃ e, M.externAt? κ.2.2.2.1 κ.2.2.2.2.1 (returnTypes o.op) (siteAttrs o.op) = some e ∧ ∃ slots t₁ s₂ args' t₂ s₃,
               resultSlots (m := TraceM (Step (Act E Ans)) (TraceState N w))
                 (padAttrs (returnTypes o.op).length e.resultAttrs) (returnTypes o.op) κ.2.2.1
                 (.ok (slots, t₁, s₂)) ∧
@@ -239,7 +239,7 @@ theorem CCfg.moves_finite (hfin : Finite respond) (c : CCfg d N w) (ans : Nat �
               p = (.framed f env o os κ.2.2.2.1 κ.2.2.2.2.1 (padAttrs (returnTypes o.op).length e.resultAttrs)
                 slots (.invoke (hiddenSlots slots ++ args')) s₃, κ.2.1 ++ (t₁ ++ t₂)))
           fun κ _ => by
-            cases hx : M.externOf? κ.2.2.2.1 κ.2.2.2.2.1 (returnTypes o.op) with
+            cases hx : M.externAt? κ.2.2.2.1 κ.2.2.2.2.1 (returnTypes o.op) (siteAttrs o.op) with
             | none => exact ⟨[], fun _ ⟨_, h, _⟩ => by cases h⟩
             | some e =>
               obtain ⟨L, hL⟩ := frameEnters_finite hfin.hooks (padAttrs (returnTypes o.op).length e.resultAttrs)

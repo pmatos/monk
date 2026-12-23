@@ -112,7 +112,7 @@ theorem Setting.stepFrame
         (Unfinished.run hc1) (htj ▸ hact)
   | @ret _ _ o os₁ _ s₁' s₂' args' δ sym ts₀ cargs' t₀' g' U k vs' t'' hreg hargs' hT hcs hg' hen' hty
       hlen =>
-    have ret' : (dispatch response tgt U sym ts₀ cargs'.toDVals (returnTypes o.op)).run s₁'
+    have ret' : (dispatch response tgt U sym ts₀ cargs'.toDVals (returnTypes o.op) (siteAttrs o.op)).run s₁'
         (.ok (.ok (.ret (vs', k)), t'', s₂')) := by
       rw [dispatch_func _ _ hg']
       exact hen'
@@ -130,7 +130,7 @@ theorem Setting.stepFrame
     · obtain ⟨m, hA⟩ := hH
       rw [hc1] at hA
       obtain ⟨vs, after, n, left, hcm, hty, hlen, hx⟩ := hA.exchange
-      have ret' : (dispatch response tgt n sym ts₀ cargs'.toDVals (returnTypes o.op)).run s₁'
+      have ret' : (dispatch response tgt n sym ts₀ cargs'.toDVals (returnTypes o.op) (siteAttrs o.op)).run s₁'
           (.ok (.ok (.ret (vs, left)), (t₁' ++ t₂') ++ TBranch.pre ts (j + 1) m, after)) :=
         dispatch_framed response tgt hg' hd' he' hmk hsl' ha'
           (E := .ok (.ok (.ret (vs, left)), TBranch.pre ts (j + 1) m, after)) hx
@@ -162,7 +162,7 @@ theorem Setting.stepFrame
     · obtain ⟨m, hA⟩ := hH
       rw [hc1] at hA
       obtain ⟨vs, after, n, left, hcm, hty, hlen, hx⟩ := hA.exchange
-      have ret' : (dispatch response tgt n sym ts₀ cargs'.toDVals (returnTypes o.op)).run s₁'
+      have ret' : (dispatch response tgt n sym ts₀ cargs'.toDVals (returnTypes o.op) (siteAttrs o.op)).run s₁'
           (.ok (.ok (.ret (vs, left)), TBranch.pre ts (j + 1) m, after)) := by
         rw [dispatch_decl _ _ hg' hd' hm']
         exact hx

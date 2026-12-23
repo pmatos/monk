@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "Cutting a callback run to a smaller budget" =>
 
-:::moduleDocs (fingerprint := "18297418888925502249")
+:::moduleDocs (fingerprint := "8372635412109232832")
 :::
 
 :::readable Koan.CallInteraction.CutEnd Koan.CallInteraction.Cut Koan.CallInteraction.CutEnd.after Koan.CallInteraction.CutEnd.of_prefix Koan.CallInteraction.CutEnd.map Koan.CallInteraction.notStuck_of_map (fingerprint := "3350350746491385967")
@@ -23,6 +23,6 @@ A tail call's hop keeps it when its callee's bodies do.
 Every path of a program with callbacks that is not stuck cuts to a smaller budget. That includes its exchanges with the world and the functions the world calls back.
 :::
 
-:::readable Koan.CallInteraction.interactCall_cut (fingerprint := "9364354385867384233")
+:::readable Koan.CallInteraction.interactCall_cut (fingerprint := "1850930662930691000")
 An interactive call's paths cut to a smaller budget when the world's rule's do: a marked declaration's frame runs the same slots, copies and results around it, at either budget.
 :::

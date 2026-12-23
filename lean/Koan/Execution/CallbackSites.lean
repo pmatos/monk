@@ -24,7 +24,7 @@ theorem someUB_selected {n k : Nat} {f : Func d} {env : Env d} {o : Operation d}
     (region : o.ownsCoreRegion = false) (operands : env.operands (sig o.op) o.operands = .ok args)
     (nonterm : isTerminator o.op = false) (call : Func.TCallsAt src o args s n sym ts vals k t after)
     (refines : Step.actsOf t ⊑ Step.actsOf t')
-    (ub : TSomeUB (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run after) v') :
+    (ub : TSomeUB (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op)).run after) v') :
     TSomeUB (fun m => (program respond src m f env (o::os)).run s) (t'++v') := by
   obtain ⟨m,r,u,h,pre⟩ := ub
   refine ⟨_,r,t++u,selectedPath (out := .error (r,u)) respond region operands nonterm (call.at m) ?_,?_⟩
@@ -44,8 +44,8 @@ theorem matchCaller {Q : Prop} {n k : Nat} {f : Func d} {env env' : Env d} {o : 
     (sel : Func.TCallsAt src o args s n sym ts vals k u before) (sel' : Func.TCallsAt tgt o args' t n sym ts vals' k u' before')
     (tr : Step.actsOf u ⊑ Step.actsOf u') (matchedEnv : env.IsRefinedBy env')
     (guard : Keeps respond src tgt G) (paired : G ⟨f,env,o::os,s⟩ ⟨f,env',o::os,t⟩)
-    (localCall : ∀ out, (dispatch respond tgt k sym ts vals'.toDVals (returnTypes o.op)).run before' out →
-      TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op)).run before) out)
+    (localCall : ∀ out, (dispatch respond tgt k sym ts vals'.toDVals (returnTypes o.op) (siteAttrs o.op)).run before' out →
+      TAllowed (fun m => (dispatch respond src m sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op)).run before) out)
     (follow : ∀ (c c' : TCfg d N w), c.Matched c' → G c c' → c'.f = f → c'.os = os →
       ∀ m, m ≤ k → ∀ out, (program respond tgt m c'.f c'.env c'.os).run c'.s out →
       TAllowedExit Q (fun j => (program respond src j c.f c.env c.os).run c.s) out)
@@ -104,8 +104,8 @@ def Site (src tgt : Module d) (n : Nat) (env env' : Env d) (o : Operation d) (s 
     ∀ k sym ts (vs' : HVector toType ts) (u' : List (Step A)) before', Func.TCallsAt tgt o args' s' n sym ts vs' k u' before' →
     (∃ vs u before, Selected src args s n k sym vs vs' u u' before before') →
     ∃ vs u before, Selected src args s n k sym vs vs' u u' before before' ∧
-      ∀ out, (dispatch respond tgt k sym ts vs'.toDVals (returnTypes o.op)).run before' out →
-        TAllowed (fun m => (dispatch respond src m sym ts vs.toDVals (returnTypes o.op)).run before) out
+      ∀ out, (dispatch respond tgt k sym ts vs'.toDVals (returnTypes o.op) (siteAttrs o.op)).run before' out →
+        TAllowed (fun m => (dispatch respond src m sym ts vs.toDVals (returnTypes o.op) (siteAttrs o.op)).run before) out
 
 theorem frameStep {Q : Prop}
     {n : Nat} {f : Func d} {env env' : Env d} {o : Operation d} {os : List (Operation d)}

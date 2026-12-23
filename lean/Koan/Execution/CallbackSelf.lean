@@ -104,7 +104,7 @@ theorem Conditions.self (M : Module d) (atCall : ReplacedAt d N (unitsOf lay))
       Step.list_isRefinedBy_refl acts u',TraceState.isRefinedBy_refl _⟩,
       fun _ => tailEntry_self once,fun changed => (changed rfl).elim⟩
   frames := by
-    rintro _ _ _ _ _ _ _ _ _ t₁' s₁' a' t₂' s₂' _ _ ⟨same, rfl⟩ slots args
+    rintro _ _ _ _ _ _ _ _ _ _ t₁' s₁' a' t₂' s₂' _ _ ⟨same, rfl⟩ slots args
     cases same
     exact ⟨t₁', s₁', a', t₂', s₂', slots, args, Step.list_isRefinedBy_refl acts _,
       Step.list_isRefinedBy_refl acts _, rfl, rfl⟩

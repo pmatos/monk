@@ -23,24 +23,26 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 
 /-- A call of a function of the module dispatches to its entry. -/
 theorem dispatch_func {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     {g : Func d} (hg : M.func? sym = some g) :
-    dispatch respond M n sym ts vs rs = enter respond M n g vs := by
+    dispatch respond M n sym ts vs rs site = enter respond M n g vs := by
   simp only [dispatch, hg]
 
 /-- A call of a declaration that the module gives no marked signature
 dispatches to an exchange with the world. -/
 theorem dispatch_decl {n : Nat} {sym : Name} {ts : List d.Ty} {vs : List (DVal d)} {rs : List d.Ty}
+    {site : List (List Attr)}
     (hg : M.func? sym = none) (hd : M.declares sym ts rs = true)
-    (hm : ∀ e, M.externOf? sym ts rs = some e → e.marked = false) :
-    dispatch respond M n sym ts vs rs =
+    (hm : ∀ e, M.externAt? sym ts rs site = some e → e.marked = false) :
+    dispatch respond M n sym ts vs rs site =
       exchange (respond M sym ts rs) n (fun k _ => enter respond M k) n (Nat.le_refl _) (.invoke vs) := by
   simp only [dispatch, hg, hd, ite_true]
   unfold CallInteraction.interactCall
-  cases hx : M.externOf? sym ts rs with
+  cases hx : M.externAt? sym ts rs site with
   | none => rfl
   | some e =>
     dsimp only
-    rw [Func.extCallAwait_unmarked (m := TraceM (Step A) (TraceState N w)) (hm e hx), Module.externOf?_name hx]
+    rw [Func.extCallAwait_unmarked (m := TraceM (Step A) (TraceState N w)) (hm e hx), Module.externAt?_name hx]
 
 /-- More fuel lets a resumed caller return with as many more steps left. -/
 theorem resume_up (j n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os : List (Operation d))

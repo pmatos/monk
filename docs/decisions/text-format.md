@@ -230,8 +230,9 @@ aggregate by value with a call attribute after the callee's symbol,
 `lean/Koan/Core/CallText.lean`, `src/monk_ir/dialects/core/call.mojo`). An
 extra operand has no parameter to carry the marker. The markers come in
 the order the call holds them, and nothing else may follow the callee.
-Validation rejects such a call until the marker's meaning lands, in the
-next stage of #53. Rejected (as #53's plan records): a marker after the
+Validation admits a marker on an extra operand of type `ptr<N>` whose
+layout lies in memory `N`, in ascending order of the operands (stage 7b-2,
+[semantics-m1-call-frame.md](semantics-m1-call-frame.md#stage-7b-a-call-marks-an-extra-operand)). Rejected (as #53's plan records): a marker after the
 operand, which the op grammar does not have.
 
 ## External declarations

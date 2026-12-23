@@ -26,14 +26,14 @@ def enter (n : Nat) (g : Func d) (args : List (DVal d)) : BodyResult d m :=
 /-- Both direct and picked calls dispatch through the current module table.
 The callback-producing declaration gets the same program entry as an internal call. -/
 def dispatch (n : Nat) (name : Name) (types : List d.Ty) (args : List (DVal d))
-    (results : List d.Ty) : BodyResult d m :=
+    (results : List d.Ty) (site : List (List Attr)) : BodyResult d m :=
   match M.func? name with
   | some g => enter respond M n g args
   | none => if M.declares name types results then
       CallInteraction.interactCall
         (fun mod name params args results fuel enter =>
           exchange (respond mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
-        M name types args results n (fun k _ => enter respond M k)
+        M name types args results site n (fun k _ => enter respond M k)
     else liftExcept (stuck s!"@{name} is not a function or a declaration of the call's types")
 
 def resume (n : Nat) (f : Func d) (env : Env d) (o : Operation d) (os : List (Operation d))
@@ -53,7 +53,7 @@ theorem fixed {n : Nat} {f : Func d} {env : Env d} {o : Operation d} {os : List 
     (operands : env.operands (sig o.op) o.operands = .ok args) (nonterm : isTerminator o.op = false)
     (callee : callee? o.op = some (.fixed name)) :
     program respond M (n+1) f env (o::os) =
-      (dispatch respond M n name (sig o.op) args.toDVals (returnTypes o.op) >>= resume respond M n f env o os name) := by
+      (dispatch respond M n name (sig o.op) args.toDVals (returnTypes o.op) (siteAttrs o.op) >>= resume respond M n f env o os name) := by
   have ok : (liftExcept (Except.ok (ε := Stuck) args) : ExceptT Stuck m _) = pure args := rfl
   simp only [program,Func.runOps,region,Bool.false_eq_true,ite_false,operands,ok,pure_bind,nonterm,callee]
   cases hg : M.func? name with
@@ -84,6 +84,7 @@ theorem picked {n : Nat} {f : Func d} {env : Env d} {o : Operation d} {os : List
     program respond M (n+2) f env (o::os) = (do
       let name ← ExceptT.lift (DialectDenote.pick o.op (M.callable (sig o.op).tail (returnTypes o.op)) args)
       let out ← dispatch respond M n name (sig o.op).tail args.tail.toDVals (returnTypes o.op)
+        (siteAttrs o.op)
       resume respond M n f env o os name out) := by
   have ok : (liftExcept (Except.ok (ε := Stuck) args) : ExceptT Stuck m _) = pure args := rfl
   simp only [program,Func.runOps,region,Bool.false_eq_true,ite_false,operands,ok,pure_bind,nonterm,callee]
@@ -119,8 +120,9 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   [DialectDenote d (TraceM (Step A) (TraceState N w))]
   (respond : Respond d (TraceM (Step A) (TraceState N w))) (M : Module d)
 
-theorem dispatch_up (j n : Nat) (name : Name) (ts : List d.Ty) (vs : List (DVal d)) (rs : List d.Ty) :
-    Up j (dispatch respond M n name ts vs rs) (dispatch respond M (n+j) name ts vs rs) := by
+theorem dispatch_up (j n : Nat) (name : Name) (ts : List d.Ty) (vs : List (DVal d)) (rs : List d.Ty)
+    (site : List (List Attr)) :
+    Up j (dispatch respond M n name ts vs rs site) (dispatch respond M (n+j) name ts vs rs site) := by
   have body : ∀ i g args, Up j (enter respond M i g args) (enter respond M (i+j) g args) := by
     intro i g args
     exact Up.callWith fun g env ops => runOps_up j respond M i g env ops
@@ -157,7 +159,7 @@ theorem selectedPath {n k : Nat} {f : Func d} {env : Env d} {o : Operation d} {o
     {s after : TraceState N w} {t : List (Step A)} {out : CompletedEnd d (Step A) (TraceState N w)}
     (region : o.ownsCoreRegion = false) (operands : env.operands (sig o.op) o.operands = .ok args)
     (nonterm : isTerminator o.op = false) (call : Func.TCallsAt M o args s n sym ts vals k t after)
-    (path : (dispatch respond M k sym ts vals.toDVals (returnTypes o.op) >>= resume respond M k f env o os sym).run after out) :
+    (path : (dispatch respond M k sym ts vals.toDVals (returnTypes o.op) (siteAttrs o.op) >>= resume respond M k f env o os sym).run after out) :
     (program respond M (n+1) f env (o::os)).run s (out.after t) := by
   cases call with
   | fixed callee =>

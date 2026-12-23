@@ -35,7 +35,7 @@ theorem CCfg.frame_exh {f : Func d} {env : Env d} {o : Operation d} {os : List (
     (hreg : o.ownsCoreRegion = false) (hargs : env.operands (sig o.op) o.operands = .ok args)
     (hT : isTerminator o.op = false) (hc : Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁)
     (hg : M.func? sym = none) (hd : M.declares sym ts (returnTypes o.op) = true)
-    (he : M.externOf? sym ts (returnTypes o.op) = some e) (hm : e.marked = true)
+    (he : M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e) (hm : e.marked = true)
     (hs : resultSlots (m := TraceM (Step A) (TraceState N w))
       (padAttrs (returnTypes o.op).length e.resultAttrs) (returnTypes o.op) s₁ (.ok (slots, t₁, s₂)))
     (ha : enterArgs (m := TraceM (Step A) (TraceState N w)) (Func.paramAttrsAll e.func) cargs.toDVals
@@ -60,7 +60,7 @@ theorem CCfg.Move.tStep_frame (hsil : HooksSilent (Step A) (TraceState N w) d)
     (hreg : o.ownsCoreRegion = false) (hargs : env.operands (sig o.op) o.operands = .ok args)
     (hT : isTerminator o.op = false) (hc : Func.TCallsAt M o args s δ sym ts cargs 0 t₀ s₁)
     (hg : M.func? sym = none) (hd : M.declares sym ts (returnTypes o.op) = true)
-    (he : M.externOf? sym ts (returnTypes o.op) = some e) (hm : e.marked = true)
+    (he : M.externAt? sym ts (returnTypes o.op) (siteAttrs o.op) = some e) (hm : e.marked = true)
     (hs : resultSlots (m := TraceM (Step A) (TraceState N w))
       (padAttrs (returnTypes o.op).length e.resultAttrs) (returnTypes o.op) s₁ (.ok (slots, t₁, s₂)))
     (ha : enterArgs (m := TraceM (Step A) (TraceState N w)) (Func.paramAttrsAll e.func) cargs.toDVals

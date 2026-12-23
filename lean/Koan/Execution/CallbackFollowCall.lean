@@ -41,7 +41,7 @@ theorem CCfg.Guard.stepReturned (hkeeps : Keeps (A := A) respond src tgt G)
     {k : Nat} {sym : Name} {ts : List d.Ty} {vals' : HVector toType ts} {u' : List (Step A)}
     {before' : TraceState N w} (sel' : Func.TCallsAt tgt o args' s' n sym ts vals' k u' before')
     {vs' : List (DVal d)} {left' : Nat} {v' : List (Step A)} {after' : TraceState N w}
-    (ret' : (dispatch respond tgt k sym ts vals'.toDVals (returnTypes o.op)).run before'
+    (ret' : (dispatch respond tgt k sym ts vals'.toDVals (returnTypes o.op) (siteAttrs o.op)).run before'
       (.ok (.ok (.ret (vs', left')), v', after')))
     (hty' : vs'.map (·.1) = returnTypes o.op)
     (hlen' : (o.results.map (·.1)).length = vs'.length) (T : Nat → Option A) :

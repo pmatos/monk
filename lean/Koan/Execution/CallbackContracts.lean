@@ -115,7 +115,7 @@ structure Conditions (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (u
       ∃ vs u before, TailSelected src f args s n k sym vs vs' u u' before before' ∧
         TailEntryFor lay ρ items G atCall rename g vs.toDVals before vs'.toDVals before'
   frames : letI := markedOps (d := d) lay ρ items
-    ∀ {sym ts rs e vs vs' s t slots t₁' s₁' a' t₂' s₂'}, src.externOf? sym ts rs = some e →
+    ∀ {sym ts rs site e vs vs' s t slots t₁' s₁' a' t₂' s₂'}, src.externAt? sym ts rs site = some e →
       e.marked = true → gate sym ts rs (.invoke vs) s (.invoke vs') t →
       resultSlots (m := TraceM (Step (Acts d)) (TraceState N (unitsOf lay)))
         (padAttrs rs.length e.resultAttrs) rs t (.ok (slots, t₁', s₁')) →
@@ -197,10 +197,11 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
     by_cases hd : tgt.declares sym ts rs = true
     · have hds : src.declares sym ts rs = true := (decs sym ts rs).trans hd
       intro out reached
-      by_cases marked : ∃ e, tgt.externOf? sym ts rs = some e ∧ e.marked = true
+      by_cases marked : ∃ e, tgt.externAt? sym ts rs (siteAttrs o.op) = some e ∧ e.marked = true
       · obtain ⟨e, he', hmk⟩ := marked
-        have he : src.externOf? sym ts rs = some e := (externs sym ts rs).trans he'
-        have hname := Module.externOf?_name he
+        have he : src.externAt? sym ts rs (siteAttrs o.op) = some e :=
+          (Module.externAt?_congr externs sym ts rs _).trans he'
+        have hname := Module.externAt?_name he
         rw [dispatch_marked _ _ h' hd he'] at reached
         refine TAllowed.mono (c := fun m => (Func.extCallAwait src
           (worldRule (markedResponse (d := d) lay names surface access)) e rs ts vs.toDVals m
@@ -215,14 +216,16 @@ theorem Conditions.site (guards : Conditions lay names ρ items surface access G
             rw [hname] at path ⊢
             exact exchanges _ _ _ _ _ atGate e₀ path)
           (HVector.toDVals_isRefinedBy matchAt.2.1) reached
-      · have unmarked : ∀ (M : Module d) (e : Extern d), M.externOf? sym ts rs = tgt.externOf? sym ts rs → M.externOf? sym ts rs = some e →
+      · have unmarked : ∀ (M : Module d) (e : Extern d),
+            M.externAt? sym ts rs (siteAttrs o.op) = tgt.externAt? sym ts rs (siteAttrs o.op) →
+            M.externAt? sym ts rs (siteAttrs o.op) = some e →
             e.marked = false := fun M e hM he => by
           rw [hM] at he
           simpa using fun h => marked ⟨e, he, h⟩
         rw [dispatch_decl _ _ h' hd (unmarked tgt · rfl)] at reached
         refine TAllowed.mono (c := ExchangeRuns (markedResponse (d := d) lay names surface access src sym ts rs)
           (enterBody lay names ρ items surface access src) (.invoke vs.toDVals) before)
-          (fun m x _ hx => by rw [dispatch_decl _ _ h hds (unmarked src · (externs sym ts rs))]; exact hx) ?_
+          (fun m x _ hx => by rw [dispatch_decl _ _ h hds (unmarked src · (Module.externAt?_congr externs sym ts rs _))]; exact hx) ?_
         exact exchanges rs _ _ _ _ accepted out reached
     · intro out noDecl
       have hd' : tgt.declares sym ts (returnTypes o.op) = false := by simpa using hd

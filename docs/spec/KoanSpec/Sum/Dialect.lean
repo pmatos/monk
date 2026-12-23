@@ -14,7 +14,7 @@ changes under it.
 
 #doc (Manual) "The sum of dialects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16825994057359275860")
+:::moduleDocs (fingerprint := "1472424546326653826")
 :::
 
 :::readable Koan.Dialect.over Koan.Dialect.sum (fingerprint := "16955901359127747737")
@@ -165,7 +165,7 @@ $`e` names the base's memory $`x` as
 $`\mathrm{ofBase}(x) = \mathrm{join}(\mathsf{inl}\ x)`.
 :::
 
-:::readable Koan.Dialect.sum.instDialectEffects Koan.Dialect.sum.instDialectCall Koan.Dialect.sum.instDialectDenote (pin := Koan.Effects.map) (fingerprint := "5648739160520460581")
+:::readable Koan.Dialect.sum.instDialectEffects Koan.Dialect.sum.instDialectCall Koan.Dialect.sum.instDialectDenote (pin := Koan.Effects.map) (fingerprint := "81846585773023731")
 *Definition: how an op of a sum runs.* The memories of the sum are
 $`e`'s, $`M_e`, which name the base's: so a memory has one name in the
 sum, whichever side names it (ADR-2026-11-09-2306). An op of the sum has
@@ -178,7 +178,8 @@ $$`\mathrm{eff}(\mathsf{inl}\ p) = \mathrm{ofBase}(\mathrm{eff}_b(p)) \qquad \ma
 The sum's numbered memories are the base's, by those names:
 $`\mathrm{num}(n) = \mathrm{ofBase}(\mathrm{num}_b(n))`.
 
-It calls the function that it calls on its side. It runs by its side's
+It calls the function that it calls on its side, and marks its arguments
+as its side does. It runs by its side's
 rule: a base op takes its operands moved down to the base's types, and its
 results are moved up to the sum's.
 

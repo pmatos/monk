@@ -1,11 +1,12 @@
 # Must-reject texts of a call that marks an extra operand of a variadic
-# declaration `byval(i, @L)` (#53, stage 7b): the text reads the marker
-# after the callee's symbol, and validation rejects it until its meaning
-# lands (`Op.Valid` in lean/Koan/Core/Validation.lean).
+# declaration `byval(i, @L)` (#53, stage 7b): the marker follows the
+# callee's symbol, and validation admits it only on an extra operand of type
+# `ptr<N>` whose layout lies in memory `N`, with the markers in ascending
+# order (`sitesAllowed` in lean/Koan/Core/SigAttrs.lean).
 
 [[reject]]
 verdict = "validation-error"
-rule = "a call's byval marker on an extra operand has no meaning yet"
+rule = "a call's marker names an extra operand, not a fixed parameter"
 text = '''
 aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
 }
@@ -15,7 +16,115 @@ extern @printf(%fmt: ptr, ...) -> i32 {
 
 func @f(%fmt: ptr, %s: ptr) -> i32 {
 ^e:
-  %n: i32 = call @printf byval(1, @pair) %fmt, %s @0
+  %n: i32 = call @printf byval(0, @pair) %fmt, %s @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a call's marker names an operand that the call passes"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+extern @printf(%fmt: ptr, ...) -> i32 {
+}
+
+func @f(%fmt: ptr, %s: ptr) -> i32 {
+^e:
+  %n: i32 = call @printf byval(2, @pair) %fmt, %s @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a call's markers name their operands in ascending order"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+extern @printf(%fmt: ptr, ...) -> i32 {
+}
+
+func @f(%fmt: ptr, %s: ptr) -> i32 {
+^e:
+  %n: i32 = call @printf byval(2, @pair) byval(1, @pair) %fmt, %s, %s @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a call's marked operand is a ptr"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+extern @printf(%fmt: ptr, ...) -> i32 {
+}
+
+func @f(%fmt: ptr, %x: i64) -> i32 {
+^e:
+  %n: i32 = call @printf byval(1, @pair) %fmt, %x @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a call's marker names a layout of the table"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+extern @printf(%fmt: ptr, ...) -> i32 {
+}
+
+func @f(%fmt: ptr, %s: ptr) -> i32 {
+^e:
+  %n: i32 = call @printf byval(1, @none) %fmt, %s @0
+  ret %n @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "a call to a definition carries no marker"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @own(%fmt: ptr, %s: ptr) -> i32 {
+^e:
+  %z: i32 = const 0 @0
+  ret %z @0
+}
+
+func @f(%fmt: ptr, %s: ptr) -> i32 {
+^e:
+  %n: i32 = call @own byval(1, @pair) %fmt, %s @0
   ret %n @0
 }
 

@@ -76,6 +76,16 @@ theorem Module.callable_iff_valid [DecidableEq d.Ty] (M : Module d) (s : Name)
       cases hx : i.extern? <;> simp_all
   | some g => simp [Func.type]
 
+/-- A declaration that accepts a call by two tests accepts it by the first. -/
+theorem SymbolTable.declarations_of_and {t : SymbolTable d} {s : Name}
+    {p q : List d.Ty → List d.Ty → Bool → Bool}
+    (h : t.declarations s (fun ps qs v => p ps qs v && q ps qs v) = true) :
+    t.declarations s p = true := by
+  unfold SymbolTable.declarations at *
+  simp only [Bool.and_eq_true, List.any_eq_true] at *
+  obtain ⟨h₁, e, he, hn, hp, -⟩ := h
+  exact ⟨h₁, e, he, hn, hp⟩
+
 /-- A symbol that the table gives a function's type is a function of the
 module that a tail call of that type can reach. -/
 theorem Module.tailTyped_of_symbols [DecidableEq d.Ty] {M : Module d} {s : Name}

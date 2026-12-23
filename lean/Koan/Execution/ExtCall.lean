@@ -102,6 +102,15 @@ def Module.externOf? (M : Module d) (g : Name) (ts rs : List d.Ty) : Option (Ext
     | some e => if e.name == g && e.accepts ts rs then some e else none
     | none => none
 
+/-- The declaration that the module `M` gives the symbol `g` at a call on
+operands of the types `ts` for results of the types `rs` that marks its
+arguments with the attributes `site`: the declaration `externOf?` finds,
+with a parameter for each extra operand that carries the call's markers
+(`Extern.atSite`). -/
+def Module.externAt? (M : Module d) (g : Name) (ts rs : List d.Ty) (site : List (List Attr)) :
+    Option (Extern d) :=
+  (M.externOf? g ts rs).map (·.atSite ts site)
+
 omit [TyDenote d.Ty] in
 /-- A declaration that `externOf?` finds is an external item of the
 module. -/
@@ -142,5 +151,21 @@ theorem Module.externOf?_name {M : Module d} {g : Name} {ts rs : List d.Ty} {e :
       exact beq_iff_eq.mp hboth.1
     · intro hf; cases hf
   · intro hf; cases hf
+
+omit [TyDenote d.Ty] in
+/-- The symbol of the declaration that `externAt?` finds is the call's
+symbol. -/
+theorem Module.externAt?_name {M : Module d} {g : Name} {ts rs : List d.Ty}
+    {site : List (List Attr)} {e : Extern d} (h : M.externAt? g ts rs site = some e) : e.name = g := by
+  obtain ⟨e₀, h₀, rfl⟩ := Option.map_eq_some_iff.mp h
+  rw [Extern.atSite_name]; exact Module.externOf?_name h₀
+
+omit [TyDenote d.Ty] in
+/-- Modules that give a symbol the same declarations give it the same
+declarations at every call. -/
+theorem Module.externAt?_congr {M M' : Module d}
+    (h : ∀ g ts rs, M.externOf? g ts rs = M'.externOf? g ts rs) (g : Name) (ts rs : List d.Ty)
+    (site : List (List Attr)) : M.externAt? g ts rs site = M'.externAt? g ts rs site := by
+  simp only [Module.externAt?, h]
 
 end Koan

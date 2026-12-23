@@ -184,10 +184,18 @@ pick of a proper tail call admits only a function that marks the caller's
 marked results the same way (`Module.tailCallable`, the human's ruling of
 2026-12-09 on #248). A dialect whose signatures carry no such markers keeps
 the default, which marks nothing.
+
+A call may also mark the arguments it passes, `siteAttrs op`, one list of
+attributes for each argument in order: an extra operand of a call to a
+variadic declaration has no parameter to carry a marker (#53, stage 7b).
+The run gives such an argument the place of a parameter with the call's
+attributes (`Extern.atSite`). A dialect whose calls mark nothing keeps the
+default.
 -/
 class DialectCall (d : Dialect) where
   callee? : d.Op → Option Callee
   extMarker? : d.Ty → List Attr → Option Bool := fun _ _ => none
-export DialectCall (callee? extMarker?)
+  siteAttrs : d.Op → List (List Attr) := fun _ => []
+export DialectCall (callee? extMarker? siteAttrs)
 
 end Koan

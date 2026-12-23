@@ -54,18 +54,19 @@ theorem runOps_map (ops : φ.MapsDenote (d := d)) (frames : φ.MapsFrame) (sx : 
     | 0, _ => simp only [Func.runOps, (φ.except Stuck).map_pure]
     | _+1, [] => simp only [Func.runOps, φ.except_liftExcept]
     | n+1, o :: os =>
-      have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (args : List (DVal d)) :
+      have ext (budget : Nat) (hb : budget ≤ n) (g : Name) (ts rs : List d.Ty) (args : List (DVal d))
+          (site : List (List Attr)) :
           (φ.except Stuck).map
             (CallInteraction.interactCall
               (fun mod name params args results fuel enter =>
                 exchange (sx mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
-              mod g ts args rs budget (fun k _ target vs =>
+              mod g ts args rs site budget (fun k _ target vs =>
                 Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses sx) mod k g env os)
                   target vs)) =
           CallInteraction.interactCall
               (fun mod name params args results fuel enter =>
                 exchange (tx mod name params results) fuel enter fuel (Nat.le_refl _) (.invoke args))
-              mod g ts args rs budget (fun k _ target vs =>
+              mod g ts args rs site budget (fun k _ target vs =>
                 Func.callWith (fun g env os => Func.runOps (protocol := .ofResponses tx) mod k g env os)
                   target vs) := by
         apply φ.except_interactCall (h := ops.hooks) frames
