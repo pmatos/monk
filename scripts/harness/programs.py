@@ -6,12 +6,13 @@ Usage: programs.py --koan-ref KOAN_REF [--monk MONK] [--programs DIR]
 
 `--programs DIR` holds what the `koan_programs` example wrote: for each seed,
 `program-SEED.koan` and the runs to make of it, `program-SEED.toml`,
-`program-SEED-world.koan`, which calls the world, with its runs, and
-`program-SEED-asm.koan`, whose inline assembly blocks the world answers, with
-its runs. Both tools must accept and reprint each program, and `monk build`
+`program-SEED-world.koan`, which calls the world, with its runs,
+on some seeds `program-SEED-byvalue.koan`, which passes aggregates by value to
+and from the world, with its runs, and `program-SEED-asm.koan`, whose inline assembly
+blocks the world answers, with its runs. Both tools must accept and reprint each program, and `monk build`
 must build each one that has a run without `expect`. A run with `expect` must
 end that way on `koan-ref`, at its scripted world if it has one. A run of the
-world module is also judged as a differential test against its scripted
+world modules is also judged as a differential test against its scripted
 native build (#47), when the harness has the world builder; the backend does
 not lower inline assembly, so the runs of the assembly module are not. Any
 other run is judged as a differential test, unless it is interpreter-only:
@@ -51,7 +52,7 @@ MIN_RUNS_FOR_SHARE = 200
 
 PROGRAMS_CHECK = "generated programs"
 PARSE_ERROR_LINE = re.compile(r".*:\d+:\d+: parse error: ")
-SEED = re.compile(r"program-(\d+)(?:-(?:world|asm))?\.koan")
+SEED = re.compile(r"program-(\d+)(?:-(?:world|byvalue|asm))?\.koan")
 SOUP_SEED = re.compile(r"soup-(\d+)\.koan")
 
 
