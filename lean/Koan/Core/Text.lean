@@ -11,6 +11,7 @@ import Koan.Core.FieldAddrText
 import Koan.Core.GlobalAddrText
 import Koan.Core.IndirectCallText
 import Koan.Core.FuncAddrText
+import Koan.Core.CallText
 import Koan.Text.Grammar
 
 /-!
@@ -101,7 +102,10 @@ results, which are written where those values are defined.
 * `fptosi` and `fptoui` have no attributes, since they truncate and do not
   round, and take a float of any format to an integer of any width:
   `%i: i32 = fptosi %f @1`.
-* `call` has one attribute, its callee's symbol: `%r: i32 = call @sum %n @1`.
+* `call`'s first attribute is its callee's symbol: `%r: i32 = call @sum %n @1`.
+  At a call to a variadic declaration, markers `byval(i, @L)` may follow it
+  for the extra operands that pass an aggregate by value
+  (`Koan.Core.CallText`, #53 stage 7b).
 * `tail_call` has one attribute, its callee's symbol, and binds nothing,
   since its callee returns to its caller's caller: `tail_call @sum %n @1`
   (#54). `call_indirect` and `tail_call_indirect` state their types
@@ -230,7 +234,7 @@ def Op.attrs : Op → List Attr
   | .fbin o fl _ _ | .funary o fl _ _ => fl.attrs ++ o.attrs
   | .add _ f | .sub _ f | .mul _ f => f.attrs
   | .sdiv _ e | .udiv _ e => if e then [.word "exact"] else []
-  | .call f _ _ => [.sym f]
+  | .call f _ _ bv => .sym f :: bv.map byvalSiteAttr
   | .asmBlock b _ _ => b.attrs
   | .callIndirect ts rs => indirectCallAttrs ts rs
   | .tailCall f _ => [.sym f]
@@ -347,9 +351,7 @@ def Op.decode (n : String) (as : List Attr) (ts rs : List Ty) : Option Op :=
     | [.sym f], [] => some (.tailCall f ts)
     | _, _ => none
   | "tail_call_indirect" => decodeTailCallIndirect as ts rs
-  | "call" => match as with
-    | [.sym f] => some (.call f ts rs)
-    | _ => none
+  | "call" => decodeCall as ts rs
   | "poison" => match ts, rs with
     | [], [.int w] => bare as (some (.poison w))
     | _, _ => none

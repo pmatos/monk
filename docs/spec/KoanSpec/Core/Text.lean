@@ -15,7 +15,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The core dialect in text: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14369749360939656898")
+:::moduleDocs (fingerprint := "14372301806090641223")
 :::
 
 :::readable Koan.Core.Pred.name Koan.Core.Pred.all (pin := Koan.Core.Pred) (fingerprint := "11562097944248627795")
@@ -36,7 +36,7 @@ of $`\mathsf{fcmp}` is written as its name, as LLVM writes it: `oeq`,
 and the parser looks a name up in that list to read a predicate back.
 :::
 
-:::readable Koan.Core.Op.name (pin := Koan.Core.Op) (fingerprint := "1794909860250629580")
+:::readable Koan.Core.Op.name (pin := Koan.Core.Op) (fingerprint := "1404020115122406860")
 *Definition: the name of a core op instance.* $`\mathrm{opname}(o)` is
 the name of the op of $`o`, whatever its widths and attributes:
 $`\mathrm{opname}(\mathsf{add}_{32}~\mathsf{nsw})` is `add`. Each of the
@@ -68,7 +68,7 @@ indirect call and the two tail calls, `callIndirect`, `tailCall` and
 `tail_call_indirect`.
 :::
 
-:::readable Koan.Core.WrapFlags.attrs Koan.Core.constAttr Koan.Core.Op.attrs (pin := Koan.Core.Op) (pin := Koan.Core.WrapFlags) (pin := Koan.Core.floatLit) (fingerprint := "16674979009459075709")
+:::readable Koan.Core.WrapFlags.attrs Koan.Core.constAttr Koan.Core.Op.attrs (pin := Koan.Core.Op) (pin := Koan.Core.WrapFlags) (pin := Koan.Core.floatLit) (fingerprint := "14068834066272434331")
 *Definition: the attributes of a core op instance.* The attributes
 $`\mathrm{opattrs}(o)` of a core op instance $`o` are:
 
@@ -124,7 +124,7 @@ An op's widths are not among its attributes: they are the widths of the
 types written where its operands and results are defined.
 :::
 
-:::readable Koan.Core.decodeWrap Koan.Core.decodeExact Koan.Core.binWidth Koan.Core.bare Koan.Core.decodeCast Koan.Core.decodePtrAdd Koan.Core.plainBinOps Koan.Core.decodeFcmpWith Koan.Core.decodeFcmp Koan.Core.Op.decode (pin := Koan.Core.Op) (pin := Koan.Text.decodeOps) (pin := Koan.Core.decodeFloatLit) (fingerprint := "4246268260596297535")
+:::readable Koan.Core.decodeWrap Koan.Core.decodeExact Koan.Core.binWidth Koan.Core.bare Koan.Core.decodeCast Koan.Core.decodePtrAdd Koan.Core.plainBinOps Koan.Core.decodeFcmpWith Koan.Core.decodeFcmp Koan.Core.Op.decode (pin := Koan.Core.Op) (pin := Koan.Text.decodeOps) (pin := Koan.Core.decodeFloatLit) (fingerprint := "4612951987936816918")
 *Definition: reading a core op instance back.*
 $`\mathrm{decodeop}(n, a^*, t^*, r^*)` is the core op instance with the
 name $`n` and the attributes $`a^*`, whose operands have the types $`t^*`
@@ -221,8 +221,11 @@ $`\mathsf{i}W` are integer types.
 * `unreachable`: without attributes, operands or results, it is
   $`\mathsf{unreachable}`.
 * `call_indirect`: the attributes `params(...)` and `results(...)` state the call signature. A pointer in memory zero precedes the arguments. Each stated type must match its operand or definition.
-* `call`: from the one attribute $`\mathsf{sym}~f`, at any operand types
-  $`t^*` and result types $`r^*`, it is $`\mathsf{call}~f : t^* \to r^*`.
+* `call`: from the attribute $`\mathsf{sym}~f`, then markers
+  `byval(i, @L)` for its extra operands that pass an aggregate by value
+  ($`b^*`, none included), at any operand types $`t^*` and result types
+  $`r^*`, it is $`\mathsf{call}~f : t^* \to r^*` with the markers $`b^*`
+  (`decodeCall`).
 * `tail_call`: from the one attribute $`\mathsf{sym}~f`, at any operand
   types $`t^*` and no results, it is the tail call
   $`\mathsf{tail\_call}~f : t^*`.

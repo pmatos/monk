@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core functions with calls: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3074694966333971245")
+:::moduleDocs (fingerprint := "3680847255014556354")
 :::
 
-:::readable Koan.Core.Op.eq_call_of_callee (pin := Koan.Core.Op.callTarget?) (fingerprint := "15824302009438157032")
+:::readable Koan.Core.Op.eq_call_of_callee (pin := Koan.Core.Op.callTarget?) (fingerprint := "8128472971216713861")
 *Theorem: a core op that calls a function is $`\mathsf{call}` or
 $`\mathsf{tail\_call}` of that function.* For every core op $`o` and
 symbol $`g`: if $`\mathrm{callee}(o) = \mathsf{fixed}~g`, then $`o` is
@@ -55,7 +55,7 @@ they are the ops that the progress theorem for modules asks to be total,
 the ops that the interpreter runs by their own rule.
 :::
 
-:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "5704654676137946831")
+:::readable Koan.Core.inModule_of_valid (pin := Koan.Func.InModule) (pin := Koan.Core.Op.Valid) (pin := Koan.Core.Op.sig) (pin := Koan.Core.Op.returnTypes) (pin := Koan.Module.context) (fingerprint := "3126097227510469251")
 *Theorem: every core function valid in the context of a module runs
 within that module.* Let $`M` be a core module, and $`f` a core function
 {ref "The-koan-specification--Validation--The-general-rules"}[valid] in the

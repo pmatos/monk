@@ -7,9 +7,9 @@ open KoanSpecSite
 
 #doc (Manual) "Assembly sites in a mixed module" =>
 
-:::moduleDocs (fingerprint := "9422209002031260163")
+:::moduleDocs (fingerprint := "1203254022139232286")
 :::
 
-:::readable Koan.Gpu.Assembly Koan.Gpu.assembly? Koan.Gpu.opAssembly (fingerprint := "9422209002031260163")
+:::readable Koan.Gpu.Assembly Koan.Gpu.assembly? Koan.Gpu.opAssembly (fingerprint := "1203254022139232286")
 The mixed core and GPU operation is an assembly site precisely for the core assembly constructor. Its witness recovers the block, parameter types and result types at the instruction from which the machine suspended.
 :::

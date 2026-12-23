@@ -35,7 +35,7 @@ def tricky : Module CoreDialect where
         op [("m", i 8)] (.const 8 (-128)) [] 4294967295,
         op [("z", i 8)] (.const 8 0) [] 1,
         op [("big", i 256)] (.const 256 (BitVec.ofInt 256 (-(2 ^ 255)))) [] 2,
-        op [("r", i 8)] (.call "1" [i 8] [i 8]) ["m"] 3,
+        op [("r", i 8)] (.call "1" [i 8] [i 8] []) ["m"] 3,
         op [] .br [] 4 [⟨"exit", ["r", "big"]⟩]]⟩,
       ⟨"exit", [("a", i 8), ("b", i 256)], [op [] (.ret [i 8, i 256]) ["a", "b"] 5]⟩]⟩,
       [[.word "sext"]], [[], [.word "zext"]], true, .exported⟩,
