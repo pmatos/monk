@@ -12,6 +12,9 @@ from their stored values. The guard follows a matching source path through direc
 recursion, and replacement in a nested table. As in the core's traces,
 the core's memory rules here are its ordinary projection, in which inline
 assembly has no computation.
+A call runs the core's `byval` and `sret` copies by lifting their rules
+with memory. Until a black box can speak of a tail call (#293), replacing a
+callee asks that the module's functions hold no such marker.
 -/
 
 namespace Koan.Gpu
@@ -78,6 +81,24 @@ theorem opExitPickLift (op : CoreGpu.Op) (args : HVector toType (sig op)) :
   | inr _ => exact (opLiftsMem lay ρ L _ rfl args).2
   | inl o =>
     exact ⟨(TraceM.mapActs_liftMem _ _).symm, fun _ => (TraceM.mapActs_liftMem _ _).symm⟩
+
+/-- The sum runs the core's `byval` and `sret` copies in the traced layer by
+lifting their rules with memory, as `gpu` lifts its defaults. -/
+theorem traceHooksLift : TraceHooksLift CoreGpu :=
+  Dialect.sum.traceHooksLift (base := CoreDialect) (e := GpuExt) Core.traceHooksLift
+    TraceHooksLift.of_liftsMem
+
+/-- The sum's traced hooks meet the laws that the traced theorems ask: they
+show nothing, have finitely many outcomes and are monotone. -/
+theorem traceHooksLaws : TraceHooksLaws CoreGpu :=
+  TraceHooksLaws.ofLift traceHooksLift ordinary_memHooksMonotone fun lay ρ L =>
+    (ordinary_opsFinite lay ρ L).2.2
+
+/-- The sum does the default in the traced layer at the places of functions
+with no `byval` or `sret` marker. -/
+theorem traceHooksDefaultOn {fs : List (Func CoreGpu)} (h : ∀ g ∈ fs, Core.copyFree g = true) :
+    TraceHooksDefaultOn fs :=
+  TraceHooksDefaultOn.ofLift traceHooksLift (ordinary_memHooksDefaultOn h)
 
 /-- Every ordinary result or genuine fault of the world-free sum has its
 silent path in the traced sum. -/
@@ -183,7 +204,7 @@ theorem trace_args_isRefinedBy (M : Module CoreGpu) (f : Func CoreGpu)
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
   Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ _ isRefinedBy_trans
-    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L TraceHooksLaws.of_default (opsTraceFinite lay ρ L)
+    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L traceHooksLaws (opsTraceFinite lay ρ L)
       (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f)
       h (TraceState.isRefinedBy_refl _) entry)
 
@@ -202,6 +223,7 @@ theorem trace_args_isRefinedBy_world (M : Module CoreGpu) (f : Func CoreGpu)
 the old at each identical argument vector and traced state. -/
 theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.tables)
     {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (h : g.traceRunsFrom lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs)
@@ -214,14 +236,15 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid) (ht : t ∈ M.table
             (traceAgree lay ρ) (M.nest t) (M.nest t) v u v' u')) :
     f.observedRuns lay ρ L μ (M.nest t) ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ ((M.nest t).replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ TraceHooksLaws.of_default
+  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ traceHooksLaws
     (opsTraceFinite lay ρ L) (fun g _ => traceOpsMonotone lay ρ L g) isRefinedBy_refl
-    isRefinedBy_trans event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b (.inl (TraceHooksDefault.on _))
+    isRefinedBy_trans event_isRefinedBy_trans (hM.nest ht).symbolsUnique hg b (.inl (traceHooksDefaultOn hU))
     h hf entries
 
 /-- The guarded replacement theorem at every world. -/
 theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid) (ht : t ∈ M.tables)
     {g : Func CoreGpu} (hg : g ∈ t.funcs) (b : Region CoreGpu)
+    (hU : ∀ g' ∈ (M.nest t).funcs, Core.copyFree g' = true)
     (h : g.traceRunsFrom lay ρ L (M.nest t) ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L ((M.nest t).replaceBody g.name b))
     (hf : f ∈ t.funcs)
@@ -236,6 +259,6 @@ theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid) (ht : t ∈ M
         ((M.nest t).replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ (M.nest t) a) s ∧ s ⊑ t' :=
   FuncTraceRuns.isRefinedBy_iff_world.1
-    (trace_replaceBody_isRefinedBy_of_from lay ρ L μ hM ht hg b h hf entries)
+    (trace_replaceBody_isRefinedBy_of_from lay ρ L μ hM ht hg b hU h hf entries)
 
 end Koan.Gpu

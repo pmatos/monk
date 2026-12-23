@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Effect sets: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1528115033074042179")
+:::moduleDocs (fingerprint := "8042038267046670165")
 :::
 
 :::readable Koan.PoisonClass (fingerprint := "11048109357355508538")
@@ -78,7 +78,7 @@ other effects. A dialect's ops are seen so in a larger dialect that holds
 its memories among others.
 :::
 
-:::readable Koan.DialectEffects (pin := Koan.Effects) (fingerprint := "12046260815458823865")
+:::readable Koan.DialectEffects (pin := Koan.Effects) (fingerprint := "16590532092828794567")
 *Definition: the effect class.* Each dialect names its memories, and gives
 each of its ops $`o` a
 {ref "The-koan-specification--Execution--Poison-classes"}[poison class],

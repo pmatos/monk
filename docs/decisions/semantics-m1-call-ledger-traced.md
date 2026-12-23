@@ -219,4 +219,8 @@ functions: `Func.memRunsFrom_replaceBody_isRefinedBy(_of_opsFinite)`,
 `Func.memRuns_replaceBody_isRefinedBy_of_{bound,opsFinite,finite,memRuns,opsFinite_memRuns}`,
 `Func.traceRuns_replaceBody_isRefinedBy_of_{bound,opsFinite}`, the traced
 `replaceBody` theorems and `CallbackWorld.replaceBody_{completed,refines}`.
-The core and gpu pass the dialect-wide defaults through `.on` until 4c.
+The core and gpu passed the dialect-wide defaults through `.on` until 4c.
+
+Stage 4c gives the core's copies, and
+[semantics-m1-call-ledger-copies.md](semantics-m1-call-ledger-copies.md)
+lists what the core and gpu pass in place of the defaults.

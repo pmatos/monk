@@ -2,6 +2,7 @@ import Koan.Core.Values
 import Koan.Core.TextSamples
 import Koan.Execution.Propagation
 import Koan.Core.OpEffects
+import Koan.Core.CallMarkers
 
 /-!
 # The poison classes of the core ops
@@ -134,10 +135,11 @@ end Koan.Core
 namespace Koan
 
 /-- The core dialect's effect class: each op's poison class, and its
-effects from the section on the effects of the core ops. Its memories are
-named by their numbers in the data layout. -/
+effects from the section on the effects of the core ops, and the effects
+of the places of a signature that the markers of a call's aggregates
+declare. Its memories are named by their numbers in the data layout. -/
 instance : DialectEffects CoreDialect :=
-  ⟨Core.Mem, Core.Op.poisonClass, Core.Op.effects, some, fun _ _ => {}⟩
+  ⟨Core.Mem, Core.Op.poisonClass, Core.Op.effects, some, Core.placeEffects⟩
 
 instance : TyPoison Core.Ty := ⟨Core.Ty.IsPoison⟩
 

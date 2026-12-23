@@ -137,22 +137,30 @@ def memDenoteFast? (L : RunItems) (op : Core.Op) :
 
 /-- `Core.memTreeDenote`, with `memSet`'s rule by `memSetFast`. -/
 @[instance_reducible] def memTreeFast (L : RunItems) : DialectDenote CoreDialect TM :=
-  denoteWith (memDenoteFast? lay ρ L) (fun op => op.memExit? lay ρ)
-    (fun op _ => ChoiceTree.noOutcome op) (L.placeFunctions ρ)
+  { denoteWith (m := TM) (memDenoteFast? lay ρ L) (fun op => op.memExit? lay ρ)
+      (fun op _ => ChoiceTree.noOutcome op) (L.placeFunctions ρ) with
+    resultSlot := slotRule lay ρ L
+    enterArg := byvalRule lay ρ L
+    leaveResult := sretRule lay ρ L }
 
 @[csimp] theorem memTreeDenote_eq_memTreeFast : @Core.memTreeDenote = @memTreeFast := by
   funext N _ lay ρ L
   unfold Core.memTreeDenote memDenoteIn memTreeFast
-  congr 1
-  funext op
-  cases op with
-  | memSet o v w n =>
-    show some _ = some _
+  have h : denoteWith (m := StateT (Memories N (unitsOf lay)) (ChoiceTree Core.Op)) (fun op => op.memDenote? lay ρ L) (fun op => op.memExit? lay ρ)
+      (fun op _ => ChoiceTree.noOutcome op) (L.placeFunctions ρ) =
+      denoteWith (memDenoteFast? lay ρ L) (fun op => op.memExit? lay ρ)
+        (fun op _ => ChoiceTree.noOutcome op) (L.placeFunctions ρ) := by
     congr 1
-    funext args
-    match args with
-    | .cons p (.cons x (.cons l .nil)) => exact (memSetFast_eq lay ρ v w n p x l).symm
-  | _ => rfl
+    funext op
+    cases op with
+    | memSet o v w n =>
+      show some _ = some _
+      congr 1
+      funext args
+      match args with
+      | .cons p (.cons x (.cons l .nil)) => exact (memSetFast_eq lay ρ v w n p x l).symm
+    | _ => rfl
+  rw [h]
 
 end Fills
 

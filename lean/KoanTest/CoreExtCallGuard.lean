@@ -19,6 +19,11 @@ private abbrev lay : Nat → MemLayout := fun _ => MemLayout.default
 local instance : DialectRun CoreDialect (TraceM (Step A) S) :=
   DialectTrace.stepAt (d := CoreDialect) lay id RunItems.empty
 
+/-- A function with no marker of a copy does the default at its places. -/
+private theorem dflt {g : Func CoreDialect} (h : copyFree g = true) :
+    g.HooksDefaultAt (TraceM (Step A) S) :=
+  defaultAt lay h
+
 private abbrev types : List Ty := [.ptr 0, .int 32]
 private abbrev Args := HVector (toType (Ty := Core.Ty)) types
 private def ext := op [] (.call "g" types []) ["p", "n"]
@@ -98,11 +103,9 @@ the target's call. -/
 example : ¬ f.GuardedEntry A agree M M poisonPtr.toDVals q4 livePtr.toDVals q4 := by
   rintro ⟨G, guard, enters⟩
   let u := { q4 with mem := q4.mem.enter }
-  letI : HooksDefault CoreDialect (TraceM (Step A) S) :=
-    TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
   have hr : poisonPtr.Forall₂ TyRefinement.IsRefinedBy livePtr := ⟨trivial, rfl, trivial⟩
   have initial : G (cfg poisonPtr u) (cfg livePtr u) := enters _ _ _ _ _ _ _ _ rfl
-    (Func.TEnters.default (HooksDefault.at inferInstance _)) (Func.TEnters.default (HooksDefault.at inferInstance _))
+    (Func.TEnters.default (dflt (by rfl))) (Func.TEnters.default (dflt (by rfl)))
     (Env.isRefinedBy_bindParams f (HVector.toDVals_isRefinedBy (d := CoreDialect) hr)) (TraceState.isRefinedBy_refl _)
   have bad := guard_requires_agreement guard initial ⟨trivial, rfl, trivial⟩ (TraceState.isRefinedBy_refl _)
   unfold agree ExtAgree.escaped TraceState.escapeCall at bad
@@ -208,11 +211,9 @@ example (s : S) : f.GuardedEntry A agree M M
   let u := { s with mem := s.mem.enter }
   obtain ⟨G, guard, start⟩ := call_guard a livePtr u u rfl
   refine ⟨G, guard, ?_⟩
-  letI : HooksDefault CoreDialect (TraceM (Step A) S) :=
-    TraceHooksDefault.stepAt (d := CoreDialect) lay id RunItems.empty
   intro body env₀ t s₁ env₁ t' s₁' env₁' h₀ hE hE' _ _
-  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (HooksDefault.at inferInstance _)
-  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (HooksDefault.at inferInstance _)
+  obtain ⟨rfl, rfl, rfl⟩ := hE.eq_default (dflt (by rfl))
+  obtain ⟨rfl, rfl, rfl⟩ := hE'.eq_default (dflt (by rfl))
   cases h₀
   exact start
 

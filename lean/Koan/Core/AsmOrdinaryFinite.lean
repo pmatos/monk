@@ -43,24 +43,27 @@ run may reach, itself included, has an operation that uses world-free
 memory or a volatile access, and, when one of them picks its callee, no function
 of the table has one. Every operation in that reach declares no memory effect. -/
 theorem reachesNoMemory {t : SymbolTable CoreDialect} {s : Name}
-    (h : ∀ g ∈ t.reach [s] [], ∀ f, t.func? g = some f → ∀ o ∈ f.allOps,
+    (h : ∀ g ∈ t.reach [s] [], ∀ f, t.func? g = some f → copyFree f = true ∧ ∀ o ∈ f.allOps,
       o.op.touchesMemory = false ∧ o.op.isVolatile = false)
     (picked : (∃ g ∈ t.reach [s] [], ∃ f, t.func? g = some f ∧ ∃ o ∈ f.allOps, o.picks = true) →
-      ∀ g f, t.func? g = some f → ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
+      ∀ g f, t.func? g = some f → copyFree f = true ∧
+        ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
     t.ReachesNoMemory s :=
   ⟨fun g hg f hf => ⟨fun o ho =>
-      Op.effects_touchesNoMemory o.op (h g hg f hf o ho).1 (h g hg f hf o ho).2, by
-      rw [Func.signatureEffects_of_empty (d := CoreDialect) (f := f) (fun _ _ => rfl)]
+      Op.effects_touchesNoMemory o.op ((h g hg f hf).2 o ho).1 ((h g hg f hf).2 o ho).2, by
+      rw [signatureEffects_of_copyFree (h g hg f hf).1]
       exact Effects.TouchesNoMemory_empty⟩,
     fun hp g f hf => ⟨fun o ho =>
-      Op.effects_touchesNoMemory o.op (picked hp g f hf o ho).1 (picked hp g f hf o ho).2, by
-      rw [Func.signatureEffects_of_empty (d := CoreDialect) (f := f) (fun _ _ => rfl)]
-      exact Effects.TouchesNoMemory_empty⟩⟩
+      Op.effects_touchesNoMemory o.op ((picked hp g f hf).2 o ho).1 ((picked hp g f hf).2 o ho).2,
+      by
+        rw [signatureEffects_of_copyFree (picked hp g f hf).1]
+        exact Effects.TouchesNoMemory_empty⟩⟩
 
 /-- A function of a core table reaches no memory when no function of the
 table has an operation that uses world-free memory or a volatile access. -/
 theorem reachesNoMemory_of_all {t : SymbolTable CoreDialect} (s : Name)
-    (h : ∀ f ∈ t.funcs, ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
+    (h : ∀ f ∈ t.funcs, copyFree f = true ∧
+      ∀ o ∈ f.allOps, o.op.touchesMemory = false ∧ o.op.isVolatile = false) :
     t.ReachesNoMemory s :=
   reachesNoMemory (fun _ _ f hf => h f (List.mem_of_find?_eq_some hf))
     (fun _ _ f hf => h f (List.mem_of_find?_eq_some hf))
@@ -113,7 +116,7 @@ theorem ordinary_opsFinite :
     OpsFinite CoreDialect N (unitsOf lay) := by
   refine ⟨fun op own args => ?_, fun op hc ok args => ?_,
     letI := ordinaryMemory.denoteAt lay ρ L
-    HooksFinite.of_default (ordinary_memHooksDefault lay ρ L)⟩
+    by exact Core.memHooksFinite lay ρ L⟩
   case refine_2 =>
     rcases (Op.picked_iff op).1 hc with ⟨ts, rs, rfl⟩ | ⟨ts, rfl⟩ <;> cases args with
     | cons p xs =>

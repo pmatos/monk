@@ -1,5 +1,6 @@
 import Koan.Gpu.CallbackRules
 import Koan.Execution.CallbackReplaceBody
+import Koan.Execution.CallbackHooksLift
 
 /-!
 # Replacing a core and GPU body refines every outcome through callbacks
@@ -9,7 +10,10 @@ determines its choice (`answer_injective`) and the instruction rules have
 finitely many outcomes (`opsTraceFinite`), so
 `CallbackWorld.replaceBody_refines` holds under the guards alone: replacing a
 body refines every observed outcome of its callers, divergence included, the
-world able to reach the changed function through a callback.
+world able to reach the changed function through a callback. A call runs the core's `byval` and `sret` copies by lifting their rules
+with memory (`CallbackHooksLaws.ofLift`); until a black box can speak of a
+tail call (#293), the function that runs and the module's functions hold no
+such marker (`Core.copyFree`).
 -/
 
 namespace Koan.Gpu.Callback
@@ -36,6 +40,7 @@ theorem replaceBody_refines
       (M.replaceBody symbol body) (Func.replaceBody symbol body) atCall)
     {f : Func CoreGpu} (ordinary : ∀ g, g = f ∨ (∃ sym, M.func? sym = some g) →
       ∀ block ∈ g.blocks, Ordinary lay names items block.body)
+    (copies : ∀ g ∈ f :: M.funcs, Core.copyFree g = true)
     (args : HVector toType (f.params.map (·.2)))
     (entry : letI := markedOps (d := CoreGpu) lay names items
       let s := TraceState.init (RunItems.start CoreGpu lay names items)
@@ -46,9 +51,11 @@ theorem replaceBody_refines
     ∃ before, traceObservable
       (observedRuns lay (fun n => names (.inl n)) names items surface access μ M f args) before ∧
       before ⊑ out := by
+  letI := ordinaryMemory
   have h := @CallbackWorld.replaceBody_refines CoreGpu _ _ _ _ _ _ _ _ _ N _ lay (fun n => names (.inl n))
-    names items surface access G atCall gate (CallbackHooksLaws.of_default (d := CoreGpu) lay names items)
-    TraceHooksFinite.of_default M symbol body μ _ (.inl (TraceHooksDefault.on _)) hU hU' guards link surface_monotone refl
+    names items surface access G atCall gate (CallbackHooksLaws.ofLift (d := CoreGpu) lay names items traceHooksLift
+      ordinary_memHooksMonotone)
+    traceHooksLaws.finite M symbol body μ _ (.inl (traceHooksDefaultOn copies)) hU hU' guards link surface_monotone refl
     trans boxes ordinary answer_injective (opsTraceFinite lay names items) args entry
   exact h path
 

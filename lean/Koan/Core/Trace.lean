@@ -8,6 +8,7 @@ import Koan.Execution.TraceRefine
 import Koan.Execution.TraceDiverge
 import Koan.Execution.TraceReplaceDiverge
 import Koan.Execution.TraceLiftFrom
+import Koan.Execution.TraceHooksLift
 
 /-!
 # The core's traced runs
@@ -21,6 +22,10 @@ A guard selects a matching source path on which those lists agree in order
 and volatile stores agree on the grants from their stored values.
 Replacing a callee compares its old and new traced runs on identical
 arguments and identical traced states, including what escaped before entry.
+A call runs its `byval` and `sret` copies by lifting their rules with
+memory, so the traced laws follow from those with memory. Until a black box
+can speak of a tail call (#293), replacing a callee asks that the module's
+functions hold no such marker.
 These traces use the core's ordinary projection, in which inline assembly
 has no computation; the matching-access law covers assembly sites.
 -/
@@ -49,14 +54,23 @@ instance Core.instDialectTrace : DialectTrace CoreDialect where
       leaveResult as t slot x := TraceM.liftMem (DialectDenote.leaveResult as t slot x)
       extCall := Core.traceExtCall ρ }
 
-/-- A call of the core does the default at the places of a signature in the
-traced layer: no slot, and each argument and result as it is. -/
-instance Core.traceHooksDefault : TraceHooksDefault CoreDialect where
-  traceAt lay ρ L := by
-    letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
-    letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
-    exact ⟨fun _ _ => TraceM.liftMem_pure _, fun _ _ _ => TraceM.liftMem_pure _,
-      fun _ _ _ _ => TraceM.liftMem_pure _⟩
+/-- A call of the core runs its `byval` and `sret` copies in the traced
+layer by lifting their rules with memory. -/
+theorem Core.traceHooksLift : TraceHooksLift CoreDialect := fun lay ρ L => by
+  letI := DialectMemDenote.denoteAt (d := CoreDialect) lay ρ L
+  letI := DialectTrace.traceAt (d := CoreDialect) lay ρ L
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+
+/-- The core's traced hooks meet the laws that the traced theorems ask: its
+copies show nothing, have finitely many outcomes and are monotone. -/
+theorem Core.traceHooksLaws : TraceHooksLaws CoreDialect :=
+  TraceHooksLaws.ofLift Core.traceHooksLift ordinary_memHooksMonotone fun lay ρ L => Core.memHooksFinite lay ρ L
+
+/-- The core does the default in the traced layer at the places of functions
+with no `byval` or `sret` marker. -/
+theorem Core.traceHooksDefaultOn {fs : List (Func CoreDialect)}
+    (h : ∀ g ∈ fs, copyFree g = true) : TraceHooksDefaultOn fs :=
+  TraceHooksDefaultOn.ofLift Core.traceHooksLift (ordinary_memHooksDefaultOn h)
 
 /-- Two calls give allocations the same handles after reaching from the
 arguments and earlier escapes. Handles are positions, so order matters. -/
@@ -182,7 +196,7 @@ theorem trace_args_isRefinedBy (M : Module CoreDialect) (f : Func CoreDialect)
     traceObservable (f.observedRuns lay ρ L μ M a) ⊑
       traceObservable (f.observedRuns lay ρ L μ M a') :=
   Func.traceRuns_isRefinedBy_of_traceRunsFrom lay ρ L μ _ Ty.isRefinedBy_trans
-    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L TraceHooksLaws.of_default (opsTraceFinite lay ρ L)
+    (Func.traceRunsFrom_isRefinedBy_of_args lay ρ L Core.traceHooksLaws (opsTraceFinite lay ρ L)
       (fun g _ => traceOpsMonotone lay ρ L g) (traceOpsMonotone lay ρ L f)
       h (TraceState.isRefinedBy_refl _) entry)
 
@@ -201,6 +215,7 @@ theorem trace_args_isRefinedBy_world (M : Module CoreDialect) (f : Func CoreDial
 the old at each identical argument vector and traced state. -/
 theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid)
     {g : Func CoreDialect} (hg : g ∈ M.funcs) (b : Region CoreDialect)
+    (hU : ∀ g' ∈ M.funcs, copyFree g' = true)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs)
@@ -213,14 +228,15 @@ theorem trace_replaceBody_isRefinedBy_of_from (hM : M.Valid)
             (traceAgree lay ρ) M M v t v' t')) :
     f.observedRuns lay ρ L μ M ⊑
       (f.replaceBody g.name b).observedRuns lay ρ L μ (M.replaceBody g.name b) :=
-  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ TraceHooksLaws.of_default
+  Func.traceRuns_replaceBody_isRefinedBy lay ρ L μ _ Core.traceHooksLaws
     (opsTraceFinite lay ρ L) (fun g _ => traceOpsMonotone lay ρ L g) Ty.isRefinedBy_refl
-    Ty.isRefinedBy_trans Event.isRefinedBy_trans hM.symbolsUnique hg b (.inl (TraceHooksDefault.on _)) h hf
+    Ty.isRefinedBy_trans Event.isRefinedBy_trans hM.symbolsUnique hg b (.inl (Core.traceHooksDefaultOn hU)) h hf
     entries
 
 /-- The guarded replacement theorem at every world. -/
 theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid)
     {g : Func CoreDialect} (hg : g ∈ M.funcs) (b : Region CoreDialect)
+    (hU : ∀ g' ∈ M.funcs, copyFree g' = true)
     (h : g.traceRunsFrom lay ρ L M ⊑
       (g.replaceBody g.name b).traceRunsFrom lay ρ L (M.replaceBody g.name b))
     (hf : f ∈ M.funcs)
@@ -235,7 +251,7 @@ theorem trace_replaceBody_isRefinedBy_of_from_world (hM : M.Valid)
         (M.replaceBody g.name b) a)).atWorld w t' →
       ∃ s, traceObservable (f.observedRuns lay ρ L μ M a) s ∧ s ⊑ t' :=
   FuncTraceRuns.isRefinedBy_iff_world.1
-    (trace_replaceBody_isRefinedBy_of_from lay ρ L μ hM hg b h hf entries)
+    (trace_replaceBody_isRefinedBy_of_from lay ρ L μ hM hg b hU h hf entries)
 
 end Core
 

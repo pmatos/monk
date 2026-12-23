@@ -27,7 +27,7 @@ fresh one gives back settled memories, and the places of its arguments
 there ignore them.
 :::
 
-:::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (pin := Koan.PlacesIgnoreMemory) (fingerprint := "14551191230976095167")
+:::readable Koan.Module.memOps_ignoresMemory (pin := Koan.Func.memOps) (pin := Koan.OpsIgnoreMemory) (pin := Koan.PlacesIgnoreMemory) (fingerprint := "12505989216104021244")
 *Theorem: runs of a function that touches no memory ignore the memories.*
 Let the ops of the dialect ignore the memories where they touch none, and
 let its hooks at the places of its signatures keep them where the places
@@ -49,7 +49,7 @@ memory, so its rule ignores the memories and its callee reaches no
 memory.
 :::
 
-:::readable Koan.Func.memRunsFrom_ignoresMemory Koan.Func.memRunsFrom_exhausted_iff (pin := Koan.Func.memRunsFrom) (pin := Koan.PlacesIgnoreMemory) (fingerprint := "1701742098054373344")
+:::readable Koan.Func.memRunsFrom_ignoresMemory Koan.Func.memRunsFrom_exhausted_iff (pin := Koan.Func.memRunsFrom) (pin := Koan.PlacesIgnoreMemory) (fingerprint := "7364586837937482907")
 *Theorems: a function that touches no memory runs the same from any
 memories.* For such a function, every way its run from given memories
 $`S` ends that is not stuck returns $`S` if it returns, and the run from

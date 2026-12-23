@@ -122,21 +122,6 @@ runs by its rule with memory on the path's memories. -/
     enterArg := fun as t x => Script.liftMem (mem.enterArg as t x)
     leaveResult := fun as t slot x => Script.liftMem (mem.leaveResult as t slot x) }
 
-/-- The scripted rules with assembly do the default at the places of a
-signature, as the path's memory rules do. -/
-instance asmScriptHooks (readAsm : ReadAsm W) (oracle : Core.AsmOracle N) :
-    @HooksDefault CoreGpu _ _ (AsmScripted (W := W) (unitsOf lay)) _
-      (asmScriptDenote lay names items readAsm oracle) :=
-  letI := memTreeDenote lay names items
-  letI := asmScriptDenote lay names items readAsm oracle
-  ⟨fun as t => (congrArg Script.liftMem ((memTreeHooks lay names items).resultSlot as t)).trans
-      (Script.liftMem_pure _),
-    fun as t x => (congrArg Script.liftMem ((memTreeHooks lay names items).enterArg as t x)).trans
-      (Script.liftMem_pure _),
-    fun as t s x =>
-      (congrArg Script.liftMem ((memTreeHooks lay names items).leaveResult as t s x)).trans
-        (Script.liftMem_pure _)⟩
-
 /-- The traced semantics of a run at a world: `Gpu.asmRunAt` at the
 world's oracle, with the world's external calls. -/
 @[instance_reducible] def asmWorldRun (oracle : Core.AsmOracle N) :
