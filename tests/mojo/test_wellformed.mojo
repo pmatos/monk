@@ -62,7 +62,8 @@ def test_the_generator_is_deterministic_and_keeps_core_modules_core() raises:
 def test_the_generator_covers_what_validation_rejects() raises:
     """Each shape is in at least a tenth of the modules, and nearly every
     module is one that validation rejects. Toy ops, and so string and
-    applied attributes, are only in the modules that may hold them."""
+    applied attributes, and the toy type of declarations are only in the
+    modules that may hold them."""
     var tenth = Int(WELL_FORMED_MODULES) // 10
     var both: List[Dialects] = [Dialects.CORE, Dialects.CORE_AND_TOY]
     for dialects in both:
@@ -100,9 +101,15 @@ def test_the_generator_covers_what_validation_rejects() raises:
             "func_addrs_of_externs",
             "calls_through_externs",
             "externs",
+            "externs_of_declared_memories",
+            "externs_of_undeclared_memories",
         ]
         assert_true(n["modules_in_modules"] > 0, shown)
         assert_true(n["nested_externs"] > 0, shown)
+        # A set names `toy` in about one table of eight, so a declaration
+        # of the toy type there is rare, but it must be made.
+        var in_set = n["externs_of_toy_types_in_set"]
+        assert_true(in_set > 0 if toy else in_set == 0, shown)
         for k in common:
             assert_true(n[k] >= tenth, String(k, "\n", shown))
         var toy_only: List[String] = [
@@ -110,6 +117,7 @@ def test_the_generator_covers_what_validation_rejects() raises:
             "strings",
             "applied",
             "applied_to_none",
+            "externs_outside_the_set",
         ]
         for k in toy_only:
             if toy:
