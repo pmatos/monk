@@ -103,7 +103,8 @@ Rejected: no check.
 
 The `mojo-speed` hook counts monk's instructions under cachegrind and compares
 them with `scripts/mojo-speed-baseline.json` (ADR-2026-11-09-1645). It builds
-`monk` for `x86-64-v3`, since valgrind does not decode AVX-512, and
+`monk` with `scripts/build-monk.sh` for `x86-64-v3`, since valgrind does not
+decode AVX-512, and
 generates two large inputs. It runs `monk fmt --check`,
 `monk verify` and `monk build` on each. A count fails when it is more than 10%
 above the baseline. The human ruled this guard on 2026-11-09 (pmatos/funk#174): a check
