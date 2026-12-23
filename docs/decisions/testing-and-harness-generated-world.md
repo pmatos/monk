@@ -134,10 +134,13 @@ the 62 seeds that export `@byvalue.build`, as the callback giving its
 aggregate back in other bytes, and nothing else did. The other seeds'
 last byte is padding, which no run reads.
 
-The calls to the declarations are direct. Through `funcaddr`, `koan-ref`
-copies as the declaration's markers say, as a direct call does, but the
-native build does not yet, so the generator waits for that fix before it
-draws an indirect call.
+On about half the seeds `@byvalue.main` calls `send` through its
+`funcaddr` and a `call_indirect`, and on about half `fill`, which copy
+and fill as the declaration's markers say, as a direct call does. The
+seed draws these last, so its runs are those of the module with direct
+calls. The native build before #387 fails 190 of the 256 runs of seeds 0
+to 499, on 95 of the 99 seeds with an indirect call, and no other run;
+the four others pass an aggregate larger than 16 bytes to `send`.
 
 ## Inline assembly
 

@@ -5,7 +5,8 @@ from the world (#47, #53): each seed's module is valid and deterministic,
 some seeds, and the stated results of each run are those that a reading
 of its script gives: the answer to `send`, the caller's first field and
 the bytes the world stores into `fill`'s slot, whose handle follows the
-callback's slot when `@byvalue.build` runs."""
+callback's slot when `@byvalue.build` runs. Some seeds call `send` or
+`fill` through their `funcaddr`."""
 
 from std.testing import TestSuite, assert_equal, assert_true
 
@@ -22,11 +23,11 @@ from monk_ir.generate.world_byvalue import (
 from monk_ir.ir.aggregate import Aggregate
 from monk_ir.ir.attr import Attr
 from monk_ir.ir.extern_decl import Extern
-from monk_ir.ir.module import Item
+from monk_ir.ir.module import Func, Item
 from monk_ir.text.chars import print_symbol
 from monk_ir.text.printer import print_module
 from monk_ir.verify.module import verify
-from generated import funcs
+from generated import funcs, top_ops
 
 comptime SEEDS = 200
 
@@ -63,6 +64,19 @@ def marked(attrs: List[List[Attr]], word: String) -> Int:
     return n
 
 
+def indirect(f: Func, symbol: String) -> Bool:
+    """Whether `f` takes the address of `symbol`, and calls it through a
+    `call_indirect` of that address."""
+    var name = Optional[String]()
+    for op in top_ops(f):
+        if op.name == "funcaddr" and op.attrs[0] == Attr.sym(symbol):
+            name = op.results[0].name
+        if op.name == "call_indirect" and name:
+            if op.operands[0] == name.value():
+                return True
+    return False
+
+
 def stored(line: StringSpan) raises -> Tuple[Int, String]:
     """The handle that the `store H O U...` action `line` writes, and its
     units read little-endian as a signed integer."""
@@ -97,6 +111,8 @@ def test_the_runs_state_what_their_scripts_give() raises:
     var registers = 0
     var floats = 0
     var stores_over_copy = 0
+    var sends = 0
+    var fills = 0
     var main = print_symbol(String(MAIN))
     for seed in range(SEEDS):
         var rng = Rng(UInt64(seed))
@@ -121,6 +137,11 @@ def test_the_runs_state_what_their_scripts_give() raises:
                 assert_equal(marked(d.result_attrs, "sret"), 1)
         var built = False
         for f in funcs(p.module):
+            if f.name == MAIN:
+                if indirect(f, SEND):
+                    sends += 1
+                if indirect(f, FILL):
+                    fills += 1
             if f.name == PEEK:
                 peeks += 1
             if f.name == BUILD:
@@ -153,7 +174,7 @@ def test_the_runs_state_what_their_scripts_give() raises:
                         assert_equal(vs[i], values[i], String("seed ", seed))
                 case _:
                     assert_true(False, String("seed ", seed))
-    for count in [peeks, builds]:
+    for count in [peeks, builds, sends, fills]:
         assert_true(
             count > SEEDS // 4 and count < SEEDS * 3 // 4, String(count)
         )
