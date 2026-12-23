@@ -28,7 +28,7 @@ while an environment and a return hold typed values; this turns the one
 into the other.
 :::
 
-:::readable Koan.Env Koan.stuck Koan.Env.value Koan.Env.bind (pin := Koan.Stuck) (pin := Koan.DVal) (pin := Koan.Func.Valid) (fingerprint := "4404170041285423422")
+:::readable Koan.Env Koan.stuck Koan.Env.value Koan.Env.bind (pin := Koan.Stuck) (pin := Koan.DVal) (pin := Koan.Func.Valid) (fingerprint := "1229780794734131986")
 *Definition: environments, being stuck, looking a name up and binding
 names.* An _environment_ $`E` is a list of the values a run has defined,
 each a name with a typed value, $`x \mapsto (t, v)`, the latest first.
@@ -99,7 +99,7 @@ This is how block arguments take the values that a branch passes
 (ADR-2026-10-29-2010), and a poison value arrives as poison.
 :::
 
-:::readable Koan.Module.func? Koan.Module.func?_none_of_calls (pin := Koan.Module.funcs) (pin := Koan.Module.Valid) (fingerprint := "14218005392102269192")
+:::readable Koan.Module.func? Koan.Module.func?_none_of_calls (pin := Koan.Module.funcs) (pin := Koan.Module.Valid) (fingerprint := "7754378635583642200")
 *Definition: the function with a symbol.* $`\mathrm{lookup}_M(s)` is the
 first function of the module $`M`, in the order of its items, whose symbol
 is $`s`, or none when there is no such function. A call of $`s` runs it.

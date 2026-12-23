@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Replacing a body: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14348215082247113220")
+:::moduleDocs (fingerprint := "17444469949442893616")
 :::
 
 :::readable Koan.Func.replaceBody Koan.Item.replaceBody Koan.Module.replaceBody (fingerprint := "11049383093511567150")
@@ -85,14 +85,15 @@ every function keeps its parameter and result types, and every external
 declaration stays.
 :::
 
-:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody Koan.Module.table_funcs_replaceBody Koan.Module.resultAttrs_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "16162059515840460892")
+:::readable Koan.Module.symbols_replaceBody Koan.Module.context_replaceBody Koan.Module.dialectItems_replaceBody Koan.Module.aggregates_replaceBody Koan.Module.layouts_replaceBody Koan.Module.globals_replaceBody Koan.Module.externs_replaceBody Koan.Module.table_funcs_replaceBody Koan.Module.resultAttrs_replaceBody Koan.Module.paramAttrs_replaceBody Koan.Module.aggregate?_replaceBody (pin := Koan.Module.symbols) (pin := Koan.Module.context) (fingerprint := "13671126095752687779")
 *Theorems: a replacement keeps the symbol table and the context of
 validation.* For every module $`M`, symbol $`s` and region $`b`, the
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]
 of $`M[s \leftarrow b]` is that of $`M`, since every function keeps its
 symbol and its type; so is the context in which validation checks its
-functions, which is the symbol table, the keys of the location table and
-the layouts and globals of its own table. The items of a dialect's kind of its own
+functions, which is the symbol table, the keys of the location table, the
+layouts and globals of its own table, the attributes of its functions'
+parameters, its aggregates and the entries of the data layout. The items of a dialect's kind of its own
 table, its aggregates' layouts, its globals and its external declarations
 are those of $`M`, and so are the layouts as the rule of an op sees them.
 The functions of $`M[s \leftarrow b]`'s own table are those of $`M`, each
@@ -109,7 +110,7 @@ the body replaced hold the same
 a function holds none, and a nested module is unchanged.
 :::
 
-:::readable Koan.Module.valid_replaceBody (pin := Koan.Module.Valid) (fingerprint := "315852899927714638")
+:::readable Koan.Module.valid_replaceBody (pin := Koan.Module.Valid) (fingerprint := "17458002117443236350")
 *Theorem: a valid module stays valid when the new function is valid.* For
 every dialect with its validation rules, let $`M` be a
 {ref "The-koan-specification--Validation--The-general-rules"}[valid module],

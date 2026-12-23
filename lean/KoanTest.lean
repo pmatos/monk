@@ -150,6 +150,7 @@ import KoanTest.ScriptedVolatile
 import KoanTest.Store
 import KoanTest.SumTypes
 import KoanTest.SummaryCases
+import KoanTest.TailCallAggregates
 import KoanTest.TailCalls
 import KoanTest.TailChain
 import KoanTest.TailDialect

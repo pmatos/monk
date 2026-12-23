@@ -52,7 +52,7 @@ The last two make the text a faithful name for a well-formed module: tools
 can compare such modules by comparing their text.
 :::
 
-:::readable Koan.Module.Valid.parse_print Koan.Module.Valid.print_injective (pin := Koan.Module.Valid) (fingerprint := "17398189298005232651")
+:::readable Koan.Module.Valid.parse_print Koan.Module.Valid.print_injective (pin := Koan.Module.Valid) (fingerprint := "15750001748794462907")
 *Theorems: a valid module reads back, and its text names it.* For every
 dialect with signatures, validation rules and a lawful text, and all
 {ref "The-koan-specification--Validation--The-general-rules"}[valid]

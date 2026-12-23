@@ -1,0 +1,100 @@
+# Must-reject texts of proper tail calls whose stack arguments count
+# aggregates (#53): System V places a `byval` argument by its aggregate's
+# classes, and a hidden pointer to an `sret` aggregate that comes back in
+# memory first (TailCallAggregates.lean and stackFits in
+# lean/Koan/Core/TailCallRule.lean, as src/monk_x86_64/lower/tail_call.mojo
+# counts them). Each has an accepted neighbour in
+# canonical/tail-call-aggregates.koan.
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: a byval aggregate of 24 bytes passes in memory, 32 stack bytes, and the caller has no incoming stack arguments"
+text = '''
+aggregate @big() memory(0) size(24) align(8) field(0, i64) field(8, i64) field(16, i64) {
+}
+
+func @take_big(%p: ptr byval(@big)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  ret %a @0
+}
+
+func @f(%p: ptr) -> i64 {
+^entry:
+  tail_call @take_big %p @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: an sret aggregate of 24 bytes comes back in memory, so its hidden pointer takes a register and the callee's sixth argument goes on the stack"
+text = '''
+aggregate @big() memory(0) size(24) align(8) field(0, i64) field(8, i64) field(16, i64) {
+}
+
+func @make_big(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> ptr sret(@big) {
+^entry:
+  %p: ptr = alloca stack i64 3 @0
+  ret %p @0
+}
+
+func @remake(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64) -> ptr sret(@big) {
+^entry:
+  tail_call @make_big %a, %b, %c, %d, %e, %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: the caller's byval parameter does not widen its incoming area when its aggregate passes in registers"
+text = '''
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+func @take_seven(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64) -> i64 {
+^entry:
+  ret %g @0
+}
+
+func @f(%p: ptr byval(@pair), %a: i64, %b: i64, %c: i64) -> i64 {
+^entry:
+  tail_call @take_seven %a, %b, %c, %a, %b, %c, %a @0
+}
+
+locs {
+  @0 = unknown
+}
+'''
+
+[[reject]]
+verdict = "validation-error"
+rule = "#53: the rule classifies only a layout of 8-bit units, so it cannot count a byval aggregate of 16-bit units"
+text = '''
+layout memory(1, unit(16), pointer(32), little)
+
+aggregate @wide() memory(1) size(4) align(2) field(0, i32) {
+}
+
+func @take_wide(%p: ptr(1) byval(@wide)) -> i32 {
+^entry:
+  %v: i32 = load nonatomic %p @0
+  ret %v @0
+}
+
+func @f(%p: ptr(1) byval(@wide)) -> i32 {
+^entry:
+  tail_call @take_wide %p @0
+}
+
+locs {
+  @0 = unknown
+}
+'''

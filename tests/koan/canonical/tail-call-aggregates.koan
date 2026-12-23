@@ -1,0 +1,77 @@
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+aggregate @big() memory(0) size(24) align(8) field(0, i64) field(8, i64) field(16, i64) {
+}
+
+aggregate @mixed() memory(0) size(16) align(8) field(0, f64) field(8, i32) field(12, f32) {
+}
+
+func @take_big(%p: ptr byval(@big)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  ret %a @0
+}
+
+func @pass_big(%p: ptr byval(@big)) -> i64 {
+^entry:
+  tail_call @take_big %p @0
+}
+
+func @take_pair(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  ret %a @0
+}
+
+func @pair_from_ptr(%p: ptr) -> i64 {
+^entry:
+  tail_call @take_pair %p @0
+}
+
+func @take_seven(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64, %g: i64) -> i64 {
+^entry:
+  ret %g @0
+}
+
+func @big_widens_incoming(%p: ptr byval(@big), %a: i64, %b: i64, %c: i64, %d: i64, %e: i64) -> i64 {
+^entry:
+  tail_call @take_seven %a, %b, %c, %d, %e, %a, %b @0
+}
+
+func @take_mixed(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %p: ptr byval(@mixed)) -> i64 {
+^entry:
+  ret %a @0
+}
+
+func @mixed_in_registers(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %p: ptr) -> i64 {
+^entry:
+  tail_call @take_mixed %a, %b, %c, %d, %e, %p @0
+}
+
+func @make_big(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64) -> ptr sret(@big) {
+^entry:
+  %p: ptr = alloca stack i64 3 @0
+  ret %p @0
+}
+
+func @remake_big(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64) -> ptr sret(@big) {
+^entry:
+  tail_call @make_big %a, %b, %c, %d, %e @0
+}
+
+func @make_pair(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64, %f: i64) -> ptr sret(@pair) {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  ret %p @0
+}
+
+func @remake_pair(%a: i64, %b: i64, %c: i64, %d: i64, %e: i64) -> ptr sret(@pair) {
+^entry:
+  %f: i64 = const 0 @0
+  tail_call @make_pair %a, %b, %c, %d, %e, %f @0
+}
+
+locs {
+  @0 = unknown
+}

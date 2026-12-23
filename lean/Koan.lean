@@ -69,6 +69,7 @@ import Koan.Core.ExtCallRule
 import Koan.Core.FieldAddr
 import Koan.Core.FieldAddrLaws
 import Koan.Core.FieldAddrText
+import Koan.Core.FieldShape
 import Koan.Core.FloatAccess
 import Koan.Core.FloatArith
 import Koan.Core.FloatArithLaws
@@ -154,6 +155,7 @@ import Koan.Core.StorePtrLaws
 import Koan.Core.StoreText
 import Koan.Core.StoreTextLaws
 import Koan.Core.StoreWrites
+import Koan.Core.TailCallAggregates
 import Koan.Core.TailCallRule
 import Koan.Core.Text
 import Koan.Core.TextAttrLaws

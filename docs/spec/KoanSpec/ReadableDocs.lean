@@ -69,6 +69,7 @@ import KoanSpec.Core.ExtCallRule
 import KoanSpec.Core.FieldAddr
 import KoanSpec.Core.FieldAddrLaws
 import KoanSpec.Core.FieldAddrText
+import KoanSpec.Core.FieldShape
 import KoanSpec.Core.FloatAccess
 import KoanSpec.Core.FloatArith
 import KoanSpec.Core.FloatArithLaws
@@ -166,7 +167,6 @@ import KoanSpec.Core.Types
 import KoanSpec.Core.Unlawful
 import KoanSpec.Core.ValidRuns
 import KoanSpec.Core.Validation
-import KoanSpec.Core.ValidationMore
 import KoanSpec.Core.Values
 import KoanSpec.Core.VolatileDispatch
 import KoanSpec.Core.VolatileLaws

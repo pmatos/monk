@@ -111,6 +111,20 @@ option A, and each rejected alternative is on
   callee must mark each result that the caller marks with the same `sext` or
   `zext`, since the callee returns directly to the caller's caller. Rejected:
   B, check only modules whose target header names x86-64.
+- **Aggregates (#53).** Q2 A's classification covers the markers of #53
+  too, as the x86-64 backend counts them (`lower/tail_call.mojo`): a
+  `byval` parameter or argument counts as its aggregate, placed by the
+  System V classes of its layout (`Koan.Core.TailCallAggregates`, ported as
+  `monk_ir/dialects/core/tail_call_places.mojo`), and the hidden pointer
+  counts first also when an `sret` aggregate comes back in memory, not when
+  it comes back in registers. An aggregate on the stack aligns the area to
+  its own alignment when that is above 16. The rule classifies only layouts
+  of 8-bit units of core types, and rejects a tail call in a function whose
+  marked layouts it cannot classify, as the backend cannot lower them. A
+  direct tail call reads its callee's `byval` markers; an indirect one states
+  none, so its stated types count as values (agent's choice, recorded on
+  #53). Rejected: count a `byval` pointer as one INTEGER eightbyte, which
+  accepts tail calls that the backend refuses.
 - **Q3, the callee.** A direct tail call names a function of the module,
   never an external declaration; an indirect pick of a declaration is UB.
   Rejected: B, the same callees as `call`.

@@ -14,7 +14,7 @@ from std.collections import Set
 
 from monk_ir.ir.module import OWN, Module, SymbolTable, item_name
 from monk_ir.registry.registry import Registry
-from monk_ir.registry.spec import FuncContext, OpContext
+from monk_ir.registry.spec import FuncContext, MemEntries, OpContext
 from monk_ir.text.chars import print_symbol
 from monk_ir.verify import aggregate, dialect_set, extern_decl, func, globals
 from monk_ir.verify import items as dialect_items
@@ -90,7 +90,7 @@ def check_table(
             )
         seen.add(name)
     var symbols = SymbolTable(items, m.nested)
-    var fcx = FuncContext(symbols.copy())
+    var fcx = FuncContext(symbols.copy(), MemEntries(m.layout.copy()))
     var target = m.target.copy() if t == OWN else m.nested[t].target.copy()
     var ocx = OpContext(symbols^, String(), [], target^)
     for item in items:

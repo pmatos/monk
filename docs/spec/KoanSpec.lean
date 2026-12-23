@@ -148,9 +148,13 @@ functions, blocks and ops.
 
 {includeReadable "." Koan.Validation.Rules "The general rules" KoanSpec.Validation.Rules (level := 2) (more := KoanSpec.Validation.RulesMore)}
 
-{includeReadable "." Koan.Core.Validation "Core rules" KoanSpec.Core.Validation (level := 2) (more := KoanSpec.Core.ValidationMore)}
+{includeReadable "." Koan.Core.FieldShape "A field's units and alignment" KoanSpec.Core.FieldShape (level := 2)}
+
+{includeReadable "." Koan.Core.Validation "Core rules" KoanSpec.Core.Validation (level := 2)}
 
 {includeReadable "." Koan.Core.SigAttrs "The core's signature markers" KoanSpec.Core.SigAttrs (level := 2)}
+
+{includeLiterate "." Koan.Core.TailCallAggregates "The classes of an aggregate passed by value" (level := 2)}
 
 {includeLiterate "." Koan.Core.TailCallRule "The rules of a tail call" (level := 2)}
 

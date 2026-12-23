@@ -105,11 +105,14 @@ struct OpContext(Copyable, Movable):
 @fieldwise_init
 struct FuncContext(Copyable, Movable):
     """What a dialect's function rule may look at beside the function: the
-    module's symbol table (`FuncContext` in
+    module's symbol table, with its functions' attributes and its layouts,
+    and the entries of the module's data layout (`FuncContext` in
     `lean/Koan/Validation/Scope.lean`)."""
 
     var symbols: SymbolTable
     """The symbols of the module."""
+    var entries: MemEntries
+    """Each memory's entry of the module's data layout."""
 
 
 comptime WidthPairs = List[Tuple[UInt32, UInt32]]

@@ -39,8 +39,8 @@ def targetScopes : String :=
 #guard match parseCore targetScopes with
   | .ok m =>
     let targets := [some "host\"cpu", some "gpu", none, some ""]
-    m.tables.map (fun t => (t.context []).target) == targets &&
-      m.tables.map (fun t => (t.lookup {}).target) == targets
+    m.tables.map (fun t => (t.context m.layout.entry []).target) == targets &&
+      m.tables.map (fun t => (t.lookup m.layout.entry {}).target) == targets
   | .error _ => false
 -- A bare item kind still reaches decoding, where a dialect kind must contain a dot.
 #guard rejectedAt (oneFunc "target @f() {\n}\n") 1 1 "unknown item kind target"

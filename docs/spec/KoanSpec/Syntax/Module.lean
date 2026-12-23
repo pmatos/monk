@@ -20,7 +20,7 @@ the Lean changes under it.
 :::moduleDocs (fingerprint := "6753520803958943834")
 :::
 
-:::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "17566309723829225109")
+:::readable Koan.Name (pin := Koan.Func.Valid) (fingerprint := "12398672237812199953")
 *Definition: the strings that refer to values, labels and symbols.* In
 the syntax trees of a program, a value, a block label and a symbol are each
 referred to by a string, stored without its sigil: the value `%x`, the label
@@ -33,7 +33,7 @@ Validation restricts the strings of values and labels to the names defined
 next; a symbol may be any string.
 :::
 
-:::readable Koan.isLetter Koan.isWordStart Koan.isNameChar Koan.isName Koan.isWord (pin := Koan.Func.Valid) (pin := Koan.Text.printSymbol) (fingerprint := "14378925877958205259")
+:::readable Koan.isLetter Koan.isWordStart Koan.isNameChar Koan.isName Koan.isWord (pin := Koan.Func.Valid) (pin := Koan.Text.printSymbol) (fingerprint := "13088150492846975951")
 *Definition: names and words.* A _name_ is one or more name characters,
 and a _word_ is a name that starts with a letter or an underscore:
 
@@ -158,7 +158,7 @@ block, the first block of the function, and to pass one value of the right
 type for each of that block's arguments.
 :::
 
-:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "8442142725011535075")
+:::readable Koan.Operation Koan.Block Koan.Region (pin := Koan.Func.OpValid) (pin := Koan.Func.Valid) (fingerprint := "12747523699611591351")
 *Definition: operations, blocks and regions.* An _operation_ is one use of
 an op in a block: it names the op's results, gives its op instance, names
 its operands, and holds its successors, regions and location reference. A
@@ -220,7 +220,7 @@ among other rules, every block holds at least one op, and its last op, and
 only that one, is a terminator.
 :::
 
-:::readable Koan.Func (pin := Koan.Func.Valid) (pin := Koan.Func.print) (fingerprint := "17270566008117113015")
+:::readable Koan.Func (pin := Koan.Func.Valid) (pin := Koan.Func.print) (fingerprint := "18332872818181396963")
 *Definition: a function.* A function is a symbol, typed parameters, the
 types of its results, a region, its body, the attributes of its parameters
 and results, whether its parameters end in `...`, and its linkage.

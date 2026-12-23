@@ -227,7 +227,9 @@ def regionProblems (lk : Lookup d) (f : Func d) (at_ : String → Problem) (o : 
       if !isWord k then some (at_ ("a region of the op is of kind " ++ kindRef k ++
         ", which is not a word"))
       else if k ∈ regionKindNames (d := d) then
-        if validRegion (DialectView.id d) k ⟨lk.symbols, lk.resultAttrs, f.allBlocks⟩ f r then none
+        if validRegion (DialectView.id d) k
+            ⟨lk.symbols, lk.resultAttrs, f.allBlocks, lk.paramAttrs, lk.aggregates, lk.memory⟩ f r
+        then none
         else some (at_ ("a region of the op breaks the rule of its kind " ++ kindRef k))
       else some (at_ ("a region of the op is of kind " ++ kindRef k ++
         ", which no dialect registers"))
@@ -318,7 +320,8 @@ theorem regionProblems_eq_nil {lk : Lookup d} {ctx : ModuleContext d} {f : Func 
     {at_ : String → Problem} {o : Operation d} (h : lk.Agrees ctx) :
     regionProblems lk f at_ o = [] ↔ f.RegionsValid ctx o := by
   unfold regionProblems Func.RegionsValid
-  rw [List.append_eq_nil_iff, ite_nil_eq_nil, List.filterMap_eq_nil_iff, h.symbols, h.resultAttrs]
+  rw [List.append_eq_nil_iff, ite_nil_eq_nil, List.filterMap_eq_nil_iff, h.symbols, h.resultAttrs,
+    h.paramAttrs, h.aggregates, h.memory]
   refine and_congr Iff.rfl (forall_congr' fun r => imp_congr_right fun _ => ?_)
   cases r.kind with
   | none => simp

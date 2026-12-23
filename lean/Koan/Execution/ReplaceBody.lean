@@ -170,15 +170,26 @@ theorem Module.callable_replaceBody [TyDenote d.Ty] [DecidableEq d.Ty] (M : Modu
 
 /-- Replacing a body keeps the aggregates' layouts of the module's own
 table. -/
+theorem Module.aggregates_replaceBody (M : Module d) (s : Name) (b : Region d) :
+    (M.replaceBody s b).table.aggregates = M.table.aggregates := by
+  simp only [SymbolTable.aggregates, Module.table, Module.replaceBody, List.filterMap_map]
+  congr 1
+  funext i
+  cases i <;> rfl
+
+/-- Replacing a body keeps the aggregates' layouts of the module's own
+table, as an op's rule sees them. -/
 theorem Module.layouts_replaceBody (M : Module d) (s : Name) (b : Region d) :
     (M.replaceBody s b).table.layouts = M.table.layouts := by
-  have h : (M.replaceBody s b).table.aggregates = M.table.aggregates := by
-    simp only [SymbolTable.aggregates, Module.table, Module.replaceBody, List.filterMap_map]
-    congr 1
-    funext i
-    cases i <;> rfl
   funext x
-  simp only [SymbolTable.layouts, h]
+  simp only [SymbolTable.layouts, Module.aggregates_replaceBody]
+
+/-- Replacing a body keeps the aggregates' layouts of the module's own
+table, in full. -/
+theorem Module.aggregate?_replaceBody (M : Module d) (s : Name) (b : Region d) :
+    (M.replaceBody s b).table.aggregate? = M.table.aggregate? := by
+  funext x
+  simp only [SymbolTable.aggregate?, Module.aggregates_replaceBody]
 
 /-- Replacing a body keeps the globals of the module's own table. -/
 theorem Module.globals_replaceBody (M : Module d) (s : Name) (b : Region d) :
@@ -207,6 +218,15 @@ theorem Module.resultAttrs_replaceBody (M : Module d) (s : Name) (b : Region d) 
   simp only [List.find?_map, Option.map_map]
   rfl
 
+/-- Replacing a body keeps the attributes of the parameters of the module's
+functions. -/
+theorem Module.paramAttrs_replaceBody (M : Module d) (s : Name) (b : Region d) :
+    (M.replaceBody s b).table.paramAttrs = M.table.paramAttrs := by
+  funext x
+  rw [SymbolTable.paramAttrs, Module.table_funcs_replaceBody, SymbolTable.paramAttrs]
+  simp only [List.find?_map, Option.map_map]
+  rfl
+
 /-- Replacing a body keeps the context in which the module's functions are
 checked. -/
 theorem Module.context_replaceBody (M : Module d) (s : Name) (b : Region d) :
@@ -221,7 +241,8 @@ theorem Module.context_replaceBody (M : Module d) (s : Name) (b : Region d) :
     rw [Module.func?_replaceBody, Module.externs_replaceBody]
     simp
   simp only [Module.context, Module.symbols_replaceBody, Module.layouts_replaceBody,
-    Module.resultAttrs_replaceBody, hg, hd]
+    Module.resultAttrs_replaceBody, Module.paramAttrs_replaceBody, Module.aggregate?_replaceBody,
+    hg, hd]
   rfl
 
 /-- Replacing a body keeps every symbol of the module's own table. -/
@@ -234,15 +255,6 @@ table. -/
 theorem Module.dialectItems_replaceBody (M : Module d) (s : Name) (b : Region d) :
     (M.replaceBody s b).table.dialectItems = M.table.dialectItems := by
   simp only [SymbolTable.dialectItems, Module.table, Module.replaceBody, List.filterMap_map]
-  congr 1
-  funext i
-  cases i <;> rfl
-
-/-- Replacing a body keeps the aggregates' layouts of the module's own
-table. -/
-theorem Module.aggregates_replaceBody (M : Module d) (s : Name) (b : Region d) :
-    (M.replaceBody s b).table.aggregates = M.table.aggregates := by
-  simp only [SymbolTable.aggregates, Module.table, Module.replaceBody, List.filterMap_map]
   congr 1
   funext i
   cases i <;> rfl
@@ -367,8 +379,10 @@ theorem Module.valid_replaceBody {M : Module d} (hM : M.Valid) {s : Name} {b : R
         exact hM.funcs g hg
     · have hi' : i ∈ (M.replaceBody s b).table.dialectItems := hi
       rw [Module.dialectItems_replaceBody] at hi'
-      change i.Valid ⟨(M.replaceBody s b).symbols, (M.replaceBody s b).table.resultAttrs, []⟩
-      rw [Module.symbols_replaceBody, Module.resultAttrs_replaceBody]
+      change i.Valid ⟨(M.replaceBody s b).symbols, (M.replaceBody s b).table.resultAttrs, [],
+        (M.replaceBody s b).table.paramAttrs, (M.replaceBody s b).table.aggregate?, M.layout.entry⟩
+      rw [Module.symbols_replaceBody, Module.resultAttrs_replaceBody, Module.paramAttrs_replaceBody,
+        Module.aggregate?_replaceBody]
       exact hM.table.dialectItems i hi'
     · have he' : e ∈ (M.replaceBody s b).table.externs := he
       rw [Module.externs_replaceBody] at he'

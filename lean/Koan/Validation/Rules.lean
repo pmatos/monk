@@ -44,10 +44,22 @@ namespace Koan
 
 variable {d : Dialect} [DialectSignature d] [DialectValidation d]
 
+/-- The attributes of the parameters of the function that each symbol of a
+table names: its first function with that symbol, as `symbols` finds it. -/
+def SymbolTable.paramAttrs (t : SymbolTable d) (s : Name) : Option (List (List Attr)) :=
+  (t.funcs.find? (·.name == s)).map (·.paramAttrs)
+
+/-- The aggregate's layout that each symbol of a table names, in full: its
+first layout with that symbol, as `layouts` finds it. -/
+def SymbolTable.aggregate? (t : SymbolTable d) (s : Name) : Option (Aggregate d) :=
+  t.aggregates.find? (·.name == s)
+
 /--
 The context in which a module's functions are checked: its symbol table,
-the keys of its location table, the aggregates' layouts of its table, and
-the memory of each of its table's globals.
+the keys of its location table, the aggregates' layouts of its table, the
+memory of each of its table's globals, and what a function rule reads: the
+attributes of each function's results and parameters, the aggregates of the
+table and the entries of the module's data layout.
 -/
 structure ModuleContext (d : Dialect) where
   symbols : Name → Option (FuncType d)
@@ -57,6 +69,9 @@ structure ModuleContext (d : Dialect) where
   declarations : DeclLookup d := fun _ _ => false
   target : optParam (Option String) none := none
   funcResultAttrs : Name → Option (List (List Attr)) := fun _ => none
+  funcParamAttrs : Name → Option (List (List Attr)) := fun _ => none
+  aggregates : Name → Option (Aggregate d) := fun _ => none
+  memory : Nat → MemLayout := fun _ => .default
 
 /--
 A successor is valid when it names a block of the function other than the
@@ -77,7 +92,9 @@ dialect, so a region of the core's kind is never valid inside an op.
 def Func.RegionsValid (ctx : ModuleContext d) (f : Func d) (o : Operation d) : Prop :=
   o.regions.map (·.kind) = (regionKinds o.op).map some ∧
   ∀ r ∈ o.regions, ∀ k, r.kind = some k → isWord k ∧
-    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f r
+    k ∈ regionKindNames (d := d) ∧ validRegion (DialectView.id d) k
+      ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks, ctx.funcParamAttrs, ctx.aggregates,
+        ctx.memory⟩ f r
 
 /-- An op whose regions are valid owns no region of the core's kind. -/
 theorem Func.RegionsValid.noCoreRegion {ctx : ModuleContext d} {f : Func d} {o : Operation d}
@@ -169,7 +186,8 @@ structure Func.Valid (ctx : ModuleContext d) (f : Func d) : Prop where
   ops : ∀ b ∈ f.blocks, ∀ (i : Nat) (o : Operation d),
     b.body[i]? = some o → f.OpValid ctx b i o
   inner : ∀ b ∈ f.allBlocks, ∀ o ∈ b.body, ∀ o' ∈ o.innerOps, f.InnerOpValid ctx o'
-  dialect : validFunc (DialectView.id d) ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks⟩ f
+  dialect : validFunc (DialectView.id d)
+    ⟨ctx.symbols, ctx.funcResultAttrs, f.allBlocks, ctx.funcParamAttrs, ctx.aggregates, ctx.memory⟩ f
   signature : f.SigValid ctx.layouts
 
 /-!
@@ -179,14 +197,16 @@ structure Func.Valid (ctx : ModuleContext d) (f : Func d) : Prop where
 /-- The context in which a module's functions are checked. -/
 def Module.context (m : Module d) : ModuleContext d :=
   ⟨m.symbols, m.locs.map (·.1), m.table.layouts, m.table.globalMems, m.table.declarations, m.target,
-    m.table.resultAttrs⟩
+    m.table.resultAttrs, m.table.paramAttrs, m.table.aggregate?, m.layout.entry⟩
 
 /-- The context in which the functions of a symbol table are checked, in a
-module whose location table has the references `keys`: the table's own
-symbols, the module's one location table, and the table's own layouts and
-globals. -/
-def SymbolTable.context (keys : List LocRef) (t : SymbolTable d) : ModuleContext d :=
-  ⟨t.symbols, keys, t.layouts, t.globalMems, t.declarations, t.target, t.resultAttrs⟩
+module whose memories have the entries `lay` and whose location table has
+the references `keys`: the table's own symbols, the module's one location
+table and data layout, and the table's own layouts and globals. -/
+def SymbolTable.context (lay : Nat → MemLayout) (keys : List LocRef) (t : SymbolTable d) :
+    ModuleContext d :=
+  ⟨t.symbols, keys, t.layouts, t.globalMems, t.declarations, t.target, t.resultAttrs,
+    t.paramAttrs, t.aggregate?, lay⟩
 
 /--
 An item of a dialect's kind is valid, in the context of its table's
@@ -204,8 +224,8 @@ structure DialectItem.Valid (ctx : FuncContext d) (i : DialectItem d) : Prop whe
   dialect : validItem (DialectView.id d) ctx i
 
 /--
-A symbol table is valid, in a module whose location table has the
-references `keys`, when each symbol names one item, each of its functions is
+A symbol table is valid, in a module whose memories have the entries `lay`
+and whose location table has the references `keys`, when each symbol names one item, each of its functions is
 valid in the table's context, each of its items of a dialect's kind is valid
 with the table's symbols, each of its external declarations is valid, and
 its dialect set names each dialect once, by a word. Which dialects the set may
@@ -213,10 +233,12 @@ name, and that the table's words name only those, is the rule of a
 module's dialect set, in the chapter on sums of dialects: it reads the
 words of the module, which the dialect's text gives.
 -/
-structure SymbolTable.Valid (keys : List LocRef) (t : SymbolTable d) : Prop where
+structure SymbolTable.Valid (lay : Nat → MemLayout) (keys : List LocRef) (t : SymbolTable d) :
+    Prop where
   symbolsUnique : (t.items.map Item.name).Nodup
-  funcs : ∀ f ∈ t.funcs, f.Valid (t.context keys)
-  dialectItems : ∀ i ∈ t.dialectItems, i.Valid ⟨t.symbols, t.resultAttrs, []⟩
+  funcs : ∀ f ∈ t.funcs, f.Valid (t.context lay keys)
+  dialectItems : ∀ i ∈ t.dialectItems,
+    i.Valid ⟨t.symbols, t.resultAttrs, [], t.paramAttrs, t.aggregate?, lay⟩
   externs : ∀ e ∈ t.externs, e.Valid t.layouts
   dialectNames : ∀ x ∈ t.dialects, isWord x
   dialectsUnique : t.dialects.Nodup
@@ -232,14 +254,15 @@ location table and one layout serve every table.
 -/
 structure Module.Valid (m : Module d) : Prop where
   locs : LocTable.Valid m.locs
-  tables : ∀ t ∈ m.tables, t.Valid (m.locs.map (·.1))
+  tables : ∀ t ∈ m.tables, t.Valid m.layout.entry (m.locs.map (·.1))
   layout : m.layout.Valid
   memories : m.MemoriesDeclared
   aggregates : m.AggregatesValid
   globals : m.GlobalsValid
 
 /-- A valid module's own table is valid. -/
-theorem Module.Valid.table {m : Module d} (h : m.Valid) : m.table.Valid (m.locs.map (·.1)) :=
+theorem Module.Valid.table {m : Module d} (h : m.Valid) :
+    m.table.Valid m.layout.entry (m.locs.map (·.1)) :=
   h.tables _ (List.mem_cons_self ..)
 
 /-- Each function of a valid module is valid in the module's context. -/

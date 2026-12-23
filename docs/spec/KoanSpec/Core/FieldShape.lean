@@ -1,19 +1,21 @@
 import VersoManual
-import Koan.Core.Validation
+import Koan.Core.FieldShape
 import KoanSpecSite.ReadableElab
 
 open Verso.Genre Manual
 open KoanSpecSite
 
 /-!
-The rest of the readable blocks of the section on the core rules, which
-renders `Koan.Core.Validation`: the least power of two and a field's units
-and alignment. `KoanSpec.Core.Validation` would outgrow the file-size budget
-with them, so the section takes them with
-`(more := KoanSpec.Core.ValidationMore)`.
+The readable blocks of the section on a field's units and alignment, which
+renders `Koan.Core.FieldShape`: the least power of two and a field's units
+and alignment, which the core rules of a layout and the System V classes of
+an aggregate that a tail call passes by value both read.
 -/
 
-#doc (Manual) "Core rules, continued: readable blocks" =>
+#doc (Manual) "A field's units and alignment: readable blocks" =>
+
+:::moduleDocs (fingerprint := "13202350940588773406")
+:::
 
 :::readable Koan.Core.pow2AtLeast Koan.Core.pow2AtLeast.go Koan.Core.pow2AtLeast.two_mul_le Koan.Core.pow2AtLeast.go_spec Koan.Core.pow2AtLeast_eq (fingerprint := "4098410353750124288")
 *Definition: the least power of two at least a number.* $`\mathrm{pow2}(n)`
