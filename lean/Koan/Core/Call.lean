@@ -76,7 +76,7 @@ namespace Koan.Core
 /-- The function that a core op names as its callee: `call @g` and
 `tail_call @g` call `@g`, and no other core op names one. -/
 def Op.callTarget? : Op → Option Name
-  | .call g _ _ | .tailCall g _ => some g
+  | .call g _ _ _ | .tailCall g _ => some g
   | _ => none
 
 end Koan.Core

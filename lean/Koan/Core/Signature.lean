@@ -59,7 +59,7 @@ def Op.sig : Op → List Ty
   | .freeze w => [i w]
   | .condBr => [i 1]
   | .ret ts => ts
-  | .asmBlock _ ts _ | .call _ ts _ | .tailCall _ ts => ts
+  | .asmBlock _ ts _ | .call _ ts _ _ | .tailCall _ ts => ts
   | .callIndirect ts _ | .tailCallIndirect ts => .ptr 0 :: ts
 
 /-- The result types of each core op. -/
@@ -86,7 +86,7 @@ def Op.returnTypes : Op → List Ty
   | .loadFloat _ e m _ _ => [.float e m]
   | .br | .condBr | .ret _ | .unreachable | .store .. | .storePtr .. | .storeFloat ..
   | .memCopy .. | .memSet .. | .tailCall .. | .tailCallIndirect _ => []
-  | .asmBlock _ _ rs | .call _ _ rs | .callIndirect _ rs => rs
+  | .asmBlock _ _ rs | .call _ _ rs _ | .callIndirect _ rs => rs
 
 /-- `br`, `cond_br`, `ret`, `unreachable` and the two tail calls end a
 block. -/

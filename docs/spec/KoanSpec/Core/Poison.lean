@@ -14,10 +14,10 @@ when the Lean changes under it.
 
 #doc (Manual) "Core poison classes: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15808329435647982160")
+:::moduleDocs (fingerprint := "12101011899699805784")
 :::
 
-:::readable Koan.Core.Op.poisonClass (fingerprint := "15796209963113048092")
+:::readable Koan.Core.Op.poisonClass (fingerprint := "11492969222923267460")
 *Definition: the poison class of each core op.* Forty-seven core ops
 {ref "The-koan-specification--Execution--Poison-classes"}[propagate poison],
 and thirteen are exceptions:

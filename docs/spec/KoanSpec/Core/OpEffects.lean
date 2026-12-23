@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core effects: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9014957885207414875")
+:::moduleDocs (fingerprint := "8948303937192789252")
 :::
 
 :::readable Koan.Core.Mem (fingerprint := "11401156343561318334")
@@ -32,7 +32,7 @@ $`\mathsf{ptr\_from\_int}` the memory of their pointers; no other core op
 names a memory.
 :::
 
-:::readable Koan.Core.Op.effects (fingerprint := "7279842880352604750")
+:::readable Koan.Core.Op.effects (fingerprint := "4454423763240655313")
 *Definition: the effects of each core op.* For each
 {ref "The-koan-specification--Abstract-syntax--Core-ops"}[core op instance]:
 

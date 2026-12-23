@@ -270,9 +270,9 @@ def Op.hasRules (op : Op) : Bool :=
 #guard (Op.ptradd 0 64).hasRules && (Op.ptradd 1 1).hasRules && (Op.ptradd 0 0).hasRules
 #guard (Op.fptosi 8 23 32).hasRules && (Op.fptoui 5 10 128).hasRules && (Op.fptosi 1 0 1).hasRules
 #guard (Op.br).hasRules && (Op.condBr).hasRules && (Op.unreachable).hasRules &&
-  (Op.call "f" [.int 8] [.int 8]).hasRules &&
-  (Op.call "f" [] [.ptr 0]).hasRules
-#guard ((Op.call "f" [.int 8] [.int 8]).denote? (m := SetM)).isNone
+  (Op.call "f" [.int 8] [.int 8] []).hasRules &&
+  (Op.call "f" [] [.ptr 0] []).hasRules
+#guard ((Op.call "f" [.int 8] [.int 8] []).denote? (m := SetM)).isNone
 #guard ((Op.alloca .stack (.int 32) 4 none 0).denote? (m := SetM)).isNone &&
   (Op.alloca .stack (.int 32) 4 none 0).hasRules
 #guard ((Op.load .nonatomic 32 none 0).denote? (m := SetM)).isNone &&
@@ -345,7 +345,7 @@ signature place asks for the extension that its `sext` or `zext` marker
 gives (`Core.marker?`). -/
 instance : DialectCall CoreDialect where
   callee? op := match op with
-    | .call f _ _ | .tailCall f _ => some (.fixed f)
+    | .call f _ _ _ | .tailCall f _ => some (.fixed f)
     | .callIndirect .. | .tailCallIndirect _ => some .picked
     | _ => none
   extMarker? _ as := Core.marker? as

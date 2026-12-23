@@ -2,10 +2,15 @@
 `lean/Koan/Core/Text.lean`, `Op.symbolRefs` and `Op.Valid` in
 `lean/Koan/Core/Validation.lean`): the port of funk's `dialects/core/call.rs`.
 
-`call` has one attribute, its callee's symbol (H3,
-ADR-2026-10-29-2012), as in `%s: i32 = call @sum %ten @6`, and any number
-of operands and results of core types, none included
-(ADR-2026-10-29-2008). It decodes at any types, so a call that does not
+`call`'s first attribute is its callee's symbol (H3,
+ADR-2026-10-29-2012), as in `%s: i32 = call @sum %ten @6`, and it has any
+number of operands and results of core types, none included
+(ADR-2026-10-29-2008). A call to a variadic declaration may mark an extra
+operand that passes an aggregate by value: `byval(i, @L)` after the callee
+marks operand `i`, counted from zero, with the layout `@L`, as in
+`call @printf byval(1, @pair) %fmt, %s @0` (#53, stage 7b;
+`lean/Koan/Core/CallText.lean`). The text reads the markers; validation
+rejects them until their meaning lands, as `Op.Valid` does. It decodes at any types, so a call that does not
 match its callee still parses; validation rejects it. The callee may be
 a function or an external declaration in the caller's symbol table.
 
@@ -26,11 +31,37 @@ from monk_ir.registry.spec import OpContext, OpShape, OpSpec, OpTypes
 from monk_ir.text.chars import print_symbol
 
 
+def byval_site(a: Attr) -> Bool:
+    """Whether `a` is a call's marker `byval(i, @L)` with `i` not negative
+    (`decodeByvalSites`)."""
+    var args = a.app_args("byval")
+    if not args or len(args.value()) != 2:
+        return False
+    ref xs = args.value()
+    var i = xs[0].as_integer()
+    return Bool(i) and not i.value().is_negative() and xs[1].kind() == SYM
+
+
 def callee(op: OpTypes) raises -> String:
-    """The callee of a call: its one attribute, a symbol."""
+    """The callee of a tail call: its one attribute, a symbol."""
     if len(op.attrs) == 1 and op.attrs[0].kind() == SYM:
         return op.attrs[0].text()
     raise Error("call takes one attribute, its callee's symbol, such as @f")
+
+
+def call_callee(op: OpTypes) raises -> String:
+    """The callee of a call: its first attribute, a symbol, which only
+    markers `byval(i, @L)` may follow (`decodeCall`)."""
+    if len(op.attrs) >= 1 and op.attrs[0].kind() == SYM:
+        var marked = True
+        for i in range(1, len(op.attrs)):
+            marked = marked and byval_site(op.attrs[i])
+        if marked:
+            return op.attrs[0].text()
+    raise Error(
+        "call takes its callee's symbol, such as @f, then only markers"
+        " byval(i, @L)"
+    )
 
 
 def foreign(tys: List[Type]) -> Optional[Type]:
@@ -43,7 +74,7 @@ def foreign(tys: List[Type]) -> Optional[Type]:
 
 def decode(name: String, op: OpTypes) raises -> OpShape:
     """`%r: i32 = call @f %a, %b`."""
-    var f = callee(op)
+    var f = call_callee(op)
     if case .Some(t) = foreign(op.operands):
         raise Error(String("call passes values of core types, not ", t))
     if case .Some(t) = foreign(op.results):
@@ -56,10 +87,21 @@ def decode(name: String, op: OpTypes) raises -> OpShape:
 def check(name: String, cx: OpContext, op: OpTypes) raises:
     """A definition takes precedence. With no definition, the fixed operands
     and all result types must match an external declaration in this table."""
-    var f = callee(op)
+    var f = call_callee(op)
     var passes = type_list(op.operands)
     var defines = type_list(op.results)
     var sym = print_symbol(f)
+    if len(op.attrs) > 1:
+        raise Error(
+            String(
+                "call ",
+                sym,
+                (
+                    " marks an extra operand byval, which has no meaning yet"
+                    " (#53, stage 7b)"
+                ),
+            )
+        )
     if case .Some(t) = cx.symbols.func_type(f):
         if t.params == op.operands and t.results == op.results:
             return
@@ -118,9 +160,18 @@ def effects(name: String, op: OpTypes) -> Effects:
 
 
 def call_target(name: String, op: OpTypes) -> Optional[String]:
-    """`call @f` calls `@f`, as `Core.Op.callTarget?` says."""
+    """`tail_call @f` calls `@f`, as `Core.Op.callTarget?` says."""
     try:
         return callee(op)
+    except:
+        return None
+
+
+def call_site_target(name: String, op: OpTypes) -> Optional[String]:
+    """`call @f` calls `@f`, its markers or none, as `Core.Op.callTarget?`
+    says."""
+    try:
+        return call_callee(op)
     except:
         return None
 
@@ -130,7 +181,7 @@ def call() -> OpSpec:
     return (
         OpSpec("call", decode, effects)
         .with_check(check)
-        .with_callee(call_target)
+        .with_callee(call_site_target)
     )
 
 

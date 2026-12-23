@@ -27,7 +27,7 @@ def pcallFn : Func CoreDialect where
   params := [("p", .ptr 0)]
   results := [.ptr 0]
   body := ⟨none, [⟨"entry", [], [
-    op [("r", .ptr 0)] (.call "pid" [.ptr 0] [.ptr 0]) ["p"] 0,
+    op [("r", .ptr 0)] (.call "pid" [.ptr 0] [.ptr 0] []) ["p"] 0,
     op [] (.ret [.ptr 0]) ["r"] 0]⟩]⟩
 
 /-- The module of `@pid` and `@pcall`. -/

@@ -223,6 +223,17 @@ an `extern` with no results has no attributes (ADR-2026-11-21-1307).
 Rejected: markers as keywords of the grammar, which would put the core's
 words in generic code, against G0.
 
+A call to a variadic declaration marks an extra operand that passes an
+aggregate by value with a call attribute after the callee's symbol,
+`byval(i, @L)`, where `i` counts the call's operands from zero:
+`call @printf byval(1, @pair) %fmt, %s @0` (#53, stage 7b;
+`lean/Koan/Core/CallText.lean`, `src/monk_ir/dialects/core/call.mojo`). An
+extra operand has no parameter to carry the marker. The markers come in
+the order the call holds them, and nothing else may follow the callee.
+Validation rejects such a call until the marker's meaning lands, in the
+next stage of #53. Rejected (as #53's plan records): a marker after the
+operand, which the op grammar does not have.
+
 ## External declarations
 
 An external declaration is an item of the core's kind `extern`: a

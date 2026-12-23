@@ -82,7 +82,7 @@ def sum10 : Func CoreDialect where
   body := ⟨none, [
     ⟨"entry", [], [
       op [("ten", i 32)] (.const 32 10) [] 5,
-      op [("s", i 32)] (.call "sum" [i 32] [i 32]) ["ten"] 6,
+      op [("s", i 32)] (.call "sum" [i 32] [i 32] []) ["ten"] 6,
       op [] (.ret [i 32]) ["s"] 0]⟩]⟩
 
 /-- The module. -/
@@ -171,7 +171,7 @@ lines (ADR-2026-11-10-1510).
   "  br { toy.graph\n  } {\n  } @7\n"
 
 #guard Func.print (d := CoreDialect) 0
-    ⟨"1", [], [], ⟨none, [⟨"entry", [], [op [] (.call "a b" [] []) [] 0, op [] (.ret []) [] 0]⟩]⟩, [], [], false, .internal⟩ ==
+    ⟨"1", [], [], ⟨none, [⟨"entry", [], [op [] (.call "a b" [] [] []) [] 0, op [] (.ret []) [] 0]⟩]⟩, [], [], false, .internal⟩ ==
   "func @\"1\"() {\n^entry:\n  call @\"a b\" @0\n  ret @0\n}\n"
 
 #guard (Module.print (d := CoreDialect) ⟨[], [], [.module "dev" ["gpu"]

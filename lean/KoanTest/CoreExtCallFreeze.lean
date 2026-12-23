@@ -20,14 +20,14 @@ private abbrev agree := ExtAgree.escaped (d := CoreDialect) (w := w) id
 
 private def params : List (Name × Ty) := [("flag", .int 1), ("p", .ptr 0), ("q", .ptr 0)]
 private def freeze := op [("b", .int 1)] (.freeze 1) ["flag"]
-private def invoke := op [] (.call "dispatch" (params.map (·.2)) []) ["b", "p", "q"]
+private def invoke := op [] (.call "dispatch" (params.map (·.2)) [] []) ["b", "p", "q"]
 private def ret := op [] (.ret []) []
 private def caller : Func CoreDialect :=
   { name := "caller", params, results := [], body := { blocks :=
       [{ label := "entry", params := [], body := [freeze, invoke, ret] }] } }
 
 private def branch := op [] .condBr ["flag"] (succs := [⟨"send", ["p"]⟩, ⟨"send", ["q"]⟩])
-private def ext := op [] (.call "g" [.ptr 0] []) ["root"]
+private def ext := op [] (.call "g" [.ptr 0] [] []) ["root"]
 private def send : Block CoreDialect := { label := "send", params := [("root", .ptr 0)], body := [ext, ret] }
 private def dispatch : Func CoreDialect :=
   { name := "dispatch", params, results := [], body := { blocks :=
