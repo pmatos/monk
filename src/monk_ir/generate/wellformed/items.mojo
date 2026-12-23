@@ -4,7 +4,7 @@ aggregates' layouts, field addresses and globals. The port of funk's
 `generate/wellformed/items.rs`.
 """
 
-from monk_ir.dialects.core.types import int_type
+from monk_ir.dialects.core.types import MAX_MEMORY, int_type, ptr_type
 from monk_ir.generate.draw import Widths, pick, symbol, width
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.valid import module
@@ -14,8 +14,13 @@ from monk_ir.generate.wellformed.field_addr import add_field_addrs
 from monk_ir.generate.wellformed.func_addr import add_func_addrs
 from monk_ir.generate.wellformed.global_addr import add_global_addrs
 from monk_ir.generate.wellformed.globals import global_item
-from monk_ir.generate.wellformed.shaper import Shaper, fresh, item_kinds
-from monk_ir.ir.attr import Attr
+from monk_ir.generate.wellformed.shaper import (
+    TOY_TYPE,
+    Shaper,
+    fresh,
+    item_kinds,
+)
+from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.body import Def
 from monk_ir.ir.extern_decl import Extern
 from monk_ir.ir.location import LocRef
@@ -54,20 +59,36 @@ def marks(mut rng: Rng) -> List[Attr]:
     return out^
 
 
-def extern_decl(mut rng: Rng) -> Item:
+def decl_type(mut rng: Rng, mems: List[UInt32], toy: Bool) -> Type:
+    """The type of a place of a declaration's signature (#106): with `toy`,
+    `TOY_TYPE` one time in six, which the module's dialect set may or may
+    not name; otherwise a pointer one time in three, of a memory of `mems`,
+    which the module's layout declares, or of any memory, which it most
+    often does not; and else an integer of any width."""
+    if toy and rng.one_in(6):
+        return Type.word(TOY_TYPE)
+    if rng.one_in(3):
+        if rng.one_in(2):
+            return ptr_type(mems[pick(rng, len(mems))])
+        return ptr_type(UInt32(rng.below(UInt64(MAX_MEMORY) + 1)))
+    return int_type(width(rng, Widths.ANY))
+
+
+def extern_decl(mut rng: Rng, mems: List[UInt32], toy: Bool) -> Item:
     """An external declaration with up to three parameters and two results
-    of core types, each with up to two attributes that may or may not be the
-    core's markers, ending in `...` or not (ADR-2026-11-09-1547)."""
+    of the types of `decl_type`, each with up to two attributes that may or
+    may not be the core's markers, ending in `...` or not
+    (ADR-2026-11-09-1547)."""
     var e = Extern(symbol(rng))
     var taken = List[String]()
     var param_attrs = List[List[Attr]]()
     for _ in range(Int(rng.below(4))):
-        var t = int_type(width(rng, Widths.ANY))
+        var t = decl_type(rng, mems, toy)
         e.params.append(Def(fresh(rng, taken), t^))
         param_attrs.append(marks(rng))
     var result_attrs = List[List[Attr]]()
     for _ in range(Int(rng.below(3))):
-        e.results.append(int_type(width(rng, Widths.ANY)))
+        e.results.append(decl_type(rng, mems, toy))
         result_attrs.append(marks(rng))
     e.param_attrs = trim_attrs(param_attrs^)
     e.result_attrs = trim_attrs(result_attrs^)
@@ -85,11 +106,17 @@ def add_dialects(mut rng: Rng, mut dialects: List[String]):
 
 
 def nested(
-    mut rng: Rng, depth: UInt32, mut all: List[NestedModule]
+    mut rng: Rng,
+    depth: UInt32,
+    mut all: List[NestedModule],
+    mems: List[UInt32],
+    toy: Bool,
 ) -> NestedModule:
     """A nested module at most `depth` deep: the functions of a valid
     module, then, in one draw of three, a module nested in it, which goes in
-    `all`, the nested modules of the module that holds them all."""
+    `all`, the nested modules of the module that holds them all. Its
+    external declaration takes the types of `decl_type`, with the memories
+    `mems` that the layout of the module that holds them all declares."""
     var n = NestedModule(symbol(rng))
     add_dialects(rng, n.dialects)
     n.items = module(rng).items.copy()
@@ -101,11 +128,11 @@ def nested(
         n.items.append(global_item(rng))
     add_addresses(rng, n.items)
     if depth > 1 and rng.one_in(3):
-        var child = nested(rng, depth - 1, all)
+        var child = nested(rng, depth - 1, all, mems, toy)
         all.append(child^)
         n.items.append(Item.module(len(all) - 1))
     if rng.one_in(3):
-        n.items.append(extern_decl(rng))
+        n.items.append(extern_decl(rng, mems, toy))
     return n^
 
 

@@ -16,6 +16,7 @@ from monk_ir.dialects.core.dialect import core_registry
 from monk_ir.registry.registry import Registry
 from monk_ir.verify.module import verify
 from generated import all_ops, blocks, funcs
+import wellformed_externs
 
 
 def registry() raises -> Registry:
@@ -367,7 +368,9 @@ def shapes(dialects: Dialects) raises -> Dict[String, Int]:
         has(n, "calls_through_externs", through_externs)
         has(n, "externs", externs)
         has(n, "nested_externs", nested_externs)
-        has(n, "rejected", len(verify(m, reg)) > 0)
+        var diagnostics = verify(m, reg)
+        wellformed_externs.count(m, diagnostics, n)
+        has(n, "rejected", len(diagnostics) > 0)
     return n^
 
 
