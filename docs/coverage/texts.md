@@ -301,3 +301,14 @@ backend cannot build, an `i192` and an `f128`, and for the UB picks.
 external declaration, operands or results that do not match the callee's,
 a tail call that defines a value or does not end its block, and indirect
 tail calls whose stated parameters or first operand do not decode.
+
+The texts of #53 test aggregates passed by value. `byval-sret-native` runs
+differentially: copies in registers and in memory, a mixed SSE and INTEGER
+pair, a 6-byte aggregate, an `sret` result through a tail call and in a
+loop, a `byval` callee picked by `call_indirect`, and a callee's store to
+its copy that the caller must not see. `byval-sret` is its interpreter-only
+twin for a layout of 16-bit units, which the backend does not pass by
+value, and for calls of declarations with `byval` arguments and `sret`
+results at a scripted world, with callbacks to a `byval` and an `sret`
+function. `reject/aggregate-markers.toml` holds the markers that
+validation rejects.

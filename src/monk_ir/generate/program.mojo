@@ -17,13 +17,14 @@ harness judges on the NaNs that `koan-ref` tries (pmatos/funk#219).
 `memops.mojo` one of `memcpy`, `memmove` and `memset` on a stack buffer,
 `exposure.mojo` one that turns a stack address into an integer and back,
 `convert.mojo` conversions between floats and integers, `flags.mojo` a
-float op with fast-math flags, and `func_table.mojo` one that calls
-functions through a stack table of their addresses.
+float op with fast-math flags, `func_table.mojo` one that calls
+functions through a stack table of their addresses, and `aggregates.mojo`
+one that passes aggregates by value and gets one as an `sret` result.
 """
 
 from monk_ir.dialects.core.types import int_width
 from monk_ir.generate.bounded import SAFE_PREFIX, add
-from monk_ir.generate import convert, device, exposure, flags
+from monk_ir.generate import aggregates, convert, device, exposure, flags
 from monk_ir.generate import func_table, global_fields, memops
 from monk_ir.generate.device import WorkItem
 from monk_ir.generate.draw import Widths
@@ -236,6 +237,7 @@ def program(mut rng: Rng) -> Program:
     convert.add(rng, module, runs, loc)
     flags.add(rng, module, runs, loc)
     func_table.add(rng, module, runs, loc)
+    aggregates.add(rng, module, runs, loc)
     return Program(module^, runs^)
 
 

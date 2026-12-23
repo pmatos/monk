@@ -1,0 +1,197 @@
+aggregate @pair() memory(0) size(16) align(8) field(0, i64) field(8, i64) {
+}
+
+aggregate @big() memory(0) size(32) align(8) field(0, i64, 4) {
+}
+
+aggregate @mixed() memory(0) size(16) align(8) field(0, f64) field(8, i32) field(12, i32) {
+}
+
+aggregate @short() memory(0) size(6) align(2) field(0, i16, 3) {
+}
+
+func @sum(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  %b: i64 = load nonatomic %q @0
+  %s: i64 = add %a, %b @0
+  ret %s @0
+}
+
+func @make(%x: i64) -> ptr sret(@pair) {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  %one: i64 = const 1 @0
+  %y: i64 = add %x, %one @0
+  store nonatomic %y, %q @0
+  ret %p @0
+}
+
+func @remake(%x: i64) -> ptr sret(@pair) {
+^entry:
+  tail_call @make %x @0
+}
+
+func @round(%x: i64) -> i64 {
+^entry:
+  %p: ptr = call @make %x @0
+  %s: i64 = call @sum %p @0
+  ret %s @0
+}
+
+func @round_tail(%x: i64) -> i64 {
+^entry:
+  %p: ptr = call @remake %x @0
+  %s: i64 = call @sum %p @0
+  ret %s @0
+}
+
+func @bump(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  %k: i64 = const 100 @0
+  %b: i64 = add %a, %k @0
+  store nonatomic %b, %p @0
+  %c: i64 = load nonatomic %p @0
+  ret %c @0
+}
+
+func @copies(%x: i64) -> i64, i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %x, %q @0
+  %bumped: i64 = call @bump %p @0
+  %kept: i64 = load nonatomic %p @0
+  ret %bumped, %kept @0
+}
+
+func @through(%x: i64) -> i64 {
+^entry:
+  %f: ptr = funcaddr @sum @0
+  %p: ptr = call @make %x @0
+  %s: i64 = call_indirect params(ptr) results(i64) %f, %p @0
+  ret %s @0
+}
+
+func @fresh(%n: i64) -> i64 {
+^entry:
+  %zero: i64 = const 0 @0
+  %first: ptr = call @make %zero @0
+  br ^loop(%n, %first) @0
+^loop(%i: i64, %prev: ptr):
+  %done: i1 = icmp eq %i, %zero @0
+  cond_br %done, ^out, ^more @0
+^out:
+  %s: i64 = call @sum %prev @0
+  ret %s @0
+^more:
+  %p: ptr = call @make %i @0
+  %a: i64 = load nonatomic %prev @0
+  %b: i64 = load nonatomic %p @0
+  %c: i64 = add %a, %b @0
+  store nonatomic %c, %p @0
+  %one: i64 = const 1 @0
+  %j: i64 = sub %i, %one @0
+  br ^loop(%j, %p) @0
+}
+
+func @big_sum(%p: ptr byval(@big)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  %e: i64 = const 24 @0
+  %q: ptr = ptradd %p, %e @0
+  %b: i64 = load nonatomic %q @0
+  %s: i64 = sub %b, %a @0
+  ret %s @0
+}
+
+func @big_make(%x: i64, %y: i64) -> ptr sret(@big) {
+^entry:
+  %p: ptr = alloca stack i64 4 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 24 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %y, %q @0
+  ret %p @0
+}
+
+func @big_round(%x: i64, %y: i64) -> i64 {
+^entry:
+  %p: ptr = call @big_make %x, %y @0
+  %s: i64 = call @big_sum %p @0
+  ret %s @0
+}
+
+func @mixed_sum(%p: ptr byval(@mixed)) -> f64, i32 {
+^entry:
+  %a: f64 = load nonatomic %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  %b: i32 = load nonatomic %q @0
+  %f: i64 = const 12 @0
+  %r: ptr = ptradd %p, %f @0
+  %c: i32 = load nonatomic %r @0
+  %s: i32 = sub %b, %c @0
+  ret %a, %s @0
+}
+
+func @mixed_make(%x: f64, %y: i32, %z: i32) -> ptr sret(@mixed) {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %y, %q @0
+  %f: i64 = const 12 @0
+  %r: ptr = ptradd %p, %f @0
+  store nonatomic %z, %r @0
+  ret %p @0
+}
+
+func @mixed_round(%x: f64, %y: i32, %z: i32) -> f64, i32 {
+^entry:
+  %p: ptr = call @mixed_make %x, %y, %z @0
+  %a: f64, %s: i32 = call @mixed_sum %p @0
+  ret %a, %s @0
+}
+
+func @short_make(%x: i16, %y: i16, %z: i16) -> ptr sret(@short) {
+^entry:
+  %p: ptr = alloca stack i16 3 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 2 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %y, %q @0
+  %f: i64 = const 4 @0
+  %r: ptr = ptradd %p, %f @0
+  store nonatomic %z, %r @0
+  ret %p @0
+}
+
+func @short_last(%p: ptr byval(@short)) -> i16 {
+^entry:
+  %f: i64 = const 4 @0
+  %r: ptr = ptradd %p, %f @0
+  %z: i16 = load nonatomic %r @0
+  ret %z @0
+}
+
+func @short_round(%x: i16, %y: i16, %z: i16) -> i16, i16 {
+^entry:
+  %p: ptr = call @short_make %x, %y, %z @0
+  %z2: i16 = call @short_last %p @0
+  %x2: i16 = load nonatomic %p @0
+  ret %x2, %z2 @0
+}
+
+locs {
+  @0 = unknown
+}

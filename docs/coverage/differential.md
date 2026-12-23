@@ -7,12 +7,12 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 519 | 796 | 450 | 819 | 914 | 642 |
-| `add` |  | 205 | 367 | 316 | 307 | 447 | 534 |
+| `const` |  | 519 | 796 | 450 | 819 | 924 | 642 |
+| `add` |  | 205 | 367 | 316 | 307 | 453 | 534 |
 | `add` | `nuw` | 8 | 29 | 29 | 31 | 29 | 35 |
 | `add` | `nsw` | 211 | 225 | 206 | 218 | 205 | 107 |
 | `add` | `nuw nsw` | 8 | 31 | 29 | 29 | 29 | 35 |
-| `sub` |  | 46 | 405 | 178 | 201 | 225 | 148 |
+| `sub` |  | 46 | 405 | 178 | 203 | 227 | 148 |
 | `sub` | `nuw` | 8 | 29 | 29 | 29 | 29 | 35 |
 | `sub` | `nsw` | 8 | 33 | 29 | 41 | 29 | 35 |
 | `sub` | `nuw nsw` | 8 | 29 | 29 | 34 | 29 | 35 |
@@ -32,7 +32,7 @@ says how to read it.
 | `shl` |  | 10 | 55 | 46 | 64 | 74 | 161 |
 | `lshr` |  | 10 | 49 | 46 | 55 | 66 | 158 |
 | `ashr` |  | 10 | 49 | 46 | 62 | 58 | 144 |
-| `icmp` | `eq` | 33 | 353 | 115 | 133 | 128 | 51 |
+| `icmp` | `eq` | 33 | 353 | 115 | 133 | 129 | 51 |
 | `icmp` | `ne` | 10 | 29 | 29 | 40 | 30 | 37 |
 | `icmp` | `slt` | 8 | 38 | 29 | 45 | 39 | 41 |
 | `icmp` | `sle` | 8 | 29 | 29 | 29 | 61 | 37 |
@@ -178,32 +178,32 @@ says how to read it.
 
 | op | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `ptr` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 2 | 4 | 4 | 4 | 187 | 6 |  |  |  |
-| `alloca` | 2 | 23 | 7 | 61 | 190 | 7 | 14 | 20 | 17 |
-| `load` | 3 | 50 | 12 | 49 | 199 | 6 | 45 | 17 | 18 |
-| `store` | 5 | 17 | 11 | 63 | 194 | 6 | 22 | 22 | 22 |
+| `ptradd` | 2 | 4 | 4 | 4 | 197 | 6 |  |  |  |
+| `alloca` | 2 | 23 | 8 | 61 | 199 | 7 | 14 | 20 | 17 |
+| `load` | 3 | 50 | 13 | 51 | 205 | 6 | 45 | 17 | 20 |
+| `store` | 5 | 17 | 12 | 65 | 201 | 6 | 22 | 22 | 24 |
 
 ## Passed and returned values
 
 | op | what | no value | `i1` | `i8` | `i16` | `i32` | `i64` | `i128` | `f32` | `f64` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `br` | passes nothing | 23 |  |  |  |  |  |  |  |  |
-| `br` | passes values |  | 42 | 248 | 77 | 110 | 82 | 109 | 5 | 7 |
-| `cond_br` | a successor passes nothing | 873 |  |  |  |  |  |  |  |  |
+| `br` | passes values |  | 42 | 248 | 77 | 110 | 83 | 109 | 5 | 7 |
+| `cond_br` | a successor passes nothing | 874 |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 58 | 140 | 132 | 162 | 136 | 153 | 9 | 7 |
 | `ret` | returns no value | 85 |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2953 | 1644 | 1281 | 1738 | 1662 | 2492 | 546 | 473 |
-| `ret` | returns several values |  | 286 | 443 | 273 | 261 | 406 | 543 | 14 | 15 |
+| `ret` | returns one value |  | 2953 | 1644 | 1282 | 1738 | 1669 | 2492 | 546 | 473 |
+| `ret` | returns several values |  | 286 | 443 | 274 | 263 | 407 | 543 | 14 | 17 |
 | `unreachable` | ends a block | 38 |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 51 |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 89 | 88 | 81 | 89 | 99 | 130 | 2 | 2 |
-| `call` | gives several results |  | 171 | 223 | 128 | 113 | 191 | 280 | 3 | 5 |
+| `call` | gives one result |  | 89 | 88 | 82 | 89 | 105 | 130 | 2 | 2 |
+| `call` | gives several results |  | 171 | 223 | 128 | 115 | 191 | 280 | 3 | 7 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |
-| `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 3 | 1 | 1 | 1 |
+| `call_indirect` | gives one result |  | 1 | 3 | 1 | 5 | 4 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 |
 | `func` | returns no value | 52 |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2953 | 1645 | 1281 | 1738 | 1663 | 2492 | 544 | 471 |
-| `func` | returns several values |  | 286 | 441 | 271 | 250 | 406 | 507 | 14 | 15 |
+| `func` | returns one value |  | 2953 | 1645 | 1281 | 1738 | 1669 | 2492 | 544 | 471 |
+| `func` | returns several values |  | 286 | 441 | 272 | 252 | 407 | 507 | 14 | 17 |
 
 ## Field addresses, with no index or by an index
 
@@ -221,7 +221,7 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `funcaddr` | 34 |
+| `funcaddr` | 35 |
 
 ## Copies, moves and fills, by the width of their length
 
@@ -242,5 +242,14 @@ says how to read it.
 
 | op | tests |
 | --- | --- |
-| `tail_call` | 8 |
+| `tail_call` | 9 |
 | `tail_call_indirect` | 4 |
+
+## Aggregates passed by value
+
+| marker | on | tests |
+| --- | --- | --- |
+| `byval` | a parameter | 9 |
+| `byval` | an external call | 2 |
+| `sret` | a result | 9 |
+| `sret` | an external call | 2 |

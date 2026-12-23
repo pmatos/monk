@@ -9,7 +9,7 @@ from monk_ir.dialects.core.types import float_format, int_width, ptr_type
 from monk_ir.generate.bounded import SAFE_PREFIX
 from monk_ir.generate.draw import backend_widths
 from monk_ir.generate.floats import FLOAT_PREFIX
-from monk_ir.generate import convert, exposure, flags, func_table
+from monk_ir.generate import aggregates, convert, exposure, flags, func_table
 from monk_ir.generate import global_fields, memops
 from monk_ir.generate.memory import MEMORY_FUNCTION
 from monk_ir.generate.program import (
@@ -60,7 +60,8 @@ def test_programs_are_valid_and_deterministic() raises:
 def lowered(t: Type, func: String) -> Bool:
     """Whether the backend lowers `t`, a type of the function `func`: an
     integer of one of its widths, a float in a float, conversion or flags
-    function, or a stack address in a memory function."""
+    function, or a stack address in a memory function or one that passes
+    aggregates."""
     var w = int_width(t)
     if w:
         return w.value() in backend_widths()
@@ -80,6 +81,7 @@ def lowered(t: Type, func: String) -> Bool:
         or func == exposure.FUNCTION
         or func == global_fields.FUNCTION
         or func == func_table.FUNCTION
+        or func.startswith(aggregates.PREFIX)
     ) and t == ptr_type(0)
 
 
@@ -90,6 +92,7 @@ def stated_memory(r: Run) -> Bool:
         r.func == print_symbol(String(memops.FUNCTION))
         or r.func == print_symbol(String(exposure.FUNCTION))
         or r.func == print_symbol(String(global_fields.FUNCTION))
+        or r.func == print_symbol(String(aggregates.MAIN))
     )
 
 
@@ -186,6 +189,13 @@ def test_every_function_runs_on_arguments_of_its_types() raises:
             if r.func not in ran:
                 ran.append(r.func)
         for f in fs:
+            # The callees of `@aggregates.main` take pointers, so they run
+            # only through it.
+            if (
+                f.name.startswith(aggregates.PREFIX)
+                and f.name != aggregates.MAIN
+            ):
+                continue
             var s = print_symbol(f.name)
             assert_true(s in ran, String("seed ", seed, ": ", s, " never runs"))
 
