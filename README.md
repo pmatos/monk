@@ -179,9 +179,9 @@ and each page names the commit it was built from.
 
 ## Build monk
 
-You need [uv](https://docs.astral.sh/uv/) to build monk. `monk build` and the
-tests also need GNU binutils (`as` and `ld`) on an x86-64 Linux machine.
-Then run, in a clone:
+You need [uv](https://docs.astral.sh/uv/) and a C compiler, `cc`, to build
+monk. `monk build` and the tests also need GNU binutils (`as` and `ld`) on an
+x86-64 Linux machine. Then run, in a clone:
 
 ```sh
 mkdir -p target
@@ -193,9 +193,9 @@ mkdir -p target
 ```
 
 uv installs the Mojo nightly that `pyproject.toml` and `uv.lock` pin the
-first time it runs. A built `monk` loads Mojo's runtime libraries from that
-install, so it runs only where Mojo is installed
-([#5](https://github.com/pmatos/monk/issues/5)). `monk fmt FILE` prints a file in its canonical form;
+first time it runs. A built `monk` needs libc only, not the Mojo install, so
+it runs on any x86-64 Linux host whose glibc is as new as the one it was
+built with ([#5](https://github.com/pmatos/monk/issues/5)). `monk fmt FILE` prints a file in its canonical form;
 `--check` lists the files that are not canonical, and `--write` rewrites
 them. `monk verify FILE` checks a file, and prints nothing when it is valid.
 `monk build -o OUTPUT FILE` compiles a file into the object file `OUTPUT.o`

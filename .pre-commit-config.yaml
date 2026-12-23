@@ -269,7 +269,7 @@ repos:
         language: unsupported_script
         stages: [manual]
         pass_filenames: false
-        files: ^(src/|tests/mojo/|scripts/(check-mojo\.sh|suite_summary\.py)$|pyproject\.toml$|uv\.lock$)
+        files: ^(src/|tests/mojo/|scripts/(check-mojo\.sh|build-monk\.sh|suite_summary\.py)$|pyproject\.toml$|uv\.lock$)
       # monk's instruction counts under cachegrind against the committed
       # baseline (ADR-2026-11-09-1645). Locally it only reports; CI fails it.
       - id: mojo-speed
@@ -279,7 +279,7 @@ repos:
         stages: [manual]
         pass_filenames: false
         verbose: true
-        files: ^(src/|pyproject\.toml$|uv\.lock$|scripts/(check-mojo-speed\.sh|mojo_speed\.py|mojo-speed-baseline\.json)$)
+        files: ^(src/|pyproject\.toml$|uv\.lock$|scripts/(build-monk\.sh|check-mojo-speed\.sh|mojo_speed\.py|mojo-speed-baseline\.json)$)
       # The human's rulings of 2026-11-30 (pmatos/monk#1): no placeholder, and
       # unsafe code only where libc is wrapped, with a reason at each call.
       - id: mojo-placeholders
