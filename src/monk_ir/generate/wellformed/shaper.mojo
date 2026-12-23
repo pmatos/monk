@@ -10,7 +10,12 @@ later, in another block or in a region. A region an op owns is kept in the
 body.
 """
 
-from monk_ir.dialects.core.types import int_type, memory, ptr_type
+from monk_ir.dialects.core.types import (
+    core_type,
+    int_type,
+    memory,
+    ptr_type,
+)
 from monk_ir.generate.draw import Widths, constant, name, pick, symbol, width
 from monk_ir.generate.rng import Rng
 from monk_ir.generate.wellformed.attr import attr
@@ -25,6 +30,10 @@ generate, of each kind of `Dialects`."""
 
 comptime TOY_OP = "toy.any"
 """The toy op: any attributes, operands, results and regions decode."""
+
+comptime TOY_TYPE = "toy.flag"
+"""The toy dialect's one type, which an external declaration may take
+(#106)."""
 
 
 def region_kinds() -> List[String]:
@@ -78,7 +87,7 @@ struct Shaper(Movable):
     """Whether `TOY_OP` may be used."""
     var values: List[Def]
     """Every value the function defines, at any depth, with its type, but
-    its pointers."""
+    its pointers and the values of other dialects' types."""
     var pointers: List[PointerDef]
     """The pointers that the function defines, with their memories: those
     of the valid module it starts from (`pointers.mojo`) and those that
@@ -109,16 +118,12 @@ struct Shaper(Movable):
         self.values = List[Def]()
         self.pointers = List[PointerDef]()
         self.taken = List[String]()
-        for d in defs:
-            self.taken.append(d.name)
-            var n = memory(d.ty)
-            if n:
-                self.pointers.append(PointerDef(d.name, n.value()))
-            else:
-                self.values.append(d.copy())
         self.labels = List[String]()
         for b in f.body.blocks:
             self.labels.append(b.label)
+        for d in defs:
+            self.taken.append(d.name)
+            self.keep(d)
 
     def loc(self, mut rng: Rng) -> LocRef:
         """A reference for an op: one of the table's, or now and then one
@@ -127,11 +132,23 @@ struct Shaper(Movable):
             return LocRef(UInt32(rng.next_u64()))
         return self.keys[pick(rng, len(self.keys))]
 
+    def keep(mut self, d: Def):
+        """Keeps the value `d` that the function defines among the
+        pointers when it is one, among the values when it is of another core
+        type, and nowhere when its type is another dialect's, which no op
+        of the shaper takes."""
+        var n = memory(d.ty)
+        if n:
+            self.pointers.append(PointerDef(d.name, n.value()))
+        elif core_type(d.ty):
+            self.values.append(d.copy())
+
     def define(mut self, mut rng: Rng, var t: Type) -> Def:
         """A new value of type `t`, which the caller defines."""
         var n = fresh(rng, self.taken)
-        self.values.append(Def(n, t.copy()))
-        return Def(n^, t^)
+        var d = Def(n^, t^)
+        self.keep(d)
+        return d^
 
     def define_pointer(mut self, mut rng: Rng, n: UInt32) -> Def:
         """A new pointer of memory `n`, which the caller defines."""
