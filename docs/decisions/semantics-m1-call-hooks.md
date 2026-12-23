@@ -157,8 +157,8 @@ copies (`Core.lawfulPlaces`, `Core.placesIgnoreMemory`), gpu from its
 ## A marked external call at the world
 
 The frame of an external call with a marked place, how the interpreter
-selects it, its scope, the run theorems restated with `Module.Unmarked` and
-the interim hypothesis that stage 5 removes are on
+selects it, its scope, and how the run theorems came to cover it (stage 5
+and #353) are on
 [semantics-m1-call-frame.md](semantics-m1-call-frame.md).
 
 ## The ledger

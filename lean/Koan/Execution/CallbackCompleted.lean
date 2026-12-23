@@ -44,7 +44,7 @@ theorem program_allowed (hooks : CallbackHooksLaws lay ρ items) {Q : Prop}
     (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
-    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
+    (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     (eligible : Func d → Prop) (called : ∀ sym g, src.func? sym = some g → eligible g)
@@ -103,7 +103,7 @@ theorem program_allowed (hooks : CallbackHooksLaws lay ρ items) {Q : Prop}
             (fun ops genv' _ _ _ _ _ _ hen' _ _ hr hs hG e he =>
               entered g k within found ops genv' args' hen' _ _ _ _ hr hs hG e he) run
       apply frameStep response environments states guards.keeps paired step pick admit (tables.tailCallable)
-        unmarked (guards.site lay names ρ items surface access tables decs unmarked unmarkedTgt mono refl paired bodies)
+        (guards.site lay names ρ items surface access tables decs hooks.monotone externs mono refl paired bodies)
         (guards.tailSite lay names ρ items surface access tables hQ h293 paired bodies tails) _ done
         ((head_iff response done.notStuck).1 path)
       · intro c c' matched inG fn block m younger e he
@@ -168,7 +168,7 @@ theorem completed_refines (hooks : CallbackHooksLaws lay ρ items) {f : Func d}
     (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
-    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
+    (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     (ordinary : ∀ g, g = f ∨ (∃ sym, src.func? sym = some g) →
@@ -192,7 +192,7 @@ theorem completed_refines (hooks : CallbackHooksLaws lay ρ items) {f : Func d}
   cases hp
   exact program_allowed lay names ρ items surface access hooks
     (fun h => ⟨fun g hg => h g (by simp [hg]), fun g hg => h g (by simp [hg])⟩) hd
-    guards tables decs admit unmarked unmarkedTgt
+    guards tables decs admit externs
     mono refl boxes
     (fun g => g = f ∨ ∃ sym, src.func? sym = some g) (fun sym _ h => .inr ⟨sym,h⟩) ordinary n f (.inl rfl)
     b.body (ordinary f (.inl rfl) b (List.mem_of_mem_head? hm)) _ _ _ _ hen hstates hg q hq

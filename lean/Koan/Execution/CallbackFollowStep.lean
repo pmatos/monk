@@ -4,7 +4,10 @@ import Koan.Execution.CallbackFollowFrame
 # The source's step at a guarded pair of frames
 
 `Setting.stepFrame` follows the target's move from a guarded pair of frames,
-case by case on the move (`Koan.Execution.CallbackFollowFrame`).
+case by case on the move (`Koan.Execution.CallbackFollowFrame`). A request
+or a marked call that the target's branch answers is followed as one call
+that returns; one that it never finishes, by the source's same request or
+framed call.
 -/
 
 namespace Koan.CallbackWorld
@@ -75,7 +78,7 @@ theorem Setting.stepFrame
         ⟨hguard, fun h o' ho' hc' => by cases h; exact (hord o' ho').1 hc'⟩
         hreg hargs' hT hcn hx' hlen' (Ts (j + 1)) with hal | ⟨c₁, t, F, hnext, hgd, hact⟩
     · exact lift htj rfl hal
-    · obtain ⟨H, hm⟩ := Next.moves hs.unmarked hnext
+    · obtain ⟨H, hm⟩ := Next.moves hnext
       exact Followed.next hm (by rw [hc1]; exact hgd) (matchedOn hgd hord.tail)
         (Unfinished.run hc1) (htj ▸ hact)
   | goto hreg hargs' hT hos' hx' hj' hcn =>
@@ -83,7 +86,7 @@ theorem Setting.stepFrame
         ⟨hguard, fun h o' ho' hc' => by cases h; exact (hord o' ho').1 hc'⟩
         hreg hargs' hT hos' hcn hx' hj' (Ts (j + 1)) with hal | ⟨c₁, t, F, hnext, hgd, hact⟩
     · exact lift htj rfl hal
-    · obtain ⟨H, hm⟩ := Next.moves hs.unmarked hnext
+    · obtain ⟨H, hm⟩ := Next.moves hnext
       obtain ⟨_, _, _, hb, _⟩ := Func.jump_eq_ok hj'
       have hfr : Framed lay ρ items eligible (.run c₁.f c₁.env c₁.os c₁.s) := by
         have hm₁ := hgd.run_matched
@@ -101,7 +104,7 @@ theorem Setting.stepFrame
   | tail hreg hargs' hT hos' hcs hg' hgr' hen' hE' =>
     obtain ⟨K, hK⟩ := showsNext hc1
     rcases hs.guards.stepTail lay names ρ items surface access hs.hooks hs.h293 hs.tables hs.boxes
-        hs.hone hs.unmarked hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hos' hcs hg' hgr' hen'
+        hs.hone hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hos' hcs hg' hgr' hen'
         hE' hK
         (hcl (j + 1)) with hal | ⟨c₁, t, F, hmove, hgd, hact, hcalled⟩
     · exact lift htj rfl hal
@@ -117,18 +120,51 @@ theorem Setting.stepFrame
         (hord _ List.mem_cons_self).2 (hs.site hguard.run_guarded) hreg hargs' hT (hcs.at U) ret'
         hty hlen (Ts (j + 1)) with hal | ⟨c₁, t, F, hnext, hgd, hact⟩
     · exact lift htj rfl hal
-    · obtain ⟨H, hm⟩ := Next.moves hs.unmarked hnext
+    · obtain ⟨H, hm⟩ := Next.moves hnext
       exact Followed.next hm (by rw [hc1]; exact hgd) (matchedOn hgd hord.tail)
         (Unfinished.run hc1) (htj ▸ hact)
-  | @request _ _ o os₁ _ s₁' args' δ sym ts₀ cargs' t₀' hreg hargs' hT hcs hg' hd' =>
+  | @frame _ _ o os₁ _ s₁' args' δ sym ts₀ cargs' t₀' e slots t₁' s₂' a' t₂' s₃' hreg hargs' hT hcs hg'
+      hd' he' hmk hsl' ha' =>
     by_cases hH : ∃ m, CCfg.Answers response tgt (cs (j + 1)) (cs (j + 1 + m))
         (TBranch.pre ts (j + 1) m)
     · obtain ⟨m, hA⟩ := hH
       rw [hc1] at hA
-      obtain ⟨vs, after, n, left, hcm, hty, hlen, hx⟩ := hA.exchange hs.unmarkedTgt
+      obtain ⟨vs, after, n, left, hcm, hty, hlen, hx⟩ := hA.exchange
+      have ret' : (dispatch response tgt n sym ts₀ cargs'.toDVals (returnTypes o.op)).run s₁'
+          (.ok (.ok (.ret (vs, left)), (t₁' ++ t₂') ++ TBranch.pre ts (j + 1) m, after)) :=
+        dispatch_framed response tgt hg' hd' he' hmk hsl' ha'
+          (E := .ok (.ok (.ret (vs, left)), TBranch.pre ts (j + 1) m, after)) hx
+      rcases CCfg.Guard.stepReturned hs.guards.keeps hguard hs.admit
+          (hord _ List.mem_cons_self).2 (hs.site hguard.run_guarded) hreg hargs' hT (hcs.at n) ret'
+          hty hlen (Ts (j + 1 + m)) with hal | ⟨c₁, t, F, hnext, hgd, hact⟩
+      · refine .inl ?_
+        rw [hcat j (m + 1), show j + (m + 1) = j + 1 + m by omega]
+        rw [← List.append_assoc, ← htj] at hal
+        exact hal
+      · obtain ⟨H, hm⟩ := Next.moves hnext
+        refine .inr ⟨_, t, H, j + 1 + m, by omega, hm, by rw [hcm]; exact hgd,
+          matchedOn hgd hord.tail, Unfinished.run hcm, ?_⟩
+        rw [show j + 1 + m - j = m + 1 by omega]
+        rw [← List.append_assoc, ← htj] at hact
+        exact hact
+    · rcases hs.guards.stepFrame lay names ρ items surface access hs.tables hs.decs hs.admit hs.externs
+          hguard (hord _ List.mem_cons_self).2 hreg hargs' hT hcs hg' hd' he' hmk hsl' ha' (Ts (j + 1)) with
+        hal | ⟨c₁, t, F, hmove, hgd, hact⟩
+      · exact lift htj rfl hal
+      · have hfr : Framed lay ρ items eligible c₁ := by
+          cases hgd
+          exact Framed.framed
+        exact Followed.next (.single hmove) (by rw [hc1]; exact hgd) hfr
+          hH (htj ▸ hact)
+  | @request _ _ o os₁ _ s₁' args' δ sym ts₀ cargs' t₀' hreg hargs' hT hcs hg' hd' hm' =>
+    by_cases hH : ∃ m, CCfg.Answers response tgt (cs (j + 1)) (cs (j + 1 + m))
+        (TBranch.pre ts (j + 1) m)
+    · obtain ⟨m, hA⟩ := hH
+      rw [hc1] at hA
+      obtain ⟨vs, after, n, left, hcm, hty, hlen, hx⟩ := hA.exchange
       have ret' : (dispatch response tgt n sym ts₀ cargs'.toDVals (returnTypes o.op)).run s₁'
           (.ok (.ok (.ret (vs, left)), TBranch.pre ts (j + 1) m, after)) := by
-        rw [dispatch_decl _ _ hs.unmarkedTgt hg' hd']
+        rw [dispatch_decl _ _ hg' hd' hm']
         exact hx
       rcases CCfg.Guard.stepReturned hs.guards.keeps hguard hs.admit
           (hord _ List.mem_cons_self).2 (hs.site hguard.run_guarded) hreg hargs' hT (hcs.at n) ret'
@@ -137,14 +173,15 @@ theorem Setting.stepFrame
         rw [hcat j (m + 1), show j + (m + 1) = j + 1 + m by omega]
         rw [← htj] at hal
         exact hal
-      · obtain ⟨H, hm⟩ := Next.moves hs.unmarked hnext
+      · obtain ⟨H, hm⟩ := Next.moves hnext
         refine .inr ⟨_, t, H, j + 1 + m, by omega, hm, by rw [hcm]; exact hgd,
           matchedOn hgd hord.tail, Unfinished.run hcm, ?_⟩
         rw [show j + 1 + m - j = m + 1 by omega]
         rw [← htj] at hact
         exact hact
     · rcases hs.guards.stepRequest lay names ρ items surface access hs.tables hs.decs hs.admit hguard
-          (hord _ List.mem_cons_self).2 hreg hargs' hT hcs hg' hd' (Ts (j + 1)) with
+          (hord _ List.mem_cons_self).2 hreg hargs' hT hcs hg' hd'
+          hs.externs hm' (Ts (j + 1)) with
         hal | ⟨c₁, t, F, hmove, hgd, hact⟩
       · exact lift htj rfl hal
       · have hfr : Framed lay ρ items eligible c₁ := by

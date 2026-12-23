@@ -7,7 +7,7 @@ open KoanSpecSite
 
 #doc (Manual) "The pace of a callback run" =>
 
-:::moduleDocs (fingerprint := "5003919634183572869")
+:::moduleDocs (fingerprint := "2421536496808160538")
 :::
 
 :::readable Koan.CallInteraction.RetLe Koan.CallInteraction.RetLe.mono Koan.CallInteraction.RetLe.after Koan.CallInteraction.RetLe.map Koan.CallInteraction.RetLe.of_notStuck Koan.CallInteraction.Paced (fingerprint := "17172812991230495428")
@@ -26,10 +26,14 @@ The world’s response to a call’s arguments shows one step, the call’s own.
 Every path of every op, and of every rule that picks a callee, shows exactly one step. Every response of the world, UB included, shows the steps of its phase. Take a call or tail call with `n` steps of fuel after its op’s own. If it leaves `k` of them to its callee, it shows `n - k` steps before the callee: one when a rule picks the callee, none when the callee is fixed.
 :::
 
-:::readable Koan.CallInteraction.program_paced Koan.CallInteraction.enter_paced (fingerprint := "6744554575709537341")
+:::readable Koan.CallInteraction.program_paced Koan.CallInteraction.enter_paced (fingerprint := "1571631906059395396")
 Under that condition, and when what a call does at the places of a signature shows no step, every return of a program with callbacks and of an entered function is paced from its budget. Each step it shows took a step of fuel.
 :::
 
 :::readable Koan.CallbackWorld.mark_ticks Koan.CallbackWorld.marked_oneStep (fingerprint := "15521055964923333718")
 The marked runs with callbacks meet the condition. Each op, each rule that picks a callee and each response to a call’s arguments shows exactly one step, and each response to a callback’s return shows none.
+:::
+
+:::readable Koan.CallInteraction.Paced.interactCall (fingerprint := "2639327274726320793")
+An interactive call is paced from a budget when the world's rule is, on all arguments and result types, and the hooks of a marked declaration's frame show no step.
 :::

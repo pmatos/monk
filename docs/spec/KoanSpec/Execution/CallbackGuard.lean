@@ -7,11 +7,11 @@ open KoanSpecSite
 
 #doc (Manual) "Guards on pairs of configurations of a run with callbacks" =>
 
-:::moduleDocs (fingerprint := "6811846534667803305")
+:::moduleDocs (fingerprint := "9421448927588240924")
 :::
 
-:::readable Koan.CallInteraction.CCfg.Guard Koan.CallInteraction.CCfg.Matched (fingerprint := "4541310965679189861")
-A guard is a set of pairs of configurations of a run with callbacks, the source's first. A pair of frames is in it when the frames run the same ops of the same function from an environment and a traced state that the target's refines, and when the frame guard pairs them. A pair of waiting declarations is in it when they are the same suspended call of the same declaration, with an environment that the target's refines, at phases that the gate of the declaration relates. No pair of a frame and a waiting declaration is in it. The matched pairs are the guard under the universal frame relation: a pair of frames is matched when it runs the same ops from refining environments and states, and a pair of waiting declarations is matched at a gate.
+:::readable Koan.CallInteraction.CCfg.Guard Koan.CallInteraction.CCfg.Matched (fingerprint := "34060860941832184")
+A guard is a set of pairs of configurations of a run with callbacks, the source's first. A pair of frames is in it when the frames run the same ops of the same function from an environment and a traced state that the target's refines, and when the frame guard pairs them. A pair of waiting declarations is in it when they are the same suspended call of the same declaration, with an environment that the target's refines, at phases that the gate of the declaration relates. A pair of framed calls is in it when they are the same suspended call with the same slots, with an environment that the target's refines, at phases that the gate relates for the results that the slots leave to the world. No other pair of kinds is in it. The matched pairs are the guard under the universal frame relation: a pair of frames is matched when it runs the same ops from refining environments and states, and a pair of waiting declarations, or of framed calls, is matched at a gate.
 :::
 
 :::readable Koan.CallInteraction.CCfg.Guard.mono Koan.CallInteraction.CCfg.Guard.matched Koan.CallInteraction.CCfg.Guard.run_matched Koan.CallInteraction.CCfg.Guard.run_guarded Koan.CallInteraction.CCfg.Guard.wait_gate Koan.CallInteraction.CCfg.Guard.of_matched (fingerprint := "3587848087514785507")

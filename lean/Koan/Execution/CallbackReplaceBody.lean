@@ -34,7 +34,6 @@ theorem replaceBody_refines (hooks : CallbackHooksLaws lay ρ items) (hfinH : Tr
     (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
     {f : Func d} (h293 : TraceHooksDefaultOn (f :: M.funcs) ∨
       ∀ g, (∃ sym, M.func? sym = some g) → g = g.replaceBody symbol body)
-    (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay names ρ items surface access G atCall gate M (M.replaceBody symbol body)
       (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
@@ -55,7 +54,7 @@ theorem replaceBody_refines (hooks : CallbackHooksLaws lay ρ items) (hfinH : Tr
     ∃ before, traceObservable (observedRuns lay names ρ items surface access μ M f args) before ∧ before ⊑ out := by
   by_cases complete : out.Diverges
   case neg =>
-    exact replaceBody_completed lay names ρ items surface access hooks M symbol body μ h293 hU hU' guards link mono
+    exact replaceBody_completed lay names ρ items surface access hooks M symbol body μ h293 guards link mono
       refl trans boxes ordinary args entry complete path
   let s := TraceState.init (RunItems.start d lay ρ items)
   have project (m : Module d) : observedRuns lay names ρ items surface access μ m f args =
@@ -68,7 +67,8 @@ theorem replaceBody_refines (hooks : CallbackHooksLaws lay ρ items) (hfinH : Tr
   have hs := Setting.ofConditions lay names ρ items surface access hooks (h293.imp_left (·.replaceBody symbol body)) hfinH guards
     (Tables.replaceBody access M symbol body link)
     (fun x ts rs => (Module.declares_replaceBody M symbol body x ts rs).symm)
-    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) hU hU' mono refl boxes ordinary
+    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id)
+    (fun _ _ _ => (Module.externOf?_replaceBody M symbol body _ _ _).symm) mono refl boxes ordinary
     encode hops
   obtain ⟨before, source, refines⟩ := hs.diverges_refines (.inl rfl) (refl _)
     (TraceState.isRefinedBy_refl _) entry hdiv reached

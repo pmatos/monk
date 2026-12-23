@@ -144,7 +144,7 @@ variable (reader : CallbackWorld.Reader CoreGpu W) (access : CallbackWorld.Permi
 /-- Every returned, exhausted, stuck or UB path of the callback-aware
 script follows a relational world invoking the same functions on the same
 typed values and retaining every phase of its nested trace. -/
-theorem run_sound (mod : Module CoreGpu) (hU : mod.Unmarked) (f : Func CoreGpu)
+theorem run_sound (mod : Module CoreGpu) (f : Func CoreGpu)
     (args : HVector toType (f.params.map (·.2))) (fuel : Nat) :
     letI := tracedDenote lay names items
     letI := scriptDenote lay names items reader
@@ -156,7 +156,7 @@ theorem run_sound (mod : Module CoreGpu) (hU : mod.Unmarked) (f : Func CoreGpu)
   letI := tracedDenote lay names items
   letI := scriptDenote lay names items reader
   exact Script.Sound.runRespond (opRules lay names items reader) _ _
-    (fun m g ts rs phase => CallbackWorld.scripted_sound reader surface access _ m g ts rs phase) mod hU f
+    (fun m g ts rs phase => CallbackWorld.scripted_sound reader surface access _ m g ts rs phase) mod f
     args fuel
 
 /-- The executable semantics follows the supplied script at every actual

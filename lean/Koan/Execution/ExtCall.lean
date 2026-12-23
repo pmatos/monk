@@ -102,15 +102,6 @@ def Module.externOf? (M : Module d) (g : Name) (ts rs : List d.Ty) : Option (Ext
     | some e => if e.name == g && e.accepts ts rs then some e else none
     | none => none
 
-/-- The module `M` gives no marked signature to any external declaration:
-no call to one runs the frame of #53. Some of the interpreter's callback
-theorems assume this, an interim hypothesis that covers only the modules
-with no marked declaration, which validation accepts since #53's stage 4.
-The reference machine's theorems dropped it in stage 5; #353 tracks the
-rest. -/
-def Module.Unmarked (M : Module d) : Prop :=
-  ∀ i ∈ M.items, ∀ e, i.extern? = some e → e.marked = false
-
 omit [TyDenote d.Ty] in
 /-- A declaration that `externOf?` finds is an external item of the
 module. -/
@@ -151,14 +142,5 @@ theorem Module.externOf?_name {M : Module d} {g : Name} {ts rs : List d.Ty} {e :
       exact beq_iff_eq.mp hboth.1
     · intro hf; cases hf
   · intro hf; cases hf
-
-omit [TyDenote d.Ty] in
-/-- Under `Module.Unmarked`, the declaration that `externOf?` finds carries
-no marked place. -/
-theorem Module.marked_false_of_externOf? {M : Module d} (hM : M.Unmarked)
-    {g : Name} {ts rs : List d.Ty} {e : Extern d} (h : M.externOf? g ts rs = some e) :
-    e.marked = false := by
-  obtain ⟨i, hi, he⟩ := Module.externOf?_some_mem h
-  exact hM i hi e he
 
 end Koan

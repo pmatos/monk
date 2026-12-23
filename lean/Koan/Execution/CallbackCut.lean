@@ -10,8 +10,8 @@ left, UB is the same UB, or the path runs out of fuel after a prefix of its
 marked trace. The third way has no side condition, so every path is also cut
 to running out of fuel at once: `CutEnd` says how a cut path can end, not how
 far it gets. Every path of a program with callbacks that is not stuck cuts
-so, its exchanges with the world included (`Cut`, `runOps_cut`,
-`enter_cut`). It is the converse of `Koan.Execution.CallbackBudget`, which
+so, its exchanges with the world and a marked declaration's frame included
+(`Cut`, `runOps_cut`, `enter_cut`, `interactCall_cut`). It is the converse of `Koan.Execution.CallbackBudget`, which
 replays a path at a larger budget, and the proof follows it: by strong
 induction on the budget, through every callback and the program operations
 it runs.
@@ -218,9 +218,39 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {Mem B : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
 
+omit [DialectCall d] in
+/-- An interactive call's paths cut to a smaller budget when the world's
+rule's do: a marked declaration's frame runs the same slots, copies and
+results around it, at either budget. -/
+theorem interactCall_cut {j : Nat}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty → (fuel : Nat) →
+      ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d (TraceM B (TraceState Mem unit))) →
+      BodyResult d (TraceM B (TraceState Mem unit))}
+    {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {n n' : Nat}
+    {enter : (k : Nat) → k ≤ n → Func d → List (DVal d) → BodyResult d (TraceM B (TraceState Mem unit))}
+    {enter' : (k : Nat) → k ≤ n' → Func d → List (DVal d) →
+      BodyResult d (TraceM B (TraceState Mem unit))}
+    (h : ∀ name args rs, Cut j (apply M name ts args rs n enter) (apply M name ts args rs n' enter')) :
+    Cut j (CallInteraction.interactCall apply M name ts args rs n enter)
+      (CallInteraction.interactCall apply M name ts args rs n' enter') := by
+  unfold CallInteraction.interactCall
+  split
+  · next e _ =>
+    unfold Func.extCallAwait
+    split
+    · refine Cut.bind fun slots => Cut.frame (Cut.bind fun args' => Cut.bindResult (h _ _ _) ?_ rfl)
+      intro vs k
+      dsimp only
+      split
+      · exact Cut.bind fun _ => Cut.ret _ _ _
+      · exact Cut.stuck _ _ _
+    · exact h _ _ _
+  · exact h _ _ _
+
 /-- Every path of a program with callbacks cuts to a smaller budget. -/
 theorem runOps_cut (j : Nat)
-    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
+    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
     (fuel : Nat) :
     ∀ f env os, Cut j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses respond) mod (fuel + j) f env os) := by
@@ -255,8 +285,7 @@ theorem runOps_cut (j : Nat)
       rw [show n + 1 + j = (n + j) + 1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
-      simp only [ofResponses,
-        CallInteraction.interactCall_unmarked (m := TraceM B (TraceState Mem unit)) hU]
+      simp only [ofResponses]
       all_goals repeat' first
         | apply Cut.exhausted
         | apply Cut.stuck
@@ -265,6 +294,7 @@ theorem runOps_cut (j : Nat)
         | (apply Cut.tailBody; intro _ _ _)
         | apply Cut.bind; intro _
         | apply Cut.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
+        | (apply interactCall_cut; intro _ _ _; apply ext <;> omega)
         | apply ext <;> omega
         | apply descend <;> omega
         | exfalso; omega
@@ -274,9 +304,9 @@ theorem runOps_cut (j : Nat)
 
 /-- Every path of an entered function cuts to a smaller budget. -/
 theorem enter_cut (j k : Nat)
-    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d) (hU : mod.Unmarked)
+    (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
     (g : Func d) (vs : List (DVal d)) :
     Cut j (enter respond mod k g vs) (enter respond mod (k + j) g vs) :=
-  Cut.callWith fun g env os => runOps_cut j respond mod hU k g env os
+  Cut.callWith fun g env os => runOps_cut j respond mod k g env os
 
 end Koan.CallInteraction

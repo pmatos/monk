@@ -30,7 +30,6 @@ variable {N : Type} [DecidableEq N] (lay : N → MemLayout) (names : Nat → N) 
 returns, UB and divergence alike. -/
 theorem replaceBody_refines
     (M : Module CoreDialect) (symbol : Name) (body : Region CoreDialect) (μ : Nat → N)
-    (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay names names items surface access G atCall gate M (M.replaceBody symbol body)
       (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
@@ -54,7 +53,7 @@ theorem replaceBody_refines
   have h := @CallbackWorld.replaceBody_refines CoreDialect _ _ _ _ _ _ _ _ _ N _ lay names names items
     surface access G atCall gate (CallbackHooksLaws.ofLift (d := CoreDialect) lay names items Core.traceHooksLift
       ordinary_memHooksMonotone)
-    Core.traceHooksLaws.finite M symbol body μ _ (.inl (Core.traceHooksDefaultOn copies)) hU hU' guards link surface_monotone refl trans boxes
+    Core.traceHooksLaws.finite M symbol body μ _ (.inl (Core.traceHooksDefaultOn copies)) guards link surface_monotone refl trans boxes
     ordinary answer_injective (opsTraceFinite lay names items) args entry
   exact h path
 

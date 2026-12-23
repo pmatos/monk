@@ -27,7 +27,7 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
 counts: one for a waiting declaration, none for a frame. -/
 def CCfg.pend : CCfg d N w → Nat
   | .run .. => 0
-  | .wait .. => 1
+  | .wait .. | .framed .. => 1
 
 /-- The marked traces of the paths of a configuration that run out of fuel at
 each number of half steps. -/

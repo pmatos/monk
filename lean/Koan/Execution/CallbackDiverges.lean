@@ -67,7 +67,7 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items) {f : Func 
     (guards : Conditions lay names ρ items surface access G atCall gate src tgt rename)
     (tables : Tables access rename src tgt) (decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs)
     (admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true)
-    (unmarked : src.Unmarked) (unmarkedTgt : tgt.Unmarked)
+    (externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
     (boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall)
     (ordinary : ∀ g, g = f ∨ (∃ sym, src.func? sym = some g) →
@@ -85,8 +85,7 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items) {f : Func 
   tables := tables
   decs := decs
   admit := admit
-  unmarked := unmarked
-  unmarkedTgt := unmarkedTgt
+  externs := externs
   mono := mono
   refl := refl
   boxes := boxes
@@ -108,7 +107,7 @@ theorem Setting.ofConditions (hooks : CallbackHooksLaws lay ρ items) {f : Func 
         (h293.imp_left fun h =>
           have h := TraceHooksDefaultOn.marked lay ρ items h
           ⟨fun g hg => h g (by simp [hg]), fun g hg => h g (by simp [hg])⟩) guards tables decs admit
-        unmarked unmarkedTgt mono refl boxes (fun g => g = f ∨ ∃ sym, src.func? sym = some g)
+        externs mono refl boxes (fun g => g = f ∨ ∃ sym, src.func? sym = some g)
         (fun sym _ h => .inr ⟨sym, h⟩) ordinary k g (.inr ⟨sym, hg⟩) block.body
         (ordinary g (.inr ⟨sym, hg⟩) _ (List.mem_of_mem_head? member)) _ _ _ _ hr hs hG e he
     · exact fromBody_allowed (boxes g found same args a args' b values memory (entry.2 same)) run

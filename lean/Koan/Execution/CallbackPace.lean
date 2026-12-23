@@ -16,7 +16,8 @@ is shown by the world's response to the call's arguments, and the call's op
 pays for it. The proof follows the program point by point
 (`Koan.Execution.CallbackInstructions`), by strong induction on the budget,
 and through each exchange with the world by strong induction on its own
-budget (`exchange_paced`).
+budget (`exchange_paced`); a marked declaration's frame shows no step of its
+own (`Paced.interactCall`).
 -/
 
 namespace Koan.CallInteraction
@@ -178,6 +179,39 @@ theorem tailBody {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignat
   exact tail (lift_bind (c := 0) _ (fun s _ _ _ hx => Nat.le_of_eq (hp.2.1 _ _ s _ hx))
     fun _ => h _ _ _)
 
+/-- An interactive call is paced from a budget when the world's rule is, on
+every arguments and result types, and the hooks of a marked declaration's
+frame show no step. -/
+theorem interactCall {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d]
+    [DialectDenote d (TraceM (Step A) (TraceState Mem unit))]
+    (hooks : HooksNoStep A (TraceState Mem unit) d) {n : Nat}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty → (fuel : Nat) →
+      ((k : Nat) → k ≤ fuel → Func d → List (DVal d) →
+        BodyResult d (TraceM (Step A) (TraceState Mem unit))) →
+      BodyResult d (TraceM (Step A) (TraceState Mem unit))}
+    {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {fuel : Nat} {enter : (k : Nat) → k ≤ fuel → Func d → List (DVal d) →
+      BodyResult d (TraceM (Step A) (TraceState Mem unit))}
+    (h : ∀ name args rs, Paced n (apply M name ts args rs fuel enter)) :
+    Paced n (CallInteraction.interactCall apply M name ts args rs fuel enter) := by
+  have hp := HooksNoStep.places hooks
+  have none : ∀ {α : Type} {x : TraceM (Step A) (TraceState Mem unit) α}, NoStep x →
+      ∀ s a t s', x s (.ok (a, t, s')) → Step.ticks t ≤ 0 :=
+    fun hx s _ _ _ h => Nat.le_of_eq (hx s _ h)
+  unfold CallInteraction.interactCall
+  split
+  · next e _ =>
+    unfold Func.extCallAwait
+    split
+    · refine lift_bind (c := 0) _ (none (hp.1 _ _)) fun _ => frame (lift_bind (c := 0) _
+        (none (hp.2.1 _ _)) fun _ => bindResult (h _ _ _) (fun _ k hk => ?_) rfl)
+      dsimp only
+      split
+      · exact lift_bind (c := 0) _ (none (hp.2.2 _ _ _)) fun _ => ret _ (Nat.le_refl k)
+      · exact stuck _ _
+    · exact h _ _ _
+  · exact h _ _ _
+
 end Paced
 
 end
@@ -281,7 +315,7 @@ variable (respond M)
 /-- Every return of a program with callbacks is paced from its budget: it
 leaves `k` steps after a marked trace of `m` steps, with `k + m ≤ n`. -/
 theorem program_paced (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep respond)
-    (hU : M.Unmarked) (n : Nat) : ∀ f env os, Paced n (program respond M n f env os) := by
+    (n : Nat) : ∀ f env os, Paced n (program respond M n f env os) := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     have entered : ∀ k, k < n → ∀ g vs, Paced k (enter respond M k g vs) := fun k hk g vs =>
@@ -324,13 +358,12 @@ theorem program_paced (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep
           obtain ⟨hk, hkt⟩ := hone.calls hc
           have hd : Paced (k + 1) (dispatch respond M k name ts vals.toDVals (returnTypes o.op)) := by
             unfold dispatch
-            simp only [CallInteraction.interactCall_unmarked
-              (m := TraceM (Step A) (TraceState N w)) hU]
             split
             · exact (entered k (by omega) _ _).mono (by omega)
             · split
-              · exact exchange_paced _ (fun phase s r t s' h => Nat.le_of_eq (hone.response h))
-                  (enter respond M) k (fun k' hk' g vs => entered k' (by omega) g vs) k (Nat.le_refl _) _
+              · exact Paced.interactCall hooks fun _ _ _ =>
+                  exchange_paced _ (fun phase s r t s' h => Nat.le_of_eq (hone.response h))
+                    (enter respond M) k (fun k' hk' g vs => entered k' (by omega) g vs) k (Nat.le_refl _) _
               · exact Paced.stuck _ _
           have hr : ∀ v k', k' ≤ k + 1 →
               Paced k' (resume respond M k f env o os name (.ret (v, k'))) := by
@@ -347,9 +380,9 @@ theorem program_paced (hooks : HooksNoStep A (TraceState N w) d) (hone : OneStep
 
 /-- Every return of an entered function is paced from its budget. -/
 theorem enter_paced (hooks : HooksNoStep A (TraceState N w) d)
-    (hone : OneStep respond) (hU : M.Unmarked) (n : Nat) (g : Func d) (vs : List (DVal d)) :
+    (hone : OneStep respond) (n : Nat) (g : Func d) (vs : List (DVal d)) :
     Paced n (enter respond M n g vs) :=
-  Paced.callWith hooks fun _ _ _ => program_paced respond M hooks hone hU n _ _ _
+  Paced.callWith hooks fun _ _ _ => program_paced respond M hooks hone n _ _ _
 
 end Koan.CallInteraction
 

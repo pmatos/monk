@@ -16,8 +16,10 @@ function from an environment and a traced state that the target's refine,
 and when the frames are paired by the guard `G` that `Conditions` carries.
 A pair of waiting declarations is guarded when they are the same suspended
 call of the same declaration, with an environment that the target's
-refines, at phases that the per-phase `gate` of `Conditions` relates. No
-pair of a frame and a waiting declaration is guarded.
+refines, at phases that the per-phase `gate` of `Conditions` relates. A
+pair of framed calls is guarded likewise, with the same slots, the gate
+taken at the results that the slots leave to the world. No other pair of
+kinds is guarded.
 
 The guard is the configuration half of `Conditions`
 (`Koan.CallbackWorld.Conditions`): its frame pairs are `G`'s, its waiting
@@ -65,6 +67,10 @@ inductive CCfg.Guard (G : Guarded d N w) (gate : Koan.CallbackWorld.PhasesAt d N
       (gateAt : gate name ts (returnTypes o.op) phase s phase' s') :
       CCfg.Guard G gate (.wait f env o os name ts phase s)
         (.wait f' env' o' os' name' ts' phase' s')
+  | framed {f env o os name ts as slots phase s env' phase' s'} (environment : env.IsRefinedBy env')
+      (gateAt : gate name ts (requestedResults (returnTypes o.op) slots) phase s phase' s') :
+      CCfg.Guard G gate (.framed f env o os name ts as slots phase s)
+        (.framed f env' o os name ts as slots phase' s')
 
 /-- The matched pairs of configurations: the guard under the universal frame
 relation. A pair of frames is matched when it runs the same ops of the same
@@ -84,6 +90,7 @@ theorem CCfg.Guard.mono {G G' : Guarded d N w} {gate gate' : Koan.CallbackWorld.
   | _, _, .run matched guarded => .run matched (hG guarded)
   | _, _, .wait frame environment op rest declared types gateAt =>
     .wait frame environment op rest declared types (hgate _ _ _ _ _ _ _ gateAt)
+  | _, _, .framed environment gateAt => .framed environment (hgate _ _ _ _ _ _ _ gateAt)
 
 /-- A guarded pair is matched: dropping `G` leaves a pair of the guard under
 the universal frame relation. -/
@@ -130,6 +137,8 @@ theorem CCfg.Guard.eq {gate : Koan.CallbackWorld.PhasesAt d N w}
   | wait f env o os name ts phase s =>
     exact .wait rfl (Env.isRefinedBy_refl hrefl _) rfl rfl rfl rfl
       (hgate name ts (returnTypes o.op) phase s)
+  | framed f env o os name ts as slots phase s =>
+    exact .framed (Env.isRefinedBy_refl hrefl _) (hgate name ts _ phase s)
 
 /-- Every matched pair is guarded by the universal frame relation. -/
 theorem CCfg.Guard.of_matched {gate : Koan.CallbackWorld.PhasesAt d N w} {c c' : CCfg d N w}

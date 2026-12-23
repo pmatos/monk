@@ -1,4 +1,5 @@
 import Koan.Execution.CallbackHalf
+import Koan.Execution.CallbackFrameRuns
 
 /-!
 # The first move of a callback run's path
@@ -30,6 +31,7 @@ def CCfg.after (c : CCfg d N w) (vs : List (DVal d)) (s₁ : TraceState N w) : C
   | .run f env (o :: os) _ => .run f ((o.results.map (·.1)).zip vs ++ env) os s₁
   | .run f env [] s => .run f env [] s
   | .wait f env o os name ts _ _ => .wait f env o os name ts (.returned vs) s₁
+  | .framed f env o os name ts as slots _ _ => .framed f env o os name ts as slots (.returned vs) s₁
 
 /-- The configuration calls the function `g` with the values `vs` from the
 traced state `s₁`, after `δ` steps of fuel of its own and the acts `t₀`: its
@@ -46,6 +48,11 @@ inductive CCfg.Calls : CCfg d N w → Nat → List (Step A) → TraceState N w �
       {vs : List (DVal d)} {t₀ : List (Step A)} :
       respond M name ts (returnTypes o.op) phase s (.ok (.invoke g vs, t₀, s₁)) →
       CCfg.Calls (.wait f env o os name ts phase s) 0 t₀ s₁ g vs
+  | frameCallback {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)} {name : Name}
+      {ts : List d.Ty} {as : List (List Attr)} {slots : List (Option (DVal d))} {phase : CallBoundary d}
+      {s s₁ : TraceState N w} {g : Func d} {vs : List (DVal d)} {t₀ : List (Step A)} :
+      respond M name ts (requestedResults (returnTypes o.op) slots) phase s (.ok (.invoke g vs, t₀, s₁)) →
+      CCfg.Calls (.framed f env o os name ts as slots phase s) 0 t₀ s₁ g vs
 
 variable {respond M}
 
@@ -59,6 +66,7 @@ theorem CCfg.Calls.enter {c : CCfg d N w} {δ : Nat} {t₀ : List (Step A)} {s�
   cases h with
   | call hreg hargs hT hc hg => exact .enter hreg hargs hT hc hg hen hE
   | callback hr => exact .callback hr hen hE
+  | frameCallback hr => exact .frameCallback hr hen hE
 
 /-- A resumed caller that is not stuck binds the results and goes on. -/
 theorem resume_ret_inv {n k : Nat} {f : Func d} {env : Env d} {o : Operation d}
@@ -105,7 +113,7 @@ theorem enter_exh_inv {n : Nat} {g : Func d} {vs : List (DVal d)} {s s₁ : Trac
 at most two steps of fuel, then runs out of fuel at as many steps fewer; or
 the configuration calls a function, which returns, after which the rest runs
 out of fuel; or it is a frame with at most one step of fuel. -/
-theorem CCfg.exh_succ (hU : M.Unmarked)
+theorem CCfg.exh_succ
     {c : CCfg d N w} {n : Nat} {mt : List (Step A)} (h : c.exh respond M n mt) :
     (∃ c₁ t mt₁ F, CCfg.Move respond M c c₁ t F ∧ F ≤ 2 ∧ F ≤ n ∧
       c₁.exh respond M (n - F) mt₁ ∧ mt = t ++ mt₁) ∨
@@ -189,8 +197,21 @@ theorem CCfg.exh_succ (hU : M.Unmarked)
             · cases he
           | none =>
             by_cases hd : M.declares sym ts (returnTypes o.op) = true
-            · rw [dispatch_decl respond M hU hg hd] at hx
-              refine .inl ⟨_, _, mt₂, n - k + 1, .request hreg hargs hT hc₀ hg hd, by omega, by omega, ?_, rfl⟩
+            · by_cases hmk : ∃ e, M.externOf? sym ts (returnTypes o.op) = some e ∧ e.marked = true
+              · obtain ⟨e, he, hm⟩ := hmk
+                obtain ⟨slots, t₁, s₂, args', t₂, s₃, E', hs, ha, hf, hE'⟩ :=
+                  dispatch_marked_bind_inv respond M hg hd he hm hx (fun _ _ h => nomatch h)
+                obtain ⟨mt₃, rfl, rfl⟩ := after_exh hE'
+                refine .inl ⟨_, _, mt₃, n - k + 1, .frame hreg hargs hT hc₀ hg hd he hm hs ha, by omega, by omega,
+                  ?_, by simp [List.append_assoc]⟩
+                rw [show n + 1 - (n - k + 1) = k by omega]
+                exact ⟨s₁, hf⟩
+              have hm : ∀ e, M.externOf? sym ts (returnTypes o.op) = some e → e.marked = false := fun e he => by
+                cases h : e.marked
+                · rfl
+                · exact absurd ⟨e, he, h⟩ hmk
+              rw [dispatch_decl respond M hg hd hm] at hx
+              refine .inl ⟨_, _, mt₂, n - k + 1, .request hreg hargs hT hc₀ hg hd hm, by omega, by omega, ?_, rfl⟩
               rw [show n + 1 - (n - k + 1) = k by omega]
               exact ⟨s₁, hx⟩
             · simp only [dispatch, hg, hd, Bool.false_eq_true, ite_false] at hx
@@ -233,5 +254,21 @@ theorem CCfg.exh_succ (hU : M.Unmarked)
         · cases he
         · cases he
     · cases he
+
+  | framed f env o os name ts as slots phase s =>
+    simp only [CCfg.body, CCfg.state] at h
+    rcases framedCall_exh_inv respond M (k := resume respond M n f env o os name) rfl h with
+      ⟨vs, t, s₂, ws, t', s₃, mt', hr, hty, hl, hp, rfl⟩ | ⟨g, vs, t, s₂, t', s₃, hr, hen, rfl⟩ |
+      ⟨g, vs, t, s₂, ret, j, t', s₃, hr, hen, h0 | ⟨m, mt', rfl, hrest, rfl⟩⟩
+    · obtain ⟨hty', hlen, hp⟩ := resume_ret_inv (TraceEnd.notStuck_ok _ _ _) hp
+      rw [Nat.min_self] at hp
+      exact .inl ⟨_, t ++ t', mt', 0, .frameFinish hr hty hl hty' hlen, by omega, by omega, ⟨s₁, hp⟩, rfl⟩
+    · obtain ⟨body, genv, t₁, s₄, env₁, mt₃, hgen, hEn, hb, rfl⟩ := enter_exh_inv hen
+      exact .inl ⟨_, _, mt₃, 0, .frameCallback hr hgen hEn, by omega, by omega, hb, by simp⟩
+    · subst h0
+      exact absurd hen (enter_zero respond M)
+    · refine .inr (.inl ⟨0, t, s₂, g, vs, .frameCallback hr, by omega, ret, j, t', s₃, mt', hen,
+        fun U k' hU => .frameBack hr hU, ⟨s₁, ?_⟩, rfl⟩)
+      exact (framed_resume respond M (min j m) (m + 1) (by omega) f env o os name ts as slots _).1 hrest
 
 end Koan.CallInteraction

@@ -256,7 +256,6 @@ theorem replaceBody_completed (hooks : CallbackHooksLaws lay ρ items)
     (M : Module d) (symbol : Name) (body : Region d) (μ : Nat → N)
     {f : Func d} (h293 : TraceHooksDefaultOn (f :: M.funcs) ∨
       ∀ g, (∃ sym, M.func? sym = some g) → g = g.replaceBody symbol body)
-    (hU : M.Unmarked) (hU' : (M.replaceBody symbol body).Unmarked)
     (guards : Conditions lay names ρ items surface access G atCall gate M (M.replaceBody symbol body) (Func.replaceBody symbol body))
     (link : ∀ g, access.exported (g.replaceBody symbol body) = access.exported g)
     (mono : surface.Monotone) (refl : ∀ vs : List (DVal d), vs ⊑ vs)
@@ -278,7 +277,8 @@ theorem replaceBody_completed (hooks : CallbackHooksLaws lay ρ items)
   have done : ¬target.Diverges := by cases target <;> exact complete
   obtain ⟨before,source,refines⟩ := completed_refines lay names ρ items surface access hooks (h293.imp_left (·.replaceBody symbol body)) guards
     (Tables.replaceBody access M symbol body link) (fun x ts rs => (Module.declares_replaceBody M symbol body x ts rs).symm)
-    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id) hU hU' mono refl boxes ordinary
+    (fun ts rs x => by rw [Module.callable_replaceBody]; exact id)
+    (fun _ _ _ => (Module.externOf?_replaceBody M symbol body _ _ _).symm) mono refl boxes ordinary
     (refl _) (TraceState.isRefinedBy_refl _) entry done reached
   exact ⟨outcomeView _ before,(observable_view _ _ _).2 ⟨before,source,rfl⟩,
     outcomeView_refines _ (snapshot_refines lay ρ items μ trans) refines⟩

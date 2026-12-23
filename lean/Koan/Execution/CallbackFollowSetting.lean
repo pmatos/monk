@@ -9,7 +9,9 @@ under the assumptions of `completed_refines`, gathered in `Setting`: the
 laws of what a call does at the places of a signature (#53), the default at
 the places of the function that runs and of both modules' functions where
 a tail call may reach a black box (#293), the `Conditions` and
-`Tables` of the replacement, the black boxes, the eligible functions, which
+`Tables` of the replacement, the same external declarations in both
+modules, so that a marked one frames its call in both (#353), the black
+boxes, the eligible functions, which
 include every function the source can call and run ordinary ops, the callee
 bodies' local contract (`Setting.bodies`), and the pace and finiteness of
 the marked rules.
@@ -41,8 +43,7 @@ structure Setting (G : Guarded d N (unitsOf lay)) (atCall : ReplacedAt d N (unit
   tables : Tables access rename src tgt
   decs : ∀ sym ts rs, src.declares sym ts rs = tgt.declares sym ts rs
   admit : ∀ ts rs sym, src.callable ts rs sym = true → tgt.callable ts rs sym = true
-  unmarked : src.Unmarked
-  unmarkedTgt : tgt.Unmarked
+  externs : ∀ sym ts rs, src.externOf? sym ts rs = tgt.externOf? sym ts rs
   mono : surface.Monotone
   refl : ∀ vs : List (DVal d), vs ⊑ vs
   boxes : BlackBoxes lay names ρ items surface access src tgt rename atCall
@@ -80,7 +81,7 @@ theorem Setting.site
     {s t : TraceState N (unitsOf lay)} (paired : G ⟨f, env, o :: os, s⟩ ⟨f, env', o :: os, t⟩) :
     letI := markedOps (d := d) lay ρ items
     Site (markedResponse (d := d) lay names surface access) src tgt n env env' o s t :=
-  hs.guards.site lay names ρ items surface access hs.tables hs.decs hs.unmarked hs.unmarkedTgt
+  hs.guards.site lay names ρ items surface access hs.tables hs.decs hs.hooks.monotone hs.externs
     hs.mono hs.refl paired fun g args a args' b hg hargs hab hentry k _ out =>
       hs.bodies g args a args' b hg hargs hab hentry k out
 
@@ -134,6 +135,15 @@ theorem Framed.of_matched {f : Func d} {env₁ : Env d} {os : List (Operation d)
   rintro f' env' os' s' h
   cases h
   exact ⟨helig, hos⟩
+
+omit [DecidableEq d.Ty] [DialectValidation d] [TyPointers d.Ty] in
+/-- A marked call waiting inside its frame is framed. -/
+theorem Framed.framed {f : Func d} {env : Env d} {o : Operation d} {os : List (Operation d)}
+    {name : Name} {ts : List d.Ty} {as : List (List Attr)} {slots : List (Option (DVal d))}
+    {phase : CallBoundary d} {s : TraceState N (unitsOf lay)} :
+    Framed lay ρ items eligible (.framed f env o os name ts as slots phase s) := by
+  rintro f' env' os' s' h
+  cases h
 
 omit [DecidableEq d.Ty] [DialectValidation d] [TyPointers d.Ty] in
 /-- A waiting configuration is framed. -/

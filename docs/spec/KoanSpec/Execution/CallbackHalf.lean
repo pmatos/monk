@@ -7,10 +7,10 @@ open KoanSpecSite
 
 #doc (Manual) "Half steps of a callback run" =>
 
-:::moduleDocs (fingerprint := "10298402522337659563")
+:::moduleDocs (fingerprint := "1777234365013831181")
 :::
 
-:::readable Koan.CallInteraction.CCfg.pend Koan.CallInteraction.CCfg.half Koan.CallInteraction.CCfg.halfFuel Koan.CallInteraction.CCfg.pend_le (fingerprint := "12477871448724361894")
+:::readable Koan.CallInteraction.CCfg.pend Koan.CallInteraction.CCfg.half Koan.CallInteraction.CCfg.halfFuel Koan.CallInteraction.CCfg.pend_le (fingerprint := "9833255651618655976")
 A waiting declaration has one half step still to take, and a frame has none. At `2 n` or `2 n + 1` half steps a frame has the paths of the budget `n`. A waiting declaration has them one half step later, and before that only the empty trace. A move of `F` steps of fuel takes `2 F` half steps between configurations of the same kind, one fewer into a waiting declaration and one more out of it. So a response of the world takes one.
 :::
 

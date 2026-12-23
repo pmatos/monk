@@ -1,5 +1,6 @@
 import Koan.Execution.CallbackFollowStep
 import Koan.Execution.CallbackFollowWait
+import Koan.Execution.CallbackFollowFramed
 
 /-!
 # The source allows every stream that the target shows
@@ -46,14 +47,14 @@ theorem Setting.allows
   letI := markedOps (d := d) lay ρ items
   let response := markedResponse (d := d) lay names surface access
   obtain ⟨cs, ts, Fs, Ts, Ks, hc0, hT0, -, hmv, hb⟩ :=
-    CCfg.good_branch hs.hooks.silent hs.hone hs.hfin hs.unmarkedTgt h
+    CCfg.good_branch hs.hooks.silent hs.hone hs.hfin h
   have hcl' : ∀ i, Stream.Closed (Ts i) := fun i => by
     have := hb.stream_eq 0 i
     rw [Nat.zero_add] at this
     rw [this, hT0]
     exact hcl.drop _
   have hshow : ∀ i, ∃ K, TShows (CCfg.exh response tgt (cs i)) (Ts i) K :=
-    fun i => ⟨_, CCfg.tShows_branch hs.hooks.silent hs.hone hs.unmarkedTgt hmv hb i (hcl' i)⟩
+    fun i => ⟨_, CCfg.tShows_branch hs.hooks.silent hs.hone hmv hb i (hcl' i)⟩
   have hcat : ∀ j m, Ts j = Stream.cat (Step.actsOf (TBranch.pre ts j m)) (Ts (j + m)) :=
     fun j m => by
       rw [hb.stream_eq j m]
@@ -73,14 +74,16 @@ theorem Setting.allows
         cases hj : cs a.2.2.2 with
         | run f' env₁ os' s₁ => exact hs.stepFrame hmv hshow hcl' hcat hj hg hfr
         | wait f' env₁ o' os' name ts₀ phase s₁ => exact hs.stepWait hmv hshow hcl' hcat hj hg hu
+        | framed f' env₁ o' os' name ts₀ as slots phase s₁ =>
+          exact hs.stepFramed hmv hshow hcl' hcat hj hg hu
       rcases hstep with hal | ⟨y, t, H, j', hlt, hm, hgd, hfy, huy, hact⟩
       · exact absurd hal hna
       · refine ⟨(y, t, H, j'), ⟨hgd, hfy, huy, fun hal => hna ?_⟩, hm, hlt, hact⟩
         rw [hcat a.2.2.2 (j' - a.2.2.2), show a.2.2.2 + (j' - a.2.2.2) = j' by omega]
-        exact CCfg.Allows.lift hs.hooks.silent hs.hone hs.unmarked hm hact hal
+        exact CCfg.Allows.lift hs.hooks.silent hs.hone hm hact hal
   have hsh := CCfg.tShows_of_half (TBranch.tShows (R := fun k => (sq k).1.half response src)
     (t := fun k => (sq (k + 1)).2.1) (F := fun k => (sq (k + 1)).2.2.1)
-    (fun k => (hsq k).2.1.tStep hs.hooks.silent hs.hone hs.unmarked) 0)
+    (fun k => (hsq k).2.1.tStep hs.hooks.silent hs.hone) 0)
   simp only [hsq0] at hsh
   refine hno (.inr ⟨_, _, hsh, ?_⟩)
   have hblocks := TBranch.acts_isRefinedBy_blocks (u := fun k => (sq (k + 1)).2.1) (t := ts)

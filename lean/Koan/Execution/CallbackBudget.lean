@@ -6,7 +6,7 @@ import Koan.Execution.TraceTailsAt
 /-!
 # Replaying a callback at a larger budget
 
-A larger budget replays a completed path with the same trace, memory, values and residual-budget increase. The proof follows the suspended declaration through every callback and through the program operations it executes.
+A larger budget replays a completed path with the same trace, memory, values and residual-budget increase. The proof follows the suspended declaration through every callback and through the program operations it executes, a marked declaration's frame included (`interactCall_up`).
 -/
 
 namespace Koan.CallInteraction
@@ -141,8 +141,38 @@ variable {d : Dialect} [TyDenote d.Ty] [DecidableEq d.Ty] [DialectSignature d] [
   {Mem B : Type} {unit : Mem → Nat} [DecidableEq Mem]
   [DialectDenote d (TraceM B (TraceState Mem unit))]
 
+omit [DialectCall d] in
+/-- An interactive call keeps its paths at a larger budget when the world's
+rule does: a marked declaration's frame runs the same slots, copies and
+results around it, at either budget. -/
+theorem interactCall_up {j : Nat}
+    {apply : Module d → Name → List d.Ty → List (DVal d) → List d.Ty → (fuel : Nat) →
+      ((k : Nat) → k ≤ fuel → Func d → List (DVal d) → BodyResult d (TraceM B (TraceState Mem unit))) →
+      BodyResult d (TraceM B (TraceState Mem unit))}
+    {M : Module d} {name : Name} {ts : List d.Ty} {args : List (DVal d)} {rs : List d.Ty}
+    {n n' : Nat}
+    {enter : (k : Nat) → k ≤ n → Func d → List (DVal d) → BodyResult d (TraceM B (TraceState Mem unit))}
+    {enter' : (k : Nat) → k ≤ n' → Func d → List (DVal d) →
+      BodyResult d (TraceM B (TraceState Mem unit))}
+    (h : ∀ name args rs, Up j (apply M name ts args rs n enter) (apply M name ts args rs n' enter')) :
+    Up j (CallInteraction.interactCall apply M name ts args rs n enter)
+      (CallInteraction.interactCall apply M name ts args rs n' enter') := by
+  unfold CallInteraction.interactCall
+  split
+  · next e _ =>
+    unfold Func.extCallAwait
+    split
+    · refine Up.bind fun slots => Up.frame (Up.bind fun args' => Up.bindResult (h _ _ _) ?_ rfl)
+      intro vs k
+      dsimp only
+      split
+      · exact Up.bind fun _ => Up.ret _ _ _
+      · exact Up.stuck _ _ _
+    · exact h _ _ _
+  · exact h _ _ _
+
 theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit))) (mod : Module d)
-    (hU : mod.Unmarked) (fuel : Nat) :
+    (fuel : Nat) :
     ∀ f env os, Up j (Func.runOps (protocol := .ofResponses respond) mod fuel f env os)
       (Func.runOps (protocol := .ofResponses respond) mod (fuel+j) f env os) := by
   induction fuel using Nat.strongRecOn with
@@ -170,7 +200,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
       rw [show n + 1 + j = (n+j)+1 by omega]
       conv => arg 2; rw [Func.runOps]
       conv => arg 3; rw [Func.runOps]
-      simp only [ofResponses, CallInteraction.interactCall_unmarked (m := TraceM B (TraceState Mem unit)) hU]
+      simp only [ofResponses]
       all_goals repeat' first
         | apply Up.exhausted
         | apply Up.stuck
@@ -180,6 +210,7 @@ theorem runOps_up (j : Nat) (respond : Respond d (TraceM B (TraceState Mem unit)
         | apply Up.bind; intro _
         | apply Up.bindResult; rotate_left; intro _ _; rotate_left; rfl; rotate_left
         | apply frame_up <;> omega
+        | (apply interactCall_up; intro _ _ _; apply ext <;> omega)
         | apply ext <;> omega
         | apply descend <;> omega
         | exfalso; omega

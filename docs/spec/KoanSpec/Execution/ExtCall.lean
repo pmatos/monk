@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The external-call rule: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17398198386845503708")
+:::moduleDocs (fingerprint := "2244430725579293766")
 :::
 
 :::readable Koan.DialectExtCall (fingerprint := "18042849512650875328")
@@ -78,16 +78,8 @@ of a marked external call depends on that declaration's signature, so the
 world's rule runs the call through it.
 :::
 
-:::readable Koan.Module.Unmarked Koan.Module.externOf?_some_mem Koan.Module.externOf?_name Koan.Module.marked_false_of_externOf? (pin := Koan.Module.externOf?) (fingerprint := "9096710854969493751")
-*Definition: a module whose external declarations carry no marked place.*
-`Module.Unmarked M` says no external declaration of $`M` has a marked
-place, so no call to one runs the frame of a marked external call. The
-core's declarations carry no marker before stage 4 of #53, so the
-interpreter's callback theorems assume this interim property. Stage 5 runs
-the frame in the reference machine and drops it from the machine's
-theorems; #353 removes it from the rest. `externOf?_some_mem` says
-the declaration that `externOf?` finds is an external item of the module,
-`externOf?_name` says its symbol is the call's, and
-`marked_false_of_externOf?` says it carries no marked place under
-`Module.Unmarked`.
+:::readable Koan.Module.externOf?_some_mem Koan.Module.externOf?_name (pin := Koan.Module.externOf?) (fingerprint := "17353697669956296145")
+`externOf?_some_mem` says the declaration that `externOf?` finds is an
+external item of the module, and `externOf?_name` says its symbol is the
+call's.
 :::
