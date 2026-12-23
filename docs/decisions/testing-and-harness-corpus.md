@@ -174,6 +174,14 @@ backend cannot build, an `i192` and an `f128`. Rejected: leaving them out
 of the catalog until the backend lowers them, which the check that every
 op of the core dialect has its cells fails.
 
+The markers `byval` and `sret` have a table of their own
+(`by_value_cells.py`, #53), read from signatures, since no op is a copy: a
+cell for a function's `byval` parameter and `sret` result, on both sides,
+and one for each on a call of an external declaration, on the
+interpreter-only side until the native world builder takes aggregates
+(`coverage.Side.by_value`). `byval-sret-native.koan` fills the differential
+cells, `byval-sret.koan` the interpreter-only ones.
+
 A test exercises each op of the function it runs and of every function it
 calls, by `call` or `tail_call`, directly or through others. A function of a nested module, such as a kernel
 `@dev::@k`, counts too, and its calls go to its own module's functions (pmatos/funk#406).

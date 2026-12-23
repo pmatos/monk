@@ -1,0 +1,26 @@
+# The x86-64 backend passes by value only layouts of 8-bit units, and @wide
+# is a layout of memory 1, of 16-bit units, so these runs are on koan-ref
+# alone. byval-sret-native.koan holds the differential runs. The world sees
+# @send's byval argument as a fresh copy that escapes, so the callback to
+# @take writes its own copy and the world's memory keeps 3; @give's sret
+# result escapes to the world; and @get's sret memory escapes first and the
+# world fills it by its stores.
+tests = [
+  { func = "@round", args = ["5"], expect = ["10"] },
+  { func = "@wide_round", args = ["-7"], expect = ["-7"] },
+  { func = "@send", args = ["3", "4"], world = "answer 7", expect = ["7", "3"] },
+  { func = "@send", args = ["3", "4"], world = """
+callback @take ptr(0, 0)
+answer 9
+""", expect = ["9", "3"] },
+  { func = "@send", args = ["3", "4"], world = """
+callback @give 5
+answer 11
+""", expect = ["11", "3"] },
+  { func = "@get", args = ["5"], world = """
+answer
+store 0 0 0x2a 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+store 0 8 0x2b 0x00 0x00 0x00 0x00 0x00 0x00 0x00
+""", expect = ["42", "43"] },
+  { func = "@get", args = ["5"], world = "answer", expect = ["poison", "poison"] },
+]

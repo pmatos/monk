@@ -7,8 +7,8 @@ says how to read it.
 
 | op | flags or predicate | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `const` |  | 291 | 478 | 359 | 226 | 325 | 469 | 272 | 137 |
-| `add` |  | 12 | 228 | 33 | 30 | 43 | 228 | 34 | 63 |
+| `const` |  | 291 | 478 | 360 | 226 | 325 | 469 | 278 | 137 |
+| `add` |  | 12 | 228 | 33 | 30 | 43 | 228 | 35 | 63 |
 | `add` | `nuw` | 4 | 29 | 6 | 6 | 8 | 29 | 6 | 5 |
 | `add` | `nsw` | 173 | 347 | 211 | 204 | 203 | 319 | 197 | 99 |
 | `add` | `nuw nsw` | 4 | 29 | 8 | 6 | 6 | 29 | 6 | 5 |
@@ -203,10 +203,10 @@ says how to read it.
 
 | op | `i1` | `i7` | `i8` | `i16` | `i32` | `i33` | `i64` | `i128` | `ptr` | `f16` | `bf16` | `f32` | `f64` | `f128` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 89 | 1 |  |  |  |  |  |  |
-| `alloca` | 4 | 4 | 52 | 28 | 90 | 5 | 18 | 8 | 48 | 5 | 2 | 21 | 19 | 4 |
-| `load` | 4 | 4 | 40 | 28 | 89 | 5 | 19 | 6 | 66 | 5 | 6 | 22 | 25 | 4 |
-| `store` | 3 | 3 | 24 | 15 | 69 | 4 | 15 | 3 | 57 | 8 | 4 | 31 | 23 | 6 |
+| `ptradd` | 1 | 1 | 36 | 7 | 30 | 1 | 95 | 1 |  |  |  |  |  |  |
+| `alloca` | 4 | 4 | 52 | 28 | 91 | 5 | 22 | 8 | 48 | 5 | 2 | 21 | 19 | 4 |
+| `load` | 4 | 4 | 40 | 28 | 90 | 5 | 25 | 6 | 66 | 5 | 6 | 22 | 25 | 4 |
+| `store` | 3 | 3 | 24 | 15 | 70 | 4 | 19 | 3 | 57 | 8 | 4 | 31 | 23 | 6 |
 
 ## Passed and returned values
 
@@ -217,18 +217,18 @@ says how to read it.
 | `cond_br` | a successor passes nothing | 444 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `cond_br` | a successor passes values |  | 13 | 138 | 16 | 14 | 14 | 136 | 13 | 11 | 5 | 5 | 7 | 5 | 5 |
 | `ret` | returns no value | 33 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `ret` | returns one value |  | 2575 | 1583 | 854 | 845 | 1016 | 1609 | 851 | 1087 | 830 | 782 | 709 | 612 | 533 |
-| `ret` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 52 | 7 | 8 | 8 | 10 | 7 |
+| `ret` | returns one value |  | 2575 | 1583 | 854 | 845 | 1017 | 1609 | 852 | 1087 | 830 | 782 | 709 | 612 | 533 |
+| `ret` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 59 | 52 | 7 | 8 | 8 | 10 | 7 |
 | `unreachable` | ends a block | 16 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call` | gives no result | 15 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `call` | gives one result |  | 74 | 92 | 28 | 24 | 24 | 92 | 23 | 19 | 2 | 2 | 2 | 2 | 2 |
+| `call` | gives one result |  | 74 | 92 | 28 | 24 | 25 | 92 | 27 | 19 | 2 | 2 | 2 | 2 | 2 |
 | `call` | gives several results |  | 41 | 92 | 17 | 11 | 11 | 92 | 25 | 27 | 2 | 3 | 2 | 3 | 2 |
 | `call_indirect` | gives no result | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `call_indirect` | gives one result |  | 1 | 1 | 1 | 1 | 9 | 1 | 4 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `call_indirect` | gives several results |  | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `func` | returns no value | 30 |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| `func` | returns one value |  | 2574 | 1583 | 859 | 845 | 1016 | 1609 | 854 | 1087 | 828 | 780 | 707 | 610 | 531 |
-| `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 54 | 50 | 7 | 8 | 8 | 10 | 7 |
+| `func` | returns one value |  | 2574 | 1583 | 859 | 845 | 1017 | 1609 | 855 | 1087 | 828 | 780 | 707 | 610 | 531 |
+| `func` | returns several values |  | 58 | 191 | 45 | 31 | 35 | 191 | 59 | 50 | 7 | 8 | 8 | 10 | 7 |
 
 ## Ops of the gpu dialect in a dimension
 
@@ -298,3 +298,12 @@ says how to read it.
 | --- | --- |
 | `tail_call` | 6 |
 | `tail_call_indirect` | 7 |
+
+## Aggregates passed by value
+
+| marker | on | tests |
+| --- | --- | --- |
+| `byval` | a parameter | 2 |
+| `byval` | an external call | 3 |
+| `sret` | a result | 1 |
+| `sret` | an external call | 2 |

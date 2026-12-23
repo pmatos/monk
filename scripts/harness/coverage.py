@@ -24,6 +24,7 @@ import cells
 import corpus
 import koantext
 from address_cells import ADDRESS_DIFFERENTIAL, ADDRESS_INTERPRETER
+from by_value_cells import PARAMETER, PLACES, RESULT, call_cells, function_cells
 from cells import Cell
 from pointer_cells import MEMORY_FLOAT_DIFFERENTIAL, MEMORY_FLOAT_INTERPRETER
 
@@ -57,6 +58,7 @@ class Side(NamedTuple):
     func_addrs: bool = False
     assembly: bool = False
     tail_calls: bool = False
+    by_value: tuple[str, ...] = ()
 
     def taxonomy(self) -> dict:
         """The side's arguments of `cells.catalog` and `cells.cells`."""
@@ -73,6 +75,7 @@ class Side(NamedTuple):
             "func_addrs": self.func_addrs,
             "assembly": self.assembly,
             "tail_calls": self.tail_calls,
+            "by_value": self.by_value,
         }
 
     def catalog(self) -> tuple[cells.Table, ...]:
@@ -96,6 +99,7 @@ SIDES = (
         global_addrs=True,
         func_addrs=True,
         tail_calls=True,
+        by_value=(PARAMETER, RESULT),
     ),
     Side(
         "interpreter",
@@ -112,6 +116,7 @@ SIDES = (
         func_addrs=True,
         assembly=True,
         tail_calls=True,
+        by_value=PLACES,
     ),
 )
 
@@ -143,13 +148,17 @@ def reachable(
 
 
 def exercised(
-    functions: dict[str, koantext.Function], func: str, declarations: set[str]
+    functions: dict[str, koantext.Function],
+    func: str,
+    declarations: dict[str, koantext.Header],
 ) -> set[Cell]:
     """The cells that a run of `func` exercises."""
     found = cells.results("func", functions[func].results)
-    for f in reachable(functions, func, declarations):
+    for f in reachable(functions, func, set(declarations)):
+        found |= function_cells(functions[f])
         for op in functions[f].ops:
             found |= cells.of_op(op)
+            found |= call_cells(op, declarations)
     return found
 
 
@@ -163,7 +172,7 @@ def count(root: Path) -> dict[str, Counter]:
         if not m.tests:
             continue
         try:
-            functions, declarations = koantext.read_items(
+            functions, declarations = koantext.read_declared(
                 m.path.read_text(encoding="utf-8")
             )
             for t in m.tests:
@@ -228,6 +237,7 @@ SECTIONS = {
     "functions": ("Addresses of functions", ("op",), ""),
     "assembly": ("Inline assembly", ("op",), ""),
     "tail_calls": ("Tail calls", ("op",), ""),
+    "by_value": ("Aggregates passed by value", ("marker", "on"), ""),
     "values": ("Passed and returned values", ("op", "what"), ""),
     "copies": ("Copies, moves and fills, by the width of their length", ("op",), ""),
     "addresses": (
@@ -291,7 +301,8 @@ def catalog_table(counts: Counter, spec: cells.Table) -> list[str]:
             else "no index"
             if spec.kind == "fields"
             else "tests"
-            if spec.kind in ("globals", "functions", "assembly", "tail_calls")
+            if spec.kind
+            in ("globals", "functions", "assembly", "tail_calls", "by_value")
             else "no value"
             for t in spec.columns
         ),
@@ -318,6 +329,8 @@ def catalog_row(counts: Counter, kind: str, row: cells.Row) -> list[str]:
         shown = [code(row.op)]
     elif kind == "values":
         shown = [code(row.op), WHAT[row.op][row.key]]
+    elif kind == "by_value":
+        shown = [code(row.op), row.key]
     else:
         shown = [code(row.op), code(row.key)]
     if kind == "bitcasts":

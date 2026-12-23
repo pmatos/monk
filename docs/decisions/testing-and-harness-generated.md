@@ -154,6 +154,22 @@ to the start of a function of the module, one to one. `koan-ref` does not
 name the function (#160), so only the calls' results show a native swap of
 the two entries.
 
+### Aggregates passed by value
+
+Each program also has `@aggregates.main` (`aggregates.mojo`, #47, #53). It
+fills an aggregate of a random layout of memory 0 in its stack and passes it
+`byval` to `@aggregates.take`, among up to six `i64` constants that use up the
+argument registers, directly or through `call_indirect`. One time in two it
+also passes a second aggregate, the `sret` result of `@aggregates.make` or of
+`@aggregates.remake`, which gets it by a `tail_call`. The layouts have
+integer, `f32`, `f64` and pointer fields, repeated or not, with gaps, and
+alignments up to 32, so the copies take each System V class. A float field
+is stored as the integer of its width, so no NaN reaches a result. The
+callee returns every field of its copies and then stores over the first, and
+the caller returns that field again: the store must not reach it. One run's
+results are stated, and one run built to stay defined is compared with
+native code.
+
 In a planted backend bug, each `funcaddr` of a target took the other
 target's address. All 32 table runs of seeds 0 to 15 then failed, and
 nothing else did. On seed 0, `koan-ref` returned `["ptr(25, 0)",

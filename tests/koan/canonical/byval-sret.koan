@@ -53,6 +53,56 @@ func @round(%x: i64) -> i64 {
   ret %s @0
 }
 
+func @wide_round(%x: i32) -> i32 {
+^entry:
+  %p: ptr(1) = alloca stack i32 2 @0
+  store nonatomic %x, %p @0
+  %n: i8 = const -1 @0
+  %v: i32 = call @wide_first %p, %n @0
+  ret %v @0
+}
+
+func export @take(%p: ptr byval(@pair)) -> i64 {
+^entry:
+  %a: i64 = load nonatomic %p @0
+  %k: i64 = const 1000 @0
+  %b: i64 = add %a, %k @0
+  store nonatomic %b, %p @0
+  ret %b @0
+}
+
+func export @give(%x: i64) -> ptr sret(@pair) {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  store nonatomic %x, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %x, %q @0
+  ret %p @0
+}
+
+func @send(%a: i64, %b: i64) -> i64, i64 {
+^entry:
+  %p: ptr = alloca stack i64 2 @0
+  store nonatomic %a, %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  store nonatomic %b, %q @0
+  %s: i64 = call @c_sum %p @0
+  %kept: i64 = load nonatomic %p @0
+  ret %s, %kept @0
+}
+
+func @get(%x: i64) -> i64, i64 {
+^entry:
+  %p: ptr = call @c_make %x @0
+  %a: i64 = load nonatomic %p @0
+  %e: i64 = const 8 @0
+  %q: ptr = ptradd %p, %e @0
+  %b: i64 = load nonatomic %q @0
+  ret %a, %b @0
+}
+
 locs {
   @0 = unknown
 }
