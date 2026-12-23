@@ -2,7 +2,7 @@
 docs/decisions/testing-and-harness-generated.md#fuzzing). The port of
 funk's `fuzz.rs`."""
 
-from std.os import abort
+from std.os import abort, getenv
 
 from monk_ir.ir.module import Module
 from monk_ir.registry.registry import Registry
@@ -39,3 +39,21 @@ def verifies_without_panic(data: Span[Byte, _], reg: Registry):
         _ = verify(m, reg)
     except:
         return
+
+
+def abort_if_planted(data: Span[Byte, _]):
+    """Aborts if `data` holds the bytes of the environment variable
+    `MONK_FUZZ_PLANT`, when it is set and not empty, and does nothing
+    otherwise. `scripts/check-fuzz.sh` plants an abort with it, to check
+    that a crash still reaches AFL++ in persistent mode (pmatos/monk#119)."""
+    var plant = getenv("MONK_FUZZ_PLANT")
+    var p = plant.as_bytes()
+    var n = len(p)
+    if n == 0 or n > len(data):
+        return
+    for i in range(len(data) - n + 1):
+        var j = 0
+        while j < n and data[i + j] == p[j]:
+            j += 1
+        if j == n:
+            abort("the planted abort of MONK_FUZZ_PLANT")
