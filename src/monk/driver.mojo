@@ -22,7 +22,7 @@ from monk.fmt import Formatted, fmt_file
 from monk_sys.libc import EPIPE, os_error
 from monk.load import verify_file
 from monk.report import Report, Verdict, problem_text
-from monk.streams import Output, stderr, stdout
+from monk.streams import Output, move_stdout, stderr, stdout
 from monk_ir.text.stream import write_module
 
 
@@ -58,10 +58,17 @@ comptime STDERR = "standard error"
 
 def run(args: List[String]) -> Int:
     """Runs monk and returns its exit status. When monk cannot write its
-    output, it says so on standard error if it can, and exits with 2."""
+    output, it says so on standard error if it can, and exits with 2.
+
+    It first moves monk's standard output off descriptor 1, which writes to
+    standard error from then on, so that the message of a failed check of
+    Mojo's runtime goes to standard error, as funk's panics did (#37). It
+    makes its duplicate of standard error first, as before the move, so
+    monk holds its descriptors in the same order as funk."""
     var err = stderr()
+    var out_fd = move_stdout()
     try:
-        return run_commands(args, err)
+        return run_commands(args, out_fd, err)
     except e:
         # A reader that stopped reading, as `head` does, wants no more
         # output and no message.
@@ -74,10 +81,12 @@ def run(args: List[String]) -> Int:
         return 2
 
 
-def run_commands(args: List[String], mut err: Output) raises OutputError -> Int:
-    """Runs the command that `args` ask for, writing to standard output
-    and to `err`. Returns the exit status."""
-    var out = stdout()
+def run_commands(
+    args: List[String], out_fd: Int, mut err: Output
+) raises OutputError -> Int:
+    """Runs the command that `args` ask for, writing to standard output, on
+    the descriptor `out_fd`, and to `err`. Returns the exit status."""
+    var out = stdout(out_fd)
     var request = parse_args(args)
     var a: Args
     match request:
