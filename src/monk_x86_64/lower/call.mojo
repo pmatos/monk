@@ -49,7 +49,10 @@ that memory. A call through a pointer compares with each such callee, as
 with one whose arguments it extends. A C function takes and returns them
 the same way, and so do a scripted build's world stubs, which find the
 `sret` slot through the call's provenance packet, so such a build passes
-an aggregate to the world only when it tracks provenance.
+an aggregate to the world only when it tracks provenance. A call to a
+variadic declaration that marks an extra operand `byval(i, @L)` passes
+it as a `byval` parameter (#53's stage 7b, `Callee.at_site`), and `%al`
+counts its SSE eightbytes, as it does for an `sret` call's too.
 
 `callee`, which the frame reads too, lives in `callee.mojo`.
 """
@@ -91,12 +94,17 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
     if not resolved:
         raise Unlowered.why("call names no definition or external declaration")
     ref signature = resolved.value()
-    by_value(cx, signature, name)
+    by_value(cx, signature, name, len(op.attrs) > 1)
+    var byval: List[Optional[ByValue]]
+    try:
+        byval = signature.at_site(op, cx.layouts[])
+    except e:
+        raise why(e)
     var target_symbol = abi.symbol(name)
     if not signature.index and cx.scripted:
         try:
             target_symbol = cx.scripted.value().symbol(
-                name, signature, op.operands
+                name, signature, op.operands, 0, op.attrs
             )
         except e:
             raise why(e)
@@ -110,18 +118,21 @@ def call(mut cx: Cx, op: Op) raises Unlowered:
         None,
         signature.extensions,
         signature.variadic,
-        signature.byval,
+        byval,
         signature.sret,
     )
     cx.stack.record_call(signature, outgoing)
 
 
-def by_value(cx: Cx, c: Callee, name: String) raises Unlowered:
+def by_value(
+    cx: Cx, c: Callee, name: String, sites: Bool = False
+) raises Unlowered:
     """Raises why a call cannot pass the aggregates of the callee `c`,
-    named `name`, by value, if it cannot: a scripted build's world stub
-    finds an `sret` slot and each `byval` source through the call's
-    provenance packet, so only a build that tracks provenance has one."""
-    if not c.aggregates():
+    named `name`, by value, if it cannot, with the call's marked extra
+    operands if `sites`: a scripted build's world stub finds an `sret`
+    slot and each `byval` source through the call's provenance packet, so
+    only a build that tracks provenance has one."""
+    if not c.aggregates() and not sites:
         return
     if not c.index and cx.scripted and not cx.provenance:
         raise Unlowered.why(
@@ -167,7 +178,9 @@ def emit_call(
             by = byval[i - start].copy()
         args.append(Arg(slot, cx.class_(x), extension, by))
     if sret:
-        return sret_call(cx, op, args^, target, indirect, sret.value())
+        return sret_call(
+            cx, op, args^, target, indirect, sret.value(), variadic
+        )
     var classes = List[Class](capacity=len(op.results))
     var into = List[Mem](capacity=len(op.results))
     for d in op.results:
@@ -208,6 +221,7 @@ def sret_call(
     target: String,
     indirect: Optional[Mem],
     by: ByValue,
+    variadic: Bool = False,
 ) raises Unlowered -> UInt64:
     """Emits a call whose one result is `sret`: makes the result's memory,
     passes its address first when the aggregate comes back in memory, and
@@ -222,7 +236,7 @@ def sret_call(
     var outgoing: UInt64
     try:
         outgoing = abi.call_symbol(
-            cx.asm, target, args, False, indirect, cx.frame.save
+            cx.asm, target, args, variadic, indirect, cx.frame.save
         )
     except e:
         raise why(e)

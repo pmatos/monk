@@ -3,7 +3,8 @@
 A declaration's direct call goes to the observer's stub
 `__monk_world_call_<hex name>`, and a variadic declaration's to the stub
 for the types that the site passes after the fixed parameters,
-`__monk_world_call_<hex name>_v<hex types>`. A declaration's address,
+`__monk_world_call_<hex name>_v<hex types>`, where an extra operand that
+the call marks `byval(i, @L)` reads `ptr byval(@L)`. A declaration's address,
 however the module takes it, is its stub's address. A variadic
 declaration has one stub per list of extra types, so its address is the
 canonical `__monk_world_addr_<hex name>`, which the observer defines as a
@@ -14,11 +15,12 @@ its own types instead (the human's ruling on #178, 2026-12-05).
 from std.collections import Dict, Set
 from std.memory import ArcPointer
 
-from monk_ir.ir.attr import Type
+from monk_ir.ir.attr import Attr, Type
 from monk_ir.ir.module import Func, Module
 from monk_ir.summary import value_types
 from monk_x86_64.abi.abi import hex_symbol
-from monk_x86_64.lower.callee import Callee
+from monk_ir.text.chars import print_symbol
+from monk_x86_64.lower.callee import Callee, site_index
 
 
 struct ScriptedCalls(Copyable, Movable):
@@ -39,16 +41,28 @@ struct ScriptedCalls(Copyable, Movable):
         signature: Callee,
         operands: List[String],
         start: Int = 0,
+        attrs: List[Attr] = List[Attr](),
     ) raises -> String:
         """The stub that a call of `name` with the arguments `operands`
         from `start` on goes to. A variadic stub's suffix identifies the
-        types actually passed after the declaration's fixed parameters."""
+        types actually passed after the declaration's fixed parameters,
+        each extra operand that the call's `attrs` mark `byval(i, @L)` as
+        its type then `byval(@L)`, as `scripts/harness/world_stubs.py`
+        names it."""
         var label = hex_symbol("__monk_world_call_", name)
         if signature.variadic:
+            var marked = Dict[Int, String]()
+            for k in range(1, len(attrs)):
+                var i = site_index(attrs[k])
+                if i:
+                    var at = attrs[k].app_args("byval").value()[1].text()
+                    marked[i.value()] = String(" byval(", print_symbol(at), ")")
             var extras = List[String]()
             var first = start + len(signature.signature.params)
             for i in range(first, len(operands)):
-                extras.append(String(self.types[operands[i]]))
+                extras.append(
+                    String(self.types[operands[i]], marked.get(i - start, ""))
+                )
             label += hex_symbol("_v", ",".join(extras))
         return label^
 

@@ -12,7 +12,9 @@ the floats and
 [x86-64-backend-lowering-memory.md](x86-64-backend-lowering-memory.md) for
 pointers, memory and globals), and
 [x86-64-backend-tail-calls.md](x86-64-backend-tail-calls.md) (proper tail
-calls).
+calls), and
+[x86-64-backend-aggregate-calls.md](x86-64-backend-aggregate-calls.md)
+(calls that pass aggregates by value).
 
 ## The package
 
