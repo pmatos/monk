@@ -254,6 +254,23 @@ by SIGILL, SIGSEGV or SIGFPE, a stack overflow among them, into exit status 1,
 and only SIGABRT comes through, so `AFL_CRASH_EXITCODE=1` counts that status as a crash. A
 target exits with 1 itself only when it cannot read its input.
 
+The targets run in QEMU's persistent mode (pmatos/monk#119; the human
+approved the work on 2026-12-02, #116): QEMU calls a target's `run` again for
+each input, in one process, where a fresh process starts Mojo's runtime again
+under QEMU, about 150 ms an input. `check-fuzz.sh` finds `run` from its symbol
+and the entry point that `afl-qemu-bridge` reports. QEMU restores the
+registers of `run`'s first call, not memory, so `run` keeps no state between
+inputs; the script reruns each crash in a fresh process and says when one
+does not crash there. Rejected: `AFL_QEMU_PERSISTENT_MEM`, which restores
+memory, ran five times slower and reported crashes that a fresh process did
+not have. Before it fuzzes, the script checks the loop of each target: an
+abort planted with `MONK_FUZZ_PLANT` in the last of four seeds must crash, and
+the inputs must run at least ten times as fast as fresh processes. On
+2026-12-23, ten minutes a target on a 4-core machine, four runs at once,
+persistent mode ran 654,775 inputs of `parse` and 538,249 of `verify`, about
+1,090 and 900 a second, where fork mode ran 7,585 and 7,245, about 12 a
+second, and it found about 30% more edges.
+
 A run starts from the `.koan` files of `tests/koan/canonical/` and the
 inputs that earlier runs kept in `fuzz/corpus/TARGET/`, and keeps its new
 ones there. `fuzz/` is ignored by git, as funk's corpus was, so each nightly
