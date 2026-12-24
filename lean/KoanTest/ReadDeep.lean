@@ -8,10 +8,10 @@ and reads with loops that take no stack per level of nesting. This module
 imports `KoanRef.Utf8`, as `koan-ref` does, so `Koan.parse` below runs as
 `KoanRef.parse`.
 
-The spec's readers take stack per level of nesting. Here, in the
-elaborator, they overflow the stack on attributes or items nested 800,000
-levels deep and on regions nested 400,000 deep, and the build fails. The
-first checks read deeper texts, one for each loop of the readers:
+The spec's readers take stack per level of nesting. Here, on the thread
+stack of 16 MiB that `lean/lakefile.lean` gives the Lean tests, the spec's
+compiled readers overflow it on each deep text below, and the build fails.
+The first checks read deeper texts, one for each loop of the readers:
 attributes, functions and modules nested 1,000,000 levels deep, through
 `Koan.parse`, with the decoder's verdict on each, and regions nested 600,000
 deep, with `readText` alone. The modules also need the decoder's loop,

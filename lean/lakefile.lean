@@ -91,9 +91,18 @@ input_file gpuCases where
   path := ".." / "tests" / "dialects" / "gpu.cases"
   text := true
 
-/-- The Lean tests: building them runs their checks. -/
+/-- The Lean tests: building them runs their checks. Their modules load
+`Koan` and `KoanRef` compiled, as shared libraries, so that a check runs the
+code that `koan-ref` runs, not Lean's interpreter
+([testing-and-harness-lean-tests.md](../docs/decisions/testing-and-harness-lean-tests.md#compiled-code-for-the-tests)).
+They run on a thread stack of 16 MiB, so that the spec's compiled code,
+which takes stack per level of nesting, overflows on the deep tests that only
+`koan-ref`'s loops pass
+([testing-and-harness-lean-tests.md](../docs/decisions/testing-and-harness-lean-tests.md#the-tests-stack-is-pinned)). -/
 @[default_target]
 lean_lib KoanTest where
+  precompileImports := true
+  moreLeanArgs := #["--tstack=16384"]
   needs := #[`@/useOnceCases, `@/effectCases, `@/effectAsmCases, `@/effectGpuCases, `@/effectSummaryCases, `@/dialectSetCases,
     `@/nestedModulesCases, `@/regionKindsCases, `@/itemKindsCases, `@/floatTextCases,
     `@/gpuCases]

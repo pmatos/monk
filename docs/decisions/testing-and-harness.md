@@ -312,7 +312,9 @@ limits of `scripts/check-koan-ref.sh` stop a hang or a clearly too slow case.
 `lake build` in `lean/` builds the spec library `Koan`, the library `KoanRef`, the
 executable `koan-ref` and the test library `KoanTest`
 ([spec-site-lean-build.md](spec-site-lean-build.md)). So it runs the Lean
-tests. Unit tests are `#guard` checks in `lean/KoanTest/`.
+tests. Unit tests are `#guard` checks in `lean/KoanTest/`. They run the
+compiled code of `Koan` and `KoanRef` on a pinned stack
+([testing-and-harness-lean-tests.md](testing-and-harness-lean-tests.md)).
 
 Tests over files run the built `koan-ref`, through `scripts/check-koan-ref.sh`. Its
 `test` mode checks the canonical and non-canonical texts. Its `round-trip` mode
