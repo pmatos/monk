@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking modules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5034988071385180049")
+:::moduleDocs (fingerprint := "7099110510901856062")
 :::
 
 :::readable Koan.Location.malformed (pin := Koan.Location.WellFormed) (fingerprint := "4614977038524167863")
@@ -116,28 +116,31 @@ kind, the check gives no problem exactly when $`i` is
 $`C`. So whether it is valid is decidable.
 :::
 
-:::readable Koan.SymbolTable.lookup Koan.SymbolTable.lookup_agrees (fingerprint := "18344669253842978040")
+:::readable Koan.SymbolTable.lookup Koan.SymbolTable.lookup_agrees (fingerprint := "406457087303111375")
 *Definition and theorem: the lookup of a symbol table.* The
 {ref "The-koan-specification--Validation--The-validation-check"}[lookup] of
-the table $`T`, given a hash set of the references of the module's location
-table, gives each symbol the type of the first function of $`T` with that
-symbol, from a hash table built once, has the references of the hash
-set, gives each symbol the first layout of $`T` with that symbol,
+the table $`T`, given a data layout $`L` and a hash set of the references
+of the module's location table, gives each symbol the type of the first
+function of $`T` with that symbol, from a hash table built once, and the
+attributes of that function's parameters, from another, gives each symbol
+the first aggregate of $`T` with that symbol, from a third, has the
+references of the hash set, reads the memories through $`L`, gives each symbol the first layout of $`T` with that symbol,
 from another hash table built once, and gives each symbol the memory of
-the first global of $`T` with that symbol, from a third. External declarations are grouped by name. When a definition is absent, any matching declaration in that group can satisfy the query. The lookup
+the first global of $`T` with that symbol, from another. External declarations are grouped by name. When a definition is absent, any matching declaration in that group can satisfy the query. The lookup
 also carries the target declared by $`T`'s module.
 
-*Theorem:* for every table $`T` and every list of references $`K`, the
-lookup of $`T` with a hash set of $`K` agrees with the context of $`T` in
-$`K`, $`\mathrm{ctx}_K(T)`, that the rules use. So the theorems about the
+*Theorem:* for every table $`T`, every data layout $`L` and every list of
+references $`K`, the lookup of $`T` with $`L` and a hash set of $`K` agrees
+with the context of $`T` in $`L` and $`K`, $`\mathrm{ctx}_{L,K}(T)`, that
+the rules use. So the theorems about the
 check of a function apply to every function of $`T`, checked with the
 lookup of $`T`.
 :::
 
-:::readable Koan.SymbolTable.problems (pin := Koan.Text.printSymbol) (pin := Koan.isWord) (fingerprint := "96236120176312522")
+:::readable Koan.SymbolTable.problems (pin := Koan.Text.printSymbol) (pin := Koan.isWord) (fingerprint := "5543888560458504406")
 *Definition: the check of a symbol table.* The check of the table $`T`,
-given a hash set of the references of the module's location table, builds
-the lookup of $`T` once, and gives, in this order:
+given a data layout and a hash set of the references of the module's
+location table, builds the lookup of $`T` with them once, and gives, in this order:
 
 * "the symbol `@s` names more than one item", placed at $`s`, for each
   symbol of an item of $`T`, of any kind, that repeats the
@@ -159,19 +162,21 @@ A symbol in a message is spelled as the text writes it: bare when it is a
 word, and quoted otherwise.
 :::
 
-:::readable Koan.SymbolTable.problems_eq_nil_iff (fingerprint := "5742529835014186293")
+:::readable Koan.SymbolTable.problems_eq_nil_iff (fingerprint := "15832673084712170083")
 *Theorem: the check of a table decides its validity.* For every table
-$`T` and every list of references $`K`, the check of $`T` with a hash set
-of $`K` gives no problem exactly when $`T` is valid in $`K`.
+$`T`, every data layout $`L` and every list of references $`K`, the check
+of $`T` with $`L` and a hash set of $`K` gives no problem exactly when
+$`T` is valid in $`L` and $`K`.
 :::
 
-:::readable Koan.Module.problems (fingerprint := "13059380187052948085")
+:::readable Koan.Module.problems (fingerprint := "11976698792061870311")
 *Definition: the check of a module.* The check of the module $`M`,
 $`\mathrm{problems}(M)`, builds a hash set of the references of its
 location table once, and gives, in this order, the problems of the location
 table, then the problems of each of its
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol tables],
-its own first, each checked with that hash set, then the problems of its
+its own first, each checked with the entries of its data layout and that
+hash set, then the problems of its
 {ref "The-koan-specification--Validation--Checking-the-data-layout"}[data layout],
 then those of the memories that the types of each of its tables name, then
 those of the

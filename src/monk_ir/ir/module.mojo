@@ -472,8 +472,10 @@ struct SymbolTable(Copyable, Movable):
     var funcs: Dict[String, FuncType]
     """The type of the function that each symbol names."""
     var func_result_attrs: Dict[String, List[List[Attr]]]
-    """The attributes of the results of the function that each symbol
-    names, which the rule of a tail call reads (`SymbolTable.resultAttrs`)."""
+    """The attributes of the results of each symbol's function, which the
+    tail-call rule reads (`SymbolTable.resultAttrs`)."""
+    var func_param_attrs: Dict[String, List[List[Attr]]]
+    """Those of its parameters, read alike (`SymbolTable.paramAttrs`)."""
     var externs: Dict[String, List[Extern]]
     """Declarations in this table, in item order for each symbol."""
     var layouts: Dict[String, Aggregate]
@@ -484,13 +486,12 @@ struct SymbolTable(Copyable, Movable):
     def __init__(out self, items: List[Item], nested: List[NestedModule]):
         """The symbol table of `items`: those of a module, or of a module
         nested in one, whose nested modules are in `nested`. A symbol names
-        its first function, as `SymbolTable.symbols` in
-        `lean/Koan/Validation/Scope.lean` does, and otherwise its first item;
-        its layout is its first aggregate's and its global its first
-        global."""
+        its first function, as `SymbolTable.symbols` does, and otherwise its
+        first item."""
         self.map = Dict[String, Int]()
         self.funcs = Dict[String, FuncType]()
         self.func_result_attrs = Dict[String, List[List[Attr]]]()
+        self.func_param_attrs = Dict[String, List[List[Attr]]]()
         self.externs = Dict[String, List[Extern]]()
         self.layouts = Dict[String, Aggregate]()
         self.globals = Dict[String, Global]()
@@ -506,6 +507,7 @@ struct SymbolTable(Copyable, Movable):
                     if name not in self.funcs:
                         self.funcs[name] = f.func_type()
                         self.func_result_attrs[name] = f.result_attrs.copy()
+                        self.func_param_attrs[name] = f.param_attrs.copy()
                 case .extern_(e):
                     self.externs.setdefault(name, List[Extern]()).append(
                         e.copy()
@@ -524,13 +526,11 @@ struct SymbolTable(Copyable, Movable):
         return self.map.get(name)
 
     def layout(self, name: String) -> Optional[Aggregate]:
-        """The aggregate's layout that `name` names: the first with that
-        symbol, whatever other item shares it."""
+        """The aggregate's layout that `name` names."""
         return self.layouts.get(name)
 
     def global_(self, name: String) -> Optional[Global]:
-        """The global that `name` names: the first with that symbol,
-        whatever other item shares it."""
+        """The global that `name` names."""
         return self.globals.get(name)
 
     def func_type(self, name: String) -> Optional[FuncType]:

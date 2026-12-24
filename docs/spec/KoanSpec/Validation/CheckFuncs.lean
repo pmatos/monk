@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Checking functions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13436354575510932299")
+:::moduleDocs (fingerprint := "18044552169638284651")
 :::
 
 :::readable Koan.Func.problem Koan.Func.blockProblem (fingerprint := "12962184773168477144")
@@ -72,7 +72,7 @@ It gives no problem exactly when the
 is valid.
 :::
 
-:::readable Koan.Func.problemsIn Koan.Func.problems (fingerprint := "11755843515820918741")
+:::readable Koan.Func.problemsIn Koan.Func.problems (fingerprint := "9169631969594262167")
 *Definition: the check of a function.* Given a
 {ref "The-koan-specification--Validation--The-validation-check"}[lookup] and
 a list of the function's blocks at any depth, the check of the function
@@ -108,7 +108,7 @@ The check of $`f` in its module, $`\mathrm{problems}(f)`, runs this with
 the list $`\mathrm{allblocks}(f)`.
 :::
 
-:::readable Koan.Func.valid_iff Koan.Func.reached_all Koan.Func.ops_all Koan.Func.inner_all Koan.Func.types_all (fingerprint := "5258086475763876198")
+:::readable Koan.Func.valid_iff Koan.Func.reached_all Koan.Func.ops_all Koan.Func.inner_all Koan.Func.types_all (fingerprint := "14468548324983189428")
 *Theorems: the rule of a valid function, taken apart.* For every function
 $`f`, module context $`C` and lookup:
 

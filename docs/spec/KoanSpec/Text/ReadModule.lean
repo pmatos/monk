@@ -126,7 +126,7 @@ gives the tokens of $`m`, then $`\mathsf{eof}`, and the theorem above
 reads them.
 :::
 
-:::readable Koan.Module.Valid.read_print (pin := Koan.Module.Valid) (fingerprint := "4199481889274197579")
+:::readable Koan.Module.Valid.read_print (pin := Koan.Module.Valid) (fingerprint := "12062611743144279291")
 *Theorem: the first two steps read a valid module's text as its tree.* For
 every dialect with signatures, validation rules and a text format whose
 text is {ref "The-koan-specification--Text-format--Grammar"}[lawful], and

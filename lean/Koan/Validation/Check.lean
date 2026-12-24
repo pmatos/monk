@@ -137,9 +137,12 @@ structure Lookup (d : Dialect) where
   declarations : DeclLookup d := fun _ _ => false
   target : optParam (Option String) none := none
   resultAttrs : Name → Option (List (List Attr)) := fun _ => none
+  paramAttrs : Name → Option (List (List Attr)) := fun _ => none
+  aggregates : Name → Option (Aggregate d) := fun _ => none
+  memory : Nat → MemLayout := fun _ => .default
 
 /-- A lookup that agrees with a module context: the same symbols, references,
-layouts, global memories and target. -/
+layouts, global memories, target, attributes, aggregates and memories. -/
 structure Lookup.Agrees (lk : Lookup d) (ctx : ModuleContext d) : Prop where
   symbols : lk.symbols = ctx.symbols
   hasLoc : ∀ r, lk.hasLoc r = true ↔ r ∈ ctx.locKeys
@@ -148,5 +151,8 @@ structure Lookup.Agrees (lk : Lookup d) (ctx : ModuleContext d) : Prop where
   declarations : lk.declarations = ctx.declarations
   target : lk.target = ctx.target
   resultAttrs : lk.resultAttrs = ctx.funcResultAttrs
+  paramAttrs : lk.paramAttrs = ctx.funcParamAttrs
+  aggregates : lk.aggregates = ctx.aggregates
+  memory : lk.memory = ctx.memory
 
 end Koan

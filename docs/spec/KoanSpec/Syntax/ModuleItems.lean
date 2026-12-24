@@ -89,7 +89,7 @@ and $`\mathrm{extern?}(i)` the declaration $`e` when $`i` is
 $`\mathsf{extern}~e`, each none otherwise.
 :::
 
-:::readable Koan.Module Koan.Module.funcs (pin := Koan.Module.Valid) (pin := Koan.Module.print) (pin := Koan.LocTable.print) (fingerprint := "7738538034072153996")
+:::readable Koan.Module Koan.Module.funcs (pin := Koan.Module.Valid) (pin := Koan.Module.print) (pin := Koan.LocTable.print) (fingerprint := "1050658970302698556")
 *Definition: a module.* A module is its dialect set, its
 {ref "The-koan-specification--Abstract-syntax--Data-layouts"}[data layout],
 its items, then its

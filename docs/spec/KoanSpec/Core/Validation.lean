@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Core rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16136637563687660252")
+:::moduleDocs (fingerprint := "6324241205668093997")
 :::
 
 :::readable Koan.Core.Ty.Valid Koan.Core.Ty.memory (pin := Koan.Core.maxWidth) (pin := Koan.Core.floatWidth) (fingerprint := "1545848977204745616")

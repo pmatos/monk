@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Scope and symbols: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3997964730176890524")
+:::moduleDocs (fingerprint := "15474967341270155079")
 :::
 
 :::readable Koan.Func.blocks Koan.Region.allBlocks Koan.Block.allBlocks Koan.Operation.regionBlocks Koan.Func.allBlocks (fingerprint := "5461986536107662486")
@@ -200,12 +200,15 @@ for a signature's attributes reads the place, so that a marker may belong to
 parameters alone, or to the one result of a function.
 :::
 
-:::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "17503536934557203986")
+:::readable Koan.FuncContext Koan.DialectView Koan.DialectView.id (fingerprint := "12026971878010065357")
 *Definition: what a function rule sees.* A dialect's rule over a whole
 function reads the module's symbol table, the attributes of each function's
 results, and the function's blocks, which the check lists once so that a
-rule can read a flat list instead of walking the recursive syntax: a
-_function context_ holds all three.
+rule can read a flat list instead of walking the recursive syntax. To count
+an aggregate that passes by value (#53), the rule of a tail call also reads
+the attributes of each function's parameters, the table's layouts in full,
+and the entry of each memory of the module's data layout: a _function
+context_ holds all six.
 
 A function may hold the ops of several dialects, and a rule about a value
 must count the uses of that value by all of them. So the dialect $`d` sees

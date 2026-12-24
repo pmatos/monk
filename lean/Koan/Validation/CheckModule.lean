@@ -12,7 +12,8 @@ dialect set; then its data
 layout, the memories that each table's types name, each table's
 aggregates' layouts, and each table's globals. It builds the
 set of the module's location references once, and each table's symbols,
-layouts and globals' memories once, as hash tables, and every function looks them up.
+the attributes of its functions' parameters, its aggregates, layouts and
+globals' memories once, as hash tables, and every function looks them up.
 
 # The location table
 
@@ -185,19 +186,22 @@ all with the module's one set of location references.
 /-- The lookup of a symbol table: its symbols, its layouts and its globals'
 memories, each as a hash table, the references `held` of the module's
 location table, and the table's declared target. -/
-def SymbolTable.lookup (held : Std.HashSet LocRef) (t : SymbolTable d) : Lookup d :=
+def SymbolTable.lookup (lay : Nat → MemLayout) (held : Std.HashSet LocRef) (t : SymbolTable d) :
+    Lookup d :=
   let symbols := firsts (t.funcs.map fun f => (f.name, f.type))
   let resultAttrs := firsts (t.funcs.map fun f => (f.name, f.resultAttrs))
+  let paramAttrs := firsts (t.funcs.map fun f => (f.name, f.paramAttrs))
+  let aggregates := firsts (t.aggregates.map fun a => (a.name, a))
   let layouts := firsts (t.aggregates.map fun a => (a.name, a.ref))
   let globals := firsts (t.globals.map fun g => (g.name, g.mem))
   let declarations := grouped (t.externs.map fun e => (e.name, [e]))
   ⟨fun s => symbols[s]?, held.contains, fun s => layouts[s]?, fun s => globals[s]?,
     (fun s accepts => !(symbols[s]?).isSome && (declarations.getD s []).any fun e =>
       accepts (e.params.map (·.2)) e.results e.variadic), t.target,
-    fun s => resultAttrs[s]?⟩
+    fun s => resultAttrs[s]?, fun s => paramAttrs[s]?, fun s => aggregates[s]?, lay⟩
 
-theorem SymbolTable.lookup_agrees (keys : List LocRef) (t : SymbolTable d) :
-    (t.lookup (Std.HashSet.ofList keys)).Agrees (t.context keys) where
+theorem SymbolTable.lookup_agrees (lay : Nat → MemLayout) (keys : List LocRef) (t : SymbolTable d) :
+    (t.lookup lay (Std.HashSet.ofList keys)).Agrees (t.context lay keys) where
   target := rfl
   symbols := by
     funext s
@@ -207,6 +211,15 @@ theorem SymbolTable.lookup_agrees (keys : List LocRef) (t : SymbolTable d) :
     funext s
     simp [SymbolTable.lookup, SymbolTable.context, SymbolTable.resultAttrs, getElem?_firsts,
       List.find?_map, Function.comp_def]
+  paramAttrs := by
+    funext s
+    simp [SymbolTable.lookup, SymbolTable.context, SymbolTable.paramAttrs, getElem?_firsts,
+      List.find?_map, Function.comp_def]
+  aggregates := by
+    funext s
+    simp [SymbolTable.lookup, SymbolTable.context, SymbolTable.aggregate?, getElem?_firsts,
+      List.find?_map, Function.comp_def]
+  memory := rfl
   hasLoc r := by simp [SymbolTable.lookup, SymbolTable.context]
   layouts := by
     funext s
@@ -237,26 +250,31 @@ theorem SymbolTable.lookup_agrees (keys : List LocRef) (t : SymbolTable d) :
 variable [DialectSignature d] [DialectValidation d] [DecidableEq d.Ty]
   [DecidableDialectValidation d]
 
-/-- The problems of a symbol table, with the references `held` of the
-module's location table: every rule of a valid table that it breaks. -/
-def SymbolTable.problems (held : Std.HashSet LocRef) (t : SymbolTable d) : List Problem :=
-  let lk := t.lookup held
+/-- The problems of a symbol table, with the entries `lay` of the module's
+memories and the references `held` of its location table: every rule of a
+valid table that it breaks. -/
+def SymbolTable.problems (lay : Nat → MemLayout) (held : Std.HashSet LocRef) (t : SymbolTable d) :
+    List Problem :=
+  let lk := t.lookup lay held
   (repeats (t.items.map Item.name)).map (fun s =>
     { message := "the symbol " ++ Text.printSymbol s ++ " names more than one item", func := s }) ++
   t.funcs.flatMap (·.problems lk) ++
-  t.dialectItems.flatMap (·.problems ⟨lk.symbols, lk.resultAttrs, []⟩) ++
+  t.dialectItems.flatMap
+    (·.problems ⟨lk.symbols, lk.resultAttrs, [], lk.paramAttrs, lk.aggregates, lk.memory⟩) ++
   t.externs.flatMap (Extern.problems lk.layouts) ++
   t.dialects.filterMap (fun x => if isWord x then none else
     some { message := "the dialect set names " ++ Text.quote x ++ ", which is not a word" }) ++
   (repeats t.dialects).map fun x => { message := "the dialect set names " ++ x ++ " more than once" }
 
 /-- The check of a symbol table decides `SymbolTable.Valid`. -/
-theorem SymbolTable.problems_eq_nil_iff (keys : List LocRef) (t : SymbolTable d) :
-    t.problems (Std.HashSet.ofList keys) = [] ↔ t.Valid keys := by
+theorem SymbolTable.problems_eq_nil_iff (lay : Nat → MemLayout) (keys : List LocRef)
+    (t : SymbolTable d) : t.problems lay (Std.HashSet.ofList keys) = [] ↔ t.Valid lay keys := by
   simp only [SymbolTable.problems, List.append_eq_nil_iff, List.map_eq_nil_iff, repeats_eq_nil,
-    List.flatMap_eq_nil_iff, Func.problems_eq_nil (t.lookup_agrees keys),
-    DialectItem.problems_eq_nil_iff, (t.lookup_agrees keys).symbols,
-    (t.lookup_agrees keys).resultAttrs, (t.lookup_agrees keys).layouts, Extern.problems_eq_nil_iff,
+    List.flatMap_eq_nil_iff, Func.problems_eq_nil (t.lookup_agrees lay keys),
+    DialectItem.problems_eq_nil_iff, (t.lookup_agrees lay keys).symbols,
+    (t.lookup_agrees lay keys).resultAttrs, (t.lookup_agrees lay keys).layouts,
+    (t.lookup_agrees lay keys).paramAttrs, (t.lookup_agrees lay keys).aggregates,
+    (t.lookup_agrees lay keys).memory, Extern.problems_eq_nil_iff,
     List.filterMap_eq_nil_iff, ite_none_eq_none]
   exact ⟨fun ⟨⟨⟨⟨⟨a, b⟩, i⟩, x⟩, c⟩, e⟩ => ⟨a, b, i, x, c, e⟩,
     fun ⟨a, b, i, x, c, e⟩ => ⟨⟨⟨⟨⟨a, b⟩, i⟩, x⟩, c⟩, e⟩⟩
@@ -267,7 +285,7 @@ those of the memories that each table's types name, then those of each
 table's aggregates' layouts, then those of each table's globals. -/
 def Module.problems (m : Module d) : List Problem :=
   let held := Std.HashSet.ofList (m.locs.map (·.1))
-  m.locs.problems ++ m.tables.flatMap (·.problems held) ++ m.layout.problems ++
+  m.locs.problems ++ m.tables.flatMap (·.problems m.layout.entry held) ++ m.layout.problems ++
     m.tables.flatMap (·.memoryProblems m.layout) ++
     m.tables.flatMap (·.aggregates.flatMap (·.problems m.layout)) ++
     m.tables.flatMap (·.globalProblems m.layout)
@@ -285,7 +303,9 @@ theorem Module.problems_eq_nil_iff (m : Module d) : m.problems = [] ↔ m.Valid 
 instance (m : Module d) : Decidable m.Valid := decidable_of_iff _ m.problems_eq_nil_iff
 
 instance (ctx : ModuleContext d) (f : Func d) : Decidable (f.Valid ctx) :=
-  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.declarations, ctx.target, ctx.funcResultAttrs⟩)
-    ⟨rfl, by simp, rfl, rfl, rfl, rfl, rfl⟩)
+  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals,
+    ctx.declarations, ctx.target, ctx.funcResultAttrs, ctx.funcParamAttrs, ctx.aggregates,
+    ctx.memory⟩)
+    ⟨rfl, by simp, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
 
 end Koan

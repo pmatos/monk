@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "The validation check: readable blocks" =>
 
-:::moduleDocs (fingerprint := "2496751234814203447")
+:::moduleDocs (fingerprint := "4391450330307580218")
 :::
 
 :::readable Koan.DecidableDialectValidation (fingerprint := "6922779994551611431")
@@ -76,14 +76,16 @@ So a message holds no line break and no hidden character, whatever names
 the module uses.
 :::
 
-:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "12281035935806426516")
+:::readable Koan.Lookup Koan.Lookup.Agrees (fingerprint := "7773788403966400281")
 *Definition: what the check of a function looks up, and when it agrees with
 a context.* The check of a function asks six questions of its module:
 the function type of a symbol, $`\mathrm{symtab}(s)`, whether the location
 table has the reference $`r`, $`\mathrm{hasloc}(r)`, the layout of a
 symbol, $`\mathrm{layouts}(s)`, and the memory of the global of a symbol,
 $`\mathrm{globals}(s)`. The fifth question asks whether a declaration of the symbol satisfies a predicate on its signature, and the sixth gives the target
-that its module declares. A _lookup_ answers
+that its module declares. A function rule also asks for the attributes of
+the results and of the parameters of the function of a symbol, the layout
+of a symbol in full, and the entry of each memory. A _lookup_ answers
 them; a module builds its lookup once, as hash tables, so that every
 name lookup takes about constant time. A declaration query checks the candidates for that name.
 

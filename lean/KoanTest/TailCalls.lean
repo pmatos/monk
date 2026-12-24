@@ -491,7 +491,9 @@ def quirkFunc : Func CoreDialect :=
        ⟨[], .add 64 {}, ["p"], [], [], 0⟩,
        ⟨[], .tailCall "sum" [.int 64], ["p"], [], [], 0⟩]⟩]⟩, [], [], false, .internal⟩
 
-#guard !decide (Core.Func.TailValid hideAdd ⟨fun _ => none, fun _ => none, quirkFunc.allBlocks⟩ quirkFunc)
+#guard !decide (Core.Func.TailValid hideAdd
+  ⟨fun _ => none, fun _ => none, quirkFunc.allBlocks, fun _ => none, fun _ => none, fun _ => .default⟩
+  quirkFunc)
 
 
 end KoanTest.TailCalls

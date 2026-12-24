@@ -1,4 +1,5 @@
 import Koan.Core.CallMarkers
+import Koan.Core.TailCallAggregates
 import Koan.Core.Signature
 import Koan.Syntax.FuncAttrs
 import Koan.Validation.Scope
@@ -15,7 +16,8 @@ ADR-2026-11-09-1553), as the human ruled them on 2026-12-05:
 * System V AMD64 on x86-64 classifies the caller's incoming arguments and
   the callee's, and the callee's stack bytes, padded to 16, are at most the
   caller's (Q2 A). The hidden result-area pointer counts first, as for a
-  call;
+  call, also for an `sret` aggregate that comes back in memory, and a
+  `byval` argument counts as its aggregate by its classes (#53);
 * a direct tail call's callee marks each result that the caller marks, with
   the same `sext` or `zext` (Q2 A), and returns an aggregate through `sret`
   exactly where the caller does, of the same layout (#53): under the
@@ -44,7 +46,8 @@ def Ty.words : Ty → Nat
   | .float e m => max 1 ((floatWidth e m + 63) / 64)
   | .ptr _ => 1
 
-/-- The registers and stack bytes taken by the arguments placed so far. -/
+/-- The registers and stack bytes taken by the arguments placed so far, and
+the alignment that the stack area needs. -/
 structure Place where
   /-- The general-purpose registers in use. -/
   gp : Nat
@@ -52,6 +55,8 @@ structure Place where
   xmm : Nat
   /-- The stack bytes taken. -/
   stack : Nat
+  /-- The alignment of the stack area: 16, or an aggregate's larger one. -/
+  align : Nat := 16
   deriving Repr, DecidableEq
 
 /--
@@ -83,16 +88,50 @@ def Place.next (p : Place) : Ty → Place
       else { p with stack := align16 p.stack + 16 }
     else { p with stack := p.stack + 8 * Ty.words (.float e m) }
 
+/--
+Places an aggregate that passes by value, as `place` in
+`src/monk_x86_64/abi/layout.mojo` does: one of size 0 takes nothing; one
+that passes in registers takes a general-purpose register for each INTEGER
+eightbyte and an SSE register for each SSE one, when all are free; and any
+other takes its size, rounded up to 8, on the stack at a multiple of its
+alignment and at least 8, which the stack area's alignment then covers.
+-/
+def Place.nextByValue (p : Place) (b : ByValue) : Place :=
+  let gp := b.words.count .integer
+  let sse := b.words.count .sse
+  if b.size = 0 then p
+  else if !b.inMemory && fitsRegs false none b.words && p.gp + gp ≤ 6 && p.xmm + sse ≤ 8 then
+    { p with gp := p.gp + gp, xmm := p.xmm + sse }
+  else
+    let a := max b.align 8
+    { p with stack := roundUp p.stack a + roundUp b.size 8, align := max p.align a }
+
+/-- One argument as the rule counts it: a value of a core type, an aggregate
+that passes by value, or a value of a type that the core view does not name,
+which counts as 16 bytes on the stack, so that the rule stays total and
+refuses what it cannot classify. -/
+inductive Passed where
+  | value (t : Ty)
+  | byValue (b : ByValue)
+  | other
+
+/-- Places one argument. -/
+def Place.pass (p : Place) : Passed → Place
+  | .value t => p.next t
+  | .byValue b => p.nextByValue b
+  | .other => { p with stack := p.stack + 16 }
+
 /-- The registers in use before the first argument: the hidden result-area
 pointer takes the first general-purpose register when the results go in
 memory. -/
 def Place.ofHidden (hidden : Bool) : Place :=
-  if hidden then ⟨1, 0, 0⟩ else ⟨0, 0, 0⟩
+  if hidden then { gp := 1, xmm := 0, stack := 0 } else { gp := 0, xmm := 0, stack := 0 }
 
-/-- The stack bytes that the arguments `ts` take, padded to 16, with the
-hidden result-area pointer first when `hidden`. -/
-def stackBytes (hidden : Bool) (ts : List Ty) : Nat :=
-  align16 (ts.foldl Place.next (Place.ofHidden hidden)).stack
+/-- The stack bytes that the arguments `as` take, padded to the stack
+area's alignment, with the hidden result-area pointer first when `hidden`. -/
+def passedBytes (hidden : Bool) (as : List Passed) : Nat :=
+  let p := as.foldl Place.pass (Place.ofHidden hidden)
+  roundUp p.stack p.align
 
 /-- Whether the results go in a result area: more than two eightbytes, the
 rule of `src/monk_x86_64/abi/results.mojo`. -/
@@ -106,8 +145,7 @@ def markers (as : List (List Attr)) : List (Option Bool) := as.map marker?
 def hostType (v : DialectView CoreDialect host) (t : host.Ty) : Option Ty := v.ty t
 
 /-- The eightbytes that a host type takes; a type that the core view does
-not name counts as 16 bytes on the stack, so the rule stays total and
-refuses what it cannot classify. -/
+not name counts as two. -/
 def hostWords (v : DialectView CoreDialect host) (t : host.Ty) : Nat :=
   match hostType v t with
   | some t => t.words
@@ -117,21 +155,58 @@ def hostWords (v : DialectView CoreDialect host) (t : host.Ty) : Nat :=
 def hostResultsInMemory (v : DialectView CoreDialect host) (f : Func host) : Bool :=
   2 < (f.results.map (hostWords v)).sum
 
-/-- The bytes of the caller's incoming stack-argument area, as its own
-caller laid them out: its parameters, preceded by the hidden result-area
-pointer when its results go in memory. -/
-def hostStackOf (v : DialectView CoreDialect host) (f : Func host) : Nat :=
-  let hidden := hostResultsInMemory v f
-  align16 (f.params.foldl (fun p x =>
-    match hostType v x.2 with
-    | some t => p.next t
-    | none => { p with stack := p.stack + 16 }) (Place.ofHidden hidden)).stack
+/-- One argument of the type `t`, which the core view may not name, with the
+attributes `as`: a `byval(@L)` one passes the layout `@L` of the context
+by value, and is none when the context has no such layout or cannot
+classify it. -/
+def passedOf (v : DialectView CoreDialect host) (ctx : FuncContext host) (t : Option Ty)
+    (as : List Attr) : Option Passed :=
+  match byvalLayout? as with
+  | some l => ((ctx.aggregates l).bind fun a => classify v ctx.memory a false).map .byValue
+  | none => some (match t with
+    | some t => .value t
+    | none => .other)
 
-/-- Whether the callee's stack arguments, padded to 16, fit in the caller's
-incoming stack-argument area. -/
-def stackFits (v : DialectView CoreDialect host) (f : Func host) (ts : List Ty) : Bool :=
-  let hidden := hostResultsInMemory v f
-  decide (stackBytes hidden ts ≤ hostStackOf v f)
+/-- Whether the function receives the address of its result area first:
+when its results go in memory, or its `sret` aggregate comes back in memory,
+as `src/monk_x86_64/frame.mojo` says. None when the context has no layout
+of the `sret` marker or cannot classify it. -/
+def hiddenOf (v : DialectView CoreDialect host) (ctx : FuncContext host) (f : Func host) :
+    Option Bool :=
+  if hostResultsInMemory v f then some true
+  else match f.resultAttrsAll with
+    | [as] => match sretLayout? as with
+      | some l => ((ctx.aggregates l).bind fun a => classify v ctx.memory a true).map (!·.returned)
+      | none => some false
+    | _ => some false
+
+/-- The bytes of the caller's incoming stack-argument area, as its own
+caller laid them out: its parameters, each `byval` one as its aggregate,
+preceded by the hidden result-area pointer when `hidden`. -/
+def incomingBytes (v : DialectView CoreDialect host) (ctx : FuncContext host) (f : Func host)
+    (hidden : Bool) : Option Nat :=
+  (List.zipWith (fun x as => passedOf v ctx (hostType v x.2) as) f.params f.paramAttrsAll).mapM id
+    |>.map (passedBytes hidden)
+
+/-- Whether the callee's stack arguments `as`, padded to its stack area's
+alignment, fit in the caller's incoming stack-argument area, the hidden
+result-area pointer first in both when the caller's results go in memory.
+The rule refuses an argument or a parameter that it cannot classify. -/
+def stackFits (v : DialectView CoreDialect host) (ctx : FuncContext host) (f : Func host)
+    (as : Option (List Passed)) : Bool :=
+  match hiddenOf v ctx f, as with
+  | some hidden, some as => match incomingBytes v ctx f hidden with
+    | some bytes => decide (passedBytes hidden as ≤ bytes)
+    | none => false
+  | _, _ => false
+
+/-- The arguments of a direct tail call of `s` on the types `ts`: each with
+the attributes that `s` gives its parameter, so that a `byval` one passes
+its aggregate. -/
+def directPassed (v : DialectView CoreDialect host) (ctx : FuncContext host) (s : Name)
+    (ts : List Ty) : Option (List Passed) :=
+  (List.zipWith (fun t as => passedOf v ctx (some t) as) ts
+    (padAttrs ts.length ((ctx.paramAttrs s).getD []))).mapM id
 
 /-- The layout that each result comes back in through `sret`, if any. -/
 def sretLayouts (as : List (List Attr)) : List (Option Name) := as.map sretLayout?
@@ -244,8 +319,9 @@ call's stated parameter types fit. Every other op obeys them. -/
 def tailOpOk (v : DialectView CoreDialect host) (ctx : FuncContext host) (f : Func host)
     (o : Operation host) : Bool :=
   match v.op o.op with
-  | some (.tailCall s ts) => stackFits v f ts && calleeMarkersOk ctx f s
-  | some (.tailCallIndirect ts) => stackFits v f ts
+  | some (.tailCall s ts) =>
+    stackFits v ctx f (directPassed v ctx s ts) && calleeMarkersOk ctx f s
+  | some (.tailCallIndirect ts) => stackFits v ctx f (some (ts.map .value))
   | _ => true
 
 /-- The core's rule of a function: when it has a tail call, no value

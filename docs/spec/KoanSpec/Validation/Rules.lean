@@ -14,19 +14,22 @@ when the Lean changes under it.
 
 #doc (Manual) "The general rules: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14573584794888169565")
+:::moduleDocs (fingerprint := "12830601276383267727")
 :::
 
-:::readable Koan.ModuleContext (fingerprint := "13645927510966780271")
+:::readable Koan.SymbolTable.paramAttrs Koan.SymbolTable.aggregate? Koan.ModuleContext (fingerprint := "6669843171090472639")
 *Definition: the context of a function.* A function is checked in the
 context of its module, and the rules read its
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table],
 the references that its
 {ref "The-koan-specification--Abstract-syntax--Locations"}[location table]
 has, the aggregates' layouts of its table, the memories of its table's
-globals, the external declarations in the table, and the attributes of the
+globals, the external declarations in the table, the attributes of the
 results of each function, which the rule of a direct tail call compares with
-the caller's. A _module context_ $`C` holds them: $`\mathrm{symtab}_C(s)`
+the caller's, and what the rule of a tail call needs to count an aggregate
+that passes by value (#53): the attributes of the parameters of each
+function, each layout of the table in full, and the entry of each memory of
+the module's data layout. A _module context_ $`C` holds them: $`\mathrm{symtab}_C(s)`
 is the function type of the symbol $`s`, or is undefined, $`\mathrm{locs}_C`
 is the list of the table's references, $`\mathrm{layouts}_C(s)` is the
 layout with the symbol $`s`, as the rule of an op sees it, or is undefined,
@@ -54,7 +57,7 @@ target (ADR-2026-10-29-2010). No branch may go to the entry block: it has
 no predecessors, and its arguments are the function's parameters.
 :::
 
-:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "6502270798163151527")
+:::readable Koan.Func.RegionsValid (pin := Koan.DialectValidation) (fingerprint := "3843786018635087186")
 *Definition: the valid regions of an op.* Let $`o` be an op of the
 function $`f`, checked in the module context $`C`, let $`p` be its op
 instance, and let $`d` be the dialect. The regions of $`o` are valid when:
@@ -146,7 +149,7 @@ each of its regions, and not deeper.
 at any depth, every op inside a region of $`f` is valid: there is none.
 :::
 
-:::readable Koan.Func.Valid (pin := Koan.isName) (pin := Koan.isNameChar) (pin := Koan.isWordStart) (pin := Koan.isLetter) (pin := Koan.Func.types) (fingerprint := "12219953463042979405")
+:::readable Koan.Func.Valid (pin := Koan.isName) (pin := Koan.isNameChar) (pin := Koan.isWordStart) (pin := Koan.isLetter) (pin := Koan.Func.types) (fingerprint := "18158036963107581377")
 *Definition: a valid function.* The function $`f` is valid in the module
 context $`C` when every premise of this rule holds, where
 $`B = \mathrm{blocks}(f)` and $`d` is the dialect of $`f`:
@@ -205,20 +208,23 @@ reads its kinds by name, so a sum of dialects sends the item to the
 dialect that registers its kind.
 :::
 
-:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "13450704184547279999")
+:::readable Koan.Module.context Koan.SymbolTable.context Koan.SymbolTable.Valid Koan.Module.Valid (fingerprint := "14214953601791323347")
 *Definition: a valid symbol table and a valid module.* The context of the
 module $`M`, $`\mathrm{ctx}(M)`, is its symbol table $`\mathrm{symtab}_M`,
-the references of its location table and the layouts, globals and external declarations of its own table. A module holds a
+the references of its location table, the layouts, globals, external
+declarations, attributes of its functions' parameters and aggregates of its
+own table, and the entries of its data layout. A module holds a
 {ref "The-koan-specification--Validation--Scope-and-symbols"}[symbol table]
 at each level of nesting: its own, and that of each module nested in it
-(ADR-2026-11-10-1510). In a module whose location table has the references
-$`K`, the context of the table $`T`, $`\mathrm{ctx}_K(T)`, is the symbol
-table of the functions of $`T`, $`\mathrm{symtab}_T`, $`K`, and the
-layouts and globals of $`T`, so an op names only the layouts and globals
-of its own table. The table
-$`T` is valid in $`K` when:
+(ADR-2026-11-10-1510). In a module whose data layout has the entries $`L`
+and whose location table has the references $`K`, the context of the
+table $`T`, $`\mathrm{ctx}_{L,K}(T)`, is the symbol table of the functions
+of $`T`, $`\mathrm{symtab}_T`, $`K`, the layouts, globals, attributes of
+its functions' parameters and aggregates of $`T`, and $`L`, so an op names
+only the layouts and globals of its own table. The table $`T` is valid in
+$`L` and $`K` when:
 
-$$`\dfrac{\begin{array}{c} \text{the symbols of } \mathrm{items}(T) \text{ are distinct} \\ \mathrm{ctx}_K(T) \vdash f~\text{valid} \\ \text{for each } f \in \mathrm{funcs}(T) \\ (\mathrm{symtab}_T) \vdash i~\text{valid} \\ \text{for each } i \in \mathrm{ditems}(T) \\ e~\text{valid} \\ \text{for each } e \in \mathrm{externs}(T) \\ \text{the names of } \mathrm{dialects}(T) \text{ are distinct words} \end{array}}{K \vdash T~\text{valid}}`
+$$`\dfrac{\begin{array}{c} \text{the symbols of } \mathrm{items}(T) \text{ are distinct} \\ \mathrm{ctx}_{L,K}(T) \vdash f~\text{valid} \\ \text{for each } f \in \mathrm{funcs}(T) \\ (\mathrm{symtab}_T) \vdash i~\text{valid} \\ \text{for each } i \in \mathrm{ditems}(T) \\ e~\text{valid} \\ \text{for each } e \in \mathrm{externs}(T) \\ \text{the names of } \mathrm{dialects}(T) \text{ are distinct words} \end{array}}{L, K \vdash T~\text{valid}}`
 
 and $`M` is valid when its location table is, each of its tables is, its
 {ref "The-koan-specification--Validation--The-data-layout___s-rules"}[data layout]
@@ -226,7 +232,7 @@ is, the layout declares each memory that a type of $`M` names, each
 aggregate's layout of each table is valid in it, and each global of each
 table is valid in the layout as an item of that table:
 
-$$`\dfrac{\begin{array}{c} \mathrm{locs}(M) \text{ is a valid table} \\ \mathrm{keys}(M) \vdash T~\text{valid} \\ \text{for each } T \in \mathrm{tables}(M) \\ \mathrm{layout}(M) \text{ is a valid layout} \\ \mathrm{layout}(M) \text{ declares the memories of } M \\ \mathrm{layout}(M) \vdash A~\text{valid} \\ \text{for each } A \in \mathrm{aggregates}(T),~T \in \mathrm{tables}(M) \\ \mathrm{layout}(M), \mathrm{globals}(T) \vdash G~\text{valid} \\ \text{for each } G \in \mathrm{globals}(T),~T \in \mathrm{tables}(M) \end{array}}{\vdash M~\text{valid}}`
+$$`\dfrac{\begin{array}{c} \mathrm{locs}(M) \text{ is a valid table} \\ \mathrm{entries}(\mathrm{layout}(M)), \mathrm{keys}(M) \vdash T~\text{valid} \\ \text{for each } T \in \mathrm{tables}(M) \\ \mathrm{layout}(M) \text{ is a valid layout} \\ \mathrm{layout}(M) \text{ declares the memories of } M \\ \mathrm{layout}(M) \vdash A~\text{valid} \\ \text{for each } A \in \mathrm{aggregates}(T),~T \in \mathrm{tables}(M) \\ \mathrm{layout}(M), \mathrm{globals}(T) \vdash G~\text{valid} \\ \text{for each } G \in \mathrm{globals}(T),~T \in \mathrm{tables}(M) \end{array}}{\vdash M~\text{valid}}`
 
 Here $`\mathrm{items}(T)` is the items of $`T`, functions, nested modules,
 items of a dialect's kind, aggregates' layouts, globals and external
@@ -252,9 +258,10 @@ functions keep to it, is the rule of
 which reads words through the dialect's text.
 :::
 
-:::readable Koan.Module.Valid.table Koan.Module.Valid.funcs Koan.Module.Valid.symbolsUnique Koan.Module.Valid.dialectNames Koan.Module.Valid.dialectsUnique (fingerprint := "10278106246128263939")
+:::readable Koan.Module.Valid.table Koan.Module.Valid.funcs Koan.Module.Valid.symbolsUnique Koan.Module.Valid.dialectNames Koan.Module.Valid.dialectsUnique (fingerprint := "17339472205671164468")
 *Theorem: what a valid module's own table gives.* For every valid module
-$`M`, its own table is valid in $`\mathrm{keys}(M)`. So each function of
+$`M`, its own table is valid in the entries of its data layout and
+$`\mathrm{keys}(M)`. So each function of
 $`M` is valid in $`\mathrm{ctx}(M)`, the functions of $`M` have distinct
 symbols, and the names of $`\mathrm{dialects}(M)` are distinct words. The
 chapters on the text and on execution read a valid module through these,

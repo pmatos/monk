@@ -10,7 +10,9 @@ of `lean/Koan/Core/TailCallRule.lean`.
   dialect's op.
 * Q2 A: System V AMD64 on x86-64 classifies the arguments. The callee's
   stack bytes, padded to 16, are at most the caller's incoming ones, with
-  the hidden result-area pointer first when the results go in memory; and
+  the hidden result-area pointer first when the results, or an `sret`
+  aggregate, go in memory, and each `byval` argument counted as its
+  aggregate by its classes (#53, `tail_call_places.mojo`); and
   a direct tail call's callee marks each result that the caller marks, with
   the same `sext` or `zext`, and returns an aggregate through `sret`
   exactly where the caller does, of the same layout (#53): the chain's
@@ -31,25 +33,14 @@ not decode is left to the op's own rule.
 from std.collections import Dict
 
 from monk_ir.dialects.core.common import type_list
-from monk_ir.dialects.core.markers import SRET, marked_layout
-from monk_ir.dialects.core.types import (
-    FLOAT_KIND,
-    INT_KIND,
-    PTR_KIND,
-    core_type,
-)
+from monk_ir.dialects.core.markers import BYVAL, SRET, marked_layout
+from monk_ir.dialects.core.tail_call_places import Place, classify, ty_words
 from monk_ir.ir.attr import SYM, Attr, Type
 from monk_ir.ir.body import BLOCK, OP, Op
 from monk_ir.ir.module import Func
 from monk_ir.ir.names import word_dialect
 from monk_ir.ir.signature import attrs_of
 from monk_ir.registry.spec import FuncContext
-
-comptime GP_ARGS = 6
-"""The general-purpose registers that carry integer arguments."""
-
-comptime SSE_ARGS = 8
-"""The SSE registers that carry float arguments."""
 
 comptime NO_MARKER = 2
 """No extension marker; `sext` is 1 and `zext` is 0."""
@@ -66,84 +57,11 @@ comptime STORE = "store"
 comptime PTR_EXPOSE = "ptr_expose"
 
 
-def align16(n: Int) -> Int:
-    """The least multiple of 16 that is at least `n`."""
-    return (n + 15) // 16 * 16
-
-
-def words(ty: Type) -> Int:
-    """The eightbytes that a value of the type takes."""
-    var t = core_type(ty)
-    if not t:
-        return 2
-    var c = t.value()
-    if c.kind == FLOAT_KIND:
-        return max(1, (1 + Int(c.a) + Int(c.b) + 63) // 64)
-    if c.kind == PTR_KIND:
-        return 1
-    return max(1, (Int(c.a) + 63) // 64)
-
-
-@fieldwise_init
-struct Place(Copyable, Movable):
-    """The registers and stack bytes taken by the arguments placed so far."""
-
-    var gp: Int
-    """The general-purpose registers in use."""
-    var xmm: Int
-    """The SSE registers in use."""
-    var stack: Int
-    """The stack bytes taken."""
-
-    def next(self, ty: Type) -> Place:
-        """Places one argument after those placed so far, by System V
-        AMD64 (`src/monk_x86_64/abi/layout.mojo`). A type that it cannot
-        classify counts as 16 bytes on the stack."""
-        var t = core_type(ty)
-        if not t:
-            return Self(self.gp, self.xmm, self.stack + 16)
-        var c = t.value()
-        if c.kind == PTR_KIND:
-            if self.gp < GP_ARGS:
-                return Self(self.gp + 1, self.xmm, self.stack)
-            return Self(self.gp, self.xmm, self.stack + 8)
-        if c.kind == FLOAT_KIND:
-            var w = 1 + Int(c.a) + Int(c.b)
-            if w <= 64:
-                if self.xmm < SSE_ARGS:
-                    return Self(self.gp, self.xmm + 1, self.stack)
-                return Self(self.gp, self.xmm, self.stack + 8)
-            if w <= 128:
-                if self.xmm < SSE_ARGS:
-                    return Self(self.gp, self.xmm + 1, self.stack)
-                return Self(self.gp, self.xmm, align16(self.stack) + 16)
-            return Self(self.gp, self.xmm, self.stack + 8 * words(ty))
-        var w = Int(c.a)
-        if w <= 64:
-            if self.gp < GP_ARGS:
-                return Self(self.gp + 1, self.xmm, self.stack)
-            return Self(self.gp, self.xmm, self.stack + 8)
-        if w <= 128:
-            if self.gp + 2 <= GP_ARGS:
-                return Self(self.gp + 2, self.xmm, self.stack)
-            return Self(self.gp, self.xmm, align16(self.stack) + 16)
-        return Self(self.gp, self.xmm, self.stack + 8 * words(ty))
-
-
-def stack_bytes(hidden: Bool, tys: List[Type]) -> Int:
-    """The stack bytes that the arguments `tys` take, padded to 16, with
-    the hidden result-area pointer first when `hidden`."""
-    var p = Place(1 if hidden else 0, 0, 0)
-    for t in tys:
-        p = p.next(t)
-    return align16(p.stack)
-
-
 def results_in_memory(rs: List[Type]) -> Bool:
     """Whether the results go in a result area: more than two eightbytes."""
     var total = 0
     for t in rs:
-        total += words(t)
+        total += ty_words(t)
     return total > 2
 
 
@@ -220,19 +138,79 @@ def callee_of(op: Op) -> Optional[String]:
     return None
 
 
-def stack_bytes_of(
-    names: List[String], types: Dict[String, Type], hidden: Bool
-) -> Int:
-    """The stack bytes of the values `names`, with a value that the
-    function does not define counting as 16 bytes."""
-    var p = Place(1 if hidden else 0, 0, 0)
-    for n in names:
-        var t = types.get(n)
-        if t:
-            p = p.next(t.value())
-        else:
-            p = Place(p.gp, p.xmm, p.stack + 16)
-    return align16(p.stack)
+def pass_one(
+    context: FuncContext, p: Place, ty: Optional[Type], attrs: List[Attr]
+) -> Optional[Place]:
+    """`passedOf` then `Place.pass`: a `byval(@L)` argument passes the
+    layout `@L` by its classes, and none when the module has no such layout
+    or it cannot be classified; a value that the function does not define
+    counts as 16 bytes on the stack."""
+    var l = marked_layout(attrs, BYVAL)
+    if l:
+        var a = context.symbols.layout(l.value())
+        if not a:
+            return None
+        var b = classify(a.value(), context.entries, False)
+        if not b:
+            return None
+        return p.next_by_value(b.value())
+    if ty:
+        return p.next(ty.value())
+    return p.at(p.gp, p.xmm, p.stack + 16)
+
+
+def hidden_of(context: FuncContext, f: Func) -> Optional[Bool]:
+    """`hiddenOf`: whether the function receives the address of its result
+    area first, when its results go in memory or its `sret` aggregate comes
+    back in memory; none when it cannot classify that aggregate."""
+    if results_in_memory(f.results):
+        return True
+    if len(f.results) != 1:
+        return False
+    var l = marked_layout(f.result_attrs_of(0), SRET)
+    if not l:
+        return False
+    var a = context.symbols.layout(l.value())
+    if not a:
+        return None
+    var b = classify(a.value(), context.entries, True)
+    if not b:
+        return None
+    return not b.value().returned()
+
+
+def incoming_bytes(
+    context: FuncContext, f: Func, hidden: Bool
+) -> Optional[UInt128]:
+    """`incomingBytes`: the bytes of the caller's incoming stack-argument
+    area, each `byval` parameter as its aggregate."""
+    var p = Place.of_hidden(hidden)
+    for i in range(len(f.params)):
+        var next = pass_one(
+            context, p, Optional(f.params[i].ty.copy()), f.param_attrs_of(i)
+        )
+        if not next:
+            return None
+        p = next.value().copy()
+    return p.bytes()
+
+
+def outgoing_bytes(
+    context: FuncContext,
+    names: List[String],
+    types: Dict[String, Type],
+    hidden: Bool,
+    attrs: List[List[Attr]],
+) -> Optional[UInt128]:
+    """The stack bytes of the arguments `names`, each with the attributes
+    of its place in `attrs`: `passedBytes` of `directPassed`."""
+    var p = Place.of_hidden(hidden)
+    for i in range(len(names)):
+        var next = pass_one(context, p, types.get(names[i]), attrs_of(attrs, i))
+        if not next:
+            return None
+        p = next.value().copy()
+    return p.bytes()
 
 
 def escape_operands(op: Op) -> List[String]:
@@ -308,69 +286,89 @@ def has_tail_call(f: Func) -> Bool:
     return False
 
 
+def unfit(op: String, bytes: UInt128, incoming: UInt128, f: Func) -> Error:
+    """The error of a tail call whose stack arguments do not fit."""
+    return Error(
+        String(
+            op,
+            " passes arguments of ",
+            bytes,
+            " stack bytes, more than the ",
+            incoming,
+            " bytes of @",
+            f.name,
+            "'s incoming stack arguments",
+        )
+    )
+
+
 def check_tail_calls(
     context: FuncContext, f: Func, types: Dict[String, Type]
 ) raises:
-    """Checks the stack bytes and the markers of each tail call."""
-    var hidden = results_in_memory(f.results)
-    var params = List[Type](capacity=len(f.params))
-    for x in f.params:
-        params.append(x.ty.copy())
-    var incoming = stack_bytes(hidden, params)
+    """Checks the stack bytes and the markers of each tail call
+    (`stackFits` and `calleeMarkersOk`)."""
+    var hidden = hidden_of(context, f)
+    var incoming: Optional[UInt128] = None
+    if hidden:
+        incoming = incoming_bytes(context, f, hidden.value())
     for p in f.body.parts():
         if p.kind != OP:
             continue
         var o = f.body.op_at(p)
+        var op: String
+        var names = List[String]()
+        var attrs = List[List[Attr]]()
+        var sym: Optional[String] = None
         if o.name == TAIL_CALL:
-            var callee = callee_of(o)
-            if not callee:
+            sym = callee_of(o)
+            if not sym:
                 continue
-            var sym = callee.value()
-            var bytes = stack_bytes_of(o.operands, types, hidden)
-            if bytes > incoming:
-                raise Error(
-                    String(
-                        "tail_call @",
-                        sym,
-                        " passes arguments of ",
-                        bytes,
-                        " stack bytes, more than the ",
-                        incoming,
-                        " bytes of @",
-                        f.name,
-                        "'s incoming stack arguments",
-                    )
-                )
-            var attrs = context.symbols.func_result_attrs.get(sym)
-            if attrs and not markers_ok(f, attrs.value().copy()):
-                raise Error(
-                    String(
-                        "tail_call @",
-                        sym,
-                        " does not mark its results as @",
-                        f.name,
-                        " marks its own",
-                    )
-                )
+            op = String("tail_call @", sym.value())
+            names = o.operands.copy()
+            var theirs = context.symbols.func_param_attrs.get(sym.value())
+            if theirs:
+                attrs = theirs.value().copy()
         elif o.name == TAIL_CALL_INDIRECT:
             if len(o.operands) == 0:
                 continue
-            var rest = List[String](capacity=len(o.operands) - 1)
+            op = String("tail_call_indirect")
             for i in range(1, len(o.operands)):
-                rest.append(o.operands[i])
-            var bytes = stack_bytes_of(rest, types, hidden)
-            if bytes > incoming:
-                raise Error(
-                    String(
-                        "tail_call_indirect passes arguments of ",
-                        bytes,
-                        " stack bytes, more than the ",
-                        incoming,
-                        " bytes of @",
-                        f.name,
-                        "'s incoming stack arguments",
-                    )
+                names.append(o.operands[i])
+        else:
+            continue
+        if not incoming:
+            raise Error(
+                String(
+                    op,
+                    " cannot count @",
+                    f.name,
+                    "'s incoming stack arguments: a byval or sret layout",
+                    " is missing or not one of 8-bit units of core types",
                 )
+            )
+        var bytes = outgoing_bytes(context, names, types, hidden.value(), attrs)
+        if not bytes:
+            raise Error(
+                String(
+                    op,
+                    " passes a byval argument whose layout is missing or",
+                    " not one of 8-bit units of core types",
+                )
+            )
+        if bytes.value() > incoming.value():
+            raise unfit(op, bytes.value(), incoming.value(), f)
+        if not sym:
+            continue
+        var result_attrs = context.symbols.func_result_attrs.get(sym.value())
+        if result_attrs and not markers_ok(f, result_attrs.value().copy()):
+            raise Error(
+                String(
+                    op,
+                    " does not mark its results as @",
+                    f.name,
+                    " marks its own",
+                )
+            )
 
 
 def check(context: FuncContext, f: Func) raises:

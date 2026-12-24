@@ -145,12 +145,14 @@ def dialectItemProblems (ctx : FuncContext d) (i : DialectItem d) : List Problem
 
 /-- `SymbolTable.problems`, compiled after `problems_eq_funcProblems` and
 `problems_eq_dialectItemProblems`. -/
-def tableProblems (held : Std.HashSet LocRef) (t : SymbolTable d) : List Problem :=
-  let lk := t.lookup held
+def tableProblems (lay : Nat → MemLayout) (held : Std.HashSet LocRef) (t : SymbolTable d) :
+    List Problem :=
+  let lk := t.lookup lay held
   (repeats (t.items.map Item.name)).map (fun s =>
     { message := "the symbol " ++ Text.printSymbol s ++ " names more than one item", func := s }) ++
   t.funcs.flatMap (·.problems lk) ++
-  t.dialectItems.flatMap (·.problems ⟨lk.symbols, lk.resultAttrs, []⟩) ++
+  t.dialectItems.flatMap
+    (·.problems ⟨lk.symbols, lk.resultAttrs, [], lk.paramAttrs, lk.aggregates, lk.memory⟩) ++
   t.externs.flatMap (Extern.problems lk.layouts) ++
   t.dialects.filterMap (fun x => if isWord x then none else
     some { message := "the dialect set names " ++ Text.quote x ++ ", which is not a word" }) ++
@@ -204,7 +206,7 @@ def tableMemoryProblems (l : DataLayout) (t : SymbolTable d) : List Problem :=
 `memoryProblems_eq_tableMemoryProblems` and `tables_eq_moduleTables`. -/
 def moduleProblems (m : Module d) : List Problem :=
   let held := Std.HashSet.ofList (m.locs.map (·.1))
-  m.locs.problems ++ m.tables.flatMap (·.problems held) ++ m.layout.problems ++
+  m.locs.problems ++ m.tables.flatMap (·.problems m.layout.entry held) ++ m.layout.problems ++
     m.tables.flatMap (·.memoryProblems m.layout) ++
     m.tables.flatMap (·.aggregates.flatMap (·.problems m.layout)) ++
     m.tables.flatMap (·.globalProblems m.layout)
@@ -296,8 +298,10 @@ instance (priority := high) decidableValid (m : Module d) : Decidable m.Valid :=
 `decidableValid` is. -/
 instance (priority := high) decidableFuncValid (ctx : ModuleContext d) (f : Func d) :
     Decidable (f.Valid ctx) :=
-  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals, ctx.declarations, ctx.target, ctx.funcResultAttrs⟩)
-    ⟨rfl, by simp, rfl, rfl, rfl, rfl, rfl⟩)
+  decidable_of_iff _ (Func.problems_eq_nil (lk := ⟨ctx.symbols, fun r => decide (r ∈ ctx.locKeys), ctx.layouts, ctx.globals,
+    ctx.declarations, ctx.target, ctx.funcResultAttrs, ctx.funcParamAttrs, ctx.aggregates,
+    ctx.memory⟩)
+    ⟨rfl, by simp, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
 
 /-- `decidableValid` is the spec's instance, so `decide` gives the same
 answer with either. -/
