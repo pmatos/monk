@@ -135,15 +135,19 @@ jobs:
     name: Lean suite
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - &setup-uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       # The koan-spec hook builds the Lean code and the spec (ADR-2026-10-29-2135).
       # pages.yml copies the next five steps, all but the save; change both
-      # together. Both elan steps hold its pins: a bump edits both
+      # together. The lean-test, cross, harness and random jobs run the four
+      # Lean setup steps by their YAML anchors. Both elan steps hold its pins: a bump edits both
       # (docs/decisions/process-ci.md#installer-downloads).
-      - name: Restore the elan installer
+      - &elan-installer
+        name: Restore the elan installer
         id: elan-installer
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         env:
@@ -152,7 +156,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/elan.tar.gz
           key: elan-installer-${{ runner.os }}-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}
-      - name: Install elan
+      - &install-elan
+        name: Install elan
         env:
           ELAN_VERSION: v4.2.4
           ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
@@ -163,7 +168,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/elan.tar.gz
           key: ${{ steps.elan-installer.outputs.cache-primary-key }}
-      - name: Restore the Lean toolchain and Verso build
+      - &lean-cache
+        name: Restore the Lean toolchain and Verso build
         id: lean-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -171,11 +177,12 @@ jobs:
             ~/.elan/toolchains
             docs/spec/.lake/packages
           key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
-      - name: Install the Lean toolchain
+      - &lean-toolchain
+        name: Install the Lean toolchain
         run: elan toolchain install "$(cat lean/lean-toolchain)"
       # A pull request restores lean/ and docs/spec/ as main built them, and
       # Lake rebuilds what changed. main builds from scratch and saves
-      # (ADR-2026-11-12-1430). The cross job runs this step by its anchor.
+      # (ADR-2026-11-12-1430).
       - &lean-build
         name: Restore the Lean builds from main
         id: lean-build
@@ -191,8 +198,6 @@ jobs:
           lookup-only: ${{ github.event_name != 'pull_request' }}
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run koan-spec --all-files --hook-stage manual --verbose --show-diff-on-failure
-      - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run koan-ref-test --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Saved even when a hook fails, so the next run need not rebuild Verso,
       # but only once Verso is built and never from a cancelled run: a partial
       # cache would take the key. Only this job, which builds Verso, saves it.
@@ -206,7 +211,7 @@ jobs:
             ~/.elan/toolchains
             docs/spec/.lake/packages
           key: ${{ steps.lean-cache.outputs.cache-primary-key }}
-      # Only main saves, when every hook passed, keyed by its commit.
+      # Only main saves, when koan-spec passed, keyed by its commit.
       - name: Save the Lean builds
         if: success() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -216,6 +221,23 @@ jobs:
             docs/spec/.lake/build
           key: ${{ steps.lean-build.outputs.cache-primary-key }}${{ github.sha }}
 
+  # The Lean tests and koan-ref's checks need only lean/, not the document,
+  # so they run beside koan-spec rather than after it (#58). The job builds
+  # lean/ again.
+  lean-test:
+    name: Lean test suite
+    runs-on: ubuntu-26.04
+    steps:
+      - *checkout
+      - *setup-uv
+      - *elan-installer
+      - *install-elan
+      - *lean-cache
+      - *lean-toolchain
+      - *lean-build
+      - if: ${{ !cancelled() }}
+        run: uvx pre-commit@4.6.2 run koan-ref-test --all-files --hook-stage manual --verbose --show-diff-on-failure
+
   mojo:
     name: Mojo suite
     runs-on: ubuntu-26.04
@@ -224,7 +246,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: Install the assembler and valgrind
+      - &mojo-tools
+        name: Install the assembler and valgrind
         run: |
           missing=()
           command -v as >/dev/null || missing+=(binutils)
@@ -242,50 +265,46 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run mojo-build --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run mojo-test --all-files --hook-stage manual --verbose --show-diff-on-failure
-      - if: ${{ !cancelled() }}
         run: uvx --no-build pre-commit@4.6.2 run mojo-speed --all-files --hook-stage manual --verbose --show-diff-on-failure
 
-  # monk's programs against koan-ref: the round trip, the differential
-  # harness and generated programs. Each hook builds lean/ and monk itself;
-  # uv installs the pinned Mojo on first use.
+  # mojo-test alone took 30 to 39 minutes, so it runs in two shards in
+  # parallel, each with every second test file (MOJO_TEST_SHARD in
+  # scripts/check-mojo.sh). The matrix only sets the shard: both run the
+  # same steps.
+  mojo-test:
+    name: Mojo test suite (shard ${{ matrix.shard }} of 2)
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - *checkout
+      - *setup-uv
+      - *mojo-tools
+      - if: ${{ !cancelled() }}
+        env:
+          MOJO_TEST_SHARD: ${{ matrix.shard }}/2
+        run: uvx pre-commit@4.6.2 run mojo-test --all-files --hook-stage manual --verbose --show-diff-on-failure
+
+  # monk's programs against koan-ref: the round trip here, the differential
+  # harness and generated programs in the next two jobs. Each hook builds
+  # lean/ and monk itself; uv installs the pinned Mojo on first use. One after
+  # another they took 35 to 64 minutes, so each has its own job.
   cross:
-    name: Cross-language suite
+    name: Round-trip suite
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      # Copied from the lean job, which saves the elan installer; change
-      # both, and pages.yml, together.
-      - name: Restore the elan installer
-        id: elan-installer
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        env:
-          ELAN_VERSION: v4.2.4
-          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
-        with:
-          path: ${{ runner.temp }}/elan.tar.gz
-          key: elan-installer-${{ runner.os }}-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}
-      - name: Install elan
-        env:
-          ELAN_VERSION: v4.2.4
-          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
-        run: scripts/ci-install.sh elan
-      - name: Restore the Lean toolchain and Verso build
-        id: lean-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.elan/toolchains
-            docs/spec/.lake/packages
-          key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
-      - name: Install the Lean toolchain
-        run: elan toolchain install "$(cat lean/lean-toolchain)"
-      # The lean job's step, by its YAML anchor.
+      - *checkout
+      - *setup-uv
+      # The lean job's Lean setup steps, by their YAML anchors.
+      - *elan-installer
+      - *install-elan
+      - *lean-cache
+      - *lean-toolchain
       - *lean-build
-      - name: Install the assembler, linker, C compiler and make
+      - &cross-tools
+        name: Install the assembler, linker, C compiler and make
         run: |
           if ! command -v as >/dev/null || ! command -v ld >/dev/null ||
             ! command -v gcc >/dev/null || ! command -v make >/dev/null; then
@@ -298,8 +317,34 @@ jobs:
           make --version
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run koan-round-trip --all-files --hook-stage manual --verbose --show-diff-on-failure
+
+  harness:
+    name: Harness suite
+    runs-on: ubuntu-26.04
+    steps:
+      - *checkout
+      - *setup-uv
+      - *elan-installer
+      - *install-elan
+      - *lean-cache
+      - *lean-toolchain
+      - *lean-build
+      - *cross-tools
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run koan-harness --all-files --hook-stage manual --verbose --show-diff-on-failure
+
+  random:
+    name: Generated programs suite
+    runs-on: ubuntu-26.04
+    steps:
+      - *checkout
+      - *setup-uv
+      - *elan-installer
+      - *install-elan
+      - *lean-cache
+      - *lean-toolchain
+      - *lean-build
+      - *cross-tools
       - if: ${{ !cancelled() }}
         run: uvx --no-build pre-commit@4.6.2 run koan-random --all-files --hook-stage manual --verbose --show-diff-on-failure
 
@@ -309,7 +354,7 @@ jobs:
   # other job.
   pre-commit:
     name: pre-commit
-    needs: [static, lean, mojo, cross]
+    needs: [static, lean, lean-test, mojo, mojo-test, cross, harness, random]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     steps:

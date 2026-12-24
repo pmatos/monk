@@ -49,9 +49,12 @@ name = "callbackSpaceSource"
 path = "../../lean/KoanRef/CallbackSpace.lean"
 text = true
 
+# Each includeReadable reads the literate JSON of its module of `koan`. Lake
+# builds them all first, as parallel jobs, rather than one at a time while the
+# chapters elaborate (#56). Modules of `KoanRef` are built when included.
 [[lean_lib]]
 name = "KoanSpec"
-needs = ["koanSources", "machineSpaceSource", "machineChainSource", "machinePauseSource", "machineBoundSource", "scriptSpaceSource", "callbackSpaceSource"]
+needs = ["@koan/Koan:literate", "koanSources", "machineSpaceSource", "machineChainSource", "machinePauseSource", "machineBoundSource", "scriptSpaceSource", "callbackSpaceSource"]
 
 # The cases of ADR citations, which KoanSpecSite's tests read with include_str and
 # the adr-citations hook's tests also read (ADR-2026-11-05-1709).

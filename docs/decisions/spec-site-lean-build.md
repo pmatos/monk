@@ -57,12 +57,27 @@ the same PR (ADR-2026-10-30-1452).
 (ADR-2026-10-29-2135). It runs `lake build --wfail` in `lean/`
 (ADR-2026-10-30-1452). Then it runs `lake build verso-literate`, `lake build`
 and `lake exe koanspec --output OUTPUT_DIR` in `docs/spec/`. Each
-`{includeLiterate}` and `{includeReadable}` runs `lake query`, which builds
+`{includeLiterate}` runs `lake query`, which builds
 Verso's `verso-literate` executable when it is missing; on a cold cache the
 chapters elaborate in parallel, and their builds of that one file race, so the
 script builds it first. The output defaults to
 `docs/spec/_out`, which git ignores. `--update` runs `lake update` in
 `docs/spec/` under the guards below, then builds as usual.
+
+The `KoanSpec` library needs `@koan/Koan:literate`, Verso's literate facet of
+every module of the library `Koan`. So Lake builds those JSON files as parallel
+jobs before any module of `KoanSpec`, and rebuilds a module of `KoanSpec` when
+one of them changes. `{includeReadable}` then reads the JSON of a module of
+`Koan` from `docs/spec/.lake/build/literate/` (`literateJson` in
+`KoanSpecSite/ReadableElab.lean`). For a module of `KoanRef`, or when that
+file is missing, it runs `lake query`, which builds the one facet. The human
+approved this performance ticket on 2026-11-09, in pmatos/funk#255
+([#56](https://github.com/pmatos/monk/issues/56)). On 4 cores, a cold build of
+`KoanSpec` fell from 18.5 to 9.5 minutes: a `lake query` per section had cost
+about 1.7 s, one after another in each chapter. Rejected: building the facets
+first in `scripts/build-spec.sh` and keeping `lake query` per section, 14.6
+minutes. Rejected: reading the JSON of a module of `KoanRef` too; `needs` names
+only `Koan`, so that file could be stale.
 
 `scripts/build-spec.sh --lean` builds `lean/` alone, under the same guards
 ([testing-and-harness.md](testing-and-harness.md#lean-tests-and-the-checks-of-koan-ref)).

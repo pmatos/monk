@@ -9,7 +9,10 @@
 #                 point src/main.mojo and each program of examples/ through
 #                 build-monk.sh, with warnings as errors
 # test            runs every tests/mojo/test_*.mojo, MOJO_TEST_JOBS (4) at a
-#                 time, with warnings as errors
+#                 time, with warnings as errors. With MOJO_TEST_SHARD=I/N it
+#                 runs only shard I of N: the files whose place in the sorted
+#                 list, counted from 0, is I-1 modulo N. CI runs the N shards
+#                 as parallel jobs (docs/decisions/process-ci.md)
 set -euo pipefail
 
 usage() {
@@ -60,6 +63,17 @@ case "$1" in
         if [[ ${#files[@]} -eq 0 ]]; then
             echo "check-mojo: no test file in tests/mojo/" >&2
             exit 1
+        fi
+        if [[ -n "${MOJO_TEST_SHARD:-}" ]]; then
+            if ! [[ "$MOJO_TEST_SHARD" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] ||
+                ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
+                echo "check-mojo: MOJO_TEST_SHARD must be I/N with 1 <= I <= N, not $MOJO_TEST_SHARD" >&2
+                exit 2
+            fi
+            shard=${BASH_REMATCH[1]} shards=${BASH_REMATCH[2]}
+            mapfile -t files < <(printf '%s\n' "${files[@]}" | LC_ALL=C sort |
+                awk -v i="$shard" -v n="$shards" '(NR - 1) % n == i - 1')
+            echo "check-mojo: shard $MOJO_TEST_SHARD, ${#files[@]} test files"
         fi
         # Resolve the environment once, so that the parallel runs only read it.
         "${mojo[@]}" --version

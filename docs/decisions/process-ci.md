@@ -13,24 +13,38 @@ as its own job in `.github/workflows/ci.yml` (ADR-2026-11-05-1408). Each job is
 its own check. The suites run in parallel, so a run takes as long as its slowest
 job. The human asked for this on 2026-11-05, in pmatos/funk#148: one CI job per suite, each
 its own check, with each suite's counts in the job summary and in the log. The
-four jobs are:
+jobs are:
 
 - `static`, "Static checks". Its hooks include `file-size-budget`, `adr-ids`,
   `g0` and `ci-hooks`. They also include `typos`, `ruff-check`, `shellcheck`,
   `actionlint` and `zizmor`. Only the `zizmor` step holds `GH_TOKEN`.
   It also holds `mojo-speed-test`, `mojo-placeholders`, `mojo-unsafe`,
   `mojo-code-test`, `koan-harness-test` and `coverage-matrix`.
-- `lean`, "Lean suite". It holds `koan-spec` and `koan-ref-test`. It installs elan
+- `lean`, "Lean suite". It holds `koan-spec`. It installs elan
   and the pinned Lean toolchain. It restores the Verso build and is the one job
   that saves it.
-- `mojo`, "Mojo suite". It holds `mojo-probes`, `mojo-format`, `mojo-build`,
-  `mojo-test` and `mojo-speed`. It installs uv, GNU binutils and valgrind,
+- `lean-test`, "Lean test suite". It holds `koan-ref-test`, which needs only
+  `lean/`, and builds `lean/` again, so it does not wait for `koan-spec` to
+  render the document. The human approved this performance ticket on
+  2026-11-09, in pmatos/funk#257
+  ([#58](https://github.com/pmatos/monk/issues/58)). Rejected: running it in
+  `cross`, already the slowest job.
+- `mojo`, "Mojo suite". It holds `mojo-probes`, `mojo-format`, `mojo-build`
+  and `mojo-speed`. It installs uv, GNU binutils and valgrind,
   and uv installs the pinned Mojo (ADR-2026-10-30-1030).
-- `cross`, "Cross-language suite". It holds `koan-round-trip`, `koan-harness`
-  and `koan-random`, which run monk beside `koan-ref`. It installs both
-  toolchains, binutils, `gcc` and `make`, and builds `lean/` again.
+- `mojo-test`, "Mojo test suite", holds `mojo-test` in two shards, a matrix
+  that sets only `MOJO_TEST_SHARD` (`1/2`, `2/2`): each runs every second test
+  file. It installs what `mojo` does.
+- `cross`, "Round-trip suite", `harness`, "Harness suite", and `random`,
+  "Generated programs suite", hold `koan-round-trip`, `koan-harness` and
+  `koan-random`, which run monk beside `koan-ref`. Each installs both
+  toolchains, binutils, `gcc` and `make`, and builds `lean/` and monk again.
   `koan-harness` builds Berkeley TestFloat
   ([testing-and-harness-float-references.md](testing-and-harness-float-references.md#the-testfloat-check)).
+
+The human approved splitting the cross-language suite and sharding `mojo-test`
+on 2026-12-23, for [PR 359](https://github.com/pmatos/monk/pull/359), when they
+took 35 to 64 and 30 to 39 minutes and set each run's length.
 
 No job compares monk with funk. The human ruled on 2026-12-01, in
 [#1](https://github.com/pmatos/monk/issues/1) and
@@ -56,8 +70,9 @@ output and time when it passes. No job sets `SKIP`.
 
 Rejected: one step that loops over a job's hooks. The step would not show which
 hook failed, and `ci-hooks` would have to parse the loop. Rejected: a matrix
-job. Its setup steps would branch on the matrix, and its hook lists would reach
-`run` through expressions.
+over suites. Its setup steps would branch on the matrix, and its hook lists
+would reach `run` through expressions. A matrix that only shards one hook, as
+`mojo-test` does, keeps one step and one hook list.
 
 The job `pre-commit` is a gate. It needs every suite job and always runs. It
 passes only when each suite job succeeded. A suite that failed, was cancelled or
@@ -251,7 +266,9 @@ own key, since it installs only its own hooks' (ADR-2026-11-05-1408). The `mojo`
 job has no cache step.
 
 `pages.yml` copies the `lean` job's Lean setup steps. The copy is four steps,
-without the save. Comments say to change both together.
+without the save. Comments say to change both together. The `lean-test`,
+`cross`, `harness` and `random` jobs run the same steps by their YAML anchors,
+so they need no copy.
 
 ### Lean builds
 
@@ -277,7 +294,8 @@ and declared inputs are unchanged keeps `main`'s result, so its `#guard`s and
 theorems do not run again; `--wfail` still fails on its replayed warnings. Lake
 sees no other read at elaboration, so each one is declared: the `.cases` files
 and `citation-cases.json` as `input_file`s, `lean/Koan` for `{includeLiterate}`
-as an `input_dir`, and the list of `lean/`'s `.lean` files that
+as an `input_dir`, the literate JSON that `{includeReadable}` reads as
+`@koan/Koan:literate` in `needs`, and the list of `lean/`'s `.lean` files that
 `#check_axioms` walks as the target `sourcePaths`
 ([spec-site-lean-build.md](spec-site-lean-build.md#what-lean-code-in-lean-may-not-do)).
 Code that adds a read at elaboration, of a file, a directory, the environment
