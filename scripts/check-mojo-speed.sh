@@ -29,10 +29,10 @@ read -r adds blocks <<<"$sizes"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # valgrind does not decode AVX-512, so the build targets x86-64-v3, which
-# every runner and most hosts have, whatever the host's own CPU.
+# every runner and most hosts have, whatever the host's own CPU. It is the
+# executable that build-monk.sh links, the one that monk ships.
 monk=$tmp/monk
-uv run --locked --group mojo mojo build --Werror --target-cpu x86-64-v3 \
-    -I src -o "$monk" src/main.mojo
+MONK_TARGET_CPU=x86-64-v3 scripts/build-monk.sh "$monk"
 cd "$tmp"
 
 ending='}\n\nlocs {\n  @0 = unknown\n}\n'
