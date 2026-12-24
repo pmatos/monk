@@ -30,11 +30,23 @@ monk imports Mojo's standard library and its own packages only. JSON output,
 argument parsing, big integers and the generator's random numbers are small
 modules of monk's own (ADR-2026-10-30-1030).
 
-A built `monk` loads Mojo's runtime libraries from the Mojo install, so it
-runs only where Mojo is installed. The human ruled on 2026-11-30 (#1) that the
-port goes ahead with this, and [#5](https://github.com/pmatos/monk/issues/5)
-tracks a standalone `monk`. Rejected: holding the port until monk is
-standalone.
+A built `monk` runs without the Mojo install
+([#5](https://github.com/pmatos/monk/issues/5)). It needs Mojo's runtime,
+`libKGENCompilerRTShared.so`, which loads `libAsyncRTRuntimeGlobals.so`,
+`libMSupportGlobals.so` and `libLLVMSupport.so`, about 6 MB in all.
+`scripts/build-monk.sh` copies the four into `lib/` beside the executable,
+which finds them through its run path, `$ORIGIN/lib`. `mojo build` links with
+cc against the runtime and an absolute run path into the Mojo install, and
+`-Xlinker` only adds a run path after that one, so the script has Mojo emit
+an object file and runs the same cc link itself. The build fails when the
+executable would load a library from the Mojo install, or finds one nowhere.
+Every check that runs monk or an example builds it there. The host still
+needs glibc 2.35 and libstdc++ from GCC 12 or later, which the runtime
+loads. The human
+ruled on 2026-12-23 that monk ships Mojo's runtime. Rejected: monk's own C
+copy of the 12 runtime functions it calls, which needed libc only.
+Earlier, on 2026-11-30 (#1), the human had ruled that the port goes ahead
+while monk needs the Mojo install.
 
 `pyproject.toml` is the one pin. Its dependency group `mojo` names one
 nightly build of Mojo 1.3.0, `mojo==1.3.0.dev2026113005`, and the packages
@@ -59,8 +71,8 @@ QEMU ([testing-and-harness-generated.md](testing-and-harness-generated.md#fuzzin
 Three hooks build and test the code, each through `scripts/check-mojo.sh`:
 `mojo-format` (`mojo format` on each staged `.mojo` file), `mojo-build`
 (`mojo precompile --Werror` on each package of `src/`, then
-`mojo build --Werror` on `src/main.mojo`) and `mojo-test` (builds `monk`,
-then `mojo run --Werror` on every `tests/mojo/test_*.mojo`, four at a time).
+`scripts/build-monk.sh` on `src/main.mojo` and each example) and `mojo-test`
+(builds `monk` with `scripts/build-monk.sh`, then `mojo run --Werror` on every `tests/mojo/test_*.mojo`, four at a time).
 `mojo-build` and `mojo-test` use the `manual` stage. CI selects that stage
 and runs both over all files (ADR-2026-10-30-1030, ADR-2026-11-05-1408).
 Two more hooks read the code's words:
@@ -91,7 +103,8 @@ Rejected: no check.
 
 The `mojo-speed` hook counts monk's instructions under cachegrind and compares
 them with `scripts/mojo-speed-baseline.json` (ADR-2026-11-09-1645). It builds
-`monk` for `x86-64-v3`, since valgrind does not decode AVX-512, and
+`monk` with `scripts/build-monk.sh` for `x86-64-v3`, since valgrind does not
+decode AVX-512, and
 generates two large inputs. It runs `monk fmt --check`,
 `monk verify` and `monk build` on each. A count fails when it is more than 10%
 above the baseline. The human ruled this guard on 2026-11-09 (pmatos/funk#174): a check
